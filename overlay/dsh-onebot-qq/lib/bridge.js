@@ -36,6 +36,8 @@ import { currentTrace, newTraceId, runWithTrace, TRACE_REASONS } from './trace.j
 import { runInjectRound, currentInjectRound, isWriteAction, INTERCEPTED_MESSAGE_ID } from './inject.js';
 import { healthReport, exportDiagnostics } from './health.js';
 import { FailureRefRegistry, failureRefSuffix } from './ref.js';
+import { readQQChannel } from './qq-bridge-channel.mjs';
+import { applyExplicitCorrectionCancel } from './correction-cancel.js';
 /** T2 (P1): the queue notice sent to a chat when a message arrives while its
  * task is running under the default 'queue' policy — at most ONE per running
  * turn (the flag resets at turn/end) so a burst of queued messages never
@@ -109,6 +111,9 @@ export class ChatBridge {
     /** 群聊旁观 (#58)：每群旁听环形缓冲 + 冷却/每日上限记账。惰性判定，
      * 零定时器；缓冲不持久化（易失的「最近发生了什么」，重启后重新积累）。 */
     bystander = new BystanderTracker();
+    /** 当前群主动插话的档位（high=非常感兴趣/与自身相关，normal=一般感兴趣）。
+     * 由旁观回合写入、普通 @/回复 回合清除，供 outbound 侧按实际发送条数计费。 */
+    proactiveTiers = new Map();
     /** W1/T5: chatId → the traceId of the chat's unsettled INJECTED round
      * (independent of the trace sink, so the dry-run guard covers the async
      * agent reply even with tracing off). Cleared by a real dispatch to the
@@ -172,6 +177,7 @@ export class ChatBridge {
                 this.injectRoundByChat.delete(chat.chatId);
                 this.queueNoticeChats.delete(chat.chatId);
                 this.activeQuestion.delete(chat.chatId);
+                this.proactiveTiers.delete(chat.chatId);
                 // T3-board: a removed chat cannot answer anymore — give up its
                 // foreground waits (listeners release their claims and fall through
                 // to the pending path).
@@ -239,6 +245,8 @@ export class ChatBridge {
             chainTail: chatId => this.outbound.chainTail(chatId),
             relayHostCards: (chatId, content) => this.relayHostCards(chatId, content),
             effectiveInterim: chatId => this.effectiveInterim(chatId),
+            // 主动插话的终稿发出后解除档位，避免下一条普通回复误用未结算的旁观档位。
+            onFinalSent: chatId => this.proactiveTiers.delete(chatId),
             log: (level, message) => this.deps.log(level, message),
             config: deps.config,
         });
@@ -408,7 +416,7 @@ export class ChatBridge {
      * @returns the sent message ids.
      */
     sendToChat(chatId, text, options = {}) {
-        return this.outbound.sendToChat(chatId, text, options);
+        return this.withProactiveQuota(chatId, [], () => this.outbound.sendToChat(chatId, text, options));
     }
     /**
      * Send raw OneBot segments (used by the media tools).
@@ -417,7 +425,32 @@ export class ChatBridge {
      * @returns the sent message id.
      */
     sendSegments(chatId, segments) {
-        return this.outbound.sendSegments(chatId, segments);
+        return this.withProactiveQuota(chatId, undefined, () => this.outbound.sendSegments(chatId, segments));
+    }
+    /**
+     * 群主动插话的出口闸：按实际发送条数原子预占该档位的小时额度；非主动回合直接放行。
+     * 发送失败或没有真正发出消息时释放预占。
+     */
+    withProactiveQuota(chatId, deniedValue, send) {
+        const tier = this.proactiveTiers.get(chatId);
+        if (tier === undefined)
+            return send();
+        const settings = this.bystanderSettings();
+        const token = this.bystander.claimReply(chatId, tier, settings, Date.now());
+        if (token === null) {
+            const limit = this.bystander.hourLimitFor(settings, tier);
+            this.deps.log('info', '主动回复小时额度已用完，抑制本次发送: ' + chatId + ' (tier=' + tier + ', limit=' + limit + ')');
+            return Promise.resolve(deniedValue);
+        }
+        return Promise.resolve().then(send).then(result => {
+            const delivered = Array.isArray(result) ? result.length > 0 : result !== undefined && result !== null && result !== '';
+            if (!delivered)
+                this.bystander.releaseReply(chatId, token);
+            return result;
+        }, error => {
+            this.bystander.releaseReply(chatId, token);
+            throw error;
+        });
     }
     /**
      * Wait for the loader's complete application (model selection, settings,
@@ -441,6 +474,16 @@ export class ChatBridge {
      * events are never recorded — no inject→record→replay feedback loop).
      */
     async handleInbound(event, opts = {}) {
+        // 小满：主人发来显式纠正/撤回口令（不对/等等/别回/我说错了…）时，取消正在生成的回合并吞掉这条口令。
+        if (opts.injected !== true) {
+            try {
+                if (this._maybeCancelByCorrection(event))
+                    return;
+            }
+            catch (error) {
+                this.deps.log('debug', '纠正取消判定失败: ' + describeError(error));
+            }
+        }
         // T7 (PR port): 连发合并开关开启时入站走排队+合并（注入直通不合并）；
         // 开关关闭（默认）走既有路径——不构造调度器，行为与上游逐字节等价。
         if (this.inboundQueue !== undefined)
@@ -534,6 +577,12 @@ export class ChatBridge {
         // #58 旁观回合不是用户发言：不写 lastFollowup（/retry 基底不被旁听
         // 回顾文本顶掉）、不记尾巴、不触发标题同步；队列/interim/followup 照常。
         const isBystander = options?.bystander === true;
+        if (isBystander) {
+            this.proactiveTiers.set(chatId, options?.tier === 'high' ? 'high' : 'normal');
+        }
+        else {
+            this.proactiveTiers.delete(chatId);
+        }
         if (!isBystander)
             chat.lastFollowup = text;
         chat.lastActivityAt = Date.now();
@@ -633,22 +682,36 @@ export class ChatBridge {
         // 见 InboundContext.config），BridgeConfig 类型不声明——同管线读法取值。
         const cfg = this.deps.config;
         const wakeNames = [...(cfg.wakeNamesAdmin ?? []), ...(cfg.wakeNamesMember ?? [])];
-        const trigger = this.bystander.feed(chatId, entry, settings, { wakeNames, nowMs: Date.now() });
-        if (trigger === null)
+        const hit = this.bystander.feed(chatId, entry, settings, { wakeNames, nowMs: Date.now() });
+        if (hit === null)
             return;
         // 忙回合跳过：运行中的回合不接受旁观回顾（插队语义混乱；冷却不消耗，
         // 空闲后的下一条消息会自然再触发）。
         const chat = this.chats.get(chatId);
         if (chat !== undefined && chat.agent.status === 'running') {
-            this.deps.log('debug', '旁观触发跳过：回合进行中 ' + chatId + ' (' + trigger + ')');
+            this.deps.log('debug', '旁观触发跳过：回合进行中 ' + chatId + ' (' + hit.trigger + '/' + hit.tier + ')');
             return;
         }
-        const reviewText = this.bystander.buildReviewText(chatId, this.deps.config.promptStyle ?? 'tag');
+        const nowMs = Date.now();
+        const used = this.bystander.recentReplyCount(chatId, nowMs);
+        const interestMode = settings.interestOnly === true
+            || (settings.hourlyHighLimit ?? 0) > 0
+            || (settings.hourlyNormalLimit ?? 0) > 0;
+        const reviewText = this.bystander.buildReviewText(chatId, this.deps.config.promptStyle ?? 'tag', {
+            tier: hit.tier,
+            trigger: hit.trigger,
+            used,
+            limit: this.bystander.hourLimitFor(settings, hit.tier),
+            highLimit: settings.hourlyHighLimit ?? 0,
+            normalLimit: settings.hourlyNormalLimit ?? 0,
+            interestMode,
+        });
         if (reviewText === null)
             return;
-        this.bystander.markDispatched(chatId, settings, Date.now());
-        this.deps.log('info', '旁观回顾回合 (' + trigger + '): ' + chatId);
-        await this.dispatchFollowup(chatId, reviewText, 'member', undefined, { bystander: true });
+        this.bystander.markDispatched(chatId, settings, nowMs);
+        this.bystander.clearBuffer(chatId);
+        this.deps.log('info', '旁观回顾回合 (' + hit.trigger + '/' + hit.tier + ', 本小时已发 ' + used + '): ' + chatId);
+        await this.dispatchFollowup(chatId, reviewText, 'member', undefined, { bystander: true, tier: hit.tier });
     }
     /** 旁观参数聚合：bridge 扁平键逐项回落 BYSTANDER_DEFAULTS（absent = 默认关）。 */
     bystanderSettings() {
@@ -656,8 +719,12 @@ export class ChatBridge {
             enabled: this.deps.config.bystanderEnabled === true,
             capacity: this.deps.config.bystanderCapacity ?? BYSTANDER_DEFAULTS.capacity,
             topics: this.deps.config.bystanderTopics ?? BYSTANDER_DEFAULTS.topics,
+            highTopics: this.deps.config.bystanderHighTopics ?? BYSTANDER_DEFAULTS.highTopics,
+            interestOnly: this.deps.config.bystanderInterestOnly === true,
             cooldownMinutes: this.deps.config.bystanderCooldownMinutes ?? BYSTANDER_DEFAULTS.cooldownMinutes,
             dailyLimit: this.deps.config.bystanderDailyLimit ?? BYSTANDER_DEFAULTS.dailyLimit,
+            hourlyHighLimit: this.deps.config.bystanderHourlyHighLimit ?? BYSTANDER_DEFAULTS.hourlyHighLimit,
+            hourlyNormalLimit: this.deps.config.bystanderHourlyNormalLimit ?? BYSTANDER_DEFAULTS.hourlyNormalLimit,
         };
     }
     /** Prepend per-chat context directives (/goal reminder) to a turn's user
@@ -1499,10 +1566,24 @@ export class ChatBridge {
     // ---- 小满 life 共享通道（主人私聊深度共享；allowlist 群只读写该群自己的隔离日志） ----
     _lifeOwnerBridge() {
         try {
-            const bridge = globalThis.__xiaomanLifeQQBridge;
-            return bridge && typeof bridge.getPromptContext === 'function' ? bridge : null;
+            // 首选 Symbol 通道（life 与 onebot 同进程，通道对象冻结且只暴露白名单方法）。
+            const channel = readQQChannel();
+            if (channel && typeof channel.getPromptContext === 'function') return channel;
+            return null;
         }
         catch { return null; }
+    }
+    _maybeCancelByCorrection(event) {
+        return applyExplicitCorrectionCancel({
+            event,
+            selfId: this.deps.connection?.selfId ?? this.deps.config?.botQQ ?? '',
+            adminUsers: this.deps.policy?.adminUsers ?? [],
+            chats: this.chats,
+            buildChatId,
+            stopDeferredTracking: chatId => this.deferred?.cancelChat?.(chatId),
+            abandonForegroundWaits: chatId => this.abandonForegroundWaits?.(chatId),
+            log: (level, message) => this.deps.log(level, message),
+        });
     }
     _isOwnerLifePrivateChat(chatId) {
         try {

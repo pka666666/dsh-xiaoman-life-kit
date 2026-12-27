@@ -71,6 +71,7 @@ import { createBackup, createBackupWithProgress, validateBackup, validateRestore
 import { readJsonRequest } from './lib/http-json-body.mjs'
 import { requireBackupDirectory, saveBackupJson } from './lib/backup-directory.mjs'
 import {listBackupFiles,inspectBackupInDirectory,readBackupRestoreReference,deleteBackupInDirectory,hasTodaysAutomatic,saveAutomaticBackup,pruneAutomaticBackups} from './lib/backup-rotation.mjs'
+import {runBackup as runMemoryFilesBackupJob,buildLifeMemoryFilesBackupConfig,isMemoryFilesBackupDue,loadMemoryFilesBackupState,saveMemoryFilesBackupState,MEMORY_FILES_BACKUP_STATE_FILE,latestBackupSummary,isValidTime as isValidMemoryBackupTime,localDay as memoryFilesBackupLocalDay,pruneMemoryBackups} from './lib/memory-files-backup.mjs'
 import {pruneVideoCaches,VIDEO_CACHE_RETENTION} from './lib/video-cache-retention.mjs'
 import {settleVerifiedVideoReplay,listLifeVideoGallery,recentLifeObservations,readLifeObservationFrame,lifeObservationShareSelection,readLifeVideoGalleryImage,pruneLifeVideoGallery,LIFE_GALLERY_RETENTION_HOURS} from './lib/life-video-gallery.mjs'
 import {planOwnerGalleryRevisit} from './lib/owner-video-revisit.mjs'
@@ -294,6 +295,7 @@ import { createLifeMemoryGateway, relationshipMemoryHalfLifeDays } from './lib/l
 import { createConservativeMemoryGuard } from './lib/conservative-memory-guard.mjs'
 import { readSharedPersona } from './lib/shared-persona.mjs'
 import { createQQOwnerBridge } from './lib/qq-owner-bridge.mjs'
+import { createQQChannel, installQQChannel } from './lib/qq-bridge-channel.mjs'
 import {interestNeuralEvidence} from './lib/life-interests.mjs'
 import { memoryGardenSnapshot } from './lib/memory-garden-view.mjs'
 import { memoryNeuralProjection, neuralProjectionKey, revalidateOwnerExperienceCorpus, createNeuralActivationTracker, projectNeuralActivation } from './lib/memory-neural-projection.mjs'
@@ -518,6 +520,12 @@ export const Config = !z ? undefined : z.object({
   /** 用户自己选择的数据备份目录；不使用系统 Temp。 */
   backupDirectory: z.string().default('').extra('volatile', true),
   backupAutoEnabled: z.boolean().default(true).extra('volatile', true),
+  /** 小满记忆文件每日备份：把全部记忆文件按日期目录备份到指定文件夹（时间/位置可在数据备份设置里配置）。 */
+  memoryFilesBackupEnabled: z.boolean().default(false).extra('volatile', true),
+  memoryFilesBackupTime: z.string().default('04:00').extra('volatile', true),
+  memoryFilesBackupDirectory: z.string().default('').extra('volatile', true),
+  /** 保留最近 N 天备份（含今天；早于范围的日期备份目录在每次备份成功后自动清理，1–3650，默认 30）。 */
+  memoryFilesBackupKeepDays: z.natural().default(30).extra('volatile', true),
   commentAllowGeneralTop: z.boolean().default(false).extra('volatile', true),
   commentReplyPerPoll: z.natural().default(12).extra('volatile', true),
   commentReplyPerDay: z.natural().default(1000).extra('volatile', true),
@@ -1019,7 +1027,7 @@ function reportMeta() {
     dmWhitelist: '', dmStrangerOnce: false, dmStrangerAutonomyEnabled: false, dmP6Enabled: true, dmP6MaxBubbles: 3, naturalThoughtOwnerMinutes:2, naturalThoughtIntimateMinutes:5, naturalThoughtFamiliarMinutes:10, naturalThoughtStrangerMinutes:30, naturalThoughtChancePercent:25, dmStrangerMaxReplies: 1, dmStrangerFirstFixed: false,
     dmApprovalEnabled: false, dmApprovalPhrase: '白饭🍚',
     pluginDefaultModelProvider: '', pluginDefaultModelId: '', pluginDefaultModelReasoningEffort: '', videoModelProvider: '', videoModelId: '', videoReasoningEffort: '', behaviorDecisionModelProvider: '', behaviorDecisionModelId: '', behaviorDecisionReasoningEffort: '', interactionModelProvider: '', interactionModelId: '', interactionReasoningEffort: '', interactionContextMode: 'compact', memeRulesModelProvider:'', memeRulesModelId:'', memeRulesReasoningEffort:'', memeRulesPrompt:'',
-    commentWatchReplies: true, commentWatchTop: false, commentAtEnabled: true, socialRhythmCrossChannelMinutes: 30, socialRhythmDailyPerPerson: 0, friendAtFeedbackEnabled:false, strangerInspirationEnabled:false, socialInvitationEnabled:false, socialInvitationAutoInspectEnabled:false, ownerCommentAgentEnabled: true, ownerCommentLikeEnabled: true, ownerCommentDraftEnabled:false, ownerCommentPublishEnabled:false, ownerCommentSocialPublishEnabled: true, ownerCommentNaturalAckEnabled:false, commentAtMode:'whitelist', commentAtWhitelist:'', commentTopCount: 5, commentTopVideoCount: 3, commentReplyHotCount: 12, backupDirectory: '', backupAutoEnabled: true,
+    commentWatchReplies: true, commentWatchTop: false, commentAtEnabled: true, socialRhythmCrossChannelMinutes: 30, socialRhythmDailyPerPerson: 0, friendAtFeedbackEnabled:false, strangerInspirationEnabled:false, socialInvitationEnabled:false, socialInvitationAutoInspectEnabled:false, ownerCommentAgentEnabled: true, ownerCommentLikeEnabled: true, ownerCommentDraftEnabled:false, ownerCommentPublishEnabled:false, ownerCommentSocialPublishEnabled: true, ownerCommentNaturalAckEnabled:false, commentAtMode:'whitelist', commentAtWhitelist:'', commentTopCount: 5, commentTopVideoCount: 3, commentReplyHotCount: 12, backupDirectory: '', backupAutoEnabled: true, memoryFilesBackupEnabled: false, memoryFilesBackupTime: '04:00', memoryFilesBackupDirectory: '', memoryFilesBackupKeepDays: 30,
     commentAllowGeneralTop: false, commentReplyPerPoll: 12, commentReplyPerDay: 1000, commentOwnTopPerUser: 5, commentOwnNestedPerUser: 3,
     mainSessionAutoCompactEnabled: true, mainSessionAutoCompactTokens: 100000,
     mainSessionBridgeEnabled: true, mainSessionBackgroundResumeEnabled:true, ownerSpontaneousChatEnabled:true, ownerContactPreset:'natural', ownerContactStartHour:9,ownerContactEndHour:22,ownerContactCooldownMinutes:240,ownerContactDailyLimit:2,ownerContactSilenceMinutes:45,mainSessionSilenceFollowupEnabled:true,mainSessionShortPauseEnabled:true,mainSessionShortPauseSeconds:90,ownerDmSilenceFollowupEnabled:true, mainSessionId: '', mainSessionAutoSync: true, mainSessionSyncMinutes: 60, mainSessionDailyBatches: 4, mainSessionBatchSize: 8, mainSessionIncludeComments: true,
@@ -1106,6 +1114,10 @@ function reportMeta() {
     }
     if ('backupDirectory' in p) p.backupDirectory = String(p.backupDirectory || '').trim().slice(0,420)
     if ('backupAutoEnabled' in p) p.backupAutoEnabled = p.backupAutoEnabled===true
+    if ('memoryFilesBackupEnabled' in p) p.memoryFilesBackupEnabled = p.memoryFilesBackupEnabled===true
+    if ('memoryFilesBackupTime' in p) p.memoryFilesBackupTime = isValidMemoryBackupTime(String(p.memoryFilesBackupTime||'')) ? String(p.memoryFilesBackupTime).trim() : '04:00'
+    if ('memoryFilesBackupDirectory' in p) p.memoryFilesBackupDirectory = String(p.memoryFilesBackupDirectory||'').trim().slice(0,420)
+    if ('memoryFilesBackupKeepDays' in p) { const n=Math.floor(Number(p.memoryFilesBackupKeepDays)); p.memoryFilesBackupKeepDays = Number.isFinite(n)&&n>=1&&n<=3650 ? n : 30 }
     if ('mainSessionAutoCompactEnabled' in p) p.mainSessionAutoCompactEnabled = p.mainSessionAutoCompactEnabled === true
     if ('mainSessionAutoCompactTokens' in p) p.mainSessionAutoCompactTokens = mainSessionCompactThreshold(Number(p.mainSessionAutoCompactTokens))
     if ('mainSessionBridgeEnabled' in p) p.mainSessionBridgeEnabled = p.mainSessionBridgeEnabled === true
@@ -3118,6 +3130,17 @@ logger:{warn:m=>log('统一待办回访：'+m)}})
     }
     if(dryRun&&videoDebugJob?.account===initialAccount)videoDebugJob.images=debugImages
     if(!readCurrent()||willInvokeVision&&(episodeVisualProof||focusIsVerifiedAndNovel||partialProof)&&!videoVisionCurrent(visualEpoch))return {ok:false,reason:'authorization-changed'}
+    // 小满·梗百科 B站自学：只投递本次真实读到的公开视频语境（标题/简介/标签/字幕/弹幕/评论），不投私信或调试资料。
+    // 梗百科自行做模型候选、原文证据校验和每日限额；这里 fire-and-forget，失败绝不影响观看结果。
+    if(!dryRun&&readCurrent()){
+      try{
+        const memeWiki=globalThis.__xiaomanMemeWikiBili
+        if(memeWiki&&typeof memeWiki.ingestVideo==='function'){
+          const queued=memeWiki.ingestVideo({bvid,info:parseMaybeJson(info),subtitle:parseMaybeJson(subtitle),comments:parseMaybeJson(comments),danmaku:parseMaybeJson(danmaku),observedAt:watchStartedAt})
+          if(queued?.queued===true)log('梗百科B站自学：已把实际观看的公开语境加入学习队列 '+bvid)
+        }
+      }catch(e){log('梗百科B站自学投递失败：'+String(e?.message||e).slice(0,100))}
+    }
     stage('Life 输入已生成（调试试运行：未记账、未写记忆）',6)
     return lifePayload
   }
@@ -9719,6 +9742,41 @@ logger:{warn:m=>log('社交意图：'+m)}
   const dailyBackupStart=setTimeout(()=>{void runDailyBackup()},90_000)
   dailyBackupStart.unref?.()
   ctx.effect(()=>()=>{clearTimeout(dailyBackupStart);clearInterval(dailyBackupTimer)},'bili-duty: 每日业务备份任务关闭')
+  // 小满：记忆文件每日备份（时间/位置来自设置；进程内定时检查，错过当天时间会在下次检查补跑一次）
+  let memoryFilesBackupBusy=false
+  const memoryFilesBackupStateFile=join(stateDir,MEMORY_FILES_BACKUP_STATE_FILE)
+  let memoryFilesBackupState=loadMemoryFilesBackupState(memoryFilesBackupStateFile)
+  const memoryFilesBackupView=()=>{refreshCfg();const dir=String(cfg.memoryFilesBackupDirectory||'');const kd=Math.floor(Number(cfg.memoryFilesBackupKeepDays));const keepDays=Number.isFinite(kd)&&kd>=1&&kd<=3650?kd:30;return {ok:true,enabled:cfg.memoryFilesBackupEnabled===true,time:isValidMemoryBackupTime(cfg.memoryFilesBackupTime)?String(cfg.memoryFilesBackupTime):'04:00',directory:dir,keepDays,state:{...memoryFilesBackupState},latest:latestBackupSummary({destination:dir})}}
+  const runMemoryFilesBackup=async({force=false,trigger='timer'}={})=>{
+    if(memoryFilesBackupBusy)return {ok:false,busy:true,error:'记忆文件备份正在进行'}
+    refreshCfg()
+    if(cfg.memoryFilesBackupEnabled!==true)return {ok:false,skipped:'disabled',error:'记忆文件每日备份未开启'}
+    if(portableRestoreBusy||autoBackupBusy||manualBackupBusy||disasterPending()||migrationPending())return {ok:false,skipped:'busy',error:'已有备份或恢复正在进行'}
+    const time=isValidMemoryBackupTime(cfg.memoryFilesBackupTime)?String(cfg.memoryFilesBackupTime).trim():'04:00'
+    const now=new Date()
+    if(!force&&!isMemoryFilesBackupDue({now,time,state:memoryFilesBackupState}))return {ok:true,skipped:'not-due'}
+    const leave=instanceWork.enter('记忆文件备份');if(!leave)return {ok:false,skipped:'busy',error:'实例正在停止或重建'}
+    memoryFilesBackupBusy=true
+    const day=memoryFilesBackupLocalDay(now)
+    memoryFilesBackupState={...memoryFilesBackupState,lastAttemptDay:day,lastAttemptAt:now.toISOString(),lastStatus:'running',lastError:'',lastTrigger:trigger}
+    try{
+      let config
+      try{config=buildLifeMemoryFilesBackupConfig({stateDir,personaFile:String(cfg.personaFile||''),time,destination:String(cfg.memoryFilesBackupDirectory||''),keepDays:Math.floor(Number(cfg.memoryFilesBackupKeepDays))||30})}
+      catch(error){const e=String(error?.message||error).slice(0,180);memoryFilesBackupState={...memoryFilesBackupState,lastStatus:'error',lastError:e};log('记忆文件备份暂未完成：'+e);return {ok:false,error:e}}
+      const result=await runMemoryFilesBackupJob({config,now,log})
+      if(result?.ok){
+        memoryFilesBackupState={...memoryFilesBackupState,lastStatus:result.manifest.status,lastSuccessDay:day,lastSuccessAt:new Date().toISOString(),lastError:'',lastBackupDir:result.backupDir,lastFiles:result.manifest.totals.files,lastBytes:result.manifest.totals.bytes,lastDurationMs:result.manifest.durationMs}
+        log('记忆文件备份完成：'+result.manifest.totals.files+' 个文件 / '+result.manifest.totals.sqliteSnapshots+' 个数据库快照 -> '+result.backupDir)
+      }else{const e=String(result?.error||result?.reason||'备份失败').slice(0,180);memoryFilesBackupState={...memoryFilesBackupState,lastStatus:'error',lastError:e};log('记忆文件备份暂未完成：'+e)}
+      return {ok:result?.ok===true,backupDir:result?.backupDir||'',error:memoryFilesBackupState.lastError||undefined}
+    }catch(error){const e=String(error?.message||error).slice(0,180);memoryFilesBackupState={...memoryFilesBackupState,lastStatus:'error',lastError:e};log('记忆文件备份暂未完成：'+e);return {ok:false,error:e}}
+    finally{try{saveMemoryFilesBackupState(memoryFilesBackupStateFile,memoryFilesBackupState)}catch(error){log('记忆文件备份状态保存失败：'+String(error?.message||error).slice(0,120))}memoryFilesBackupBusy=false;leave()}
+  }
+  const memoryFilesBackupTimer=setInterval(()=>{void runMemoryFilesBackup().catch(()=>{})},30_000)
+  memoryFilesBackupTimer.unref?.()
+  const memoryFilesBackupStart=setTimeout(()=>{void runMemoryFilesBackup().catch(()=>{})},15_000)
+  memoryFilesBackupStart.unref?.()
+  ctx.effect(()=>()=>{clearTimeout(memoryFilesBackupStart);clearInterval(memoryFilesBackupTimer)},'bili-duty: 记忆文件每日备份任务关闭')
   let storageModelVerification=null,storageModelVerificationBusy=false,storageLifeVerification=null,storageExternalLifeVerification=null
   const storageModelVerificationKey=()=>{
     refreshCfg();const storage=largeDataStatus(stateDir)
@@ -10086,7 +10144,7 @@ logger:{warn:m=>log('社交意图：'+m)}
       }catch(e){return sendJson(res,409,{ok:false,error:String(e?.message||e).slice(0,240)})}
     }
     // v2.4.69: user-configured backup directory and SQLite memory snapshots; never use OS Temp.
-    if (req.method === 'POST' && ['/api/bili-duty/data-backup/source','/api/bili-duty/data-backup/location', '/api/bili-duty/data-backup/export', '/api/bili-duty/data-backup/inspect', '/api/bili-duty/data-backup/restore','/api/bili-duty/data-backup/list','/api/bili-duty/data-backup/preview','/api/bili-duty/data-backup/auto','/api/bili-duty/data-backup/delete'].includes(path)) {
+    if (req.method === 'POST' && ['/api/bili-duty/data-backup/source','/api/bili-duty/data-backup/location', '/api/bili-duty/data-backup/export', '/api/bili-duty/data-backup/inspect', '/api/bili-duty/data-backup/restore','/api/bili-duty/data-backup/list','/api/bili-duty/data-backup/preview','/api/bili-duty/data-backup/auto','/api/bili-duty/data-backup/delete','/api/bili-duty/data-backup/memory-files','/api/bili-duty/data-backup/memory-files/settings','/api/bili-duty/data-backup/memory-files/run'].includes(path)) {
       const origin = String(req.headers.origin || '')
       const host = String(req.headers.host || '')
       if (origin && (!host || ![ `http://${host}`, `https://${host}` ].includes(origin)))
@@ -10096,11 +10154,46 @@ logger:{warn:m=>log('社交意图：'+m)}
       const action = path.split('/').pop()
       // Backup browsing returns memory texts and file inventory; the local
       // desktop session is the only authorized reader of these new endpoints.
-      if(['source','preview','list','auto','delete','export','restore','inspect','location'].includes(action)&&
+      if(['source','preview','list','auto','delete','export','restore','inspect','location','memory-files','settings','run'].includes(action)&&
          !['127.0.0.1','::1','::ffff:127.0.0.1'].includes(String(req.socket?.remoteAddress||'')))
         return sendJson(res,403,{ok:false,error:'备份内容仅允许本机管理中心查看'})
       let restoreHeld=false
       try {
+        if (path === '/api/bili-duty/data-backup/memory-files' && req.method === 'POST') {
+          return sendJson(res, 200, memoryFilesBackupView())
+        }
+        if (path === '/api/bili-duty/data-backup/memory-files/settings' && req.method === 'POST') {
+          const body = await readBody(req, 4096)
+          const patch = {}
+          if (typeof body?.enabled === 'boolean') patch.memoryFilesBackupEnabled = body.enabled
+          if (body?.time !== undefined) { if (!isValidMemoryBackupTime(String(body.time))) throw Error('备份时间必须是 HH:MM（00:00–23:59）'); patch.memoryFilesBackupTime = String(body.time).trim() }
+          if (body?.keepDays !== undefined) { const kd = Number(body.keepDays); if (!Number.isInteger(kd) || kd < 1 || kd > 3650) throw Error('保留天数必须是 1–3650 的整数'); patch.memoryFilesBackupKeepDays = kd }
+          let nextDir = String(cfg.memoryFilesBackupDirectory || '').trim()
+          if (body?.directory !== undefined) {
+            const rawDir = String(body.directory || '').trim()
+            if (rawDir) { nextDir = requireBackupDirectory(rawDir, { create: true }); patch.memoryFilesBackupDirectory = nextDir }
+            else { if ((body.enabled ?? cfg.memoryFilesBackupEnabled) === true) throw Error('开启记忆文件每日备份前请先填写并保存备份目录'); patch.memoryFilesBackupDirectory = ''; nextDir = '' }
+          }
+          const nextEnabled = patch.memoryFilesBackupEnabled ?? cfg.memoryFilesBackupEnabled === true
+          const nextTime = patch.memoryFilesBackupTime ?? cfg.memoryFilesBackupTime
+          if (nextEnabled === true) {
+            if (!nextDir) throw Error('开启记忆文件每日备份前请先填写并保存备份目录')
+            if (!isValidMemoryBackupTime(String(nextTime))) throw Error('备份时间必须是 HH:MM（00:00–23:59）')
+          }
+          if (Object.keys(patch).length) await persistCfg(patch)
+          let pruned = []
+          if (nextEnabled === true && nextDir && Object.keys(patch).length) { try { pruned = pruneMemoryBackups({ destination: nextDir, keepDays: memoryFilesBackupView().keepDays, now: new Date(), log }) } catch (error) { log('记忆文件备份清理旧备份失败：' + String(error?.message || error).slice(0, 120)) } }
+          if (nextEnabled === true && (patch.memoryFilesBackupEnabled === true || 'memoryFilesBackupTime' in patch || 'memoryFilesBackupDirectory' in patch)) void runMemoryFilesBackup({ force: false, trigger: 'settings' }).catch(() => {})
+          return sendJson(res, 200, { ok: true, ...memoryFilesBackupView(), pruned })
+        }
+        if (path === '/api/bili-duty/data-backup/memory-files/run' && req.method === 'POST') {
+          if (memoryFilesBackupBusy) return sendJson(res, 409, { ok: false, error: '记忆文件备份正在进行，请稍后刷新' })
+          refreshCfg()
+          if (cfg.memoryFilesBackupEnabled !== true) throw Error('请先开启记忆文件每日备份并保存')
+          const r = await runMemoryFilesBackup({ force: true, trigger: 'manual' })
+          if (!r.ok) return sendJson(res, 409, { ok: false, error: String(r.error || r.skipped || '备份失败'), ...memoryFilesBackupView() })
+          return sendJson(res, 200, { ok: true, ...memoryFilesBackupView() })
+        }
         if (action === 'location') {
           const body = await readBody(req, 12_000)
           const folder = requireBackupDirectory(body?.directory, {create:true})
@@ -13670,6 +13763,7 @@ logger:{warn:m=>log('社交意图：'+m)}
   // 小满·QQ 主人私聊共享通道：与 dsh-onebot-qq 同进程，仅主人私聊读 life 声音/记忆并写回日志/明确事实。
   // 群聊与非主人私聊不进入；全局挂接可选，onebot 未安装/未接时完全无影响。
   try {
+    const qqChannel=createQQChannel()
     qqOwnerBridge=createQQOwnerBridge({
       dataDir:stateDir,getConfig:()=>cfg,
       getVoice:({query='',maxChars=2800,readOnly=false}={})=>{refreshCfg();return lifeVoiceContext({scene:'owner-dm',uid:String(cfg.dmOwnerUid||''),query,maxChars,readOnly})},
@@ -13678,13 +13772,21 @@ logger:{warn:m=>log('社交意图：'+m)}
       invokeModel:async(prompt,maxChars)=>{refreshCfg();return invokeInteractionPrompt(prompt,maxChars,{requireMasterEnabled:false,modelRoute:'interaction'})},
       onMood:(input)=>{refreshCfg();return emotionalState.update({...input,source:'qq-owner'})},
       recordEpisode:async(event)=>{const tag=trustedLifeAccountTag();return lifeMemoryCoordinator.recordEvents([tag?{...event,accountTag:tag}:event],{reflect:true})},
+      getTransport:()=>qqChannel,getOwnerId:()=>qqChannel.getOwnerId(),
       logger:{warn:m=>log('⚠️ '+m)},now:Date.now,
     })
-    globalThis.__xiaomanLifeQQBridge=qqOwnerBridge
+    qqChannel.attachBridge(qqOwnerBridge)
+    const uninstallQQChannel=installQQChannel(qqChannel)
     const qqOutboxTimer=setInterval(()=>{void qqOwnerBridge?.flushProactive?.().catch(()=>{})},60_000);qqOutboxTimer.unref?.()
     ctx.effect(()=>()=>clearInterval(qqOutboxTimer),'bili-duty: QQ 主人主动分享待发队列')
-    ctx.effect(()=>()=>{try{if(globalThis.__xiaomanLifeQQBridge===qqOwnerBridge)delete globalThis.__xiaomanLifeQQBridge}catch{}try{qqOwnerBridge?.close?.()}catch{}}, 'bili-duty: QQ 主人私聊共享通道')
+    ctx.effect(()=>()=>{try{uninstallQQChannel()}catch{}try{qqOwnerBridge?.close?.()}catch{}}, 'bili-duty: QQ 主人私聊共享通道')
   }catch(error){log('⚠️ QQ 主人私聊共享通道未挂上：'+String(error?.message||error).slice(0,120))}
+  // 小满·梗百科 B站自学：把 life 已配置的模型路由借给梗百科做候选提炼；只返回文本，不授予发送/文件/终端能力。
+  try{
+    const memeWikiInvoker=async(prompt,maxChars)=>{refreshCfg();return invokeInteractionPrompt(prompt,maxChars,{requireMasterEnabled:false,modelRoute:'interaction'})}
+    globalThis.__xiaomanLifeInvokeModelForMemes=memeWikiInvoker
+    ctx.effect(()=>()=>{try{if(globalThis.__xiaomanLifeInvokeModelForMemes===memeWikiInvoker)delete globalThis.__xiaomanLifeInvokeModelForMemes}catch{}},'bili-duty: 梗百科B站自学模型路由')
+  }catch(error){log('⚠️ 梗百科B站自学模型路由未挂上：'+String(error?.message||error).slice(0,120))}
   ctx.effect(()=>()=>instanceShutdown.stop(),'bili-duty: 收 MCP 子进程及共享实例结算')
   instanceShutdown.seal()
   log(`已挂载（家=${stateDir}，python=${cfg.pythonPath}，生活调度=${cfg.lifeAgentMode==='active'?'自主':cfg.lifeAgentMode==='shadow'?'影子':'暂停'}；旧视频定时器已退役）`)

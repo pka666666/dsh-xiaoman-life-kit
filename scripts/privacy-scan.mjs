@@ -1,0 +1,98 @@
+#!/usr/bin/env node
+// 发布前隐私/凭据扫描：只读仓库文件，不发网络请求。借鉴成熟项目的"发布前隐私扫描"实践，独立实现。
+//
+// 用法：
+//   node scripts/privacy-scan.mjs            # 扫描仓库工作树（跳过 .git / node_modules / reference / 备份）
+//   node scripts/privacy-scan.mjs --json     # 机读输出
+//   node scripts/privacy-scan.mjs --list     # 同时列出本次扫描的文件数
+// 退出码：0 无命中；1 有命中；2 执行错误。
+import fs from 'node:fs'
+import path from 'node:path'
+import { fileURLToPath } from 'node:url'
+
+const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
+const args = new Set(process.argv.slice(2))
+const SKIP_DIRS = new Set(['.git', 'node_modules', 'reference', 'dist', 'coverage', 'life-kit-backup'])
+const TEXT_EXT = new Set(['.md', '.mjs', '.js', '.cjs', '.json', '.jsonc', '.yml', '.yaml', '.txt', '.ps1', '.bat', '.cmd', '.sh', '.html', '.css', '.toml', '.example', ''])
+
+export const RULES = [
+  { id: 'windows-user-path', description: '本机用户目录绝对路径', re: /[A-Za-z]:[\\/]+Users[\\/]+[^\\/\s"'`<>]+/g, scope: 'all' },
+  { id: 'private-key', description: '私钥头', re: /-----BEGIN (?:[A-Z0-9 ]+ )?PRIVATE KEY-----/g, scope: 'all' },
+  { id: 'api-token', description: '高置信 API 令牌形态', re: /\b(?:sk-[A-Za-z0-9_-]{24,}|ghp_[A-Za-z0-9]{30,}|github_pat_[A-Za-z0-9_]{30,}|xox[baprs]-[A-Za-z0-9-]{20,})\b/g, scope: 'all' },
+  { id: 'credential-assignment', description: '凭据字段被赋了非占位长值', re: /\b(?:accessToken|consoleToken|api[_-]?key|api[_-]?secret|client[_-]?secret|password|passwd|secret[_-]?key)\b\s*[:=]\s*["'`]([A-Za-z0-9_\-./+=]{16,})["'`]/gi, scope: 'all',
+    allow: value => /^(?:your|example|placeholder|changeme|xxxx|<|\$\{|process\.env|test|fake|dummy)/i.test(value) || /^[xX*.-]+$/.test(value) },
+  { id: 'credential-in-url', description: '带账号密码的 URL', re: /\bhttps?:\/\/[^/\s:@"'`]+:[^/\s@"'`]+@[^\s"'`]+/g, scope: 'all' },
+  { id: 'numeric-qq-in-docs', description: '文档/示例里的疑似真实 QQ 号或群号（应为占位符）', re: /(?<![A-Za-z0-9_.])([1-9]\d{6,11})(?![A-Za-z0-9_.])/g, scope: 'docs-only' },
+]
+const DOC_EXT = new Set(['.md', '.txt', '.json', '.example', '.yml', '.yaml'])
+
+function walk(dir, out = []) {
+  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+    const full = path.join(dir, entry.name)
+    if (entry.isDirectory()) {
+      if (SKIP_DIRS.has(entry.name)) continue
+      walk(full, out)
+    } else if (entry.isFile()) out.push(full)
+  }
+  return out
+}
+
+function isDocsPath(rel) {
+  const lower = rel.toLowerCase()
+  if (lower.startsWith('examples/') || lower === 'readme.md' || lower.startsWith('docs/')) return true
+  return false
+}
+
+export function scanText(rel, text) {
+  const findings = []
+  const docsOnly = isDocsPath(rel)
+  const lines = text.split(/\r?\n/)
+  for (const rule of RULES) {
+    if (rule.scope === 'docs-only' && !docsOnly) continue
+    for (let i = 0; i < lines.length; i++) {
+      const line = lines[i]
+      if (line.length > 20000) continue // 压缩后的单行资源不扫，避免误报和卡顿
+      rule.re.lastIndex = 0
+      let m
+      while ((m = rule.re.exec(line)) !== null) {
+        if (rule.allow && rule.allow(m[1] ?? m[0])) continue
+        // 文档里明确写成占位/示例的片段不报
+        if (rule.id === 'numeric-qq-in-docs' && /(?:示例|占位|placeholder|example|fake|虚构|测试)/i.test(line)) continue
+        findings.push({ rule: rule.id, description: rule.description, file: rel.replaceAll('\\', '/'), line: i + 1, match: String(m[0]).slice(0, 24) + (String(m[0]).length > 24 ? '…' : '') , length: String(m[0]).length })
+      }
+    }
+  }
+  return findings
+}
+
+function main() {
+  try {
+    // 扫描器自己的离线自测文件只含故意构造的假命中串，属于已核实的精确豁免。
+    const SELF_TEST = path.join(repoRoot, 'test', 'privacy-scan.test.mjs')
+    const files = walk(repoRoot).filter(f => TEXT_EXT.has(path.extname(f).toLowerCase()) && path.resolve(f) !== SELF_TEST)
+    const findings = []
+    for (const file of files) {
+      const rel = path.relative(repoRoot, file)
+      let text
+      try { text = fs.readFileSync(file, 'utf8') } catch { continue }
+      if (text.includes('\u0000')) continue
+      findings.push(...scanText(rel, text))
+    }
+    const summary = { ok: findings.length === 0, scannedFiles: files.length, findings }
+    if (args.has('--json')) { console.log(JSON.stringify(summary, null, 2)) }
+    else {
+      if (args.has('--list')) console.log(`扫描了 ${files.length} 个文本文件（跳过 .git / node_modules / reference / 备份）`)
+      if (!findings.length) console.log('privacy-scan: 未发现本机路径、私钥、高置信令牌或疑似真实账号。')
+      else {
+        console.log(`privacy-scan: 发现 ${findings.length} 处命中（请人工确认；真实凭据请先轮换）：`)
+        for (const f of findings) console.log(`  [${f.rule}] ${f.file}:${f.line}  ${f.description}  -> ${f.match}`)
+      }
+    }
+    process.exit(findings.length ? 1 : 0)
+  } catch (error) {
+    console.error('privacy-scan 执行失败: ' + (error?.stack || error))
+    process.exit(2)
+  }
+}
+
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) main()

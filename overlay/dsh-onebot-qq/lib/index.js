@@ -12,6 +12,7 @@ import { createPokeHandler } from './poke.js';
 import { setFaceStyle } from './cq.js';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
+import { readQQChannel } from './qq-bridge-channel.mjs';
 // R1 部署加固：peer 依赖解析失败/关键模块缺失时必须显眼报错并 fail-loud，
 // 不能静默不挂载。静态 import 会在本模块任何代码运行之前就以晦涩的
 // ERR_MODULE_NOT_FOUND 失败（宿主侧表现为插件被静默跳过），因此运行时
@@ -143,10 +144,18 @@ export const Config = z.object({
         .description('群聊旁观：每群旁听缓冲条数上限（超出淘汰最旧）；默认 50'),
     bystanderTopics: z.array(z.string()).default([])
         .description('群聊旁观：话题词表，消息包含任一词即触发回顾（子串匹配，大小写不敏感）；默认空'),
+    bystanderHighTopics: z.array(z.string()).default([])
+        .description('群聊旁观：高兴趣词表（含与机器人自身相关的称呼/项目名），命中按「非常感兴趣」档处理；子串匹配、大小写不敏感；默认空'),
+    bystanderInterestOnly: z.boolean().default(false)
+        .description('群聊旁观：兴趣触发模式——只按高兴趣词/一般兴趣词触发，普通提问与群内活跃不再触发；默认关'),
     bystanderCooldownMinutes: z.number().default(45)
-        .description('群聊旁观：每群两次回顾回合的最小间隔（分钟）；默认 45，防刷屏'),
+        .description('群聊旁观：每群两次回顾回合的最小间隔（分钟）；0=关闭；默认 45，防刷屏'),
     bystanderDailyLimit: z.number().default(20)
-        .description('群聊旁观：每群每日回顾回合上限（按本地日期重置）；默认 20，防刷屏'),
+        .description('群聊旁观：每群每日回顾回合上限（按本地日期重置）；0=关闭；默认 20，防刷屏'),
+    bystanderHourlyHighLimit: z.number().default(0)
+        .description('群聊旁观：非常感兴趣/与自身相关档每群每小时主动回复上限（60 分钟滑动窗口，按实际发出条数计）；0=不限制；默认 0'),
+    bystanderHourlyNormalLimit: z.number().default(0)
+        .description('群聊旁观：一般感兴趣档每群每小时主动回复上限（60 分钟滑动窗口，按实际发出条数计）；0=不限制；默认 0'),
     dmPolicy: z.union([z.const('open'), z.const('allowlist'), z.const('disabled')]).default('open')
         .description('私聊策略：open=仅管理员；allowlist=仅 allowFrom；disabled=拒绝所有私聊'),
     groupPolicy: z.union([z.const('open'), z.const('allowlist'), z.const('disabled')]).default('open')
@@ -476,6 +485,30 @@ export function apply(ctx, config) {
         },
         log,
     });
+    // 群邀请自动处理：只看目标群是否在允许范围（groupPolicy=open，或 allowlist 且群号在 groupAllowFrom）；
+    // 不校验邀请人身份；friend 请求、入群申请（sub_type=add）与其它 request 一律忽略。
+    connection.onRequest = (event) => {
+        try {
+            if (event.request_type !== 'group' || event.sub_type !== 'invite') {
+                log('debug', '忽略非群邀请 request 事件（request_type=' + String(event.request_type) + ', sub_type=' + String(event.sub_type) + '）');
+                return;
+            }
+            const gid = String(event.group_id ?? '');
+            const inviter = String(event.user_id ?? '');
+            const flag = typeof event.flag === 'string' ? event.flag : '';
+            const allow = gid !== '' && (config.groupPolicy === 'open' || (config.groupPolicy === 'allowlist' && config.groupAllowFrom.includes(gid)));
+            if (!allow || !flag) {
+                log('info', '忽略群邀请：group=' + gid + ' inviter=' + inviter + ' allow=' + allow + ' hasFlag=' + !!flag);
+                return;
+            }
+            connection.call('set_group_add_request', { flag, sub_type: 'invite', approve: true })
+                .then(() => log('info', '已自动同意 ' + inviter + ' 的邀请，加入白名单群 ' + gid))
+                .catch(error => log('warn', '自动同意群邀请失败：' + describeError(error)));
+        }
+        catch (error) {
+            log('warn', '群邀请处理异常：' + describeError(error));
+        }
+    };
     // W2-②③ gate keys: BridgeConfig (bridge.ts) keeps its declared shape; the
     // pipelines read them off the runtime object via optional intersection
     // members (see InboundContext/OutboundContext.config), so the spread here
@@ -566,8 +599,12 @@ export function apply(ctx, config) {
             bystanderEnabled: config.bystanderEnabled,
             bystanderCapacity: config.bystanderCapacity,
             bystanderTopics: config.bystanderTopics,
+            bystanderHighTopics: config.bystanderHighTopics,
+            bystanderInterestOnly: config.bystanderInterestOnly,
             bystanderCooldownMinutes: config.bystanderCooldownMinutes,
             bystanderDailyLimit: config.bystanderDailyLimit,
+            bystanderHourlyHighLimit: config.bystanderHourlyHighLimit,
+            bystanderHourlyNormalLimit: config.bystanderHourlyNormalLimit,
             interimMessages: config.interimMessages,
             interimRecallMs: config.interimRecallMs,
             interimRecall: config.interimRecall,
@@ -656,21 +693,26 @@ export function apply(ctx, config) {
         // QQ 平台说明与 qq_* 工具现按会话 agent 注入（见 ChatBridge.installChannelScope）
         // 小满 life 自主分享出口：只允许发往已配置的管理员（主人）QQ 私聊，不接受群聊或任意用户目标。
         const lifeOwnerQQ = String(policy.adminUsers[0] ?? '');
-        const qqTransport = lifeOwnerQQ && /^[1-9]\d{5,15}$/.test(lifeOwnerQQ) ? {
-            sendOwnerPrivate: async ({ text } = {}) => {
-                const body = String(text ?? '').trim();
-                if (!body) return { ok: false, error: 'empty-message' };
-                if (body.length > 1200) return { ok: false, error: 'message-too-long' };
-                try {
-                    await bridge.sendToChat('dm:' + lifeOwnerQQ, body, { proactive: true });
-                    return { ok: true };
-                }
-                catch (error) { return { ok: false, error: describeError(error) }; }
-            },
-        } : null;
-        if (qqTransport) globalThis.__xiaomanQQTransport = qqTransport;
+        const qqSendOwnerPrivate = async ({ text } = {}) => {
+            const body = String(text ?? '').trim();
+            if (!body) return { ok: false, error: 'empty-message' };
+            if (body.length > 1200) return { ok: false, error: 'message-too-long' };
+            try {
+                await bridge.sendToChat('dm:' + lifeOwnerQQ, body, { proactive: true });
+                return { ok: true };
+            }
+            catch (error) { return { ok: false, error: describeError(error) }; }
+        };
+        // 小满 life 自主分享出口：只绑定到已配置的主人文 QQ 私聊；通道是 Symbol 键、非字符串全局。
+        let releaseLifeChannel = null;
+        try {
+            const lifeChannel = readQQChannel();
+            if (lifeChannel && /^[1-9]\d{5,15}$/.test(lifeOwnerQQ)) {
+                releaseLifeChannel = lifeChannel.bindOwnerTransport({ ownerId: lifeOwnerQQ, sendOwnerPrivate: qqSendOwnerPrivate });
+            }
+        } catch (error) { log('warn', 'life QQ 通道绑定失败: ' + describeError(error)); }
         return async () => {
-            try { if (qqTransport && globalThis.__xiaomanQQTransport === qqTransport) delete globalThis.__xiaomanQQTransport; } catch { /* ignore */ }
+            try { releaseLifeChannel?.(); } catch { /* ignore */ }
             await injectChannel?.stop();
             await bridge.stop();
             await connection.stop();

@@ -4,6 +4,7 @@ import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
+import { DatabaseSync } from 'node:sqlite'
 import { pathToFileURL, fileURLToPath } from 'node:url'
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 
@@ -87,12 +88,19 @@ test('敏感内容隔离：含安全/凭据词的 QQ 对话不写原文、不进
     const res = await bridge.recordOwnerTurn({ chatId: OWNER_CHAT, userText: '我的密码是 abcdef123 记住', assistantText: '好' })
     assert.equal(res.ok, true); assert.equal(res.redacted, true); assert.equal(res.factSaved, false)
     assert.equal(f.calls.manuals.length, 0)
-    const raw = fs.readFileSync(bridge.status().journalFile, 'utf8')
-    assert.equal(raw.includes('abcdef123'), false)
-    assert.equal(raw.includes('redacted'), true)
+    assert.equal(bridge.status().storage, 'sqlite-wal')
     assert.doesNotMatch(bridge.getPromptContext({ chatId: OWNER_CHAT }), /abcdef123/)
     assert.equal(bridge.lifeContext(), '')
     assert.equal(bridge.status().redacted, 1)
+    const storeFile = bridge.status().storeFile
+    bridge.close() // checkpoint WAL 后再检查磁盘字节
+    const raw = fs.readFileSync(storeFile)
+    assert.equal(raw.includes(Buffer.from('abcdef123')), false)
+    const db = new DatabaseSync(storeFile, { readOnly: true })
+    const row = db.prepare('SELECT redacted, categories, user_text, assistant_text FROM owner_journal').get()
+    db.close()
+    assert.equal(row.redacted, 1); assert.equal(row.user_text, null); assert.equal(row.assistant_text, null)
+    assert.deepEqual(JSON.parse(row.categories), ['self_harm_safety'])
   } finally { cleanup(d) }
 })
 
@@ -125,9 +133,15 @@ test('群聊隔离：同群只读自己的日志，不串群、不进主人私�
     const restricted = fakes({ restricted: true }); const b2 = createQQOwnerBridge({ dataDir: d, ...restricted })
     const rr = await b2.recordTurn({ chatId: G1, userText: '我的密码是 abcdef123', assistantText: '不说' })
     assert.equal(rr.redacted, true)
-    const disk = fs.readFileSync(b2.status().groupFile, 'utf8')
-    assert.equal(disk.includes('abcdef123'), false)
     assert.doesNotMatch(b2.getPromptContext({ chatId: G1 }), /abcdef123/)
+    const storeFile = b2.status().storeFile
+    b2.close()
+    const disk = fs.readFileSync(storeFile)
+    assert.equal(disk.includes(Buffer.from('abcdef123')), false)
+    const db = new DatabaseSync(storeFile, { readOnly: true })
+    const row = db.prepare('SELECT redacted, user_text, assistant_text FROM group_journal ORDER BY id DESC LIMIT 1').get()
+    db.close()
+    assert.equal(row.redacted, 1); assert.equal(row.user_text, null); assert.equal(row.assistant_text, null)
   } finally { cleanup(d) }
 })
 
@@ -137,7 +151,7 @@ test('主人 QQ 深写：语义提炼写长期记忆、更新 life 情绪、写�
     const f = fakes(); const calls = { model: [], moods: [], episodes: [] }
     f.invokeModel = async (prompt, maxChars) => {
       calls.model.push({ prompt, maxChars })
-      return '```json\n{"episodeSummary":"主人在QQ私聊里告诉小满自己最喜欢热乎的白米饭，小满记住了。","memories":[{"text":"主人最喜欢吃热乎的白米饭","importance":0.72,"tags":["喜好","白饭"]},{"text":"主人明天想去看海","importance":0.5,"tags":["计划"]}],"mood":{"mood":"warm","intensity":2,"reason":"主人分享喜好"}}\n```'
+      return '```json\n{"episodeSummary":"主人在QQ私聊里告诉小满自己最喜欢热乎的白米饭，小满记住了。","memories":[{"text":"主人最喜欢吃热乎的白米饭","evidence":"我最喜欢吃热乎的白米饭","importance":0.72,"tags":["喜好","白饭"]},{"text":"主人明天想去看海","evidence":"明天想去看海","importance":0.5,"tags":["计划"]}],"mood":{"mood":"warm","intensity":2,"reason":"主人分享喜好"}}\n```'
     }
     f.onMood = input => { calls.moods.push(input); return { ok: true } }
     f.recordEpisode = async event => { calls.episodes.push(event); return { ok: true, added: 1 } }

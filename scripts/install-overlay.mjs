@@ -15,7 +15,7 @@ if (!getArg('--profile') && !process.env.DSH_PROFILE_DIR) { console.error('用�
 if (!fs.existsSync(path.join(profile, 'node_modules'))) { console.error('找不到 profile/node_modules: ' + profile); process.exit(2) }
 
 const packages = [
-  { dir: 'dsh-dafeiyu-life', version: '2.8.6' },
+  { dir: 'dsh-dafeiyu-life', version: '2.8.7' },
   { dir: 'dsh-onebot-qq', version: '0.12.1' },
 ]
 const plan = []

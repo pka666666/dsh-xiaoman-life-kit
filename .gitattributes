@@ -1,0 +1,6 @@
+# 仓库内文本文件统一 LF：上游发布包里的 dsh-dafeiyu-life/index.js 是 CRLF，
+# 直接用 Windows 工具改写/复制会把整文件换行差异带进 diff。
+* text=auto eol=lf
+
+# 补丁按 LF 生成，必须原样保存，不能被换行转换改写。
+*.patch text eol=lf
