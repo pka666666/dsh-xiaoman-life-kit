@@ -1,0 +1,25 @@
+# 示例：DSH profile cordis.patch.yml 中的 dsh-onebot 行。
+# 1) 把 <OWNER_QQ> 换成主人 QQ；2) <GROUP_ID> 换成已拉机器人的真实群号，可多个；
+# 3) <WORKSPACE> 换成工作区绝对路径；4) accessToken 由你自己本地填，绝不要提交。
+- id: dsh-onebot
+  name: dsh-onebot-qq
+  config:
+    accessToken: <YOUR_ONEBOT_ACCESS_TOKEN>
+    dmPolicy: open
+    adminUsers:
+      - '<OWNER_QQ>'
+    groupPolicy: allowlist
+    groupAllowFrom:
+      - '<GROUP_ID>'
+    requireMention: true
+    agentPresetGroup: chat
+    restrictedMemberPrefix: true
+    permissions:
+      memberTools: none
+    bystanderEnabled: false
+    rateLimitPerMinute: 10
+    workspacePath: <WORKSPACE>
+    dmPromptFile: <WORKSPACE>/qq-setup/xiaoman-qq-prompt.md
+    groupPromptFile: <WORKSPACE>/qq-setup/xiaoman-qq-group-prompt.md
+    agentPreset: unrestricted
+  disabled: false

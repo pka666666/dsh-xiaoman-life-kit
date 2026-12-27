@@ -1,0 +1,11 @@
+# 示例：全局 persona 插件直接读共享 Markdown。
+# 实际写到 DSH profile 的 cordis.patch.yml；路径换成你的角色文件绝对路径（正斜杠）。
+- id: persona-dafeiyu
+  name: dsh-persona-dafeiyu
+  config:
+    enabled: true
+    personaFile: <WORKSPACE>/xiaoman-profile/persona-xiaoman-full.md
+
+# 并把 storages/dsh-persona-dafeiyu/personas.json 设为：
+# {"version":1,"current":"config","personas":[],"disabled":[],"mode":"global","workspaces":[]}
+# 旧导入副本先备份，不要留在活跃存储里当第二份正文。

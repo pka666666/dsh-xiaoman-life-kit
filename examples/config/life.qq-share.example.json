@@ -1,0 +1,13 @@
+{
+  "_comment": "示例：只列出与共享人设/QQ 通道相关的字段。合并到 <DSH_HOME>/bili-duty/config.json，不要覆盖其他已有字段；路径用你的真实绝对路径。",
+  "masterEnabled": true,
+  "personaFile": "<WORKSPACE>/xiaoman-profile/persona-xiaoman-full.md",
+  "personaPrompt": "",
+  "characterLore": "",
+  "qqOwnerShareEnabled": true,
+  "qqOwnerProactiveEnabled": true,
+  "qqOwnerProactiveCooldownMinutes": 180,
+  "qqOwnerProactiveDailyLimit": 2,
+  "conservativeMemoryGuard": true,
+  "autonomousPlannerEnabled": true
+}

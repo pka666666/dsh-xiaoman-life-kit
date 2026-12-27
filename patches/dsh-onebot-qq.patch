@@ -1,0 +1,154 @@
+--- a/lib/bridge.js
++++ b/lib/bridge.js
+@@ -1235,6 +1235,8 @@
+             return;
+         const trace = this.traceForChat(chatId);
+         if (event.type === 'user/message') {
++            // 小满 life 共享通道：仅主人私聊，记录本轮主人原文并预取 life 记忆；群聊不进入。
++            this._lifeTrackUser(chatId, event);
+             // T2-B2: a user-question-reply user message (this bridge's settled
+             // answer, or a Web-side answer) means the outstanding batch is settled —
+             // drop it so later plain text stops being intercepted as answers.
+@@ -1261,6 +1263,8 @@
+             return;
+         }
+         if (event.type === 'assistant/message') {
++            // 小满 life 共享通道：收集主人私聊里小满的可见回复，回合结束后一起记入 QQ 日志。
++            this._lifeTrackAssistant(chatId, event);
+             // T4 (PR port 上下文尾巴)：模型输出也记进尾巴（开关开启时；沉默哨兵
+             // 回合模型没公开说什么，不记）。放在 deferred 判断前——超时补发跟踪的
+             // 消息同样是真实模型输出，尾巴照记。
+@@ -1329,6 +1333,8 @@
+                 });
+             }
+             this.stopTyping(chat);
++            // 小满 life 共享通道：回合结束才落盘完整一问一答，不记录半截进度。
++            this._lifeFinishTurn(chatId);
+             chat.lastActivityAt = Date.now();
+             chat.busy = false;
+             // T2 (P1): the turn that armed the queue notice is over — a later
+@@ -1460,13 +1466,18 @@
+     installChannelScope(agentCtx, chatId) {
+         // T4 (PR port 提示词文件/记忆文件)：按 chat 类型组装附加设定（dm/group
+         // 提示词文件）与记忆文本（只喂私聊），注入平台提示词段。
+-        const { extra, memoryText } = this.prompts.build(chatId, this.deps.config);
+         agentCtx.systemPrompt.section({
+             name: 'channel:dsh-onebot',
+             order: 90,
+-            text: buildPlatformPrompt(this.deps.config.restrictedMemberPrefix, extra, memoryText, 
+-            // 权限分档 A2 (#59): 成员档位工具权限档决定「·成员」段文案。
+-            this.deps.config.permissions?.memberTools ?? 'none', this.deps.config.promptStyle ?? 'tag'),
++            // 每次组装提示词时重新读文件/共享生活上下文：主人 QQ 私聊可拿到 life 的当前生活状态与记忆。
++            text: () => {
++                const { extra, memoryText } = this.prompts.build(chatId, this.deps.config);
++                const base = buildPlatformPrompt(this.deps.config.restrictedMemberPrefix, extra, memoryText,
++                    // 权限分档 A2 (#59): 成员档位工具权限档决定「·成员」段文案。
++                    this.deps.config.permissions?.memberTools ?? 'none', this.deps.config.promptStyle ?? 'tag');
++                const life = this._lifePromptContext ? this._lifePromptContext(chatId) : '';
++                return life ? base + '\n\n' + life : base;
++            },
+         });
+         registerTools(agentCtx, this, this.deps.connection, {
+             maxImageBytes: this.deps.config.maxImageBytes,
+@@ -1485,6 +1496,75 @@
+         agentCtx
+             .on('user-questions/request', (request, next) => this.onForegroundQuestionRequest(request, next));
+     }
++    // ---- 小满 life 共享通道（主人私聊深度共享；allowlist 群只读写该群自己的隔离日志） ----
++    _lifeOwnerBridge() {
++        try {
++            const bridge = globalThis.__xiaomanLifeQQBridge;
++            return bridge && typeof bridge.getPromptContext === 'function' ? bridge : null;
++        }
++        catch { return null; }
++    }
++    _isOwnerLifePrivateChat(chatId) {
++        try {
++            const ref = splitChatId(chatId);
++            if (ref.kind !== 'private') return false;
++            const admins = Array.isArray(this.deps.policy.adminUsers) ? this.deps.policy.adminUsers : [];
++            return admins.map(String).includes(String(ref.target));
++        }
++        catch { return false; }
++    }
++    _isLifeTrackedChat(chatId) {
++        if (this._isOwnerLifePrivateChat(chatId)) return true;
++        // 群聊是否允许已由 onebot 的 groupPolicy/allowlist 在入站前硬门控；这里只接真正进入 agent 的群回合。
++        return typeof chatId === 'string' && chatId.startsWith('group:');
++    }
++    _lifePromptContext(chatId) {
++        if (!this._isLifeTrackedChat(chatId)) return '';
++        try { return String(this._lifeOwnerBridge()?.getPromptContext({ chatId }) || ''); }
++        catch (error) { this.deps.log('debug', 'life prompt context failed: ' + describeError(error)); return ''; }
++    }
++    _lifeTrackUser(chatId, event) {
++        if (!this._isLifeTrackedChat(chatId)) return;
++        const data = event?.data ?? {};
++        const kind = data.source?.kind;
++        if (kind !== 'plugin:dsh-onebot' && kind !== 'user') return;
++        const content = Array.isArray(data.content) ? data.content : (Array.isArray(data.message?.content) ? data.message.content : []);
++        const text = content.filter(block => block?.type === 'text').map(block => String(block.text ?? '')).join('\n').trim();
++        if (!text) return;
++        if (!this._lifeOwnerTurns) this._lifeOwnerTurns = new Map();
++        const state = { userText: text, messageId: String(data.id ?? data.message?.id ?? ''), at: Date.now(), replyParts: [] };
++        this._lifeOwnerTurns.set(chatId, state);
++        const bridge = this._lifeOwnerBridge();
++        const prepare = typeof bridge?.prepareTurn === 'function' ? () => bridge.prepareTurn({ chatId, text }) : (this._isOwnerLifePrivateChat(chatId) && typeof bridge?.prepareOwnerTurn === 'function' ? () => bridge.prepareOwnerTurn({ chatId, text }) : null);
++        if (prepare) {
++            void Promise.resolve().then(prepare).catch(error => this.deps.log('debug', 'life prepare recall failed: ' + describeError(error)));
++        }
++    }
++    _lifeTrackAssistant(chatId, event) {
++        if (!this._isLifeTrackedChat(chatId)) return;
++        const content = event?.data?.message?.content ?? [];
++        const text = content.filter(block => block?.type === 'text').map(block => String(block.text ?? '')).join('\n').trim();
++        if (!text || isSilenceText(text)) return;
++        if (!this._lifeOwnerTurns) this._lifeOwnerTurns = new Map();
++        const state = this._lifeOwnerTurns.get(chatId) ?? { userText: '', messageId: '', at: Date.now(), replyParts: [] };
++        if (!state.replyParts.includes(text)) state.replyParts.push(text);
++        this._lifeOwnerTurns.set(chatId, state);
++    }
++    _lifeFinishTurn(chatId) {
++        if (!this._isLifeTrackedChat(chatId)) return;
++        const state = this._lifeOwnerTurns?.get(chatId);
++        if (!state) return;
++        this._lifeOwnerTurns.delete(chatId);
++        if (!state.userText) return;
++        const bridge = this._lifeOwnerBridge();
++        const input = {
++            chatId, messageId: state.messageId || '', userText: state.userText,
++            assistantText: state.replyParts.join('\n').trim(), at: state.at,
++        };
++        const record = typeof bridge?.recordTurn === 'function' ? () => bridge.recordTurn(input) : (this._isOwnerLifePrivateChat(chatId) && typeof bridge?.recordOwnerTurn === 'function' ? () => bridge.recordOwnerTurn(input) : null);
++        if (!record) return;
++        void Promise.resolve().then(record).catch(error => this.deps.log('debug', 'life record QQ turn failed: ' + describeError(error)));
++    }
+     // ------------------------------------------------------------ typing
+     /**
+      * 群聊 @ 表情回执：在触发回合的那条消息上贴一个表情（NapCat/SnowLuma 的
+--- a/lib/index.js
++++ b/lib/index.js
+@@ -654,7 +654,23 @@
+         }
+         console.log('[dsh-onebot] mounted' + mountDetails);
+         // QQ 平台说明与 qq_* 工具现按会话 agent 注入（见 ChatBridge.installChannelScope）
++        // 小满 life 自主分享出口：只允许发往已配置的管理员（主人）QQ 私聊，不接受群聊或任意用户目标。
++        const lifeOwnerQQ = String(policy.adminUsers[0] ?? '');
++        const qqTransport = lifeOwnerQQ && /^[1-9]\d{5,15}$/.test(lifeOwnerQQ) ? {
++            sendOwnerPrivate: async ({ text } = {}) => {
++                const body = String(text ?? '').trim();
++                if (!body) return { ok: false, error: 'empty-message' };
++                if (body.length > 1200) return { ok: false, error: 'message-too-long' };
++                try {
++                    await bridge.sendToChat('dm:' + lifeOwnerQQ, body, { proactive: true });
++                    return { ok: true };
++                }
++                catch (error) { return { ok: false, error: describeError(error) }; }
++            },
++        } : null;
++        if (qqTransport) globalThis.__xiaomanQQTransport = qqTransport;
+         return async () => {
++            try { if (qqTransport && globalThis.__xiaomanQQTransport === qqTransport) delete globalThis.__xiaomanQQTransport; } catch { /* ignore */ }
+             await injectChannel?.stop();
+             await bridge.stop();
+             await connection.stop();
