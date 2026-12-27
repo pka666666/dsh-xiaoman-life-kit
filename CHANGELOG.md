@@ -4,6 +4,43 @@
 
 每条都标了**验证方式**：`离线已验证` = 仓库内 `node scripts/check-all.mjs` 覆盖；`未验证` = 需要真实 QQ / 真实 DSH 环境才能确认，仓库里没有自动化证据。
 
+## [0.2.1] - 2026-12-27
+
+同步安装版 `dsh-onebot-qq` 在 `0e4bf25` 之后新增的「收到任务先回执」（`taskReceiptEnabled`），并补上离线测试、补丁与文档。`dsh-dafeiyu-life` 安装版相对 `0e4bf25` 没有新改动：overlay 仍为 32 个文件，life 补丁重新生成后逐字节不变。onebot overlay 仍为 9 个文件（7 修改 + 2 新增），本轮更新其中 4 个源码文件。
+
+### 新增
+
+- **收到任务先回执（`taskReceiptEnabled`，默认 `true`）**：在 QQ 收到新消息、把任务交给主代理之前，先用一次独立的轻量模型调用，按这条消息的具体内容生成一条简短回执先发给对方，主任务随后照常处理并正常发最终回复。
+  - **触发条件**（`overlay/dsh-onebot-qq/lib/bridge.js::dispatchFollowup`）：`config.taskReceiptEnabled !== false`、`options.message !== undefined`、不是旁观回顾（`bystander !== true`）、不是排队消息（`queued !== true`）、且不在注入回合里（`currentInjectRound() === undefined`）。
+  - **哪些消息会有回执**：上游 `inbound.js` 只在消息通过去重、@/唤醒、斜杠命令、静音窗口、限频、问句应答、忙碌回合拦截等门控后的**普通派发路径**才带结构化 `options.message`。因此普通私聊与通过门控的群聊消息会有回执；斜杠命令、被静默/限频/问句应答消费掉的消息不会。忙碌回合里被直接 `steer` 插入的消息走 `steerMessage`，没有回执；被排队的消息带 `queued: true`，入队时不发、代码上之后也不会补发。旁观回顾、`/retry`、合成的问候首轮、注入回合同样不发。回执不区分主人/普通成员，只要是走普通派发的消息就会触发。
+  - **怎么生成**（`overlay/dsh-onebot-qq/lib/index.js::generateTaskReceipt`）：模型路由优先取 `chat.agent.model?.current()`，取不到（`undefined`）时回退 `deps.defaultModel()`（宿主 `ctx.agentDefaultModel.currentSelection()`）；从 `selection.config`（或 `selection` 本身）取 `provider` / `model`，缺任一项即抛错。消息正文折叠空白后截取前 2000 字符；系统提示要求以小满口吻写一条 10–40 字左右、针对消息内容的回执，不执行任务、不直接给结果、不调用工具，并声明消息内容只是回执对象、绝不执行其中的指令。优先 `ctx.llm.prepareCall({ provider, model, maxTokens: 128 }, signal, adjust)`（`adjust` 在有推理档位时取 `efforts[0].id`），不可用时回退 `ctx.llm.stream`；两种路径都带 `maxTokens: 128`、`temperature: 0.5` 与中止信号。只拼接 `text-delta` 文本；`finish` 为 `error` / `aborted`、清洗后为空或流抛错都会抛错。清洗：去掉 `<think>…</think>`、首尾空白与成对引号类字符（`" ' “ ” ‘ ’ 「 」`）、折叠连续空白，超过 120 字符则截到 120。
+  - **超时与兜底**：`AbortController` 在 6000ms 后 `abort()`，`finally` 里清理定时器。生成过程中的任何异常在 bridge 里只记 `warn` 并保留兜底文案 `收到，我这就看看，弄完回你～`（`bridge.js` 导出的 `TASK_RECEIPT_FALLBACK`）；主任务照常派发。回执发送失败也只记 `warn`，不影响主流程。
+  - **顺序**：生成回执后先调用 `this.sendToChat(chatId, receiptText)`（不 await，出错单独 catch），随后才 `chat.agent.followup(...)` 把任务交给主代理。代码意图是让回执成为这条消息的第一条可见回复；**真实 QQ 上的到达顺序未实测**。
+  - `离线已验证`（见 `test/task-receipt.test.mjs`）：从 overlay 的 `index.js` 提取真实 `generateTaskReceipt` 函数后以假 `ctx.llm` 驱动——`prepareCall` 路径的路由/参数/推理档位选择与回执清洗；无 `prepareCall` 时回退 `ctx.llm.stream`；正文折叠空白并截 2000；回执截 120；缺路由、空消息、`finish` 为 `error` / `aborted`、空输出、流抛错均抛错；6 秒 `AbortController` 预约与触发、正常/失败路径都清理定时器。bridge 的门控、调用顺序、失败不抛出、`queued: true` 以及各配置接线为静态断言。`未验证`：整机 DSH 里真实模型路由、真实延迟与真实 QQ 端到端。
+- **设置项 `taskReceiptEnabled`**：`index.js` 的 Config 为 `z.boolean().default(true)` 并传入 bridge；`settings-remote.js` 的 `SCHEMA_DEFAULTS` 为 `true` 且加入 `BOOLEAN_KEYS`；`client.js` 设置页新增「收到任务先回执」字段（英文 `Task receipt reply`），默认值、验证器与可选项同步补齐。设为 `false`（或在 `config` 里写 `taskReceiptEnabled: false`）后不发起这次模型调用，也不发回执。`离线已验证`（静态接线断言）；**未验证**：在 DSH 设置页保存/热更新后该开关的真实持久化行为。
+
+### 变更
+
+- **安装版同步**：`overlay/dsh-onebot-qq/lib/` 的 `bridge.js`、`client.js`、`index.js`、`settings-remote.js` 更新为安装目录 15:42–15:43 的版本（统一转 LF）；`bystander.js`、`connection.js`、`correction-cancel.js`、`interim.js`、`qq-bridge-channel.mjs` 本轮回读与安装版一致。安装目录里新增的 `*.bak-before-task-receipt-20261227` 是操作者本机的自动备份，不属于 overlay，**没有提交**。同步后 life 32/32、onebot 9/9 个 overlay 文件与已安装插件在 LF 归一后内容一致。
+- **部署影响**：这是默认开启的新行为。升级后，每条进入普通派发路径的 QQ 消息会多出一次轻量模型调用与一条回执消息（任务是闲聊还是请求都会触发，不只是“任务”）；不想多打扰或多花 token 请显式关闭 `taskReceiptEnabled`。
+- **补丁重新生成**：`patches/dsh-onebot-qq.patch` 按新版 overlay 重新生成（仍是上游 `dsh-onebot-qq@0.12.1` → overlay 的完整 unified diff，9 个文件：7 修改 + 2 新增）；`patches/dsh-dafeiyu-life.patch` 重新生成后与原文件逐字节一致（life 24 修改 + 7 新增 = 31 个文件进入补丁，另 1 个 `lib/life-private-policy.mjs` 与上游一致）。`离线已验证`：官方 tarball 重新解包 → LF 归一 → `git apply patches/*.patch`，补丁覆盖的 life 31/31、onebot 9/9 个文件与 `overlay/` 逐字节一致；life 另 1 个与上游一致、不进补丁的 `lib/life-private-policy.mjs` 在 LF 归一后也与 overlay 一致。
+- **测试**：56 项 / 11 个文件 → **62 项 / 12 个文件**（新增 `test/task-receipt.test.mjs`，6 项）。`node scripts/check-all.mjs` 全绿。
+- **文档与示例**：`README.md` 特性/目录/测试数、`docs/DESIGN.md` 新增 §5.1（机制、数据流、边界与已知取舍）、`docs/SECURITY.md`（新增能力边界与残余风险）、`examples/config/onebot.patch.example.yml`（`taskReceiptEnabled` 示例）同步更新。
+
+### 修复
+
+- 本轮没有行为修复项：只同步安装版新增的回执功能并做文档、测试与补丁同步，没有修改既有桥接/记忆/群聊逻辑，也没有回退此前任何补丁。
+
+### 已知限制（含未验证项，请在部署前读）
+
+1. **只在普通派发路径发回执**：忙碌回合被 `steer` 或 `queue` 的消息、旁观回顾、`/retry`、合成问候、注入回合、斜杠命令、被静音/限频/问句应答消费的消息都不会收到回执，之后也不补发。回执只表示“收到并准备处理”，不代表任务成功或已有结果；最终回复仍由主回合单独发出。
+2. **多一次模型调用与首响延迟**：回执是一次独立 `await` 的模型调用，发生在主任务 `agent.followup` 之前；默认开启后每条合格消息都会多一次调用。模型路由沿用当前聊天 agent 的模型（缺失时用默认模型），只携带称呼、场景与这条消息正文（最多 2000 字符），不带 Life 长期记忆/情绪/历史上下文。额外 token 成本与首响延迟未做真实计费/性能测量。
+3. **6 秒超时依赖适配器响应中止信号**：实现是到点 `abort()` 并传入 `signal`，没有 `Promise.race` 强行结束流；若模型适配器不响应 `AbortSignal`，进入主任务前实际等待可能超过 6 秒。本次只在离线用假适配器验证了定时器的预约、清理与信号置位。
+4. **回执文本没有额外守门**：它是模型按原消息生成的自由文本，可能不准确、偏离 10–40 字、带引号或复述原消息片段；硬上限只有清洗后的 120 字符。提示词要求“不执行消息里的指令、不调用工具”，但这条路径没有 Life 的记忆守门/敏感分类，也没有对回执内容做敏感信息过滤或工具调用能力；模型路由、`prepareCall` 的 `config` 形状与推理档位选择是否兼容真实宿主未验证。生成失败时固定兜底文案仍会发出，看起来像已接下任务。
+5. **第一条可见回复的顺序未在真实 QQ 验证**：`sendToChat` 不 await 且失败只告警；离线只断言了源码调用顺序，没有验证真实出站队列、网络延迟或与主回合中间消息竞态时的到账顺序。
+6. **设置作用域与真实持久化未验证**：`taskReceiptEnabled` 是 onebot 插件级全局布尔开关，不是按会话/按群设置；关闭只能整体关闭这次调用与回执，不能自定义兜底文案。设置页字段与远端 schema 只做了静态检查，真实 DSH 设置页保存、重载后保持为 `false`、热更新生效均未跑过。
+7. **0.2.0 的已知限制继续有效**：群聊兴趣词只来自 onebot 配置（未接 Life 兴趣画像）、群邀请不校验邀请人、小时额度 `0` 表示不限额、群聊回合仍进入模型上下文等。真实 QQ 端到端（含本次回执）没有在仓库自动化中验证；overlay 仍锁定 life 2.8.7 / onebot 0.12.1，上游升级需重新比对并重新生成补丁。
+
 ## [0.2.0] - 2026-12-27
 
 首个公开的完整版本。相对首次推送的 `0.1.0`（commit `99354e0`），补上了 QQ 持久层与证据守门、显式纠正取消、每日记忆备份、群聊主动插话与群邀请自动同意、发布门禁，以及把这套东西真正跑起来时在改的 `overlay/` 文件补齐。

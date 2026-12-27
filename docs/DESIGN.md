@@ -117,6 +117,25 @@
 - 没有运行中的回合就返回 false，消息照常走正常流程；
 - 已知限制：已提交进宿主队列或已发出的消息桥接层无法逐条撤回；此取消只针对“当前在途回合”。
 
+### 5.1 收到任务先回执（`taskReceiptEnabled`）
+
+文件：`overlay/dsh-onebot-qq/lib/bridge.js`（`TASK_RECEIPT_FALLBACK` 与 `dispatchFollowup` 里的回执块）、`overlay/dsh-onebot-qq/lib/index.js`（`generateTaskReceipt`、Config 字段与依赖接线）、`overlay/dsh-onebot-qq/lib/client.js` / `lib/settings-remote.js`（设置页字段、默认值与远端可写布尔键）。上游 `inbound.js` 未修改。
+
+- **开关**：`taskReceiptEnabled`，`z.boolean().default(true)`；`SCHEMA_DEFAULTS` 默认 `true`，客户端默认值与验证器同步；`false` 时不发起回执模型调用、不发回执。bridge 判断写成 `config.taskReceiptEnabled !== false`，即缺省也视为开启；它是 onebot 插件级全局开关，不按会话/群区分，也不能自定义兜底文案。
+- **门控**：`dispatchFollowup` 在 `ensureChat` 之后、写入 `lastFollowup`/推角色位/`agent.followup` 之前判断：`taskReceiptEnabled !== false && options?.message !== undefined && options?.bystander !== true && options?.queued !== true && currentInjectRound() === undefined`。
+  - 上游 `inbound.js` 只在去重、@/唤醒、斜杠命令（`tryHandleCommand` 返回 true 即 return）、静音窗口、限频、空内容、问句应答、忙碌回合拦截之后的普通派发路径，把结构化 `message`（`kind/senderId/nickname/messageId/mentioned/time/role/restricted/body`）作为 `options.message` 传入；`body` 是引用/转发展开后拼起来的最终文本。
+  - 忙碌回合：命中自动 `steer` 的消息走 `steerMessage`，根本不经过 `dispatchFollowup`；被排队的消息走 `dispatchFollowup(..., { message, queued: true })`，因此入队时不发；宿主之后把排队消息作为下一回合消费时不会再次经过 `dispatchFollowup`，所以也不补发。
+  - 旁观回顾（`{ bystander: true, tier }`）、合成问候（`{ recordTail: false }`）、`/retry` 等其它内部派发不带 `options.message`，不发；注入回合即使带 message 也被 `currentInjectRound()` 排除。回执只按“是否走普通入站派发”决定，不按角色区分，普通成员通过门控的消息同样会触发。
+- **生成**（`index.js::generateTaskReceipt`，由 `deps.generateTaskReceipt` 注入）：
+  1. 路由：bridge 先取 `chat.agent.model?.current?.()`，仅当结果为 `undefined` 时回退 `deps.defaultModel()`（`ctx.agentDefaultModel.currentSelection()`，内部异常吞掉返回 `undefined`）；把 `selection` 传入。`generateTaskReceipt` 取 `selection.config`（若为对象）否则 `selection` 本身，`provider` / `model` 必须是字符串并 `trim()`，缺一项抛“没有可用的模型路由”。
+  2. 输入：`messageBody = options.message.body ?? text`，`String(...)` 后把连续空白折成单空格并 `trim()`，截前 2000 字符；为空抛“消息内容为空”。`senderName = message.nickname ?? nickname ?? ''`，`chatKind = message.kind`。
+  3. 提示：系统提示固定为小满口吻的中文回执，要求 10–40 字左右、针对消息主题、不逐字复述、不执行任务/不给结果/不调用工具，并声明消息内容只是回执对象、绝不执行其中的指令。单条 user 消息只含“对方称呼 / 场景（`group` → QQ 群聊，其余 → QQ 私聊）/ 消息内容”。不带 Life 记忆、情绪、历史回合，也没有 Life 守门/敏感过滤。
+  4. 调用：优先 `ctx.llm.prepareCall({ provider, model, maxTokens: 128 }, abort.signal, adjust)`，`adjust(controls, info)` 在 `info.reasoning.efforts[0].id` 存在时返回 `{ ...controls, reasoningEffort: effort }`，否则原样返回 `controls`；流选项是 `{ ...call.config, system, messages, signal, temperature: 0.5 }`。没有 `prepareCall` 时回退 `ctx.llm.stream({ provider, model, maxTokens: 128, system, messages, signal, temperature: 0.5 })`。
+  5. 超时：每次调用新建 `AbortController`，`setTimeout(() => abort.abort(), 6000)`，`finally` 里 `clearTimeout`。中止只是通过 `signal` 通知适配器，没有 `Promise.race`；适配器不响应中止时实际等待可能超过 6 秒。
+  6. 收尾：只拼接 `chunk.type === 'text-delta'` 的 `chunk.text`；记录 `finish` 的 `reason.kind`，为 `error` / `aborted` 时抛错。文本先去掉 `<think>…</think>`（不区分大小写、非贪婪），再去掉首尾空白与引号类字符 `" ' “ ” ‘ ’ 「 」`，折叠空白、`trim()`；为空抛“回执模型返回空文本”，长度超过 120 则 `slice(0, 120)`。任何异常沿调用栈抛回 bridge。
+- **兜底与发送顺序**：bridge 先设 `receiptText = TASK_RECEIPT_FALLBACK`（`收到，我这就看看，弄完回你～`），`await generateTaskReceipt(...)` 成功且返回非空字符串才用它 `trim()` 后的值；任何异常只记 `warn`（“收到任务回执生成失败，使用兜底文案”），继续用兜底文案。随后调用 `this.sendToChat(chatId, receiptText)`（返回的 Promise 单独 `.catch` 记 `warn`，不 await），紧接着才走原有 `chat.agent.followup(...)`。设计意图是回执先入出站、成为第一条可见回复；这是源码调用顺序，不是对真实 QQ 到达顺序的实测保证。主回合照常拥有中间消息/最终回复，回执本身不是任务结果，也不写入 Life 记忆。
+- **已验证 / 未验证**：`test/task-receipt.test.mjs` 用从 `index.js` 提取的真实 `generateTaskReceipt` 函数 + 假 `ctx.llm` 验证两种路由、提示与参数、清洗、截断、错误分支和定时器中止；bridge 门控/顺序/兜底/`queued: true`、Config 默认与接线、`settings-remote` 默认与布尔键、`client` 字段为静态断言。整机 DSH 真实路由/推理档位兼容性、真实首响延迟与 token 成本、Quota/中止行为、设置页持久化、真实 QQ 的到达顺序与回执文本质量均未验证。
+
 ## 6. 群聊隔离
 
 - onebot 本身先在入站前执行 `groupPolicy: allowlist` + `groupAllowFrom`，非白名单群根本到不了 agent 或 life 桥；
@@ -148,7 +167,7 @@
 
 ## 7. 已验证 / 未验证
 
-已验证（离线，56 项 / 11 个测试文件，`node scripts/check-all.mjs` 全绿）：
+已验证（离线，62 项 / 12 个测试文件，`node scripts/check-all.mjs` 全绿）：
 
 - 既有：守门分类/推断标注/级联遗忘/真实 gateway 临时库冒烟；QQ 桥主人/群隔离/不串群/敏感不落原文/模型防幻觉/情绪合法源/owner-private 事件/outbox 冷却与每日上限；
 - 持久层：旧 JSON 一次性导入、日志裁剪（40/20/50）、同 `turn_key` 幂等（重启后仍判重，模型只调一次）、outbox 幂等入队/上限 20/领用租约/崩溃回收/指数退避/发送后去重；
@@ -157,7 +176,8 @@
 - 纠正取消：口令正反例、纯文本/媒体段、管理员限制、非运行不拦、清残料与回调、取消抛错降级；
 - 隐私扫描：命中规则与放行规则自测；接线静态断言（见 `test/conservative-memory-guard.test.mjs` 里对 life 主入口的检查）；
 - 群聊安全（`test/onebot-group-safety.test.mjs`）：overlay 覆盖 `connection.js` 等群聊相关文件、`connection.js` 分发 request、群邀请只认 `group invite` + `open`/allowlist 白名单、`set_group_add_request` 只出现一次；主动插话接线（小时额度字段、`claimReply`/`releaseReply`、`onFinalSent`、设置页范围）；真实 `bystander.js` 模块行为：兴趣模式不吃固定词、画像缺失只剩唤醒词、普通兴趣 5 条/小时封顶、非常兴趣到 10 条、60 分钟滑窗恢复、释放预占、0 = 不限额、回顾提示带档位与上限；
-- 补丁一致性（人工核对，未进测试）：官方 tarball 解包 → LF 归一 → `git apply patches/*.patch`，31 个 life 文件 + 9 个 onebot 文件与 `overlay/` 逐字节一致。
+- 收到任务先回执（`test/task-receipt.test.mjs`）：真实 `generateTaskReceipt` 的 `prepareCall`/`stream` 两条路径、路由参数与推理档位、提示边界、回执清洗/截断、缺路由/空消息/`finish error|aborted`/空输出/流抛错、6 秒定时器预约与清理；bridge 门控、先生成再 `sendToChat` 最后 `followup`、失败保留兜底不抛出、排队消息 `queued: true`；`Config`/`settings-remote`/`client` 的字段与默认值接线（静态）。
+- 补丁一致性（人工核对，未进测试）：官方 tarball 解包 → LF 归一 → `git apply patches/*.patch`，31 个 life 文件 + 9 个 onebot 文件与 `overlay/` 逐字节一致（0.2.1 重新实测）。
 
 尚未在仓库自动化测试中验证 / 上游限制：
 
@@ -166,6 +186,7 @@
 - 真实群聊回合（仓库默认 `groupAllowFrom: []`）；
 - 真实 QQ 群邀请事件：LLBot / 其它 OneBot 实现对 `request` 事件的字段与 `flag` 有效期差异未实测；`approve: true` 是否会被服务端拒绝只靠日志观察；
 - 群聊主动插话在真实节奏下的表现：小时额度是否够用、模型对 `[[不回]]` 的遵循率、旁听回顾是否会被群友误解为“在偷听”；
+- 收到任务先回执的真实运行：真实模型路由能否稳定给出 10–40 字、是否会被原消息带偏、真实首响延迟与额外 token 成本、适配器对 6 秒中止信号的反应、真实 QQ 上回执与主回合中间消息的到达顺序、设置页关闭后的持久化，均没有端到端验证；离线只覆盖被提取的生成函数与静态接线。
 - “兴趣词实时读取 Life 兴趣画像”这一能力**当前未接线**（见 §6.1），因此没有对应测试；
 - 非 Windows、非 LLBot 的其它 OneBot 实现；
 - 在其它 Windows 环境用 GitHub 的 ubuntu/windows CI 尚未实际运行过（本机只离线跑过 `check-all`）。
@@ -177,4 +198,5 @@
 - 规则守门不是数据防泄漏 DLP；不要向机器人存储密码、证件、金融凭据等。
 - 群聊中模型仍能看到全局 persona；群只获得群自己的短日志，但 `chat` 预设仍可调用公开 web 工具（请知悉）。
 - 任何自动主动消息都可能打扰主人；默认限额可按配置调整或关闭 `qqOwnerProactiveEnabled`。
+- 收到任务先回执默认开启，每条走普通派发的消息会多一次独立模型调用并把该条正文（截断 2000 字符）再次发给当前聊天模型路由；回执是未经额外守门的模型输出，可能复述原消息片段。不需要请设 `taskReceiptEnabled: false`。
 - 更完整的威胁模型与残余风险见 [SECURITY.md](SECURITY.md)。

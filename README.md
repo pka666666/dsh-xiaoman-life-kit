@@ -41,6 +41,7 @@
 - **群聊隔离**：白名单群只读写本群自己的最近 20 轮日志，不读主人私聊或 life 私密状态；群用收敛 `chat` 预设、只响应 @/回复、硬禁普通成员 `qq_*` 工具、限流、独立群规提示。默认 `bystanderEnabled: false`（不旁听插话）。
 - **群聊主动插话（可选，按兴趣档位限额）**：打开 `bystanderEnabled` 后，未被 @ 的群消息先进每群旁听缓冲，命中触发条件才开一次回顾回合。`bystanderHourlyHighLimit`（非常感兴趣）与 `bystanderHourlyNormalLimit`（一般感兴趣）按 60 分钟滑动窗口限制**实际发出的**主动回复条数（每次发送前预占、发送失败/`[[不回]]`/空文释放，`0` = 不限额，默认 0）；`bystanderCooldownMinutes` / `bystanderDailyLimit` 可设为 0 关闭；`bystanderInterestOnly: true` 时普通提问与“群里热闹”不再触发，只按唤醒词与兴趣词。兴趣词目前**只来自 onebot 配置** `bystanderHighTopics` / `bystanderTopics`（详见更新日志 0.2.0 的已知限制）。
 - **群邀请自动同意（只认白名单群）**：`connection.js` 把 OneBot `post_type === 'request'` 事件抛给插件入口，`index.js` 的 `onRequest` 只对 `request_type: 'group'` + `sub_type: 'invite'` 且群号满足 `groupPolicy: 'open'` 或 `groupPolicy: 'allowlist'` + `groupAllowFrom` 命中的邀请调用 `set_group_add_request(approve: true)`；friend 请求、入群申请和其它 request 一律忽略，非白名单群只写日志。**不校验邀请人身份**——任何人把机器人拉进白名单群都会自动同意，所以 `groupAllowFrom` 请保持最小集合。
+- **收到任务先回执（`taskReceiptEnabled`，默认开启）**：普通 QQ 消息进入派发时，先用一次独立的轻量模型调用按消息内容生成一条简短回执（如“收到，我这就去看看”），先发回执，再把任务交给主代理；主任务完成后照常发最终回复。模型路由取当前聊天 agent 的模型（取不到时回退默认模型），请求带 `maxTokens: 128`、`temperature: 0.5` 和 6 秒 `AbortController`；生成失败只记日志并发送兜底文案 `收到，我这就看看，弄完回你～`，不拦主流程。只对普通派发路径生效：忙碌回合被 `steer`/排队的消息、旁观回顾、`/retry`、合成问候、注入回合、斜杠命令不发也不补发。**默认开启意味着每条合格消息多一次模型调用和一条回执**；不想多打扰或多花 token，请在设置页关闭「收到任务先回执」或在 onebot 配置里写 `taskReceiptEnabled: false`。机制、已验证范围与未验证项见 [docs/DESIGN.md](docs/DESIGN.md) §5.1 与 [CHANGELOG.md](CHANGELOG.md) 0.2.1。
 
 ### 4. 跨插件 Symbol 通道（替代 `globalThis` 字符串桥）
 
@@ -82,13 +83,13 @@ overlay/
     lib/memory-files-backup.mjs 记忆文件每日备份核心（源列表/配置/SQLite 快照/manifest/到期判定/状态）
     lib/management-console.html / management-console.js  数据备份页新增「记忆文件每日备份」设置面板
   dsh-onebot-qq/              可直接覆盖安装的已修改文件（基于 0.12.1）
-    lib/bridge.js             life 接线、纠正取消入口、旁观/主动回复出口按实际发送预占额度
+    lib/bridge.js             life 接线、纠正取消入口、旁观/主动回复出口按实际发送预占额度、收到任务先回执（TASK_RECEIPT_FALLBACK / dispatchFollowup）
     lib/bystander.js          群聊旁观：触发档位、每小时额度、兴趣词解析
-    lib/client.js             设置页字段（兴趣触发模式/两档小时额度/旧词表）
+    lib/client.js             设置页字段（兴趣触发模式/两档小时额度/旧词表/收到任务先回执）
     lib/connection.js         request 事件（好友/群邀请/入群申请）分发：新增 onRequest
-    lib/index.js              传输绑定到 Symbol 通道、群邀请自动同意（白名单判定）
+    lib/index.js              传输绑定到 Symbol 通道、群邀请自动同意（白名单判定）、回执生成 generateTaskReceipt
     lib/interim.js            终稿发送完成后释放主动回复的活跃档位
-    lib/settings-remote.js    设置读写范围（小时额度 0–100；冷却/每日上限可为 0）
+    lib/settings-remote.js    设置读写范围（小时额度 0–100；冷却/每日上限可为 0；taskReceiptEnabled 默认 true）
     lib/correction-cancel.js  显式纠正/撤回口令判定与取消
     lib/qq-bridge-channel.mjs Symbol 通道
 patches/
@@ -112,7 +113,7 @@ CHANGELOG.md                  版本更新日志（含已验证 / 未验证项�
 third_party/                  上游许可证与出处
 ```
 
-> `patches/` 是针对上游 npm 包 2.8.7 / 0.12.1 的完整 diff（含新增的 SQLite 持久化、证据守门、Symbol 通道、纠正取消、群聊额度与群邀请模块），方便 review；仍以 `overlay/` 为安装来源。补丁按 **LF 归一**后的上游生成（上游 `dsh-dafeiyu-life/index.js` 发布包是 CRLF）：把官方 tarball 解包、换行转 LF 后 `git apply patches/dsh-onebot-qq.patch` 能逐字节还原 `overlay/`。升级上游前请用 `node scripts/make-patches.mjs --life-upstream <dir> --onebot-upstream <dir> --write` 重新比对并重新生成。`overlay/` 里的文本文件统一 LF，与安装目录只有换行符差别。
+> `patches/` 是针对上游 npm 包 2.8.7 / 0.12.1 的完整 diff（含新增的 SQLite 持久化、证据守门、Symbol 通道、纠正取消、群聊额度、群邀请与收到任务先回执模块），方便 review；仍以 `overlay/` 为安装来源。补丁按 **LF 归一**后的上游生成（上游 `dsh-dafeiyu-life/index.js` 发布包是 CRLF）：把官方 tarball 解包、换行转 LF 后 `git apply patches/dsh-onebot-qq.patch` 能逐字节还原 `overlay/`。升级上游前请用 `node scripts/make-patches.mjs --life-upstream <dir> --onebot-upstream <dir> --write` 重新比对并重新生成。`overlay/` 里的文本文件统一 LF，与安装目录只有换行符差别。
 
 ## 快速开始（手动 / 自担风险）
 
@@ -143,7 +144,7 @@ node scripts/install-overlay.mjs --profile "$env:DSH_PROFILE_DIR" --apply
 ## 本地测试与门禁
 
 ```powershell
-node --test test/*.test.mjs      # 56 项离线测试（11 个测试文件）
+node --test test/*.test.mjs      # 62 项离线测试（12 个测试文件）
 node scripts/check-all.mjs       # 语法检查 + 隐私扫描 + 全量测试（CI 跑这个）
 node scripts/privacy-scan.mjs --list   # 只跑隐私扫描；--json 可机读
 ```
@@ -179,6 +180,6 @@ node scripts/privacy-scan.mjs --list   # 只跑隐私扫描；--json 可机读
 
 - 本仓库原创的 QQ↔life 桥接、持久层、语义守门、Symbol 通道、纠正取消、隐私扫描、测试与文档：MIT（见 [LICENSE](LICENSE)）。
 - `overlay/dsh-dafeiyu-life/` 是 [dsh-dafeiyu-life 2.8.7](https://www.npmjs.com/package/dsh-dafeiyu-life)（MIT）的修改衍生文件，保留上游版权；见 [third_party/dsh-dafeiyu-life.LICENSE](third_party/dsh-dafeiyu-life.LICENSE)。
-- `overlay/dsh-onebot-qq/` 是 [dsh-onebot-qq 0.12.1](https://github.com/mario841859784/dsh-onebot)（BSD-3-Clause）的修改衍生文件（含对群聊旁观额度、群邀请自动处理等本地补丁的同步），保留上游版权；见 [third_party/dsh-onebot-qq.LICENSE](third_party/dsh-onebot-qq.LICENSE)。
+- `overlay/dsh-onebot-qq/` 是 [dsh-onebot-qq 0.12.1](https://github.com/mario841859784/dsh-onebot)（BSD-3-Clause）的修改衍生文件（含对群聊旁观额度、群邀请自动处理、收到任务先回执等本地补丁的同步），保留上游版权；见 [third_party/dsh-onebot-qq.LICENSE](third_party/dsh-onebot-qq.LICENSE)。
 - 设计上参考了社区项目 `agy-hakimipara` 的公开工程实践（原文证据、持久化状态机、隐私扫描、门禁等思路），**未复制其源码**；其许可为 PolyForm Noncommercial 1.0.0。
 - 本套件与上述上游项目、DeepSeek、腾讯 QQ、NapCat/SnowLuma/LLBot 均无隶属或授权关系；所有第三方名称仅用于说明兼容性与出处。

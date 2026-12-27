@@ -43,6 +43,8 @@ import { applyExplicitCorrectionCancel } from './correction-cancel.js';
  * turn (the flag resets at turn/end) so a burst of queued messages never
  * spams the chat. Exported for the deterministic text wait in tests. */
 export const QUEUE_NOTICE_TEXT = '⏳ 当前任务运行中，新消息已排队，将在当前任务结束后依次处理。';
+/** 按消息内容生成即时回执失败时的兜底；正常情况下回执由轻量模型调用生成。 */
+export const TASK_RECEIPT_FALLBACK = '收到，我这就看看，弄完回你～';
 /** T2-B2: how long a relayed ask_user_question batch stays interceptable —
  * after this the bridge stops treating plain replies as answers (the host's
  * continued-state question may still be answered from the Web card). */
@@ -574,6 +576,41 @@ export class ChatBridge {
         const chat = await this.ensureChat(chatId, nickname ?? fallback);
         if (nickname !== undefined && nickname !== '')
             chat.lastNickname = nickname;
+        // 收到任务先回执：根据消息内容用一次轻量模型调用生成简短回执，
+        // 只给真正开始处理的新消息回合发；不用于旁观、排队、注入、问候、/retry 或斜杠命令。
+        if (this.deps.config.taskReceiptEnabled !== false
+            && options?.message !== undefined
+            && options?.bystander !== true
+            && options?.queued !== true
+            && currentInjectRound() === undefined) {
+            let receiptText = TASK_RECEIPT_FALLBACK;
+            try {
+                let selection;
+                try {
+                    selection = chat.agent.model?.current?.();
+                }
+                catch {
+                    selection = undefined;
+                }
+                if (selection === undefined)
+                    selection = this.deps.defaultModel?.();
+                const generated = await this.deps.generateTaskReceipt?.({
+                    selection,
+                    messageBody: options.message.body ?? text,
+                    senderName: options.message.nickname ?? nickname ?? '',
+                    chatKind: options.message.kind ?? '',
+                });
+                if (typeof generated === 'string' && generated.trim() !== '')
+                    receiptText = generated.trim();
+            }
+            catch (error) {
+                this.deps.log('warn', '收到任务回执生成失败，使用兜底文案 (' + chatId + '): ' + describeError(error));
+            }
+            // 回执先入出站队列，随后主代理才收到任务，保证第一次可见回复是回执。
+            this.sendToChat(chatId, receiptText).catch((error) => {
+                this.deps.log('warn', '收到任务回执发送失败 (' + chatId + '): ' + describeError(error));
+            });
+        }
         // #58 旁观回合不是用户发言：不写 lastFollowup（/retry 基底不被旁听
         // 回顾文本顶掉）、不记尾巴、不触发标题同步；队列/interim/followup 照常。
         const isBystander = options?.bystander === true;
@@ -1157,7 +1194,7 @@ export class ChatBridge {
             }
             return true;
         }
-        await this.dispatchFollowup(chatId, text, role, nickname, message !== undefined ? { message } : undefined);
+        await this.dispatchFollowup(chatId, text, role, nickname, message !== undefined ? { message, queued: true } : undefined);
         currentTrace()?.emit('dispatch', { ok: true, reason: TRACE_REASONS.busyTurnQueued });
         // T8/#27: the once-per-running-turn queue notice is switchable and
         // customizable (notices.queue); the queueing itself always happens and

@@ -17,6 +17,8 @@
     permissions:
       memberTools: none
     bystanderEnabled: false
+    # 收到普通消息先用一次轻量模型调用生成简短回执（默认 true）；不想多一次调用/回执就改成 false
+    taskReceiptEnabled: true
     rateLimitPerMinute: 10
     workspacePath: <WORKSPACE>
     dmPromptFile: <WORKSPACE>/qq-setup/xiaoman-qq-prompt.md

@@ -146,6 +146,7 @@ export const SCHEMA_DEFAULTS = {
     interimRecall: false,
     interimRecallMs: 90_000,
     sendErrorNotice: false,
+    taskReceiptEnabled: true,
     unknownCommand: 'intercept',
     rateLimitPerMinute: 30,
     // T2 (P1)：任务运行中的新消息处理策略（steer=插话默认；queue=排队）。
@@ -264,6 +265,7 @@ const BOOLEAN_KEYS = [
     'textImageEnabled', 'pokeEnabled', 'firstMessageAsUser', 'memoryFilesEnabled', 'ignoreSelf',
     'sttEnabled', 'restrictedMemberPrefix', 'allowPrivateHosts', 'gifFramesEnabled', 'inboxQueueEnabled',
     'sidebarEntryEnabled', 'titleSyncEnabled', 'bystanderEnabled', 'bystanderInterestOnly', 'startupResumeEnabled',
+    'taskReceiptEnabled',
 ];
 const STRING_KEYS = ['host', 'url', 'accessToken', 'botQQ', 'workspacePath', 'groupWorkspacePath', 'forceSessionId', 'dmPromptFile', 'groupPromptFile', 'cardFooter', 'agentPreset', 'sttCommand', 'sttModel'];
 const STRING_ARRAY_KEYS = ['adminUsers', 'allowFrom', 'groupAllowFrom', 'wakeNamesAdmin', 'wakeNamesMember', 'memoryFiles', 'sensitivePatterns', 'sttArgs', 'fontFiles', 'fontFamilies', 'bystanderTopics', 'bystanderHighTopics', 'napcatApiAllow', 'napcatApiFileRoots'];
