@@ -109,3 +109,40 @@
 - 对可能影响人格、记忆、安全、权限、数据迁移或自主生活体验的改动，先列出证据、影响范围、兼容方案和测试，再实施。
 - 小步提交、独立测试、保留回滚路径；不把未运行的测试说成通过。
 - 对 Windows 真实运行态问题，明确区分 CI 能验证与必须由本地 staging 验证的部分。
+
+
+## 7. P0 真实宿主验收报告（2026-12-29）
+
+收到并审阅用户上传的 `P0_HOST_RUNTIME_ACCEPTANCE_REPORT_20261229.md`。验收基于真实 DSH `@deepseek-ai/dsh@0.3.0-rc.5`、Node `v24.22.3`、Windows，分支 commit `dabda2b8d9590d99b138e2cef954e3e94521f810`。Harness 调用安装版 `profile-boot.js/runProfile()`，真实运行 Agent/Session/AgentLoop 与 `dafeiyu-life apply(ctx, config)`；仅 LLM provider 边界使用脚本适配器，因此不证明真实模型工具选择质量。
+
+### 验收结论
+
+**P0 未通过，不能宣布完成。** staging 已独立隔离、备份并最终清理；没有写入生产配置/记忆，没有 QQ/B站/电脑控制外部业务操作。
+
+### 已真实通过
+
+- DSH 启动、插件激活、ESM/初始化、三个记忆工具注册及 schema/render。
+- 稳定事实写入、同事实去重。
+- 自主经历写入及类型识别。
+- 主 Session A/B 重绑定、旧工具注销、监听器释放、新 Session 注册。
+- 身份 JSON 与经历 SQLite 的重启存储持久化。
+- 插件关闭后的 hooks/资源释放。
+- staging 安全状态下无外部业务副作用。
+
+### 阻断与待处理问题
+
+**P0-01（严重，当前首要修复）**：本地私人记忆读取错误地依赖全局 `masterEnabled===true`。在安全暂停外部 Life 动作时，身份事实和自主经历工具仍注册、写入可用，但私密召回在 willingness 之前直接返回 `life-private-read-unavailable`。报告定位 `index.js:7175-7184`。设计上需将“本地 owner 主 Session 私密记忆读取授权”与“外部自主动作总闸”解耦；不能绕过 owner-turn、Life willingness、Session/账号 generation、取消与迟到结果校验。目标是外部动作关闭时仍可在当前主人主 Session 经授权读取本地记忆。
+
+**P0-02（高，安全配置缺陷）**：首次启动无本地 `config.json` 时，`index.js:1045-1048` 直接将包含外部开关 true 的 `DEFAULTS` 写入本地配置；之后 `loadCfg/savedCfg` 优先级可能让这份初始默认覆盖宿主明确设置的 false。新 profile 首启存在安全开关回弹风险。需先完整梳理 host config / settings user layer / local config / `_set` 的优先级，再设计安全的首次初始化：不得将“默认 true”误认为用户明确授权；宿主显式 false 必须保留；老用户已明确保存的偏好须兼容。修复应增加首次启动与升级路径测试，尤其覆盖 host false、无本地文件、settings row 缺失/存在、显式本地设置等组合。不得仅通过改默认值掩盖优先级错误。
+
+**P0-03（中，经历去重语义需明确）**：相同经历文本在不同 owner messageId/新轮次重写会生成不同 eventId，导致 SQLite 多一条记录。报告定位 `long-term-memory.mjs:170` 与上游 `life-general-experience.mjs:18-20`。需先核对产品语义：同文摘要是否代表同一经历（应跨轮去重），还是不同时间重述可能是独立事件。不能简单按全文全局去重而误删真实重复发生的事件。优先提出稳定 source/event identity 或“相同摘要+时间/来源窗口”策略并测试；如需要调整验收口径，必须明确记录理由。此项不应阻塞先修 P0-01/P0-02，但应在 P0 完成前给出决定。
+
+### 下一步执行
+
+1. 先针对 P0-01、P0-02 在开发分支做根因验证和最小修复；每项先补失败回归测试，再改代码。
+2. 对 P0-02 单独覆盖首次启动配置矩阵，确保安全 false 不会被 DEFAULTS 覆盖。
+3. 对 P0-01 验证本地记忆授权仍严格要求 owner 当前轮次与 willingness，且拒绝/过期/切换/取消均不泄露。
+4. 对 P0-03 先明确经历身份与去重策略，再实现。
+5. 跑 Windows Node 24 全量 CI 和 patch apply/overlay 比对；随后按同一真实 DSH harness 重跑宿主验收。P0 在全部必需项通过前保持未完成。
+6. 不修改 main、不碰生产 profile、不打开外部动作总闸来“通过”验收。
+
