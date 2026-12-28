@@ -1,6 +1,6 @@
 # Memory Boundaries and Port Contract
 
-> Design-only proposal. No runtime code or persisted data format is changed by this document.
+> **Status:** Phase 1 is implemented: the identity-memory persistence/recall kernel now lives in `lib/identity-memory-store.mjs`; `long-term-memory.mjs` remains the compatibility facade and Session adapter. No persisted data format or runtime policy was intentionally changed.
 
 ## 1. Current data ownership
 
@@ -8,7 +8,7 @@ The current runtime has two distinct persistent memory owners.
 
 | Owner | Current module | Data domain | Main responsibilities |
 |---|---|---|---|
-| Identity memory | lib/long-term-memory.mjs | Owner-approved identity/profile facts and reflected long-term memories | JSON persistence, semantic validation, fact-key dedupe, consolidation, backup/restore, legacy Session mount |
+| Identity memory | lib/identity-memory-store.mjs (kernel) + lib/long-term-memory.mjs (compatibility facade) | Owner-approved identity/profile facts and reflected long-term memories | JSON persistence, semantic validation, fact-key dedupe, consolidation, backup/restore, legacy Session mount |
 | Episodic memory | lib/life-memory-gateway.mjs | Bili/Life events, private-social evidence, action evidence, video details and associations | Episode persistence, access policy, decay, archive/forget, evidence projections, visual detail lifecycle |
 | Recall application | lib/memory-retriever.mjs | Cross-source retrieval | Combines identity memories and episodic evidence, ranking, embedding search, owner contextual recall |
 | Memory reflection application | lib/life-reflection.mjs and related services | Candidate-to-memory transformation | Selects evidence, reflects/consolidates, writes approved results through the owning service |
@@ -17,7 +17,7 @@ These stores must not be merged merely to simplify the API. They have different 
 
 ## 2. Current coupling to remove
 
-The current long-term-memory module is not only a repository/facade. It also mounts DSH tools and imports behavior services:
+The `long-term-memory.mjs` compatibility facade still mounts DSH tools and imports behavior services:
 
 - life-willingness.mjs
 - life-agent-read-runtime.mjs
@@ -112,7 +112,9 @@ The memory application can expose a single recall interface while delegating to 
 
 ### Step 1 — characterize current contracts
 
-Add tests for:
+Implemented in `test/memory-kernel-characterization.test.mjs`: semantic dedupe, stable fact-key replacement, recall gates/budgets, proposal validation, legacy/wrapped backup validation, deterministic fact repair, JSON round-trip, legacy per-Session migration, and fail-closed handling of malformed stores. The tests target the extracted kernel directly. They do not yet replace the separate runtime private-read authorization tests.
+
+Remaining coverage to add before the Session adapter extraction:
 - ordinary recall excludes superseded, forgotten and sensitive rows;
 - public reads cannot select private visibility;
 - private reads without a verified capability return no private evidence;
@@ -122,7 +124,7 @@ Add tests for:
 - full-history list/inspect is reachable only through authenticated management routes;
 - forget and consolidation preserve cascade and source-snapshot invariants.
 
-### Step 2 — extract the main-session tool adapter
+### Step 2 — extract the main-session tool adapter (next)
 
 Move only DSH tool schema/registration and argument parsing out of long-term-memory. Keep the current facade as a compatibility dependency. Route private reads through the existing authorization coordinator; do not change the model tool names or argument schema in this step.
 
@@ -188,3 +190,16 @@ Before the move, add characterization tests for serialization/normalization, bac
 Only after the store kernel is isolated and the runtime harness exists, extract the three memory tool definitions/registration behind a `MainSessionMemoryTools` adapter. It receives the Session context port and typed memory operations. Keep the owner-turn coordinator and all TODO/observation/emotion/chat-burst tools where they are for this slice.
 
 Do not change tool names, parameter schemas, output rendering, persistence, recall ranking, quotas, memory lifecycle, privacy rules or the order in which the current authorization callbacks execute.
+
+
+## 8. Phase 1 implementation record
+
+Implemented in the overlay:
+
+- New `lib/identity-memory-store.mjs` owns identity JSON store serialization, read/write safety checks, legacy per-Session migration, normalization, fact-key reconciliation, deterministic fact repair, recall scoring, semantic proposal validation, and backup validation.
+- The kernel imports only Node filesystem/path primitives. It receives the self-report marker/predicate/validator and emotion-imprint validator as explicit dependencies from the compatibility facade. It does not import Life willingness, action protocol, Session tools, or task services.
+- `long-term-memory.mjs` constructs the kernel after defining its existing self-record validator, then delegates to the returned operations. It preserves the existing exported `DEFAULT_MEMORY_POLICY`, backup constants, `IDENTITY_MEMORY_MAX_FILE_BYTES`, and `validateIdentityMemoryBackup` names for callers.
+- The JSON filename remains `dafeiyu.json`; store version remains 3; backup schema remains 1. No ranking weights, decay constants, quotas, IDs, migration semantics, or authorization callbacks were intentionally changed.
+- The release patch now includes the new kernel module and the facade extraction.
+
+The new kernel tests exercise the extracted module directly. The next required check is the exact npm package patch-apply/overlay comparison; only after that passes should the main-Session adapter be split.
