@@ -278,3 +278,31 @@ test('life 主动分享：outbox 只发主人私聊、敏感拒绝、冷却和�
     const b2 = createQQOwnerBridge({ dataDir: d, ...f }); assert.equal(b2.status().pendingProactive, 1)
   } finally { cleanup(d) }
 })
+
+
+test('同一 QQ turnKey 并发到达只执行一次模型与记忆副作用', async () => {
+  const d = dir()
+  try {
+    const f = fakes()
+    let modelCalls = 0
+    let releaseModel
+    const modelGate = new Promise(resolve => { releaseModel = resolve })
+    f.invokeModel = async () => {
+      modelCalls++
+      await modelGate
+      return JSON.stringify({ episodeSummary: '', memories: [], mood: { mood: 'neutral', intensity: 0, reason: '' } })
+    }
+    const bridge = createQQOwnerBridge({ dataDir: d, ...f })
+    const input = { chatId: OWNER_CHAT, messageId: 'same-turn', userText: '今天出去散步了', assistantText: '外面天气怎么样？', at: 1798347000000 }
+    const first = bridge.recordOwnerTurn(input)
+    await new Promise(resolve => setTimeout(resolve, 0))
+    const second = bridge.recordOwnerTurn(input)
+    releaseModel()
+    const [a, b] = await Promise.all([first, second])
+    assert.equal(modelCalls, 1)
+    assert.equal(bridge.status().journalTurns, 1)
+    assert.equal(a.journaled, true)
+    assert.equal(b.duplicate, true)
+    assert.equal(b.journaled, false)
+  } finally { cleanup(d) }
+})
