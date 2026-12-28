@@ -4,7 +4,7 @@ import { mkdtempSync, readFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { createPersonalityEvolution } from '../overlay/dsh-dafeiyu-life/lib/personality-evolution.mjs'
-import { validateOwnerVoiceStyleProposals } from '../overlay/dsh-dafeiyu-life/lib/qq-language-style.mjs'
+import { validateOwnerVoiceStyleProposals, validatePublicVoiceStyleProposals } from '../overlay/dsh-dafeiyu-life/lib/qq-language-style.mjs'
 
 const DAY = 86400000
 function fixture(fn) {
@@ -105,6 +105,21 @@ test('语言风格跟随现有人格成长开关，并可由主人单独重置',
   assert.equal(growth.status().voiceStyle.length,0)
   assert.doesNotMatch(growth.context({scene:'chat',maxChars:1200}),/表达节奏/)
 }))
+
+test('B站公开风格提案必须引用已确认回复，且不能把引文变成风格模板',()=>{
+  const candidates=[
+    {id:'a',day:'2026-12-20',reply:'我先把问题拆成两步，再逐一确认。'},
+    {id:'b',day:'2026-12-21',reply:'这件事可以分开看，我先理清关键部分。'},
+    {id:'c',day:'2026-12-22',reply:'我先说结论，再把原因慢慢展开。'},
+  ]
+  const rows=candidates.map(row=>({id:row.id,kind:'social',visibility:'public-event',evidenceCoverage:'complete'}))
+  const raw=[{dimension:'rhythm',description:'倾向先理清问题结构，再按层次展开说明',confidence:.9,
+    candidate_ids:['a','b','c'],evidence_quotes:['我先把问题拆成两步','我先理清关键部分','我先说结论，再把']}]
+  assert.equal(validatePublicVoiceStyleProposals(raw,rows,candidates).length,1)
+  assert.equal(validatePublicVoiceStyleProposals([{...raw[0],evidence_quotes:['用户说过的话',...raw[0].evidence_quotes.slice(1)]}],rows,candidates).length,0)
+  assert.equal(validatePublicVoiceStyleProposals([{...raw[0],description:'倾向使用“我先说”作为固定开场'}],rows,candidates).length,0)
+  assert.equal(validatePublicVoiceStyleProposals(raw,rows,candidates.map(row=>({...row,day:'2026-12-20'}))).length,0)
+})
 
 test('QQ 风格提案必须引用至少三个不同日期的本人回复原句',()=>{
   const candidates=[
