@@ -44,12 +44,12 @@ export async function resolveTaskAgentPreset(presets, { taskPreset, chatPreset }
  * Returns null for anything outside pure arithmetic; callers must fall back to Agent.
  */
 export function evaluateQuickTask(prompt) {
-    const match = /^\s*(?:计算|算一下|算)\s*([\d.()+\-*/%\s]{1,96})\s*[。！？!?]?\s*$/.exec(String(prompt ?? ''));
+    const match = /^\s*(?:计算|算一下|算)\s*([\d.()+\-*\/%\s]{1,96})\s*[。！？!?]?\s*$/.exec(String(prompt ?? ''));
     if (!match) return null;
     const source = match[1].trim();
     if (!source || !/\d/.test(source)) return null;
     const tokens = [];
-    const re = /\s*(\d+(?:\.\d+)?|[()+\-*/%])/gy;
+    const re = /\s*(\d+(?:\.\d+)?|[()+\-*\/%])/gy;
     let offset = 0;
     while (offset < source.length) {
         re.lastIndex = offset;
