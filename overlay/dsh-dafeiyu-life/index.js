@@ -68,6 +68,7 @@ import {capturePluginBuild} from './lib/plugin-build-identity.mjs'
 import {createMainDependencyUpdateReceipt} from './lib/main-dependency-update.mjs'
 import {mcpIntegrity,repairReviewedMcp} from './lib/mcp-reviewed-repair.mjs'
 import {commitOnlineSettingsRestore,recoverOnlineSettingsRestore,withOnlineSettingsRestoreLock} from './lib/online-settings-restore.mjs'
+import {createSettingsMirrorQueue} from './lib/settings-mirror-queue.mjs'
 import { createBackup, createBackupWithProgress, validateBackup, validateRestoreIdentity, preparePortableSettingsRestore, planBusinessRestore, previewBusinessLifeRestore, businessRestorePreview, memoryRepairSource, previewPortableMemoryRepair, planPortableMemoryRepair, repairPortableMemoryDetails, repairMissingPublicEpisodes, createLifeMemoryBackup, createLifeMemoryBackupWithProgress, inspectLifeMemoryBackup } from './lib/data-backup.mjs'
 import { readJsonRequest } from './lib/http-json-body.mjs'
 import { requireBackupDirectory, saveBackupJson } from './lib/backup-directory.mjs'
@@ -2124,7 +2125,8 @@ logger:{warn:m=>log('统一待办回访：'+m)}})
    *    插件页再改那个键就成了"改了没反应" ✗。写失败不算致命（config.json 那份还在），把话带回给用户。
    */
   let lastHostMirrorError = ''
-  const saveCfgHost = async (patch) => {
+  const enqueueHostMirror=createSettingsMirrorQueue()
+  const saveCfgHost = async (patch) => enqueueHostMirror(async () => {
     const attempt = async (fresh) => {
       const row = settingsDesc(fresh)
       if (!row?.ns || typeof ctx.settings?.update !== 'function') {
@@ -2154,7 +2156,7 @@ logger:{warn:m=>log('统一待办回访：'+m)}})
       if(!e?.noForm&&String(e?.message??e)!==lastHostMirrorError){lastHostMirrorError=String(e?.message??e);log(`DSH 原生设置可选镜像同步失败（不影响本地配置）：${lastHostMirrorError}`)}
       return { ok: false, skipped:e?.noForm===true, error: e?.noForm?'宿主没有可写的原生设置表单（插件 config.json 是生效配置）':String(e?.message ?? e) }
     }
-  }
+  })
   /**
    * ⭐ 落配置的**唯一入口**：插件自己那份 config.json + DSH 原生设置页那份，钳完范围一起写。
    *    （2026-10-17 复查修：`saveCfg` + `await saveCfgHost` 这对义务原来在三个调用点各抄一遍 ——
