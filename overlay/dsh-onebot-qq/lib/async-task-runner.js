@@ -99,11 +99,13 @@ export class AsyncTaskRunner {
     }
     /** Called when the transport is ready; restored terminal tasks report exactly once. */
     notifyPending() {
+        const pending = [];
         for (const task of this.tasks.values()) {
             if (this._terminal(task) && task.notified !== true && task.delivery !== 'claimed') {
-                void this._deliverNotification(task);
+                pending.push(this._deliverNotification(task));
             }
         }
+        return Promise.all(pending);
     }
     async _restore() {
         if (!this.stateFile) return;
