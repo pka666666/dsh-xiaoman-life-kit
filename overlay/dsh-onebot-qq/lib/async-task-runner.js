@@ -7,6 +7,7 @@
  */
 import { mkdir, readFile, rename, writeFile } from 'node:fs/promises';
 import { dirname } from 'node:path';
+import { classifyTaskComplexity } from './task-profile.js';
 
 export const ASYNC_TASK_DEFAULTS = Object.freeze({
     enabled: true,
@@ -126,6 +127,7 @@ export class AsyncTaskRunner {
             if (this.tasks.has(id)) continue;
             const task = {
                 id, chatId, ownerId, prompt: item.prompt,
+                executionMode: ['quick', 'standard', 'complex'].includes(item.executionMode) ? item.executionMode : classifyTaskComplexity(item.prompt),
                 status: ['queued', 'running', 'completed', 'failed', 'cancelled'].includes(item.status) ? item.status : 'failed',
                 createdAt: Number(item.createdAt) || this.now(), updatedAt: Number(item.updatedAt) || this.now(),
                 notified: item.notified === true, delivery: ['none', 'claimed', 'sent', 'failed', 'blocked'].includes(item.delivery) ? item.delivery : 'none',
@@ -174,7 +176,7 @@ export class AsyncTaskRunner {
     }
     _plain(task) {
         return {
-            id: task.id, chatId: task.chatId, ownerId: task.ownerId, prompt: task.prompt, status: task.status,
+            id: task.id, chatId: task.chatId, ownerId: task.ownerId, prompt: task.prompt, executionMode: task.executionMode || classifyTaskComplexity(task.prompt), status: task.status,
             createdAt: task.createdAt, updatedAt: task.updatedAt, notified: task.notified === true,
             delivery: task.delivery || 'none', attempts: task.attempts || 0,
             turnsStarted: task.turnsStarted || 0, modelSteps: task.modelSteps || 0,
@@ -273,7 +275,7 @@ export class AsyncTaskRunner {
         }
         const id = this._allocId();
         if (this.tasks.has(id)) return { handled: true, ok: false, error: 'id-collision' };
-        const task = { id, chatId, ownerId: String(userId), prompt, status: 'queued', createdAt: this.now(), updatedAt: this.now(), notified: false, delivery: 'none', attempts: 0, turnsStarted: 0, modelSteps: 0, toolCalls: 0, toolResults: 0, toolErrors: 0 };
+        const task = { id, chatId, ownerId: String(userId), prompt, executionMode: classifyTaskComplexity(prompt), status: 'queued', createdAt: this.now(), updatedAt: this.now(), notified: false, delivery: 'none', attempts: 0, turnsStarted: 0, modelSteps: 0, toolCalls: 0, toolResults: 0, toolErrors: 0 };
         this.tasks.set(id, task);
         const receipt = '已接单 ' + id + '，后台处理中。完成后结果会发到这里；/task status ' + id + ' 可查看进度。';
         await this._persistNow();
@@ -295,6 +297,7 @@ export class AsyncTaskRunner {
         const elapsed = (task.finishedAt ?? this.now()) - start;
         const lines = ['[' + task.id + '] ' + this._label(task) + ' · 耗时 ' + seconds(elapsed) + ' · 尝试 ' + (task.attempts || 0) + ' 次'];
         lines.push('内容：' + oneLine(task.prompt, 120));
+        lines.push('执行模式：' + ({ quick: '快速单步', standard: '常规', complex: '复杂任务' }[task.executionMode] || '常规'));
         lines.push('执行观测：回合 ' + (task.turnsStarted || 0) + ' · 模型步骤 ' + (task.modelSteps || 0) + ' · 工具调用 ' + (task.toolCalls || 0) + '（结果 ' + (task.toolResults || 0) + '，错误 ' + (task.toolErrors || 0) + '）');
         lines.push('最近一次请求提示词 Token：' + (Number.isSafeInteger(task.promptTokensStart) ? task.promptTokensStart : '不可用') + ' → ' + (Number.isSafeInteger(task.promptTokensEnd) ? task.promptTokensEnd : '不可用') + '（供应商上报）');
         lines.push(task.tokenUsage ? '供应商上报用量：输入 ' + task.tokenUsage.uncachedInputTokens + ' · 输出 ' + task.tokenUsage.outputTokens + ' · 缓存读 ' + task.tokenUsage.cacheReadTokens + ' · 缓存写 ' + task.tokenUsage.cacheWriteTokens + ' · 合计 ' + task.tokenUsage.totalTokens + ' Token（仅含有用量回执的尝试）' : '供应商累计用量：未上报');
