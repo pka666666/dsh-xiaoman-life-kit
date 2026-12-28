@@ -241,7 +241,8 @@ export async function runBackup({ config: rawConfig, now = new Date(), log = () 
     fs.writeFileSync(path.join(stagingDir, 'manifest.json'), JSON.stringify(manifest, null, 2), { encoding: 'utf8', mode: 0o600 })
     fs.renameSync(stagingDir, finalDir)
     stagingCreated = null
-    const pruned = pruneMemoryBackups({ destination, keepDays: config.keepDays, now: finishedAt, log })
+    // An incomplete backup must never trigger retention cleanup: keep the last known-good copies until a full backup succeeds.
+    const pruned = errors.length === 0 ? pruneMemoryBackups({ destination, keepDays: config.keepDays, now: finishedAt, log }) : []
     log(`[memory-backup] ${name} -> ${finalDir} files=${files.length} bytes=${totalBytes} sqlite=${manifest.totals.sqliteSnapshots} skipped=${skipped.length} errors=${errors.length} duration=${manifest.durationMs}ms`)
     for (const item of skipped) log(`[memory-backup] 跳过 ${item.as}: ${item.reason}`)
     for (const item of errors) log(`[memory-backup] 错误 ${item.source || item.as}: ${item.error}`)
