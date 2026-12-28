@@ -79,7 +79,9 @@ try {
     const overlayRoot = path.join(repo, 'overlay', pkg.name)
     const overlayFiles = walk(overlayRoot).map(file => path.relative(overlayRoot, file))
     const packDir = path.join(temp, pkg.name)
-    const packageRoot = path.join(packDir, 'package')
+    const packageRoot = pkg.name === 'dsh-dafeiyu-life'
+      ? path.join(temp, 'node_modules', '@deepseek-ai', 'dsh-dafeiyu-life', 'package')
+      : path.join(packDir, 'package')
     fs.mkdirSync(packDir, { recursive: true })
     const packed = JSON.parse(run(npm, ['pack', pkg.name + '@' + pkg.version, '--json', '--pack-destination', packDir], repo))
     const archive = path.join(packDir, packed[0].filename)
@@ -114,6 +116,9 @@ try {
     }
     console.log('[patch-apply] 通过: ' + pkg.name + '@' + pkg.version + ' (' + overlayFiles.length + ' 个文件逐字节 LF 归一一致)')
     if (pkg.name === 'dsh-dafeiyu-life') {
+      // qq-owner-bridge resolves the project-level shared contract five levels above lib/.
+      // Recreate that installation layout inside the disposable temp root before importing index.js.
+      fs.cpSync(path.join(repo, 'shared'), path.join(temp, 'shared'), { recursive: true })
       const output = run(process.execPath, [path.join(repo, 'scripts', 'verify-identity-memory-runtime.mjs'), packageRoot], repo)
       if (output) console.log(output)
     }
