@@ -8889,6 +8889,7 @@ $('dm-list').appendChild(card);
         $('life-legacy-pace-note').hidden=!savedPace.startsWith('legacy-');
         $('life-v2-mode').dataset.revision=settings.revision||'';
         const budget=settings.budget||{};
+        $('life-v2-limit').min=String(budget.decisionQuotaMin??1);$('life-v2-limit').max=String(budget.decisionQuotaMax??500);
         for(const [id,value] of [['life-v2-minutes',budget.minutes??15],['life-v2-limit',budget.dailyLimit??200],
           ['life-v2-start',budget.startHour??9],['life-v2-end',budget.endHour??23],
           ['life-v2-video-min-interval',budget.videoAgentMinIntervalMinutes??20],
@@ -9043,7 +9044,7 @@ $('dm-list').appendChild(card);
     if(!paintLifeHours())throw Error('请填写有效且互不重叠的整点时段');
     if(body.pace==='custom'&&body.mode!=='off')body.advanced={
       minutes:boundedInt('life-v2-minutes',5,1440,'最短考虑间隔'),
-      dailyLimit:boundedInt('life-v2-limit',1,500,'每日模型额度')};
+      dailyLimit:boundedInt('life-v2-limit',Number($('life-v2-limit').min||1),Number($('life-v2-limit').max||500),'每日模型额度')};
     if(!previewOnly)body.confirm='APPLY_LIFE_SETTINGS_V2';
     return request('/life-agent/settings-v2',body);
   };
