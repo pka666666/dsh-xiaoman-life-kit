@@ -69,6 +69,7 @@ function extractTarGz(archive, destination) {
     fs.writeFileSync(target, body)
   }
 }
+const mismatches = []
 const packages = [
   { name: 'dsh-dafeiyu-life', version: '2.8.7' },
   { name: 'dsh-onebot-qq', version: '0.12.1' },
@@ -99,10 +100,11 @@ try {
       const actualPath = path.join(packageRoot, rel)
       if (!fs.existsSync(actualPath)) throw new Error(pkg.name + ': patched package is missing ' + rel)
       const actual = fs.readFileSync(actualPath, 'utf8').replaceAll('\r\n', '\n')
-      if (actual !== expected) throw new Error(pkg.name + ': patch result differs from overlay: ' + rel)
+      if (actual !== expected) mismatches.push(pkg.name + ': ' + rel)
     }
     console.log('[patch-apply] 通过: ' + pkg.name + '@' + pkg.version + ' (' + overlayFiles.length + ' 个文件逐字节 LF 归一一致)')
   }
+  if (mismatches.length) throw new Error('patch result differs from overlay:\n' + mismatches.join('\n'))
 } finally {
   fs.rmSync(temp, { recursive: true, force: true })
 }
