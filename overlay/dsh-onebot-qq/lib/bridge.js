@@ -51,6 +51,7 @@ import { applyExplicitCorrectionCancel } from './correction-cancel.js';
 import { GroupAvailability } from './group-availability.js';
 import { GroupSendRecovery } from './group-send-recovery.js';
 import { AsyncTaskRunner } from './async-task-runner.js';
+import { attachTaskToWorkspace, detachTaskFromWorkspace } from './task-workspace.js';
 import { StreamFirstReply } from './stream-first-reply.js';
 /** T2 (P1): the queue notice sent to a chat when a message arrives while its
  * task is running under the default 'queue' policy — at most ONE per running
@@ -455,11 +456,22 @@ export class ChatBridge {
         };
         const handle = await this.deps.agents.create({ sessionId, meta, agentOptions: this.registry.modelWiring(), setup });
         const agent = handle.agent;
+        let taskWorkspace;
         try {
-            await this.registry.attachToWorkspace(agent.session.id, agent.session.header?.cwd, task.chatId);
+            // Unlike the chat registry's legacy best-effort helper, a privileged
+            // background task must not run unless its Session cwd matches the
+            // selected chat workspace and workspace ownership is recorded.
+            taskWorkspace = await attachTaskToWorkspace({
+                workspaceRegistry: this.deps.workspaceRegistry,
+                sessionId: agent.session.id,
+                headerCwd: agent.session.header?.cwd,
+                expectedCwd: cwd,
+            });
         }
         catch (error) {
-            this.deps.log('debug', '后台任务工作区挂载失败（不影响执行）: ' + describeError(error));
+            try { await handle.dispose(); }
+            catch (disposeError) { this.deps.log('warn', '后台任务工作区校验失败后释放 Agent 失败: ' + describeError(disposeError)); }
+            throw error;
         }
         const prompt = '你是主人在 QQ 私聊里显式派发的后台任务执行者。请独立完成下面的任务，不要向用户反问或等待补充；如果信息不足，按最合理的解释完成并在结果里说明假设。该用工具就直接执行，完成后只输出一段适合发回 QQ 的最终结果（纯文本、简洁、不要提内部编号、不要补固定回执）。\n\n任务内容：\n' + task.prompt;
         // DSH 原生 tokenMeter.contextPressure 读取最近一次供应商上报的提示词规模；累计用量另读 tokenUsage 投影。
@@ -471,6 +483,7 @@ export class ChatBridge {
             try { return agent.ctx?.sessionProjections ?? this.deps.ctx?.sessionProjections ?? agent.ctx?.get?.('sessionProjections') ?? this.deps.ctx?.get?.('sessionProjections'); }
             catch { return undefined; }
         })();
+        let disposed = false;
         return {
             sessionId: agent.session.id,
             agent,
@@ -495,7 +508,17 @@ export class ChatBridge {
                     cacheWriteTokens: usage.cacheWriteTokens,
                 };
             },
-            dispose: () => handle.dispose(),
+            dispose: async () => {
+                if (disposed) return;
+                disposed = true;
+                const results = await Promise.allSettled([
+                    Promise.resolve().then(() => handle.dispose()),
+                    detachTaskFromWorkspace(taskWorkspace, agent.session.id, (error) =>
+                        this.deps.log('warn', '后台任务工作区解绑失败: ' + describeError(error))),
+                ]);
+                const failed = results.find(result => result.status === 'rejected');
+                if (failed?.status === 'rejected') throw failed.reason;
+            },
         };
     }
     /** Stop everything: dispose agents, save mapping, cancel timers. */
