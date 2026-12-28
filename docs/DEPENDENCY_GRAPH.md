@@ -200,3 +200,38 @@ flowchart TD
 ```
 
 `identity-memory-store.mjs` has no imports from Life behavior, Session, QQ or task modules. The compatibility facade injects only the existing self-record predicates/validator and emotion-imprint validator, preserving those policies without making them dependencies of the storage/recall kernel. The model-facing tool adapter remains in `long-term-memory.mjs`; that is the next separate migration.
+
+
+## 运行时授权与计量补充（2026-12-29）
+
+### QQ /task 工具授权路径
+
+```mermaid
+flowchart TD
+  QQ[QQ 私聊命令] --> Runner[AsyncTaskRunner]
+  Runner -->|ownerId + private chatId| Bridge[ChatBridge.launchTaskAgent]
+  Bridge --> Setup[DSH Agent scoped setup]
+  Setup --> Guard[agentCtx.tools.guard]
+  Guard -->|exact Agent Session + live policy| Admin[policy.adminUsers]
+  Guard -->|allow / deny before dispatch| Preset[DSH preset tools]
+  Preset --> Signal[ToolExecution.signal]
+```
+
+- 当前任务 Agent 不调用 QQ registerTools；它使用 DSH preset 工具。Guard 绑定 exact Agent Session，并在每次 tool dispatch 时重读 adminUsers。
+- Guard 只阻止后续 dispatch；已经开始的工具调用需要合作取消或 Agent cancel signal。真实宿主 staging 尚待验收。
+- 具体实现与限制见 P1_SESSION_RUNTIME_CONTEXT_AUDIT.md；总体契约见 RUNTIME_CONTEXT_CONTRACT.md。
+
+### Token 计量路径
+
+```mermaid
+flowchart TD
+  Host[Life host-model-call] --> Stream[DSH LLM StreamChunk]
+  Stream --> Usage[Provider usage chunk]
+  Usage --> Journal[model-invocation-journal]
+  Journal --> Report[按 scene/model/day 聚合]
+  Report --> Price[版本化价格表]
+  Price --> Cost[可核实成本]
+```
+
+- 当前 invocation journal 有调用归因但 tokenUsage 尚为 not-reported；model-usage 是 task-launch 次数，不是 token 账单。
+- 成本测量先于任何自主调度优化；不改变周期性思考、情绪、兴趣或主动回忆。详见 TOKEN_COST_OBSERVABILITY_PLAN.md。
