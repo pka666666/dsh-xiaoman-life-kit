@@ -199,3 +199,48 @@
 
 
 第三轮真实宿主验收执行计划已整理至 `docs/P0_R3_REAL_HOST_ACCEPTANCE_PLAN.md`。本地 Windows AI 应按该文档执行，所有 NOT RUN 均不得计为 PASS。
+
+## 10. R3 第三轮真实宿主验收与本地交付状态（2026-12-29）
+
+已收到并审阅 P0_HOST_RUNTIME_ACCEPTANCE_REPORT_R3_20261229.md 与 R3_DELIVERY_SUMMARY.md。R3 在隔离 Windows staging、真实 DSH @deepseek-ai/dsh@0.3.0-rc.5、Node v24.22.3 上完成：
+
+- A1–A4 本地私密记忆 willingness / proof / receipt / scope / owner / Session / generation / 非主人 / 非记忆边界：PASS。
+- B1–B4 首次启动、重启、配置优先级、descriptor 缺失及安全 false 保留：PASS。
+- 修复 4 个问题：本地 willingness scope 错误依赖 owner-contact 门；本地读取污染外部 admission；proof expiry 可被篡改；clampPatch 把宿主显式 false 强制改回 true。
+- staging 清理后 Node 进程数为 0；生产 profile 只读 marker scan 0 命中；未写生产配置/记忆，未绑定真实平台账号，未执行 QQ/B站/电脑控制。
+- 修复后本地 Windows Node 24 node scripts/check-all.mjs：143/143 测试通过；node scripts/verify-patch-apply.mjs：通过；Life 45 文件、QQ 28 文件 patch/overlay 一致。
+
+### R3 提交尚未进入当前远端 PR
+
+- 本地修复提交：b9cd79a69e45f6d32a0d328d30d9923fc0259671。
+- 本地报告提交：e5a2dcf0312a44802ad39da50aac75238e508316。
+- 本地提交基于当时分支 head 681ef484215926384641904e43286ef8bce1f3bf，当时 push 因 GitHub HTTPS 连接失败未送达。
+- 当前远端 PR #13 分支已继续追加 P1 审计文档提交，最新 head 为 de2894a83ce391e9e0df96dc86225cf6564cd562。因此不能把本地 e5a2dcf 直接视为当前 PR 已包含内容；接入前必须基于当前 head 做三方核对/移植，重新生成发行 patch，并重跑 CI 与 staging 验收。
+- 当前 PR #13 仍为 Draft，目标 base 为 codex/whole-project-consistency-upgrade，没有合并 main 或生产部署。
+
+## 11. P1 Session / Runtime Context 首轮审查（2026-12-29）
+
+新增 docs/P1_SESSION_RUNTIME_CONTEXT_AUDIT.md，并在 ARCHITECTURE_ROADMAP.md 中链接。审查范围为 QQ /task 的 AsyncTaskRunner、ChatBridge.launchTaskAgent()、ChatBridge.onSessionEvent()、canEditFiles()、memberToolTier()、tools.js 和 task-workspace.js。
+
+### 已确认的源码边界问题
+
+- /task 入口要求 adminUsers 中的管理员从本人私聊进入；队列出队、Agent 创建完成和工作区准备后启动前会再次核验管理员。这些现有保护必须保留。
+- 任务 Agent 使用独立 Session；任务运行器维护自己的 bySession，但 bridge 的 QQ 角色门禁依赖 ChatBridge.registry.bySession。
+- memberToolTier() 对未映射 Session 采用可信非 QQ caller 的 all fallback；canEditFiles() 对未映射 Session 也按既有非 QQ 语义返回 true。任务 Agent Session 未被明确绑定到 originating task/admin context，因此会落入该 fallback。
+- 由此确认一个高优先级授权边界缺口：管理员在任务开始后被移出 adminUsers 时，任务 Session 的 QQ 工具门禁不会从当前任务 owner 关系重新判定管理员身份。此为源码级确认，尚未声称已在真实宿主利用或复现。
+- 还发现任务通知的 notified=true 在发送前持久化，发送失败时后续 notifyPending() 可能不会重试；这需要先定义确定失败/结果未知/成功的送达语义，不能盲目改成重复发送。
+- _handleStart() 在持久化任务后等待回执发送再调用 _pump()；传输阻塞可能延迟派发，需补充 bounded transport 行为验证。
+
+### 当前代码状态与门禁
+
+- 首轮只做了源码审查和文档；曾试做 overlay 代码修复，但没有同步重建 patches/dsh-onebot-qq.patch，导致 GitHub Actions 的 patch-apply/overlay 比对失败。为保持仓库发行一致性，已将这组 overlay-only 原型和临时测试全部回退；当前分支不包含该代码修复。
+- 回退后，最新 head de2894a83ce391e9e0df96dc86225cf6564cd562 的 Windows Node 24 GitHub Actions CI 已通过：语法/patch coverage/privacy/offline tests 与 pinned-upstream patch-apply/overlay comparison 均 success。该 CI 只验证当前分支，不代表 P1 权限问题已修复。
+- P1 正式修复必须在 Windows Node 24 环境完成代码 + 回归测试 + 官方 patch generator 的原子提交；之后再跑 CI、patch apply 和隔离真实 DSH staging。不要只改 overlay 而不更新 patch。
+
+### 下一步
+
+1. 先在可运行 Windows Node 24 的项目工作区，把本地 R3 提交与当前远端 head 三方核对并移植；重新生成 patch，再验证当前 head 的 R3 回归与 staging。
+2. P1 先补任务 Session 在工具门禁处的权限回归：运行中撤权、unknown task Session、两名管理员隔离、非管理员/群聊拒绝、Web trusted fallback 不回归。
+3. RuntimeContext 统一身份、渠道、账号 generation、Session/turn/task、取消与生命周期；对 QQ 工具及宿主电脑/文件高权限工具使用同一可信任务上下文，未知任务 Session fail-closed。
+4. 解决任务通知送达语义和回执阻塞，但不以牺牲 exactly-once/避免重复消息为代价盲目重试。
+5. 完成上述 P1 后再进入 P2 统一权限与行动执行内核。P0/P1 未达到各自退出条件前，不合并 main、不部署生产。
