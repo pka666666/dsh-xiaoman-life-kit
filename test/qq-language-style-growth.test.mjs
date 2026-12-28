@@ -8,7 +8,7 @@ import { createLifeReflection, __test as reflectionTest } from '../overlay/dsh-d
 import { validateOwnerVoiceStyleProposals, validatePublicVoiceStyleProposals } from '../overlay/dsh-dafeiyu-life/lib/qq-language-style.mjs'
 
 const DAY = 86400000
-function fixture(fn) {
+async function fixture(fn) {
   const dir=mkdtempSync(join(tmpdir(),'xiaoman-language-style-'))
   const episodes=new Map()
   const gateway={
@@ -19,7 +19,7 @@ function fixture(fn) {
   }
   let clock=Date.parse('2026-12-20T12:00:00Z')
   const growth=createPersonalityEvolution({dataDir:dir,memoryGateway:gateway,now:()=>clock,logger:{warn(){}}})
-  try{fn({dir,episodes,gateway,growth,advance(days=1){clock+=days*DAY}})}finally{rmSync(dir,{recursive:true,force:true})}
+  try{await fn({dir,episodes,gateway,growth,advance(days=1){clock+=days*DAY}})}finally{rmSync(dir,{recursive:true,force:true})}
 }
 function samples({sameDay=false,visibility='owner-private',subjectUid='owner',stage='clear'}={}) {
   const rows=[
