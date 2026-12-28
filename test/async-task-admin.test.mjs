@@ -147,13 +147,11 @@ test('后台任务权限：任务 Session 在运行中实时绑定 adminUsers，
   admins = [];
   assert.equal(runner.taskPrivilegeForSession(task.sessionId), false);
 
-  await runner.handleCommand({
-    chatId: 'private:10001', userId: '10001', text: '/task cancel ' + accepted.taskId,
-  });
-  await task._done;
-  assert.equal(task.status, 'cancelled');
-  assert.equal(runner.taskPrivilegeForSession(task.sessionId), false);
+  // The removed admin cannot use the command channel to cancel the task;
+  // host shutdown remains the independent lifecycle cleanup path.
   await runner.stop();
+  assert.equal(task.status, 'failed');
+  assert.equal(runner.taskPrivilegeForSession(task.sessionId), false);
 });
 
 test('QQ bridge：任务 Session 权限先于普通非 QQ caller 的 trusted fallback', () => {
