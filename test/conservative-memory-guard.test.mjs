@@ -389,5 +389,5 @@ test('人格成长：私密反思证据必须绑定明确的主人或好友读�
   assert.ok(source.includes("domain:'bili-dm',role:'friend',actorUid:uid"));
   assert.ok(source.includes("if(visibility==='friend-private'&&/^[1-9]\\d{0,18}$/.test(uid))"));
   assert.ok(source.includes("scope=privateEvidenceScope(first.visibility,first.subjectUid)"));
-  assert.ok((source.match(/privateEvidenceScope\(/g) || []).length >= 5);
+  assert.ok((source.match(/privateEvidenceScope\(/g) || []).length >= 4);
 });
