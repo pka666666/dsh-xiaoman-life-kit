@@ -401,10 +401,13 @@ export class AsyncTaskRunner {
                 // Give cooperative cancellation a short grace period, then dispose the
                 // agent handle with a bound. A stuck tool must not hold the queue forever.
                 const stopped = await Promise.race([execution.then(() => true), realDelay(2000).then(() => false)]);
-                if (!stopped) await Promise.race([dispose(), realDelay(2000)]);
+                await Promise.race([dispose(), realDelay(2000)]);
                 if (!this._terminal(task)) {
-                    await this._finalize(task, 'failed', {
-                        error: '后台任务超时（' + seconds(this.cfg.timeoutMs) + '）；已请求取消' + (stopped ? '' : '，执行器未在宽限期内停止并已释放会话'),
+                    const cancelled = task.cancelRequested === true;
+                    await this._finalize(task, cancelled ? 'cancelled' : 'failed', {
+                        error: cancelled
+                            ? '已请求取消；执行器未能及时结束，已请求释放会话'
+                            : '后台任务超时（' + seconds(this.cfg.timeoutMs) + '）；已请求取消' + (stopped ? '' : '，执行器未在宽限期内停止并已释放会话'),
                     });
                 }
                 return;
