@@ -1748,6 +1748,7 @@ export class ChatBridge {
             trace?.emit('agent', { ok: true, reason: '模型回合开始' });
             // 本机补丁：把本轮绑定到之前签发的首泡票据，并清理上一轮的中间态。
             this.streamReply?.onTurnStart(chatId, session.id, event);
+            this._lifeActivateTurn(chatId);
             // B8: a new turn begins — prune the previous turn's recalled-id
             // residue (see InterimTracker.onTurnStart for the safety analysis).
             this.interim.onTurnStart(chat);
@@ -2049,7 +2050,10 @@ export class ChatBridge {
     }
     _lifePromptContext(chatId) {
         if (!this._isLifeTrackedChat(chatId)) return '';
-        try { return String(this._lifeOwnerBridge()?.getPromptContext({ chatId }) || ''); }
+        const active = this._lifeActiveTurns?.get(chatId);
+        const pending = this._lifePendingTurns?.get(chatId)?.[0];
+        const state = active ?? pending;
+        try { return String(this._lifeOwnerBridge()?.getPromptContext({ chatId, turnId: state?.turnId }) || ''); }
         catch (error) { this.deps.log('debug', 'life prompt context failed: ' + describeError(error)); return ''; }
     }
     _lifeTrackUser(chatId, event) {
@@ -2060,30 +2064,48 @@ export class ChatBridge {
         const content = Array.isArray(data.content) ? data.content : (Array.isArray(data.message?.content) ? data.message.content : []);
         const text = content.filter(block => block?.type === 'text').map(block => String(block.text ?? '')).join('\n').trim();
         if (!text) return;
-        if (!this._lifeOwnerTurns) this._lifeOwnerTurns = new Map();
-        const state = { userText: text, messageId: String(data.id ?? data.message?.id ?? ''), at: Date.now(), replyParts: [] };
-        this._lifeOwnerTurns.set(chatId, state);
+        if (!this._lifePendingTurns) this._lifePendingTurns = new Map();
+        if (!this._lifeActiveTurns) this._lifeActiveTurns = new Map();
+        const messageId = String(data.id ?? data.message?.id ?? '');
+        const turnId = messageId || 'qq-turn-' + String((this._lifeTurnSequence = (this._lifeTurnSequence ?? 0) + 1));
+        const state = { turnId, userText: text, messageId, at: Date.now(), replyParts: [] };
+        const queue = this._lifePendingTurns.get(chatId) ?? [];
+        if (this._lifeActiveTurns.has(chatId) || this.chats.get(chatId)?.busy !== true) {
+            queue.push(state);
+            this._lifePendingTurns.set(chatId, queue);
+        } else {
+            this._lifeActiveTurns.set(chatId, state);
+        }
         const bridge = this._lifeOwnerBridge();
-        const prepare = typeof bridge?.prepareTurn === 'function' ? () => bridge.prepareTurn({ chatId, text }) : (this._isOwnerLifePrivateChat(chatId) && typeof bridge?.prepareOwnerTurn === 'function' ? () => bridge.prepareOwnerTurn({ chatId, text }) : null);
+        const prepare = typeof bridge?.prepareTurn === 'function'
+            ? () => bridge.prepareTurn({ chatId, text, turnId })
+            : (this._isOwnerLifePrivateChat(chatId) && typeof bridge?.prepareOwnerTurn === 'function'
+                ? () => bridge.prepareOwnerTurn({ chatId, text, turnId }) : null);
         if (prepare) {
             void Promise.resolve().then(prepare).catch(error => this.deps.log('debug', 'life prepare recall failed: ' + describeError(error)));
         }
+    }
+    _lifeActivateTurn(chatId) {
+        if (!this._isLifeTrackedChat(chatId) || this._lifeActiveTurns?.has(chatId)) return;
+        const queue = this._lifePendingTurns?.get(chatId);
+        const state = queue?.shift();
+        if (queue && queue.length === 0) this._lifePendingTurns.delete(chatId);
+        if (state) this._lifeActiveTurns.set(chatId, state);
     }
     _lifeTrackAssistant(chatId, event) {
         if (!this._isLifeTrackedChat(chatId)) return;
         const content = event?.data?.message?.content ?? [];
         const text = content.filter(block => block?.type === 'text').map(block => String(block.text ?? '')).join('\n').trim();
         if (!text || isSilenceText(text)) return;
-        if (!this._lifeOwnerTurns) this._lifeOwnerTurns = new Map();
-        const state = this._lifeOwnerTurns.get(chatId) ?? { userText: '', messageId: '', at: Date.now(), replyParts: [] };
+        const state = this._lifeActiveTurns?.get(chatId);
+        if (!state) return;
         if (!state.replyParts.includes(text)) state.replyParts.push(text);
-        this._lifeOwnerTurns.set(chatId, state);
     }
     _lifeFinishTurn(chatId) {
         if (!this._isLifeTrackedChat(chatId)) return;
-        const state = this._lifeOwnerTurns?.get(chatId);
+        const state = this._lifeActiveTurns?.get(chatId);
         if (!state) return;
-        this._lifeOwnerTurns.delete(chatId);
+        this._lifeActiveTurns.delete(chatId);
         if (!state.userText) return;
         const bridge = this._lifeOwnerBridge();
         const input = {
