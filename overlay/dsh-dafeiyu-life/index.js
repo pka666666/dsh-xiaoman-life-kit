@@ -2217,6 +2217,7 @@ logger:{warn:m=>log('统一待办回访：'+m)}})
       return {clean,host:{...host,role:'optional-native-mirror'},localVerified:true}
     }
     let saved=null
+    let restoreFinalized=false
     try{
       await persistWithMasterGate(async()=>{
         saved=saveCfg(clean,{onlineRestoreFiles})
@@ -2233,6 +2234,7 @@ logger:{warn:m=>log('统一待办回访：'+m)}})
         if(mismatch.length)throw Error('插件设置回读失败，请不要认为已保存：'+mismatch.slice(0,8).join(', '))
         if(beforeOnlineRestoreFinalize)await beforeOnlineRestoreFinalize()
         if(saved?.transaction)saved.transaction.finalize()
+        restoreFinalized=true
         return true
       })
       // Host configuration is only an optional mirror. Update it after the
@@ -2243,7 +2245,7 @@ logger:{warn:m=>log('统一待办回访：'+m)}})
       if('masterEnabled' in clean||'mainSessionId' in clean||'mainSessionMemoryEnabled' in clean||'mainSessionMemorySemanticEnabled' in clean)mainSessionBridge?.refreshSourceObservation?.(true)
       return {clean,host:{...host,role:'optional-native-mirror'},localVerified:true}
     }catch(error){
-      if(saved?.rollback){
+      if(saved?.rollback&&!restoreFinalized){
         try{saved.rollback();refreshCfg()}
         catch(rollbackError){
           const failure=new Error('在线设置恢复未能完成回滚，事务日志已保留并将在启动时阻止正常运行：'+String(rollbackError?.message||rollbackError),{cause:error})
