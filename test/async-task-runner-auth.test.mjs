@@ -1,6 +1,9 @@
 // 高权限后台任务授权回归：所有配置管理员可用，非管理员/群聊/身份伪造不可用。
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
+import os from 'node:os'
+import path from 'node:path'
 import { AsyncTaskRunner } from '../overlay/dsh-onebot-qq/lib/async-task-runner.js'
 
 function runner(adminUsers = ['10001', '10002']) {
@@ -34,14 +37,21 @@ test('非管理员、群聊、跨用户私聊和身份不匹配均不能获得�
 })
 
 test('管理员被移出 adminUsers 后，旧持久化任务不能恢复执行', async () => {
-  const r = runner(['10001'])
-  r.stateFile = ''
-  const valid = { id: 'T1', chatId: 'private:10001', ownerId: '10001', prompt: '允许的管理员任务', status: 'queued' }
-  const revoked = { id: 'T2', chatId: 'private:10002', ownerId: '10002', prompt: '已撤权任务', status: 'queued' }
-  const mismatched = { id: 'T3', chatId: 'private:10001', ownerId: '10002', prompt: '身份不匹配', status: 'queued' }
-  // 直接验证恢复入口使用与新任务相同的授权规则。
-  for (const task of [valid, revoked, mismatched]) {
-    if (r.isAuthorizedTask(task)) r.tasks.set(task.id, task)
+  const dir = await mkdtemp(path.join(os.tmpdir(), 'dsh-task-auth-'))
+  try {
+    const stateFile = path.join(dir, 'tasks.json')
+    const tasks = [
+      { id: 'T1', chatId: 'private:10001', ownerId: '10001', prompt: '仍有权限', status: 'queued' },
+      { id: 'T2', chatId: 'private:10002', ownerId: '10002', prompt: '已撤权', status: 'queued' },
+      { id: 'T3', chatId: 'private:10001', ownerId: '10002', prompt: '身份不匹配', status: 'queued' },
+    ]
+    await writeFile(stateFile, JSON.stringify({ version: 1, nextSeq: 4, tasks }), 'utf8')
+    const r = new AsyncTaskRunner({ adminUsers: ['10001'], stateFile, sendToChat: async () => true })
+    await r._restore()
+    assert.deepEqual([...r.tasks.keys()], ['T1'])
+    const saved = JSON.parse(await readFile(stateFile, 'utf8'))
+    assert.equal(saved.tasks.length, 3, '恢复时不应擅自覆盖原始审计记录')
+  } finally {
+    await rm(dir, { recursive: true, force: true })
   }
-  assert.deepEqual([...r.tasks.keys()], ['T1'])
 })
