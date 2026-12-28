@@ -11,7 +11,7 @@ import {storageDataPath} from './storage-layout.mjs'
 import {autonomousLifeSessionIntegration,readSessionIntegration} from './session-integration-policy.mjs'
 import {boundedJson} from './context-budget.mjs'
 import { createSessionMessageBurstController, messageBurstInstruction } from './message-burst.mjs'
-import { createMainSessionMemoryToolSchemas, registerMainSessionMemoryTool } from './main-session-memory-tools.mjs'
+import { createMainSessionMemoryToolAdapter } from './main-session-memory-tools.mjs'
 /**
  * DaFeiYu integrated long-term memory.
  *
@@ -50,33 +50,8 @@ const isSelfKind = k => typeof k==='string'&&Object.hasOwn(SELF_KINDS,k)
 // The four new kind names are reserved. `experience` was already used by
 // Life reflection, so only its self-report prefix identifies a typed report.
 const hasSelfMarker = m => isSelfRecord(m)||(isSelfKind(m?.memoryKind)&&m.memoryKind!=='experience')||Object.values(SELF_KINDS).some(label=>String(m?.text||'').startsWith('【自主记录·'+label+'】'))
-const TOOL_KEY = /^[a-zA-Z0-9_-]{1,64}$/
-
-// Main Session tools must provide both output.schema and output.render.
-// DSH's actual tools.register implementation reads output.render while mounting;
-// omitting output silently passed mocked registrations but fails on real hosts.
-const MAIN_SESSION_OUTPUT = {
-  schema: { type: 'object', properties: {}, additionalProperties: true },
-  render: (_args, value) => [{
-    type: 'text',
-    text: (() => {
-      try { return boundedJson(value ?? {ok: false, error: '工具没有返回结果'},16000) }
-      catch { return '{"ok":false,"error":"工具结果无法序列化"}' }
-    })(),
-  }],
-}
-
-// A paged detail receipt is already budgeted by the Gateway. Do not pass its
-// cursor, source IDs or evidence text through the generic lossy JSON renderer.
-const LIFE_RECALL_OUTPUT={...MAIN_SESSION_OUTPUT,render:(args,value)=>{
-  if(value?.recallPage===true||value?.associationCandidate){
-    const raw=JSON.stringify(value)
-    return [{type:'text',text:raw.length<=16000?raw:JSON.stringify({ok:false,reason:value?.associationCandidate?'association-render-budget-exceeded':'detail-render-budget-exceeded',note:'本次未交付证据，请降低回忆预算后重试。'})}]
-  }
-  return MAIN_SESSION_OUTPUT.render(args,value)
-}}
-
-const mainSessionMemoryToolSchemas = createMainSessionMemoryToolSchemas({LIFE_RECALL_OUTPUT})
+const {MAIN_SESSION_OUTPUT,LIFE_RECALL_OUTPUT,TOOL_KEY,registerMainSessionMemoryTool,schemas:mainSessionMemoryToolSchemas} =
+  createMainSessionMemoryToolAdapter({boundedJson})
 
 function validateSelfProposal(args,sourceText=''){
   const kind=args?.memory_kind
