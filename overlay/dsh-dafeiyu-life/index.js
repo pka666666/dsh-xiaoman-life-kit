@@ -67,7 +67,7 @@ import { randomUUID, createHash, randomBytes } from 'node:crypto'
 import {capturePluginBuild} from './lib/plugin-build-identity.mjs'
 import {createMainDependencyUpdateReceipt} from './lib/main-dependency-update.mjs'
 import {mcpIntegrity,repairReviewedMcp} from './lib/mcp-reviewed-repair.mjs'
-import {commitOnlineSettingsRestore,recoverOnlineSettingsRestore} from './lib/online-settings-restore.mjs'
+import {commitOnlineSettingsRestore,recoverOnlineSettingsRestore,withOnlineSettingsRestoreLock} from './lib/online-settings-restore.mjs'
 import { createBackup, createBackupWithProgress, validateBackup, validateRestoreIdentity, preparePortableSettingsRestore, planBusinessRestore, previewBusinessLifeRestore, businessRestorePreview, memoryRepairSource, previewPortableMemoryRepair, planPortableMemoryRepair, repairPortableMemoryDetails, repairMissingPublicEpisodes, createLifeMemoryBackup, createLifeMemoryBackupWithProgress, inspectLifeMemoryBackup } from './lib/data-backup.mjs'
 import { readJsonRequest } from './lib/http-json-body.mjs'
 import { requireBackupDirectory, saveBackupJson } from './lib/backup-directory.mjs'
@@ -2074,7 +2074,7 @@ logger:{warn:m=>log('统一待办回访：'+m)}})
     try { syncPauseState();if(cfg.masterEnabled!==true)cancelActiveDuty() } catch (e) { log('总开关文件同步失败：' + String(e?.message || e)) }
     try { syncVideoVisionState() } catch(e) { log('视频感知状态文件同步失败：'+String(e?.message||e)) }
   }
-  const saveCfg = (patch,{onlineRestoreFiles=null}={}) => {
+  const saveCfgImpl = (patch,{onlineRestoreFiles=null}={}) => {
     readLocalConfig(cfgFile)
     scopedSocialGrants.saveExplicit(patch)
     const previousCfg={...cfg},previousTouched=new Set(touchedKeys)
@@ -2113,6 +2113,12 @@ logger:{warn:m=>log('统一待办回访：'+m)}})
       throw error
     }
   }
+  // Ordinary config writes share the restore lock. This prevents a normal
+  // settings save in another request/process from changing config.json while
+  // a three-file restore is awaiting readback and finalization.
+  const saveCfg = (patch,options={}) => options.onlineRestoreFiles!==null&&options.onlineRestoreFiles!==undefined
+    ? saveCfgImpl(patch,options)
+    : withOnlineSettingsRestoreLock(stateDir,()=>saveCfgImpl(patch,options))
   /**
    * ⭐ 同时写一份到宿主：不写的话会出现死结 —— 某个键一旦在原生设置页设过就由宿主说了算，
    *    插件页再改那个键就成了"改了没反应" ✗。写失败不算致命（config.json 那份还在），把话带回给用户。
