@@ -84,6 +84,7 @@ import { fileURLToPath } from 'node:url'
 import { McpClient } from './lib/mcp.mjs'
 import { verifyRecent } from './lib/verify.mjs'
 import { stateDirOf, readJson, writeJson, readLocalConfig, writeLocalConfig, ensureHomeFiles, ensureCharter, charterPath, dayKey } from './lib/state.mjs'
+import {resolveConfigPrecedence,normalizeHostConfig,findPluginSettingsRow} from './lib/config-precedence.mjs'
 import {createPluginUpgrade} from './lib/plugin-upgrade.mjs'
 import {originalStateDir,storageLocationStatus,inspectStorageTarget,storageCategories,validateLocalDataPath} from './lib/storage-location.mjs'
 import {storageDataPath,storageDomainRoot,storagePythonRuntimeRoot,storageLayoutStatus,inspectDomainMigration,inspectDomainReturnHome,storageDomainsUsage,storageMigrationGroups} from './lib/storage-layout.mjs'
@@ -1043,22 +1044,12 @@ function reportMeta() {
   // Retire the historical report-DM routing without mutating independent comment permission.
   retireVideoReportConfig(stateDir,{host:config,legacyInstall})
   if(!legacyInstall&&!existsSync(cfgFile)){
-    // Persist the installation's defaults before the mandatory account restart;
-    // they remain preferences, not account-scoped outgoing grants.
+    // Bootstrap defaults are not explicit user preferences. Keep the empty _set
+    // marker so the resolver can continue honoring the host's effective config
+    // (including safety-off values) on the first launch.
     writeFileSync(cfgFile,JSON.stringify({...DEFAULTS,visionMode:defaultVisionMode(isMobileLocalEngineRuntime()),_videoReportRetired:1,_set:[]},null,2),{flag:'wx',mode:0o600})
   }
-  const normalize = (src, base) => {
-    const out = { ...base }
-    for (const k of Object.keys(base)) {
-      const v = src?.[k]
-      if (v === undefined || v === null) continue
-      if (Array.isArray(base[k])) { if (Array.isArray(v)) out[k] = v.filter((x) => typeof x === 'string') }
-      else if (typeof base[k] === 'number') { const n = Number(v); if (Number.isFinite(n)) out[k] = n }
-      else if (typeof base[k] === 'boolean') { if (typeof v === 'boolean') out[k] = v }
-      else if (typeof base[k] === 'string') { if (typeof v === 'string') out[k] = v }
-    }
-    return out
-  }
+  const normalize = normalizeHostConfig
   /* ── 配置从哪来：DSH 自带的「插件设置」页 > 插件自己的 config.json > 默认值 ──
    * 老代码是 `normalize(readJson(cfgFile, {}), normalize(config, DEFAULTS))` —— config.json 一刀切盖住宿主，
    * 后果：用户在 DSH 自带的插件设置页里改了值，插件照旧读 config.json 的旧值 ⇒ **静默不生效** ✗。
@@ -1073,12 +1064,12 @@ function reportMeta() {
    *    （2026-10-17 复查补：DSH 原生设置页那条路我们钳不到**写** —— 用户能在那儿直接填 9999 ⇒
    *      loadCfg 读回来也过一遍，写进去和读出来一个口径） */
   const clampPatch = (patch,{storedRead=false}={}) => {
-    const p = { ...patch, mainSessionMemoryEnabled:true,mainSessionMemoryAutoBili:true,mainSessionReflectionAuto:true,commentPublicProfileReadEnabled:true }
+    const p = { ...patch }
     if ('masterEnabled' in p) p.masterEnabled = p.masterEnabled === true
     if ('interactionRepliesEnabled' in p) p.interactionRepliesEnabled=p.interactionRepliesEnabled===true
     if ('lifeAgentMode' in p) p.lifeAgentMode = ['off','shadow','active'].includes(p.lifeAgentMode) ? p.lifeAgentMode : 'off'
     if ('lifeAgentSocialContextOptIn' in p) p.lifeAgentSocialContextOptIn = p.lifeAgentSocialContextOptIn === true
-    if ('commentPublicProfileReadEnabled' in p) p.commentPublicProfileReadEnabled = true
+    if ('commentPublicProfileReadEnabled' in p) p.commentPublicProfileReadEnabled = p.commentPublicProfileReadEnabled === true
     if ('memeMemoryEnabled' in p) p.memeMemoryEnabled = p.memeMemoryEnabled === true
     if ('memeMemoryMaxEntries' in p) { const n=Number(p.memeMemoryMaxEntries); p.memeMemoryMaxEntries=Number.isFinite(n)?Math.max(10,Math.min(2000,Math.floor(n))):300 }
     if ('homeRecommendationsEnabled' in p) p.homeRecommendationsEnabled = p.homeRecommendationsEnabled === true
@@ -1135,14 +1126,14 @@ function reportMeta() {
     if ('mainSessionDailyBatches' in p) p.mainSessionDailyBatches = Math.max(1,Math.min(24,Math.floor(Number(p.mainSessionDailyBatches)||4)))
     if ('mainSessionBatchSize' in p) p.mainSessionBatchSize = Math.max(1,Math.min(20,Math.floor(Number(p.mainSessionBatchSize)||8)))
     if ('mainSessionIncludeComments' in p) p.mainSessionIncludeComments = p.mainSessionIncludeComments !== false
-    if ('mainSessionMemoryEnabled' in p) p.mainSessionMemoryEnabled = true
-    if ('mainSessionMemoryAutoBili' in p) p.mainSessionMemoryAutoBili = true
+    if ('mainSessionMemoryEnabled' in p) p.mainSessionMemoryEnabled = p.mainSessionMemoryEnabled === true
+    if ('mainSessionMemoryAutoBili' in p) p.mainSessionMemoryAutoBili = p.mainSessionMemoryAutoBili === true
     if ('mainSessionMemorySemanticEnabled' in p) p.mainSessionMemorySemanticEnabled = p.mainSessionMemorySemanticEnabled === true
     if ('mainSessionMemoryEmbeddingEnabled' in p) p.mainSessionMemoryEmbeddingEnabled = p.mainSessionMemoryEmbeddingEnabled === true
     for (const key of ['mainSessionMemoryModelProvider','mainSessionMemoryModelId','mainSessionMemoryReasoningEffort']) if (key in p) p[key] = String(p[key]||'').trim().replace(/[\r\n\0]/g,'').slice(0,160)
     if ('mainSessionMemoryCandidates' in p) p.mainSessionMemoryCandidates = Math.max(12,Math.min(80,Math.round(Number(p.mainSessionMemoryCandidates)||48)))
     if ('mainSessionMemorySearchDailyLimit' in p) p.mainSessionMemorySearchDailyLimit = Math.max(0,Math.min(500,Math.round(Number(p.mainSessionMemorySearchDailyLimit)||0)))
-    if ('mainSessionReflectionAuto' in p) p.mainSessionReflectionAuto = p.mainSessionReflectionAuto !== false
+    if ('mainSessionReflectionAuto' in p) p.mainSessionReflectionAuto = p.mainSessionReflectionAuto === true
     for(const key of ['strangerInspirationEnabled','socialInvitationEnabled','socialInvitationAutoInspectEnabled','ownerCommentAgentEnabled','ownerCommentLikeEnabled','ownerCommentDraftEnabled','ownerCommentPublishEnabled','ownerCommentSocialPublishEnabled','ownerCommentNaturalAckEnabled'])if(key in p)p[key]=p[key]===true
     if ('socialOutreachEnabled' in p) p.socialOutreachEnabled=p.socialOutreachEnabled===true
     if ('socialLifeIntentEnabled' in p) p.socialLifeIntentEnabled=p.socialLifeIntentEnabled===true
@@ -1298,7 +1289,7 @@ function reportMeta() {
     const legacyDefaults = isLegacyReflectionSchedulerDefault(raw)
     return new Set(Object.keys(DEFAULTS).filter((k) => k in raw && JSON.stringify(raw[k]) !== JSON.stringify(DEFAULTS[k]) && !(legacyDefaults && k in LEGACY_REFLECTION_SCHEDULER_DEFAULTS)))
   })()
-  const CFG_SIG = ['perDay', 'mentionName', 'overlayMcp']   // 靠这几个键认出"哪一行是我们"
+  const SETTINGS_NAMESPACE = 'dafeiyu-life' // DSH loader 条目的真实 id；不要依赖已退役配置字段
   let settingsRow = { at: 0, row: null }
   /**
    * 我们那一行设置表单（拿不到就返回 null ⇒ 一切按 config.json 来）。
@@ -1318,7 +1309,7 @@ function reportMeta() {
     let row = null
     try {
       const rows = ctx.settings?.describe?.() || []
-      row = rows.find((r) => r?.value && CFG_SIG.every((k) => k in r.value)) || null
+      row = findPluginSettingsRow(rows,SETTINGS_NAMESPACE)
     } catch (e) { log(`读 DSH 设置表单失败（不影响跑）：${e?.message ?? e}`) }
     settingsRow = { at: t, row }
     return row
@@ -1364,7 +1355,15 @@ function reportMeta() {
     }
     // ⭐ 读回来统一过一遍范围：原生设置页那边我们是钳不到写的（见 clampPatch 的注释）
     const applyRuntimeVisionDefault=(target,explicit)=>applyVisionModeDefault(target,{goLocal:isMobileLocalEngineRuntime(),explicit})
-    if (!row) return retireLegacyVisionMode(clampPatch(prepareOwnerPoll(migrateLegacyReflectionDefaults(applyRuntimeVisionDefault({...saved},touchedKeys.has('visionMode')||Object.hasOwn(readOverride(),'visionMode')))),{storedRead:true}))
+    if (!row) {
+      // Without DSH's settings descriptor, the live apply() config is still the
+      // host baseline. Only explicitly saved local preferences may override it.
+      const ov=readOverride()
+      const touched=new Set([...touchedKeys,...Object.keys(ov),'pythonPath'])
+      const base=normalize(config,{...DEFAULTS})
+      const resolved=resolveConfigPrecedence({keys:Object.keys(DEFAULTS),host:base,saved,touchedKeys:touched,user:{}})
+      return retireLegacyVisionMode(clampPatch(prepareOwnerPoll(migrateLegacyReflectionDefaults(applyRuntimeVisionDefault(resolved,touched.has('visionMode')))),{storedRead:true}))
+    }
     const user = row.user || {}
     // ⭐ 2026-10-19（另一位用户的 dsh 给出的更彻底的一招）：**别用闭包里那份 `config` 当宿主基准** ——
     //    桌面版里它是挂载时的快照，之后写进 `cordis.patch.yml` 的值不会热刷新进来 ✗
@@ -1388,15 +1387,12 @@ function reportMeta() {
     ])
     // ⭐ 2026-10-19：把"插件这份和 DSH 原生设置那份不一样、且以插件为准"的键记下来 ——
     //   只记不吵（每台机器每种组合只写一行日志），`/status` 里也能看到，排查时一眼够用
+    const resolved=resolveConfigPrecedence({keys:Object.keys(DEFAULTS),host:out,saved,touchedKeys:touched,user})
     const diff = []
-    for (const k of Object.keys(DEFAULTS)) {
-      if (touched.has(k)) { out[k] = saved[k]; continue }        // 我们这边管 ⇒ 不再被宿主压回
-      if (user[k] !== undefined) { out[k] = user[k]; continue }  // 用户在 DSH 原生页改的 ⇒ 听他的
-      out[k] = saved[k]
-    }
     for (const k of touched) {
-      if (k in DEFAULTS && user[k] !== undefined && JSON.stringify(user[k]) !== JSON.stringify(out[k])) diff.push(k)
+      if (k in DEFAULTS && user[k] !== undefined && JSON.stringify(user[k]) !== JSON.stringify(resolved[k])) diff.push(k)
     }
+    Object.assign(out,resolved)
     hostDiff = diff
     const sig = diff.slice().sort().join(',')
     if (sig && sig !== lastDiffSig) {
@@ -4198,7 +4194,7 @@ logger:{warn:m=>log('统一待办回访：'+m)}})
       if(platformReady()&&trustedLifeAccountTag())return ''
       const integration=getSessionIntegration(),capabilities=sessionIntegration.getCapabilities()
       const sessionId=String(cfg.mainSessionId||'').replace(/^session-/,'').trim()
-      if(cfg.masterEnabled!==true||!sessionId||['unavailable','work'].includes(integration?.mode)||capabilities?.persona!==true)return ''
+      if(!sessionId||['unavailable','work'].includes(integration?.mode)||capabilities?.persona!==true)return ''
       return createHash('sha256').update(`dsh-local-life-session-v1\0${sessionId}\0${integration.mode}\0${String(integration.revision??'')}`).digest('hex').slice(0,16)
     }catch{return ''}
   }
@@ -5260,7 +5256,7 @@ ${persona ? '你在这个场景下的角色人格与表达方式（真实性和�
     }
     return false
   }
-  async function invokeMemoryPrompt(promptText,maxChars=4200,{consolidation=false,isCurrent=()=>true}={}) {
+  async function invokeMemoryPrompt(promptText,maxChars=4200,{consolidation=false,isCurrent=()=>true,localWillingnessScope=''}={}) {
     const start=Date.now(),expectedScope=trustedLifeAccountTag(),mode=getSessionIntegration(),epoch=accountBinding.generation()
     const standalone=localMemoryReady()&&!platformReady()
     const route=consolidation&&!standalone?'reflection':'memory'
@@ -5269,7 +5265,13 @@ ${persona ? '你在这个场景下的角色人格与表达方式（真实性和�
     // It must be pinned to that exact host generation, but must not depend on
     // the platform-only automaticSession scope (which is unavailable offline).
     const stillCurrent=()=>{const p=getSessionIntegration();const generationCurrent=p.mode===mode.mode&&p.revision===mode.revision&&accountBinding.generation()===epoch
-      return generationCurrent&&(standalone?mode.mode==='memory-foundation'&&!platformReady():automaticSession.current())&&isCurrent()}
+      // A local willingness prompt is the same already-verified standalone
+      // memory model, gated by the live local owner-session scope instead of
+      // the platform-only memory-foundation automatic scope.
+      const memoryCurrent=localWillingnessScope
+        ? isLocalLifeWillingnessScope(localWillingnessScope)&&!platformReady()
+        : standalone?mode.mode==='memory-foundation'&&!platformReady():automaticSession.current()
+      return generationCurrent&&memoryCurrent&&isCurrent()}
     const work=()=>{if(!stillCurrent()||standalone&&!standaloneMemoryModelReady())throw sessionIntegrationPaused();return invokeMemoryPromptRaw(promptText,maxChars,{standalone,route,consolidation,onRoute:value=>{attemptedRoute=value}})}
     try{const output=standalone?await lifeResourceScheduler.runOwnerMemory(work,{waitMs:20_000}):await lifeResourceScheduler.run({lane:'background',resources:{model:1},waitMs:20_000},work)
       if(!stillCurrent())throw sessionIntegrationPaused()
@@ -7176,7 +7178,9 @@ ${persona ? '你在这个场景下的角色人格与表达方式（真实性和�
         const localScope=localSessionWillingnessScope()
         const current=()=>{
           refreshCfg()
-          return Boolean(localScope&&cfg.masterEnabled===true&&isCurrent()&&ownerTurn?.()===true&&
+          // Local owner memory is independent of the external Life action master switch.
+          // Keep the current owner-turn and local willingness scope as the disclosure boundary.
+          return Boolean(localScope&&isCurrent()&&ownerTurn?.()===true&&
             !trustedLifeAccountTag()&&localSessionWillingnessScope()===localScope)
         }
         if(!current())return {ok:false,reason:'life-private-read-unavailable',lifeAction:'blocked'}
@@ -7757,8 +7761,10 @@ ${persona ? '你在这个场景下的角色人格与表达方式（真实性和�
         // Reuse the existing verified, tool-free standalone memory model and
         // its owner-memory resource slot; do not fabricate a platform scope.
         if(!standaloneMemoryModelReady())throw Error('life-local-model-unavailable')
-        const result=await invokeMemoryPrompt(prompt,maxChars,{isCurrent:()=>localOwnerContactScope()===scope})
-        if(!isLocalLifeWillingnessScope(scope)||localOwnerContactScope()!==scope)throw sessionIntegrationPaused()
+        const current=()=>isLocalLifeWillingnessScope(scope)&&!platformReady()
+        if(!current())throw sessionIntegrationPaused()
+        const result=await invokeMemoryPrompt(prompt,maxChars,{isCurrent:current,localWillingnessScope:scope})
+        if(!current())throw sessionIntegrationPaused()
         return result
       }
       return invokeInteractionPrompt(prompt,maxChars,{modelRoute:'behaviorDecision'})

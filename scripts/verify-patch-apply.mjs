@@ -79,7 +79,9 @@ try {
     const overlayRoot = path.join(repo, 'overlay', pkg.name)
     const overlayFiles = walk(overlayRoot).map(file => path.relative(overlayRoot, file))
     const packDir = path.join(temp, pkg.name)
-    const packageRoot = path.join(packDir, 'package')
+    const packageRoot = pkg.name === 'dsh-dafeiyu-life'
+      ? path.join(temp, 'node_modules', '@deepseek-ai', 'dsh-dafeiyu-life', 'package')
+      : path.join(packDir, 'package')
     fs.mkdirSync(packDir, { recursive: true })
     const packed = JSON.parse(run(npm, ['pack', pkg.name + '@' + pkg.version, '--json', '--pack-destination', packDir], repo))
     const archive = path.join(packDir, packed[0].filename)
@@ -95,14 +97,31 @@ try {
     const patch = path.join(repo, 'patches', pkg.name + '.patch')
     run('git', ['apply', '--check', patch], packageRoot)
     run('git', ['apply', patch], packageRoot)
+    const overlaySyncPatch = path.join(repo, 'patches', pkg.name + '-overlay-sync.patch')
+    if (fs.existsSync(overlaySyncPatch)) {
+      run('git', ['apply', '--check', overlaySyncPatch], packageRoot)
+      run('git', ['apply', overlaySyncPatch], packageRoot)
+    }
     for (const rel of overlayFiles) {
       const expected = fs.readFileSync(path.join(overlayRoot, rel), 'utf8').replaceAll('\r\n', '\n')
       const actualPath = path.join(packageRoot, rel)
       if (!fs.existsSync(actualPath)) throw new Error(pkg.name + ': patched package is missing ' + rel)
       const actual = fs.readFileSync(actualPath, 'utf8').replaceAll('\r\n', '\n')
-      if (actual !== expected) mismatches.push(pkg.name + ': ' + rel)
+      if (actual !== expected) {
+        mismatches.push(pkg.name + ': ' + rel)
+        const diff = spawnSync('git', ['diff', '--no-index', '--unified=3', '--', actualPath, path.join(overlayRoot, rel)], { cwd: repo, encoding: 'utf8' })
+        const detail = String(diff.stdout || diff.stderr || '').slice(0, 24000)
+        console.error('[patch-diff] ' + pkg.name + '/' + rel + '\n' + detail)
+      }
     }
     console.log('[patch-apply] 通过: ' + pkg.name + '@' + pkg.version + ' (' + overlayFiles.length + ' 个文件逐字节 LF 归一一致)')
+    if (pkg.name === 'dsh-dafeiyu-life') {
+      // qq-owner-bridge resolves the project-level shared contract five levels above lib/.
+      // Recreate that installation layout inside the disposable temp root before importing index.js.
+      fs.cpSync(path.join(repo, 'shared'), path.join(temp, 'shared'), { recursive: true })
+      const output = run(process.execPath, [path.join(repo, 'scripts', 'verify-identity-memory-runtime.mjs'), packageRoot], repo)
+      if (output) console.log(output)
+    }
   }
   if (mismatches.length) throw new Error('patch result differs from overlay:\n' + mismatches.join('\n'))
 } finally {

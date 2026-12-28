@@ -24,6 +24,12 @@ const clean=(s,n=200)=>String(s??'').replace(/[\u0000-\u001f\u007f]+/g,' ').trim
 const validDay=t=>{const ms=typeof t==='string'&&!/^\d+$/.test(t)?Date.parse(t):Number(t);if(!Number.isFinite(ms))throw Error('人格证据时间不合法');return new Date(ms).toISOString().slice(0,10)}
 function blank(){return {version:1,enabled:false,traits:{},voiceStyle:[],timeline:[],updatedAt:'',participantSalt:''}}
 function filePath(dir){return join(dir,...FILE.split('/'))}
+const privateEvidenceScope=(visibility,subjectUid)=>{
+ const uid=String(subjectUid||'')
+ if(visibility==='owner-private'&&uid==='owner')return {visibility,subjectUid:uid,domain:'main-session',role:'owner',actorUid:uid}
+ if(visibility==='friend-private'&&/^[1-9]\d{0,18}$/.test(uid))return {visibility,subjectUid:uid,domain:'bili-dm',role:'friend',actorUid:uid}
+ return {visibility,subjectUid:uid,domain:'',role:'',actorUid:''}
+}
 function read(file){
   if(!existsSync(file))return blank()
   const st=lstatSync(file)
@@ -226,7 +232,7 @@ function contextFromData(data,{scene='chat',maxChars=450,memoryGateway=null}={})
     const scope=row.scope==='public-event'?'public-event':'owner-private'
     let liveById=new Map()
     try{
-      const options=scope==='public-event'?{visibility:'public-event'}:{visibility:'owner-private',subjectUid:'owner'}
+      const options=scope==='public-event'?{visibility:'public-event'}:privateEvidenceScope('owner-private','owner')
       const live=memoryGateway?.reflectionEvidence(row.evidence.map(e=>e.id),options)||[]
       liveById=new Map(live.filter(e=>e.stage==='clear'&&(scope==='public-event'?e.kind==='social'&&e.visibility==='public-event'&&e.confirmedReply===true:e.kind==='private-social'&&e.visibility==='owner-private'&&e.subjectUid==='owner')).map(e=>[e.id,e]))
     }catch{}
@@ -372,7 +378,7 @@ export function createPersonalityEvolution({dataDir,memoryGateway,now=Date.now,l
     const voiceStyleRows=(data.voiceStyle||[]).map(row=>{
       const scope=row.scope==='public-event'?'public-event':'owner-private'
       let live=[]
-      try{const options=scope==='public-event'?{visibility:'public-event'}:{visibility:'owner-private',subjectUid:'owner'}
+      try{const options=scope==='public-event'?{visibility:'public-event'}:privateEvidenceScope('owner-private','owner')
         live=memoryGateway.reflectionEvidence(row.evidence.map(e=>e.id),options)
           .filter(e=>e.stage==='clear'&&(scope==='public-event'?e.kind==='social'&&e.visibility==='public-event'&&e.confirmedReply===true:e.kind==='private-social'&&e.visibility==='owner-private'&&e.subjectUid==='owner'))}catch{}
       const liveIds=new Set(live.map(e=>e.id)),liveRefs=row.evidence.filter(ref=>liveIds.has(ref.id)),days=new Set(liveRefs.map(ref=>ref.day))
@@ -403,7 +409,7 @@ export function createPersonalityEvolution({dataDir,memoryGateway,now=Date.now,l
           first.visibility==='friend-private'&&/^[1-9]\d{0,18}$/.test(String(first.subjectUid)))||
         privateRows.some(x=>x.visibility!==first.visibility||x.subjectUid!==first.subjectUid))
         return {ok:true,added:0,skipped:'mixed-private-scope'}
-      scope={visibility:first.visibility,subjectUid:first.subjectUid}
+      scope=privateEvidenceScope(first.visibility,first.subjectUid)
     }
     const result=appendProposals(data,proposals,candidateRows,keys=>memoryGateway.reflectionEvidence(keys,scope),now)
     if(result.added)save(file,data)
@@ -466,7 +472,7 @@ export function createPersonalityEvolution({dataDir,memoryGateway,now=Date.now,l
     const publicScope=rows.every(row=>row.kind==='social'&&row.visibility==='public-event')
     if(!privateScope&&!publicScope)return {ok:true,added:0,skipped:'mixed-or-unsupported-evidence-scope'}
     const scope=privateScope?'owner-private':'public-event'
-    const options=privateScope?{visibility:'owner-private',subjectUid:'owner'}:{visibility:'public-event'}
+    const options=privateScope?privateEvidenceScope('owner-private','owner'):{visibility:'public-event'}
     const byId=new Map(rows.map(row=>[String(row.id),row]))
     const keys=[...new Set(rows.map(row=>clean(row.key,220)))];let live=[]
     try{live=memoryGateway.reflectionEvidence(keys,options)}catch{return {ok:true,added:0,skipped:'evidence-unavailable'}}

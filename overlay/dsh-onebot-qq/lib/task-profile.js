@@ -53,3 +53,45 @@ export async function resolveTaskAgentPreset(presets, { taskPreset, chatPreset }
     if (typeof resolved?.id !== 'string' || resolved.id === '') throw new Error('后台任务预设解析结果无效');
     return resolved.id;
 }
+
+/**
+ * Per-Agent DSH tool guard for explicit QQ /task sessions.
+ * Revalidates the authenticated origin on every tool dispatch.
+ */
+export function createTaskRuntimeGuard({
+    task, sessionId, expectedBotId, getAdminUsers, getCurrentBotId, isStopping,
+    now = () => Date.now(),
+} = {}) {
+    return execution => {
+        const actualSessionId = String(execution?.agent?.session?.id ?? '');
+        if (!sessionId || actualSessionId !== String(sessionId))
+            return '后台任务执行上下文不匹配，已拒绝工具调用。';
+        if (execution?.signal?.aborted === true)
+            return '后台任务已取消，已拒绝新的工具调用。';
+        try { if (typeof isStopping === 'function' && isStopping()) return '宿主正在停止，已拒绝后台任务工具调用。'; }
+        catch { return '无法确认后台任务生命周期，已拒绝工具调用。'; }
+        if (task?.status !== 'running' || task.cancelRequested === true)
+            return '后台任务已结束或正在取消，已拒绝工具调用。';
+        const ownerId = String(task.ownerId ?? '').trim();
+        const privateChat = /^private:(\d+)$/.exec(String(task.chatId ?? ''));
+        if (!ownerId || !privateChat || privateChat[1] !== ownerId)
+            return '后台任务来源身份不匹配，已拒绝工具调用。';
+        let admins;
+        try { admins = typeof getAdminUsers === 'function' ? getAdminUsers() : undefined; }
+        catch { return '无法确认当前管理员名单，已拒绝工具调用。'; }
+        if (!Array.isArray(admins) || !admins.map(String).includes(ownerId))
+            return '任务发起人已不再具备管理员权限，已拒绝工具调用。';
+        const expected = String(expectedBotId ?? '').trim();
+        let current;
+        try { current = String(typeof getCurrentBotId === 'function' ? getCurrentBotId() ?? '' : '').trim(); }
+        catch { return '无法确认当前 QQ 账号，已拒绝工具调用。'; }
+        if (!expected || current !== expected)
+            return 'QQ 账号身份已变化，已拒绝后台任务工具调用。';
+        const deadline = Number(task.timeoutAt);
+        let timestamp;
+        try { timestamp = Number(now()); } catch { return '无法确认后台任务期限，已拒绝工具调用。'; }
+        if (Number.isFinite(deadline) && deadline > 0 && Number.isFinite(timestamp) && timestamp >= deadline)
+            return '后台任务已超过执行期限，已拒绝工具调用。';
+        return undefined;
+    };
+}
