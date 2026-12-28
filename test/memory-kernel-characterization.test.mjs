@@ -4,6 +4,7 @@ import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
+import { createLongTermMemory } from '../overlay/dsh-dafeiyu-life/lib/long-term-memory.mjs'
 import {
   createIdentityMemoryStoreKernel,
   DEFAULT_MEMORY_POLICY,
@@ -244,4 +245,44 @@ test('a malformed existing identity store fails closed and is never replaced by 
 
 test('identity kernel refuses to start without explicit policy and self-record dependencies', () => {
   assert.throws(() => createIdentityMemoryStoreKernel(), /requires dependency: hasSelfMarker/)
+})
+
+
+test('identity memory facade persists through the extracted kernel and reopens the same JSON store', () => {
+  const dir = tempDir()
+  const createFacade = () => createLongTermMemory({
+    dataDir: dir,
+    getConfig: () => ({}),
+    defineTool: spec => spec,
+    logger: { warn() {} },
+  })
+  const first = createFacade()
+  try {
+    const added = first.addManual('主人喜欢乌龙茶', 0.8, ['饮料'])
+    assert.equal(added.ok, true)
+    assert.equal(first.list().length, 1)
+    assert.equal(first.list()[0].text, '主人喜欢乌龙茶')
+
+    const persistedPath = path.join(first.storeDir, IDENTITY_FILE)
+    const persisted = JSON.parse(fs.readFileSync(persistedPath, 'utf8'))
+    assert.equal(persisted.scope, 'dafeiyu-identity')
+    assert.equal(persisted.version, 3)
+    assert.equal(persisted.memories[0].id, added.id)
+  } finally {
+    first.stop()
+  }
+
+  try {
+    const reopened = createFacade()
+    try {
+      const rows = reopened.list()
+      assert.equal(rows.length, 1)
+      assert.equal(rows[0].id, first.list()[0].id)
+      assert.equal(rows[0].text, '主人喜欢乌龙茶')
+    } finally {
+      reopened.stop()
+    }
+  } finally {
+    cleanup(dir)
+  }
 })
