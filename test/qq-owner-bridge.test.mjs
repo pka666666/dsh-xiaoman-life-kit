@@ -107,6 +107,61 @@ test('敏感内容隔离：含安全/凭据词的 QQ 对话不写原文、不进
   } finally { cleanup(d) }
 })
 
+
+test('并发记忆预取：较早发起但较晚完成的旧检索不能覆盖当前回合', async () => {
+  const d = dir()
+  try {
+    const f = fakes()
+    const pending = new Map()
+    f.getMemoryRetriever = () => ({
+      retrieve(q) {
+        return new Promise(resolve => pending.set(q, resolve))
+      },
+    })
+    const bridge = createQQOwnerBridge({ dataDir: d, ...f })
+    const older = bridge.prepareTurn({ chatId: OWNER_CHAT, text: '第一轮问题' })
+    const newer = bridge.prepareTurn({ chatId: OWNER_CHAT, text: '第二轮问题' })
+
+    pending.get('第二轮问题')({ context: '只属于第二轮的记忆' })
+    await newer
+    pending.get('第一轮问题')({ context: '只属于第一轮的记忆' })
+    await older
+
+    const prompt = bridge.getPromptContext({ chatId: OWNER_CHAT })
+    assert.match(prompt, /query=第二轮问题/)
+    assert.match(prompt, /只属于第二轮的记忆/)
+    assert.doesNotMatch(prompt, /只属于第一轮的记忆/)
+  } finally { cleanup(d) }
+})
+
+test('显式 turnId：乱序完成的检索只写入各自回合上下文', async () => {
+  const d = dir()
+  try {
+    const f = fakes()
+    const pending = new Map()
+    f.getMemoryRetriever = () => ({
+      retrieve(q) { return new Promise(resolve => pending.set(q, resolve)) },
+    })
+    const bridge = createQQOwnerBridge({ dataDir: d, ...f })
+    const first = bridge.prepareTurn({ chatId: OWNER_CHAT, text: '第一条消息', turnId: 'msg-101' })
+    const second = bridge.prepareTurn({ chatId: OWNER_CHAT, text: '第二条消息', turnId: 'msg-102' })
+
+    pending.get('第二条消息')({ context: '第二条专属回忆' })
+    await second
+    pending.get('第一条消息')({ context: '第一条专属回忆' })
+    await first
+
+    const firstPrompt = bridge.getPromptContext({ chatId: OWNER_CHAT, turnId: 'msg-101' })
+    const secondPrompt = bridge.getPromptContext({ chatId: OWNER_CHAT, turnId: 'msg-102' })
+    assert.match(firstPrompt, /query=第一条消息/)
+    assert.match(firstPrompt, /第一条专属回忆/)
+    assert.doesNotMatch(firstPrompt, /第二条专属回忆/)
+    assert.match(secondPrompt, /query=第二条消息/)
+    assert.match(secondPrompt, /第二条专属回忆/)
+    assert.doesNotMatch(secondPrompt, /第一条专属回忆/)
+  } finally { cleanup(d) }
+})
+
 test('预取记忆含提示注入样文本时不进入 QQ 上下文', async () => {
   const d = dir()
   try {
@@ -221,5 +276,33 @@ test('life 主动分享：outbox 只发主人私聊、敏感拒绝、冷却和�
     assert.equal(nr.ok, true); assert.equal(b.status().pendingProactive, 1)
     // 重启后未发送队列仍存在
     const b2 = createQQOwnerBridge({ dataDir: d, ...f }); assert.equal(b2.status().pendingProactive, 1)
+  } finally { cleanup(d) }
+})
+
+
+test('同一 QQ turnKey 并发到达只执行一次模型与记忆副作用', async () => {
+  const d = dir()
+  try {
+    const f = fakes()
+    let modelCalls = 0
+    let releaseModel
+    const modelGate = new Promise(resolve => { releaseModel = resolve })
+    f.invokeModel = async () => {
+      modelCalls++
+      await modelGate
+      return JSON.stringify({ episodeSummary: '', memories: [], mood: { mood: 'neutral', intensity: 0, reason: '' } })
+    }
+    const bridge = createQQOwnerBridge({ dataDir: d, ...f })
+    const input = { chatId: OWNER_CHAT, messageId: 'same-turn', userText: '今天出去散步了', assistantText: '外面天气怎么样？', at: 1798347000000 }
+    const first = bridge.recordOwnerTurn(input)
+    await new Promise(resolve => setTimeout(resolve, 0))
+    const second = bridge.recordOwnerTurn(input)
+    releaseModel()
+    const [a, b] = await Promise.all([first, second])
+    assert.equal(modelCalls, 1)
+    assert.equal(bridge.status().journalTurns, 1)
+    assert.equal(a.journaled, true)
+    assert.equal(b.duplicate, true)
+    assert.equal(b.journaled, false)
   } finally { cleanup(d) }
 })

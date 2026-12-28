@@ -309,6 +309,8 @@ export const Config = z.object({
         .description('t2i 渲染器代码文本优先使用的等宽字体家族名（优先于 fontFamilies 与平台默认，如 Cascadia Code / Consolas）'),
     agentPreset: z.string().default('')
         .description('QQ 会话加入的 agent 预设 id；留空用部署默认（settings 的 agent-presets.default，当前为 router-flash）。创建时总是解析有效预设并写入会话 header，Web 界面可见；resume 优先恢复会话自己记录的预设'),
+    asyncTaskAgentPreset: z.string().default('')
+        .description('后台任务专用 agent 预设 id；留空时复用 agentPreset/部署默认。可配置一个保留必要工具、精简角色与提示词的任务预设，以减少后台任务的固定上下文；如需后台任务使用 Skill，所选预设或宿主必须实际暴露 DSH skill 工具（启动时会检测）；仅影响管理员后台任务'),
     agentPresetGroup: z.string().default('')
         .description('权限分档：群聊会话的 agent 预设 id（粗档）——设置后群聊优先使用它，私聊仍用 agentPreset；留空 = 群私同源'),
     permissions: z.object({

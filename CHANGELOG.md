@@ -6,7 +6,7 @@
 
 ## [0.3.0] - 2026-12-28
 
-把 0.2.1（2026-12-27 15:52）之后本机安装版 `dsh-onebot-qq@0.12.1` 与 `dsh-dafeiyu-life@2.8.7` 上**我们自己改出来的全部功能**同步进开源套件；只是装来用的第三方插件（memewiki、whale-widget、game-daily、dsh-purge、persona 等）与本机实例配置/数据（含 Life 实例额度 350）不纳入。overlay 只收改动过的文件：life 38 个（修改 30 + 新增 7 + 1 个与上游一致、为离线测试解析模块图保留）、onebot 26 个（修改 15 + 新增 11）；`patches/dsh-dafeiyu-life.patch`（238648 字节）与 `patches/dsh-onebot-qq.patch`（267303 字节）由 `scripts/make-patches.mjs` 从官方 tarball 重新生成。
+把 0.2.1（2026-12-27 15:52）之后本机安装版 `dsh-onebot-qq@0.12.1` 与 `dsh-dafeiyu-life@2.8.7` 上**我们自己改出来的全部功能**同步进开源套件；只是装来用的第三方插件（memewiki、whale-widget、game-daily、dsh-purge、persona 等）与本机实例配置/数据（含 Life 实例额度 350）不纳入。overlay 只收改动过的文件：life 41 个（修改 32 + 新增 8 + 1 个与上游一致、为离线测试解析模块图保留）、onebot 28 个（修改 15 + 新增 13）；`patches/dsh-dafeiyu-life.patch`（491285 字节）与 `patches/dsh-onebot-qq.patch`（298577 字节）由 `scripts/make-patches.mjs` 从官方 tarball 重新生成。
 
 ### 新增
 
@@ -29,7 +29,7 @@
 - **`prompt.js`/`tools.js` 最终文案**：主人私聊平台提示改为自动流式首泡说明（正常回答即可，不用为预告调用 `qq_send_text`，没有可见文字不会伪造回执，第一段直接说真正要说的话、不写固定套话）；群聊/非主人保持原文案；`qq_send_text` 描述只用于确实需额外单独发一条。
 - **群兴趣画像接线恢复**：`bystanderInterestOnly: true` 时 bridge 经共享通道实时读 Life（`coreInterestTopics` + Life learned 兴趣），旧固定词表不参与；Life 不可用只剩叫名字触发。0.2.0 文档里「兴趣词只来自配置/未接线」已过期，本版 README/DESIGN/SECURITY 更正。
 - **共享通道与测试适配**：新增 `test/helpers/overlay-mirror.mjs`（按真实 `<DSH_HOME>/profiles/desktop/node_modules` 深度镜像 overlay+shared，仅在临时目录为未改的上游 `life-interests.mjs` 放最小桩，不进生产 overlay）、`test/helpers/onebot-outbound-sandbox.mjs`（最小桩承接 `outbound.js` 的上游兄弟模块以便离线集成）。
-- **测试与门禁**：离线测试 62 项/12 文件 → **78 项/16 文件**（更新 `test/task-receipt.test.mjs` 为最终流式首泡/无旧残留断言、`test/wiring.test.mjs`/`qq-channel.test.mjs`/`qq-owner-bridge.test.mjs`/`qq-durable-store.test.mjs`/`qq-extraction-evidence.test.mjs`/`onebot-group-safety.test.mjs` 适配共享文件与最终接线；新增 `test/qq-arch-upgrade.test.mjs`、`test/qq-stream-reply-drop.test.mjs`、`test/reload-doctor.test.mjs`、`test/life-quota-limit.test.mjs`）。`node scripts/check-all.mjs`：语法 82 文件、隐私扫描通过、78 项全 PASS（本机 Node 24 实测，发布前最终结果见提交记录）。
+- **测试与门禁**：离线测试 62 项/12 文件 → **104 项/17 文件**（更新 `test/task-receipt.test.mjs` 为最终流式首泡/无旧残留断言、`test/wiring.test.mjs`/`qq-channel.test.mjs`/`qq-owner-bridge.test.mjs`/`qq-durable-store.test.mjs`/`qq-extraction-evidence.test.mjs`/`onebot-group-safety.test.mjs` 适配共享文件与最终接线；新增 `test/qq-arch-upgrade.test.mjs`、`test/qq-stream-reply-drop.test.mjs`、`test/reload-doctor.test.mjs`、`test/life-quota-limit.test.mjs`）。`node scripts/check-all.mjs`：语法 94 文件、隐私扫描通过、104 项全 PASS（本机 Node 24 实测，发布前最终结果见提交记录）。
 - **发布验证（发布前实测）**：官方 `dsh-dafeiyu-life@2.8.7` / `dsh-onebot-qq@0.12.1` tarball 解包→LF 归一→`git apply patches/*.patch` 还原结果与 `overlay/` 逐字节一致；安装版实际运行文件（onebot 26 个、life 38 个含 shared 1 个）统一 LF 后 SHA-256 与 overlay/shared 全部一致。
 
 ### 修复

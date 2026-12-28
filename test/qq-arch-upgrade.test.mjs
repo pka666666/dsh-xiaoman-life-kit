@@ -4,11 +4,12 @@
 // 全程假发送/假 OneBot/假 agent/假时钟，不连接真实 QQ、不发任何真实消息。
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { mkdtemp, readFile, rm } from 'node:fs/promises'
+import { mkdtemp, mkdir, readFile, writeFile, rm, symlink } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join, dirname } from 'node:path'
 import { pathToFileURL, fileURLToPath } from 'node:url'
 import { loadOutboundSandbox } from './helpers/onebot-outbound-sandbox.mjs'
+import { loadInboundPipelineSandbox } from './helpers/inbound-pipeline-sandbox.mjs'
 
 const here = dirname(fileURLToPath(import.meta.url))
 const OB = join(here, '..', 'overlay', 'dsh-onebot-qq', 'lib') + '/'
@@ -17,8 +18,11 @@ const { takeFirstStreamUnit, alignFinalTail, StreamFirstReply } = await imp('str
 const { AsyncTaskRunner } = await imp('async-task-runner.js')
 const { GroupSendRecovery, classifyGroupSendFailure, messageFingerprint, ConfirmedGroupMessages } = await imp('group-send-recovery.js')
 const { GroupAvailability } = await imp('group-availability.js')
+const { GroupFollowupWindow, isFollowupCandidate, buildFollowupNote } = await imp('group-followup.js')
 const sandbox = await loadOutboundSandbox()
 const { OutboundPipeline } = sandbox
+const { attachTaskToWorkspace, detachTaskFromWorkspace } = await imp('task-workspace.js')
+const { classifyTaskComplexity, buildTaskExecutionPrompt, hasTaskSkillTool, hasTaskSkillAuthoringTool, resolveTaskAgentPreset } = await imp('task-profile.js')
 const tick = async (ms = 0) => new Promise(r => setTimeout(r, ms))
 async function waitUntil(fn, label, timeout = 1500) {
   const started = Date.now()
@@ -133,6 +137,9 @@ test('B 显式 /task：仅管理员本人私聊、编号回执、独立后台执
       const idle = new Promise(r => { resolveIdle = r })
       const rec = {
         task, sid, sessionId: sid, started: false, cancelled: false, cancelledCause: null, disposed: false, idle,
+        contextSamples: task.prompt.includes('检查磁盘占用') ? [123, 456] : [],
+        readPromptTokens() { return this.contextSamples.shift() ?? null },
+        readTokenUsage() { return { uncachedInputTokens: 10, outputTokens: 5, cacheReadTokens: 2, cacheWriteTokens: 1 } },
         start() { this.started = true },
         cancel(cause) { this.cancelled = true; this.cancelledCause = cause; resolveIdle() },
         whenIdle() { return idle },
@@ -149,13 +156,15 @@ test('B 显式 /task：仅管理员本人私聊、编号回执、独立后台执
     const launcher = makeLauncher()
     const runner = new AsyncTaskRunner({
       sendToChat: async (chatId, text) => { messages.push({ chatId, text }); return ['msg-' + messages.length] },
-      log: () => {}, stateFile: join(dir, 'tasks.json'), adminUsers: ['10001'], launchAgent: launcher.launchAgent,
+      log: () => {}, stateFile: join(dir, 'tasks.json'), adminUsers: ['10001', '20002'], launchAgent: launcher.launchAgent,
       settings: { enabled: true, maxConcurrent: 2, maxQueued: 3, timeoutMs: 50000, maxResultChars: 500 },
     })
     await runner.start()
-    assert.deepEqual(await runner.handleCommand({ chatId: 'group:10001', userId: '10001', text: '/task 越权吗' }), { handled: true, ok: false, error: '仅主人本人私聊可用' })
-    assert.equal((await runner.handleCommand({ chatId: 'private:20002', userId: '20002', text: '/task hi' })).ok, false)
+    assert.deepEqual(await runner.handleCommand({ chatId: 'group:10001', userId: '10001', text: '/task 越权吗' }), { handled: true, ok: false, error: '仅管理员本人私聊可用' })
+    assert.equal((await runner.handleCommand({ chatId: 'private:30003', userId: '30003', text: '/task hi' })).ok, false)
     assert.equal(launcher.launches.length, 0, '非管理员/群聊不启动 agent')
+    assert.equal(runner.isAdminPrivate('private:20002', '20002'), true, 'adminUsers 中的第二位管理员也有后台任务权限')
+    assert.equal(runner.isAdminPrivate('private:10001', '20002'), false, '管理员不能冒用另一位管理员的私聊会话')
     assert.equal(messages.length, 0, '拒绝不向群发回执')
 
     const r1 = await runner.handleCommand({ chatId: 'private:10001', userId: '10001', text: '/task 检查磁盘占用' })
@@ -165,16 +174,28 @@ test('B 显式 /task：仅管理员本人私聊、编号回执、独立后台执
     assert.equal(launcher.launches.length, 1)
     let rec = launcher.launches[0]
     assert.equal(rec.started, true); assert.match(rec.task.prompt, /检查磁盘占用/)
-    runner.onSessionEvent(rec.sid, { type: 'assistant/message', data: { message: { content: [{ type: 'reasoning', text: '内部推理不转发' }, { type: 'text', text: '磁盘可用 42GB。' }] } } })
+    runner.onSessionEvent(rec.sid, { seq: 1, type: 'turn/start', data: { turn: 1 } })
+    runner.onSessionEvent(rec.sid, { seq: 2, type: 'step/start', data: { turn: 1, step: 1 } })
+    runner.onSessionEvent(rec.sid, { seq: 3, type: 'tool/call', data: { turn: 1, step: 1, callId: 'call-1', name: 'read_file' } })
+    runner.onSessionEvent(rec.sid, { seq: 4, type: 'tool/result', data: { turn: 1, step: 1, message: { role: 'tool', source: { kind: 'tool', callId: 'call-1' }, toolCallId: 'call-1', isError: false } } })
+    runner.onSessionEvent(rec.sid, { seq: 5, type: 'assistant/message', data: { usage: { inputTokens: 10, outputTokens: 5 }, message: { content: [{ type: 'reasoning', text: '内部推理不转发' }, { type: 'text', text: '磁盘可用 42GB。' }] } } })
     runner.onSessionEvent(rec.sid, { type: 'turn/end', data: { reason: { kind: 'completed' } } })
     rec.finish()
     await waitUntil(() => runner.tasks.get('T1').delivery === 'sent', 'T1 completed notification')
     assert.equal(runner.tasks.get('T1').status, 'completed')
+    assert.equal(runner.tasks.get('T1').turnsStarted, 1)
+    assert.equal(runner.tasks.get('T1').modelSteps, 1)
+    assert.equal(runner.tasks.get('T1').toolCalls, 1)
+    assert.equal(runner.tasks.get('T1').toolResults, 1)
+    assert.equal(runner.tasks.get('T1').toolErrors, 0)
+    assert.equal(runner.tasks.get('T1').promptTokensStart, 123)
+    assert.equal(runner.tasks.get('T1').promptTokensEnd, 456)
+    assert.deepEqual(runner.tasks.get('T1').tokenUsage, { uncachedInputTokens: 10, outputTokens: 5, cacheReadTokens: 2, cacheWriteTokens: 1, totalTokens: 18 })
     assert.equal(messages.length, 2)
     assert.match(messages[1].text, /后台任务 \[T1\] 已完成/)
     assert.match(messages[1].text, /磁盘可用 42GB。/)
     assert.doesNotMatch(messages[1].text, /内部推理/)
-    runner.notifyPending()
+    await runner.notifyPending()
     await tick(20)
     assert.equal(messages.length, 2, '结果只通知一次')
 
@@ -202,6 +223,21 @@ test('B 显式 /task：仅管理员本人私聊、编号回执、独立后台执
     const rs = await runner.handleCommand({ chatId: 'private:10001', userId: '10001', text: '/task status ' + rc.taskId })
     assert.equal(rs.ok, true); assert.equal(rs.task.status, 'cancelled')
     assert.match(messages.at(-1).text, /已取消/)
+
+    // 第二位 adminUsers 管理员必须能完整派发并收到自己的任务结果。
+    const admin2 = await runner.handleCommand({ chatId: 'private:20002', userId: '20002', text: '/task 第二位管理员执行任务' })
+    assert.equal(admin2.ok, true)
+    await tick(5)
+    rec = launcher.launches.at(-1)
+    runner.onSessionEvent(rec.sid, { type: 'assistant/message', data: { message: { content: [{ type: 'text', text: '第二位管理员的任务已完成。' }] } } })
+    runner.onSessionEvent(rec.sid, { type: 'turn/end', data: { reason: { kind: 'completed' } } })
+    rec.finish()
+    await waitUntil(() => runner.tasks.get(admin2.taskId).delivery === 'sent', 'second admin task notification')
+    assert.equal(runner.tasks.get(admin2.taskId).status, 'completed')
+    assert.equal(runner.tasks.get(admin2.taskId).tokenUsage, undefined, '没有供应商用量事件时不得伪造零 Token')
+    assert.equal(messages.at(-1).chatId, 'private:20002', '结果只回到派发任务的管理员私聊')
+    assert.match(messages.at(-1).text, /第二位管理员的任务已完成/)
+
     await runner.stop()
     const disk = JSON.parse(await readFile(join(dir, 'tasks.json'), 'utf8'))
     assert.ok(Array.isArray(disk.tasks) && disk.tasks.some(t => t.id === 'T1' && t.status === 'completed'))
@@ -228,7 +264,7 @@ test('B 显式 /task：仅管理员本人私聊、编号回执、独立后台执
     await runnerB.start()
     await tick(20)
     assert.equal(restored.length, 0, '自动恢复不重放，等通知条件满足')
-    runnerB.notifyPending()
+    await runnerB.notifyPending()
     await waitUntil(() => restored.length >= 2, 'restart notifications')
     assert.equal(restored.filter(t => /T1/.test(t) && /尚未完成|中断/.test(t)).length, 1)
     assert.equal(restored.filter(t => /T2/.test(t) && /已取消/.test(t)).length, 1)
@@ -238,6 +274,348 @@ test('B 显式 /task：仅管理员本人私聊、编号回执、独立后台执
     await tick(20)
     assert.equal(restored.length, 2, '重启补发防重复')
   } finally {
+    await rm(dir, { recursive: true, force: true })
+  }
+})
+
+test('后台任务执行画像只提供粗略规模提示，Skill 与执行器由模型自主选择', async () => {
+  assert.equal(classifyTaskComplexity('查一下 D 盘剩余空间'), 'standard')
+  assert.equal(classifyTaskComplexity('计算 128 * 37'), 'standard')
+  assert.equal(classifyTaskComplexity('帮我看看这个报错'), 'standard')
+  assert.equal(classifyTaskComplexity('读取文件并总结'), 'standard')
+  assert.equal(classifyTaskComplexity('打开浏览器搜索天气'), 'standard')
+  assert.equal(classifyTaskComplexity('分析并重构 QQ 任务系统'), 'complex')
+  assert.equal(classifyTaskComplexity('删除旧备份并部署新版本'), 'complex')
+  const prompt = buildTaskExecutionPrompt('计算 128 * 37', 'standard')
+  assert.match(prompt, /首次规划允许投入足够思考时间/)
+  assert.match(prompt, /进入执行后，以真实结果驱动局部调整/)
+  assert.match(prompt, /Skills|Skill 目录/)
+  assert.match(prompt, /由你根据任务目标/)
+  assert.match(prompt, /调用 skill 工具加载完整说明/)
+  assert.match(prompt, /agent\/pre-step 自动注入/)
+  assert.match(prompt, /用户明确要求创建或修改 Skill/)
+  assert.match(prompt, /\.dsh\/skills/)
+  assert.match(prompt, /\.agents\/skills/)
+  assert.match(prompt, /合法的 name 和 description/)
+  assert.match(prompt, /普通任务不自动沉淀为 Skill/)
+  assert.match(prompt, /Skill 是流程与知识说明，不是执行权限/)
+  assert.match(prompt, /实际文件、命令、网络及外部操作仍必须通过当前真实可用且已授权的工具完成/)
+  assert.match(prompt, /没有 Skill 目录\/skill 工具/)
+  assert.match(prompt, /避免每一步都重新长篇规划/)
+  assert.match(prompt, /任务内容：/)
+
+  const resolve = async id => ({ id })
+  assert.equal(await resolveTaskAgentPreset({ resolve, defaultId: 'router-flash' }, {
+    taskPreset: 'task-lean', chatPreset: 'chat-main',
+  }), 'task-lean')
+  assert.equal(await resolveTaskAgentPreset({ resolve, defaultId: 'router-flash' }, {
+    taskPreset: '', chatPreset: 'chat-main',
+  }), 'chat-main')
+  assert.equal(await resolveTaskAgentPreset({ resolve, defaultId: 'router-flash' }, {}), 'router-flash')
+  await assert.rejects(() => resolveTaskAgentPreset({ resolve: async id => { if (!id) throw new Error('agent-preset/no-default') ; return { id } }, defaultId: undefined }, {}), /default|预设/i)
+  await assert.rejects(() => resolveTaskAgentPreset({ resolve: async id => ({ id, broken: 'missing tool plugin' }) }, {
+    taskPreset: 'broken-task',
+  }), /预设不可用/)
+})
+
+test('后台任务区分 Skill 读取能力与显式 Skill 编写能力', async () => {
+  assert.equal(hasTaskSkillTool({ tools: { get: name => name === 'skill' ? { name } : undefined } }), true)
+  assert.equal(hasTaskSkillTool({ tools: { get: () => undefined } }), false)
+  assert.equal(hasTaskSkillTool({}), false)
+  assert.equal(hasTaskSkillTool({ tools: { get: () => { throw new Error('tool registry unavailable') } } }), false)
+  assert.equal(hasTaskSkillAuthoringTool({ tools: { get: name => name === 'write' ? { name } : undefined } }), true)
+  assert.equal(hasTaskSkillAuthoringTool({ tools: { get: name => name === 'edit' ? { name } : undefined } }), true)
+  assert.equal(hasTaskSkillAuthoringTool({ tools: { get: name => ['write', 'edit'].includes(name) ? { name } : undefined } }), true)
+  assert.equal(hasTaskSkillAuthoringTool({ tools: { get: () => undefined } }), false)
+  assert.equal(hasTaskSkillAuthoringTool({}), false)
+  assert.equal(hasTaskSkillAuthoringTool({ tools: { get: () => { throw new Error('tool registry unavailable') } } }), false)
+})
+
+test('后台任务工作区：cwd 必须匹配，成功登记归属，失败时 fail closed 并可解绑', async () => {
+  const calls = []
+  const workspace = {
+    attachSession: async id => { calls.push(['attach', id]) },
+    detachSession: async id => { calls.push(['detach', id]) },
+  }
+  const registry = {
+    resolveByPath: async path => { calls.push(['resolve', path]); return workspace },
+    create: async path => { calls.push(['create', path]); return workspace },
+  }
+  const attached = await attachTaskToWorkspace({
+    workspaceRegistry: registry, sessionId: 'task-session-1',
+    headerCwd: 'D:\\work\\xiaoman', expectedCwd: 'D:\\work\\xiaoman',
+  })
+  assert.equal(attached.attached, true)
+  await detachTaskFromWorkspace(attached, 'task-session-1')
+  assert.deepEqual(calls, [
+    ['resolve', 'D:\\work\\xiaoman'],
+    ['attach', 'task-session-1'],
+    ['detach', 'task-session-1'],
+  ])
+
+  let touched = false
+  await assert.rejects(() => attachTaskToWorkspace({
+    workspaceRegistry: { resolveByPath: async () => { touched = true } },
+    sessionId: 'task-session-2',
+    headerCwd: 'D:\\other', expectedCwd: 'D:\\work\\xiaoman',
+  }), /工作目录.*不一致/)
+  assert.equal(touched, false, 'cwd 不匹配时不得访问工作区注册表')
+
+  await assert.rejects(() => attachTaskToWorkspace({
+    workspaceRegistry: {
+      resolveByPath: async () => workspace,
+    },
+    sessionId: 'task-session-3',
+    headerCwd: 'D:\\work\\xiaoman', expectedCwd: 'D:\\work\\xiaoman',
+  }), /WorkspaceRegistry 接口不完整/)
+
+  await assert.rejects(() => attachTaskToWorkspace({
+    workspaceRegistry: undefined,
+    sessionId: 'task-session-missing-registry',
+    headerCwd: 'D:\\\\work\\\\xiaoman', expectedCwd: 'D:\\\\work\\\\xiaoman',
+  }), /WorkspaceRegistry 不可用/)
+
+  const failingWorkspace = {
+    attachSession: async () => { throw new Error('workspace already owned') },
+    detachSession: async () => {},
+  }
+  await assert.rejects(() => attachTaskToWorkspace({
+    workspaceRegistry: {
+      resolveByPath: async () => failingWorkspace,
+      create: async () => failingWorkspace,
+    },
+    sessionId: 'task-session-4',
+    headerCwd: 'D:\\work\\xiaoman', expectedCwd: 'D:\\work\\xiaoman',
+  }), /workspace already owned/)
+})
+
+test('后台任务硬超时：whenIdle 永不返回时取消/释放会话并继续队列', async () => {
+  const dir = await mkdtemp(join(tmpdir(), 'onebot-task-timeout-'))
+  const launches = []
+  const runner = new AsyncTaskRunner({
+    sendToChat: async () => ['sent'],
+    log: () => {},
+    stateFile: join(dir, 'tasks.json'),
+    adminUsers: ['10001'],
+    settings: { enabled: true, maxConcurrent: 1, maxQueued: 2, timeoutMs: 60 },
+    launchAgent: async task => {
+      const rec = {
+        task, sessionId: 'timeout-session-' + (launches.length + 1),
+        cancelled: false, disposed: false,
+        start() {},
+        whenIdle() { return task.prompt.includes('卡住') ? new Promise(() => {}) : Promise.resolve() },
+        cancel() { this.cancelled = true },
+        dispose() { this.disposed = true },
+      }
+      launches.push(rec)
+      return rec
+    },
+  })
+  try {
+    await runner.start()
+    const first = await runner.handleCommand({ chatId: 'private:10001', userId: '10001', text: '/task 卡住的工具调用' })
+    const second = await runner.handleCommand({ chatId: 'private:10001', userId: '10001', text: '/task 后续任务' })
+    await waitUntil(() => runner.tasks.get(first.taskId)?.status === 'failed' && runner.tasks.get(second.taskId)?.status === 'completed', 'timeout releases task slot', 3000)
+    assert.equal(launches.length, 2, '第一个任务超时后队列继续启动')
+    assert.equal(launches[0].cancelled, true, '超时向 Agent 发出取消')
+    assert.equal(launches[0].disposed, true, '不响应取消的会话仍被释放')
+    assert.match(runner.tasks.get(first.taskId).error, /超时/)
+    await runner.stop()
+  } finally {
+    await runner.stop()
+    await rm(dir, { recursive: true, force: true })
+  }
+})
+
+test('后台任务工作区挂载卡住也受硬超时约束，Agent 已可取消释放', async () => {
+  const dir = await mkdtemp(join(tmpdir(), 'onebot-task-workspace-timeout-'))
+  const launches = []
+  const runner = new AsyncTaskRunner({
+    sendToChat: async () => ['sent'],
+    log: () => {},
+    stateFile: join(dir, 'tasks.json'),
+    adminUsers: ['10001'],
+    settings: { enabled: true, maxConcurrent: 1, maxQueued: 2, timeoutMs: 60 },
+    launchAgent: async task => {
+      const rec = {
+        task, sessionId: 'workspace-timeout-session-' + (launches.length + 1),
+        started: false, cancelled: false, disposed: false,
+        prepare() { return task.prompt.includes('挂载卡住') ? new Promise(() => {}) : Promise.resolve() },
+        start() { this.started = true },
+        whenIdle() { return Promise.resolve() },
+        cancel() { this.cancelled = true },
+        dispose() { this.disposed = true },
+      }
+      launches.push(rec)
+      return rec
+    },
+  })
+  try {
+    await runner.start()
+    const first = await runner.handleCommand({ chatId: 'private:10001', userId: '10001', text: '/task 工作区挂载卡住' })
+    const second = await runner.handleCommand({ chatId: 'private:10001', userId: '10001', text: '/task 后续任务' })
+    await waitUntil(() => runner.tasks.get(first.taskId)?.status === 'failed' && runner.tasks.get(second.taskId)?.status === 'completed', 'workspace timeout releases task slot', 3000)
+    assert.equal(launches[0].started, false, '工作区未完成登记时不得启动模型')
+    assert.equal(launches[0].cancelled, true, '工作区挂载超时会取消 Agent')
+    assert.equal(launches[0].disposed, true, '工作区挂载超时会释放 Agent')
+  } finally {
+    await runner.stop()
+    await rm(dir, { recursive: true, force: true })
+  }
+})
+
+
+test('后台任务即使是简单计算也先交给模型判断，再由模型决定执行路径', async () => {
+  const dir = await mkdtemp(join(tmpdir(), 'onebot-task-model-route-'))
+  const sent = []
+  let launched = 0
+  let started = 0
+  let runner
+  runner = new AsyncTaskRunner({
+    sendToChat: async (_chatId, text) => { sent.push(text); return ['sent-' + sent.length] },
+    log: () => {},
+    stateFile: join(dir, 'tasks.json'),
+    adminUsers: ['10001'],
+    launchAgent: async task => {
+      launched += 1
+      assert.equal(task.executionMode, 'standard')
+      return {
+        sessionId: 'mock-model-task',
+        prepare: async () => {},
+        start: async () => {
+          started += 1
+          runner.onSessionEvent('mock-model-task', { type: 'turn/start', data: {} })
+          runner.onSessionEvent('mock-model-task', { type: 'step/start', data: {} })
+          runner.onSessionEvent('mock-model-task', { type: 'assistant/message', data: { message: { content: [{ type: 'text', text: '计算结果：4736' }] } } })
+          runner.onSessionEvent('mock-model-task', { type: 'turn/end', data: { reason: { kind: 'complete' } } })
+        },
+        whenIdle: async () => {},
+        dispose: async () => {},
+      }
+    },
+    settings: { enabled: true, maxConcurrent: 1, maxQueued: 1, timeoutMs: 5000 },
+  })
+  try {
+    await runner.start()
+    const accepted = await runner.handleCommand({ chatId: 'private:10001', userId: '10001', text: '/task 计算 128 * 37' })
+    assert.equal(accepted.ok, true)
+    await waitUntil(() => runner.tasks.get(accepted.taskId)?.delivery === 'sent', 'model-routed task notification delivered')
+    const task = runner.tasks.get(accepted.taskId)
+    assert.equal(task.result, '计算结果：4736')
+    assert.equal(task.turnsStarted, 1)
+    assert.equal(task.modelSteps, 1)
+    assert.equal(launched, 1)
+    assert.equal(started, 1)
+    assert.match(sent.at(-1), /计算结果：4736/)
+  } finally {
+    await runner.stop()
+    await rm(dir, { recursive: true, force: true })
+  }
+})
+
+test('旧版 quick 任务恢复后强制走模型执行路径，不再存在无模型快速通道', async () => {
+  const dir = await mkdtemp(join(tmpdir(), 'onebot-task-legacy-quick-'))
+  const stateFile = join(dir, 'tasks.json')
+  await writeFile(stateFile, JSON.stringify({
+    version: 1,
+    nextSeq: 2,
+    tasks: [{
+      id: 'T1', chatId: 'private:10001', ownerId: '10001',
+      prompt: '计算 128 * 37', executionMode: 'quick', status: 'queued',
+      createdAt: Date.now(), updatedAt: Date.now(), notified: true, delivery: 'sent',
+    }],
+  }), 'utf8')
+  let observedMode
+  const runner = new AsyncTaskRunner({
+    sendToChat: async () => ['receipt'],
+    log: () => {},
+    stateFile,
+    adminUsers: ['10001'],
+    launchAgent: async task => {
+      observedMode = task.executionMode
+      throw new Error('stop after checking legacy migration')
+    },
+    settings: { enabled: true, maxConcurrent: 1, maxQueued: 1, timeoutMs: 5000 },
+  })
+  try {
+    await runner.start()
+    await waitUntil(() => observedMode !== undefined, 'legacy quick task migrated to model route')
+    assert.equal(observedMode, 'standard')
+    assert.equal(runner.tasks.get('T1').executionMode, 'standard')
+    await waitUntil(() => runner.tasks.get('T1')?.status === 'failed', 'legacy task launcher failure settled')
+  } finally {
+    await runner.stop()
+    await rm(dir, { recursive: true, force: true })
+  }
+})
+
+test('后台任务 Token Meter 卡住也受硬超时约束，不得阻塞后续任务', async () => {
+  const dir = await mkdtemp(join(tmpdir(), 'onebot-task-meter-timeout-'))
+  const launches = []
+  const runner = new AsyncTaskRunner({
+    sendToChat: async () => ['sent'],
+    log: () => {},
+    stateFile: join(dir, 'tasks.json'),
+    adminUsers: ['10001'],
+    settings: { enabled: true, maxConcurrent: 1, maxQueued: 2, timeoutMs: 60 },
+    launchAgent: async task => {
+      const rec = {
+        task, sessionId: 'meter-timeout-session-' + (launches.length + 1),
+        started: false, cancelled: false, disposed: false,
+        readPromptTokens() { return task.prompt.includes('计量卡住') ? new Promise(() => {}) : null },
+        start() { this.started = true },
+        whenIdle() { return Promise.resolve() },
+        cancel() { this.cancelled = true },
+        dispose() { this.disposed = true },
+      }
+      launches.push(rec)
+      return rec
+    },
+  })
+  try {
+    await runner.start()
+    const first = await runner.handleCommand({ chatId: 'private:10001', userId: '10001', text: '/task 计量卡住' })
+    const second = await runner.handleCommand({ chatId: 'private:10001', userId: '10001', text: '/task 后续任务' })
+    await waitUntil(() => runner.tasks.get(first.taskId)?.status === 'failed' && runner.tasks.get(second.taskId)?.status === 'completed', 'meter timeout releases task slot', 3000)
+    assert.equal(launches[0].started, false, '计量一直未返回时不启动模型任务')
+    assert.equal(launches[0].cancelled, true, '计量超时会请求取消 Agent')
+    assert.equal(launches[0].disposed, true, '计量超时会释放 Agent')
+    assert.match(runner.tasks.get(first.taskId).error, /超时/)
+  } finally {
+    await runner.stop()
+    await rm(dir, { recursive: true, force: true })
+  }
+})
+
+test('后台任务创建 Agent 超时：未返回会话句柄也不能永久占用执行位', async () => {
+  const dir = await mkdtemp(join(tmpdir(), 'onebot-task-launch-timeout-'))
+  const launches = []
+  const runner = new AsyncTaskRunner({
+    sendToChat: async () => ['sent'],
+    log: () => {},
+    stateFile: join(dir, 'tasks.json'),
+    adminUsers: ['10001'],
+    settings: { enabled: true, maxConcurrent: 1, maxQueued: 2, timeoutMs: 60 },
+    launchAgent: async task => {
+      if (task.prompt.includes('创建阶段卡住')) return new Promise(() => {})
+      const rec = {
+        task, sessionId: 'launch-timeout-session-' + (launches.length + 1),
+        start() {}, whenIdle() { return Promise.resolve() },
+        cancel() {}, dispose() {},
+      }
+      launches.push(rec)
+      return rec
+    },
+  })
+  try {
+    await runner.start()
+    const first = await runner.handleCommand({ chatId: 'private:10001', userId: '10001', text: '/task 创建阶段卡住' })
+    const second = await runner.handleCommand({ chatId: 'private:10001', userId: '10001', text: '/task 后续正常任务' })
+    await waitUntil(() => runner.tasks.get(first.taskId)?.status === 'failed' && runner.tasks.get(second.taskId)?.status === 'completed', 'launch timeout releases task slot', 3000)
+    assert.equal(launches.length, 1, '创建超时的任务不启动 Agent，后续任务正常启动')
+    assert.match(runner.tasks.get(first.taskId).error, /创建执行会话/)
+  } finally {
+    await runner.stop()
     await rm(dir, { recursive: true, force: true })
   }
 })
@@ -343,6 +721,109 @@ test('C 群发送发后回查：永久错误优先、歧义只读 get_group_msg_
   assert.ok(mediaPipe.error); assert.equal(mediaPipe.w, 1); assert.equal(mediaPipe.h, 0, '媒体歧义保守不自动恢复/重发')
 })
 
+test('群聊活跃期接话候选：普通续聊可交模型判断，命令/引用/@对象不绕过触发门', () => {
+  const now = 1_000_000
+  const window = new GroupFollowupWindow()
+  const group = 'group:12345'
+  assert.equal(window.arm(group, 90, now), now + 90_000)
+  assert.equal(window.remainingSeconds(group, now + 1), 90)
+  assert.equal(window.remainingSeconds(group, now + 90_000), 0)
+
+  const base = { kind: 'group', text: '刚才你说的方案我还有个问题', segments: [{ type: 'text', data: { text: '刚才你说的方案我还有个问题' } }], raw: '', media: [] }
+  assert.equal(isFollowupCandidate(base, { selfId: '999', botQQ: '999' }), true)
+  assert.equal(isFollowupCandidate({ ...base, text: '', media: [{ kind: 'image' }] }), true, '纯图片补充仍可交模型判断')
+  assert.equal(isFollowupCandidate({ ...base, replyId: '88' }), false, '引用消息不走活跃期旁路')
+  assert.equal(isFollowupCandidate({ ...base, text: '/help' }), false, '斜杠命令不绕过 @ 门')
+  assert.equal(isFollowupCandidate({ ...base, segments: [{ type: 'at', data: { qq: '888' } }] }, { selfId: '999' }), false, '@其他人不当作对小满接话')
+  assert.equal(isFollowupCandidate({ ...base, segments: [{ type: 'at', data: { qq: '999' } }] }, { selfId: '999' }), false, '@小满走正常直接触发路径，不重复进入候选')
+  assert.equal(isFollowupCandidate({ ...base, kind: 'private' }), false)
+  const note = buildFollowupNote(30)
+  assert.match(note, /可能是群友顺着话头补充/)
+  assert.match(note, /\[\[不回\]\]/, '是否接话交给模型判断，不由规则自动回复')
+})
+
+test('QQ 入站调用顺序：命令先于限频，忙回合拦截只发生在全部门控之后', async () => {
+  const source = await readFile(join(here, '..', 'overlay', 'dsh-onebot-qq', 'lib', 'inbound.js'), 'utf8')
+  const start = source.indexOf('async processInbound(inbound)')
+  assert.ok(start >= 0)
+  const command = source.indexOf('await this.ctx.tryHandleCommand', start)
+  const rateLimit = source.indexOf('this.rateLimited(chatId)', start)
+  const question = source.indexOf('await this.ctx.interceptQuestionAnswer', start)
+  const busy = source.indexOf('await this.ctx.interceptBusyTurn', start)
+  const dispatch = source.indexOf('await this.ctx.dispatchFollowup', start)
+  assert.ok(command > start && rateLimit > command, '命令不应被普通消息限频/静音误拦')
+  assert.ok(question > rateLimit && busy > question && dispatch > busy, '问答与忙回合处理不得绕过前置策略门')
+})
+
+test('真实 InboundPipeline：OneBot 私聊消息完成规范化和派发，命令不消耗普通消息限频额度', async () => {
+  const { InboundPipeline, normalizeOneBot11 } = await loadInboundPipelineSandbox()
+  const dispatched = []
+  const commands = []
+  const chat = { dispatchTimes: [], loopBuffer: [], loopPending: null }
+  const ctx = {
+    config: {
+      ignoreSelf: false, dedupWindowSeconds: 0, replyCountsAsMention: false,
+      atAllCountsAsMention: false, requireMention: true, botQQ: '999',
+      wakeNamesAdmin: [], wakeNamesMember: [], rateLimitPerMinute: 1,
+      promptStyle: 'tag', restrictedMemberPrefix: false,
+    },
+    policy: { adminUsers: ['10001'] },
+    selfId: () => '999',
+    log: () => {},
+    sweepIdleChats: async () => {},
+    getChat: () => chat,
+    media: { cleanupExpired: async () => {} },
+    getSettings: () => ({}),
+    tryHandleCommand: async (_chatId, text) => { commands.push(text); return text === '/help' },
+    isSilenced: () => false,
+    buildBody: async text => text,
+    interceptQuestionAnswer: async () => false,
+    interceptBusyTurn: async () => false,
+    dispatchFollowup: async (...args) => { dispatched.push(args) },
+  }
+  const pipeline = new InboundPipeline(ctx)
+  const first = normalizeOneBot11({
+    message_type: 'private', user_id: '10001', message: [],
+    raw_message: '你好，小满', message_id: 101, sender: { nickname: '测试用户' },
+  })
+  assert.equal(first.chatId, 'private:10001')
+  assert.equal(first.text, '你好，小满')
+  await pipeline.processInbound(first)
+  assert.equal(dispatched.length, 1)
+  assert.match(dispatched[0][1], /你好，小满/)
+  assert.equal(chat.dispatchTimes.length, 1, '普通消息占用一个限频额度')
+
+  const command = normalizeOneBot11({
+    message_type: 'private', user_id: '10001', message: [],
+    raw_message: '/help', message_id: 102, sender: { nickname: '测试用户' },
+  })
+  await pipeline.processInbound(command)
+  assert.deepEqual(commands, ['你好，小满', '/help'])
+  assert.equal(dispatched.length, 1, '命令由命令路由消费，不进入普通派发')
+  assert.equal(chat.dispatchTimes.length, 1, '命令在限频之前被处理，不额外消耗额度')
+
+  const groupChat = { dispatchTimes: [], loopBuffer: [], loopPending: null }
+  const groupDispatched = []
+  const groupCtx = {
+    ...ctx,
+    config: { ...ctx.config, rateLimitPerMinute: 0 },
+    getChat: () => groupChat,
+    groupFollowupRemaining: () => 30,
+    dispatchFollowup: async (...args) => { groupDispatched.push(args) },
+  }
+  const groupPipeline = new InboundPipeline(groupCtx)
+  const followup = normalizeOneBot11({
+    message_type: 'group', group_id: '20001', user_id: '10001', message: [],
+    raw_message: '刚才你说的方案我还有个问题', message_id: 201,
+    sender: { nickname: '测试用户' },
+  })
+  await groupPipeline.processInbound(followup)
+  assert.equal(groupDispatched.length, 1, '活跃期内未 @ 的自然续聊进入模型判断')
+  assert.match(groupDispatched[0][1], /群聊活跃期/)
+  assert.equal(groupDispatched[0][4].message.activeFollowup, true)
+  assert.equal(groupDispatched[0][4].message.mentioned, false)
+})
+
 test('D 禁言/解禁/被踢/回群/120/110 有界退避：仅目标为 bot 的群 notice、恢复后等真实 @、私聊不受影响', () => {
   const now = 2000000
   const av = new GroupAvailability({ defaultBanMs: 5000, sendErrorBackoffMs: 2000, maxBackoffMs: 10000 })
@@ -411,4 +892,88 @@ test('D 禁言/解禁/被踢/回群/120/110 有界退避：仅目标为 bot 的�
   assert.equal(r110.action, 'kicked'); assert.equal(av.status(G, now + 22003).blockedBy, 'not-in-group')
   // 不存在的/私聊 chat 不记录群状态。
   assert.equal(av.noteSendFailure('private:999', Object.assign(new Error('retcode 120'), { retcode: 120 }), now).changed, false)
+})
+
+
+test('后台任务恢复与关闭：撤权任务不重放，卡住的 Agent 在 stop 宽限期后强制释放', async () => {
+  const dir = await mkdtemp(join(tmpdir(), 'qq-task-revoke-'))
+  try {
+    const stateFile = join(dir, 'queued.json')
+    await writeFile(stateFile, JSON.stringify({ version: 1, nextSeq: 2, tasks: [{
+      id: 'T1', chatId: 'private:10001', ownerId: '10001', prompt: '撤权后不得执行',
+      status: 'queued', createdAt: 1, updatedAt: 1, notified: false, delivery: 'none', attempts: 0,
+    }] }), 'utf8')
+    let launches = 0
+    const restored = new AsyncTaskRunner({
+      sendToChat: async () => ['sent'], log: () => {}, stateFile, adminUsers: [],
+      launchAgent: async () => { launches++; throw new Error('must not launch') },
+      settings: { enabled: true, maxConcurrent: 1, maxQueued: 2 },
+    })
+    await restored.start()
+    assert.equal(restored.tasks.get('T1').status, 'cancelled')
+    assert.equal(launches, 0, '恢复时已撤权的 queued 任务不能启动')
+    await restored.stop()
+
+    const stopFile = join(dir, 'stop.json')
+    let disposed = 0, cancelled = 0
+    const runner = new AsyncTaskRunner({
+      sendToChat: async () => ['receipt'], log: () => {}, stateFile: stopFile, adminUsers: ['10001'],
+      launchAgent: async () => ({
+        sessionId: 'stuck-session',
+        async prepare() {},
+        async start() {},
+        whenIdle() { return new Promise(() => {}) },
+        cancel() { cancelled++ },
+        async dispose() { disposed++ },
+      }),
+      settings: { enabled: true, maxConcurrent: 1, maxQueued: 1, timeoutMs: 60000 },
+    })
+    await runner.start()
+    const accepted = await runner.handleCommand({ chatId: 'private:10001', userId: '10001', text: '/task 测试停止时释放' })
+    assert.equal(accepted.ok, true, JSON.stringify(accepted))
+    await waitUntil(() => runner.active.has(accepted.taskId) || runner.tasks.get(accepted.taskId)?.status === 'failed', 'stuck agent active', 5000)
+    assert.equal(runner.tasks.get(accepted.taskId).status, 'running')
+    await runner.stop()
+    assert.ok(cancelled >= 1, 'stop 首先请求协作取消')
+    assert.equal(disposed, 1, 'stop 超时后释放 Agent，且 _run finally 不重复释放')
+    assert.equal(runner.active.size, 0)
+    assert.equal(runner.bySession.size, 0)
+  } finally { await rm(dir, { recursive: true, force: true }) }
+})
+
+
+test('QQ 群表情包图库：拒绝指向图库外的符号链接，保留正常图片', async t => {
+  const { GroupStickerCatalog } = await imp('group-sticker.js')
+  const workspace = await mkdtemp(join(tmpdir(), 'qq-sticker-workspace-'))
+  const outside = await mkdtemp(join(tmpdir(), 'qq-sticker-outside-'))
+  try {
+    const stickerDir = join(workspace, 'stickers')
+    await mkdir(stickerDir, { recursive: true })
+    const validFile = join(stickerDir, 'valid.png')
+    const outsideFile = join(outside, 'outside.png')
+    const escapedLink = join(stickerDir, 'escaped.png')
+    await writeFile(validFile, Buffer.from([0x89, 0x50, 0x4e, 0x47]))
+    await writeFile(outsideFile, Buffer.from([0x89, 0x50, 0x4e, 0x47]))
+    try {
+      await symlink(outsideFile, escapedLink, 'file')
+    } catch (error) {
+      if (['EPERM', 'EACCES', 'ENOTSUP', 'UNKNOWN'].includes(error?.code)) {
+        t.skip('当前 Windows 环境不允许创建符号链接')
+        return
+      }
+      throw error
+    }
+    const catalogFile = join(stickerDir, 'catalog.json')
+    await writeFile(catalogFile, JSON.stringify({ stickers: [
+      { id: 'valid', file: 'stickers/valid.png', description: '正常图片' },
+      { id: 'escape', file: 'stickers/escaped.png', description: '越界链接' },
+    ] }), 'utf8')
+    const catalog = new GroupStickerCatalog({ file: catalogFile })
+    const items = catalog.load()
+    assert.deepEqual(items.map(item => item.id), ['valid'], '图库外目标不能进入可发送 catalog')
+    assert.equal(items[0].filePath, validFile)
+  } finally {
+    await rm(workspace, { recursive: true, force: true })
+    await rm(outside, { recursive: true, force: true })
+  }
 })

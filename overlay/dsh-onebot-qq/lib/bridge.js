@@ -51,6 +51,8 @@ import { applyExplicitCorrectionCancel } from './correction-cancel.js';
 import { GroupAvailability } from './group-availability.js';
 import { GroupSendRecovery } from './group-send-recovery.js';
 import { AsyncTaskRunner } from './async-task-runner.js';
+import { attachTaskToWorkspace, detachTaskFromWorkspace } from './task-workspace.js';
+import { buildTaskExecutionPrompt, hasTaskSkillTool, hasTaskSkillAuthoringTool, resolveTaskAgentPreset } from './task-profile.js';
 import { StreamFirstReply } from './stream-first-reply.js';
 /** T2 (P1): the queue notice sent to a chat when a message arrives while its
  * task is running under the default 'queue' policy — at most ONE per running
@@ -204,6 +206,8 @@ export class ChatBridge {
                 // W1/T5: forget the chat's injected round (and its trace mapping).
                 this.deps.config.inject?.clearChat(chat.chatId);
                 this.traceByChat.delete(chat.chatId);
+                this._lifePendingTurns?.delete(chat.chatId);
+                this._lifeActiveTurns?.delete(chat.chatId);
                 this.injectRoundByChat.delete(chat.chatId);
                 this.queueNoticeChats.delete(chat.chatId);
                 this.activeQuestion.delete(chat.chatId);
@@ -436,12 +440,10 @@ export class ChatBridge {
     async launchTaskAgent(task) {
         const cfg = this.deps.config;
         const presets = this.deps.agentPresets;
-        let presetId;
-        if (presets !== undefined) {
-            const wanted = cfg.agentPreset !== undefined && cfg.agentPreset !== '' ? cfg.agentPreset : presets.defaultId;
-            const resolved = await presets.resolve(wanted);
-            presetId = resolved.id;
-        }
+        const presetId = await resolveTaskAgentPreset(presets, {
+            taskPreset: cfg.asyncTaskAgentPreset,
+            chatPreset: cfg.agentPreset,
+        });
         const sessionId = makeSessionId('onebot-task-' + Date.now().toString(36) + '-' + randomBytes(6).toString('hex'));
         const cwd = this.registry.effectiveCwd(task.chatId);
         const meta = { cwd };
@@ -450,25 +452,87 @@ export class ChatBridge {
             if (presets !== undefined && presetId !== undefined)
                 await presets.mount(agentCtx, presetId);
             installModelSelection(agentCtx);
+            // A task prompt cannot make Skills available by instruction alone:
+            // verify the exact Agent-scoped model tool after preset composition.
+            const skillAvailable = hasTaskSkillTool(agentCtx);
+            const skillAuthoringAvailable = hasTaskSkillAuthoringTool(agentCtx);
+            const presetLabel = presetId ? ' (preset ' + presetId + ')' : '';
+            this.deps.log(skillAvailable ? 'debug' : 'warn',
+                (skillAvailable ? '后台任务 Agent 已暴露 DSH Skill 加载工具' : '后台任务 Agent 当前未暴露 DSH Skill 加载工具；无法按需读取现有 Skill') + presetLabel);
+            this.deps.log(skillAuthoringAvailable ? 'debug' : 'warn',
+                (skillAuthoringAvailable ? '后台任务 Agent 已暴露文件写入/编辑工具，可按用户明确要求创建 Skill' : '后台任务 Agent 当前未暴露文件写入/编辑工具；不能创建或修改 Skill') + presetLabel);
         };
         const handle = await this.deps.agents.create({ sessionId, meta, agentOptions: this.registry.modelWiring(), setup });
         const agent = handle.agent;
-        try {
-            await this.registry.attachToWorkspace(agent.session.id, agent.session.header?.cwd, task.chatId);
-        }
-        catch (error) {
-            this.deps.log('debug', '后台任务工作区挂载失败（不影响执行）: ' + describeError(error));
-        }
-        const prompt = '你是主人在 QQ 私聊里显式派发的后台任务执行者。请独立完成下面的任务，不要向用户反问或等待补充；如果信息不足，按最合理的解释完成并在结果里说明假设。该用工具就直接执行，完成后只输出一段适合发回 QQ 的最终结果（纯文本、简洁、不要提内部编号、不要补固定回执）。\n\n任务内容：\n' + task.prompt;
+        let taskWorkspace;
+        let preparePromise;
+        const prompt = buildTaskExecutionPrompt(task.prompt, task.executionMode);
+        // DSH 原生 tokenMeter.contextPressure 读取最近一次供应商上报的提示词规模；累计用量另读 tokenUsage 投影。
+        const tokenMeter = (() => {
+            try { return agent.ctx?.get?.('tokenMeter') ?? this.deps.ctx?.get?.('tokenMeter'); }
+            catch { return undefined; }
+        })();
+        const sessionProjections = (() => {
+            try { return agent.ctx?.sessionProjections ?? this.deps.ctx?.sessionProjections ?? agent.ctx?.get?.('sessionProjections') ?? this.deps.ctx?.get?.('sessionProjections'); }
+            catch { return undefined; }
+        })();
+        let disposed = false;
         return {
             sessionId: agent.session.id,
             agent,
+            prepare: () => {
+                if (disposed) return Promise.reject(new Error('后台任务 Agent 已释放，拒绝挂载工作区'));
+                if (preparePromise === undefined) {
+                    preparePromise = attachTaskToWorkspace({
+                        workspaceRegistry: this.deps.workspaceRegistry,
+                        sessionId: agent.session.id,
+                        headerCwd: agent.session.header?.cwd,
+                        expectedCwd: cwd,
+                    }).then(async attachment => {
+                        // A timeout/cancel can dispose the Agent while attachSession is
+                        // still pending. If the late attach succeeds, immediately detach it.
+                        if (disposed) {
+                            await detachTaskFromWorkspace(attachment, agent.session.id, error =>
+                                this.deps.log('warn', '迟到的后台任务工作区解绑失败: ' + describeError(error)));
+                        } else {
+                            taskWorkspace = attachment;
+                        }
+                    });
+                }
+                return preparePromise;
+            },
             start: () => {
                 agent.followup(createUserMessage({ content: [{ type: 'text', text: prompt }], source: { kind: 'plugin:dsh-onebot' } }));
             },
             cancel: cause => agent.cancel(cause),
             whenIdle: () => agent.whenIdle(),
-            dispose: () => handle.dispose(),
+            readPromptTokens: () => {
+                if (typeof tokenMeter?.contextPressure !== 'function') return null;
+                const measured = tokenMeter.contextPressure(agent.session);
+                return Number.isSafeInteger(measured?.pressureTokens) && measured.pressureTokens >= 0
+                    ? measured.pressureTokens : null;
+            },
+            readTokenUsage: () => {
+                const usage = sessionProjections?.getProjections?.(agent.session)?.values?.tokenUsage;
+                if (!usage) return null;
+                return {
+                    uncachedInputTokens: usage.uncachedInputTokens,
+                    outputTokens: usage.outputTokens,
+                    cacheReadTokens: usage.cacheReadTokens,
+                    cacheWriteTokens: usage.cacheWriteTokens,
+                };
+            },
+            dispose: async () => {
+                if (disposed) return;
+                disposed = true;
+                const results = await Promise.allSettled([
+                    Promise.resolve().then(() => handle.dispose()),
+                    detachTaskFromWorkspace(taskWorkspace, agent.session.id, (error) =>
+                        this.deps.log('warn', '后台任务工作区解绑失败: ' + describeError(error))),
+                ]);
+                const failed = results.find(result => result.status === 'rejected');
+                if (failed?.status === 'rejected') throw failed.reason;
+            },
         };
     }
     /** Stop everything: dispose agents, save mapping, cancel timers. */
@@ -1748,6 +1812,7 @@ export class ChatBridge {
             trace?.emit('agent', { ok: true, reason: '模型回合开始' });
             // 本机补丁：把本轮绑定到之前签发的首泡票据，并清理上一轮的中间态。
             this.streamReply?.onTurnStart(chatId, session.id, event);
+            this._lifeActivateTurn(chatId);
             // B8: a new turn begins — prune the previous turn's recalled-id
             // residue (see InterimTracker.onTurnStart for the safety analysis).
             this.interim.onTurnStart(chat);
@@ -2049,7 +2114,10 @@ export class ChatBridge {
     }
     _lifePromptContext(chatId) {
         if (!this._isLifeTrackedChat(chatId)) return '';
-        try { return String(this._lifeOwnerBridge()?.getPromptContext({ chatId }) || ''); }
+        const active = this._lifeActiveTurns?.get(chatId);
+        const pending = this._lifePendingTurns?.get(chatId)?.[0];
+        const state = active ?? pending;
+        try { return String(this._lifeOwnerBridge()?.getPromptContext({ chatId, turnId: state?.turnId }) || ''); }
         catch (error) { this.deps.log('debug', 'life prompt context failed: ' + describeError(error)); return ''; }
     }
     _lifeTrackUser(chatId, event) {
@@ -2060,30 +2128,48 @@ export class ChatBridge {
         const content = Array.isArray(data.content) ? data.content : (Array.isArray(data.message?.content) ? data.message.content : []);
         const text = content.filter(block => block?.type === 'text').map(block => String(block.text ?? '')).join('\n').trim();
         if (!text) return;
-        if (!this._lifeOwnerTurns) this._lifeOwnerTurns = new Map();
-        const state = { userText: text, messageId: String(data.id ?? data.message?.id ?? ''), at: Date.now(), replyParts: [] };
-        this._lifeOwnerTurns.set(chatId, state);
+        if (!this._lifePendingTurns) this._lifePendingTurns = new Map();
+        if (!this._lifeActiveTurns) this._lifeActiveTurns = new Map();
+        const messageId = String(data.id ?? data.message?.id ?? '');
+        const turnId = messageId || 'qq-turn-' + String((this._lifeTurnSequence = (this._lifeTurnSequence ?? 0) + 1));
+        const state = { turnId, userText: text, messageId, at: Date.now(), replyParts: [] };
+        const queue = this._lifePendingTurns.get(chatId) ?? [];
+        if (this._lifeActiveTurns.has(chatId) || this.chats.get(chatId)?.busy !== true) {
+            queue.push(state);
+            this._lifePendingTurns.set(chatId, queue);
+        } else {
+            this._lifeActiveTurns.set(chatId, state);
+        }
         const bridge = this._lifeOwnerBridge();
-        const prepare = typeof bridge?.prepareTurn === 'function' ? () => bridge.prepareTurn({ chatId, text }) : (this._isOwnerLifePrivateChat(chatId) && typeof bridge?.prepareOwnerTurn === 'function' ? () => bridge.prepareOwnerTurn({ chatId, text }) : null);
+        const prepare = typeof bridge?.prepareTurn === 'function'
+            ? () => bridge.prepareTurn({ chatId, text, turnId })
+            : (this._isOwnerLifePrivateChat(chatId) && typeof bridge?.prepareOwnerTurn === 'function'
+                ? () => bridge.prepareOwnerTurn({ chatId, text, turnId }) : null);
         if (prepare) {
             void Promise.resolve().then(prepare).catch(error => this.deps.log('debug', 'life prepare recall failed: ' + describeError(error)));
         }
+    }
+    _lifeActivateTurn(chatId) {
+        if (!this._isLifeTrackedChat(chatId) || this._lifeActiveTurns?.has(chatId)) return;
+        const queue = this._lifePendingTurns?.get(chatId);
+        const state = queue?.shift();
+        if (queue && queue.length === 0) this._lifePendingTurns.delete(chatId);
+        if (state) this._lifeActiveTurns.set(chatId, state);
     }
     _lifeTrackAssistant(chatId, event) {
         if (!this._isLifeTrackedChat(chatId)) return;
         const content = event?.data?.message?.content ?? [];
         const text = content.filter(block => block?.type === 'text').map(block => String(block.text ?? '')).join('\n').trim();
         if (!text || isSilenceText(text)) return;
-        if (!this._lifeOwnerTurns) this._lifeOwnerTurns = new Map();
-        const state = this._lifeOwnerTurns.get(chatId) ?? { userText: '', messageId: '', at: Date.now(), replyParts: [] };
+        const state = this._lifeActiveTurns?.get(chatId);
+        if (!state) return;
         if (!state.replyParts.includes(text)) state.replyParts.push(text);
-        this._lifeOwnerTurns.set(chatId, state);
     }
     _lifeFinishTurn(chatId) {
         if (!this._isLifeTrackedChat(chatId)) return;
-        const state = this._lifeOwnerTurns?.get(chatId);
+        const state = this._lifeActiveTurns?.get(chatId);
         if (!state) return;
-        this._lifeOwnerTurns.delete(chatId);
+        this._lifeActiveTurns.delete(chatId);
         if (!state.userText) return;
         const bridge = this._lifeOwnerBridge();
         const input = {

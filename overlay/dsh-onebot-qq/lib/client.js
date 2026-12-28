@@ -206,6 +206,7 @@ window.__ModuleLoader__.load({
                     { key: "memoryFilesEnabled", label: "新会话读记忆文件", type: "boolean" },
                     { key: "memoryFiles", label: "记忆文件路径", type: "stringArray", placeholder: "文件绝对路径；分割方式：逗号、顿号、换行", showIf: { key: "memoryFilesEnabled", value: true } },
                     { key: "agentPreset", label: "新会话智能体预设（填预设 id，如 standard；留空用宿主默认）", type: "string", placeholder: "standard" },
+                    { key: "asyncTaskAgentPreset", label: "后台任务专用预设（留空跟随新会话预设）", type: "string", placeholder: "task-lean", hint: "建议使用保留必要工具、但去掉长篇角色扮演和无关技能说明的轻量预设；不设置时行为与当前版本一致" },
                     // W7：workspacePath 入面板（0.10.0 重排入会话组）。语义（对齐 README「会话工作区选择」）：
                     // 修改只对新会话生效；已设 per-chat /workspace 覆盖的会话不受影响。
                     { key: "workspacePath", label: "私聊默认工作区路径", type: "string", hint: "私聊新会话的默认目录" },
@@ -264,7 +265,7 @@ window.__ModuleLoader__.load({
                 ],
             },
         ];
-        /** 全部 67 键扁平表（顺序 = 六组声明顺序，与 host SETTINGS_GROUPS 逐字对齐）。 */
+        /** 全部 68 键扁平表（顺序 = 六组声明顺序，与 host SETTINGS_GROUPS 逐字对齐）。 */
         var ALL_FIELDS = [];
         for (var groupIndex = 0; groupIndex < GROUPS.length; groupIndex++) {
             for (var fieldIndex = 0; fieldIndex < GROUPS[groupIndex].fields.length; fieldIndex++) {
@@ -332,6 +333,7 @@ window.__ModuleLoader__.load({
             sidebarEntryEnabled: true,
             sttEnabled: true,
             agentPreset: "",
+            asyncTaskAgentPreset: "",
             chatIdleEvictDays: 7,
             logLevel: "info",
             textImageEnabled: true,
