@@ -918,13 +918,34 @@ export function createLifeMemoryGateway({dataDir,getConfig=()=>({}),getRelations
   }
   return out
  }
- function reflectionEvidence(ids,{visibility='public-event',subjectUid=''}={}){const {data}=decay(),lookup=new Map();for(const [i,e] of data.episodes.entries())for(const value of [e.id,e.key])if(!lookup.has(value))lookup.set(value,{e,i});return ids.map(key=>{const direct=lookup.get(key),derived=lookup.get('e-'+hash(key)),e=(!direct||derived&&derived.i<direct.i?derived:direct)?.e;if(!e||e.stage==='forgotten'||!e.text||e.kind==='experience')return null
-   if(visibility==='public-event'&&(e.visibility!=='public-event'||
-     !ACCOUNT.test(String(getAccountTag()||''))||e.accountTag!==String(getAccountTag()||'')))return null
-   if(ACCOUNT.test(String(e.accountTag||''))&&e.accountTag!==String(getAccountTag()||''))return null
-   if(visibility!=='public-event'&&(e.kind!=='private-social'||e.visibility!==visibility||e.subjectUid!==subjectUid))return null
-   const associationEmotion=associationEmotionEvidence(e,now());return {key,id:e.id,kind:e.kind,stage:e.stage,text:e.text,at:e.at,...(associationEmotion?{associationEmotion}:{}),importance:Number(e.importance)||0,visibility:e.visibility,subjectUid:e.subjectUid||'',sensitivity:e.kind==='private-social'?e.sensitivity:'',...(e.stage==='clear'?{dateOnly:isDateOnlyWatch(e),bvid:e.bvid||'',...(validDynamicId(e.dynamicId)?{contentType:'dynamic',dynamicId:e.dynamicId}:{}),...(e.kind==='social'?{actorUid:e.actorUid||'',incomingText:e.incomingText||'',confirmedReply:e.confirmedReply===true,deliberateSilence:e.deliberateSilence===true,decisionReason:e.decisionReason||'',socialTier:e.socialTier||'unknown'}:{})}:{})}}).filter(Boolean)}
- // Source candidate IDs are used as *pointers only*. Returned facts come from the
+ function reflectionEvidence(ids,{visibility='public-event',subjectUid='',domain='',role='',actorUid=''}={}){
+   // visibility and subjectUid are selectors, never authorization. Private reads
+   // require an explicit caller scope that passes the same policy as private recall.
+   if(!Array.isArray(ids))return []
+   const publicScope=visibility==='public-event'
+   if(!publicScope&&!canReadPrivate({visibility,subjectUid,domain,role,actorUid}))return []
+   const currentAccount=String(getAccountTag()||'')
+   const {data}=decay(),lookup=new Map()
+   for(const [i,e] of data.episodes.entries())for(const value of [e.id,e.key])if(!lookup.has(value))lookup.set(value,{e,i})
+   const result=ids.map(key=>{
+    const direct=lookup.get(key),derived=lookup.get('e-'+hash(key)),e=(!direct||derived&&derived.i<direct.i?derived:direct)?.e
+    if(!e||e.stage==='forgotten'||!e.text||e.kind==='experience')return null
+    const rowTag=String(e.accountTag||'')
+    if(rowTag&&(!ACCOUNT.test(rowTag)||rowTag!==currentAccount))return null
+    if(publicScope){
+     if(e.visibility!=='public-event'||!ACCOUNT.test(currentAccount)||e.accountTag!==currentAccount)return null
+    }else if(e.kind!=='private-social'||e.visibility!==visibility||e.subjectUid!==subjectUid||
+      e.sensitivity!=='low'||!privateInsightSafe(e.text))return null
+    const associationEmotion=associationEmotionEvidence(e,now())
+    return {key,id:e.id,kind:e.kind,stage:e.stage,text:e.text,at:e.at,...(associationEmotion?{associationEmotion}:{}),
+     importance:Number(e.importance)||0,visibility:e.visibility,subjectUid:e.subjectUid||'',sensitivity:e.kind==='private-social'?e.sensitivity:'',
+     ...(e.stage==='clear'?{dateOnly:isDateOnlyWatch(e),bvid:e.bvid||'',...(validDynamicId(e.dynamicId)?{contentType:'dynamic',dynamicId:e.dynamicId}:{}),
+      ...(e.kind==='social'?{actorUid:e.actorUid||'',incomingText:e.incomingText||'',confirmedReply:e.confirmedReply===true,
+       deliberateSilence:e.deliberateSilence===true,decisionReason:e.decisionReason||'',socialTier:e.socialTier||'unknown'}:{})}:{})}
+   }).filter(Boolean)
+   return currentAccount===String(getAccountTag()||'')?result:[]
+  }
+// Source candidate IDs are used as *pointers only*. Returned facts come from the
  // live, faded copy. Precise BV/date/title disappear when a memory becomes fuzzy.
  function emotionEvidence(candidateRows=[]){
   const rows=Array.isArray(candidateRows)?candidateRows:[]
