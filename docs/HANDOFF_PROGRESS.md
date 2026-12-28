@@ -168,7 +168,7 @@
 
 ### 当前验证状态
 
-代码与回归测试已提交到同一开发分支；GitHub Actions Windows Node 24 CI 正在运行。**尚未宣称修复通过**。CI 通过后还必须由本地 AI 在隔离 staging 上执行真实 DSH harness，重点验证：
+代码与回归测试已提交到开发分支。GitHub Actions Windows Node 24 CI 已通过：103 个文件语法检查通过、发行补丁覆盖检查通过、隐私扫描通过、21 个测试文件共 136/136 通过；上游补丁应用也通过，dsh-dafeiyu-life@2.8.7 的 45 个文件及 dsh-onebot-qq@0.12.1 的 28 个文件均与 overlay 逐字节 LF 归一一致。**这只证明静态/离线与发行补丁完整性，不代表真实宿主验收已通过。** 仍须由本地 AI 在隔离 staging 上执行真实 DSH harness，重点验证：
 1. `masterEnabled=false` 时主 Session 本地记忆读取能进入 willingness，允许时能返回内容；
 2. 明确拒绝、取消、旧轮次、Session 切换和账号绑定变化仍无正文泄露；
 3. 所有非私密本地 Life 候选和全部平台/外部动作在 master pause 下仍 fail-closed；
