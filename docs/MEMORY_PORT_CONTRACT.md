@@ -126,9 +126,9 @@ Remaining coverage to add before the Session adapter extraction:
 
 ### Step 2 — extract the main-session tool adapter (in progress)
 
-The first adapter slice is implemented in `lib/main-session-memory-tools.mjs`: it owns the allowlist of the three stable model-facing tool names, ASCII parameter-key validation, DSH `tools.register` calls, and disposer collection. `long-term-memory.mjs` still owns the tool schemas and application callbacks; its existing `chosenTool` wrapper remains the authority for current-turn/scope checks and private-read authorization. The adapter has no storage imports and cannot issue read capabilities. Runtime tests cover tool registration, Session/revision rebinding, disposal, willingness denial, and abort suppression.
+The adapter now owns the allowlist and schemas for the three stable model-facing tools, ASCII parameter-key validation, DSH `tools.register` calls, and disposer collection. `long-term-memory.mjs` still owns application execution callbacks, the generic output renderer, and the `chosenTool` wrapper that enforces current-turn/scope checks and private-read authorization. The adapter has no storage imports and cannot issue read capabilities. Runtime tests cover facade persistence, tool registration, Session/revision rebinding, disposal, willingness denial, and abort suppression.
 
-Remaining in this step: move the three tool schemas, argument normalization and output rendering into the adapter while keeping execution behind injected application-service callbacks. Preserve the names, parameter schemas, return formats, and the existing authorization coordinator; do not grant access or change persistence in this step.
+Remaining in this step: move memory-tool output rendering and argument normalization into the adapter while keeping execution behind injected application-service callbacks. Preserve the names, parameter schemas, return formats, and existing authorization coordinator; do not grant access or change persistence.
 
 ### Step 3 — define repository ports
 
