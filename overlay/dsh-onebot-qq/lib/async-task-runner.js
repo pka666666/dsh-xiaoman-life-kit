@@ -364,15 +364,41 @@ export class AsyncTaskRunner {
     async _run(task, token) {
         let handle;
         let disposed = false;
-        const dispose = async () => {
-            if (disposed || typeof handle?.dispose !== 'function') return;
+        let timeoutTimer;
+        const dispose = async target => {
+            const current = target ?? handle;
+            if (disposed || typeof current?.dispose !== 'function') return;
             disposed = true;
-            try { await handle.dispose(); }
+            try { await current.dispose(); }
             catch (error) { this.log('debug', '后台任务会话清理失败: ' + this._err(error)); }
         };
+        const deadline = new Promise(resolve => {
+            const remainingMs = Math.max(0, Number(task.timeoutAt ?? (this.now() + this.cfg.timeoutMs)) - this.now());
+            timeoutTimer = setTimeout(() => resolve({ kind: 'timeout' }), remainingMs);
+            timeoutTimer.unref?.();
+            task._timeoutTimer = timeoutTimer;
+        });
         try {
             if (typeof this.launchAgent !== 'function') throw new Error('后台执行器不可用');
-            handle = await this.launchAgent(task);
+            const launchPromise = Promise.resolve().then(() => this.launchAgent(task));
+            const launched = await Promise.race([
+                launchPromise.then(value => ({ kind: 'launched', value }), error => ({ kind: 'error', error })),
+                deadline,
+            ]);
+            if (launched.kind === 'timeout') {
+                task.timeoutRequested = true;
+                task.updatedAt = this.now();
+                this.log('warn', '后台任务 ' + task.id + ' 在创建执行会话时超时');
+                // If session creation finishes late, immediately cancel and dispose it.
+                void launchPromise.then(async lateHandle => {
+                    try { lateHandle?.cancel?.({ kind: 'user' }); } catch { /* best effort */ }
+                    await Promise.race([dispose(lateHandle), realDelay(2000)]);
+                }, () => {});
+                await this._finalize(task, 'failed', { error: '后台任务超时（' + seconds(this.cfg.timeoutMs) + '）：创建执行会话未能及时完成' });
+                return;
+            }
+            if (launched.kind === 'error') throw launched.error;
+            handle = launched.value;
             if (task._token !== token || this._terminal(task)) { await dispose(); return; }
             const sid = String(handle?.sessionId ?? handle?.agent?.session?.id ?? task.sessionId ?? '');
             if (sid) { task.sessionId = sid; this.bySession.set(sid, task.id); }
@@ -383,16 +409,7 @@ export class AsyncTaskRunner {
                 await handle.whenIdle();
                 return { kind: 'idle' };
             })().catch(error => ({ kind: 'error', error }));
-            let timeoutTimer;
-            const outcome = await Promise.race([
-                execution,
-                new Promise(resolve => {
-                    const remainingMs = Math.max(0, Number(task.timeoutAt) - this.now());
-                    timeoutTimer = setTimeout(() => resolve({ kind: 'timeout' }), remainingMs);
-                    timeoutTimer.unref?.();
-                }),
-            ]);
-            if (timeoutTimer !== undefined) clearTimeout(timeoutTimer);
+            const outcome = await Promise.race([execution, deadline]);
             if (outcome.kind === 'timeout') {
                 task.timeoutRequested = true;
                 task.updatedAt = this.now();
@@ -419,8 +436,6 @@ export class AsyncTaskRunner {
                 await this._finalize(task, 'failed', { error: '宿主重载或停止时任务尚未完成，已中断；如需继续请重新派发 /task。' });
             } else if (task.cancelRequested) {
                 await this._finalize(task, 'cancelled', { error: '已由主人取消' });
-            } else if (task.timeoutRequested) {
-                await this._finalize(task, 'failed', { error: '后台任务超时（' + seconds(this.cfg.timeoutMs) + '），已请求停止' });
             } else if (reason?.kind === 'error') {
                 await this._finalize(task, 'failed', { error: reason.error?.message || '模型回合出错' });
             } else if (reason?.kind === 'cancelled') {
@@ -434,6 +449,7 @@ export class AsyncTaskRunner {
         } catch (error) {
             if (!this._terminal(task)) await this._finalize(task, 'failed', { error: this._err(error) || '后台执行失败' });
         } finally {
+            if (timeoutTimer !== undefined) clearTimeout(timeoutTimer);
             this.active.delete(task.id);
             if (task.sessionId) this.bySession.delete(task.sessionId);
             this._clearRuntime(task);
