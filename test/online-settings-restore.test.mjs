@@ -125,6 +125,30 @@ test('deferred settlement finalizes config and rule files only after readback ap
   }finally{f.cleanup()}
 })
 
+test('committed journal can finalize after snapshot cleanup was interrupted',()=>{
+  const f=fixture()
+  try{
+    const {directory}=journalFixture(f.root,{state:'committed'})
+    rmSync(directory,{recursive:true,force:true})
+    assert.deepEqual(recoverOnlineSettingsRestore(f.root),{recovered:true,action:'finalized'})
+    assert.equal(existsSync(onlineSettingsRestoreMarkerPath(f.root)),false)
+    assert.equal(readFileSync(join(f.root,'duty.md'),'utf8'),'after')
+  }finally{f.cleanup()}
+})
+
+test('account social grant ledgers are never valid restore transaction targets',()=>{
+  const f=fixture()
+  try{
+    const target=join(f.root,'accounts','12345','social-grants.json')
+    mkdirSync(join(f.root,'accounts','12345'),{recursive:true})
+    const tmp=join(f.root,'grant.stage')
+    writeFileSync(tmp,'new grant')
+    assert.throws(()=>commitOnlineSettingsRestore(f.root,[{path:target,tmp,previous:null}]),/白名单/)
+    assert.equal(existsSync(target),false)
+    assert.equal(existsSync(onlineSettingsRestoreMarkerPath(f.root)),false)
+  }finally{f.cleanup()}
+})
+
 test('transaction rejects paths outside the editable settings allowlist',()=>{
   const f=fixture()
   try{
