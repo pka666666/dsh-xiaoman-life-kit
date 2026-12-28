@@ -325,6 +325,7 @@ test('后台任务区分 Skill 读取能力与显式 Skill 编写能力', async 
   assert.equal(hasTaskSkillTool({ tools: { get: () => { throw new Error('tool registry unavailable') } } }), false)
   assert.equal(hasTaskSkillAuthoringTool({ tools: { get: name => name === 'write' ? { name } : undefined } }), true)
   assert.equal(hasTaskSkillAuthoringTool({ tools: { get: name => name === 'edit' ? { name } : undefined } }), true)
+  assert.equal(hasTaskSkillAuthoringTool({ tools: { get: name => ['write', 'edit'].includes(name) ? { name } : undefined } }), true)
   assert.equal(hasTaskSkillAuthoringTool({ tools: { get: () => undefined } }), false)
   assert.equal(hasTaskSkillAuthoringTool({}), false)
   assert.equal(hasTaskSkillAuthoringTool({ tools: { get: () => { throw new Error('tool registry unavailable') } } }), false)
