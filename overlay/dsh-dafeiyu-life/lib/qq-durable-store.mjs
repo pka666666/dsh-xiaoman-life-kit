@@ -7,6 +7,7 @@
 // 4. 敏感回合只存分类与哈希，不存原文；删旧日志、裁剪群日志都在事务里做。
 import fs from 'node:fs'
 import path from 'node:path'
+import { randomUUID } from 'node:crypto'
 import { DatabaseSync } from 'node:sqlite'
 
 export const QQ_STORE_SCHEMA_VERSION = 1
@@ -88,6 +89,7 @@ export function openQqDurableStore({ dir, file = 'qq-bridge.sqlite', legacy = {}
       last_attempt_at INTEGER NOT NULL DEFAULT 0,
       next_attempt_at INTEGER NOT NULL DEFAULT 0,
       lease_until INTEGER NOT NULL DEFAULT 0,
+      lease_token TEXT NOT NULL DEFAULT '',
       sent_at INTEGER NOT NULL DEFAULT 0,
       error TEXT NOT NULL DEFAULT ''
     );
@@ -97,6 +99,11 @@ export function openQqDurableStore({ dir, file = 'qq-bridge.sqlite', legacy = {}
       seen_at INTEGER NOT NULL
     );
   `)
+  // Schema v1 databases created before lease fencing need this additive column.
+  const outboxColumns = db.prepare('PRAGMA table_info(outbox)').all()
+  if (!outboxColumns.some(column => column.name === 'lease_token')) {
+    db.exec("ALTER TABLE outbox ADD COLUMN lease_token TEXT NOT NULL DEFAULT ''")
+  }
   try { db.exec('PRAGMA user_version = ' + QQ_STORE_SCHEMA_VERSION) } catch { /* non-fatal */ }
 
   const tx = fn => {
@@ -252,31 +259,41 @@ export function openQqDurableStore({ dir, file = 'qq-bridge.sqlite', legacy = {}
       const row = db.prepare(`SELECT * FROM outbox WHERE state IN ('pending','sending') AND next_attempt_at <= ? AND (state = 'pending' OR lease_until <= ?) ORDER BY created_at ASC, rowid ASC LIMIT 1`).get(t, t)
       if (!row) return null
       const attempts = Number(row.attempts || 0) + 1
-      db.prepare("UPDATE outbox SET state = 'sending', attempts = ?, last_attempt_at = ?, lease_until = ?, error = '' WHERE id = ?").run(attempts, t, t + safeLease, row.id)
+      const leaseToken = randomUUID()
+      db.prepare("UPDATE outbox SET state = 'sending', attempts = ?, last_attempt_at = ?, lease_until = ?, lease_token = ?, error = '' WHERE id = ?").run(attempts, t, t + safeLease, leaseToken, row.id)
       setMeta('outbox.lastAttemptAt', String(t))
-      return { ...row, attempts, last_attempt_at: t, lease_until: t + safeLease }
+      return { ...row, attempts, last_attempt_at: t, lease_until: t + safeLease, lease_token: leaseToken }
     })
   }
-  function completeOutbox(id, { at } = {}) {
+  function renewOutboxLease(id, { at, leaseToken } = {}) {
     const t = Number.isFinite(at) ? at : now()
+    if (!leaseToken) return false
     return tx(() => {
-      const row = db.prepare('SELECT * FROM outbox WHERE id = ?').get(String(id))
-      if (!row) return false
-      db.prepare('DELETE FROM outbox WHERE id = ?').run(String(id))
+      const r = db.prepare("UPDATE outbox SET lease_until = ? WHERE id = ? AND state = 'sending' AND lease_token = ?").run(t + safeLease, String(id), String(leaseToken))
+      return Number(r?.changes || 0) > 0
+    })
+  }
+  function completeOutbox(id, { at, leaseToken } = {}) {
+    const t = Number.isFinite(at) ? at : now()
+    if (!leaseToken) return false
+    return tx(() => {
+      const r = db.prepare("DELETE FROM outbox WHERE id = ? AND state = 'sending' AND lease_token = ?").run(String(id), String(leaseToken))
+      if (Number(r?.changes || 0) === 0) return false
       db.prepare('INSERT OR IGNORE INTO outbox_seen(id, seen_at) VALUES (?, ?)').run(String(id), t)
       db.prepare('DELETE FROM outbox_seen WHERE id NOT IN (SELECT id FROM outbox_seen ORDER BY seen_at DESC LIMIT ?)').run(OUTBOX_SEEN_LIMIT)
       return true
     })
   }
   /** 发送失败：退回 pending 并设置指数退避（基数 retryMs，封顶 OUTBOX_MAX_RETRY_MS）。 */
-  function failOutbox(id, { at, error = '' } = {}) {
+  function failOutbox(id, { at, error = '', leaseToken } = {}) {
     const t = Number.isFinite(at) ? at : now()
+    if (!leaseToken) return false
     return tx(() => {
-      const row = db.prepare('SELECT * FROM outbox WHERE id = ?').get(String(id))
+      const row = db.prepare("SELECT * FROM outbox WHERE id = ? AND state = 'sending' AND lease_token = ?").get(String(id), String(leaseToken))
       if (!row) return false
       const attempts = Math.max(1, Number(row.attempts || 1))
       const delay = Math.min(OUTBOX_MAX_RETRY_MS, safeRetry * Math.pow(2, Math.min(6, attempts - 1)))
-      db.prepare("UPDATE outbox SET state = 'pending', next_attempt_at = ?, lease_until = 0, error = ? WHERE id = ?").run(t + delay, cleanStr(error, 120), String(id))
+      db.prepare("UPDATE outbox SET state = 'pending', next_attempt_at = ?, lease_until = 0, lease_token = '', error = ? WHERE id = ? AND state = 'sending' AND lease_token = ?").run(t + delay, String(error), String(id), String(leaseToken))
       return true
     })
   }
@@ -284,7 +301,7 @@ export function openQqDurableStore({ dir, file = 'qq-bridge.sqlite', legacy = {}
   function recoverStaleOutbox({ at } = {}) {
     const t = Number.isFinite(at) ? at : now()
     return tx(() => {
-      const r = db.prepare("UPDATE outbox SET state = 'pending', next_attempt_at = ?, lease_until = 0, error = 'recovered-stale-lease' WHERE state = 'sending' AND lease_until <= ?").run(t + safeRetry, t)
+      const r = db.prepare("UPDATE outbox SET state = 'pending', next_attempt_at = ?, lease_until = 0, lease_token = '', error = 'recovered-stale-lease' WHERE state = 'sending' AND lease_until <= ?").run(t + safeRetry, t)
       return Number(r?.changes || 0)
     })
   }
@@ -313,7 +330,7 @@ export function openQqDurableStore({ dir, file = 'qq-bridge.sqlite', legacy = {}
     getMeta, setMeta, getMetaNumber,
     appendOwnerTurn, hasOwnerTurn, recentOwnerTurns, ownerCount,
     appendGroupTurn, recentGroupTurns, groupCount, activeGroups,
-    enqueueOutbox, hasSeenOutbox, outboxPendingCount, claimNextOutbox, completeOutbox, failOutbox, recoverStaleOutbox,
+    enqueueOutbox, hasSeenOutbox, outboxPendingCount, claimNextOutbox, renewOutboxLease, completeOutbox, failOutbox, recoverStaleOutbox,
     nextOutboxRetryAt: () => Number(db.prepare("SELECT MIN(next_attempt_at) AS t FROM outbox WHERE state IN ('pending','sending')").get()?.t || 0),
     outboxAttempts: id => Number(db.prepare('SELECT attempts FROM outbox WHERE id = ?').get(String(id))?.attempts || 0),
     outboxError: id => String(db.prepare('SELECT error FROM outbox WHERE id = ?').get(String(id))?.error || ''),
