@@ -251,8 +251,8 @@ test('identity kernel refuses to start without explicit policy and self-record d
 test('identity memory facade persists through the extracted kernel and reopens the same JSON store', async () => {
   const dir = tempDir()
   const source = fs.readFileSync(path.join(repoRoot, 'overlay/dsh-dafeiyu-life/lib/long-term-memory.mjs'), 'utf8')
-  const code = source.split(/\\r?\\n/).filter(line => !line.trimStart().startsWith('import ') && !line.trimStart().startsWith('export {')).join('\\n')
-    .replace(/^export\\s+/gm, '') + '\\nglobalThis.createLongTermMemory = createLongTermMemory;'
+  const code = source.split(/\r?\n/).filter(line => !line.trimStart().startsWith('import ') && !line.trimStart().startsWith('export {')).join('\n')
+    .replace(/^export\\s+/gm, '') + '\nglobalThis.createLongTermMemory = createLongTermMemory;'
   const crypto = await import('node:crypto')
   const context = vm.createContext({
     Buffer, Date, Math, Number, String, Array, Object, Set, Map, WeakSet, Promise, RegExp, Error, TypeError,
