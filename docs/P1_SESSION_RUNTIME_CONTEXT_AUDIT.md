@@ -155,13 +155,34 @@ The branch already contains test/async-task-admin.test.mjs, which verifies all c
 
 The existing test/task-receipt.test.mjs covers receipt/stream-first-reply behavior, not task-session authorization. Add the new regression coverage in the existing focused test suite or a dedicated DSH host-tool gate suite before changing the runtime-context contract.
 
-## 10. Implementation gate and repository consistency
+## 10. P1 first enforcement adapter and remaining acceptance gates
 
-A narrow code fix was prototyped in the overlay to make `canEditFiles()` and `memberToolTier()` consult the task runner's live owner/admin state. The focused source edits were then reverted before delivery because the repository's required release invariant is that `patches/dsh-onebot-qq.patch` must reproduce the overlay against the pinned upstream package. The GitHub Actions runs for the overlay-only prototype passed the syntax/offline-test step but failed the subsequent pinned-upstream patch-apply/overlay comparison. Leaving an overlay-only fix would make the branch internally inconsistent and would ship an un-installable or unverifiable package patch.
+The first concrete P1 code change is now present in the branch:
 
-The branch therefore contains the **audit and remediation requirement, not the code fix**. The current working tree/branch has been restored to overlay/patch consistency for those files. The proper next implementation must be performed in a Windows Node 24 environment with the pinned `dsh-onebot-qq@0.12.1` package available, followed by the official patch generator, focused regression tests, full CI and patch-apply verification. Do not mark P1-QQ-07 fixed until all those gates pass.
+- Added createTaskRuntimeGuard() to overlay/dsh-onebot-qq/lib/task-profile.js.
+- ChatBridge.launchTaskAgent() registers it through the pinned DSH Agent-scoped agentCtx.tools.guard() inside setup(agentCtx, agent).
+- The guard binds the exact task Agent Session and re-reads the live adminUsers list on every tool dispatch. It also validates the exact private:<ownerId> origin, current QQ bot selfId, task running/cancelled state, timeout deadline and DSH execution signal.
+- If the DSH Agent-scoped guard API is missing or the Agent Session differs from the requested Session, setup fails closed before task execution.
+- The guard covers the DSH preset tools exposed to the dedicated task Agent. The current task setup does not register QQ plugin qq_* tools; this change does not expand the task Agent's tool surface.
+- Tests cover valid admin task Session, live admin revocation between dispatches, private/group/owner mismatch, wrong Agent Session, aborted signal, terminal/cancelled/stopping/expired task, bot identity change and unavailable policy; bridge wiring is statically checked.
 
-The first implementation attempt also exposed a workflow issue: each GitHub Contents API file update triggers a separate PR CI run, which can create redundant concurrent runs and intermediate failing commits. For the next code change, prepare the complete code + tests + regenerated patch as one atomic Git tree/commit, then update the branch once.
+### CI acceptance
+
+The GitHub Actions run for commit 15f13b0e completed successfully on Windows Node 24.24.0:
+- 150/150 offline tests passed across 22 test files.
+- Patch coverage and privacy scan passed.
+- dsh-dafeiyu-life@2.8.7: 45 files patch/overlay LF-normalized byte-for-byte identical.
+- dsh-onebot-qq@0.12.1: 28 files patch/overlay LF-normalized byte-for-byte identical.
+- Native ESM memory runtime integration passed.
+
+### Remaining limitations — do not mark P1 complete
+
+- No isolated real DSH staging run has yet exercised this new task guard. CI proves the pinned package patch applies and matches the overlay; it does not prove runtime authorization behavior.
+- The guard prevents subsequent tool dispatch after admin revocation. It does not retroactively stop a tool already executing. Agent cancellation still depends on task cancel, timeout, plugin stop, or a reliable policy-change event; real-host staging must establish the actual behavior.
+- The guard is the first enforcement adapter, not the complete RuntimeContext contract. Account generation, parent/child Agent inheritance, event correlation, late usage attribution, notification delivery semantics and stale-scope trace finalization remain to be implemented or validated.
+- Do not merge main or deploy production until isolated staging verifies admin revocation between two tool calls, two-admin isolation, non-admin/group denial, account identity change, cancellation and no orphan Agent/workspace.
+
+The previous overlay-only prototype failure is resolved: the current bridge/profile code and patches/dsh-onebot-qq.patch were updated together and the latest CI patch/overlay comparison passes. Future code changes must remain atomic across overlay, tests and generated package patch.
 
 ## 11. Cross-layer P1 observations from the R3 real-host evidence
 

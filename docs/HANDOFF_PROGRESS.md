@@ -233,9 +233,10 @@
 
 ### 当前代码状态与门禁
 
-- 首轮只做了源码审查和文档；曾试做 overlay 代码修复，但没有同步重建 patches/dsh-onebot-qq.patch，导致 GitHub Actions 的 patch-apply/overlay 比对失败。为保持仓库发行一致性，已将这组 overlay-only 原型和临时测试全部回退；当前分支不包含该代码修复。
-- 回退后，最新 head de2894a83ce391e9e0df96dc86225cf6564cd562 的 Windows Node 24 GitHub Actions CI 已通过：语法/patch coverage/privacy/offline tests 与 pinned-upstream patch-apply/overlay comparison 均 success。该 CI 只验证当前分支，不代表 P1 权限问题已修复。
-- P1 正式修复必须在 Windows Node 24 环境完成代码 + 回归测试 + 官方 patch generator 的原子提交；之后再跑 CI、patch apply 和隔离真实 DSH staging。不要只改 overlay 而不更新 patch。
+- 已实现第一版 per-Agent task tool guard：task-profile.js 提供 createTaskRuntimeGuard，bridge.launchTaskAgent() 在 DSH Agent setup 中注册 agentCtx.tools.guard；实时复核 exact Session、adminUsers、private owner/chat、bot selfId、task lifecycle、deadline 与 AbortSignal。
+- Windows Node 24.24.0 GitHub Actions 对提交 15f13b0e 全部通过：150/150 离线测试（22 文件）、patch coverage、privacy scan、Life 45 文件 patch/overlay 一致、QQ 28 文件 patch/overlay 一致、native ESM memory runtime integration。
+- 这是首个代码级执行边界修复，不代表完整 RuntimeContext 已完成，也不代表真实 DSH 宿主授权链已验收。仍需隔离 staging 实测管理员运行中撤权、两名管理员隔离、普通用户/群聊拒绝、账号变化、取消和 Agent/workspace 清理。
+- Guard 阻止撤权后的后续工具 dispatch，但不会自动中断已经开始执行的工具；需在真实宿主确认取消信号传播，并评估可靠的 policy-change cancellation hook。
 
 ### 下一步
 
@@ -288,4 +289,4 @@ No implementation is claimed yet. The actual installed 0.3.0-rc.5 package tree m
 新增 RUNTIME_CONTEXT_CONTRACT.md，作为 P1 设计草案，明确 actor/channel/conversation/account generation/session/turn/task/execution/trace 的身份分层、可信构造、每个执行边界的验证时机、生命周期状态机、诊断 trace 与授权分离、通知送达状态和兼容迁移要求。
 
 该文档是 proposed contract，不代表实现。其 DSH 集成建议采用 0.3.0-rc.5 的 per-Agent setup + agentCtx.tools.guard；在 Windows staging 确认实际安装树与 API 一致前，不做生产代码假设。
-\n\n### R3 移植完成记录\n\nR3 修复内容现已进入 PR #13 分支，最终验证 head 420f49bd063ea3c6c19bb9dbb6330b479c2c0e1c。CI run the GitHub Actions run for commit 420f49bd SUCCESS：103 文件语法检查、patch coverage、136 文件隐私扫描、143/143 离线测试、Life 2.8.7 45 文件 patch apply、QQ 0.12.1 28 文件 patch apply 和 native ESM memory runtime integration 全部通过。原本地 staging 报告与当前分支的 R3 overlay 代码内容一致；未合并 main 或部署生产。\n
+\n\n### R3 移植完成记录\n\nR3 修复内容现已进入 PR #13 分支，最终验证 head 420f49bd063ea3c6c19bb9dbb6330b479c2c0e1c。CI run the GitHub Actions run for commit 420f49bd SUCCESS：103 文件语法检查、patch coverage、136 文件隐私扫描、143/143 离线测试、Life 2.8.7 45 文件 patch apply、QQ 0.12.1 28 文件 patch apply 和 native ESM memory runtime integration 全部通过。原本地 staging 报告与当前分支的 R3 overlay 代码内容一致；未合并 main 或部署生产。\n\n\n### P1 第一版 guard 当前状态\n\n提交 15f13b0e 已将 per-Agent guard 接入 QQ /task Agent；Windows Node 24 CI 150/150 测试通过，两个上游包 patch/overlay 一致。当前只完成 dispatch 前的实时授权校验，真实 DSH staging 尚未执行，不能宣布 P1 完成。下一步必须在隔离宿主里验证管理员在两次工具调用之间被撤权后，第二次调用被拒绝；同时验证在途工具的取消边界。\n

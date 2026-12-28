@@ -149,7 +149,7 @@
 
 ### P1：Session 与运行时上下文治理
 
-本阶段首轮源码审计记录见 [`P1_SESSION_RUNTIME_CONTEXT_AUDIT.md`](./P1_SESSION_RUNTIME_CONTEXT_AUDIT.md)，拟议接口契约见 [`RUNTIME_CONTEXT_CONTRACT.md`](./RUNTIME_CONTEXT_CONTRACT.md)。该审计仅记录已核对的 QQ 后台任务路径和待验证风险，不代表 P1 已实现或验收通过。成本测量先行方案见 [`TOKEN_COST_OBSERVABILITY_PLAN.md`](./TOKEN_COST_OBSERVABILITY_PLAN.md)：只记录已有 Provider usage，不调整自主调度节奏。
+本阶段源码审计见 [`P1_SESSION_RUNTIME_CONTEXT_AUDIT.md`](./P1_SESSION_RUNTIME_CONTEXT_AUDIT.md)，拟议接口契约见 [`RUNTIME_CONTEXT_CONTRACT.md`](./RUNTIME_CONTEXT_CONTRACT.md)。第一版 /task per-Agent 工具 guard 已实现并通过 Windows Node 24 CI；完整 RuntimeContext 与真实 DSH staging 仍未完成。成本测量先行方案见 [`TOKEN_COST_OBSERVABILITY_PLAN.md`](./TOKEN_COST_OBSERVABILITY_PLAN.md)：只记录已有 Provider usage，不调整自主调度节奏。
 
 目标：建立跨 Life、QQ、工具和异步任务共享的可信上下文边界。
 
@@ -158,7 +158,7 @@
 - 定义只读 RuntimeContext 契约及可信构造入口。
 - 统一账号 generation、turn identity、AbortSignal、任务关联 ID 和上下文有效性判断。
 - 检查事件回调、后台任务、延迟 continuation、工具执行和跨插件桥接的上下文传递。
-- 对 /task 独立 Agent 使用 DSH 0.3.0-rc.5 已确认存在的 agent-scoped tools.guard，在每次工具 dispatch 前校验 exact Agent/Session、task lifecycle、owner adminUsers、取消状态与账号 generation；已运行的长工具还需可合作取消。
+- 第一版 /task guard 已通过 DSH 0.3.0-rc.5 agent-scoped tools.guard 在每次工具 dispatch 前校验 exact Agent/Session、task lifecycle、owner adminUsers、private owner/chat、bot selfId、取消状态与 deadline；下一步在真实宿主验证并补齐 account generation 和在途工具取消。
 - 核实 /task 独立 Agent 的真实工具面：当前 setup 不调用 QQ registerTools，不能把 memberToolTier 的未知 Session fallback 直接定性为任务 QQ 工具绕过；重点验证 DSH preset 暴露的 shell/文件/桌面能力是否在每次 dispatch 前复核当前 adminUsers。
 - 定义任务通知的 at-most-once / at-least-once 语义，区分发送失败与结果未知，避免完成通知静默丢失或盲目重复。
 - 补充 stale turn、Session 切换、账号切换、并发、运行中撤权、迟到事件和插件关闭测试。
@@ -297,7 +297,7 @@
 - 原生集成测试覆盖稳定事实/自主经历写入与召回、私密读取授权/拒绝、stale turn、AbortSignal、账号 generation 变化、备份恢复、Session 重绑定/重启、插件停止清理、旧数据迁移、损坏文件 fail closed，以及原子写入失败后清理临时文件。
 - `index.js` 的生产 composition root 依赖注入由边界测试逐项核对；插件入口的 `name`、`apply` 和 `inject` 已通过 ESM 加载检查，但尚未真实调用 `apply(ctx, config)`，也未在真实 DSH 宿主进程跑 QQ 会话。隔离 staging 验收清单已建立，P0 仍待真实宿主验收，不宣布完成。
 - PR #13 已有架构边界清单、记忆端口契约、行为内核契约、第一版依赖图和全系统路线文档；继续以这些文档作为统一基线。
-- 当前主线仍为 P0；完成真实 DSH 宿主验收前不宣布 P0 完成，不启动 P1-P9 并行重构。
+- 当前主线仍按 P0/P1 顺序推进：R3 已移植并通过 CI，P1 第一版 guard 已通过 CI但待真实宿主验收；不启动 P1-P9 并行大规模重构。
 
 ## 8. 文档关系与更新规则
 
@@ -316,5 +316,5 @@
 - P1 首轮 QQ task / Session 源码审计已建立，重点转向 DSH preset 的宿主高权限工具边界；没有把 QQ tool 未映射 fallback 误报为已证实的 /task 工具绕过。
 - 已核对 DSH 0.3.0-rc.5 的 per-Agent setup、agentCtx.tools.guard、ToolExecution.agent/signal API；推荐通过任务 Agent scoped monotonic guard 实现每次 dispatch 的实时管理员与上下文校验。
 - 新增 TOKEN_COST_OBSERVABILITY_PLAN.md。现有 Life model-invocation-journal 记录 scene/trigger/provider/model/duration/result，但 tokenUsage 明确为 not-reported；model-usage 仅是 task-launch 次数。DSH LLM StreamChunk 已有 provider usage chunk，优先补齐这一观察数据，不改变 scheduler/autonomy cadence。
-- 当前分支仅包含审计/路线/交付文档更新；P1 代码修复尚未实施。任何代码改动必须同步更新上游 patch 并通过 Windows Node 24 CI 和真实 DSH staging。
-\n\n### R3 移植验收状态（2026-12-29）\n\nR3 的本地修复内容已移植到 PR #13 分支，最终提交 420f49bd063ea3c6c19bb9dbb6330b479c2c0e1c。Windows Node 24 GitHub Actions run the GitHub Actions run for commit 420f49bd SUCCESS：143/143 离线测试、Life 2.8.7 45 文件 patch/overlay 一致、QQ 0.12.1 28 文件 patch/overlay 一致、native ESM memory runtime integration 全部通过。真实宿主 staging 证据仍引用本地 R3 报告；PR 仍为 Draft，未合并 main/未部署。\n
+- 当前分支包含 R3 修复和 P1 第一版 task Agent guard；提交 15f13b0e 的 Windows Node 24 CI 已通过 150/150 测试及两个上游包 patch/overlay 一致性。P1 仍待真实 DSH staging；任何后续代码改动必须同步更新上游 patch。
+\n\n### R3 移植验收状态（2026-12-29）\n\nR3 的本地修复内容已移植到 PR #13 分支，最终提交 420f49bd063ea3c6c19bb9dbb6330b479c2c0e1c。Windows Node 24 GitHub Actions run the GitHub Actions run for commit 420f49bd SUCCESS：143/143 离线测试、Life 2.8.7 45 文件 patch/overlay 一致、QQ 0.12.1 28 文件 patch/overlay 一致、native ESM memory runtime integration 全部通过。真实宿主 staging 证据仍引用本地 R3 报告；PR 仍为 Draft，未合并 main/未部署。\n\n\n### P1 第一版 guard 状态（2026-12-29）\n\n提交 15f13b0e：150/150 离线测试通过；Life 45 文件、QQ 28 文件 patch/overlay 一致；native ESM memory runtime integration 通过。已完成代码级 dispatch guard，尚未完成真实 DSH staging 和完整 RuntimeContext。
