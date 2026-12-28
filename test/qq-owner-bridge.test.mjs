@@ -107,6 +107,33 @@ test('敏感内容隔离：含安全/凭据词的 QQ 对话不写原文、不进
   } finally { cleanup(d) }
 })
 
+
+test('并发记忆预取：较早发起但较晚完成的旧检索不能覆盖当前回合', async () => {
+  const d = dir()
+  try {
+    const f = fakes()
+    const pending = new Map()
+    f.getMemoryRetriever = () => ({
+      retrieve(q) {
+        return new Promise(resolve => pending.set(q, resolve))
+      },
+    })
+    const bridge = createQQOwnerBridge({ dataDir: d, ...f })
+    const older = bridge.prepareTurn({ chatId: OWNER_CHAT, text: '第一轮问题' })
+    const newer = bridge.prepareTurn({ chatId: OWNER_CHAT, text: '第二轮问题' })
+
+    pending.get('第二轮问题')({ context: '只属于第二轮的记忆' })
+    await newer
+    pending.get('第一轮问题')({ context: '只属于第一轮的记忆' })
+    await older
+
+    const prompt = bridge.getPromptContext({ chatId: OWNER_CHAT })
+    assert.match(prompt, /query=第二轮问题/)
+    assert.match(prompt, /只属于第二轮的记忆/)
+    assert.doesNotMatch(prompt, /只属于第一轮的记忆/)
+  } finally { cleanup(d) }
+})
+
 test('预取记忆含提示注入样文本时不进入 QQ 上下文', async () => {
   const d = dir()
   try {
