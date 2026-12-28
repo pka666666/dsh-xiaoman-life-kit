@@ -290,3 +290,7 @@ No implementation is claimed yet. The actual installed 0.3.0-rc.5 package tree m
 
 该文档是 proposed contract，不代表实现。其 DSH 集成建议采用 0.3.0-rc.5 的 per-Agent setup + agentCtx.tools.guard；在 Windows staging 确认实际安装树与 API 一致前，不做生产代码假设。
 \n\n### R3 移植完成记录\n\nR3 修复内容现已进入 PR #13 分支，最终验证 head 420f49bd063ea3c6c19bb9dbb6330b479c2c0e1c。CI run the GitHub Actions run for commit 420f49bd SUCCESS：103 文件语法检查、patch coverage、136 文件隐私扫描、143/143 离线测试、Life 2.8.7 45 文件 patch apply、QQ 0.12.1 28 文件 patch apply 和 native ESM memory runtime integration 全部通过。原本地 staging 报告与当前分支的 R3 overlay 代码内容一致；未合并 main 或部署生产。\n\n\n### P1 第一版 guard 当前状态\n\n提交 15f13b0e 已将 per-Agent guard 接入 QQ /task Agent；Windows Node 24 CI 150/150 测试通过，两个上游包 patch/overlay 一致。当前只完成 dispatch 前的实时授权校验，真实 DSH staging 尚未执行，不能宣布 P1 完成。下一步必须在隔离宿主里验证管理员在两次工具调用之间被撤权后，第二次调用被拒绝；同时验证在途工具的取消边界。\n
+
+## 最终交付入口
+
+完整交接总文档已汇总至 [FINAL_HANDOFF_20261229.md](./FINAL_HANDOFF_20261229.md)。后续 GPT-6.3 应先读取该文档，再按其中的 P1 真实 DSH staging 验收顺序继续；不应重复 R3 已完成的修复或提前改变 Life 自主调度节奏。
