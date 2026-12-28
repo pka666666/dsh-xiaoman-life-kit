@@ -1,6 +1,6 @@
 # RuntimeContext Contract — Proposed P1 Design
 
-> Status: proposed contract for implementation review; not yet wired into runtime code.
+ > Status: proposed full contract. A first /task per-Agent tool guard is implemented, but the full RuntimeContext fields and lifecycle are not yet wired end-to-end.
 > Target: Windows DSH 0.3.0-rc.5 baseline first. Do not treat this document as proof of enforcement.
 
 ## 1. Purpose
@@ -120,7 +120,7 @@ Pinned DSH 0.3.0-rc.5 supports:
 - agentCtx.tools.guard(guard), a monotonic denial evaluated before tool dispatch;
 - ToolExecution.agent and ToolExecution.signal.
 
-For /task, install a guard inside launchTaskAgent's setup callback. Capture the trusted RuntimeContext in closure state; check exact exec.agent.session.id, current task lifecycle, cancellation, current adminUsers membership, private-chat/owner match, and account generation before every tool dispatch.
+For /task, the first guard adapter is now installed inside launchTaskAgent's setup callback via agentCtx.tools.guard(). It checks exact exec.agent.session.id, current task lifecycle, cancellation state, current adminUsers membership, private-chat/owner match, current QQ bot selfId and deadline before every tool dispatch. The full RuntimeContext object, monotonic account generation and parent/child context inheritance are still pending.
 
 A guard blocks new dispatches; it cannot undo an already-running side effect. Existing tools must honor exec.signal. If admin policy changes can be observed reliably, cancel the Agent immediately as well; otherwise document that current in-flight tool execution may continue until cooperative cancellation or completion.
 
