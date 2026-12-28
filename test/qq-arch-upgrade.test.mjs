@@ -280,6 +280,8 @@ test('后台任务执行画像：保守分级、快速指令收敛、任务预�
   assert.equal(classifyTaskComplexity('查一下 D 盘剩余空间'), 'quick')
   assert.equal(classifyTaskComplexity('计算 128 * 37'), 'quick')
   assert.equal(classifyTaskComplexity('帮我看看这个报错'), 'standard')
+  assert.equal(classifyTaskComplexity('读取文件并总结'), 'standard')
+  assert.equal(classifyTaskComplexity('打开浏览器搜索天气'), 'standard')
   assert.equal(classifyTaskComplexity('分析并重构 QQ 任务系统'), 'complex')
   assert.equal(classifyTaskComplexity('删除旧备份并部署新版本'), 'complex')
   const quickPrompt = buildTaskExecutionPrompt('查一下 D 盘剩余空间', 'quick')
