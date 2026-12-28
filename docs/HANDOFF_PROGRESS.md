@@ -244,3 +244,17 @@
 3. RuntimeContext 统一身份、渠道、账号 generation、Session/turn/task、取消与生命周期；对 QQ 工具及宿主电脑/文件高权限工具使用同一可信任务上下文，未知任务 Session fail-closed。
 4. 解决任务通知送达语义和回执阻塞，但不以牺牲 exactly-once/避免重复消息为代价盲目重试。
 5. 完成上述 P1 后再进入 P2 统一权限与行动执行内核。P0/P1 未达到各自退出条件前，不合并 main、不部署生产。
+
+
+## 12. P1 implementation path confirmed against pinned DSH source
+
+To avoid designing against the wrong DSH release, checked the exact upstream source tag for the staged runtime: deepseek-ai/deepseek-harness tag dsh-v0.3.0-rc.5, commit 42235f1263a2e7bd2e07617d27f498dcbb77a261.
+
+The pinned source confirms:
+- Agent creation supports a setup(agentCtx, agent) callback; agentCtx owns per-Agent registrations and their disposal.
+- agentCtx.tools.guard(guard) is available. It runs after extensible pre-execute policy/approval and before dispatch; denial is monotonic.
+- ToolExecution carries exec.agent and exec.signal, enabling exact Agent/Session binding and cooperative cancellation checks.
+
+P1 should therefore prefer a per-Agent guard installed in launchTaskAgent() over a global permission switch or prompt-level instruction. The guard closure must bind the exact task/owner/private chat/Session and re-read adminUsers on each tool dispatch. It should deny all task Agent tool calls when owner membership, task lifecycle, Session identity, cancellation or account generation is invalid. This blocks subsequent tool dispatches; an already-running side effect still needs cooperative cancellation via AgentHandle.cancel()/exec.signal and, if available, a reliable policy-change event.
+
+No implementation is claimed yet. The actual installed 0.3.0-rc.5 package tree must be checked in the Windows staging profile before coding, then code + tests + regenerated patch must be one atomic change. See P1_SESSION_RUNTIME_CONTEXT_AUDIT.md §12 for the exact design and source paths.
