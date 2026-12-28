@@ -6,7 +6,7 @@ import {dirname, join, relative, resolve, sep} from 'node:path'
 import {createHash, randomUUID} from 'node:crypto'
 
 const VERSION=1
-const ALLOWED=new Set(['duty.md','comment-meme-rules.json'])
+const ALLOWED=new Set(['duty.md','comment-meme-rules.json','config.json'])
 const markerPath=root=>resolve(root)+'.online-settings-restore-v1.json'
 const digest=bytes=>createHash('sha256').update(bytes).digest('hex')
 const isHash=value=>typeof value==='string'&&/^[a-f0-9]{64}$/.test(value)
@@ -54,7 +54,7 @@ function readJournal(root){
      typeof journal.id!=='string'||!/^[a-f0-9-]{36}$/i.test(journal.id)||
      typeof journal.directory!=='string'||resolve(journal.directory)!==journal.directory||
      journal.directory!==resolve(root)+'.online-settings-restore-'+journal.id||
-     !Array.isArray(journal.entries)||journal.entries.length<1||journal.entries.length>2)
+     !Array.isArray(journal.entries)||journal.entries.length<1||journal.entries.length>3)
     throw Error('在线恢复事务日志格式或路径异常；已保持启动冻结')
   const dir=journal.directory
   let dirStat
@@ -103,13 +103,13 @@ export function onlineSettingsRestoreMarkerPath(root){return markerPath(root)}
  * changes to either target file. A prepared journal is always rolled back at
  * startup; a committed journal is only cleaned up.
  */
-export function commitOnlineSettingsRestore(root,writes){
+export function commitOnlineSettingsRestore(root,writes,{deferFinalize=false}={}){
   const base=resolve(root)
   const rootStat=lstatSync(base)
   if(!rootStat.isDirectory()||rootStat.isSymbolicLink())throw Error('在线恢复根目录不安全')
   if(readJournal(base))throw Error('存在未结算的在线恢复事务；禁止继续写入')
   if(exists(markerPath(base)))throw Error('在线恢复事务日志无法读取；禁止继续写入')
-  if(!Array.isArray(writes)||writes.length<1||writes.length>2)throw Error('在线恢复文件数量超出限制')
+  if(!Array.isArray(writes)||writes.length<1||writes.length>3)throw Error('在线恢复文件数量超出限制')
   const id=randomUUID(),directory=base+'.online-settings-restore-'+id
   mkdirSync(directory,{mode:0o700})
   const entries=[]
@@ -142,6 +142,26 @@ export function commitOnlineSettingsRestore(root,writes){
       renameSync(staged,target)
       syncFile(target)
       syncDirectory(dirname(target))
+    }
+    if(deferFinalize){
+      let settled=false
+      return {
+        count:entries.length,
+        finalize(){
+          if(settled)throw Error('在线恢复事务已结算')
+          journal.state='committed'
+          writeMarker(base,journal)
+          removeTransaction(base,journal)
+          settled=true
+          return entries.length
+        },
+        rollback(){
+          if(settled)return {recovered:false}
+          const result=recoverOnlineSettingsRestore(base)
+          settled=true
+          return result
+        },
+      }
     }
     journal.state='committed'
     writeMarker(base,journal)
