@@ -241,3 +241,7 @@ test('a malformed existing identity store fails closed and is never replaced by 
     cleanup(dir)
   }
 })
+
+test('identity kernel refuses to start without explicit policy and self-record dependencies', () => {
+  assert.throws(() => createIdentityMemoryStoreKernel(), /requires dependency: hasSelfMarker/)
+})
