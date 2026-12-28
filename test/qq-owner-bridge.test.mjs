@@ -22,6 +22,7 @@ function fakes({ restricted = false, recall = '【长期记忆】主人喜欢热
   return {
     calls,
     getConfig: () => ({ masterEnabled: true }),
+    getOwnerId: () => '100010001',
     getVoice: ({ query }) => `【核心人设】你是小满。\n【当前情绪】平稳。query=${query}`,
     getLongTermMemory: () => ({ addManual(text, importance, tags) { calls.manuals.push({ text, importance, tags }); return { ok: true, id: 'm' + calls.manuals.length } } }),
     getMemoryRetriever: () => ({ async retrieve(q, scene, opts) { calls.recalls.push({ q, scene, opts }); return { context: recall } } }),
@@ -172,6 +173,10 @@ test('主人 QQ 深写：语义提炼写长期记忆、更新 life 情绪、写�
     const ev = calls.episodes[0]
     assert.equal(ev.kind, 'private-social'); assert.equal(ev.visibility, 'owner-private'); assert.equal(ev.subjectUid, 'owner'); assert.equal(ev.privacyReviewed, true); assert.equal(ev.sensitivity, 'low'); assert.equal(ev.source, 'owner-dm')
     assert.match(ev.key, /^private:owner-dm:[a-f0-9]{20}$/); assert.equal(ev.note, '主人在QQ私聊里告诉小满自己最喜欢热乎的白米饭，小满记住了。')
+    assert.equal(ev.text, ev.note)
+    assert.doesNotMatch(ev.text, /记住，我最喜欢吃热乎的白米饭，明天想去看海/)
+    assert.doesNotMatch(ev.text, /好，我喜欢和主人一起吃白饭/)
+    assert.match(ev.text, /最喜欢热乎的白米饭/)
     // 重启后共享经历仍可从 QQ 日志 + 预取索引读到（实盘 gateway.recall 的等价 fake）
     f.getEpisodeRecall = () => [{ text: '主人通过QQ私聊告诉小满自己最喜欢吃热乎的白米饭。' }]
     const b2 = createQQOwnerBridge({ dataDir: d, ...f })
@@ -179,6 +184,24 @@ test('主人 QQ 深写：语义提炼写长期记忆、更新 life 情绪、写�
     const prompt = b2.getPromptContext({ chatId: OWNER_CHAT })
     assert.match(prompt, /life 的 QQ 主人私聊经历/); assert.match(prompt, /最喜欢吃热乎的白米饭/)
     assert.match(b2.lifeContext(), /记住，我最喜欢吃热乎的白米饭/)
+  } finally { cleanup(d) }
+})
+
+test('Life Memory 经历 fail closed：无模型/无效摘要不回退保存 QQ 原文', async () => {
+  const d = dir()
+  try {
+    const f = fakes(); const episodes = []
+    f.recordEpisode = async event => { episodes.push(event); return { ok: true, added: 1 } }
+    const b = createQQOwnerBridge({ dataDir: d, ...f })
+    const noModel = await b.recordOwnerTurn({ chatId: OWNER_CHAT, messageId: 'no-model', userText: '我明天准备去海边看日出', assistantText: '听起来很棒。', at: 1798347000000 })
+    assert.equal(noModel.episode.ok, false)
+    assert.equal(noModel.episode.skipped, 'summary-or-privacy-validation')
+    assert.equal(episodes.length, 0)
+
+    f.invokeModel = async () => JSON.stringify({ episodeSummary: '主人最近心情不错', memories: [], mood: { mood: 'neutral', intensity: 1 } })
+    const invalid = await b.recordOwnerTurn({ chatId: OWNER_CHAT, messageId: 'bad-summary', userText: '我明天准备去海边看日出', assistantText: '听起来很棒。', at: 1798347000001 })
+    assert.equal(invalid.episode.ok, false)
+    assert.equal(episodes.length, 0)
   } finally { cleanup(d) }
 })
 
