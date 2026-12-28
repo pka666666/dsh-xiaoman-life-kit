@@ -1,0 +1,46 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import { createTaskRuntimeGuard } from '../overlay/dsh-onebot-qq/lib/task-profile.js';
+
+function fixture() {
+  let admins = ['10001'], botId = 'bot-01', stopping = false;
+  const task = { id: 'T1', ownerId: '10001', chatId: 'private:10001', status: 'running', cancelRequested: false, timeoutAt: 2000 };
+  const guard = createTaskRuntimeGuard({ task, sessionId: 'onebot-task-session-1', expectedBotId: 'bot-01',
+    getAdminUsers: () => admins, getCurrentBotId: () => botId, isStopping: () => stopping, now: () => 1000 });
+  const execution = { agent: { session: { id: 'onebot-task-session-1' } }, signal: new AbortController().signal };
+  return { task, guard, execution, setAdmins: v => { admins = v; }, setBotId: v => { botId = v; }, setStopping: v => { stopping = v; } };
+}
+
+test('task runtime guard allows the exact active admin-owned QQ task Session', () => {
+  const f = fixture(); assert.equal(f.guard(f.execution), undefined);
+});
+test('task runtime guard rechecks adminUsers on every tool dispatch', () => {
+  const f = fixture(); assert.equal(f.guard(f.execution), undefined); f.setAdmins([]);
+  assert.match(f.guard(f.execution), /管理员权限/);
+});
+test('task runtime guard rejects non-private, mismatched-owner and group task origins', () => {
+  for (const [chatId, ownerId] of [['private:20002', '10001'], ['group:90001', '10001'], ['private:10001', '20002']]) {
+    const f = fixture(); f.task.chatId = chatId; f.task.ownerId = ownerId; assert.match(f.guard(f.execution), /来源身份/);
+  }
+});
+test('task runtime guard rejects wrong Agent Session and aborted execution', () => {
+  const f = fixture(); assert.match(f.guard({ ...f.execution, agent: { session: { id: 'other-session' } } }), /上下文不匹配/);
+  const controller = new AbortController(); controller.abort(); assert.match(f.guard({ ...f.execution, signal: controller.signal }), /已取消/);
+});
+test('task runtime guard rejects terminal, cancelled, stopping and expired tasks', () => {
+  const cases = [f => { f.task.status = 'completed'; }, f => { f.task.cancelRequested = true; }, f => { f.setStopping(true); }, f => { f.task.timeoutAt = 999; }];
+  for (const change of cases) { const f = fixture(); change(f); assert.equal(typeof f.guard(f.execution), 'string'); }
+});
+test('task runtime guard rejects changed QQ account identity and unavailable policy', () => {
+  const f = fixture(); f.setBotId('bot-02'); assert.match(f.guard(f.execution), /账号身份/);
+  const g = fixture(); const guard = createTaskRuntimeGuard({ task: g.task, sessionId: 'onebot-task-session-1', expectedBotId: 'bot-01',
+    getAdminUsers: () => { throw new Error('policy unavailable'); }, getCurrentBotId: () => 'bot-01', isStopping: () => false, now: () => 1000 });
+  assert.match(guard(g.execution), /管理员名单/);
+});
+test('bridge installs a per-Agent DSH tool guard before task execution', () => {
+  const bridge = fs.readFileSync(new URL('../overlay/dsh-onebot-qq/lib/bridge.js', import.meta.url), 'utf8');
+  assert.match(bridge, /agentCtx\.tools\.guard\(createTaskRuntimeGuard\(/);
+  assert.match(bridge, /getAdminUsers: \(\) => this\.deps\.policy\?\.adminUsers/);
+  assert.match(bridge, /const setup = async \(agentCtx, agent\)/);
+});

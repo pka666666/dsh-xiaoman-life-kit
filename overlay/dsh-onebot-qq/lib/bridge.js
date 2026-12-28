@@ -52,7 +52,7 @@ import { GroupAvailability } from './group-availability.js';
 import { GroupSendRecovery } from './group-send-recovery.js';
 import { AsyncTaskRunner } from './async-task-runner.js';
 import { attachTaskToWorkspace, detachTaskFromWorkspace } from './task-workspace.js';
-import { buildTaskExecutionPrompt, hasTaskSkillTool, hasTaskSkillAuthoringTool, resolveTaskAgentPreset } from './task-profile.js';
+import { buildTaskExecutionPrompt, createTaskRuntimeGuard, hasTaskSkillTool, hasTaskSkillAuthoringTool, resolveTaskAgentPreset } from './task-profile.js';
 import { StreamFirstReply } from './stream-first-reply.js';
 /** T2 (P1): the queue notice sent to a chat when a message arrives while its
  * task is running under the default 'queue' policy — at most ONE per running
@@ -448,9 +448,23 @@ export class ChatBridge {
         const cwd = this.registry.effectiveCwd(task.chatId);
         const meta = { cwd };
         if (presetId !== undefined) meta.agentPreset = presetId;
-        const setup = async (agentCtx) => {
+        const setup = async (agentCtx, agent) => {
             if (presets !== undefined && presetId !== undefined)
                 await presets.mount(agentCtx, presetId);
+            const expectedBotId = String(this.deps.connection?.selfId ?? cfg.botQQ ?? '');
+            if (typeof agentCtx?.tools?.guard !== 'function')
+                throw new Error('当前 DSH Agent 未提供作用域工具授权门禁，拒绝启动后台任务');
+            const boundSessionId = String(agent?.session?.id ?? sessionId);
+            if (boundSessionId !== String(sessionId))
+                throw new Error('后台任务 Agent Session 身份不匹配，拒绝启动');
+            agentCtx.tools.guard(createTaskRuntimeGuard({
+                task,
+                sessionId: boundSessionId,
+                expectedBotId,
+                getAdminUsers: () => this.deps.policy?.adminUsers ?? [],
+                getCurrentBotId: () => this.deps.connection?.selfId ?? this.deps.config?.botQQ ?? '',
+                isStopping: () => this.stopping,
+            }));
             installModelSelection(agentCtx);
             // A task prompt cannot make Skills available by instruction alone:
             // verify the exact Agent-scoped model tool after preset composition.

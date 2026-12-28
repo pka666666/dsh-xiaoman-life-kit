@@ -2631,7 +2631,7 @@
 ===================================================================
 --- /dev/null
 +++ b/lib/task-profile.js
-@@ -0,0 +1,55 @@
+@@ -0,0 +1,97 @@
 +/**
 + * Advisory task sizing only. The model, not this classifier, chooses tools,
 + * Skills, and any available executor after understanding the actual request.
@@ -2687,7 +2687,48 @@
 +    if (typeof resolved?.id !== 'string' || resolved.id === '') throw new Error('后台任务预设解析结果无效');
 +    return resolved.id;
 +}
-
++
++/**
++ * Per-Agent DSH tool guard for explicit QQ /task sessions.
++ * Revalidates the authenticated origin on every tool dispatch.
++ */
++export function createTaskRuntimeGuard({
++    task, sessionId, expectedBotId, getAdminUsers, getCurrentBotId, isStopping,
++    now = () => Date.now(),
++} = {}) {
++    return execution => {
++        const actualSessionId = String(execution?.agent?.session?.id ?? '');
++        if (!sessionId || actualSessionId !== String(sessionId))
++            return '后台任务执行上下文不匹配，已拒绝工具调用。';
++        if (execution?.signal?.aborted === true)
++            return '后台任务已取消，已拒绝新的工具调用。';
++        try { if (typeof isStopping === 'function' && isStopping()) return '宿主正在停止，已拒绝后台任务工具调用。'; }
++        catch { return '无法确认后台任务生命周期，已拒绝工具调用。'; }
++        if (task?.status !== 'running' || task.cancelRequested === true)
++            return '后台任务已结束或正在取消，已拒绝工具调用。';
++        const ownerId = String(task.ownerId ?? '').trim();
++        const privateChat = /^private:(\d+)$/.exec(String(task.chatId ?? ''));
++        if (!ownerId || !privateChat || privateChat[1] !== ownerId)
++            return '后台任务来源身份不匹配，已拒绝工具调用。';
++        let admins;
++        try { admins = typeof getAdminUsers === 'function' ? getAdminUsers() : undefined; }
++        catch { return '无法确认当前管理员名单，已拒绝工具调用。'; }
++        if (!Array.isArray(admins) || !admins.map(String).includes(ownerId))
++            return '任务发起人已不再具备管理员权限，已拒绝工具调用。';
++        const expected = String(expectedBotId ?? '').trim();
++        let current;
++        try { current = String(typeof getCurrentBotId === 'function' ? getCurrentBotId() ?? '' : '').trim(); }
++        catch { return '无法确认当前 QQ 账号，已拒绝工具调用。'; }
++        if (!expected || current !== expected)
++            return 'QQ 账号身份已变化，已拒绝后台任务工具调用。';
++        const deadline = Number(task.timeoutAt);
++        let timestamp;
++        try { timestamp = Number(now()); } catch { return '无法确认后台任务期限，已拒绝工具调用。'; }
++        if (Number.isFinite(deadline) && deadline > 0 && Number.isFinite(timestamp) && timestamp >= deadline)
++            return '后台任务已超过执行期限，已拒绝工具调用。';
++        return undefined;
++    };
++}
 ===================================================================
 --- /dev/null
 +++ b/lib/task-workspace.js
@@ -3477,7 +3518,7 @@
 +import { GroupSendRecovery } from './group-send-recovery.js';
 +import { AsyncTaskRunner } from './async-task-runner.js';
 +import { attachTaskToWorkspace, detachTaskFromWorkspace } from './task-workspace.js';
-+import { buildTaskExecutionPrompt, hasTaskSkillTool, hasTaskSkillAuthoringTool, resolveTaskAgentPreset } from './task-profile.js';
++import { buildTaskExecutionPrompt, createTaskRuntimeGuard, hasTaskSkillTool, hasTaskSkillAuthoringTool, resolveTaskAgentPreset } from './task-profile.js';
 +import { StreamFirstReply } from './stream-first-reply.js';
  /** T2 (P1): the queue notice sent to a chat when a message arrives while its
   * task is running under the default 'queue' policy — at most ONE per running
@@ -3689,10 +3730,23 @@
 +        const cwd = this.registry.effectiveCwd(task.chatId);
 +        const meta = { cwd };
 +        if (presetId !== undefined) meta.agentPreset = presetId;
-+        const setup = async (agentCtx) => {
++        const setup = async (agentCtx, agent) => {
 +            if (presets !== undefined && presetId !== undefined)
 +                await presets.mount(agentCtx, presetId);
-+            installModelSelection(agentCtx);
++            const expectedBotId = String(this.deps.connection?.selfId ?? cfg.botQQ ?? '');
++            if (typeof agentCtx?.tools?.guard !== 'function')
++                throw new Error('当前 DSH Agent 未提供作用域工具授权门禁，拒绝启动后台任务');
++            const boundSessionId = String(agent?.session?.id ?? sessionId);
++            if (boundSessionId !== String(sessionId))
++                throw new Error('后台任务 Agent Session 身份不匹配，拒绝启动');
++            agentCtx.tools.guard(createTaskRuntimeGuard({
++                task,
++                sessionId: boundSessionId,
++                expectedBotId,
++                getAdminUsers: () => this.deps.policy?.adminUsers ?? [],
++                getCurrentBotId: () => this.deps.connection?.selfId ?? this.deps.config?.botQQ ?? '',
++                isStopping: () => this.stopping,
++            }));
 +            // A task prompt cannot make Skills available by instruction alone:
 +            // verify the exact Agent-scoped model tool after preset composition.
 +            const skillAvailable = hasTaskSkillTool(agentCtx);
@@ -3780,7 +3834,7 @@
      /** Stop everything: dispose agents, save mapping, cancel timers. */
      async stop() {
          this.stopping = true;
-@@ -318,9 +547,15 @@
+@@ -318,9 +560,15 @@
              this.sessionFlushOff();
              this.sessionFlushOff = undefined;
          }
@@ -3796,7 +3850,7 @@
          await this.registry.stop();
          // T3 (P2): disarm the deferred silent-wait timers（pending 条目已落盘，
          // 重启后 loadPersisted 恢复跟踪续投）。
-@@ -330,9 +565,12 @@
+@@ -330,9 +578,12 @@
          // T3-board: release every foreground wait claim; the listeners fall
          // through (next() → NO_PROVIDER) and the host wait closes on its own
          // deadline → pending, the pre-T3 path. No claim may outlive the bridge.
@@ -3810,7 +3864,7 @@
      }
      /** Map an agent session id back to its chat (for model tools). */
      chatForSession(sessionId) {
-@@ -408,7 +646,7 @@
+@@ -408,7 +659,7 @@
       * @returns the sent message ids.
       */
      sendToChat(chatId, text, options = {}) {
@@ -3819,7 +3873,7 @@
      }
      /**
       * Send raw OneBot segments (used by the media tools).
-@@ -417,9 +655,34 @@
+@@ -417,9 +668,34 @@
       * @returns the sent message id.
       */
      sendSegments(chatId, segments) {
@@ -3855,7 +3909,7 @@
       * Wait for the loader's complete application (model selection, settings,
       * persistence) before reading the default model — the same gate the
       * headless runner uses, so the pinned selection is never a half-loaded
-@@ -441,6 +704,22 @@
+@@ -441,6 +717,22 @@
       * events are never recorded — no inject→record→replay feedback loop).
       */
      async handleInbound(event, opts = {}) {
@@ -3878,7 +3932,7 @@
          // T7 (PR port): 连发合并开关开启时入站走排队+合并（注入直通不合并）；
          // 开关关闭（默认）走既有路径——不构造调度器，行为与上游逐字节等价。
          if (this.inboundQueue !== undefined)
-@@ -484,7 +763,7 @@
+@@ -484,7 +776,7 @@
                  if (now - lastAt >= WRITE_HANDLE_NOTICE_COOLDOWN_MS) {
                      this.writeHandleNoticeAt.set(error.chatId, now);
                      try {
@@ -3887,7 +3941,7 @@
                      }
                      catch (sendError) {
                          this.deps.log('warn', 'write-handle notice send failed for ' + error.chatId + ': ' + describeError(sendError));
-@@ -526,14 +805,31 @@
+@@ -526,14 +818,31 @@
       * not). It is not read here: it rides the call for plugins that take over
       * dispatch (wrapping this method), so they need not parse the text. */
      async dispatchFollowup(chatId, text, role, nickname, options) {
@@ -3919,7 +3973,7 @@
          if (!isBystander)
              chat.lastFollowup = text;
          chat.lastActivityAt = Date.now();
-@@ -550,6 +846,20 @@
+@@ -550,6 +859,20 @@
              this.tails.push(chatId, 'user', text);
          }
          this.deps.log('info', 'followup from ' + chatId + ': ' + final.slice(0, 120));
@@ -3940,7 +3994,7 @@
          // Plugin-originated user message: the session log attributes QQ inbound
          // messages to this plugin's own producer-owned source kind, keeping them
          // distinguishable from host/web UI inputs.
-@@ -626,6 +936,8 @@
+@@ -626,6 +949,8 @@
       * enabled=false 时本方法在入口即返回（管线挂点零行为）。
       */
      async feedBystander(chatId, entry) {
@@ -3949,7 +4003,7 @@
          const settings = this.bystanderSettings();
          if (!settings.enabled)
              return;
-@@ -633,33 +945,277 @@
+@@ -633,33 +958,277 @@
          // 见 InboundContext.config），BridgeConfig 类型不声明——同管线读法取值。
          const cfg = this.deps.config;
          const wakeNames = [...(cfg.wakeNamesAdmin ?? []), ...(cfg.wakeNamesMember ?? [])];
@@ -4235,7 +4289,7 @@
      /** Prepend per-chat context directives (/goal reminder) to a turn's user
       * text. Plan mode is host-owned now (/plan forwards to the host command),
       * so the agent's own plan-mode instruction section governs planning. */
-@@ -757,7 +1313,7 @@
+@@ -757,7 +1326,7 @@
          const notice = resolveNoticeText(this.deps.config.notices?.answerAccepted, ANSWER_ACCEPTED_NOTICE);
          if (notice === null)
              return;
@@ -4244,7 +4298,7 @@
              this.deps.log('debug', '回答回执发送失败: ' + describeError(error));
          });
      }
-@@ -900,6 +1456,12 @@
+@@ -900,6 +1469,12 @@
       * @returns true when the message was consumed by a command.
       */
      tryHandleCommand(chatId, text, userId, nickname) {
@@ -4257,7 +4311,7 @@
          return routeCommand(this.commandCtx, chatId, text, userId, nickname);
      }
      /**
-@@ -1083,14 +1645,14 @@
+@@ -1083,14 +1658,14 @@
              // (notices.steerAccepted); the steer itself always happens.
              const steerNotice = resolveNoticeText(this.deps.config.notices?.steerAccepted, STEER_ACCEPTED_NOTICE);
              if (steerNotice !== null) {
@@ -4274,7 +4328,7 @@
          currentTrace()?.emit('dispatch', { ok: true, reason: TRACE_REASONS.busyTurnQueued });
          // T8/#27: the once-per-running-turn queue notice is switchable and
          // customizable (notices.queue); the queueing itself always happens and
-@@ -1098,7 +1660,7 @@
+@@ -1098,7 +1673,7 @@
          const queueNotice = resolveNoticeText(this.deps.config.notices?.queue, QUEUE_NOTICE_TEXT);
          if (queueNotice !== null && !this.queueNoticeChats.has(chatId)) {
              this.queueNoticeChats.add(chatId);
@@ -4283,7 +4337,7 @@
                  this.deps.log('debug', '排队提示发送失败: ' + describeError(error));
                  currentTrace()?.emit('notice', { ok: false, reason: '排队提示发送失败: ' + describeError(error) });
              });
-@@ -1223,6 +1785,8 @@
+@@ -1223,6 +1798,8 @@
      onSessionEvent(session, event) {
          if (this.stopping)
              return;
@@ -4292,7 +4346,7 @@
          const chatId = this.bySession.get(session.id);
          if (chatId === undefined) {
              // pipeline-hooks.md #20: non-QQ sessions (web/host) ride this same bus;
-@@ -1235,6 +1799,8 @@
+@@ -1235,6 +1812,8 @@
              return;
          const trace = this.traceForChat(chatId);
          if (event.type === 'user/message') {
@@ -4301,7 +4355,7 @@
              // T2-B2: a user-question-reply user message (this bridge's settled
              // answer, or a Web-side answer) means the outstanding batch is settled —
              // drop it so later plain text stops being intercepted as answers.
-@@ -1245,6 +1811,9 @@
+@@ -1245,6 +1824,9 @@
          }
          if (event.type === 'turn/start') {
              trace?.emit('agent', { ok: true, reason: '模型回合开始' });
@@ -4311,7 +4365,7 @@
              // B8: a new turn begins — prune the previous turn's recalled-id
              // residue (see InterimTracker.onTurnStart for the safety analysis).
              this.interim.onTurnStart(chat);
-@@ -1261,6 +1830,8 @@
+@@ -1261,6 +1843,8 @@
              return;
          }
          if (event.type === 'assistant/message') {
@@ -4320,7 +4374,7 @@
              // T4 (PR port 上下文尾巴)：模型输出也记进尾巴（开关开启时；沉默哨兵
              // 回合模型没公开说什么，不记）。放在 deferred 判断前——超时补发跟踪的
              // 消息同样是真实模型输出，尾巴照记。
-@@ -1275,8 +1846,18 @@
+@@ -1275,8 +1859,18 @@
              // T3 (P2): a deferred-registered (timed-out) turn is muted — its text
              // messages are captured for the final补发 only（不插播 interim、不转
              // 审批/提问卡：超时后只补最终文字与终态通知）。
@@ -4340,7 +4394,7 @@
              this.interim.onAssistantMessage(chatId, chat, event.data.message);
              return;
          }
-@@ -1293,7 +1874,9 @@
+@@ -1293,7 +1887,9 @@
              // under deferred tracking — the terminal-state notice rides the补发
              // path, so the normal error notice below is suppressed（同一故障不双发）.
              const deferredTracked = this.deferred.onTurnEnd(chatId, session.id, reason, errorRef);
@@ -4351,7 +4405,7 @@
              if (reason.kind === 'error') {
                  // T4: the ok:false agent event is emitted by mintFailureRef (with
                  // data.ref) — no second event for the same decision point.
-@@ -1310,7 +1893,7 @@
+@@ -1310,7 +1906,7 @@
                      void this.healSessionCollision(chatId);
                  }
                  if (!deferredTracked && this.deps.config.sendErrorNotice) {
@@ -4360,7 +4414,7 @@
                          // pipeline-hooks.md #21: the send failure used to be swallowed.
                          this.deps.log('debug', '错误通知发送失败: ' + describeError(error));
                          trace?.emit('notice', { ok: false, reason: TRACE_REASONS.noticeErrorSendFailed });
-@@ -1323,12 +1906,14 @@
+@@ -1323,12 +1919,14 @@
              // as the error branch above: queuable send; a deferred-tracked turn
              // keeps its single terminal notice on the补发 path instead.
              if (reason.kind === 'blocked' && !deferredTracked && this.deps.config.sendErrorNotice) {
@@ -4376,7 +4430,7 @@
              chat.lastActivityAt = Date.now();
              chat.busy = false;
              // T2 (P1): the turn that armed the queue notice is over — a later
-@@ -1460,13 +2045,20 @@
+@@ -1460,13 +2058,20 @@
      installChannelScope(agentCtx, chatId) {
          // T4 (PR port 提示词文件/记忆文件)：按 chat 类型组装附加设定（dm/group
          // 提示词文件）与记忆文本（只喂私聊），注入平台提示词段。
@@ -4401,7 +4455,7 @@
          });
          registerTools(agentCtx, this, this.deps.connection, {
              maxImageBytes: this.deps.config.maxImageBytes,
-@@ -1485,6 +2077,110 @@
+@@ -1485,6 +2090,110 @@
          agentCtx
              .on('user-questions/request', (request, next) => this.onForegroundQuestionRequest(request, next));
      }
