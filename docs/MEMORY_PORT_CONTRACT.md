@@ -124,11 +124,13 @@ Remaining coverage to add before the Session adapter extraction:
 - full-history list/inspect is reachable only through authenticated management routes;
 - forget and consolidation preserve cascade and source-snapshot invariants.
 
-### Step 2 — extract the main-session tool adapter (in progress)
+### Step 2 — extract the main-session tool adapter (boundary established)
 
-The adapter now owns the allowlist and schemas for the three stable model-facing tools, ASCII parameter-key validation, DSH `tools.register` calls, and disposer collection. `long-term-memory.mjs` still owns application execution callbacks, the generic output renderer, and the `chosenTool` wrapper that enforces current-turn/scope checks and private-read authorization. The adapter has no storage imports and cannot issue read capabilities. Runtime tests cover facade persistence, tool registration, Session/revision rebinding, disposal, willingness denial, and abort suppression.
+`lib/main-session-memory-tools.mjs` now owns the allowlist and schemas for the three stable model-facing tools, ASCII parameter-key validation, host output renderers, neutral optional-argument normalization, DSH `tools.register` calls, and disposer collection. The adapter has no storage imports and cannot issue read capabilities. The compatibility facade still supplies the execution callbacks and retains the `chosenTool` wrapper that checks current turn/session/scope and delegates private reads to the existing authorization coordinator. This keeps application behavior and authority outside the DSH presentation adapter.
 
-Remaining in this step: move memory-tool output rendering and argument normalization into the adapter while keeping execution behind injected application-service callbacks. Preserve the names, parameter schemas, return formats, and existing authorization coordinator; do not grant access or change persistence.
+Windows CI now exercises both the isolated characterization harness and a native ESM integration against the exact patched `dsh-dafeiyu-life@2.8.7` package. Coverage includes identity/self memory writes, dedupe, JSON schema and reopen, backup restore, legacy migration, corrupt-store preservation, three tool schemas/output renderers, Session/revision rebinding, disposer cleanup, real registered-read/willingness authorization, denial, stale scope and abort suppression.
+
+Remaining cleanup: make the execution callbacks an explicit injected application-service port rather than inline compatibility-facade closures. Do not move private-read authorization into the adapter or change tool names, parameter schemas, return formats, storage ownership, or permissions.
 
 ### Step 3 — define repository ports
 
