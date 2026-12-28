@@ -365,7 +365,7 @@ export function createPersonalityEvolution({dataDir,memoryGateway,now=Date.now,l
   if(!dataDir||!memoryGateway||typeof memoryGateway.reflectionEvidence!=='function')throw TypeError('missing personality evolution dependencies')
   const file=filePath(dataDir)
   const load=()=>read(file)
-  const labels=()=>Object.entries(TRAITS).map(([id,t])=>({id,label:t.label}))
+  const labels=()=>[...Object.entries(TRAITS).map(([id,t])=>({id,label:t.label})),{id:'voice_style',label:'语言风格'}]
   const status=()=>{
     const data=load()
     const traits=visibleTraits(data)
@@ -380,7 +380,7 @@ export function createPersonalityEvolution({dataDir,memoryGateway,now=Date.now,l
     }).filter(row=>row.evidenceCount)
     const voiceStyleContext=contextFromData({...data,traits:{}},{scene:'chat',maxChars:1200,memoryGateway})
     return {ok:true,version:1,enabled:data.enabled,traits,voiceStyle:voiceStyleRows,voiceStyleContext,timeline:data.timeline.slice(-80).reverse(),updatedAt:data.updatedAt,file:FILE,
-      note:'探索和结友保留低权重真实行为观察；表达、耐心、边界由原反思模型提出并核验仍清晰的经历，不再按回复词语自动计分。零证据不是负面人格分数，提示词引用也不是行为证明。'}
+      note:'探索和结友保留低权重真实行为观察；表达、耐心、边界由原反思模型提出并核验仍清晰的经历；语言风格只从多次本人真实回复中归纳抽象倾向，并随原经历淡化，不形成固定话术。零证据不是负面人格分数，提示词引用也不是行为证明。'}
   }
   const setEnabled=enabled=>{
     if(typeof enabled!=='boolean')throw Error('需要明确选择开启或关闭')
