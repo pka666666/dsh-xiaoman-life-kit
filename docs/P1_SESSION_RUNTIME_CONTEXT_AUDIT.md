@@ -1,0 +1,127 @@
+# P1 Session / Runtime Context — First-Pass Audit
+
+> Status: source-level audit in progress; no runtime PASS is claimed.
+> Audited branch: `codex/architecture-boundaries-audit`
+> Baseline inspected: `681ef484215926384641904e43286ef8bce1f3bf`
+> Scope: QQ `AsyncTaskRunner` and `ChatBridge` task-session lifecycle.
+> This document records observed facts and verification questions; it does not authorize production changes.
+
+## 1. Executive result
+
+The QQ background-task path already has several useful safety controls: the command entry is restricted to an admin's own private chat; the owner/admin membership is rechecked when dequeuing and immediately before agent launch/start; each task gets an independent Agent Session; host shutdown requests cancellation and bounded disposal; restored `running` tasks are not replayed.
+
+However, the task's durable identity is currently narrower than the runtime context required by the architecture roadmap. The persisted task records `chatId` and `ownerId`, while the execution Session is created later and associated in-memory through `bySession`. The inspected path does not persist an explicit immutable runtime-context snapshot containing channel/account identity, Session/turn identity, account generation, or a cancellation signal identity. This is a boundary gap to verify and design for, not evidence by itself of a currently exploitable cross-account path.
+
+## 2. Verified source observations
+
+### 2.1 Admission and owner boundary
+
+In `overlay/dsh-onebot-qq/lib/async-task-runner.js`:
+
+- `handleCommand()` parses the command and calls `isAdminPrivate(chatId, userId)` before task operations.
+- `isAdminPrivate()` requires the chat to match `private:<numeric id>`, requires the caller ID to equal that chat target, and checks the current `getAdminUsers()` list.
+- `_pump()` rechecks current admin membership before moving a queued task to running.
+- `_run()` checks stop/cancel/admin status before invoking `launchAgent(task)`, then checks again after the handle is returned.
+- After workspace preparation and token inspection, the execution closure rechecks admission immediately before `handle.start()`.
+
+These are meaningful fail-closed checks and must be preserved. The P1 work should centralize their semantics rather than remove or weaken them.
+
+### 2.2 Task and Session identity
+
+- A task is initially created with `id`, `chatId`, `ownerId`, prompt, mode, state and timestamps.
+- `launchTaskAgent(task)` creates a random independent Session ID using a `onebot-task-...` prefix.
+- Once the handle is returned, `_run()` stores the Session ID on the task and indexes it in `bySession`.
+- `ChatBridge.onSessionEvent()` forwards events to `asyncTasks.onSessionEvent(session.id, event)`; the runner resolves the task from the in-memory Session index.
+- The task state persistence serializes task metadata, including `chatId`, `ownerId` and eventually `sessionId`, but the inspected task schema does not carry a versioned RuntimeContext contract or account-generation token.
+
+The independent Session design is valuable and should remain. The missing question is whether its creation, event handling and every privileged tool invocation are bound to one immutable, validated context identity.
+
+### 2.3 Cancellation, timeout and shutdown
+
+- User cancellation sets `cancelRequested`, persists it, then calls the active handle's `cancel()`.
+- The execution path checks cancellation/admin status before starting the Agent.
+- Timeout requests cancellation, waits a bounded grace period, then attempts bounded disposal.
+- `stop()` cancels active handles, resolves stop signals, waits for a bounded period, disposes handles, marks non-terminal tasks failed/cancelled and persists terminal state.
+- A restored task with status `running` is converted to failed instead of being replayed, because external side effects may already have occurred.
+
+These are important lifecycle safeguards. The remaining P1 verification is whether late callbacks and asynchronous continuations after timeout/disposal are rejected by a shared context-validity check, not merely by local task-state checks.
+
+### 2.4 Event correlation
+
+- Session events are correlated by the in-memory `bySession` map.
+- Event sequence numbers are deduplicated when supplied by the host.
+- The runner collects turn/step/tool counters, latest visible assistant text, usage indications and the last turn-end reason.
+- `_run()` uses the latest visible assistant text as the completion result after the Agent becomes idle.
+
+This gives useful observability, but correlation is currently Session-index based. P1 should add explicit task/turn correlation and ensure a late event cannot mutate a new task after an index is reused or a lifecycle has ended.
+
+## 3. Findings and risk classification
+
+| ID | Finding | Severity | Evidence status |
+|---|---|---|---|
+| P1-QQ-01 | Runtime context is implicit across `chatId`, `ownerId`, generated Session ID and current admin lookup; there is no single immutable context contract on the task. | High architectural priority | Confirmed source shape |
+| P1-QQ-02 | Account/channel identity and account generation are not explicit in the inspected persisted task record or `bySession` correlation contract. | High architectural priority | Confirmed absence in inspected path; cross-account exploit not established |
+| P1-QQ-03 | Cancellation is represented by task flags plus Agent handle cancellation; there is no shared AbortSignal/context token visible at the task boundary. | Medium-high | Confirmed source shape |
+| P1-QQ-04 | Event correlation relies on a runtime Session-to-task map; late-event behavior after finalization/disposal needs dedicated tests. | Medium-high | Test gap; no failure demonstrated |
+| P1-QQ-05 | `_deliverNotification()` persists `notified=true` before sending. A definite send failure records `delivery='failed'`, but subsequent `notifyPending()` skips it because `notified` is already true. This is an at-most-once delivery choice that can lose a completion notice. | Medium | Confirmed source behavior |
+| P1-QQ-06 | A task receipt send is awaited before `_pump()`; a slow/hung transport can delay task dispatch even though the task was already persisted. | Medium | Confirmed source ordering; transport deadline behavior needs verification |
+
+P1-QQ-05 is not automatically to be changed to blind retries: a send failure can be ambiguous (transport may have accepted the message before the error). The delivery contract must distinguish definite rejection, unknown outcome and confirmed delivery, with idempotency or operator-visible recovery where supported.
+
+## 4. Required P1 design
+
+Introduce a read-only, versioned RuntimeContext contract constructed only by trusted bridge/host code. At minimum it should bind:
+
+- `contextVersion`
+- `taskId` and correlation/trace ID
+- trusted actor ID and resolved role
+- channel and conversation identity
+- account/bot identity plus monotonically changing account generation
+- source chat/session identity and dedicated execution Session identity
+- initiating turn/message identity where available
+- creation time, expiry/deadline and lifecycle state
+- cancellation signal/token owned by the runtime coordinator
+
+The context must not be constructible from arbitrary prompt text or user-supplied task fields. Persist only the minimum stable identifiers needed for recovery; do not serialize live AbortSignals, credentials, tokens or transient host objects.
+
+Provide one `isCurrent(context, phase)` / admission port that checks lifecycle, current account generation, actor/role, channel/session binding, cancellation and deadline. Call it at task creation, dequeue, Session creation completion, workspace attach completion, immediately before Agent start, before each privileged tool/action, on event ingestion and before result delivery. Keep platform-specific authorization as a second independent check.
+
+## 5. Test plan before implementation
+
+1. Two admins, each with separate private chats: both can create tasks; neither can inspect, cancel or receive the other's task.
+2. Non-admin private user and every group-chat shape: cannot create, inspect, cancel, or receive privileged task results.
+3. Admin removed while queued, while Session is being created, while workspace attachment is pending, immediately before start, and while a privileged tool is executing.
+4. Account/bot identity changes while queued and while running: old generation cannot start or continue privileged work.
+5. Session switches or is rebound while task is running: old task cannot write into or receive events from the new Session.
+6. Duplicate, out-of-order and late `session/event` callbacks after cancellation, timeout, finalization and plugin stop.
+7. Cancellation at every awaited boundary: launch, workspace attach, token read, Agent start, tool wait, idle wait and disposal.
+8. Hung launch/attach/transport: all deadlines remain bounded; queue capacity is recovered; no orphan Agent or workspace attachment remains.
+9. Notification outcomes: definite rejection, ambiguous timeout, confirmed delivery, process crash between claim/send/receipt persistence, and recovery without silent loss or duplicate spam.
+10. Windows hot reload and process restart: no running task replay; queued task resumes only if its immutable owner/context is still valid; terminal task recovery is deterministic.
+
+Tests must use deterministic fake clocks, deferred promises and host ports. Add real Windows + DSH staging verification after unit/integration gates; never count a fixture as real-host PASS.
+
+## 6. Safe implementation sequence
+
+1. Add tests for the current invariants and the identified gaps; do not refactor first.
+2. Define the RuntimeContext schema and trusted constructor in a small shared runtime module, with no dependency on QQ or Life internals.
+3. Adapt `AsyncTaskRunner` to receive a context factory/validator and retain the existing admin checks until parity is proven.
+4. Bind the generated execution Session and event callbacks to the immutable task context.
+5. Thread cancellation/deadline through launch, workspace preparation and privileged action boundaries.
+6. Define delivery outcome semantics separately from task execution state.
+7. Run focused tests, full `node scripts/check-all.mjs`, patch-apply verification, Windows Node 24 CI, and isolated DSH staging tests.
+8. Update dependency graph and architecture roadmap only after the implementation and evidence exist.
+
+## 7. Explicit non-goals
+
+- Do not move Life's periodic autonomous thinking to event-driven scheduling solely to reduce calls.
+- Do not reduce model quality, personality richness or necessary reasoning to save tokens.
+- Do not expand the no-model executor.
+- Do not make cross-platform compatibility a requirement; Windows is the target.
+- Do not weaken `adminUsers` policy or grant privileged computer-control capabilities to ordinary users or group members.
+- Do not alter production profiles, user memory, credentials or real platform accounts during staging tests.
+- Do not merge to `main` or deploy based on this source audit.
+
+## 8. Current status
+
+This is a first-pass source audit only. No code change, focused regression test, Windows CI or real-host acceptance is claimed by this document. P1 remains in progress until the contract is implemented and each applicable gate has evidence.
