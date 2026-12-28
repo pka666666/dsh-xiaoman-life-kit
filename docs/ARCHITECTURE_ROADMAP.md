@@ -317,3 +317,4 @@
 - 已核对 DSH 0.3.0-rc.5 的 per-Agent setup、agentCtx.tools.guard、ToolExecution.agent/signal API；推荐通过任务 Agent scoped monotonic guard 实现每次 dispatch 的实时管理员与上下文校验。
 - 新增 TOKEN_COST_OBSERVABILITY_PLAN.md。现有 Life model-invocation-journal 记录 scene/trigger/provider/model/duration/result，但 tokenUsage 明确为 not-reported；model-usage 仅是 task-launch 次数。DSH LLM StreamChunk 已有 provider usage chunk，优先补齐这一观察数据，不改变 scheduler/autonomy cadence。
 - 当前分支仅包含审计/路线/交付文档更新；P1 代码修复尚未实施。任何代码改动必须同步更新上游 patch 并通过 Windows Node 24 CI 和真实 DSH staging。
+\n\n### R3 移植验收状态（2026-12-29）\n\nR3 的本地修复内容已移植到 PR #13 分支，最终提交 420f49bd063ea3c6c19bb9dbb6330b479c2c0e1c。Windows Node 24 GitHub Actions run 52363465334 SUCCESS：143/143 离线测试、Life 2.8.7 45 文件 patch/overlay 一致、QQ 0.12.1 28 文件 patch/overlay 一致、native ESM memory runtime integration 全部通过。真实宿主 staging 证据仍引用本地 R3 报告；PR 仍为 Draft，未合并 main/未部署。\n

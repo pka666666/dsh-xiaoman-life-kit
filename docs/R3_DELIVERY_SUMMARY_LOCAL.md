@@ -69,3 +69,14 @@
 3. **本地读取 trace 的 delivery 标签**：仍复用通用 `platform-confirmed` 字样，实际 `source:"local"` 且没有外部 admission 或网络动作；语义标签后续可清理。
 4. **补丁生成物噪声**：`make-patches --write` 把原增量层并入完整 patch，并重写了未改 onebot overlay 的补丁文本；已通过 apply 等价验证，但 review 时应把它视为必要的生成器清理/机械变更，避免误认为 onebot 功能改动。
 5. **完整 diff 较大**（1.59 MB，主要来自生成的补丁）；建议审查优先看 `delivery/R3-b9cd79a-code-and-tests.diff`（14 KB），再以完整 diff 确认补丁。
+
+## 远端 PR 移植结果（2026-12-29）
+
+R3 的代码、测试和 Life 发行补丁已移植到当前 PR #13 分支。最终补丁不是简单追加重复文件 hunk，而是以固定上游 dsh-dafeiyu-life 2.8.7 源文件为基线重新生成 index.js 与 lib/life-willingness.mjs 的完整差异，并替换主补丁中的对应文件段。
+
+- 移植后的最终验证提交：420f49bd063ea3c6c19bb9dbb6330b479c2c0e1c。
+- GitHub Actions CI：run 52363465334，Windows latest，Node v24.24.0，结论 SUCCESS。
+- node scripts/check-all.mjs：103 文件语法检查通过；patch coverage 通过；隐私扫描 136 个文本文件通过；**143/143 离线测试通过**（21 个测试文件，0 fail）。
+- node scripts/verify-patch-apply.mjs：通过；dsh-dafeiyu-life@2.8.7 的 45 个文件逐字节 LF 归一一致；dsh-onebot-qq@0.12.1 的 28 个文件逐字节 LF 归一一致；native ESM memory runtime integration passed。
+- 此次移植的 overlay 内容与本地 b9cd79a 已完成真实 DSH staging 的 R3 修复内容一致；真实宿主验收报告仍引用原本地 staging 证据。当前分支额外通过了 Windows CI 和 pinned npm patch apply/overlay 比对。
+- PR #13 仍为 Draft；未合并 main、未部署生产、未操作生产 profile 或真实平台账号。

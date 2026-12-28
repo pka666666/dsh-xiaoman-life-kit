@@ -288,3 +288,4 @@ No implementation is claimed yet. The actual installed 0.3.0-rc.5 package tree m
 新增 RUNTIME_CONTEXT_CONTRACT.md，作为 P1 设计草案，明确 actor/channel/conversation/account generation/session/turn/task/execution/trace 的身份分层、可信构造、每个执行边界的验证时机、生命周期状态机、诊断 trace 与授权分离、通知送达状态和兼容迁移要求。
 
 该文档是 proposed contract，不代表实现。其 DSH 集成建议采用 0.3.0-rc.5 的 per-Agent setup + agentCtx.tools.guard；在 Windows staging 确认实际安装树与 API 一致前，不做生产代码假设。
+\n\n### R3 移植完成记录\n\nR3 修复内容现已进入 PR #13 分支，最终验证 head 420f49bd063ea3c6c19bb9dbb6330b479c2c0e1c。CI run 52363465334 SUCCESS：103 文件语法检查、patch coverage、136 文件隐私扫描、143/143 离线测试、Life 2.8.7 45 文件 patch apply、QQ 0.12.1 28 文件 patch apply 和 native ESM memory runtime integration 全部通过。原本地 staging 报告与当前分支的 R3 overlay 代码内容一致；未合并 main 或部署生产。\n
