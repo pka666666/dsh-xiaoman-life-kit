@@ -308,7 +308,6 @@ test('后台任务工作区：cwd 必须匹配，成功登记归属，失败时 
   await assert.rejects(() => attachTaskToWorkspace({
     workspaceRegistry: {
       resolveByPath: async () => workspace,
-      create: async () => workspace,
     },
     sessionId: 'task-session-3',
     headerCwd: 'D:\\work\\xiaoman', expectedCwd: 'D:\\work\\xiaoman',
