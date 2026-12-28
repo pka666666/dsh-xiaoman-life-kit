@@ -253,15 +253,14 @@ test('identity kernel refuses to start without explicit policy and self-record d
 })
 
 
-test('identity memory facade persists through the extracted kernel and reopens the same JSON store', async () => {
-  const dir = tempDir()
+async function loadFacadeFactory() {
   const source = fs.readFileSync(path.join(repoRoot, 'overlay/dsh-dafeiyu-life/lib/long-term-memory.mjs'), 'utf8')
   const code = source.split(/\r?\n/).filter(line => !line.trimStart().startsWith('import ') && !line.trimStart().startsWith('export {')).join('\n')
     .replace(/^export\s+/gm, '') + '\nglobalThis.createLongTermMemory = createLongTermMemory;'
   const crypto = await import('node:crypto')
   const context = vm.createContext({
     Buffer, Date, Math, Number, String, Array, Object, Set, Map, WeakSet, Promise, RegExp, Error, TypeError,
-    fs, path, existsSync: fs.existsSync, lstatSync: fs.lstatSync, mkdirSync: fs.mkdirSync,
+    setInterval, clearInterval, fs, path, existsSync: fs.existsSync, lstatSync: fs.lstatSync, mkdirSync: fs.mkdirSync,
     readFileSync: fs.readFileSync, readdirSync: fs.readdirSync, renameSync: fs.renameSync,
     writeFileSync: fs.writeFileSync, join: path.join,
     randomBytes: crypto.randomBytes, createHash: crypto.createHash,
@@ -286,7 +285,13 @@ test('identity memory facade persists through the extracted kernel and reopens t
     messageBurstInstruction: () => '',
   })
   vm.runInContext(code, context)
-  const createFacade = () => context.createLongTermMemory({
+  return context.createLongTermMemory
+}
+
+test('identity memory facade persists through the extracted kernel and reopens the same JSON store', async () => {
+  const dir = tempDir()
+  const createLongTermMemory = await loadFacadeFactory()
+  const createFacade = () => createLongTermMemory({
     dataDir: dir,
     getConfig: () => ({}),
     defineTool: spec => spec,
@@ -321,4 +326,83 @@ test('identity memory facade persists through the extracted kernel and reopens t
   } finally {
     cleanup(dir)
   }
+})
+
+
+test('main-session memory tools are rebound on revision and session changes, then disposed on stop', async () => {
+  const createLongTermMemory = await loadFacadeFactory()
+  const dir = tempDir()
+  const makeAgent = id => {
+    const eventHandlers = new Map()
+    const tools = new Map()
+    const prompts = new Map()
+    const ctx = {
+      on(event, handler) {
+        const rows = eventHandlers.get(event) || []
+        rows.push(handler)
+        eventHandlers.set(event, rows)
+        return () => {
+          const current = eventHandlers.get(event) || []
+          const next = current.filter(item => item !== handler)
+          if (next.length) eventHandlers.set(event, next)
+          else eventHandlers.delete(event)
+        }
+      },
+      tools: {
+        register(spec) {
+          tools.set(spec.name, spec)
+          return () => tools.delete(spec.name)
+        },
+      },
+      systemPrompt: {
+        section(spec) {
+          prompts.set(spec.name, spec)
+          return () => prompts.delete(spec.name)
+        },
+      },
+    }
+    return { id, ctx, eventHandlers, tools, prompts, session: { messages: [] } }
+  }
+  const first = makeAgent('session-a')
+  const second = makeAgent('session-b')
+  const agents = new Map([['session-a', first], ['session-b', second]])
+  let sessionId = 'session-a'
+  let revision = 1
+  const memory = createLongTermMemory({
+    dataDir: dir,
+    agents,
+    getConfig: () => ({ mainSessionId: sessionId }),
+    getSessionIntegration: () => ({ mode: 'autonomous-life', revision }),
+    getSessionCapabilities: () => ({ persona: true, automaticMemory: true }),
+    defineTool: spec => spec,
+    logger: { warn() {} },
+  })
+  try {
+    memory.start()
+    for (const name of ['dafeiyu_remember', 'dafeiyu_memory_recall', 'dafeiyu_life_recall']) {
+      assert.equal(first.tools.has(name), true, 'initial Session must mount ' + name)
+    }
+    assert.ok(first.eventHandlers.size > 0)
+    assert.ok(first.prompts.size > 0)
+
+    revision++
+    memory.refreshSessionMount()
+    assert.equal(first.tools.size > 0, true, 'revision change remounts tools on the same Agent')
+    assert.equal(first.eventHandlers.size > 0, true, 'revision change restores event subscriptions')
+
+    sessionId = 'session-b'
+    memory.refreshSessionMount()
+    assert.equal(first.tools.size, 0, 'old Session tools are disposed after rebinding')
+    assert.equal(first.eventHandlers.size, 0, 'old Session event handlers are disposed after rebinding')
+    assert.equal(first.prompts.size, 0, 'old Session prompts are disposed after rebinding')
+    for (const name of ['dafeiyu_remember', 'dafeiyu_memory_recall', 'dafeiyu_life_recall']) {
+      assert.equal(second.tools.has(name), true, 'new Session must mount ' + name)
+    }
+  } finally {
+    memory.stop()
+    cleanup(dir)
+  }
+  assert.equal(second.tools.size, 0, 'plugin stop disposes mounted tools')
+  assert.equal(second.eventHandlers.size, 0, 'plugin stop disposes event subscriptions')
+  assert.equal(second.prompts.size, 0, 'plugin stop disposes prompt sections')
 })
