@@ -20,7 +20,7 @@ const { GroupAvailability } = await imp('group-availability.js')
 const sandbox = await loadOutboundSandbox()
 const { OutboundPipeline } = sandbox
 const { attachTaskToWorkspace, detachTaskFromWorkspace } = await imp('task-workspace.js')
-const { classifyTaskComplexity, buildTaskExecutionPrompt, resolveTaskAgentPreset } = await imp('task-profile.js')
+const { classifyTaskComplexity, buildTaskExecutionPrompt, hasTaskSkillTool, resolveTaskAgentPreset } = await imp('task-profile.js')
 const tick = async (ms = 0) => new Promise(r => setTimeout(r, ms))
 async function waitUntil(fn, label, timeout = 1500) {
   const started = Date.now()
@@ -307,6 +307,13 @@ test('后台任务执行画像只提供粗略规模提示，Skill 与执行器�
   await assert.rejects(() => resolveTaskAgentPreset({ resolve: async id => ({ id, broken: 'missing tool plugin' }) }, {
     taskPreset: 'broken-task',
   }), /预设不可用/)
+})
+
+test('后台任务只把 Agent 实际可见的 skill 工具视为可用 Skill 能力', async () => {
+  assert.equal(hasTaskSkillTool({ tools: { get: name => name === 'skill' ? { name } : undefined } }), true)
+  assert.equal(hasTaskSkillTool({ tools: { get: () => undefined } }), false)
+  assert.equal(hasTaskSkillTool({}), false)
+  assert.equal(hasTaskSkillTool({ tools: { get: () => { throw new Error('tool registry unavailable') } } }), false)
 })
 
 test('后台任务工作区：cwd 必须匹配，成功登记归属，失败时 fail closed 并可解绑', async () => {
