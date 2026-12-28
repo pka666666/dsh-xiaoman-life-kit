@@ -53,7 +53,7 @@ function readJournal(root){
   if(journal?.version!==VERSION||!['prepared','committed'].includes(journal.state)||
      typeof journal.id!=='string'||!/^[a-f0-9-]{36}$/i.test(journal.id)||
      typeof journal.directory!=='string'||resolve(journal.directory)!==journal.directory||
-     !journal.directory.startsWith(resolve(root)+'.online-settings-restore-')||
+     journal.directory!==resolve(root)+'.online-settings-restore-'+journal.id||
      !Array.isArray(journal.entries)||journal.entries.length<1||journal.entries.length>2)
     throw Error('在线恢复事务日志格式或路径异常；已保持启动冻结')
   const dir=journal.directory
@@ -73,9 +73,10 @@ function readJournal(root){
 function removeTransaction(root,journal){
   // Removing the marker first is safe only after rollback or commit is complete.
   rmSync(markerPath(root),{force:true})
-  syncDirectory(dirname(markerPath(root)))
-  rmSync(journal.directory,{recursive:true,force:true})
-  syncDirectory(dirname(journal.directory))
+  // Once the marker is gone, the transaction is settled. A leftover private
+  // snapshot directory is an inert orphan, so cleanup failures must not turn a
+  // completed restore/rollback into a reported failure.
+  try{syncDirectory(dirname(markerPath(root)));rmSync(journal.directory,{recursive:true,force:true});syncDirectory(dirname(journal.directory))}catch{}
 }
 function replaceFromSnapshot(root,journal,entry){
   const target=join(resolve(root),entry.name)
