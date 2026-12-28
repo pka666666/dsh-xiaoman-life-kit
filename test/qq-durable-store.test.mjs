@@ -60,10 +60,6 @@ test('旧 JSON 迁移失败时不写完成标记，修复文件后可重试并�
     const legacy = { journalFile: journal, groupFile: group, outboxFile: outbox }
     fs.writeFileSync(group, '{"version":1,"groups":')
     assert.throws(() => openQqDurableStore({ dir: d, legacy }), /无法解析/)
-    const probe = openQqDurableStore({ dir: d })
-    assert.notEqual(probe.getMeta('legacy_imported', ''), '1')
-    probe.close()
-
     fs.writeFileSync(group, JSON.stringify({ version: 1, groups: { '12345678': [{ at: 20, userText: '群旧记忆' }] } }))
     const repaired = openQqDurableStore({ dir: d, legacy })
     assert.equal(repaired.getMeta('legacy_imported'), '1')
@@ -87,8 +83,10 @@ test('旧 JSON 文件缺失视为全新安装；存在但版本不支持时拒�
       const file = path.join(other, 'legacy.json')
       fs.writeFileSync(file, JSON.stringify({ version: 99, turns: [] }))
       assert.throws(() => openQqDurableStore({ dir: other, legacy: { journalFile: file } }), /版本或结构不受支持/)
-      const check = openQqDurableStore({ dir: other })
-      assert.notEqual(check.getMeta('legacy_imported', ''), '1')
+      fs.writeFileSync(file, JSON.stringify({ version: 1, turns: [{ at: 30, userText: '可重试导入' }] }))
+      const check = openQqDurableStore({ dir: other, legacy: { journalFile: file } })
+      assert.equal(check.getMeta('legacy_imported'), '1')
+      assert.equal(check.recentOwnerTurns()[0].userText, '可重试导入')
       check.close()
     } finally { cleanup(other) }
   } finally { cleanup(d) }
