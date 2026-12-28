@@ -373,7 +373,7 @@ export function createLifeWillingness({dataDir,getAccountTag,getContext,invokeMo
       if(parsed.action==='act'&&['dm_reply','comment_reply'].includes(safeCandidates[0]?.kind)&&
         Array.isArray(evidence?.socialReply?.draftMessages)&&evidence.socialReply.draftMessages.length>0&&
         !parsed.lifeSpeech){parsed.action='blocked';parsed.reason='life-speech-required';parsed.invalid=true}
-      if(scope!==current()||enabled()!==true){try{trace?.finish({state:'blocked',code:'life-account-changed'})}catch{};return deny('life-account-changed')}
+      if(!decisionStillEnabled()){try{trace?.finish({state:'blocked',code:'life-account-changed'})}catch{};return deny('life-account-changed')}
       if(parsed.action==='act'&&typeof context?.validateRecall==='function'&&context.validateRecall()!==true){
         step('blocked',{code:'video-recall-evidence-changed',layer:'context'})
         trace?.finish({state:'blocked',code:'video-recall-evidence-changed'})
