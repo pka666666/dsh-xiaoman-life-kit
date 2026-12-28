@@ -4,7 +4,7 @@
  * No preset changes model identity, account scope or outbound permissions.
  */
 import {createHash} from 'node:crypto'
-import {LIFE_DECISION_QUOTA,validateLifeDecisionQuota} from './life-quota-policy.mjs'
+import {validateLifeDecisionQuota} from './life-quota-policy.mjs'
 
 const PACE=Object.freeze({
   quiet:Object.freeze({minutes:30,dailyLimit:160,videoAgentMinIntervalMinutes:30,videoAgentReadTargetPerRound:3,videoAgentPickTargetPerRound:3}),
