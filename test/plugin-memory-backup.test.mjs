@@ -75,7 +75,7 @@ test('状态文件：首次读取得到空白状态；保存后原子落盘可�
 
 test('接线：life 配置 schema/defaults/clamp、进程内定时调度、设置/状态/立即备份路由、管理中心面板控件', () => {
   const lifeIndex = fs.readFileSync(path.join(repoRoot, 'overlay/dsh-dafeiyu-life/index.js'), 'utf8')
-  assert.match(lifeIndex, /import \{runBackup as runMemoryFilesBackupJob,buildLifeMemoryFilesBackupConfig,isMemoryFilesBackupDue,loadMemoryFilesBackupState,saveMemoryFilesBackupState,MEMORY_FILES_BACKUP_STATE_FILE,latestBackupSummary,isValidTime as isValidMemoryBackupTime,localDay as memoryFilesBackupLocalDay,pruneMemoryBackups\} from '\.\/lib\/memory-files-backup\.mjs'/)
+  assert.match(lifeIndex, /import \{runBackup as runMemoryFilesBackupJob,isMemoryFilesBackupSuccessful,buildLifeMemoryFilesBackupConfig,isMemoryFilesBackupDue,loadMemoryFilesBackupState,saveMemoryFilesBackupState,MEMORY_FILES_BACKUP_STATE_FILE,latestBackupSummary,isValidTime as isValidMemoryBackupTime,localDay as memoryFilesBackupLocalDay,pruneMemoryBackups\} from '\.\/lib\/memory-files-backup\.mjs'/)
   assert.match(lifeIndex, /memoryFilesBackupEnabled: z\.boolean\(\)\.default\(false\)\.extra\('volatile', true\)/)
   assert.match(lifeIndex, /memoryFilesBackupTime: z\.string\(\)\.default\('04:00'\)\.extra\('volatile', true\)/)
   assert.match(lifeIndex, /memoryFilesBackupDirectory: z\.string\(\)\.default\(''\)\.extra\('volatile', true\)/)
