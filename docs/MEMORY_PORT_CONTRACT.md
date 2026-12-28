@@ -161,6 +161,8 @@ The current seam is narrower than the whole `long-term-memory.mjs` file, but it 
 
 This means a mechanical move of the three tool blocks would either break their session-state closures or drag behavior state into the new memory module. The first extraction must therefore introduce an explicit, read-only Session context port for the adapter (current-session predicate, current owner-turn snapshot, account-generation snapshot, and private-read coordinator), while leaving turn-state ownership in the Session/behavior layer.
 
+A lower-risk kernel seam exists earlier in the same file: the identity-memory domain/persistence helper block (`clean` through `selfRecordContext`, currently around lines 101–461) is independent of the Session behavior imports. It depends on Node filesystem/path primitives plus the private-text policy and general-experience vocabulary. The following Session parsing helpers (`rawOwnerText`, `textOfMessage`, `lastUserTextOf`, `sessionIdOf`, `eventMemory`) should stay with the adapter. This gives us a safer first extraction boundary than moving the deeply nested tool registrations immediately.
+
 ### 7.1 First migration acceptance criteria
 
 Before moving implementation code, add characterization coverage for:
@@ -175,8 +177,14 @@ Before moving implementation code, add characterization coverage for:
 
 The initial characterization test is intentionally structural and only pins the wiring. It is not a substitute for the runtime tests above. The current suite has memory backup and privacy tests, but no dedicated runtime suite for `createLongTermMemory` tool mounting. Add a small runtime harness before extraction rather than treating source-pattern assertions as proof of authorization behavior.
 
-### 7.2 First code slice
+### 7.2 First code slice — identity-memory kernel extraction
 
-Extract only the model-facing memory tool definitions/registration behind a `MainSessionMemoryTools` adapter that receives the Session context port and typed memory operations. Keep the owner-turn coordinator and all TODO/observation/emotion/chat-burst tools where they are for this slice. The compatibility facade continues to own the existing JSON store and public methods.
+First move the identity-memory domain and persistence helper block into `identity-memory-store.mjs` (or an equivalently named module) with no behavior-layer imports. Keep `long-term-memory.mjs` as the compatibility facade and re-export/import the same helper behavior. The new module owns the current JSON serialization, validation, dedupe, recall scoring, consolidation primitives and backup schema; it does not own Session mounting, owner-turn state or willingness.
+
+Before the move, add characterization tests for serialization/normalization, backup validation, fact-key dedupe/replacement, recall ranking and consolidation snapshots. After the move, run the same tests against the new module and verify byte-for-byte unchanged fixture output. Keep the current JSON filename, schema version, IDs, quotas, ranking constants and backup format.
+
+### 7.3 Second code slice — main-session memory tools
+
+Only after the store kernel is isolated and the runtime harness exists, extract the three memory tool definitions/registration behind a `MainSessionMemoryTools` adapter. It receives the Session context port and typed memory operations. Keep the owner-turn coordinator and all TODO/observation/emotion/chat-burst tools where they are for this slice.
 
 Do not change tool names, parameter schemas, output rendering, persistence, recall ranking, quotas, memory lifecycle, privacy rules or the order in which the current authorization callbacks execute.
