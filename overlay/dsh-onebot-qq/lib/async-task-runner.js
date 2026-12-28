@@ -489,7 +489,14 @@ export class AsyncTaskRunner {
                 }
                 return { kind: 'idle' };
             })().catch(error => ({ kind: 'error', error }));
-            const outcome = await Promise.race([execution, deadline]);
+            const stoppedSignal = new Promise(resolve => { task._stopResolve = () => resolve({ kind: 'stopped' }); });
+            const outcome = await Promise.race([execution, deadline, stoppedSignal]);
+            if (outcome.kind === 'stopped') {
+                try { handle.cancel?.({ kind: 'user' }); } catch { /* best effort */ }
+                await Promise.race([dispose(), realDelay(2000)]);
+                if (!this._terminal(task)) await this._finalize(task, 'failed', { error: '宿主停止时任务已中断并释放执行会话。' });
+                return;
+            }
             if (outcome.kind === 'timeout') {
                 task.timeoutRequested = true;
                 task.updatedAt = this.now();
@@ -623,6 +630,7 @@ export class AsyncTaskRunner {
         await this.startPromise;
         const live = [...this.active.entries()];
         for (const [, { handle }] of live) { try { handle.cancel?.({ kind: 'user' }); } catch {} }
+        for (const task of this.tasks.values()) task._stopResolve?.();
         if (live.length > 0) {
             await Promise.race([
                 Promise.allSettled(live.map(([id]) => this.tasks.get(id)?._done).filter(Boolean)),
