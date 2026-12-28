@@ -97,6 +97,10 @@ try {
     run('git', ['apply', patch], packageRoot)
     const overlaySyncPatch = path.join(repo, 'patches', pkg.name + '-overlay-sync.patch')
     if (fs.existsSync(overlaySyncPatch)) {
+      for (const [rel, line, radius] of [['lib/life-memory-gateway.mjs', 918, 8], ['lib/personality-evolution.mjs', 24, 8]]) {
+        const file = path.join(packageRoot, rel)
+        if (fs.existsSync(file)) console.error('[sync-context] ' + rel + '\\n' + fs.readFileSync(file, 'utf8').split(/\\r?\\n/).slice(Math.max(0, line - radius - 1), line + radius).map((value, index) => (Math.max(0, line - radius) + index + 1) + ': ' + value).join('\\n'))
+      }
       run('git', ['apply', '--check', overlaySyncPatch], packageRoot)
       run('git', ['apply', overlaySyncPatch], packageRoot)
     }
