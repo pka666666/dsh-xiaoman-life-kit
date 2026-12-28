@@ -155,3 +155,12 @@ The task is initially admitted only from an admin's own private chat, and the ru
 The branch already contains `test/async-task-admin.test.mjs`, which verifies all configured admins can use the command channel, non-admin/mismatched/group callers are denied, revocation during workspace preparation prevents Agent start, and plugin stop during workspace preparation prevents a late start. These tests are useful and must remain. They do **not** currently exercise revocation after task Agent start at the `tools.js → memberToolTier()` boundary, nor the special classification of a task Session absent from `ChatBridge.registry.bySession`.
 
 The existing `test/task-receipt.test.mjs` covers receipt/stream-first-reply behavior, not task-session authorization. Add the new regression coverage in the existing focused test suite or a dedicated bridge/tool gate suite before changing the mapping contract.
+
+
+## 10. Implementation gate and repository consistency
+
+A narrow code fix was prototyped in the overlay to make `canEditFiles()` and `memberToolTier()` consult the task runner's live owner/admin state. The focused source edits were then reverted before delivery because the repository's required release invariant is that `patches/dsh-onebot-qq.patch` must reproduce the overlay against the pinned upstream package. The GitHub Actions runs for the overlay-only prototype passed the syntax/offline-test step but failed the subsequent pinned-upstream patch-apply/overlay comparison. Leaving an overlay-only fix would make the branch internally inconsistent and would ship an un-installable or unverifiable package patch.
+
+The branch therefore contains the **audit and remediation requirement, not the code fix**. The current working tree/branch has been restored to overlay/patch consistency for those files. The proper next implementation must be performed in a Windows Node 24 environment with the pinned `dsh-onebot-qq@0.12.1` package available, followed by the official patch generator, focused regression tests, full CI and patch-apply verification. Do not mark P1-QQ-07 fixed until all those gates pass.
+
+The first implementation attempt also exposed a workflow issue: each GitHub Contents API file update triggers a separate PR CI run, which can create redundant concurrent runs and intermediate failing commits. For the next code change, prepare the complete code + tests + regenerated patch as one atomic Git tree/commit, then update the branch once.
