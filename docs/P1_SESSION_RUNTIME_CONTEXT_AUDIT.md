@@ -171,3 +171,35 @@ The R3 staging report adds two runtime-context/observability findings on the Lif
 - **P1-LIFE-02 — local memory receipt label is semantically misleading.** The successful local private-read path reports source="local" and does not create an external admission or perform a platform action, but its generic trace delivery label still says platform-confirmed. This can mislead operators and downstream reflection/analytics. Introduce typed receipt/delivery semantics such as local-read-verified, platform-delivered, platform-rejected, and outcome-unknown; do not infer platform execution from a generic verified result.
 
 Required tests: stale Session switch and revision must close the old diagnostic trace exactly once as blocked; the new Session must remain untouched; local-read traces must never claim platform delivery; actual platform actions must retain their existing receipt verification.
+
+
+## 12. Pinned DSH API verification: per-Agent tool guard is available
+
+The DSH dependency used by the R3 staging environment is @deepseek-ai/dsh 0.3.0-rc.5. Its matching upstream source tag was checked directly: deepseek-ai/deepseek-harness tag dsh-v0.3.0-rc.5, commit 42235f1263a2e7bd2e07617d27f498dcbb77a261.
+
+The pinned source confirms a concrete implementation path; this is stronger than relying on current-master documentation:
+
+- Agent creation accepts a scoped setup callback. The callback receives the unpublished Agent's agentCtx and explicit Agent object; registrations made through agentCtx are scoped to that Agent and are disposed with it.
+- The same pinned source exposes agent-scoped ctx.tools.guard(guard). The guard runs after extensible tools/pre-execute policy and approval, before dispatch, and is monotonic: a later listener cannot turn a denial back into permission.
+- ToolExecution exposes exec.agent and exec.signal. The guard can therefore verify the exact calling Agent/Session and current task lifecycle; the tool body receives the cancellation signal for cooperative cancellation.
+
+### Recommended implementation shape
+
+In launchTaskAgent(task), after the independent Session ID is fixed and inside setup(agentCtx, agent):
+
+1. Capture an immutable task-origin record in trusted closure state: task ID, owner ID, exact private chat ID, generated Session ID, creation time and account/bot generation when available.
+2. Register an agent-scoped guard through agentCtx.tools.guard(...).
+3. The guard must deny unless exec.agent.session.id exactly equals the captured Session ID; the task is still running; cancellation/shutdown has not been requested; the current policy still lists ownerId in adminUsers; and chatId is exactly private:ownerId.
+4. Return a structured, non-secret denial reason. Do not echo private prompt content, credentials or arbitrary task fields.
+5. Preserve handle.cancel()/dispose() and ensure long-running tool bodies honor exec.signal. A guard prevents new tool dispatch; it does not retroactively stop an already-running side effect.
+6. Add a policy-change cancellation path if DSH config updates expose a reliable event. If no reliable event exists, document the revocation latency and keep the per-call guard as the mandatory dispatch boundary; do not claim instantaneous cancellation of an already-running action.
+7. Do not rely on prompt instructions, QQ chat mapping, model-visible tool descriptions or the task's initial admission as authorization.
+
+This design can cover DSH preset tools without registering QQ plugin tools on the task Agent. It also avoids changing global tool policy or weakening trusted Web sessions. Before implementing, inspect the exact installed 0.3.0-rc.5 package tree in the Windows staging profile to confirm its resolved ctx.tools.guard API matches the pinned source tag and add an integration test that revokes adminUsers between two tool calls.
+
+### DSH source references
+
+- Agent API: packages/core/agent/README.md and packages/core/agent/src/index.ts at dsh-v0.3.0-rc.5.
+- Tool guard contract and execution fields: packages/core/tools/README.md and packages/core/tools/src/index.ts / contracts.ts at dsh-v0.3.0-rc.5.
+- Guard semantics: scoped monotonic denial after extensible pre-execute/approval and before dispatch; ToolExecution carries the calling Agent and AbortSignal.
+
