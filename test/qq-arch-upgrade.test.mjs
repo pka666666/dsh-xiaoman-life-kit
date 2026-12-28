@@ -19,6 +19,7 @@ const { GroupSendRecovery, classifyGroupSendFailure, messageFingerprint, Confirm
 const { GroupAvailability } = await imp('group-availability.js')
 const sandbox = await loadOutboundSandbox()
 const { OutboundPipeline } = sandbox
+const { attachTaskToWorkspace, detachTaskFromWorkspace } = await imp('task-workspace.js')
 const tick = async (ms = 0) => new Promise(r => setTimeout(r, ms))
 async function waitUntil(fn, label, timeout = 1500) {
   const started = Date.now()
@@ -272,6 +273,59 @@ test('B 显式 /task：仅管理员本人私聊、编号回执、独立后台执
   } finally {
     await rm(dir, { recursive: true, force: true })
   }
+})
+
+test('后台任务工作区：cwd 必须匹配，成功登记归属，失败时 fail closed 并可解绑', async () => {
+  const calls = []
+  const workspace = {
+    attachSession: async id => { calls.push(['attach', id]) },
+    detachSession: async id => { calls.push(['detach', id]) },
+  }
+  const registry = {
+    resolveByPath: async path => { calls.push(['resolve', path]); return workspace },
+    create: async path => { calls.push(['create', path]); return workspace },
+  }
+  const attached = await attachTaskToWorkspace({
+    workspaceRegistry: registry, sessionId: 'task-session-1',
+    headerCwd: 'D:\\work\\xiaoman', expectedCwd: 'D:\\work\\xiaoman',
+  })
+  assert.equal(attached.attached, true)
+  await detachTaskFromWorkspace(attached, 'task-session-1')
+  assert.deepEqual(calls, [
+    ['resolve', 'D:\\work\\xiaoman'],
+    ['attach', 'task-session-1'],
+    ['detach', 'task-session-1'],
+  ])
+
+  let touched = false
+  await assert.rejects(() => attachTaskToWorkspace({
+    workspaceRegistry: { resolveByPath: async () => { touched = true } },
+    sessionId: 'task-session-2',
+    headerCwd: 'D:\\other', expectedCwd: 'D:\\work\\xiaoman',
+  }), /工作目录.*不一致/)
+  assert.equal(touched, false, 'cwd 不匹配时不得访问工作区注册表')
+
+  await assert.rejects(() => attachTaskToWorkspace({
+    workspaceRegistry: {
+      resolveByPath: async () => workspace,
+      create: async () => workspace,
+    },
+    sessionId: 'task-session-3',
+    headerCwd: 'D:\\work\\xiaoman', expectedCwd: 'D:\\work\\xiaoman',
+  }), /WorkspaceRegistry 接口不完整/)
+
+  const failingWorkspace = {
+    attachSession: async () => { throw new Error('workspace already owned') },
+    detachSession: async () => {},
+  }
+  await assert.rejects(() => attachTaskToWorkspace({
+    workspaceRegistry: {
+      resolveByPath: async () => failingWorkspace,
+      create: async () => failingWorkspace,
+    },
+    sessionId: 'task-session-4',
+    headerCwd: 'D:\\work\\xiaoman', expectedCwd: 'D:\\work\\xiaoman',
+  }), /workspace already owned/)
 })
 
 test('后台任务硬超时：whenIdle 永不返回时取消/释放会话并继续队列', async () => {
