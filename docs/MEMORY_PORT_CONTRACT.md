@@ -112,7 +112,7 @@ The memory application can expose a single recall interface while delegating to 
 
 ### Step 1 — characterize current contracts
 
-Implemented in `test/memory-kernel-characterization.test.mjs`: semantic dedupe, stable fact-key replacement, recall gates/budgets, proposal validation, legacy/wrapped backup validation, deterministic fact repair, JSON round-trip, legacy per-Session migration, and fail-closed handling of malformed stores. The tests target the extracted kernel directly. They do not yet replace the separate runtime private-read authorization tests.
+Implemented in `test/memory-kernel-characterization.test.mjs`: semantic dedupe, stable fact-key replacement, recall gates/budgets, proposal validation, legacy/wrapped backup validation, deterministic fact repair, JSON round-trip, legacy per-Session migration, and fail-closed handling of malformed stores. Additional runtime characterization now exercises the compatibility facade against the extracted kernel, JSON reopen/persistence, Session/revision rebind and disposer cleanup, owner-turn capability delivery, willingness denial, and abort suppression. The runtime harness stubs host-only upstream services; it does not claim full DSH production-host validation.
 
 Remaining coverage to add before the Session adapter extraction:
 - ordinary recall excludes superseded, forgotten and sensitive rows;
@@ -124,9 +124,11 @@ Remaining coverage to add before the Session adapter extraction:
 - full-history list/inspect is reachable only through authenticated management routes;
 - forget and consolidation preserve cascade and source-snapshot invariants.
 
-### Step 2 — extract the main-session tool adapter (next)
+### Step 2 — extract the main-session tool adapter (in progress)
 
-Move only DSH tool schema/registration and argument parsing out of long-term-memory. Keep the current facade as a compatibility dependency. Route private reads through the existing authorization coordinator; do not change the model tool names or argument schema in this step.
+The first adapter slice is implemented in `lib/main-session-memory-tools.mjs`: it owns the allowlist of the three stable model-facing tool names, ASCII parameter-key validation, DSH `tools.register` calls, and disposer collection. `long-term-memory.mjs` still owns the tool schemas and application callbacks; its existing `chosenTool` wrapper remains the authority for current-turn/scope checks and private-read authorization. The adapter has no storage imports and cannot issue read capabilities. Runtime tests cover tool registration, Session/revision rebinding, disposal, willingness denial, and abort suppression.
+
+Remaining in this step: move the three tool schemas, argument normalization and output rendering into the adapter while keeping execution behind injected application-service callbacks. Preserve the names, parameter schemas, return formats, and the existing authorization coordinator; do not grant access or change persistence in this step.
 
 ### Step 3 — define repository ports
 
