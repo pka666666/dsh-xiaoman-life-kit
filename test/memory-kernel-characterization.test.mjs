@@ -4,7 +4,7 @@ import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
-import { createLongTermMemory } from '../overlay/dsh-dafeiyu-life/lib/long-term-memory.mjs'
+import vm from 'node:vm'
 import {
   createIdentityMemoryStoreKernel,
   DEFAULT_MEMORY_POLICY,
@@ -248,9 +248,40 @@ test('identity kernel refuses to start without explicit policy and self-record d
 })
 
 
-test('identity memory facade persists through the extracted kernel and reopens the same JSON store', () => {
+test('identity memory facade persists through the extracted kernel and reopens the same JSON store', async () => {
   const dir = tempDir()
-  const createFacade = () => createLongTermMemory({
+  const source = fs.readFileSync(path.join(repoRoot, 'overlay/dsh-dafeiyu-life/lib/long-term-memory.mjs'), 'utf8')
+  const code = source.split(/\\r?\\n/).filter(line => !line.trimStart().startsWith('import ')).join('\\n')
+    .replace(/^export\\s+/gm, '') + '\\nglobalThis.createLongTermMemory = createLongTermMemory;'
+  const crypto = await import('node:crypto')
+  const context = vm.createContext({
+    Buffer, Date, Math, Number, String, Array, Object, Set, Map, WeakSet, Promise, RegExp, Error, TypeError,
+    fs, path, existsSync: fs.existsSync, lstatSync: fs.lstatSync, mkdirSync: fs.mkdirSync,
+    readFileSync: fs.readFileSync, readdirSync: fs.readdirSync, renameSync: fs.renameSync,
+    writeFileSync: fs.writeFileSync, join: path.join,
+    randomBytes: crypto.randomBytes, createHash: crypto.createHash,
+    sensitiveSelfText: () => false,
+    GENERAL_EXPERIENCE_KINDS: { experience: '经历' },
+    validExperienceTags: () => true, validEmotionImprint: () => true,
+    mainSessionExperienceEventId: () => '',
+    prepareLifeObservationAttachment: () => null, lifeObservationShareSelection: () => null,
+    listChosenOwnerTodos: () => [], updateChosenOwnerTodo: () => false,
+    executeChosenLifeRead: async ({ read }) => ({ ok: true, value: await read() }),
+    registeredLifeRead: () => false, executeRegisteredLifeRead: async ({ read }) => ({ ok: true, value: await read() }),
+    trustedMainSessionWorkCommandId: () => '', registerMainSessionWorkCommand: () => () => {},
+    revokeMainSessionWorkMessage: () => {}, isPrivateSessionRead: () => false,
+    storageDataPath: (base, name) => path.join(base, name),
+    autonomousLifeSessionIntegration: () => ({ mode: 'autonomous-life', revision: 1 }),
+    readSessionIntegration: get => get(),
+    boundedJson: value => JSON.stringify(value),
+    preserveSearchGoal: value => value,
+    createIdentityMemoryStoreKernel, DEFAULT_MEMORY_POLICY, IDENTITY_FILE, MAX_FILE, MAX_MEMORIES,
+    IDENTITY_MEMORY_MAX_FILE_BYTES, MEMORY_BACKUP_FORMAT, MEMORY_BACKUP_SCHEMA,
+    createSessionMessageBurstController: () => ({ dispose() {}, start: () => ({ ok: false }) }),
+    messageBurstInstruction: () => '',
+  })
+  vm.runInContext(code, context)
+  const createFacade = () => context.createLongTermMemory({
     dataDir: dir,
     getConfig: () => ({}),
     defineTool: spec => spec,
