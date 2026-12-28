@@ -4,6 +4,7 @@
  * No preset changes model identity, account scope or outbound permissions.
  */
 import {createHash} from 'node:crypto'
+import {normalizeLifeDecisionQuota,validateLifeDecisionQuota} from './life-quota-policy.mjs'
 
 const PACE=Object.freeze({
   quiet:Object.freeze({minutes:30,dailyLimit:160,videoAgentMinIntervalMinutes:30,videoAgentReadTargetPerRound:3,videoAgentPickTargetPerRound:3}),
@@ -111,7 +112,7 @@ export function assertLegacyLifeSettingsPatchCompatible(current={},patch={}){
   return true
 }
 const paceFrom=c=>{
-  const minutes=toInt(c?.autonomousPlannerMinutes,30),dailyLimit=toInt(c?.autonomousPlannerDailyLimit,24)
+  const minutes=toInt(c?.autonomousPlannerMinutes,30),dailyLimit=normalizeLifeDecisionQuota(c?.autonomousPlannerDailyLimit)
   return Object.entries(PACE).find(([,v])=>v.minutes===minutes&&v.dailyLimit===dailyLimit&&
     v.videoAgentMinIntervalMinutes===videoIntervalFrom(c)&&
     v.videoAgentReadTargetPerRound===toInt(c?.videoAgentReadTargetPerRound,5)&&
@@ -127,7 +128,7 @@ export function lifeSettingsV2(config={}){
     // This is the target architecture; runtime ownership must be read from SocialHandoffFence.
     socialContextConsentUnchanged:true,legacyManagedFields:['lifeAgentMode','autonomousPlannerEnabled',
       'autonomousPlannerMinutes','autonomousPlannerDailyLimit','autonomousPlannerStartHour','autonomousPlannerEndHour','autonomousPlannerActivityWindows'],
-    budget:{minutes:toInt(c.autonomousPlannerMinutes,30),dailyLimit:toInt(c.autonomousPlannerDailyLimit,24),
+    budget:{minutes:toInt(c.autonomousPlannerMinutes,30),dailyLimit:normalizeLifeDecisionQuota(c.autonomousPlannerDailyLimit),
       startHour:toInt(c.autonomousPlannerStartHour,9),endHour:toInt(c.autonomousPlannerEndHour,23),windows:lifeActivityWindows(c),
       videoAgentMinIntervalMinutes:videoIntervalFrom(c),
       videoAgentReadTargetPerRound:toInt(c.videoAgentReadTargetPerRound,5),
@@ -173,7 +174,7 @@ export function planLifeSettingsV2(config={},input={}){
     if(input.pace==='custom'){
       if(!input.advanced||typeof input.advanced!=='object'||Array.isArray(input.advanced))throw Error('自定义活跃度需要完整高级设置')
       patch.autonomousPlannerMinutes=safeInt(input.advanced.minutes,5,1440,'考虑间隔')
-      patch.autonomousPlannerDailyLimit=safeInt(input.advanced.dailyLimit,1,500,'每日模型额度')
+      patch.autonomousPlannerDailyLimit=validateLifeDecisionQuota(input.advanced.dailyLimit)
       // Backward compatibility: old clients still send hours inside advanced.
       // New clients send them separately as schedule and never change pace to edit hours.
       if(!schedule){
@@ -223,7 +224,7 @@ export function planBackupLifeSettings(current={},saved={}){
   if(!['off','shadow','active'].includes(mode)||(typeof saved.autonomousPlannerEnabled!=='boolean'||(mode!=='off'&&!saved.autonomousPlannerEnabled)))
     throw Error('备份缺少一致的自主生活模式和计划员状态')
   const minutes=safeInt(saved.autonomousPlannerMinutes,5,1440,'考虑间隔')
-  const dailyLimit=safeInt(saved.autonomousPlannerDailyLimit,1,500,'每日模型额度')
+  const dailyLimit=validateLifeDecisionQuota(saved.autonomousPlannerDailyLimit)
   const startHour=safeInt(saved.autonomousPlannerStartHour,0,23,'开始时间')
   const endHour=safeInt(saved.autonomousPlannerEndHour,1,24,'结束时间')
   const videoAgentMinIntervalMinutes=safeInt(saved.videoAgentMinIntervalMinutes,1,1440,'视频 Agent 最短启动间隔')

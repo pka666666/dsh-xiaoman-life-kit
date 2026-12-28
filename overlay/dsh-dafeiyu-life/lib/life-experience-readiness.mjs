@@ -1,3 +1,4 @@
+import {normalizeLifeDecisionQuota} from './life-quota-policy.mjs'
 import {lifeVideoGate} from './life-pace-policy.mjs'
 /**
  * Dev.4 experience acceptance: truthful, read-only status of the existing
@@ -12,7 +13,7 @@ export function lifeExperienceReadiness({config={},planner={},events={},capabili
   const starts=Math.floor(nonneg(events.videoStartsToday))
   const videoGate=lifeVideoGate(config,events,at)
   const supported=Array.isArray(capabilities)?capabilities.filter(x=>/^[a-z][a-z0-9_-]{1,30}\.[a-z][a-z0-9_-]{1,38}$/.test(String(x?.id||''))).length:0
-  const quota=Math.max(0,Math.min(500,Number.isFinite(Number(config.autonomousPlannerDailyLimit))?Number(config.autonomousPlannerDailyLimit):24))
+  const quota=normalizeLifeDecisionQuota(config.autonomousPlannerDailyLimit)
   const used=nonneg(planner.lifeRuns??planner.runs),remaining=Math.max(0,quota-used)
   const schedulerStopped=master&&plannerEnabled&&mode!=='off'&&schedulerRunning===false
   const blockers=[]
