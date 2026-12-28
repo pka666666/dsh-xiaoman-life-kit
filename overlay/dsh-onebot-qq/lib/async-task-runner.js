@@ -137,6 +137,7 @@ export class AsyncTaskRunner {
                 toolErrors: Number.isSafeInteger(item.toolErrors) && item.toolErrors >= 0 ? item.toolErrors : 0,
                 contextTokensStart: Number.isSafeInteger(item.contextTokensStart) && item.contextTokensStart >= 0 ? item.contextTokensStart : undefined,
                 contextTokensEnd: Number.isSafeInteger(item.contextTokensEnd) && item.contextTokensEnd >= 0 ? item.contextTokensEnd : undefined,
+                tokenUsage: item.tokenUsage && ['uncachedInputTokens','outputTokens','cacheReadTokens','cacheWriteTokens','totalTokens'].every(key => Number.isSafeInteger(item.tokenUsage[key]) && item.tokenUsage[key] >= 0) ? { ...item.tokenUsage } : undefined,
             };
             if (Number.isFinite(Number(item.startedAt))) task.startedAt = Number(item.startedAt);
             if (Number.isFinite(Number(item.finishedAt))) task.finishedAt = Number(item.finishedAt);
@@ -180,7 +181,7 @@ export class AsyncTaskRunner {
             toolCalls: task.toolCalls || 0, toolResults: task.toolResults || 0, toolErrors: task.toolErrors || 0,
             ...(Number.isSafeInteger(task.contextTokensStart) ? { contextTokensStart: task.contextTokensStart } : {}),
             ...(Number.isSafeInteger(task.contextTokensEnd) ? { contextTokensEnd: task.contextTokensEnd } : {}),
-            tokenUsage: 'not-reported',
+            ...(task.tokenUsage ? { tokenUsage: { ...task.tokenUsage } } : {}),
             ...(task.startedAt !== undefined ? { startedAt: task.startedAt } : {}),
             ...(task.finishedAt !== undefined ? { finishedAt: task.finishedAt } : {}),
             ...(task.result !== undefined ? { result: task.result } : {}),
@@ -295,7 +296,8 @@ export class AsyncTaskRunner {
         const lines = ['[' + task.id + '] ' + this._label(task) + ' · 耗时 ' + seconds(elapsed) + ' · 尝试 ' + (task.attempts || 0) + ' 次'];
         lines.push('内容：' + oneLine(task.prompt, 120));
         lines.push('执行观测：回合 ' + (task.turnsStarted || 0) + ' · 模型步骤 ' + (task.modelSteps || 0) + ' · 工具调用 ' + (task.toolCalls || 0) + '（结果 ' + (task.toolResults || 0) + '，错误 ' + (task.toolErrors || 0) + '）');
-        lines.push('上下文 Token 估算：' + (Number.isSafeInteger(task.contextTokensStart) ? task.contextTokensStart : '不可用') + ' → ' + (Number.isSafeInteger(task.contextTokensEnd) ? task.contextTokensEnd : '不可用') + '；累计输入/输出 Token：未上报');
+        lines.push('Session 请求/响应压力：' + (Number.isSafeInteger(task.contextTokensStart) ? task.contextTokensStart : '不可用') + ' → ' + (Number.isSafeInteger(task.contextTokensEnd) ? task.contextTokensEnd : '不可用') + '（宿主计量，可能为估算）');
+        lines.push(task.tokenUsage ? '供应商上报用量：输入 ' + task.tokenUsage.uncachedInputTokens + ' · 输出 ' + task.tokenUsage.outputTokens + ' · 缓存读 ' + task.tokenUsage.cacheReadTokens + ' · 缓存写 ' + task.tokenUsage.cacheWriteTokens + ' · 合计 ' + task.tokenUsage.totalTokens + ' Token（仅含有用量回执的尝试）' : '供应商累计用量：未上报');
         if (task.status === 'completed') lines.push('结果：' + truncate(task.result || '（无文本输出）', 300));
         else if (task.status === 'failed') lines.push('原因：' + truncate(task.error || '未知错误', 300));
         else if (task.status === 'queued') lines.push('正在等待空闲的后台执行位。');
@@ -443,6 +445,18 @@ export class AsyncTaskRunner {
                 await handle.start();
                 await handle.whenIdle();
                 task.contextTokensEnd = await measureContextTokens();
+                if (task._usageReported && typeof handle.readTokenUsage === 'function') {
+                    try {
+                        const usage = handle.readTokenUsage();
+                        const keys = ['uncachedInputTokens', 'outputTokens', 'cacheReadTokens', 'cacheWriteTokens'];
+                        if (usage && keys.every(key => Number.isSafeInteger(usage[key]) && usage[key] >= 0)) {
+                            const totalTokens = keys.reduce((sum, key) => sum + usage[key], 0);
+                            if (Number.isSafeInteger(totalTokens)) task.tokenUsage = { ...Object.fromEntries(keys.map(key => [key, usage[key]])), totalTokens };
+                        }
+                    } catch (error) {
+                        this.log('debug', '后台任务供应商 Token 用量读取不可用 ' + task.id + ': ' + this._err(error));
+                    }
+                }
                 return { kind: 'idle' };
             })().catch(error => ({ kind: 'error', error }));
             const outcome = await Promise.race([execution, deadline]);
@@ -518,7 +532,10 @@ export class AsyncTaskRunner {
                 task.toolResults = (task.toolResults || 0) + 1;
                 if (message.isError === true) task.toolErrors = (task.toolErrors || 0) + 1;
             }
-        } else if (event?.type === 'assistant/message') {
+        } else if (event?.type === 'assistant/message' || event?.type === 'assistant/attempt') {
+            if (data.usage !== undefined || (Array.isArray(data.stream) && data.stream.some(chunk => chunk?.type === 'usage')))
+                task._usageReported = true;
+            if (event.type === 'assistant/attempt') return;
             const text = assistantVisibleText(data.message);
             if (text.trim() !== '') task._lastText = text;
         } else if (event?.type === 'turn/end') {
