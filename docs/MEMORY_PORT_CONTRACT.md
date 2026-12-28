@@ -202,4 +202,4 @@ Implemented in the overlay:
 - The JSON filename remains `dafeiyu.json`; store version remains 3; backup schema remains 1. No ranking weights, decay constants, quotas, IDs, migration semantics, or authorization callbacks were intentionally changed.
 - The release patch now includes the new kernel module and the facade extraction.
 
-The new kernel tests exercise the extracted module directly. The next required check is the exact npm package patch-apply/overlay comparison; only after that passes should the main-Session adapter be split.
+The new kernel tests exercise the extracted module directly. Windows CI passed at commit `2a7d51a`: all 125 offline tests passed, and the exact `dsh-dafeiyu-life@2.8.7` plus `dsh-onebot-qq@0.12.1` patch-apply/overlay comparisons matched byte-for-byte after LF normalization. The next slice is the main-Session adapter, which still requires dedicated runtime tests for turn/scope/willingness authorization before extraction.
