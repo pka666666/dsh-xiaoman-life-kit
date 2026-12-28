@@ -117,8 +117,8 @@ export function commitOnlineSettingsRestore(root,writes){
     const seen=new Set()
     for(const row of writes){
       const name=row?.path&&resolve(row.path)
-      const relative=name?name.slice(base.length+1):''
-      if(!ALLOWED.has(relative)||!name.startsWith(base+join('','/'))&& !name.startsWith(base+'\\') || seen.has(relative))
+      const rel=name?relative(base,name):''
+      if(!name||!ALLOWED.has(rel)||rel.startsWith('..'+sep)||resolve(base,rel)!==name||seen.has(rel))
         throw Error('在线恢复目标不在可编辑白名单内')
       seen.add(rel)
       regularFile(name,{allowMissing:true})
