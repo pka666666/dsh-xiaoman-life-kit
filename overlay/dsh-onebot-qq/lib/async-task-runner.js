@@ -127,7 +127,7 @@ export class AsyncTaskRunner {
             if (this.tasks.has(id)) continue;
             const task = {
                 id, chatId, ownerId, prompt: item.prompt,
-                executionMode: ['quick', 'standard', 'complex'].includes(item.executionMode) ? item.executionMode : classifyTaskComplexity(item.prompt),
+                executionMode: item.executionMode === 'complex' ? 'complex' : 'standard',
                 status: ['queued', 'running', 'completed', 'failed', 'cancelled'].includes(item.status) ? item.status : 'failed',
                 createdAt: Number(item.createdAt) || this.now(), updatedAt: Number(item.updatedAt) || this.now(),
                 notified: item.notified === true, delivery: ['none', 'claimed', 'sent', 'failed', 'blocked'].includes(item.delivery) ? item.delivery : 'none',
