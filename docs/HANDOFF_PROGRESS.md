@@ -146,3 +146,30 @@
 5. 跑 Windows Node 24 全量 CI 和 patch apply/overlay 比对；随后按同一真实 DSH harness 重跑宿主验收。P0 在全部必需项通过前保持未完成。
 6. 不修改 main、不碰生产 profile、不打开外部动作总闸来“通过”验收。
 
+
+
+## 8. P0 定向修复进展（2026-12-29）
+
+已在 `codex/architecture-boundaries-audit` 分支实施首轮修复，未修改 main、未部署生产：
+
+### P0-01 本地主人记忆读取与外部 Life 总闸解耦
+
+- `index.js` 的本地私人读取 current-check 不再要求 `masterEnabled===true`，但仍要求当前主 Session、当前 owner turn、Life willingness scope 稳定、无已绑定平台账号抢占本地 scope。
+- `localSessionWillingnessScope` 不再因外部 Life 总闸关闭而消失。
+- `life-willingness.mjs` 只对严格限定的单一主 Session 私密记忆读取候选，在 master pause 时放行进入同一 willingness 决策；仍强制 `scene=main`、`trigger=main-session-private-read`、工具名为 `dafeiyu_memory_recall` / `dafeiyu_life_recall`、且候选数量恰为 1。合成 local scope 下其他候选仍被拒绝，外部账号读取仍要求 master、平台 ready 和 generation 匹配。
+- 更新 `test/memory-boundary.test.mjs`，锁定上述边界，防止以后只删一处总闸检查而漏掉 scope 或 willingness 的第二层门控。
+
+### P0-02 配置优先级
+
+- 新增 `lib/config-precedence.mjs`，集中表达“明确保存的插件本地偏好 > DSH 显式 user layer > 宿主当前有效配置”的解析规则。
+- `loadCfg` 有 settings descriptor 时，不再让未显式保存的 bootstrap defaults 覆盖 host effective config；明确本地设置仍优先，DSH user layer 仍优先于未显式本地值。
+- settings descriptor 不可用时，以当前 `apply(ctx, config)` host config 为基线，只叠加明确保存的本地键及插件计算的 `pythonPath`，兼容旧配置的 touched-key 迁移。
+- 新增 `test/config-precedence.test.mjs`，覆盖首次启动安全 false、显式本地偏好、DSH user layer、settings descriptor 缺失和空 `_set` 默认文件场景。
+
+### 当前验证状态
+
+代码与回归测试已提交到同一开发分支；GitHub Actions Windows Node 24 CI 正在运行。**尚未宣称修复通过**。CI 通过后还必须由本地 AI 在隔离 staging 上执行真实 DSH harness，重点验证：
+1. `masterEnabled=false` 时主 Session 本地记忆读取能进入 willingness，允许时能返回内容；
+2. 明确拒绝、取消、旧轮次、Session 切换和账号绑定变化仍无正文泄露；
+3. 所有非私密本地 Life 候选和全部平台/外部动作在 master pause 下仍 fail-closed；
+4. 首次启动后有效配置与 scheduler snapshot 均保留宿主安全 false，且用户明确本地偏好可正常保留。
