@@ -92,7 +92,7 @@ test('QQ 风格提案必须引用至少三个不同日期的本人回复原句',
     {id:'c',day:'2026-12-22',reply:'我先说结论，再把原因慢慢展开。'},
   ]
   const raw=[{dimension:'rhythm',description:'倾向先理清问题结构，再按层次展开说明',confidence:.9,
-    turn_ids:['a','b','c'],evidence_quotes:['我先把问题拆成两步','我先理清关键部分','我先说结论']}]
+    turn_ids:['a','b','c'],evidence_quotes:['我先把问题拆成两步','我先理清关键部分','我先说结论，再把']}]
   assert.equal(validateOwnerVoiceStyleProposals(raw,candidates).length,1)
   assert.equal(validateOwnerVoiceStyleProposals([{...raw[0],evidence_quotes:['用户说过的话','我先理清关键部分','我先说结论']}],candidates).length,0)
   assert.equal(validateOwnerVoiceStyleProposals([{...raw[0],turn_ids:['a','a','c']}],candidates).length,0)
