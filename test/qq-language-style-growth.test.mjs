@@ -13,9 +13,14 @@ async function fixture(fn) {
   const dir=mkdtempSync(join(tmpdir(),'xiaoman-language-style-'))
   const episodes=new Map()
   const gateway={
-    reflectionEvidence(keys,{visibility='public-event',subjectUid=''}={}) {
+    reflectionEvidence(keys,{visibility='public-event',subjectUid='',domain='',role='',actorUid=''}={}) {
+      const authorized=visibility==='public-event'||
+        visibility==='owner-private'&&domain==='main-session'&&role==='owner'&&subjectUid==='owner'&&actorUid==='owner'||
+        visibility==='friend-private'&&domain==='bili-dm'&&role==='friend'&&actorUid===subjectUid
+      if(!authorized)return []
       return keys.map(key=>episodes.get(key)||[...episodes.values()].find(row=>row.id===key))
-        .filter(row=>row&&row.visibility===visibility&&(!subjectUid||row.subjectUid===subjectUid))
+        .filter(row=>row&&row.visibility===visibility&&(!subjectUid||row.subjectUid===subjectUid)&&
+          (visibility==='public-event'||row.kind==='private-social'&&row.sensitivity==='low'))
     },
   }
   let clock=Date.parse('2026-12-20T12:00:00Z')
