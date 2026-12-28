@@ -398,14 +398,12 @@ export class AsyncTaskRunner {
     }
     async _run(task, token) {
         let handle;
-        let disposed = false;
         let timeoutTimer;
         let disposePromise;
         const dispose = target => {
             const current = target ?? handle;
             if (disposePromise) return disposePromise;
             if (typeof current?.dispose !== 'function') return Promise.resolve();
-            disposed = true;
             disposePromise = Promise.resolve().then(() => current.dispose()).catch(error => {
                 this.log('debug', '后台任务会话清理失败: ' + this._err(error));
             });
@@ -418,6 +416,7 @@ export class AsyncTaskRunner {
             timeoutTimer.unref?.();
             task._timeoutTimer = timeoutTimer;
         });
+        const stoppedSignal = new Promise(resolve => { task._stopResolve = () => resolve({ kind: 'stopped' }); });
         try {
             if (typeof this.launchAgent !== 'function') throw new Error('后台执行器不可用');
             const launchPromise = Promise.resolve().then(() => {
@@ -429,7 +428,16 @@ export class AsyncTaskRunner {
             const launched = await Promise.race([
                 launchPromise.then(value => ({ kind: 'launched', value }), error => ({ kind: 'error', error })),
                 deadline,
+                stoppedSignal,
             ]);
+            if (launched.kind === 'stopped') {
+                void launchPromise.then(async lateHandle => {
+                    try { lateHandle?.cancel?.({ kind: 'user' }); } catch { /* best effort */ }
+                    await Promise.race([dispose(lateHandle), realDelay(2000)]);
+                }, () => {});
+                if (!this._terminal(task)) await this._finalize(task, 'failed', { error: '宿主停止期间执行会话仍在创建，任务已中断。' });
+                return;
+            }
             if (launched.kind === 'timeout') {
                 task.timeoutRequested = true;
                 task.updatedAt = this.now();
@@ -489,7 +497,6 @@ export class AsyncTaskRunner {
                 }
                 return { kind: 'idle' };
             })().catch(error => ({ kind: 'error', error }));
-            const stoppedSignal = new Promise(resolve => { task._stopResolve = () => resolve({ kind: 'stopped' }); });
             const outcome = await Promise.race([execution, deadline, stoppedSignal]);
             if (outcome.kind === 'stopped') {
                 try { handle.cancel?.({ kind: 'user' }); } catch { /* best effort */ }
