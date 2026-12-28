@@ -9,6 +9,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { randomUUID } from 'node:crypto'
 import { DatabaseSync } from 'node:sqlite'
+import { runSqliteTransaction } from './sqlite-transaction.mjs'
 
 export const QQ_STORE_SCHEMA_VERSION = 2
 export const OUTBOX_MAX_PENDING = 20
@@ -111,11 +112,7 @@ export function openQqDurableStore({ dir, file = 'qq-bridge.sqlite', legacy = {}
   }
   try { db.exec('PRAGMA user_version = ' + QQ_STORE_SCHEMA_VERSION) } catch { /* non-fatal */ }
 
-  const tx = fn => {
-    db.exec('BEGIN IMMEDIATE')
-    try { const out = fn(); db.exec('COMMIT'); return out }
-    catch (error) { try { db.exec('ROLLBACK') } catch { /* ignore */ } throw error }
-  }
+  const tx = fn => runSqliteTransaction(db, fn)
 
   const getMetaStmt = db.prepare('SELECT value FROM meta WHERE key = ?')
   const setMetaStmt = db.prepare('INSERT INTO meta(key, value) VALUES(?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value')
