@@ -125,3 +125,33 @@ Tests must use deterministic fake clocks, deferred promises and host ports. Add 
 ## 8. Current status
 
 This is a first-pass source audit only. No code change, focused regression test, Windows CI or real-host acceptance is claimed by this document. P1 remains in progress until the contract is implemented and each applicable gate has evidence.
+
+
+## 9. Additional high-priority finding: task Session bypasses QQ turn-role mapping
+
+A deeper cross-check of `bridge.js` and `tools.js` identified a concrete authorization-boundary mismatch:
+
+- `launchTaskAgent()` creates a dedicated Agent Session and returns its Session ID to `AsyncTaskRunner`.
+- `AsyncTaskRunner` indexes that Session only in its own `bySession` map. It does not register the task Session in `ChatBridge.registry.bySession`, which backs `chatForSession()`, `canEditFiles()` and `memberToolTier()`.
+- `tools.js` wraps every QQ tool with `toolTier(bridge, exec)`, which calls `bridge.memberToolTier(exec.agent.session.id)`.
+- `ChatBridge.memberToolTier()` returns `'all'` when the Session has no QQ chat mapping (the intentional trusted non-QQ behavior).
+- Therefore a background task Session is classified as an unmapped non-QQ caller by the QQ tool gate. The gate does not re-evaluate the originating task owner's current `adminUsers` membership for each QQ tool call.
+
+The task is initially admitted only from an admin's own private chat, and the runner rechecks admin membership before launch and before `handle.start()`. Those checks are valuable, but they do not close the running-task window: if the admin is removed from `adminUsers` after the Agent starts, the task Session's QQ tool gate still resolves to `'all'` because it has no origin mapping. This is a **confirmed source-level authorization gap**; no live exploitation or production impact is claimed.
+
+**Severity: P0/P1 security blocker for the unified high-privilege execution boundary.** Do not expose the background-task pathway to production configurations where runtime admin revocation is expected to take effect immediately until this is fixed and verified.
+
+### Required remediation
+
+1. Give every task Session a trusted origin binding owned by the bridge/runtime, not by model prompt or tool arguments: task ID, originating private chat, actor ID, channel/account identity and context generation.
+2. Ensure `memberToolTier()`, `canEditFiles()`, media-root resolution and every other QQ privileged capability resolve task Sessions through that binding.
+3. For task Sessions, derive the role from the current `adminUsers` policy at each privileged tool invocation (and recheck context generation/cancellation), rather than freezing the role only at task admission.
+4. Fail closed for an unknown task Session. Preserve the deliberate trusted non-QQ behavior only for positively identified host/web sessions; “not found in QQ map” must not be treated as proof that a caller is a trusted non-QQ session.
+5. Revoke or cancel the active task when the originating admin is removed; tool-level checks remain necessary as defence in depth.
+6. Add tests proving: active admin task gets expected tools; admin removal mid-task blocks the next privileged QQ tool call; an unrelated unmapped/forged Session cannot inherit task privileges; two admin tasks remain isolated; normal trusted Web sessions retain their existing intended policy.
+
+### Existing test coverage found
+
+The branch already contains `test/async-task-admin.test.mjs`, which verifies all configured admins can use the command channel, non-admin/mismatched/group callers are denied, revocation during workspace preparation prevents Agent start, and plugin stop during workspace preparation prevents a late start. These tests are useful and must remain. They do **not** currently exercise revocation after task Agent start at the `tools.js → memberToolTier()` boundary, nor the special classification of a task Session absent from `ChatBridge.registry.bySession`.
+
+The existing `test/task-receipt.test.mjs` covers receipt/stream-first-reply behavior, not task-session authorization. Add the new regression coverage in the existing focused test suite or a dedicated bridge/tool gate suite before changing the mapping contract.
