@@ -488,6 +488,15 @@
        if(typeof context?.validateRecall==='function'&&context.validateRecall()!==true)return deny('video-recall-evidence-changed')
        // Anonymous context fingerprint supports cross-day counterfactual audits;
        // never store private words, source keys or actual model prompt here.
+@@ -373,7 +373,7 @@ export function createLifeWillingness({dataDir,getAccountTag,getContext,invokeMo
+       if(parsed.action==='act'&&['dm_reply','comment_reply'].includes(safeCandidates[0]?.kind)&&
+         Array.isArray(evidence?.socialReply?.draftMessages)&&evidence.socialReply.draftMessages.length>0&&
+         !parsed.lifeSpeech){parsed.action='blocked';parsed.reason='life-speech-required';parsed.invalid=true}
+-      if(scope!==current()||enabled()!==true){try{trace?.finish({state:'blocked',code:'life-account-changed'})}catch{};return deny('life-account-changed')}
++      if(!decisionStillEnabled()){try{trace?.finish({state:'blocked',code:'life-account-changed'})}catch{};return deny('life-account-changed')}
+       if(parsed.action==='act'&&typeof context?.validateRecall==='function'&&context.validateRecall()!==true){
+         step('blocked',{code:'video-recall-evidence-changed',layer:'context'})
+         trace?.finish({state:'blocked',code:'video-recall-evidence-changed'})
 @@ -378,7 +379,7 @@ export function createLifeWillingness({dataDir,getAccountTag,getContext,invokeMo
          trace?.finish({state:'blocked',code:'video-recall-evidence-changed'})
          return deny('video-recall-evidence-changed')
