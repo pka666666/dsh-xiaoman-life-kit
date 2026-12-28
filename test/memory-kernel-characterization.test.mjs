@@ -6,7 +6,7 @@ import os from 'node:os'
 import path from 'node:path'
 import vm from 'node:vm'
 import { fileURLToPath } from 'node:url'
-import { createMainSessionMemoryToolSchemas, registerMainSessionMemoryTool } from '../overlay/dsh-dafeiyu-life/lib/main-session-memory-tools.mjs'
+import { createMainSessionMemoryToolAdapter } from '../overlay/dsh-dafeiyu-life/lib/main-session-memory-tools.mjs'
 import {
   createIdentityMemoryStoreKernel,
   DEFAULT_MEMORY_POLICY,
@@ -284,7 +284,7 @@ async function loadFacadeFactory(overrides = {}) {
     IDENTITY_MEMORY_MAX_FILE_BYTES, MEMORY_BACKUP_FORMAT, MEMORY_BACKUP_SCHEMA,
     createSessionMessageBurstController: () => ({ dispose() {}, start: () => ({ ok: false }) }),
     messageBurstInstruction: () => '',
-    createMainSessionMemoryToolSchemas, registerMainSessionMemoryTool,
+    createMainSessionMemoryToolAdapter,
     ...overrides,
   })
   vm.runInContext(code, context)
