@@ -5808,3 +5808,120 @@
 +  }
 +  return out
 +}
+===================================================================
+--- a/index.js
++++ b/index.js
+@@ -1064,12 +1064,12 @@ function reportMeta() {
+    *    （2026-10-17 复查补：DSH 原生设置页那条路我们钳不到**写** —— 用户能在那儿直接填 9999 ⇒
+    *      loadCfg 读回来也过一遍，写进去和读出来一个口径） */
+   const clampPatch = (patch,{storedRead=false}={}) => {
+-    const p = { ...patch, mainSessionMemoryEnabled:true,mainSessionMemoryAutoBili:true,mainSessionReflectionAuto:true,commentPublicProfileReadEnabled:true }
++    const p = { ...patch }
+     if ('masterEnabled' in p) p.masterEnabled = p.masterEnabled === true
+     if ('interactionRepliesEnabled' in p) p.interactionRepliesEnabled=p.interactionRepliesEnabled===true
+     if ('lifeAgentMode' in p) p.lifeAgentMode = ['off','shadow','active'].includes(p.lifeAgentMode) ? p.lifeAgentMode : 'off'
+     if ('lifeAgentSocialContextOptIn' in p) p.lifeAgentSocialContextOptIn = p.lifeAgentSocialContextOptIn === true
+-    if ('commentPublicProfileReadEnabled' in p) p.commentPublicProfileReadEnabled = true
++    if ('commentPublicProfileReadEnabled' in p) p.commentPublicProfileReadEnabled = p.commentPublicProfileReadEnabled === true
+     if ('memeMemoryEnabled' in p) p.memeMemoryEnabled = p.memeMemoryEnabled === true
+     if ('memeMemoryMaxEntries' in p) { const n=Number(p.memeMemoryMaxEntries); p.memeMemoryMaxEntries=Number.isFinite(n)?Math.max(10,Math.min(2000,Math.floor(n))):300 }
+     if ('homeRecommendationsEnabled' in p) p.homeRecommendationsEnabled = p.homeRecommendationsEnabled === true
+@@ -1126,14 +1126,14 @@ function reportMeta() {
+     if ('mainSessionDailyBatches' in p) p.mainSessionDailyBatches = Math.max(1,Math.min(24,Math.floor(Number(p.mainSessionDailyBatches)||4)))
+     if ('mainSessionBatchSize' in p) p.mainSessionBatchSize = Math.max(1,Math.min(20,Math.floor(Number(p.mainSessionBatchSize)||8)))
+     if ('mainSessionIncludeComments' in p) p.mainSessionIncludeComments = p.mainSessionIncludeComments !== false
+-    if ('mainSessionMemoryEnabled' in p) p.mainSessionMemoryEnabled = true
+-    if ('mainSessionMemoryAutoBili' in p) p.mainSessionMemoryAutoBili = true
++    if ('mainSessionMemoryEnabled' in p) p.mainSessionMemoryEnabled = p.mainSessionMemoryEnabled === true
++    if ('mainSessionMemoryAutoBili' in p) p.mainSessionMemoryAutoBili = p.mainSessionMemoryAutoBili === true
+     if ('mainSessionMemorySemanticEnabled' in p) p.mainSessionMemorySemanticEnabled = p.mainSessionMemorySemanticEnabled === true
+     if ('mainSessionMemoryEmbeddingEnabled' in p) p.mainSessionMemoryEmbeddingEnabled = p.mainSessionMemoryEmbeddingEnabled === true
+     for (const key of ['mainSessionMemoryModelProvider','mainSessionMemoryModelId','mainSessionMemoryReasoningEffort']) if (key in p) p[key] = String(p[key]||'').trim().replace(/[\r\n\0]/g,'').slice(0,160)
+     if ('mainSessionMemoryCandidates' in p) p.mainSessionMemoryCandidates = Math.max(12,Math.min(80,Math.round(Number(p.mainSessionMemoryCandidates)||48)))
+     if ('mainSessionMemorySearchDailyLimit' in p) p.mainSessionMemorySearchDailyLimit = Math.max(0,Math.min(500,Math.round(Number(p.mainSessionMemorySearchDailyLimit)||0)))
+-    if ('mainSessionReflectionAuto' in p) p.mainSessionReflectionAuto = p.mainSessionReflectionAuto !== false
++    if ('mainSessionReflectionAuto' in p) p.mainSessionReflectionAuto = p.mainSessionReflectionAuto === true
+     for(const key of ['strangerInspirationEnabled','socialInvitationEnabled','socialInvitationAutoInspectEnabled','ownerCommentAgentEnabled','ownerCommentLikeEnabled','ownerCommentDraftEnabled','ownerCommentPublishEnabled','ownerCommentSocialPublishEnabled','ownerCommentNaturalAckEnabled'])if(key in p)p[key]=p[key]===true
+     if ('socialOutreachEnabled' in p) p.socialOutreachEnabled=p.socialOutreachEnabled===true
+     if ('socialLifeIntentEnabled' in p) p.socialLifeIntentEnabled=p.socialLifeIntentEnabled===true
+@@ -5256,7 +5256,7 @@ ${persona ? '你在这个场景下的角色人格与表达方式（真实性和
+     }
+     return false
+   }
+-  async function invokeMemoryPrompt(promptText,maxChars=4200,{consolidation=false,isCurrent=()=>true}={}) {
++  async function invokeMemoryPrompt(promptText,maxChars=4200,{consolidation=false,isCurrent=()=>true,localWillingnessScope=''}={}) {
+     const start=Date.now(),expectedScope=trustedLifeAccountTag(),mode=getSessionIntegration(),epoch=accountBinding.generation()
+     const standalone=localMemoryReady()&&!platformReady()
+     const route=consolidation&&!standalone?'reflection':'memory'
+@@ -5265,7 +5265,13 @@ ${persona ? '你在这个场景下的角色人格与表达方式（真实性和
+     // It must be pinned to that exact host generation, but must not depend on
+     // the platform-only automaticSession scope (which is unavailable offline).
+     const stillCurrent=()=>{const p=getSessionIntegration();const generationCurrent=p.mode===mode.mode&&p.revision===mode.revision&&accountBinding.generation()===epoch
+-      return generationCurrent&&(standalone?mode.mode==='memory-foundation'&&!platformReady():automaticSession.current())&&isCurrent()}
++      // A local willingness prompt is the same already-verified standalone
++      // memory model, gated by the live local owner-session scope instead of
++      // the platform-only memory-foundation automatic scope.
++      const memoryCurrent=localWillingnessScope
++        ? isLocalLifeWillingnessScope(localWillingnessScope)&&!platformReady()
++        : standalone?mode.mode==='memory-foundation'&&!platformReady():automaticSession.current()
++      return generationCurrent&&memoryCurrent&&isCurrent()}
+     const work=()=>{if(!stillCurrent()||standalone&&!standaloneMemoryModelReady())throw sessionIntegrationPaused();return invokeMemoryPromptRaw(promptText,maxChars,{standalone,route,consolidation,onRoute:value=>{attemptedRoute=value}})}
+     try{const output=standalone?await lifeResourceScheduler.runOwnerMemory(work,{waitMs:20_000}):await lifeResourceScheduler.run({lane:'background',resources:{model:1},waitMs:20_000},work)
+       if(!stillCurrent())throw sessionIntegrationPaused()
+@@ -7755,8 +7761,10 @@ ${persona ? '你在这个场景下的角色人格与表达方式（真实性和
+         // Reuse the existing verified, tool-free standalone memory model and
+         // its owner-memory resource slot; do not fabricate a platform scope.
+         if(!standaloneMemoryModelReady())throw Error('life-local-model-unavailable')
+-        const result=await invokeMemoryPrompt(prompt,maxChars,{isCurrent:()=>localOwnerContactScope()===scope})
+-        if(!isLocalLifeWillingnessScope(scope)||localOwnerContactScope()!==scope)throw sessionIntegrationPaused()
++        const current=()=>isLocalLifeWillingnessScope(scope)&&!platformReady()
++        if(!current())throw sessionIntegrationPaused()
++        const result=await invokeMemoryPrompt(prompt,maxChars,{isCurrent:current,localWillingnessScope:scope})
++        if(!current())throw sessionIntegrationPaused()
+         return result
+       }
+       return invokeInteractionPrompt(prompt,maxChars,{modelRoute:'behaviorDecision'})
+===================================================================
+--- a/lib/life-willingness.mjs
++++ b/lib/life-willingness.mjs
+@@ -551,7 +551,7 @@ export function createLifeWillingness({dataDir,getAccountTag,getContext,invokeMo
+     const admissionValid=localPrivateReadProof||saved?.settled===true||admission.check(saved?.scope,saved?.admissionToken)
+     if(!saved||!SCOPE.test(current())||saved.scope!==current()||proof.scope!==saved.scope||
+        proof.kind!==saved.kind||(kind!==saved.kind&&!(saved.kind==='video_bundle'&&saved.sealedBundle?.children.some(c=>c.kind===kind)))||
+-       saved.expiresAt<=now()||(enabled()!==true&&!localPrivateReadProof)||
++       saved.expiresAt<=now()||proof.expiresAt!==saved.expiresAt||(enabled()!==true&&!localPrivateReadProof)||
+        (!saved.settled&&!admissionValid))
+       return {ok:false,reason:'life-willingness-proof-expired'}
+     // Host-owned video intent must remain byte-exact and one-use. A valid
+@@ -745,7 +745,12 @@ export function createLifeWillingness({dataDir,getAccountTag,getContext,invokeMo
+     if(channel!=='dm'&&dmWindowActive(scope)){
+       items.forEach(x=>x.resolve({ok:false,action:'defer',reason:'life-dm-readiness-window',diagnosticCode:'life-dm-readiness-window',proof:null}));return
+     }
+-    const claim=admission.acquire(scope,{channel})
++    // A local owner-Session private read is a local memory operation, not a
++    // platform action. It must not acquire/approve or later settle the durable
++    // cross-process external-action admission fence.
++    const localPrivateReadOnly=items.length===1&&localReadOnly(scope)&&isPrivateOpportunity(items[0].input)&&
++      ['dafeiyu_memory_recall','dafeiyu_life_recall'].includes(exactPrivateRead(items[0].input?.evidence?.sessionPrivateRead)?.tool)
++    const claim=localPrivateReadOnly?{ok:true,token:null,until:now()+TTL}:admission.acquire(scope,{channel})
+     if(!claim.ok){items.forEach(x=>x.resolve({ok:false,action:'defer',reason:claim.reason||'life-admission-unavailable',diagnosticCode:claim.reason||'life-admission-unavailable',proof:null,...(claim.notBefore?{notBefore:claim.notBefore}:{})}));return}
+     const lock={until:claim.until,proofId:null,admissionToken:claim.token}
+     activeScopes.set(scope,lock)
+@@ -787,7 +792,7 @@ export function createLifeWillingness({dataDir,getAccountTag,getContext,invokeMo
+           else x.resolve({...choice})
+         });return
+       }
+-      const approved=admission.approve(scope,claim.token)
++      const approved=localPrivateReadOnly?{ok:true}:admission.approve(scope,claim.token)
+       if(!approved.ok){
+         approvals.delete(choice.proof?.id)
+         items.forEach(x=>x.resolve(deny(approved.reason||'life-admission-approval-failed')));return
+@@ -810,7 +815,7 @@ export function createLifeWillingness({dataDir,getAccountTag,getContext,invokeMo
+         if(activeScopes.get(scope)===lock)activeScopes.delete(scope)
+         // If choice processing failed or model deferred, no action may have begun.
+         // Unknown ledger failures remain blocked for explicit offline review.
+-        admission.settle(scope,claim.token,{verified:false,reason:'model-deferred'})
++        if(!localPrivateReadOnly)admission.settle(scope,claim.token,{verified:false,reason:'model-deferred'})
+       }
+     }
+   }

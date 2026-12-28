@@ -117,6 +117,42 @@ test('production Life composition root injects the real identity-memory runtime 
   includes(entry, 'executeMainSessionPrivateRead({willingness:lifeWillingness,isCurrent')
 })
 
+test('local private-read willingness uses the live local Session scope, not the autonomous owner-contact scope', () => {
+  const entry = read('overlay/dsh-dafeiyu-life/index.js')
+  const start = entry.indexOf('invokeModel:async(prompt,maxChars)=>{')
+  const end = entry.indexOf('onVerifiedAction:', start)
+  const localInvoke = entry.slice(start, end)
+  includes(localInvoke, 'localWillingnessScope:scope')
+  includes(localInvoke, 'const current=()=>isLocalLifeWillingnessScope(scope)&&!platformReady()')
+  assert.equal(localInvoke.includes('localOwnerContactScope()'), false, 'owner-contact opt-in is not the local private-read consent gate')
+  includes(entry, 'async function invokeMemoryPrompt(promptText,maxChars=4200,{consolidation=false,isCurrent=()=>true,localWillingnessScope=\'\'}={})')
+  includes(entry, 'const memoryCurrent=localWillingnessScope')
+  includes(entry, '? isLocalLifeWillingnessScope(localWillingnessScope)&&!platformReady()')
+})
+
+test('local private-read willingness bypasses the durable external-action admission fence', () => {
+  const willingness = read('overlay/dsh-dafeiyu-life/lib/life-willingness.mjs')
+  includes(willingness, 'const localPrivateReadOnly=items.length===1&&localReadOnly(scope)&&isPrivateOpportunity(items[0].input)&&')
+  includes(willingness, "['dafeiyu_memory_recall','dafeiyu_life_recall'].includes(exactPrivateRead(items[0].input?.evidence?.sessionPrivateRead)?.tool)")
+  includes(willingness, 'const claim=localPrivateReadOnly?{ok:true,token:null,until:now()+TTL}:admission.acquire(scope,{channel})')
+  includes(willingness, 'const approved=localPrivateReadOnly?{ok:true}:admission.approve(scope,claim.token)')
+  includes(willingness, "if(!localPrivateReadOnly)admission.settle(scope,claim.token,{verified:false,reason:'model-deferred'})")
+})
+
+test('verify rejects a proof whose returned expiry was tampered with', () => {
+  const willingness = read('overlay/dsh-dafeiyu-life/lib/life-willingness.mjs')
+  includes(willingness, 'saved.expiresAt<=now()||proof.expiresAt!==saved.expiresAt||(enabled()!==true&&!localPrivateReadProof)||')
+})
+
+test('clampPatch does not turn explicitly disabled memory auto flags back on', () => {
+  const entry = read('overlay/dsh-dafeiyu-life/index.js')
+  assert.equal(entry.includes('const p = { ...patch, mainSessionMemoryEnabled:true,mainSessionMemoryAutoBili:true,mainSessionReflectionAuto:true,commentPublicProfileReadEnabled:true }'), false)
+  includes(entry, "if ('commentPublicProfileReadEnabled' in p) p.commentPublicProfileReadEnabled = p.commentPublicProfileReadEnabled === true")
+  includes(entry, "if ('mainSessionMemoryEnabled' in p) p.mainSessionMemoryEnabled = p.mainSessionMemoryEnabled === true")
+  includes(entry, "if ('mainSessionMemoryAutoBili' in p) p.mainSessionMemoryAutoBili = p.mainSessionMemoryAutoBili === true")
+  includes(entry, "if ('mainSessionReflectionAuto' in p) p.mainSessionReflectionAuto = p.mainSessionReflectionAuto === true")
+})
+
 test('the memory facade remains a compatibility surface while callers are migrated incrementally', () => {
   const source = read('overlay/dsh-dafeiyu-life/lib/long-term-memory.mjs')
   const entry = read('overlay/dsh-dafeiyu-life/index.js')

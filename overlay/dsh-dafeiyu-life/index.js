@@ -1064,12 +1064,12 @@ function reportMeta() {
    *    （2026-10-17 复查补：DSH 原生设置页那条路我们钳不到**写** —— 用户能在那儿直接填 9999 ⇒
    *      loadCfg 读回来也过一遍，写进去和读出来一个口径） */
   const clampPatch = (patch,{storedRead=false}={}) => {
-    const p = { ...patch, mainSessionMemoryEnabled:true,mainSessionMemoryAutoBili:true,mainSessionReflectionAuto:true,commentPublicProfileReadEnabled:true }
+    const p = { ...patch }
     if ('masterEnabled' in p) p.masterEnabled = p.masterEnabled === true
     if ('interactionRepliesEnabled' in p) p.interactionRepliesEnabled=p.interactionRepliesEnabled===true
     if ('lifeAgentMode' in p) p.lifeAgentMode = ['off','shadow','active'].includes(p.lifeAgentMode) ? p.lifeAgentMode : 'off'
     if ('lifeAgentSocialContextOptIn' in p) p.lifeAgentSocialContextOptIn = p.lifeAgentSocialContextOptIn === true
-    if ('commentPublicProfileReadEnabled' in p) p.commentPublicProfileReadEnabled = true
+    if ('commentPublicProfileReadEnabled' in p) p.commentPublicProfileReadEnabled = p.commentPublicProfileReadEnabled === true
     if ('memeMemoryEnabled' in p) p.memeMemoryEnabled = p.memeMemoryEnabled === true
     if ('memeMemoryMaxEntries' in p) { const n=Number(p.memeMemoryMaxEntries); p.memeMemoryMaxEntries=Number.isFinite(n)?Math.max(10,Math.min(2000,Math.floor(n))):300 }
     if ('homeRecommendationsEnabled' in p) p.homeRecommendationsEnabled = p.homeRecommendationsEnabled === true
@@ -1126,14 +1126,14 @@ function reportMeta() {
     if ('mainSessionDailyBatches' in p) p.mainSessionDailyBatches = Math.max(1,Math.min(24,Math.floor(Number(p.mainSessionDailyBatches)||4)))
     if ('mainSessionBatchSize' in p) p.mainSessionBatchSize = Math.max(1,Math.min(20,Math.floor(Number(p.mainSessionBatchSize)||8)))
     if ('mainSessionIncludeComments' in p) p.mainSessionIncludeComments = p.mainSessionIncludeComments !== false
-    if ('mainSessionMemoryEnabled' in p) p.mainSessionMemoryEnabled = true
-    if ('mainSessionMemoryAutoBili' in p) p.mainSessionMemoryAutoBili = true
+    if ('mainSessionMemoryEnabled' in p) p.mainSessionMemoryEnabled = p.mainSessionMemoryEnabled === true
+    if ('mainSessionMemoryAutoBili' in p) p.mainSessionMemoryAutoBili = p.mainSessionMemoryAutoBili === true
     if ('mainSessionMemorySemanticEnabled' in p) p.mainSessionMemorySemanticEnabled = p.mainSessionMemorySemanticEnabled === true
     if ('mainSessionMemoryEmbeddingEnabled' in p) p.mainSessionMemoryEmbeddingEnabled = p.mainSessionMemoryEmbeddingEnabled === true
     for (const key of ['mainSessionMemoryModelProvider','mainSessionMemoryModelId','mainSessionMemoryReasoningEffort']) if (key in p) p[key] = String(p[key]||'').trim().replace(/[\r\n\0]/g,'').slice(0,160)
     if ('mainSessionMemoryCandidates' in p) p.mainSessionMemoryCandidates = Math.max(12,Math.min(80,Math.round(Number(p.mainSessionMemoryCandidates)||48)))
     if ('mainSessionMemorySearchDailyLimit' in p) p.mainSessionMemorySearchDailyLimit = Math.max(0,Math.min(500,Math.round(Number(p.mainSessionMemorySearchDailyLimit)||0)))
-    if ('mainSessionReflectionAuto' in p) p.mainSessionReflectionAuto = p.mainSessionReflectionAuto !== false
+    if ('mainSessionReflectionAuto' in p) p.mainSessionReflectionAuto = p.mainSessionReflectionAuto === true
     for(const key of ['strangerInspirationEnabled','socialInvitationEnabled','socialInvitationAutoInspectEnabled','ownerCommentAgentEnabled','ownerCommentLikeEnabled','ownerCommentDraftEnabled','ownerCommentPublishEnabled','ownerCommentSocialPublishEnabled','ownerCommentNaturalAckEnabled'])if(key in p)p[key]=p[key]===true
     if ('socialOutreachEnabled' in p) p.socialOutreachEnabled=p.socialOutreachEnabled===true
     if ('socialLifeIntentEnabled' in p) p.socialLifeIntentEnabled=p.socialLifeIntentEnabled===true
@@ -5256,7 +5256,7 @@ ${persona ? '你在这个场景下的角色人格与表达方式（真实性和�
     }
     return false
   }
-  async function invokeMemoryPrompt(promptText,maxChars=4200,{consolidation=false,isCurrent=()=>true}={}) {
+  async function invokeMemoryPrompt(promptText,maxChars=4200,{consolidation=false,isCurrent=()=>true,localWillingnessScope=''}={}) {
     const start=Date.now(),expectedScope=trustedLifeAccountTag(),mode=getSessionIntegration(),epoch=accountBinding.generation()
     const standalone=localMemoryReady()&&!platformReady()
     const route=consolidation&&!standalone?'reflection':'memory'
@@ -5265,7 +5265,13 @@ ${persona ? '你在这个场景下的角色人格与表达方式（真实性和�
     // It must be pinned to that exact host generation, but must not depend on
     // the platform-only automaticSession scope (which is unavailable offline).
     const stillCurrent=()=>{const p=getSessionIntegration();const generationCurrent=p.mode===mode.mode&&p.revision===mode.revision&&accountBinding.generation()===epoch
-      return generationCurrent&&(standalone?mode.mode==='memory-foundation'&&!platformReady():automaticSession.current())&&isCurrent()}
+      // A local willingness prompt is the same already-verified standalone
+      // memory model, gated by the live local owner-session scope instead of
+      // the platform-only memory-foundation automatic scope.
+      const memoryCurrent=localWillingnessScope
+        ? isLocalLifeWillingnessScope(localWillingnessScope)&&!platformReady()
+        : standalone?mode.mode==='memory-foundation'&&!platformReady():automaticSession.current()
+      return generationCurrent&&memoryCurrent&&isCurrent()}
     const work=()=>{if(!stillCurrent()||standalone&&!standaloneMemoryModelReady())throw sessionIntegrationPaused();return invokeMemoryPromptRaw(promptText,maxChars,{standalone,route,consolidation,onRoute:value=>{attemptedRoute=value}})}
     try{const output=standalone?await lifeResourceScheduler.runOwnerMemory(work,{waitMs:20_000}):await lifeResourceScheduler.run({lane:'background',resources:{model:1},waitMs:20_000},work)
       if(!stillCurrent())throw sessionIntegrationPaused()
@@ -7755,8 +7761,10 @@ ${persona ? '你在这个场景下的角色人格与表达方式（真实性和�
         // Reuse the existing verified, tool-free standalone memory model and
         // its owner-memory resource slot; do not fabricate a platform scope.
         if(!standaloneMemoryModelReady())throw Error('life-local-model-unavailable')
-        const result=await invokeMemoryPrompt(prompt,maxChars,{isCurrent:()=>localOwnerContactScope()===scope})
-        if(!isLocalLifeWillingnessScope(scope)||localOwnerContactScope()!==scope)throw sessionIntegrationPaused()
+        const current=()=>isLocalLifeWillingnessScope(scope)&&!platformReady()
+        if(!current())throw sessionIntegrationPaused()
+        const result=await invokeMemoryPrompt(prompt,maxChars,{isCurrent:current,localWillingnessScope:scope})
+        if(!current())throw sessionIntegrationPaused()
         return result
       }
       return invokeInteractionPrompt(prompt,maxChars,{modelRoute:'behaviorDecision'})

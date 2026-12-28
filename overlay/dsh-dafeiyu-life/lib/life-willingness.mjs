@@ -551,7 +551,7 @@ export function createLifeWillingness({dataDir,getAccountTag,getContext,invokeMo
     const admissionValid=localPrivateReadProof||saved?.settled===true||admission.check(saved?.scope,saved?.admissionToken)
     if(!saved||!SCOPE.test(current())||saved.scope!==current()||proof.scope!==saved.scope||
        proof.kind!==saved.kind||(kind!==saved.kind&&!(saved.kind==='video_bundle'&&saved.sealedBundle?.children.some(c=>c.kind===kind)))||
-       saved.expiresAt<=now()||(enabled()!==true&&!localPrivateReadProof)||
+       saved.expiresAt<=now()||proof.expiresAt!==saved.expiresAt||(enabled()!==true&&!localPrivateReadProof)||
        (!saved.settled&&!admissionValid))
       return {ok:false,reason:'life-willingness-proof-expired'}
     // Host-owned video intent must remain byte-exact and one-use. A valid
@@ -745,7 +745,12 @@ export function createLifeWillingness({dataDir,getAccountTag,getContext,invokeMo
     if(channel!=='dm'&&dmWindowActive(scope)){
       items.forEach(x=>x.resolve({ok:false,action:'defer',reason:'life-dm-readiness-window',diagnosticCode:'life-dm-readiness-window',proof:null}));return
     }
-    const claim=admission.acquire(scope,{channel})
+    // A local owner-Session private read is a local memory operation, not a
+    // platform action. It must not acquire/approve or later settle the durable
+    // cross-process external-action admission fence.
+    const localPrivateReadOnly=items.length===1&&localReadOnly(scope)&&isPrivateOpportunity(items[0].input)&&
+      ['dafeiyu_memory_recall','dafeiyu_life_recall'].includes(exactPrivateRead(items[0].input?.evidence?.sessionPrivateRead)?.tool)
+    const claim=localPrivateReadOnly?{ok:true,token:null,until:now()+TTL}:admission.acquire(scope,{channel})
     if(!claim.ok){items.forEach(x=>x.resolve({ok:false,action:'defer',reason:claim.reason||'life-admission-unavailable',diagnosticCode:claim.reason||'life-admission-unavailable',proof:null,...(claim.notBefore?{notBefore:claim.notBefore}:{})}));return}
     const lock={until:claim.until,proofId:null,admissionToken:claim.token}
     activeScopes.set(scope,lock)
@@ -787,7 +792,7 @@ export function createLifeWillingness({dataDir,getAccountTag,getContext,invokeMo
           else x.resolve({...choice})
         });return
       }
-      const approved=admission.approve(scope,claim.token)
+      const approved=localPrivateReadOnly?{ok:true}:admission.approve(scope,claim.token)
       if(!approved.ok){
         approvals.delete(choice.proof?.id)
         items.forEach(x=>x.resolve(deny(approved.reason||'life-admission-approval-failed')));return
@@ -810,7 +815,7 @@ export function createLifeWillingness({dataDir,getAccountTag,getContext,invokeMo
         if(activeScopes.get(scope)===lock)activeScopes.delete(scope)
         // If choice processing failed or model deferred, no action may have begun.
         // Unknown ledger failures remain blocked for explicit offline review.
-        admission.settle(scope,claim.token,{verified:false,reason:'model-deferred'})
+        if(!localPrivateReadOnly)admission.settle(scope,claim.token,{verified:false,reason:'model-deferred'})
       }
     }
   }
