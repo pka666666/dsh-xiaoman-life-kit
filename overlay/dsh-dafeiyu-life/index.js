@@ -16,6 +16,7 @@ import {createRuntimeLogArchive,saveGoRuntimeReport} from './lib/runtime-log-arc
 import {appendRuntimeLog,pruneRuntimeLogs,RUNTIME_LOG_RETENTION} from './lib/runtime-log-retention.mjs'
 import {collectManagementDiagnostics} from './lib/management-diagnostics.mjs'
 import {DEFAULT_LIFE_PACE,lifeSettingsV2,planLifeSettingsV2,assertLegacyVideoPatchCompatible,assertLegacyLifeSettingsPatchCompatible} from './lib/life-settings-control.mjs'
+import {LIFE_DECISION_QUOTA,SOCIAL_ATTENTION_QUOTA,normalizeLifeDecisionQuota,normalizeSocialAttentionQuota} from './lib/life-quota-policy.mjs'
 import {lifeTransitionReadiness} from './lib/life-transition-readiness.mjs'
 import {releaseAcceptanceEvidence} from './lib/release-acceptance-evidence.mjs'
 import {RECOMMENDED_EXPERIENCE_SETTINGS,RECOMMENDED_EXPERIENCE_GROUPS} from './lib/recommended-experience-settings.mjs'
@@ -634,7 +635,7 @@ export const Config = !z ? undefined : z.object({
   videoAgentReadTargetPerRound: z.natural().default(5).extra('volatile',true),
   videoAgentPickTargetPerRound: z.natural().default(5).extra('volatile',true),
   autonomousPlannerDailyLimit: z.natural().default(DEFAULT_LIFE_PACE.dailyLimit).extra('volatile',true),
-  autonomousSocialAttentionDailyLimit: z.natural().default(288).extra('volatile',true),
+  autonomousSocialAttentionDailyLimit: z.natural().default(SOCIAL_ATTENTION_QUOTA.default).extra('volatile',true),
   autonomousPlannerStartHour: z.natural().default(9).extra('volatile',true),
   autonomousPlannerEndHour: z.natural().default(23).extra('volatile',true),
   autonomousPlannerActivityWindows: z.string().default('[]').extra('volatile',true),
@@ -931,7 +932,7 @@ export function apply(ctx, config) {
     // Missing legacy keys retain the conservative legacy defaults, not fresh-install recommendations.
     autoComment:false, autoVideoLike:false, autoVideoCollect:false, mainSessionBridgeEnabled:false,
     mainSessionMemoryEnabled: false, mainSessionMemoryEmbeddingEnabled: false, autonomousPlannerEnabled: false,
-    autonomousPlannerMinutes: 30, videoAgentMinIntervalMinutes: 30, videoAgentReadTargetPerRound: 5, videoAgentPickTargetPerRound: 5, autonomousPlannerDailyLimit: 24,
+    autonomousPlannerMinutes: 30, videoAgentMinIntervalMinutes: 30, videoAgentReadTargetPerRound: 5, videoAgentPickTargetPerRound: 5, autonomousPlannerDailyLimit: LIFE_DECISION_QUOTA.default,
     dailyDynamicEnabled: false, mainSessionMemoryMaxItems: 6,
     mainSessionMemoryMaxChars: 800,
     commentMemesEnabled:false, commentWatchReplies:false, ownerCommentAgentEnabled:false, ownerCommentLikeEnabled:false, ownerCommentSocialPublishEnabled:false, ownerDmAgentReadMainContext:false, ownerDmAgentSyncMain:false, lifeProactiveFriendDmEnabled:false, lifeNaturalDmOutreachEnabled:false, lifePublicInteractionEnabled:false,
@@ -1014,7 +1015,7 @@ function reportMeta() {
    *     ② **定时器回调里绝不让异常外冒**（见 tick）—— 未捕获异常会杀掉整个宿主进程。
    */
   const DEFAULTS = {
-    autonomousSocialAttentionDailyLimit: 288,
+    autonomousSocialAttentionDailyLimit: SOCIAL_ATTENTION_QUOTA.default,
     videoAgentMinIntervalMinutes:DEFAULT_LIFE_PACE.videoAgentMinIntervalMinutes, videoAgentReadTargetPerRound:DEFAULT_LIFE_PACE.videoAgentReadTargetPerRound, videoAgentPickTargetPerRound:DEFAULT_LIFE_PACE.videoAgentPickTargetPerRound,
     mainSessionMemoryDailyQuota:30,
     // §46: maintainer approved default-on candidate preference; saved false remains false.
@@ -1173,7 +1174,7 @@ function reportMeta() {
     if ('ownerDmDynamicPublishEnabled' in p) p.ownerDmDynamicPublishEnabled=p.ownerDmDynamicPublishEnabled===true
     if ('ownerDmFriendMessageEnabled' in p) p.ownerDmFriendMessageEnabled=p.ownerDmFriendMessageEnabled===true
 
-    for(const [key,min,max,def] of [['autonomousPlannerMinutes',5,1440,30],['videoAgentMinIntervalMinutes',1,1440,20],['videoAgentReadTargetPerRound',1,30,8],['videoAgentPickTargetPerRound',0,12,4],['autonomousPlannerDailyLimit',0,500,24],['autonomousPlannerStartHour',0,23,9],['autonomousPlannerEndHour',1,24,23]])if(key in p){const v=Number(p[key]);p[key]=Number.isSafeInteger(v)?Math.max(min,Math.min(max,v)):def}
+    for(const [key,min,max,def] of [['autonomousPlannerMinutes',5,1440,30],['videoAgentMinIntervalMinutes',1,1440,20],['videoAgentReadTargetPerRound',1,30,8],['videoAgentPickTargetPerRound',0,12,4],['autonomousPlannerDailyLimit',LIFE_DECISION_QUOTA.min,LIFE_DECISION_QUOTA.max,LIFE_DECISION_QUOTA.default],['autonomousPlannerStartHour',0,23,9],['autonomousPlannerEndHour',1,24,23]])if(key in p){const v=Number(p[key]);p[key]=Number.isSafeInteger(v)?Math.max(min,Math.min(max,v)):def}
     for (const key of ['mainSessionReflectionModelProvider','mainSessionReflectionModelId','mainSessionReflectionReasoningEffort']) if (key in p) p[key] = String(p[key]||'').trim().replace(/[\r\n\0]/g,'').slice(0,160)
     if ('mainSessionReflectionMinCandidates' in p) p.mainSessionReflectionMinCandidates = Math.max(2,Math.min(30,Math.floor(Number(p.mainSessionReflectionMinCandidates)||6)))
     if ('mainSessionReflectionBatchSize' in p) p.mainSessionReflectionBatchSize = Math.max(4,Math.min(24,Math.floor(Number(p.mainSessionReflectionBatchSize)||24)))
@@ -1263,7 +1264,7 @@ function reportMeta() {
     if ('autoFavoriteVisibility' in p && !['auto','private','public'].includes(p.autoFavoriteVisibility)) delete p.autoFavoriteVisibility
     if ('favFolderId' in p) p.favFolderId = Math.max(0, Math.floor(Number(p.favFolderId) || 0))
     if ('commentPerRound' in p) p.commentPerRound = Math.max(0, Math.floor(Number(p.commentPerRound) || 0))
-    if ('autonomousSocialAttentionDailyLimit' in p) p.autonomousSocialAttentionDailyLimit = Math.max(0,Math.min(288,Math.floor(Number(p.autonomousSocialAttentionDailyLimit)||0)))
+    if ('autonomousSocialAttentionDailyLimit' in p) p.autonomousSocialAttentionDailyLimit = normalizeSocialAttentionQuota(p.autonomousSocialAttentionDailyLimit)
     if ('biliReadMinuteLimit' in p) p.biliReadMinuteLimit=Math.max(5,Math.min(180,Math.floor(Number(p.biliReadMinuteLimit)||30)))
     if ('biliReadHourLimit' in p) p.biliReadHourLimit=Math.max(30,Math.min(6000,Math.floor(Number(p.biliReadHourLimit)||450)))
     return p
