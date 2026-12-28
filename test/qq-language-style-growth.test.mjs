@@ -153,10 +153,10 @@ test('B站公开回复从候选入队、反思模型到共享风格画像的完�
       text:'公开留言；我当时回复“'+row.reply+'”',
     })
   })
-  const modelIds=events.map(event=>reflectionTest.candidateId(event))
-  let calls=0,promptSeen=''
   const sandbox=await createLifeReflectionSandbox()
   const {createLifeReflection,__test:reflectionTest}=sandbox.module
+  const modelIds=events.map(event=>reflectionTest.candidateId(event))
+  let calls=0,promptSeen=''
   const reflection=createLifeReflection({
     dataDir:dir,now:()=>Date.parse('2026-12-28T12:00:00Z'),
     getConfig:()=>({mainSessionMemoryEnabled:true,mainSessionMemoryAutoBili:true,mainSessionReflectionAuto:true,mainSessionReflectionMinCandidates:3}),
@@ -226,7 +226,7 @@ test('QQ 主人回合经真实语义提炼与经历落库后，第三次重复�
     assert.ok(lastPrompt.includes(turns[1].assistantText))
     assert.ok(lastPrompt.includes(turns[2].assistantText))
     assert.equal(third.analysis.voiceStyle.added,3)
-    assert.equal(growth.status().voiceStyle.length,1)
+    assert.equal(growth.status().voiceStyle.length,1,JSON.stringify({status:growth.status(),episodes:[...episodes.values()]}))
     assert.match(growth.context({scene:'chat',maxChars:1200}),/按层次展开说明/)
   }finally{bridge.close();bridgeSandbox.close()}
 }))
