@@ -10,6 +10,9 @@ import {
   createIdentityMemoryStoreKernel,
   DEFAULT_MEMORY_POLICY,
   IDENTITY_FILE,
+  MAX_FILE,
+  MAX_MEMORIES,
+  IDENTITY_MEMORY_MAX_FILE_BYTES,
   MEMORY_BACKUP_FORMAT,
   MEMORY_BACKUP_SCHEMA,
 } from '../overlay/dsh-dafeiyu-life/lib/identity-memory-store.mjs'
