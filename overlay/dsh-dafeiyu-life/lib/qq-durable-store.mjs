@@ -121,7 +121,7 @@ export function openQqDurableStore({ dir, file = 'qq-bridge.sqlite', legacy = {}
     // 不能把失败伪装成“没有旧数据”并永久写入 legacy_imported。
     const readJson = p => {
       try {
-        const text = fs.readFileSync(p, 'utf8').replace(/^\\uFEFF/, '')
+        const text = fs.readFileSync(p, 'utf8').replace(/^\uFEFF/, '')
         let value
         try { value = JSON.parse(text) } catch (error) {
           throw new Error('旧版 QQ 数据 JSON 无法解析（' + path.basename(p) + '）: ' + String(error?.message || error))
