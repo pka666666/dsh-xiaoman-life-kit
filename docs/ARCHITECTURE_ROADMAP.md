@@ -149,7 +149,7 @@
 
 ### P1：Session 与运行时上下文治理
 
-本阶段首轮源码审计记录见 [`P1_SESSION_RUNTIME_CONTEXT_AUDIT.md`](./P1_SESSION_RUNTIME_CONTEXT_AUDIT.md)。该审计仅记录已核对的 QQ 后台任务路径和待验证风险，不代表 P1 已实现或验收通过。成本测量先行方案见 [`TOKEN_COST_OBSERVABILITY_PLAN.md`](./TOKEN_COST_OBSERVABILITY_PLAN.md)：只记录已有 Provider usage，不调整自主调度节奏。
+本阶段首轮源码审计记录见 [`P1_SESSION_RUNTIME_CONTEXT_AUDIT.md`](./P1_SESSION_RUNTIME_CONTEXT_AUDIT.md)，拟议接口契约见 [`RUNTIME_CONTEXT_CONTRACT.md`](./RUNTIME_CONTEXT_CONTRACT.md)。该审计仅记录已核对的 QQ 后台任务路径和待验证风险，不代表 P1 已实现或验收通过。成本测量先行方案见 [`TOKEN_COST_OBSERVABILITY_PLAN.md`](./TOKEN_COST_OBSERVABILITY_PLAN.md)：只记录已有 Provider usage，不调整自主调度节奏。
 
 目标：建立跨 Life、QQ、工具和异步任务共享的可信上下文边界。
 
