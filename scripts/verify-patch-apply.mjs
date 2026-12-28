@@ -95,6 +95,11 @@ try {
     const patch = path.join(repo, 'patches', pkg.name + '.patch')
     run('git', ['apply', '--check', patch], packageRoot)
     run('git', ['apply', patch], packageRoot)
+    const overlaySyncPatch = path.join(repo, 'patches', pkg.name + '-overlay-sync.patch')
+    if (fs.existsSync(overlaySyncPatch)) {
+      run('git', ['apply', '--check', overlaySyncPatch], packageRoot)
+      run('git', ['apply', overlaySyncPatch], packageRoot)
+    }
     for (const rel of overlayFiles) {
       const expected = fs.readFileSync(path.join(overlayRoot, rel), 'utf8').replaceAll('\r\n', '\n')
       const actualPath = path.join(packageRoot, rel)
