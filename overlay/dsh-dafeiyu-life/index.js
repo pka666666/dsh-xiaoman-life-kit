@@ -10355,33 +10355,30 @@ logger:{warn:m=>log('社交意图：'+m)}
         const patch=Object.fromEntries(Object.keys(DEFAULTS).filter(k=>Object.hasOwn(plan.patch,k)).map(k=>[k,plan.patch[k]]))
         if(!plan.names.length&&!Object.keys(patch).length)return sendJson(res,200,{ok:true,restoredFiles:0,restoredSettings:0,restoredDbs:0,retainedSettings:plan.retainedSettings,retainedRecords:plan.retainedRecords,lifeSettings:lifeSettingsV2(cfg),unchanged:true,restartRequired:false})
         const safeguardPath = saveBackupJson(folder, safeguard, 'pre-restore')
-        let restoredFiles=0,configTouched=false
+        const fileWrites=preparePortableSettingsRestore(stateDir,plan.restore,{expected:plan.rollback})
+        const configTouched=Object.keys(patch).length>0
+        let restoredFiles=0,host={ok:true}
         try {
-          restoredFiles=restorePortableSettingsFiles(stateDir,plan.restore,{expected:plan.rollback})
-          configTouched=Object.keys(patch).length>0
-          // All configuration changes go through the same durable save/readback
-          // path as interactive Life settings; no account grants are restored.
-          const host=configTouched?(await persistCfg(patch)).host:{ok:true}
-          refreshCfg()
-          if(Object.entries(patch).some(([key,value])=>JSON.stringify(cfg[key])!==JSON.stringify(value)))throw Error('恢复后的设置回读不一致')
-          if(plan.lifePlan&&cfg.lifeAgentMode==='off')lifeSocialShadow.revoke()
-          return sendJson(res,200,{ok:true,restoredFiles,restoredSettings:Object.keys(patch).length,restoredDbs:0,retainedSettings:plan.retainedSettings,retainedRecords:plan.retainedRecords,lifePlanRestored:!!plan.lifePlan&&Object.keys(plan.lifePlan.patch).length>0,lifeSettings:lifeSettingsV2(cfg),safeguardPath,hostSynced:host.ok,restartRequired:true})
-        } catch (restoreError) {
-          const rollbackErrors=[]
-          if(restoredFiles){
-            try{
-              restorePortableSettingsFiles(stateDir,plan.rollback,{expected:plan.restore})
-              for(const name of plan.names)if(!Object.hasOwn(plan.rollback.files,name)){
-                const file=storageDataPath(stateDir,...name.split('/'))
-                if(existsSync(file)&&lstatSync(file).isFile()&&!lstatSync(file).isSymbolicLink())rmSync(file)
-              }
-            }catch(e){rollbackErrors.push('文件：'+String(e?.message||e).slice(0,100))}
-          }
           if(configTouched){
-            try{await persistCfg(Object.fromEntries(Object.keys(patch).map(k=>[k,safeguard.config[k]])))}
-            catch(e){rollbackErrors.push('设置：'+String(e?.message||e).slice(0,100))}
+            const saved=await persistCfg(patch,{
+              onlineRestoreFiles:fileWrites,
+              beforeOnlineRestoreFinalize:()=>{
+                refreshCfg()
+                if(Object.entries(patch).some(([key,value])=>JSON.stringify(cfg[key])!==JSON.stringify(value)))
+                  throw Error('恢复后的设置回读不一致')
+                if(plan.lifePlan&&cfg.lifeAgentMode==='off')lifeSocialShadow.revoke()
+              },
+            })
+            host=saved.host
+            restoredFiles=fileWrites.length
+          }else{
+            restoredFiles=commitOnlineSettingsRestore(stateDir,fileWrites)
           }
-          throw Error('恢复失败；'+(rollbackErrors.length?'部分回滚未完成，恢复前备份已保留：'+rollbackErrors.join('；'):'已尝试恢复操作前的设置与文件')+'；原始错误：'+String(restoreError?.message||restoreError).slice(0,100))
+          return sendJson(res,200,{ok:true,restoredFiles,restoredSettings:Object.keys(patch).length,restoredDbs:0,retainedSettings:plan.retainedSettings,retainedRecords:plan.retainedRecords,lifePlanRestored:!!plan.lifePlan&&Object.keys(plan.lifePlan.patch).length>0,lifeSettings:lifeSettingsV2(cfg),safeguardPath,hostSynced:host.ok,restartRequired:true})
+        }catch(restoreError){
+          throw Error('恢复失败；在线事务已尝试回滚；若状态无法安全确认，事务日志会保留并阻止下次正常启动；原始错误：'+String(restoreError?.message||restoreError).slice(0,140))
+        }finally{
+          for(const row of fileWrites)try{rmSync(row.tmp,{force:true})}catch{}
         }
         })
       } catch(e) {return sendJson(res,400,{ok:false,error:'数据备份操作失败：'+String(e?.message||e).slice(0,300)})}finally{if(restoreHeld)portableRestoreBusy=false}
