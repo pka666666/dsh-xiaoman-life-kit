@@ -1,4 +1,4 @@
-import { existsSync, lstatSync, mkdirSync, readFileSync, readdirSync, renameSync, writeFileSync } from 'node:fs'
+import { existsSync, lstatSync, mkdirSync, readFileSync, readdirSync, renameSync, unlinkSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 
 export const STORE_VERSION = 3
@@ -81,7 +81,13 @@ function writeStore(storeDir,data){
   mkdirSync(storeDir,{recursive:true});const file=storePath(storeDir)
   if(existsSync(file)&&lstatSync(file).isSymbolicLink())throw Error('长期记忆目标是符号链接，拒绝写入')
   const tmp=file+`.${process.pid}.${Math.random().toString(16).slice(2)}.tmp`
-  writeFileSync(tmp,text,{encoding:'utf8',mode:0o600});renameSync(tmp,file);return out
+  try{
+    writeFileSync(tmp,text,{encoding:'utf8',mode:0o600})
+    renameSync(tmp,file)
+    return out
+  }finally{
+    if(existsSync(tmp))try{unlinkSync(tmp)}catch{}
+  }
 }
 function factKey(v){return clean(v,100).replace(/[\s\/\\]+/g,'').slice(0,80)}
 function normalizeImported(m){
