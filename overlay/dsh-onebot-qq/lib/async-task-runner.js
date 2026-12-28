@@ -88,6 +88,28 @@ export class AsyncTaskRunner {
         const uid = String(userId ?? '').trim();
         return uid !== '' && m[1] === uid && Array.isArray(this.adminUsers) && this.adminUsers.map(String).includes(uid);
     }
+    /** High-privilege task authority is granted to every configured admin, but only
+     * from that same admin's one-to-one private chat. Persisted tasks must retain
+     * the same identity binding and remain authorized after a restart. */
+    isAuthorizedTask(task) {
+        if (!task || typeof task !== 'object') return false;
+        const match = /^private:(\d+)$/.exec(String(task.chatId ?? ''));
+        const ownerId = String(task.ownerId ?? '').trim();
+        return match !== null && ownerId !== '' && match[1] === ownerId
+            && Array.isArray(this.adminUsers) && this.adminUsers.map(String).includes(ownerId);
+    }
+    _revokeTask(task, reason = '发起人已不再具有后台任务管理员权限，任务未执行。') {
+        task.status = 'failed';
+        task.error = reason;
+        task.finishedAt = this.now();
+        task.updatedAt = task.finishedAt;
+        task.notified = true;
+        task.delivery = 'blocked';
+        delete task.cancelRequested;
+        delete task.timeoutRequested;
+        this.log('warn', '后台任务 ' + task.id + ' 因授权校验失败而拒绝执行');
+        void this._persistNow();
+    }
     start() {
         if (this.startPromise) return this.startPromise;
         this.startPromise = this._restore().then(async () => {
@@ -122,6 +144,10 @@ export class AsyncTaskRunner {
             const ownerId = String(item.ownerId ?? '');
             if (!/^T\d+$/.test(id) || !/^private:\d+$/.test(chatId) || !ownerId || typeof item.prompt !== 'string') continue;
             if (this.tasks.has(id)) continue;
+            if (!this.isAuthorizedTask({ chatId, ownerId })) {
+                this.log('warn', '已跳过失效管理员或身份不匹配的持久化后台任务: ' + id);
+                continue;
+            }
             const task = {
                 id, chatId, ownerId, prompt: item.prompt,
                 status: ['queued', 'running', 'completed', 'failed', 'cancelled'].includes(item.status) ? item.status : 'failed',
@@ -215,9 +241,9 @@ export class AsyncTaskRunner {
     async handleCommand({ chatId, userId, text, fromGroup = false } = {}) {
         const parsed = parseTaskCommand(text);
         if (parsed === null) return { handled: false };
-        if (!this.isAdminPrivate(chatId, userId) || chatId.startsWith('group:')) {
-            this.log('debug', '后台任务命令拒绝：仅管理员本人私聊可用');
-            return { handled: true, ok: false, error: '仅主人本人私聊可用' };
+        if (!this.isAdminPrivate(chatId, userId)) {
+            this.log('debug', '后台任务命令拒绝：仅配置管理员本人私聊可用');
+            return { handled: true, ok: false, error: '仅配置的管理员本人私聊可用' };
         }
         await this.start();
         if (this.stopping) return { handled: true, ok: false, error: '通道正在停止' };
@@ -239,7 +265,7 @@ export class AsyncTaskRunner {
         catch (error) { this.log('warn', '后台任务命令处理失败: ' + this._err(error)); return { handled: true, ok: false, error: 'internal-error' }; }
     }
     _helpText() {
-        return '后台任务（仅主人私聊）：\n/task <内容> — 立即回执并在独立会话后台执行，结果主动发回这里\n/task status [T编号] — 查看近期任务或单个任务\n/task cancel <T编号> — 取消等待中或运行中的任务\n/task help — 本帮助';
+        return '后台任务（仅配置管理员本人私聊）：\n/task <内容> — 立即回执并在独立高权限会话后台执行，结果主动发回这里\n/task status [T编号] — 查看近期任务或单个任务\n/task cancel <T编号> — 取消等待中或运行中的任务\n/task help — 本帮助';
     }
     _countPending() { let n = 0; for (const t of this.tasks.values()) if (!this._terminal(t)) n += 1; return n; }
     async _handleStart(chatId, userId, rawPrompt) {
@@ -344,6 +370,10 @@ export class AsyncTaskRunner {
         for (const task of [...this.tasks.values()].sort((a, b) => a.createdAt - b.createdAt || a.id.localeCompare(b.id))) {
             if (running >= this.cfg.maxConcurrent) break;
             if (task.status !== 'queued') continue;
+            if (!this.isAuthorizedTask(task)) {
+                this._revokeTask(task);
+                continue;
+            }
             task.status = 'running';
             task.startedAt = this.now();
             task.updatedAt = task.startedAt;
@@ -373,9 +403,18 @@ export class AsyncTaskRunner {
     async _run(task, token) {
         let handle;
         try {
+            if (!this.isAuthorizedTask(task)) {
+                this._revokeTask(task);
+                return;
+            }
             if (typeof this.launchAgent !== 'function') throw new Error('后台执行器不可用');
             handle = await this.launchAgent(task);
             if (task._token !== token || this._terminal(task)) { try { await handle?.dispose?.(); } catch {} return; }
+            if (!this.isAuthorizedTask(task)) {
+                try { await handle?.dispose?.(); } catch {}
+                this._revokeTask(task);
+                return;
+            }
             const sid = String(handle?.sessionId ?? handle?.agent?.session?.id ?? task.sessionId ?? '');
             if (sid) { task.sessionId = sid; this.bySession.set(sid, task.id); }
             this.active.set(task.id, { handle });
