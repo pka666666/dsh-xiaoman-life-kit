@@ -103,6 +103,7 @@ try {
       }
       run('git', ['apply', '--check', overlaySyncPatch], packageRoot)
       run('git', ['apply', overlaySyncPatch], packageRoot)
+      console.log('[patch-apply] overlay-sync applied: ' + pkg.name + '; index quota import=' + fs.readFileSync(path.join(packageRoot, pkg.name === 'dsh-dafeiyu-life' ? 'index.js' : 'lib/index.js'), 'utf8').includes('LIFE_DECISION_QUOTA'))
     }
     for (const rel of overlayFiles) {
       const expected = fs.readFileSync(path.join(overlayRoot, rel), 'utf8').replaceAll('\r\n', '\n')
