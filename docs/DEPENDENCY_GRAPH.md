@@ -15,7 +15,7 @@ The installed runtime is not the overlay directory by itself:
 
 For a relative import inside a package, resolve against the customized overlay file when that path exists; otherwise resolve against that package's pinned upstream baseline. Node built-ins and DSH host packages are external runtime dependencies. This resolution rule is required before drawing any cross-package or cycle conclusions.
 
-The Life upstream tree at tag `v2.8.7` was available for source inspection. The QQ repository is identified by the project README as `mario841859784/dsh-onebot`, but the GitHub ref for the exact `0.12.1` npm package could not be resolved in this pass. QQ overlay files and the local patch were inspected; unmodified QQ transitive imports remain an explicit gap.
+The Life upstream tree at tag `v2.8.7` was available for source inspection. The QQ repository is identified by the project README as `mario841859784/dsh-onebot`, but the GitHub ref for the exact `0.12.1` npm package could not be resolved in this pass. The existing `scripts/verify-patch-apply.mjs` is the authoritative exact-source route: it runs `npm pack dsh-onebot-qq@0.12.1`, extracts the tarball, applies the patch, and checks every overlay file. That temporary extraction is deleted at process exit, so the remaining task is to preserve or emit a machine-readable import manifest during this same verified run; no guessed GitHub tag is needed.
 
 ## 2. Scan scope
 
@@ -171,7 +171,7 @@ Rules:
 ## 7. What is not yet proven
 
 - No repository-wide “zero cycles” claim is made. The overlay direct imports have been inspected, but the full transitive closure of every unmodified upstream module and all dynamic/runtime edges has not yet been materialized.
-- The exact QQ 0.12.1 npm source tree was not available through the GitHub ref used in this pass. The overlay and patch are known; the upstream closure needs to be extracted from the package tarball in the Windows build/release workflow.
+- The exact QQ 0.12.1 npm source tree is already fetched and extracted transiently by `verify-patch-apply.mjs` in the Windows CI workflow. It is not yet retained as a graph artifact, so the complete unmodified transitive closure and cycle scan remain unproven. The next tooling change should emit an import manifest (or preserve the extracted tree as a CI artifact) from that exact verified package directory.
 - Patch application and overlay equality still need to be run after the existing baseline coverage failure is resolved or explicitly isolated. This pass does not silently treat that CI gate as successful.
 
 ## 8. Next safe migration slice
