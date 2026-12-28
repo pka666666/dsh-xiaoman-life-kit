@@ -1,90 +1,23 @@
-// Runtime characterization of the identity-memory domain kernel.
-// The overlay intentionally omits untouched upstream modules, so evaluate the exact
-// production source with inert adapters for unrelated imports instead of importing
-// the whole plugin graph. The functions under test are the real source definitions.
+// Runtime characterization for the extracted identity-memory store kernel.
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import fs from 'node:fs'
 import path from 'node:path'
-import vm from 'node:vm'
-import { pathToFileURL, fileURLToPath } from 'node:url'
+import {
+  createIdentityMemoryStoreKernel,
+  DEFAULT_MEMORY_POLICY,
+  IDENTITY_FILE,
+  MEMORY_BACKUP_FORMAT,
+  MEMORY_BACKUP_SCHEMA,
+} from '../overlay/dsh-dafeiyu-life/lib/identity-memory-store.mjs'
 
-const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
-const sourcePath = path.join(repoRoot, 'overlay/dsh-dafeiyu-life/lib/long-term-memory.mjs')
-const source = fs.readFileSync(sourcePath, 'utf8')
-const executable = source
-  .split(/\r?\n/)
-  .filter(line => !line.trimStart().startsWith('import '))
-  .join('\n')
-  .replace(/^export\s+/gm, '')
-  + '\n;globalThis.__kernelTest = __test;'
-  + '\n;globalThis.validateIdentityMemoryBackup = validateIdentityMemoryBackup;'
-  + '\n;globalThis.MEMORY_BACKUP_FORMAT = MEMORY_BACKUP_FORMAT;'
-  + '\n;globalThis.MEMORY_BACKUP_SCHEMA = MEMORY_BACKUP_SCHEMA;'
-  + '\n;globalThis.DEFAULT_MEMORY_POLICY = DEFAULT_MEMORY_POLICY;'
-
-const inert = () => undefined
-const context = vm.createContext({
-  console,
-  Buffer,
-  process,
-  setInterval,
-  clearInterval,
-  setTimeout,
-  clearTimeout,
-  URL,
-  Date,
-  Math,
-  JSON,
-  Object,
-  Array,
-  Map,
-  Set,
-  String,
-  Number,
-  Boolean,
-  RegExp,
-  Error,
-  TypeError,
-  Promise,
-  Symbol,
-  Uint8Array,
-  join: path.join,
-  existsSync: () => false,
-  lstatSync: inert,
-  mkdirSync: inert,
-  readFileSync: inert,
-  readdirSync: () => [],
-  renameSync: inert,
-  writeFileSync: inert,
-  randomBytes: () => Buffer.alloc(16),
-  createHash: () => ({ update: () => ({ digest: () => '0'.repeat(64) }) }),
-  storageDataPath: (base, name) => path.join(base, name),
-  sensitiveSelfText: () => false,
-  GENERAL_EXPERIENCE_KINDS: {},
-  validExperienceTags: () => true,
-  validEmotionImprint: value => value === undefined || value === null || typeof value === 'number' && Number.isFinite(value) && value >= 0 && value <= 1,
-  mainSessionExperienceEventId: inert,
-  prepareLifeObservationAttachment: inert,
-  lifeObservationShareSelection: inert,
-  listChosenOwnerTodos: () => [],
-  updateChosenOwnerTodo: inert,
-  executeChosenLifeRead: inert,
-  registeredLifeRead: inert,
-  executeRegisteredLifeRead: inert,
-  trustedMainSessionWorkCommandId: inert,
-  registerMainSessionWorkCommand: inert,
-  revokeMainSessionWorkMessage: inert,
-  isPrivateSessionRead: () => false,
-  autonomousLifeSessionIntegration: () => ({ mode: 'unavailable', revision: 0 }),
-  readSessionIntegration: () => ({ mode: 'unavailable', revision: 0 }),
-  boundedJson: value => JSON.stringify(value),
-  preserveSearchGoal: inert,
-  createSessionMessageBurstController: () => ({}),
-  messageBurstInstruction: () => '',
+const __test = createIdentityMemoryStoreKernel({
+  hasSelfMarker: () => false,
+  isSelfRecord: () => false,
+  validateSelfRecordRows: () => {},
+  validEmotionImprint: value => value === undefined || value === null ||
+    typeof value === 'number' && Number.isFinite(value) && value >= 0 && value <= 1,
 })
-vm.runInContext(executable, context, { filename: sourcePath })
-const { __kernelTest: __test, validateIdentityMemoryBackup, MEMORY_BACKUP_FORMAT, MEMORY_BACKUP_SCHEMA, DEFAULT_MEMORY_POLICY } = context
+const validateIdentityMemoryBackup = __test.validateIdentityMemoryBackup
 const blank = (policy = {}) => ({
   version: 3,
   scope: 'dafeiyu-identity',
@@ -237,7 +170,7 @@ test('identity backup metadata and storage policy constants remain stable', () =
   assert.equal(MEMORY_BACKUP_FORMAT, 'dsh-dafeiyu-identity-memory-backup')
   assert.equal(MEMORY_BACKUP_SCHEMA, 1)
   assert.equal(__test.storePath('D:/state/long-term-memory'), path.join('D:/state/long-term-memory', 'dafeiyu.json'))
-  assert.equal(__test.IDENTITY_FILE, 'dafeiyu.json')
+  assert.equal(IDENTITY_FILE, 'dafeiyu.json')
   assert.equal(__test.policyOf({ mainSessionMemoryMaxItems: 99 }).maxItems, 12)
   assert.equal(__test.policyOf({ mainSessionMemoryFactsMax: -1 }).factsMax, 0)
 })
