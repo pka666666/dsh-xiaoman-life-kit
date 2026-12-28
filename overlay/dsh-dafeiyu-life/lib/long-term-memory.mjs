@@ -53,16 +53,6 @@ import { createMainSessionMemoryToolAdapter } from './main-session-memory-tools.
 const {MAIN_SESSION_OUTPUT,LIFE_RECALL_OUTPUT,TOOL_KEY,registerMainSessionMemoryTool} =
   createMainSessionMemoryToolAdapter({boundedJson})
 
-// A paged detail receipt is already budgeted by the Gateway. Do not pass its
-// cursor, source IDs or evidence text through the generic lossy JSON renderer.
-const LIFE_RECALL_OUTPUT={...MAIN_SESSION_OUTPUT,render:(args,value)=>{
-  if(value?.recallPage===true||value?.associationCandidate){
-    const raw=JSON.stringify(value)
-    return [{type:'text',text:raw.length<=16000?raw:JSON.stringify({ok:false,reason:value?.associationCandidate?'association-render-budget-exceeded':'detail-render-budget-exceeded',note:'本次未交付证据，请降低回忆预算后重试。'})}]
-  }
-  return MAIN_SESSION_OUTPUT.render(args,value)
-}}
-
 function validateSelfProposal(args,sourceText=''){
   const kind=args?.memory_kind
   if(!isSelfKind(kind))return {ok:false,message:'未知自主记录类型'}
