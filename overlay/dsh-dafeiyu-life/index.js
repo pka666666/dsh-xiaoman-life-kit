@@ -67,6 +67,7 @@ import { randomUUID, createHash, randomBytes } from 'node:crypto'
 import {capturePluginBuild} from './lib/plugin-build-identity.mjs'
 import {createMainDependencyUpdateReceipt} from './lib/main-dependency-update.mjs'
 import {mcpIntegrity,repairReviewedMcp} from './lib/mcp-reviewed-repair.mjs'
+import {recoverOnlineSettingsRestore} from './lib/online-settings-restore.mjs'
 import { createBackup, createBackupWithProgress, validateBackup, validateRestoreIdentity, restorePortableSettingsFiles, planBusinessRestore, previewBusinessLifeRestore, businessRestorePreview, memoryRepairSource, previewPortableMemoryRepair, planPortableMemoryRepair, repairPortableMemoryDetails, repairMissingPublicEpisodes, createLifeMemoryBackup, createLifeMemoryBackupWithProgress, inspectLifeMemoryBackup } from './lib/data-backup.mjs'
 import { readJsonRequest } from './lib/http-json-body.mjs'
 import { requireBackupDirectory, saveBackupJson } from './lib/backup-directory.mjs'
@@ -733,6 +734,9 @@ export function apply(ctx, config) {
   if(bootLocation.relocated)reconcilePortableDisasterJob(bootLocation.currentDir,{refreshPresentation:true})
   if(bootLocation.relocated&&portableDisasterNeedsMaintenance(bootLocation.currentDir)&&registerMigrationMaintenance(ctx,{root:bootLocation.currentDir,pluginDir,announcements}))return
   const stateDir = stateDirOf(ctx)
+  // Resolve an interrupted online settings transaction before any settings,
+  // identity, memory or runtime initialization can observe a mixed file set.
+  recoverOnlineSettingsRestore(stateDir)
   // Migration maintenance is a deliberately read-only activation. No Life,
   // Python, MCP, cache initialization or authoritative data write may follow
   // until the detached worker has safely settled and DSH restarts once more.
