@@ -2,7 +2,7 @@ import {
   closeSync, existsSync, fsyncSync, lstatSync, mkdirSync, openSync,
   readFileSync, renameSync, rmSync, writeFileSync,
 } from 'node:fs'
-import {dirname, join, resolve} from 'node:path'
+import {dirname, join, relative, resolve, sep} from 'node:path'
 import {createHash, randomUUID} from 'node:crypto'
 
 const VERSION=1
@@ -57,9 +57,7 @@ function readJournal(root){
      !Array.isArray(journal.entries)||journal.entries.length<1||journal.entries.length>2)
     throw Error('在线恢复事务日志格式或路径异常；已保持启动冻结')
   const dir=journal.directory
-  const st=regularFile(dir,{allowMissing:true})
-  if(st)throw Error('在线恢复事务目录类型异常')
-  let dirStat
+    let dirStat
   try{dirStat=lstatSync(dir)}catch(e){if(e.code==='ENOENT')throw Error('在线恢复事务快照目录缺失；已保持启动冻结');throw e}
   if(!dirStat.isDirectory()||dirStat.isSymbolicLink())throw Error('在线恢复事务快照目录不安全；已保持启动冻结')
   const seen=new Set()
@@ -121,16 +119,16 @@ export function commitOnlineSettingsRestore(root,writes){
       const relative=name?name.slice(base.length+1):''
       if(!ALLOWED.has(relative)||!name.startsWith(base+join('','/'))&& !name.startsWith(base+'\\') || seen.has(relative))
         throw Error('在线恢复目标不在可编辑白名单内')
-      seen.add(relative)
+      seen.add(rel)
       regularFile(name,{allowMissing:true})
       const next=readFileSync(row.tmp)
       const previous=row.previous===null?null:Buffer.from(row.previous,'utf8')
       const nextHash=digest(next),previousHash=previous===null?null:digest(previous)
-      const snapshot=previous===null?null:relative+'.previous'
+      const snapshot=previous===null?null:rel+'.previous'
       if(snapshot){writeFileSync(join(directory,snapshot),previous,{mode:0o600,flag:'wx'});syncFile(join(directory,snapshot))}
-      const staged=join(directory,relative+'.next')
+      const staged=join(directory,rel+'.next')
       writeFileSync(staged,next,{mode:0o600,flag:'wx'});syncFile(staged)
-      entries.push({name:relative,nextHash,previousHash,snapshot,staged:relative+'.next'})
+      entries.push({name:rel,nextHash,previousHash,snapshot,staged:rel+'.next'})
     }
     const journal={version:VERSION,id,state:'prepared',directory,entries}
     writeMarker(base,journal)
