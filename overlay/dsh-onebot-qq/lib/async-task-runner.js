@@ -409,9 +409,9 @@ export class AsyncTaskRunner {
             disposePromise = Promise.resolve().then(() => current.dispose()).catch(error => {
                 this.log('debug', '后台任务会话清理失败: ' + this._err(error));
             });
-            task._dispose = dispose;
             return disposePromise;
         };
+        task._dispose = dispose;
         const deadline = new Promise(resolve => {
             const remainingMs = Math.max(0, Number(task.timeoutAt ?? (this.now() + this.cfg.timeoutMs)) - this.now());
             timeoutTimer = setTimeout(() => resolve({ kind: 'timeout' }), remainingMs);
