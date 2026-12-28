@@ -97,7 +97,12 @@ test('production Life composition root injects the real identity-memory runtime 
     'logger:',
   ]) includes(entry, dependency, 'production memory dependency ' + dependency)
   includes(entry, "if(!scope?.accountTag&&!trustedLifeAccountTag()&&['dafeiyu_memory_recall','dafeiyu_life_recall'].includes(tool))")
+  const localRead = entry.slice(entry.indexOf("if(!scope?.accountTag&&!trustedLifeAccountTag()"), entry.indexOf("const current=()=>{refreshCfg();return Boolean(isCurrent()&&ownerTurn?.()&&scope?.accountTag"))
+  assert.doesNotMatch(localRead, /cfg\.masterEnabled===true/, 'local owner memory must remain readable while external Life actions are paused')
+  includes(localRead, 'ownerTurn?.()===true')
+  includes(localRead, 'localSessionWillingnessScope()===localScope')
   includes(entry, 'scope.accountTag===trustedLifeAccountTag()&&scope.epoch===accountBinding.generation()')
+  includes(entry, 'cfg.masterEnabled===true&&platformReady()&&integrationAvailable()', 'account-bound reads remain behind the external Life master switch')
   includes(entry, 'executeMainSessionPrivateRead({willingness:lifeWillingness,isCurrent')
 })
 
