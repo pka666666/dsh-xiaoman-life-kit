@@ -13771,6 +13771,7 @@ logger:{warn:m=>log('社交意图：'+m)}
       getEpisodeRecall:(query,limit=3)=>{try{return lifeMemory?.recall({query,domain:'main-session',maxItems:limit,maxChars:700})||[]}catch{return[]}},
       invokeModel:async(prompt,maxChars)=>{refreshCfg();return invokeInteractionPrompt(prompt,maxChars,{requireMasterEnabled:false,modelRoute:'interaction'})},
       onMood:(input)=>{refreshCfg();return emotionalState.update({...input,source:'qq-owner'})},
+      onVoiceStyleProposals:(proposals,candidates)=>personalityEvolution?.applyVoiceStyleProposals(proposals,candidates)||{ok:false,added:0,skipped:'personality-growth-unavailable'},
       recordEpisode:async(event)=>{const tag=trustedLifeAccountTag();return lifeMemoryCoordinator.recordEvents([tag?{...event,accountTag:tag}:event],{reflect:true})},
       getTransport:()=>qqChannel,getOwnerId:()=>qqChannel.getOwnerId(),
       // 本机补丁 2026-12-28：QQ 群聊/主人私聊图片识别，复用 Life 宿主视觉模型（与社交图片识别同一 hostModel/runHostModelText 通道；受 incomingImageRecognitionEnabled 开关约束）。
