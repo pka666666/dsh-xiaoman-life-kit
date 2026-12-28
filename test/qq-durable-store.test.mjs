@@ -4,6 +4,7 @@ import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
+import { DatabaseSync } from 'node:sqlite'
 import { pathToFileURL, fileURLToPath } from 'node:url'
 import { mirrorOverlay } from './helpers/overlay-mirror.mjs'
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
@@ -14,6 +15,33 @@ const { createQQOwnerBridge } = await import(pathToFileURL(path.join(lifeLib, 'q
 const dir = () => fs.mkdtempSync(path.join(os.tmpdir(), 'xiaoman-qq-store-'))
 const cleanup = d => { try { fs.rmSync(d, { recursive: true, force: true }) } catch { /* ignore */ } }
 const OWNER_CHAT = 'dm:100010001'
+
+
+test('SQLite v1 → v2 迁移：旧 outbox 自动增加租约令牌列，旧待发消息仍可领取', () => {
+  const d = dir()
+  try {
+    const db = new DatabaseSync(path.join(d, 'qq-bridge.sqlite'))
+    db.exec(`
+      CREATE TABLE outbox (
+        id TEXT PRIMARY KEY, text TEXT NOT NULL, reason TEXT NOT NULL DEFAULT '',
+        created_at INTEGER NOT NULL, state TEXT NOT NULL DEFAULT 'pending',
+        attempts INTEGER NOT NULL DEFAULT 0, last_attempt_at INTEGER NOT NULL DEFAULT 0,
+        next_attempt_at INTEGER NOT NULL DEFAULT 0, lease_until INTEGER NOT NULL DEFAULT 0,
+        sent_at INTEGER NOT NULL DEFAULT 0, error TEXT NOT NULL DEFAULT ''
+      );
+      INSERT INTO outbox(id, text, created_at) VALUES ('legacy-v1', 'old pending', 1000);
+      PRAGMA user_version = 1;
+    `)
+    db.close()
+    const s = openQqDurableStore({ dir: d, now: () => 2000 })
+    assert.equal(s.stats().schema, 2)
+    const claim = s.claimNextOutbox({ at: 2000 })
+    assert.equal(claim.id, 'legacy-v1')
+    assert.ok(claim.lease_token)
+    assert.equal(s.completeOutbox('legacy-v1', { at: 2001, leaseToken: claim.lease_token }), true)
+    s.close()
+  } finally { cleanup(d) }
+})
 
 test('旧版 JSON 迁移进 SQLite：主人日志、群日志、outbox 与配额元数据不丢，重复打开不重复导入', async () => {
   const d = dir()
