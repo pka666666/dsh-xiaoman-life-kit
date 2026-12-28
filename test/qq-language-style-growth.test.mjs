@@ -24,7 +24,7 @@ function samples({sameDay=false,visibility='owner-private',subjectUid='owner',st
   const rows=[
     {id:'turn-a',key:'private:owner-dm:a',day:'2026-12-20',reply:'我先把问题拆成两步，再逐一确认。',quote:'我先把问题拆成两步'},
     {id:'turn-b',key:'private:owner-dm:b',day:sameDay?'2026-12-20':'2026-12-21',reply:'这件事可以分开看，我先理清关键部分。',quote:'我先理清关键部分'},
-    {id:'turn-c',key:'private:owner-dm:c',day:'2026-12-22',reply:'我先说结论，再把原因慢慢展开。',quote:'我先说结论'},
+    {id:'turn-c',key:'private:owner-dm:c',day:sameDay?'2026-12-20':'2026-12-22',reply:'我先说结论，再把原因慢慢展开。',quote:'我先说结论'},
   ]
   const episodes=rows.map((row,index)=>({
     id:'e-'+String(index+1).repeat(18),key:row.key,kind:'private-social',stage,visibility,subjectUid,sensitivity:'low',
