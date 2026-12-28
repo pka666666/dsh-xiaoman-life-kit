@@ -193,5 +193,6 @@
 
 ### 当前状态
 - 第二轮代码和测试已推送至 `codex/architecture-boundaries-audit`。
-- 发行补丁已同步更新，仍需 Windows CI 验证补丁可应用且逐字节匹配 overlay。
+- Windows Node 24 CI：**139/139 测试通过，0 失败**；语法检查、patch coverage、隐私扫描全部通过。
+- 发行补丁应用验证：通过；dsh-dafeiyu-life@2.8.7 的 45 个文件、dsh-onebot-qq@0.12.1 的 28 个文件均与 overlay 逐字节 LF 归一一致。
 - **尚未运行第二轮真实 DSH staging 验收；P0 仍未通过，不合并 main、不部署生产。**
