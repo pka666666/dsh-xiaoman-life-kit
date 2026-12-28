@@ -444,11 +444,12 @@ test('private recall adapter requires a live owner-turn capability and suppresse
     getSessionIntegration: () => ({ mode: 'autonomous-life', revision: 1 }),
     getSessionCapabilities: () => ({ persona: true, automaticMemory: true }),
     captureRecallObservation: () => scope,
-    authorizePrivateRead: ({ ownerTurn, isCurrent }) => {
+    authorizePrivateRead: ({ ownerTurn, isCurrent, read }) => {
       authorizationCalls++
       assert.ok(ownerTurn, 'private authorization must receive the claimed owner-turn capability')
       assert.equal(isCurrent(), true)
-      if (authorizationCalls === 1) return Promise.resolve({ ok: true, authorized: true })
+      assert.equal(typeof read, 'function', 'the adapter must pass the guarded read callback, not raw storage')
+      if (authorizationCalls === 1) return Promise.resolve({ ok: false, reason: 'willingness-denied' })
       return new Promise(resolve => { releaseAuthorization = resolve })
     },
     defineTool: spec => spec,
@@ -464,8 +465,8 @@ test('private recall adapter requires a live owner-turn capability and suppresse
     dispatch('agent/inbox/claimed', { turn: 1, message })
     const recall = tools.get('dafeiyu_life_recall')
     assert.ok(recall, 'life recall tool must be mounted')
-    const allowed = await recall.execute({ query: '乌龙茶' }, { signal: new AbortController().signal })
-    assert.deepEqual(allowed, { ok: true, authorized: true })
+    const deniedByPolicy = await recall.execute({ query: '乌龙茶' }, { signal: new AbortController().signal })
+    assert.deepEqual(deniedByPolicy, { ok: false, reason: 'willingness-denied' })
 
     const controller = new AbortController()
     const pending = recall.execute({ query: '乌龙茶' }, { signal: controller.signal })
