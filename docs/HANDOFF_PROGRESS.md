@@ -258,3 +258,26 @@ The pinned source confirms:
 P1 should therefore prefer a per-Agent guard installed in launchTaskAgent() over a global permission switch or prompt-level instruction. The guard closure must bind the exact task/owner/private chat/Session and re-read adminUsers on each tool dispatch. It should deny all task Agent tool calls when owner membership, task lifecycle, Session identity, cancellation or account generation is invalid. This blocks subsequent tool dispatches; an already-running side effect still needs cooperative cancellation via AgentHandle.cancel()/exec.signal and, if available, a reliable policy-change event.
 
 No implementation is claimed yet. The actual installed 0.3.0-rc.5 package tree must be checked in the Windows staging profile before coding, then code + tests + regenerated patch must be one atomic change. See P1_SESSION_RUNTIME_CONTEXT_AUDIT.md §12 for the exact design and source paths.
+
+
+## 13. Token 成本真实计量（2026-12-29）
+
+新增 TOKEN_COST_OBSERVABILITY_PLAN.md，并链接在 ARCHITECTURE_ROADMAP.md。现状核对结果：
+
+- Life model-invocation-journal 已按账号记录 scene、trigger、provider、model、reasoning effort、duration 和成功/失败类别；它明确不保存 prompt/reply/凭据/原始错误，但 tokenUsage 当前固定为 not-reported。
+- Life model-usage 仅记录插件发起的 task-launch 次数；模块注释和 API note 明确指出它不是 Provider API 请求数或 Token 消耗。
+- QQ /task 已有 readTokenUsage() 的有限采集路径；普通 QQ foreground Agent 与所有其它路径的完整覆盖仍需核实。
+- DSH 0.3.0-rc.5 的 LLM StreamChunk 明确定义 usage chunk，包含 inputTokens、outputTokens、cacheReadTokens、cacheWriteTokens 等分项；usage 在 finish 前发出。当前 Life host-model-call.mjs 只消费文本/finish，没有把 usage chunk写入 invocation journal。
+
+建议先做观察性改动：在 Host stream 边界保留 provider-reported usage，按 attempt 记录，不增加模型调用、不保存 prompt/reply、不改 Life 调度。成本只能在模型/日期/币种价格表和计数语义均明确时计算；缺失则保留 unknown。至少采集 24–48 小时真实数据后，再评估任何优化。
+
+明确不做：不把 Life 周期性自主思考改成事件驱动，不减少情绪/兴趣/主动回忆，不降模型或强制压缩推理；先消除重复调用、失败重试浪费和上下文重复，再看真实花费与鲜活度价值。
+
+## 14. 当前远端交接基线
+
+- 当前 PR #13 仍为 Draft，base 为 codex/whole-project-consistency-upgrade。
+- 当前远端 head：c290546b02e21b6f0c4955b04b6f67c64e066c28；当前 PR 38 个变更文件、201 个 commits（截至本次查询）。
+- 新增仓库交付材料：P0_HOST_RUNTIME_ACCEPTANCE_REPORT_R3_20261229.md、R3_DELIVERY_SUMMARY_LOCAL.md、P1_SESSION_RUNTIME_CONTEXT_AUDIT.md、TOKEN_COST_OBSERVABILITY_PLAN.md。
+- 当前远端分支只包含 R3 本地验收报告和交付状态文档，不包含本地 b9cd79a 修复提交本身。R3 修复仍需从本地提交移植到当前 PR head、重新生成两个上游包 patch，并复跑 CI/staging。
+- 当前 P1 只有源码审计和设计，没有代码实现；临时 overlay-only 原型已回退以维持 patch/overlay 一致。
+- 当前 roadmap 已更新到 P1 guard API 设计和成本计量先行原则。最新 head 的 CI 仍需以 Actions 实际结果为准。
