@@ -14,6 +14,8 @@ if (!fs.existsSync(facadePath)) throw new Error('patched Life package is missing
 
 const { createLongTermMemory, validateIdentityMemoryBackup } =
   await import(pathToFileURL(facadePath).href)
+const { createIdentityMemoryStoreKernel } =
+  await import(pathToFileURL(path.join(packageRoot, 'lib', 'identity-memory-store.mjs')).href)
 assert.equal(typeof createLongTermMemory, 'function', 'facade must load through native ESM')
 assert.equal(typeof validateIdentityMemoryBackup, 'function', 'public backup validator export must remain available')
 const { executeMainSessionPrivateRead } = await import(pathToFileURL(path.join(packageRoot, 'lib', 'life-agent-read-runtime.mjs')).href)
@@ -285,6 +287,20 @@ try {
   assert.throws(() => damagedMemory.start(), /JSON|Unexpected|长期记忆|身份记忆/i)
   assert.equal(fs.readFileSync(damagedPath, 'utf8'), 'not-json', 'damaged source bytes must be preserved')
   damagedMemory.stop()
+
+  // A failed atomic rename must preserve the target and remove the temp file.
+  const writeFailureKernel = createIdentityMemoryStoreKernel({
+    hasSelfMarker: () => false,
+    isSelfRecord: () => false,
+    validateSelfRecordRows() {},
+    validEmotionImprint: () => true,
+  })
+  const writeFailureDir = path.join(root, 'write-failure')
+  const blockedTarget = path.join(writeFailureDir, 'dafeiyu.json')
+  fs.mkdirSync(blockedTarget, { recursive: true })
+  assert.throws(() => writeFailureKernel.writeStore(writeFailureDir, writeFailureKernel.blank()))
+  assert.equal(fs.statSync(blockedTarget).isDirectory(), true, 'failed rename must preserve the pre-existing target')
+  assert.deepEqual(fs.readdirSync(writeFailureDir), ['dafeiyu.json'], 'failed write must not leave a temporary file behind')
 } finally {
   fs.rmSync(root, { recursive: true, force: true })
 }
