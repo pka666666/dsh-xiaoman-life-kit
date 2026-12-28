@@ -1,0 +1,99 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { createPersonalityEvolution } from '../overlay/dsh-dafeiyu-life/lib/personality-evolution.mjs'
+import { validateOwnerVoiceStyleProposals } from '../overlay/dsh-dafeiyu-life/lib/qq-owner-bridge.mjs'
+
+const DAY = 86400000
+function fixture(fn) {
+  const dir=mkdtempSync(join(tmpdir(),'xiaoman-language-style-'))
+  const episodes=new Map()
+  const gateway={
+    reflectionEvidence(keys,{visibility='public-event',subjectUid=''}={}) {
+      return keys.map(key=>episodes.get(key)||[...episodes.values()].find(row=>row.id===key))
+        .filter(row=>row&&row.visibility===visibility&&(!subjectUid||row.subjectUid===subjectUid))
+    },
+  }
+  let clock=Date.parse('2026-12-20T12:00:00Z')
+  const growth=createPersonalityEvolution({dataDir:dir,memoryGateway:gateway,now:()=>clock,logger:{warn(){}}})
+  try{fn({dir,episodes,gateway,growth,advance(days=1){clock+=days*DAY}})}finally{rmSync(dir,{recursive:true,force:true})}
+}
+function samples({sameDay=false,visibility='owner-private',subjectUid='owner',stage='clear'}={}) {
+  const rows=[
+    {id:'turn-a',key:'private:owner-dm:a',day:'2026-12-20',reply:'我先把问题拆成两步，再逐一确认。',quote:'我先把问题拆成两步'},
+    {id:'turn-b',key:'private:owner-dm:b',day:sameDay?'2026-12-20':'2026-12-21',reply:'这件事可以分开看，我先理清关键部分。',quote:'我先理清关键部分'},
+    {id:'turn-c',key:'private:owner-dm:c',day:'2026-12-22',reply:'我先说结论，再把原因慢慢展开。',quote:'我先说结论'},
+  ]
+  const episodes=rows.map((row,index)=>({
+    id:'e-'+String(index+1).repeat(18),key:row.key,kind:'private-social',stage,visibility,subjectUid,sensitivity:'low',
+    at:Date.parse(row.day+'T12:00:00Z'),text:'主人通过QQ私聊说：“普通问题”；小满回应：“'+row.reply+'”。',
+  }))
+  return {rows,episodes,proposal:{dimension:'rhythm',description:'倾向先理清问题结构，再按层次展开说明',confidence:.86,
+    turnIds:rows.map(row=>row.id),evidenceQuotes:rows.map(row=>row.quote)}}
+}
+
+test('语言风格只在多个日期的本人回复有逐字证据时成长，并进入共享人格上下文',()=>fixture(({growth,episodes})=>{
+  growth.setEnabled(true)
+  const {rows,episodes:proofs,proposal}=samples()
+  rows.forEach((row,i)=>episodes.set(row.key,proofs[i]))
+  const result=growth.applyVoiceStyleProposals([proposal],rows.map(row=>({...row,kind:'private-social',visibility:'owner-private',subjectUid:'owner'})))
+  assert.equal(result.added,3)
+  const status=growth.status()
+  assert.equal(status.voiceStyle.length,1)
+  assert.equal(status.voiceStyle[0].active,true)
+  assert.match(growth.context({scene:'chat',maxChars:1200}),/表达节奏/)
+  assert.match(growth.context({scene:'comment',maxChars:1200}),/按层次展开说明/)
+  assert.match(growth.context({scene:'dm',maxChars:1200}),/按层次展开说明/)
+}))
+
+test('语言风格不保存原句，来源开始模糊后不再注入 Life Voice',()=>fixture(({dir,growth,episodes})=>{
+  growth.setEnabled(true)
+  const {rows,episodes:proofs,proposal}=samples()
+  rows.forEach((row,i)=>episodes.set(row.key,proofs[i]))
+  growth.applyVoiceStyleProposals([proposal],rows.map(row=>({...row,kind:'private-social',visibility:'owner-private',subjectUid:'owner'})))
+  const stored=readFileSync(growth.file,'utf8')
+  assert.doesNotMatch(stored,/我先把问题拆成两步|这件事可以分开看|我先说结论/)
+  assert.match(stored,/倾向先理清问题结构/)
+  episodes.get(rows[0].key).stage='fuzzy'
+  assert.doesNotMatch(growth.context({scene:'chat',maxChars:1200}),/倾向先理清问题结构/)
+}))
+
+test('同一天重复聊天、引文不匹配和非主人私密来源均不能形成风格',()=>fixture(({growth,episodes})=>{
+  growth.setEnabled(true)
+  const same=samples({sameDay:true})
+  same.rows.forEach((row,i)=>episodes.set(row.key,same.episodes[i]))
+  const candidates=same.rows.map(row=>({...row,kind:'private-social',visibility:'owner-private',subjectUid:'owner'}))
+  assert.equal(growth.applyVoiceStyleProposals([same.proposal],candidates).added,0)
+  const valid=samples()
+  valid.rows.forEach((row,i)=>episodes.set(row.key,valid.episodes[i]))
+  const wrong={...valid.proposal,evidenceQuotes:['不是小满说的话',...valid.proposal.evidenceQuotes.slice(1)]}
+  assert.equal(growth.applyVoiceStyleProposals([wrong],valid.rows.map(row=>({...row,kind:'private-social',visibility:'owner-private',subjectUid:'owner'}))).added,0)
+  assert.equal(growth.applyVoiceStyleProposals([valid.proposal],valid.rows.map(row=>({...row,kind:'private-social',visibility:'friend-private',subjectUid:'123456'}))).added,0)
+  assert.equal(growth.status().voiceStyle.length,0)
+}))
+
+test('语言风格跟随现有人格成长开关，并可由主人单独重置',()=>fixture(({growth,episodes})=>{
+  const {rows,episodes:proofs,proposal}=samples()
+  rows.forEach((row,i)=>episodes.set(row.key,proofs[i]))
+  assert.equal(growth.applyVoiceStyleProposals([proposal],rows.map(row=>({...row,kind:'private-social',visibility:'owner-private',subjectUid:'owner'}))).skipped,'disabled')
+  growth.setEnabled(true)
+  assert.equal(growth.applyVoiceStyleProposals([proposal],rows.map(row=>({...row,kind:'private-social',visibility:'owner-private',subjectUid:'owner'}))).added,3)
+  growth.resetTrait('voice_style')
+  assert.equal(growth.status().voiceStyle.length,0)
+  assert.doesNotMatch(growth.context({scene:'chat',maxChars:1200}),/表达节奏/)
+}))
+
+test('QQ 风格提案必须引用至少三个不同日期的本人回复原句',()=>{
+  const candidates=[
+    {id:'a',day:'2026-12-20',reply:'我先把问题拆成两步，再逐一确认。'},
+    {id:'b',day:'2026-12-21',reply:'这件事可以分开看，我先理清关键部分。'},
+    {id:'c',day:'2026-12-22',reply:'我先说结论，再把原因慢慢展开。'},
+  ]
+  const raw=[{dimension:'rhythm',description:'倾向先理清问题结构，再按层次展开说明',confidence:.9,
+    turn_ids:['a','b','c'],evidence_quotes:['我先把问题拆成两步','我先理清关键部分','我先说结论']}]
+  assert.equal(validateOwnerVoiceStyleProposals(raw,candidates).length,1)
+  assert.equal(validateOwnerVoiceStyleProposals([{...raw[0],evidence_quotes:['用户说过的话','我先理清关键部分','我先说结论']}],candidates).length,0)
+  assert.equal(validateOwnerVoiceStyleProposals([{...raw[0],turn_ids:['a','a','c']}],candidates).length,0)
+})
