@@ -152,7 +152,9 @@ export function createQQOwnerBridge({ dataDir, getConfig = () => ({}), refreshCo
     if (!enabled() || closed || !isOwnerChat(chatId)) return { ok: false, reason: 'not-owner-qq-dm' }
     const query = cleanQqText(text)
     if (!query) return { ok: false, reason: 'empty' }
-    stats.prepared++; activeQuery = query; activeRecallKey = digest(query + '\u0000' + String(++recallSequence), 32)
+    stats.prepared++; activeQuery = query
+    const recallKey = digest(query + '\u0000' + String(++recallSequence), 32)
+    activeRecallKey = recallKey
     let parts = []
     try {
       const retriever = getMemoryRetriever?.()
@@ -168,12 +170,11 @@ export function createQQOwnerBridge({ dataDir, getConfig = () => ({}), refreshCo
       }
     } catch (error) { stats.errors++; warn('准备共享记忆失败：' + clean(error?.message || error, 100)) }
     const recall = [...new Set(parts)].join('\n').slice(0, 1400)
-    const recallKey = activeRecallKey
     recallByTurn.delete(recallKey)
     recallByTurn.set(recallKey, recall)
     while (recallByTurn.size > 8) {
-      const oldest = recallByTurn.keys().next().value
-      if (oldest === activeRecallKey) break
+      const oldest = [...recallByTurn.keys()].find(key => key !== activeRecallKey)
+      if (!oldest) break
       recallByTurn.delete(oldest)
     }
     if (recall) stats.recallHits++
