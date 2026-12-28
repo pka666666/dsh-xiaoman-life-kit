@@ -134,7 +134,7 @@ test('B 显式 /task：仅管理员本人私聊、编号回执、独立后台执
       const rec = {
         task, sid, sessionId: sid, started: false, cancelled: false, cancelledCause: null, disposed: false, idle,
         contextSamples: task.prompt.includes('检查磁盘占用') ? [123, 456] : [],
-        measureContextTokens() { return this.contextSamples.shift() ?? null },
+        readPromptTokens() { return this.contextSamples.shift() ?? null },
         readTokenUsage() { return { uncachedInputTokens: 10, outputTokens: 5, cacheReadTokens: 2, cacheWriteTokens: 1 } },
         start() { this.started = true },
         cancel(cause) { this.cancelled = true; this.cancelledCause = cause; resolveIdle() },
@@ -184,8 +184,8 @@ test('B 显式 /task：仅管理员本人私聊、编号回执、独立后台执
     assert.equal(runner.tasks.get('T1').toolCalls, 1)
     assert.equal(runner.tasks.get('T1').toolResults, 1)
     assert.equal(runner.tasks.get('T1').toolErrors, 0)
-    assert.equal(runner.tasks.get('T1').contextTokensStart, 123)
-    assert.equal(runner.tasks.get('T1').contextTokensEnd, 456)
+    assert.equal(runner.tasks.get('T1').promptTokensStart, 123)
+    assert.equal(runner.tasks.get('T1').promptTokensEnd, 456)
     assert.deepEqual(runner.tasks.get('T1').tokenUsage, { uncachedInputTokens: 10, outputTokens: 5, cacheReadTokens: 2, cacheWriteTokens: 1, totalTokens: 18 })
     assert.equal(messages.length, 2)
     assert.match(messages[1].text, /后台任务 \[T1\] 已完成/)
@@ -325,7 +325,7 @@ test('后台任务 Token Meter 卡住也受硬超时约束，不得阻塞后续�
       const rec = {
         task, sessionId: 'meter-timeout-session-' + (launches.length + 1),
         started: false, cancelled: false, disposed: false,
-        measureContextTokens() { return task.prompt.includes('计量卡住') ? new Promise(() => {}) : null },
+        readPromptTokens() { return task.prompt.includes('计量卡住') ? new Promise(() => {}) : null },
         start() { this.started = true },
         whenIdle() { return Promise.resolve() },
         cancel() { this.cancelled = true },
