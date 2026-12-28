@@ -1264,7 +1264,7 @@ function reportMeta() {
     if ('autoFavoriteVisibility' in p && !['auto','private','public'].includes(p.autoFavoriteVisibility)) delete p.autoFavoriteVisibility
     if ('favFolderId' in p) p.favFolderId = Math.max(0, Math.floor(Number(p.favFolderId) || 0))
     if ('commentPerRound' in p) p.commentPerRound = Math.max(0, Math.floor(Number(p.commentPerRound) || 0))
-    if ('autonomousSocialAttentionDailyLimit' in p) p.autonomousSocialAttentionDailyLimit = normalizeSocialAttentionQuota(p.autonomousSocialAttentionDailyLimit)
+    if ('autonomousSocialAttentionDailyLimit' in p) p.autonomousSocialAttentionDailyLimit = normalizeSocialAttentionQuota(p.autonomousSocialAttentionDailyLimit,0)
     if ('biliReadMinuteLimit' in p) p.biliReadMinuteLimit=Math.max(5,Math.min(180,Math.floor(Number(p.biliReadMinuteLimit)||30)))
     if ('biliReadHourLimit' in p) p.biliReadHourLimit=Math.max(30,Math.min(6000,Math.floor(Number(p.biliReadHourLimit)||450)))
     return p
