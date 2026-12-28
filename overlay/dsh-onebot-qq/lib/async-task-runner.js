@@ -130,6 +130,11 @@ export class AsyncTaskRunner {
                 createdAt: Number(item.createdAt) || this.now(), updatedAt: Number(item.updatedAt) || this.now(),
                 notified: item.notified === true, delivery: ['none', 'claimed', 'sent', 'failed', 'blocked'].includes(item.delivery) ? item.delivery : 'none',
                 attempts: Number(item.attempts) || 0,
+                turnsStarted: Number.isSafeInteger(item.turnsStarted) && item.turnsStarted >= 0 ? item.turnsStarted : 0,
+                modelSteps: Number.isSafeInteger(item.modelSteps) && item.modelSteps >= 0 ? item.modelSteps : 0,
+                toolCalls: Number.isSafeInteger(item.toolCalls) && item.toolCalls >= 0 ? item.toolCalls : 0,
+                toolResults: Number.isSafeInteger(item.toolResults) && item.toolResults >= 0 ? item.toolResults : 0,
+                toolErrors: Number.isSafeInteger(item.toolErrors) && item.toolErrors >= 0 ? item.toolErrors : 0,
             };
             if (Number.isFinite(Number(item.startedAt))) task.startedAt = Number(item.startedAt);
             if (Number.isFinite(Number(item.finishedAt))) task.finishedAt = Number(item.finishedAt);
@@ -169,6 +174,9 @@ export class AsyncTaskRunner {
             id: task.id, chatId: task.chatId, ownerId: task.ownerId, prompt: task.prompt, status: task.status,
             createdAt: task.createdAt, updatedAt: task.updatedAt, notified: task.notified === true,
             delivery: task.delivery || 'none', attempts: task.attempts || 0,
+            turnsStarted: task.turnsStarted || 0, modelSteps: task.modelSteps || 0,
+            toolCalls: task.toolCalls || 0, toolResults: task.toolResults || 0, toolErrors: task.toolErrors || 0,
+            tokenUsage: 'not-reported',
             ...(task.startedAt !== undefined ? { startedAt: task.startedAt } : {}),
             ...(task.finishedAt !== undefined ? { finishedAt: task.finishedAt } : {}),
             ...(task.result !== undefined ? { result: task.result } : {}),
@@ -260,7 +268,7 @@ export class AsyncTaskRunner {
         }
         const id = this._allocId();
         if (this.tasks.has(id)) return { handled: true, ok: false, error: 'id-collision' };
-        const task = { id, chatId, ownerId: String(userId), prompt, status: 'queued', createdAt: this.now(), updatedAt: this.now(), notified: false, delivery: 'none', attempts: 0 };
+        const task = { id, chatId, ownerId: String(userId), prompt, status: 'queued', createdAt: this.now(), updatedAt: this.now(), notified: false, delivery: 'none', attempts: 0, turnsStarted: 0, modelSteps: 0, toolCalls: 0, toolResults: 0, toolErrors: 0 };
         this.tasks.set(id, task);
         const receipt = '已接单 ' + id + '，后台处理中。完成后结果会发到这里；/task status ' + id + ' 可查看进度。';
         await this._persistNow();
@@ -282,6 +290,7 @@ export class AsyncTaskRunner {
         const elapsed = (task.finishedAt ?? this.now()) - start;
         const lines = ['[' + task.id + '] ' + this._label(task) + ' · 耗时 ' + seconds(elapsed) + ' · 尝试 ' + (task.attempts || 0) + ' 次'];
         lines.push('内容：' + oneLine(task.prompt, 120));
+        lines.push('执行观测：回合 ' + (task.turnsStarted || 0) + ' · 模型步骤 ' + (task.modelSteps || 0) + ' · 工具调用 ' + (task.toolCalls || 0) + '（结果 ' + (task.toolResults || 0) + '，错误 ' + (task.toolErrors || 0) + '） · Token 用量未上报');
         if (task.status === 'completed') lines.push('结果：' + truncate(task.result || '（无文本输出）', 300));
         else if (task.status === 'failed') lines.push('原因：' + truncate(task.error || '未知错误', 300));
         else if (task.status === 'queued') lines.push('正在等待空闲的后台执行位。');
@@ -472,11 +481,31 @@ export class AsyncTaskRunner {
         if (id === undefined) return;
         const task = this.tasks.get(id);
         if (!task || task.status !== 'running') return;
-        if (event?.type === 'assistant/message') {
-            const text = assistantVisibleText(event.data?.message);
+        // Session event seq is the host's durable event identity. Ignore duplicate
+        // callbacks when it is present; older/test adapters without seq still work.
+        if (Number.isSafeInteger(event?.seq) && event.seq >= 0) {
+            if (task._lastEventSeq !== undefined && event.seq <= task._lastEventSeq) return;
+            task._lastEventSeq = event.seq;
+        }
+        const data = event?.data ?? {};
+        if (event?.type === 'turn/start') {
+            task.turnsStarted = (task.turnsStarted || 0) + 1;
+        } else if (event?.type === 'step/start') {
+            task.modelSteps = (task.modelSteps || 0) + 1;
+        } else if (event?.type === 'tool/call') {
+            if (typeof data.callId === 'string' && data.callId !== '' && typeof data.name === 'string' && data.name !== '')
+                task.toolCalls = (task.toolCalls || 0) + 1;
+        } else if (event?.type === 'tool/result') {
+            const message = data.message;
+            if (message?.source?.kind === 'tool') {
+                task.toolResults = (task.toolResults || 0) + 1;
+                if (message.isError === true) task.toolErrors = (task.toolErrors || 0) + 1;
+            }
+        } else if (event?.type === 'assistant/message') {
+            const text = assistantVisibleText(data.message);
             if (text.trim() !== '') task._lastText = text;
         } else if (event?.type === 'turn/end') {
-            task._reason = event.data?.reason;
+            task._reason = data.reason;
         }
     }
     async _finalize(task, status, { result, error } = {}) {
