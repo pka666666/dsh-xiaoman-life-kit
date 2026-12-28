@@ -4,7 +4,7 @@
 // 全程假发送/假 OneBot/假 agent/假时钟，不连接真实 QQ、不发任何真实消息。
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { mkdtemp, readFile, rm } from 'node:fs/promises'
+import { mkdtemp, readFile, writeFile, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join, dirname } from 'node:path'
 import { pathToFileURL, fileURLToPath } from 'node:url'
@@ -494,6 +494,42 @@ test('后台任务即使是简单计算也先交给模型判断，再由模型�
     assert.equal(launched, 1)
     assert.equal(started, 1)
     assert.match(sent.at(-1), /计算结果：4736/)
+  } finally {
+    await runner.stop()
+    await rm(dir, { recursive: true, force: true })
+  }
+})
+
+test('旧版 quick 任务恢复后强制走模型执行路径，不再存在无模型快速通道', async () => {
+  const dir = await mkdtemp(join(tmpdir(), 'onebot-task-legacy-quick-'))
+  const stateFile = join(dir, 'tasks.json')
+  await writeFile(stateFile, JSON.stringify({
+    version: 1,
+    nextSeq: 2,
+    tasks: [{
+      id: 'T1', chatId: 'private:10001', ownerId: '10001',
+      prompt: '计算 128 * 37', executionMode: 'quick', status: 'queued',
+      createdAt: Date.now(), updatedAt: Date.now(), notified: true, delivery: 'sent',
+    }],
+  }), 'utf8')
+  let observedMode
+  const runner = new AsyncTaskRunner({
+    sendToChat: async () => ['receipt'],
+    log: () => {},
+    stateFile,
+    adminUsers: ['10001'],
+    launchAgent: async task => {
+      observedMode = task.executionMode
+      throw new Error('stop after checking legacy migration')
+    },
+    settings: { enabled: true, maxConcurrent: 1, maxQueued: 1, timeoutMs: 5000 },
+  })
+  try {
+    await runner.start()
+    await waitUntil(() => observedMode !== undefined, 'legacy quick task migrated to model route')
+    assert.equal(observedMode, 'standard')
+    assert.equal(runner.tasks.get('T1').executionMode, 'standard')
+    assert.equal(runner.tasks.get('T1').status, 'failed')
   } finally {
     await runner.stop()
     await rm(dir, { recursive: true, force: true })
