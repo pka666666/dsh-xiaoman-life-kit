@@ -217,7 +217,7 @@ export class AsyncTaskRunner {
         if (parsed === null) return { handled: false };
         if (!this.isAdminPrivate(chatId, userId) || chatId.startsWith('group:')) {
             this.log('debug', '后台任务命令拒绝：仅管理员本人私聊可用');
-            return { handled: true, ok: false, error: '仅主人本人私聊可用' };
+            return { handled: true, ok: false, error: '仅管理员本人私聊可用' };
         }
         await this.start();
         if (this.stopping) return { handled: true, ok: false, error: '通道正在停止' };
@@ -239,7 +239,7 @@ export class AsyncTaskRunner {
         catch (error) { this.log('warn', '后台任务命令处理失败: ' + this._err(error)); return { handled: true, ok: false, error: 'internal-error' }; }
     }
     _helpText() {
-        return '后台任务（仅主人私聊）：\n/task <内容> — 立即回执并在独立会话后台执行，结果主动发回这里\n/task status [T编号] — 查看近期任务或单个任务\n/task cancel <T编号> — 取消等待中或运行中的任务\n/task help — 本帮助';
+        return '后台任务（仅管理员本人私聊）：\n/task <内容> — 立即回执并在独立会话后台执行，结果主动发回这里\n/task status [T编号] — 查看近期任务或单个任务\n/task cancel <T编号> — 取消等待中或运行中的任务\n/task help — 本帮助';
     }
     _countPending() { let n = 0; for (const t of this.tasks.values()) if (!this._terminal(t)) n += 1; return n; }
     async _handleStart(chatId, userId, rawPrompt) {
