@@ -9,5 +9,6 @@
   "qqOwnerProactiveCooldownMinutes": 180,
   "qqOwnerProactiveDailyLimit": 2,
   "conservativeMemoryGuard": true,
-  "autonomousPlannerEnabled": true
+  "autonomousPlannerEnabled": true,
+  "_comment_quota": "可选：autonomousPlannerDailyLimit 由你自行设定（默认/预设不变）；本套件把 Life 生活决策运行时硬上限放宽到 500，社交注意力 autonomousSocialAttentionDailyLimit 仍保持 288。本机实例的具体额度值属个人数据，不在示例/仓库中。"
 }

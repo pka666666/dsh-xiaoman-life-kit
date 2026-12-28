@@ -5,8 +5,10 @@ import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import { pathToFileURL, fileURLToPath } from 'node:url'
+import { mirrorOverlay } from './helpers/overlay-mirror.mjs'
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
-const lifeLib = path.join(repoRoot, 'overlay', 'dsh-dafeiyu-life', 'lib')
+const mirror = mirrorOverlay('xiaoman-qq-extract-mirror-')
+const lifeLib = mirror.lifeLib
 const { verifyMemoryEvidence, validateMood, validateEpisodeSummary, parseExtractionResponse, OWNER_MOODS } = await import(pathToFileURL(path.join(lifeLib, 'qq-extraction-guard.mjs')).href)
 const { createQQOwnerBridge } = await import(pathToFileURL(path.join(lifeLib, 'qq-owner-bridge.mjs')).href)
 const dir = () => fs.mkdtempSync(path.join(os.tmpdir(), 'xiaoman-qq-extract-'))

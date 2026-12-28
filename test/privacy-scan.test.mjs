@@ -27,5 +27,7 @@ test('隐私扫描：占位符、空值、测试环境变量、文档里的 GitH
   // 数字 QQ 只在 docs/examples 范围检查；测试夹具和源码里的假号不报
   assert.deepEqual(scanText('test/x.test.mjs', 'const d = "dm:100010001"'), [])
   assert.ok(scanText('docs/x.md', '真实群号 123456789 在文档里未脱敏').some(f => f.rule === 'numeric-qq-in-docs'))
+  // Windows 的 path.relative 用反斜杠：docs 判定必须先归一，否则 docs 规则整条失效。
+  assert.ok(scanText('docs\\x.md', '真实群号 123456789 在文档里未脱敏').some(f => f.rule === 'numeric-qq-in-docs'))
   assert.deepEqual(scanText('examples/x.json', '{"owner": 123456789, "note": "示例占位"}'), [])
 })

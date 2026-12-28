@@ -34,6 +34,7 @@ const TRIGGER_LABELS = {
     wakeName: '提到你的名字',
     highTopic: '聊到 Life 里你的核心或稳定兴趣',
     topic: '聊到 Life 里你正在形成的兴趣',
+    videoLink: '群友分享了 B 站视频',
     question: '群里有人提问',
     opportunistic: '群里聊得热闹',
 };
@@ -121,6 +122,12 @@ export class BystanderTracker {
             tier = 'normal';
             trigger = 'topic';
         }
+        else if (/(?:bilibili\.com\/video\/|b23\.tv\/)/i.test(text)) {
+            // 群友分享 B 站视频时给一次回顾机会：是否真的想接仍由模型选择，
+            // 不想接输出 [[不回]]，并受一般兴趣档的小时额度约束。
+            tier = 'normal';
+            trigger = 'videoLink';
+        }
         if (tier === null) {
             // 兴趣模式只认「和小满相关」或兴趣词触发；普通提问/群内活跃不再触发。
             if (settings.interestOnly === true)
@@ -179,7 +186,9 @@ export class BystanderTracker {
         const digest = lines.join('\n');
         let instruction;
         if (meta?.interestMode === true) {
-            const tierWord = meta.tier === 'high' ? '非常感兴趣（核心／稳定兴趣或提到小满）' : '一般感兴趣（正在形成的兴趣）';
+            const tierWord = meta.tier === 'high'
+                ? '非常感兴趣（核心／稳定兴趣或提到小满）'
+                : (meta.trigger === 'videoLink' ? '一般感兴趣（群友分享了 B 站视频）' : '一般感兴趣（正在形成的兴趣）');
             const triggerWord = TRIGGER_LABELS[meta.trigger] ?? meta.trigger;
             instruction = '这次是主动插话机会（触发：' + triggerWord + '；档位：' + tierWord
                 + '）。最近 60 分钟这个群已经主动发了 ' + meta.used + ' 条，当前档位每小时上限 ' + meta.limit

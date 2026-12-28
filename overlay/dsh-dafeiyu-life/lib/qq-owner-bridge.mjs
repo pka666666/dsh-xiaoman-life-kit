@@ -6,7 +6,8 @@ import { createHash } from 'node:crypto'
 import path from 'node:path'
 import { openQqDurableStore } from './qq-durable-store.mjs'
 import { cleanExtractionText, parseExtractionResponse, verifyMemoryEvidence, validateMood, validateEpisodeSummary } from './qq-extraction-guard.mjs'
-import { readQQChannel } from './qq-bridge-channel.mjs'
+import { readQQChannel } from '../../../../../shared/qq-bridge-channel.mjs'
+import { listLifeInterests, normalizeCoreInterestTopics } from './life-interests.mjs'
 
 const MAX_TURNS = 40, MAX_GROUP_TURNS = 20, MAX_CHARS = 1600
 const clean = cleanExtractionText
@@ -25,7 +26,52 @@ export function looksLikeStableOwnerFact(text) {
 const stripFence = raw => String(raw ?? '').trim().replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/, '').trim()
 const shanghaiDay = t => new Date(t).toLocaleDateString('en-CA', { timeZone: 'Asia/Shanghai' })
 
-export function createQQOwnerBridge({ dataDir, getConfig = () => ({}), getVoice, getLongTermMemory, getMemoryRetriever, getEpisodeRecall, getMemoryGuard, invokeModel, onMood, recordEpisode, sendOwnerPrivate, getTransport, getOwnerId, storeOptions = {}, logger = console, now = () => Date.now() } = {}) {
+/**
+ * Life 的当前兴趣 → 群聊触发词表。只读 Life 自己的兴趣档案，不保存另一份固定词表。
+ * 主人设定的核心兴趣与 Life 已形成的稳定兴趣按“非常感兴趣”档；
+ * 仍在形成中的兴趣按“一般感兴趣”档。淡出与来源未核验的旧证据不参与触发。
+ */
+export function buildLifeGroupInterestProfile({ coreTopics = [], learned = [] } = {}) {
+  const high = normalizeCoreInterestTopics(coreTopics).slice(0, 24)
+  const highKeys = new Set(high.map(x => x.toLowerCase()))
+  const normal = []
+  const normalKeys = new Set()
+  for (const row of Array.isArray(learned) ? learned : []) {
+    const stage = String(row?.stage || '')
+    if (stage !== 'stable' && stage !== 'growing' && stage !== 'emerging') continue
+    const topic = normalizeCoreInterestTopics([row?.topic])[0]
+    if (!topic) continue
+    const key = topic.toLowerCase()
+    if (highKeys.has(key)) continue
+    if (stage === 'stable') {
+      highKeys.add(key)
+      if (high.length < 24) high.push(topic)
+      continue
+    }
+    if (normalKeys.has(key) || normal.length >= 24) continue
+    normalKeys.add(key)
+    normal.push(topic)
+  }
+  return {
+    source: 'life',
+    high,
+    normal: normal.filter(x => !highKeys.has(x.toLowerCase())),
+  }
+}
+
+export function readLifeGroupInterestProfile({ dataDir, getConfig = () => ({}), refreshConfig, now = Date.now } = {}) {
+  const empty = { source: 'life', high: [], normal: [] }
+  try { refreshConfig?.() } catch { /* 配置读取失败时按无兴趣词处理，仍可被名字触发 */ }
+  let cfg = {}
+  try { cfg = getConfig?.() || {} } catch { return empty }
+  if (cfg.masterEnabled === false) return empty
+  const at = Number(typeof now === 'function' ? now() : now) || Date.now()
+  let learned = []
+  try { learned = listLifeInterests(dataDir, at) } catch { /* 兴趣档案暂不可用时只保留名字触发 */ }
+  return buildLifeGroupInterestProfile({ coreTopics: cfg.coreInterestTopics, learned })
+}
+
+export function createQQOwnerBridge({ dataDir, getConfig = () => ({}), refreshConfig, getVoice, getLongTermMemory, getMemoryRetriever, getEpisodeRecall, getMemoryGuard, invokeModel, onMood, recordEpisode, sendOwnerPrivate, getTransport, getOwnerId, describeQqImage: describeQqImageImpl, storeOptions = {}, logger = console, now = () => Date.now() } = {}) {
   if (!dataDir) throw new TypeError('QQ 桥需要 dataDir')
   const policyDir = path.join(dataDir, 'memory-policy')
   const legacy = {
@@ -319,10 +365,24 @@ export function createQQOwnerBridge({ dataDir, getConfig = () => ({}), getVoice,
     closed = true
     try { store.close() } catch { /* ignore */ }
   }
+  function groupInterestProfile() {
+    if (closed) return { source: 'life', high: [], normal: [] }
+    return readLifeGroupInterestProfile({ dataDir, getConfig, refreshConfig, now })
+  }
+  // 本机补丁 2026-12-28：QQ 群聊/主人私聊图片识别，复用 Life 宿主视觉模型（由 index.js 注入实现）。
+  // 只接受本群或主人私聊的请求；不读长期记忆、不发消息、不授予任何工具，返回客观画面描述或失败原因。
+  async function describeQqImage(input = {}) {
+    if (closed) return { ok: false, reason: 'closed' }
+    const chatId = typeof input?.chatId === 'string' ? input.chatId : ''
+    if (!isGroupChat(chatId) && !isOwnerChat(chatId)) return { ok: false, reason: 'chat-not-allowed' }
+    if (typeof describeQqImageImpl !== 'function') return { ok: false, reason: 'unavailable' }
+    try { return await describeQqImageImpl({ ...input, chatId }) }
+    catch (error) { stats.errors++; warn('QQ 图片识别失败：' + clean(error?.message || error, 100)); return { ok: false, reason: 'vision-failed' } }
+  }
   function status() {
     return { installed: !closed, enabled: enabled(), storage: 'sqlite-wal', storeFile: store.file, journalFile: store.file, groupFile: store.file, outboxFile: store.file, journalTurns: store.ownerCount(), groupCount: store.groupCount(), pendingProactive: store.outboxPendingCount(), lastProactiveAt: store.getMetaNumber('outbox.lastSentAt', 0), cachedRecallChars: cachedRecall.length, ...stats, errors: stats.errors, durable: store.stats() }
   }
-  return { version: 'xiaoman-qq-owner-bridge/3', isOwnerChat, isGroupChat, isSharedChat, lifeContext, groupContext, getPromptContext, prepareOwnerTurn, prepareTurn, recordOwnerTurn, recordGroupTurn, recordTurn, analyzeOwnerTurn, queueProactive, notifyLifeReflection, flushProactive, status, close }
+  return { version: 'xiaoman-qq-owner-bridge/3', isOwnerChat, isGroupChat, isSharedChat, lifeContext, groupContext, getPromptContext, getGroupInterestProfile: groupInterestProfile, describeQqImage, prepareOwnerTurn, prepareTurn, recordOwnerTurn, recordGroupTurn, recordTurn, analyzeOwnerTurn, queueProactive, notifyLifeReflection, flushProactive, status, close }
 }
 
 export const __test = { cleanQqText, looksLikeStableOwnerFact, MAX_TURNS, MAX_GROUP_TURNS, MAX_CHARS, verifyMemoryEvidence, validateMood, validateEpisodeSummary }

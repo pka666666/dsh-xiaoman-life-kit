@@ -8,7 +8,11 @@
  * @module dsh-onebot/bridge
  */
 import { createUserMessage } from '@deepseek-ai/dsh-llm';
-import { realpath } from 'node:fs/promises';
+import { installModelSelection } from '@deepseek-ai/dsh-agent';
+import { SessionId as makeSessionId } from '@deepseek-ai/dsh-session';
+import { randomBytes } from 'node:crypto';
+import { readFile, realpath } from 'node:fs/promises';
+import { join } from 'node:path';
 import { buildChatId, classifyUserRole, splitChatId } from './chat.js';
 import { buildPlatformPrompt } from './prompt.js';
 import { PromptLoader } from './prompt-setup.js';
@@ -25,7 +29,13 @@ import { holdForegroundWait } from './ask-foreground.js';
 import { parseQuestionAnswer } from './question-answer.js';
 import { OutboundPipeline } from './outbound.js';
 // 群聊旁观 (#58)：未通过 @ 门控的群消息进旁听缓冲，规则触发回顾回合。
-import { BystanderTracker, BYSTANDER_DEFAULTS } from './bystander.js';
+import { BystanderTracker, BYSTANDER_DEFAULTS, resolveInterestTopics } from './bystander.js';
+// 群聊接话活跃期（本机补丁）：发言后短窗口内未 @ 的消息交给模型判断是否接话。
+import { GroupFollowupWindow, GROUP_FOLLOWUP_DEFAULT_SECONDS } from './group-followup.js';
+// 群聊话题回溯 + 表情包 + Life 图片识别（本机补丁 2026-12-28）。
+import { GroupTopicBuffer, formatTopicBlock, GROUP_TOPIC_DEFAULTS } from './group-topic.js';
+import { GroupStickerCatalog, parseStickerMarkers, buildStickerHint, GROUP_STICKER_DEFAULTS } from './group-sticker.js';
+import { describeLocalImageViaLife } from './group-vision.js';
 import { ChatRegistry, SessionWriteHandleOwnedError } from './registry.js';
 import { InboundPipeline, normalizeOneBot11 } from './inbound.js';
 import { InterimTracker } from './interim.js';
@@ -36,15 +46,17 @@ import { currentTrace, newTraceId, runWithTrace, TRACE_REASONS } from './trace.j
 import { runInjectRound, currentInjectRound, isWriteAction, INTERCEPTED_MESSAGE_ID } from './inject.js';
 import { healthReport, exportDiagnostics } from './health.js';
 import { FailureRefRegistry, failureRefSuffix } from './ref.js';
-import { readQQChannel } from './qq-bridge-channel.mjs';
+import { readQQChannel } from '../../../../../shared/qq-bridge-channel.mjs';
 import { applyExplicitCorrectionCancel } from './correction-cancel.js';
+import { GroupAvailability } from './group-availability.js';
+import { GroupSendRecovery } from './group-send-recovery.js';
+import { AsyncTaskRunner } from './async-task-runner.js';
+import { StreamFirstReply } from './stream-first-reply.js';
 /** T2 (P1): the queue notice sent to a chat when a message arrives while its
  * task is running under the default 'queue' policy — at most ONE per running
  * turn (the flag resets at turn/end) so a burst of queued messages never
  * spams the chat. Exported for the deterministic text wait in tests. */
 export const QUEUE_NOTICE_TEXT = '⏳ 当前任务运行中，新消息已排队，将在当前任务结束后依次处理。';
-/** 按消息内容生成即时回执失败时的兜底；正常情况下回执由轻量模型调用生成。 */
-export const TASK_RECEIPT_FALLBACK = '收到，我这就看看，弄完回你～';
 /** T2-B2: how long a relayed ask_user_question batch stays interceptable —
  * after this the bridge stops treating plain replies as answers (the host's
  * continued-state question may still be answered from the Web card). */
@@ -113,6 +125,16 @@ export class ChatBridge {
     /** 群聊旁观 (#58)：每群旁听环形缓冲 + 冷却/每日上限记账。惰性判定，
      * 零定时器；缓冲不持久化（易失的「最近发生了什么」，重启后重新积累）。 */
     bystander = new BystanderTracker();
+    /** 群聊接话活跃期（本机补丁）：每群一个过期时刻，惰性过期、零定时器；
+     * 不持久化，重启后由下一次被叫到/发言重新进入。 */
+    groupFollowup = new GroupFollowupWindow();
+    /** 群聊话题时间线（本机补丁）：每群近期所有消息（含未 @ 的）与机器人发言，内存环形缓冲。 */
+    groupTopics = new GroupTopicBuffer();
+    /** 群聊表情包库加载器（按配置路径惰性创建，catalog mtime 变化自动重读）。 */
+    stickerCatalog = null;
+    stickerCatalogFile = '';
+    /** 每群最近一次调用 Life 视觉识别的时间戳（每分钟限流用）。 */
+    visionCallTimes = new Map();
     /** 当前群主动插话的档位（high=非常感兴趣/与自身相关，normal=一般感兴趣）。
      * 由旁观回合写入、普通 @/回复 回合清除，供 outbound 侧按实际发送条数计费。 */
     proactiveTiers = new Map();
@@ -143,6 +165,12 @@ export class ChatBridge {
     pluginVersion;
     pluginCommit;
     stopping = false;
+    /** 本机补丁：群禁言/离群退避（内存态）；首泡票据；后台任务；群文本回查。 */
+    groupAvailability;
+    streamReply;
+    asyncTasks;
+    recovery;
+    streamEventOff;
     constructor(deps) {
         this.deps = deps;
         // T4 (PR port 提示词文件/上下文尾巴)：两个新域对象（都不碰网络行为）。
@@ -180,6 +208,10 @@ export class ChatBridge {
                 this.queueNoticeChats.delete(chat.chatId);
                 this.activeQuestion.delete(chat.chatId);
                 this.proactiveTiers.delete(chat.chatId);
+                this.groupFollowup.clear(chat.chatId);
+                this.groupTopics.clear(chat.chatId);
+                this.visionCallTimes.delete(chat.chatId);
+                this.streamReply?.cancelChat(chat.chatId, 'chat-removed');
                 // T3-board: a removed chat cannot answer anymore — give up its
                 // foreground waits (listeners release their claims and fall through
                 // to the pending path).
@@ -187,11 +219,32 @@ export class ChatBridge {
             },
             installChannelScope: (agentCtx, chatId) => this.installChannelScope(agentCtx, chatId),
         });
+        const cfg = deps.config;
+        this.groupAvailability = new GroupAvailability({
+            defaultBanMs: cfg.groupBackoffDefaultMs,
+            sendErrorBackoffMs: cfg.groupSendErrorBackoffMs,
+            maxBackoffMs: cfg.groupBackoffMaxMs,
+        });
+        // 群文本歧义回查：只读历史，绝不重发 send_msg；账号/群隔离的已确认 ID 有界保存。
+        this.recovery = new GroupSendRecovery({
+            call: (action, params, chatId) => this.guardedConnectionCall(action, params, chatId),
+            selfId: () => this.deps.connection.selfId,
+            settings: {
+                enabled: cfg.groupSendRecoveryEnabled !== false,
+                delaysMs: cfg.groupSendRecoveryDelaysMs,
+                historyCount: cfg.groupSendRecoveryHistoryCount,
+                probeTimeoutMs: cfg.groupSendRecoveryProbeTimeoutMs,
+            },
+            log: (level, message) => this.deps.log(level, message),
+        });
         this.outbound = new OutboundPipeline({
             getChat: chatId => this.chats.get(chatId),
             connected: () => this.deps.connection.connected,
             selfId: () => this.deps.connection.selfId,
             call: (action, params, chatId) => this.guardedConnectionCall(action, params, chatId),
+            recovery: this.recovery,
+            groupMaySend: chatId => this.groupAvailability.maySend(chatId, Date.now()),
+            onGroupSendFailure: (chatId, error) => this.handleGroupSendFailure(chatId, error),
             isStopping: () => this.stopping,
             log: (level, message) => this.deps.log(level, message),
             config: deps.config,
@@ -204,6 +257,48 @@ export class ChatBridge {
                 const mapped = this.traceByChat.get(chatId);
                 sink.emit({ traceId: mapped ?? newTraceId(sink.now()), chatId, ...event });
             },
+            // 本机补丁：消息真正发出后给群聊接话活跃期续期，并把机器人发言记进群话题时间线。
+            onMessageSent: (chatId, meta) => {
+                this.noteBotMessageSent(chatId);
+                this.rememberBotGroupMessage(chatId, meta);
+            },
+            // 本机补丁：群聊表情包标记（[[表情:ID]]）由桥校验图库并供图。
+            takeStickerMarkers: (chatId, text) => this.takeGroupStickerMarkers(chatId, text),
+            stickerFile: (chatId, id) => this.stickerFileFor(chatId, id),
+        });
+        // 流式首泡只对已绑定来源消息的主持人私聊回合启用；无可见文本增量时不伪造回执。
+        this.streamReply = new StreamFirstReply({
+            sendToChat: (chatId, text, options) => this.sendToChat(chatId, text, options),
+            log: (level, message) => this.deps.log(level, message),
+            isOwnerPrivate: chatId => this._isOwnerLifePrivateChat(chatId),
+            isCurrent: ticket => {
+                if (this.stopping) return false;
+                const chat = this.chats.get(ticket.chatId);
+                return chat !== undefined && chat.sessionId === ticket.sessionId && chat.agent?.session?.id === ticket.sessionId;
+            },
+            trace: (chatId, event) => {
+                if (cfg.trace === undefined || !cfg.trace.enabled) return;
+                const mapped = this.traceByChat.get(chatId);
+                cfg.trace.emit({ traceId: mapped ?? newTraceId(cfg.trace.now()), chatId, ...event });
+            },
+            settings: { enabled: cfg.streamFirstReplyEnabled === true, maxFirstBubbleChars: cfg.streamFirstReplyMaxChars },
+        });
+        // 显式 /task 通道：独立后台 agent，不碰撞主聊天回合；结果主动回到原会话。
+        this.asyncTasks = new AsyncTaskRunner({
+            sendToChat: (chatId, text, options) => this.sendToChat(chatId, text, options),
+            log: (level, message) => this.deps.log(level, message),
+            stateFile: deps.config.mediaDir ? join(deps.config.mediaDir, 'onebot-async-tasks.json') : '',
+            settings: {
+                enabled: cfg.asyncTasksEnabled === true,
+                maxConcurrent: cfg.asyncTasksMaxConcurrent,
+                maxQueued: cfg.asyncTasksMaxQueued,
+                timeoutMs: cfg.asyncTasksTimeoutMs,
+                maxPromptChars: cfg.asyncTasksMaxPromptChars,
+                maxResultChars: cfg.asyncTasksMaxResultChars,
+            },
+            adminUsers: deps.policy.adminUsers,
+            launchAgent: task => this.launchTaskAgent(task),
+            canNotify: () => deps.connection.connected === true,
         });
         this.inbound = new InboundPipeline({
             call: (action, params) => this.guardedConnectionCall(action, params),
@@ -234,9 +329,17 @@ export class ChatBridge {
             dispatchFollowup: (chatId, text, role, nickname, options) => this.dispatchFollowup(chatId, text, role, nickname, options),
             // 群聊旁观 (#58)：mention 门 drop 点喂缓冲；seam 可选（旧测试桩缺席 = 零行为）。
             feedBystander: (chatId, entry) => this.feedBystander(chatId, entry),
+            // 群聊接话活跃期（本机补丁）：读剩余秒数 + 被直接叫到时预置窗口。
+            groupFollowupRemaining: chatId => this.groupFollowupRemaining(chatId),
+            armGroupFollowup: chatId => this.armGroupFollowup(chatId),
+            // 群聊话题回溯 / 表情包提示 / Life 图片识别（本机补丁 2026-12-28）。
+            rememberGroupMessage: (chatId, entry) => this.rememberGroupMessage(chatId, entry),
+            getGroupTopicContext: (chatId, options) => this.getGroupTopicContext(chatId, options),
+            describeInboundImages: (chatId, images) => this.describeInboundImages(chatId, images),
+            buildGroupStickerHint: () => this.buildGroupStickerHint(),
             interceptBusyTurn: (chatId, text, role, nickname, plain, message) => this.interceptBusyTurn(chatId, text, role, nickname, plain, message),
             interceptQuestionAnswer: (chatId, text) => this.interceptQuestionAnswer(chatId, text),
-            sendToChat: (chatId, text) => this.sendToChat(chatId, text),
+            sendToChat: (chatId, text, options) => this.sendToChat(chatId, text, options),
             log: (level, message) => this.deps.log(level, message),
             config: deps.config,
         });
@@ -294,10 +397,16 @@ export class ChatBridge {
         this.sessionFlushOff = sessionEvents.on('session/flush', (session) => {
             void this.onSessionFlush(session);
         });
+        // 宿主提供的瞬态模型可见文本增量（不是持久会话事件）。处理器内部完全兜底，
+        // 订阅不存在也不影响原有 assistant/message 最终回复路径。
+        if (typeof sessionEvents.on === 'function')
+            this.streamEventOff = sessionEvents.on('agent/assistant-stream', (payload) => this.streamReply?.onAssistantStream(payload));
         connection.onStatus = (connected) => {
             this.deps.log(connected ? 'info' : 'warn', 'OneBot ' + (connected ? 'connected' : 'disconnected'));
-            if (connected)
+            if (connected) {
                 this.outbound.drainPendingSends();
+                this.asyncTasks?.notifyPending();
+            }
         };
         this.registry.mappingLoaded = this.ready().then(async () => {
             await this.registry.loadRetired();
@@ -311,11 +420,56 @@ export class ChatBridge {
             // T3 (P2): restore deferred-delivery tracking（未完结条目在该会话的
             // 下一次 turn/end 兑现；损坏行降级跳过）。
             await this.deferred.loadPersisted();
+            await this.asyncTasks?.start();
+            if (this.deps.connection.connected === true)
+                this.asyncTasks?.notifyPending();
         }).then(() => {
             if (this.stopping)
                 return;
             this.deps.log('info', 'bridge ready (' + this.registry.chats.size + ' resumed chat(s))');
         });
+    }
+    /**
+     * 为一个显式 /task 创建独立 agent/session。只挂配置的 unrestricted 预设与模型选择，
+     * 不安装 QQ 频道工具、不占用 chat↔session 映射，因此主对话照常收发。
+     */
+    async launchTaskAgent(task) {
+        const cfg = this.deps.config;
+        const presets = this.deps.agentPresets;
+        let presetId;
+        if (presets !== undefined) {
+            const wanted = cfg.agentPreset !== undefined && cfg.agentPreset !== '' ? cfg.agentPreset : presets.defaultId;
+            const resolved = await presets.resolve(wanted);
+            presetId = resolved.id;
+        }
+        const sessionId = makeSessionId('onebot-task-' + Date.now().toString(36) + '-' + randomBytes(6).toString('hex'));
+        const cwd = this.registry.effectiveCwd(task.chatId);
+        const meta = { cwd };
+        if (presetId !== undefined) meta.agentPreset = presetId;
+        const setup = async (agentCtx) => {
+            if (presets !== undefined && presetId !== undefined)
+                await presets.mount(agentCtx, presetId);
+            installModelSelection(agentCtx);
+        };
+        const handle = await this.deps.agents.create({ sessionId, meta, agentOptions: this.registry.modelWiring(), setup });
+        const agent = handle.agent;
+        try {
+            await this.registry.attachToWorkspace(agent.session.id, agent.session.header?.cwd, task.chatId);
+        }
+        catch (error) {
+            this.deps.log('debug', '后台任务工作区挂载失败（不影响执行）: ' + describeError(error));
+        }
+        const prompt = '你是主人在 QQ 私聊里显式派发的后台任务执行者。请独立完成下面的任务，不要向用户反问或等待补充；如果信息不足，按最合理的解释完成并在结果里说明假设。该用工具就直接执行，完成后只输出一段适合发回 QQ 的最终结果（纯文本、简洁、不要提内部编号、不要补固定回执）。\n\n任务内容：\n' + task.prompt;
+        return {
+            sessionId: agent.session.id,
+            agent,
+            start: () => {
+                agent.followup(createUserMessage({ content: [{ type: 'text', text: prompt }], source: { kind: 'plugin:dsh-onebot' } }));
+            },
+            cancel: cause => agent.cancel(cause),
+            whenIdle: () => agent.whenIdle(),
+            dispose: () => handle.dispose(),
+        };
     }
     /** Stop everything: dispose agents, save mapping, cancel timers. */
     async stop() {
@@ -328,9 +482,15 @@ export class ChatBridge {
             this.sessionFlushOff();
             this.sessionFlushOff = undefined;
         }
+        if (this.streamEventOff !== undefined) {
+            try { this.streamEventOff(); } catch { /* optional transient subscription */ }
+            this.streamEventOff = undefined;
+        }
         // T7 (PR port 入站连发合并)：连着发合并的定时器一并清掉，别在关闭途中
         // 再投递（开关关闭时本句为 no-op）。
         this.inboundQueue?.stop();
+        await this.streamReply?.stop();
+        await this.asyncTasks?.stop();
         await this.registry.stop();
         // T3 (P2): disarm the deferred silent-wait timers（pending 条目已落盘，
         // 重启后 loadPersisted 恢复跟踪续投）。
@@ -340,9 +500,12 @@ export class ChatBridge {
         // T3-board: release every foreground wait claim; the listeners fall
         // through (next() → NO_PROVIDER) and the host wait closes on its own
         // deadline → pending, the pre-T3 path. No claim may outlive the bridge.
-        for (const wait of this.foregroundWaits.values())
+    for (const wait of this.foregroundWaits.values())
             wait.resolve(undefined);
         this.foregroundWaits.clear();
+        this.groupFollowup.clearAll();
+        this.groupTopics.clearAll();
+        this.visionCallTimes.clear();
     }
     /** Map an agent session id back to its chat (for model tools). */
     chatForSession(sessionId) {
@@ -485,6 +648,12 @@ export class ChatBridge {
             catch (error) {
                 this.deps.log('debug', '纠正取消判定失败: ' + describeError(error));
             }
+            // 本机补丁：主持人私聊的新消息会改变原消息水位——旧首泡票据立即失效。
+            if (event?.message_type === 'private' && event.message_id !== undefined && event.message_id !== null) {
+                const uid = String(event.user_id ?? '');
+                if (uid !== '')
+                    this.streamReply?.noteIncoming({ chatId: buildChatId('private', uid), userId: uid, messageId: String(event.message_id) });
+            }
         }
         // T7 (PR port): 连发合并开关开启时入站走排队+合并（注入直通不合并）；
         // 开关关闭（默认）走既有路径——不构造调度器，行为与上游逐字节等价。
@@ -529,7 +698,7 @@ export class ChatBridge {
                 if (now - lastAt >= WRITE_HANDLE_NOTICE_COOLDOWN_MS) {
                     this.writeHandleNoticeAt.set(error.chatId, now);
                     try {
-                        await this.sendMsg(error.chatId, [{ type: 'text', data: { text: WRITE_HANDLE_OWNED_NOTICE } }], {});
+                        await this.sendMsg(error.chatId, [{ type: 'text', data: { text: WRITE_HANDLE_OWNED_NOTICE } }], { armFollowup: false });
                     }
                     catch (sendError) {
                         this.deps.log('warn', 'write-handle notice send failed for ' + error.chatId + ': ' + describeError(sendError));
@@ -571,46 +740,22 @@ export class ChatBridge {
      * not). It is not read here: it rides the call for plugins that take over
      * dispatch (wrapping this method), so they need not parse the text. */
     async dispatchFollowup(chatId, text, role, nickname, options) {
+        // 禁言/离群硬暂停；解禁/回群后只放行带真实 @ 的入站，旁观与主动插话继续等。
+        if (typeof chatId === 'string' && chatId.startsWith('group:')) {
+            const gate = this.groupAvailability?.admitInbound(chatId, { explicitAt: options?.message?.explicitAt === true, now: Date.now() }) ?? { allow: true };
+            if (!gate.allow) {
+                this.deps.log('debug', '群聊退避闸拦住派发 (' + gate.reason + '): ' + chatId);
+                return false;
+            }
+        }
         const final = this.prefixTurn(chatId, text);
         const fallback = this.chats.get(chatId)?.lastNickname ?? '';
         const chat = await this.ensureChat(chatId, nickname ?? fallback);
         if (nickname !== undefined && nickname !== '')
             chat.lastNickname = nickname;
-        // 收到任务先回执：根据消息内容用一次轻量模型调用生成简短回执，
-        // 只给真正开始处理的新消息回合发；不用于旁观、排队、注入、问候、/retry 或斜杠命令。
-        if (this.deps.config.taskReceiptEnabled !== false
-            && options?.message !== undefined
-            && options?.bystander !== true
-            && options?.queued !== true
-            && currentInjectRound() === undefined) {
-            let receiptText = TASK_RECEIPT_FALLBACK;
-            try {
-                let selection;
-                try {
-                    selection = chat.agent.model?.current?.();
-                }
-                catch {
-                    selection = undefined;
-                }
-                if (selection === undefined)
-                    selection = this.deps.defaultModel?.();
-                const generated = await this.deps.generateTaskReceipt?.({
-                    selection,
-                    messageBody: options.message.body ?? text,
-                    senderName: options.message.nickname ?? nickname ?? '',
-                    chatKind: options.message.kind ?? '',
-                });
-                if (typeof generated === 'string' && generated.trim() !== '')
-                    receiptText = generated.trim();
-            }
-            catch (error) {
-                this.deps.log('warn', '收到任务回执生成失败，使用兜底文案 (' + chatId + '): ' + describeError(error));
-            }
-            // 回执先入出站队列，随后主代理才收到任务，保证第一次可见回复是回执。
-            this.sendToChat(chatId, receiptText).catch((error) => {
-                this.deps.log('warn', '收到任务回执发送失败 (' + chatId + '): ' + describeError(error));
-            });
-        }
+        // 是否需要先回一句由主模型根据上下文自行决定：它若决定先说一声，
+        // 就把那句话和工具调用放在同一轮输出里，由 interimMessages 中间消息
+        // 机制立刻发出；插件不再另起一次“耗时评估”预发固定回执。
         // #58 旁观回合不是用户发言：不写 lastFollowup（/retry 基底不被旁听
         // 回顾文本顶掉）、不记尾巴、不触发标题同步；队列/interim/followup 照常。
         const isBystander = options?.bystander === true;
@@ -636,6 +781,20 @@ export class ChatBridge {
             this.tails.push(chatId, 'user', text);
         }
         this.deps.log('info', 'followup from ' + chatId + ': ' + final.slice(0, 120));
+        // 本机补丁：只在真实来源消息派发时签发票据；/retry、问候、旁观无票据走原路径。
+        if (!isBystander && options?.message !== undefined) {
+            try {
+                this.streamReply?.arm({
+                    chatId, sessionId: chat.sessionId,
+                    sourceMessageId: options.message.messageId,
+                    userId: options.message.senderId ?? splitChatId(chatId).target,
+                    receivedAt: options.message.time !== undefined ? Number(options.message.time) * 1000 : Date.now(),
+                });
+            }
+            catch (error) {
+                this.deps.log('debug', '首泡票据签发失败（继续普通派发）: ' + describeError(error));
+            }
+        }
         // Plugin-originated user message: the session log attributes QQ inbound
         // messages to this plugin's own producer-owned source kind, keeping them
         // distinguishable from host/web UI inputs.
@@ -712,6 +871,8 @@ export class ChatBridge {
      * enabled=false 时本方法在入口即返回（管线挂点零行为）。
      */
     async feedBystander(chatId, entry) {
+        if (this.groupAvailability?.maySend(chatId, Date.now()) === false)
+            return;
         const settings = this.bystanderSettings();
         if (!settings.enabled)
             return;
@@ -752,17 +913,243 @@ export class ChatBridge {
     }
     /** 旁观参数聚合：bridge 扁平键逐项回落 BYSTANDER_DEFAULTS（absent = 默认关）。 */
     bystanderSettings() {
+        const interestOnly = this.deps.config.bystanderInterestOnly === true;
+        const lifeProfile = interestOnly ? this.readLifeGroupInterestProfile() : null;
+        const interestTopics = resolveInterestTopics(this.deps.config, lifeProfile);
         return {
             enabled: this.deps.config.bystanderEnabled === true,
             capacity: this.deps.config.bystanderCapacity ?? BYSTANDER_DEFAULTS.capacity,
-            topics: this.deps.config.bystanderTopics ?? BYSTANDER_DEFAULTS.topics,
-            highTopics: this.deps.config.bystanderHighTopics ?? BYSTANDER_DEFAULTS.highTopics,
-            interestOnly: this.deps.config.bystanderInterestOnly === true,
+            ...interestTopics,
             cooldownMinutes: this.deps.config.bystanderCooldownMinutes ?? BYSTANDER_DEFAULTS.cooldownMinutes,
             dailyLimit: this.deps.config.bystanderDailyLimit ?? BYSTANDER_DEFAULTS.dailyLimit,
             hourlyHighLimit: this.deps.config.bystanderHourlyHighLimit ?? BYSTANDER_DEFAULTS.hourlyHighLimit,
             hourlyNormalLimit: this.deps.config.bystanderHourlyNormalLimit ?? BYSTANDER_DEFAULTS.hourlyNormalLimit,
         };
+    }
+    /** 兴趣触发模式的词表实时取自同进程 Life；读取失败则空表，不退回 OneBot 固定词汇。 */
+    readLifeGroupInterestProfile() {
+        try {
+            const channel = readQQChannel();
+            if (typeof channel?.getGroupInterestProfile !== 'function')
+                return { high: [], normal: [] };
+            const profile = channel.getGroupInterestProfile();
+            return { high: profile?.high, normal: profile?.normal };
+        }
+        catch (error) {
+            this.deps.log('debug', '读取 Life 群聊兴趣画像失败: ' + describeError(error));
+            return { high: [], normal: [] };
+        }
+    }
+    // ------------------------------------------------ 群聊接话活跃期（本机补丁）
+    /** 群聊接话活跃期秒数；缺省 90，0/非法 = 关闭。只在群聊 @ 门开启时有意义。 */
+    groupFollowupSeconds() {
+        const raw = this.deps.config.groupFollowupWindowSeconds;
+        const value = raw === undefined ? GROUP_FOLLOWUP_DEFAULT_SECONDS : Number(raw);
+        return Number.isFinite(value) && value > 0 ? value : 0;
+    }
+    // ------------------------------------------------ 群禁言/离群退避（本机补丁）
+    admitGroupInbound(chatId, { explicitAt = false, now = Date.now() } = {}) {
+        const gate = this.groupAvailability.admitInbound(chatId, { explicitAt, now });
+        if (gate.clearedMentionRequirement)
+            this.deps.log('info', '群聊收到退避后的第一次显式 @，恢复正常派发: ' + chatId);
+        return gate;
+    }
+    /** 硬暂停或刚恢复等待显式 @ 时，清掉该群未投递的合并槽、离线回复、超时补发和活跃窗口。 */
+    clearGroupSuspended(chatId) {
+        this.groupFollowup.clear(chatId);
+        this.bystander.clearBuffer(chatId);
+        this.inboundQueue?.dropPending(chatId);
+        this.outbound?.pendingSends?.delete(chatId);
+        this.deferred?.cancelChat(chatId);
+    }
+    handleGroupSendFailure(chatId, error) {
+        const result = this.groupAvailability.noteSendFailure(chatId, error, Date.now());
+        if (result.changed) {
+            this.deps.log('info', '群发送永久错误触发退避: ' + chatId + ' action=' + result.action);
+            if (result.restricted) this.clearGroupSuspended(chatId);
+        }
+        return result;
+    }
+    /** connection.onNotice routes group_ban/group_decrease/group_increase/recalls here. */
+    handleNotice(event) {
+        if (event === null || typeof event !== 'object' || event.post_type !== 'notice') return;
+        try { this.streamReply?.noteRecall(event); }
+        catch (error) { this.deps.log('debug', '首泡撤回通知处理失败: ' + describeError(error)); }
+        if (!['group_ban', 'group_decrease', 'group_increase'].includes(event.notice_type)) return;
+        const selfId = this.deps.connection?.selfId || this.deps.config.botQQ || '';
+        const result = this.groupAvailability.applyNotice(event, { selfId, now: Date.now() });
+        if (!result.changed) return;
+        this.deps.log('info', '群可用状态变化: ' + result.action + ' chat=group:' + result.groupId + (result.until ? ' until=' + result.until : ''));
+        if (result.restricted) {
+            const chatId = 'group:' + result.groupId;
+            this.clearGroupSuspended(chatId);
+            this.streamReply?.noteGroupRestricted?.(chatId);
+        }
+    }
+    /** 让某群的接话活跃期从现在起重新计时（仅群聊；私聊或关闭时不动作）。 */
+    armGroupFollowup(chatId, nowMs = Date.now()) {
+        if (typeof chatId !== 'string' || !chatId.startsWith('group:'))
+            return;
+        if (this.groupAvailability?.maySend(chatId, nowMs) === false)
+            return;
+        this.groupFollowup.arm(chatId, this.groupFollowupSeconds(), nowMs);
+    }
+    /** 机器人确实在群里发出了一条消息（最终回复/中间消息/任务回执/图片/合并转发等）：
+     * 群聊接话窗口滑动续期。系统提示类出站带 armFollowup:false，不走这里。 */
+    noteBotMessageSent(chatId, nowMs = Date.now()) {
+        this.armGroupFollowup(chatId, nowMs);
+    }
+    /** 该群活跃期剩余秒数；0 = 不在活跃期 / 已过期 / 功能关闭。 */
+    groupFollowupRemaining(chatId, nowMs = Date.now()) {
+        if (typeof chatId !== 'string' || !chatId.startsWith('group:'))
+            return 0;
+        if (this.groupAvailability?.maySend(chatId, nowMs) === false)
+            return 0;
+        if (this.groupFollowupSeconds() <= 0)
+            return 0;
+        return this.groupFollowup.remainingSeconds(chatId, nowMs);
+    }
+    // ------------------------------------------------ 群聊话题回溯（本机补丁 2026-12-28）
+    groupTopicOptions() {
+        const c = this.deps.config;
+        return {
+            enabled: c.groupTopicContextEnabled !== false,
+            maxMessages: c.groupTopicMaxMessages ?? GROUP_TOPIC_DEFAULTS.maxMessages,
+            maxChars: c.groupTopicMaxChars ?? GROUP_TOPIC_DEFAULTS.maxChars,
+            gapMinutes: c.groupTopicGapMinutes ?? GROUP_TOPIC_DEFAULTS.gapMinutes,
+            maxAgeMinutes: c.groupTopicMaxAgeMinutes ?? GROUP_TOPIC_DEFAULTS.maxAgeMinutes,
+            capacity: GROUP_TOPIC_DEFAULTS.capacity,
+        };
+    }
+    /** 记一条群消息（群友或小满自己）进该群的短期话题时间线（仅内存）。 */
+    rememberGroupMessage(chatId, entry) {
+        if (typeof chatId !== 'string' || !chatId.startsWith('group:'))
+            return;
+        const opts = this.groupTopicOptions();
+        if (!opts.enabled)
+            return;
+        this.groupTopics.remember(chatId, entry, opts, Date.now());
+    }
+    /** 机器人真正发出群消息后，把这条发言也记进时间线（小满(我)）。 */
+    rememberBotGroupMessage(chatId, meta) {
+        if (typeof chatId !== 'string' || !chatId.startsWith('group:'))
+            return;
+        this.rememberGroupMessage(chatId, {
+            messageId: '',
+            atMs: Date.now(),
+            userId: '',
+            nickname: '小满',
+            text: meta?.text || '[发言]',
+            isSelf: true,
+        });
+    }
+    /** 被 @/引用/唤醒/戳一戳时：从当前这句往上回溯到边界，拼成给模型看的话题上下文。 */
+    getGroupTopicContext(chatId, { excludeMessageId = '', nowMs = Date.now() } = {}) {
+        if (typeof chatId !== 'string' || !chatId.startsWith('group:'))
+            return '';
+        const opts = this.groupTopicOptions();
+        if (!opts.enabled)
+            return '';
+        const result = this.groupTopics.build(chatId, { excludeMessageId, nowMs }, opts);
+        if (result === null)
+            return '';
+        const style = this.deps.config.promptStyle === 'plain' ? 'plain' : 'tag';
+        const block = formatTopicBlock(result, style);
+        this.deps.log('debug', '群聊话题回溯 ' + chatId + ': ' + result.count + ' 条 / ' + result.chars + ' 字 / 边界=' + String(result.boundary));
+        currentTrace()?.emit('topic', {
+            ok: true,
+            reason: TRACE_REASONS.topicContextAttached,
+            data: { messages: result.count, chars: result.chars, truncated: result.truncated, boundary: result.boundary },
+        });
+        return block;
+    }
+    // ------------------------------------------------ 群聊表情包（本机补丁 2026-12-28）
+    groupStickerEnabled() {
+        const c = this.deps.config;
+        const max = Number(c.groupStickerMaxPerReply ?? GROUP_STICKER_DEFAULTS.maxPerReply);
+        return c.groupStickerEnabled !== false && Number.isFinite(max) && max > 0;
+    }
+    /** 读 QQ 表情包库 catalog（默认 <workspacePath>/stickers/catalog.json）；不可用返回 []。 */
+    groupStickerCatalog() {
+        if (!this.groupStickerEnabled())
+            return [];
+        const c = this.deps.config;
+        const file = typeof c.groupStickerCatalogFile === 'string' && c.groupStickerCatalogFile !== ''
+            ? c.groupStickerCatalogFile
+            : (typeof c.workspacePath === 'string' && c.workspacePath !== '' ? join(c.workspacePath, 'stickers', 'catalog.json') : '');
+        if (file === '')
+            return [];
+        if (this.stickerCatalog === null || this.stickerCatalogFile !== file) {
+            this.stickerCatalog = new GroupStickerCatalog({ file, log: (level, message) => this.deps.log(level, message) });
+            this.stickerCatalogFile = file;
+        }
+        return this.stickerCatalog.load();
+    }
+    buildGroupStickerHint() {
+        const items = this.groupStickerCatalog();
+        if (items.length === 0)
+            return '';
+        const max = Number(this.deps.config.groupStickerMaxPrompt ?? GROUP_STICKER_DEFAULTS.maxPrompt);
+        return buildStickerHint(items, { max: Number.isFinite(max) && max > 0 ? max : GROUP_STICKER_DEFAULTS.maxPrompt });
+    }
+    /** 出站解析模型回复里的 [[表情:ID]]：只认图库已有 ID，剥离标记。非群聊原样放行。 */
+    takeGroupStickerMarkers(chatId, text) {
+        if (typeof chatId !== 'string' || !chatId.startsWith('group:'))
+            return { text, ids: [] };
+        const items = this.groupStickerCatalog();
+        if (items.length === 0)
+            return { text, ids: [] };
+        const max = Number(this.deps.config.groupStickerMaxPerReply ?? GROUP_STICKER_DEFAULTS.maxPerReply);
+        return parseStickerMarkers(text, items.map(s => s.id), Number.isFinite(max) && max > 0 ? max : GROUP_STICKER_DEFAULTS.maxPerReply);
+    }
+    /** 把图库表情读成 OneBot 可直接发送的 base64:// 字符串；未知 ID / 非群聊返回空串。 */
+    async stickerFileFor(chatId, id) {
+        if (typeof chatId !== 'string' || !chatId.startsWith('group:'))
+            return '';
+        const item = this.groupStickerCatalog().find(s => s.id === id);
+        if (item === undefined)
+            return '';
+        const data = await readFile(item.filePath);
+        if (data.length === 0 || data.length > GROUP_STICKER_DEFAULTS.maxBytes)
+            return '';
+        return 'base64://' + data.toString('base64');
+    }
+    // ------------------------------------------------ 群聊图片识别（调用 Life 视觉，本机补丁 2026-12-28）
+    /** 对一批已落地的本地图片调 Life 视觉，返回每张的观察结果（带序号/是否表情包/成败）。 */
+    async describeInboundImages(chatId, images) {
+        const c = this.deps.config;
+        if (typeof chatId !== 'string' || !chatId.startsWith('group:') || c.groupImageVisionEnabled === false)
+            return [];
+        if (!Array.isArray(images) || images.length === 0)
+            return [];
+        const maxPerMessage = Math.max(0, Math.floor(Number(c.groupImageVisionMaxPerMessage ?? 2)));
+        if (maxPerMessage === 0)
+            return [];
+        const perMinute = Math.max(0, Math.floor(Number(c.groupImageVisionPerMinute ?? 6)));
+        const now = Date.now();
+        const cutoff = now - 60_000;
+        const times = (this.visionCallTimes.get(chatId) ?? []).filter(t => t > cutoff);
+        const out = [];
+        let index = 0;
+        for (const image of images) {
+            index += 1;
+            if (index > maxPerMessage)
+                break;
+            const path = typeof image?.path === 'string' ? image.path : '';
+            if (path === '')
+                continue;
+            const isSticker = image?.isSticker === true;
+            if (perMinute > 0 && times.length >= perMinute) {
+                out.push({ index, isSticker, ok: false, reason: 'rate-limited' });
+                continue;
+            }
+            times.push(now);
+            const result = await describeLocalImageViaLife({ chatId, path, isSticker });
+            out.push({ index, isSticker, ok: result.ok === true, description: result.description, reason: result.reason });
+            this.deps.log('debug', '群聊图片识别 ' + chatId + ' #' + index + ' ' + (result.ok === true ? 'ok' : '失败(' + String(result.reason ?? '') + ')'));
+        }
+        this.visionCallTimes.set(chatId, times);
+        return out;
     }
     /** Prepend per-chat context directives (/goal reminder) to a turn's user
      * text. Plan mode is host-owned now (/plan forwards to the host command),
@@ -861,7 +1248,7 @@ export class ChatBridge {
         const notice = resolveNoticeText(this.deps.config.notices?.answerAccepted, ANSWER_ACCEPTED_NOTICE);
         if (notice === null)
             return;
-        this.sendToChat(chatId, notice).catch((error) => {
+        this.sendToChat(chatId, notice, { armFollowup: false }).catch((error) => {
             this.deps.log('debug', '回答回执发送失败: ' + describeError(error));
         });
     }
@@ -1004,6 +1391,12 @@ export class ChatBridge {
      * @returns true when the message was consumed by a command.
      */
     tryHandleCommand(chatId, text, userId, nickname) {
+        // 本机补丁：显式后台任务命令在命令路由最前拦截，0 模型调用即可回执/查询/取消。
+        if (this.asyncTasks?.looksLikeCommand(text) === true) {
+            void this.asyncTasks.tryHandleCommand({ chatId, userId, text, fromGroup: typeof chatId === 'string' && chatId.startsWith('group:') })
+                .catch(error => this.deps.log('warn', '后台任务命令异常: ' + describeError(error)));
+            return true;
+        }
         return routeCommand(this.commandCtx, chatId, text, userId, nickname);
     }
     /**
@@ -1187,7 +1580,7 @@ export class ChatBridge {
             // (notices.steerAccepted); the steer itself always happens.
             const steerNotice = resolveNoticeText(this.deps.config.notices?.steerAccepted, STEER_ACCEPTED_NOTICE);
             if (steerNotice !== null) {
-                this.sendToChat(chatId, steerNotice).catch((error) => {
+                this.sendToChat(chatId, steerNotice, { armFollowup: false }).catch((error) => {
                     this.deps.log('debug', '插话提交提示发送失败: ' + describeError(error));
                     currentTrace()?.emit('notice', { ok: false, reason: '插话提交提示发送失败: ' + describeError(error) });
                 });
@@ -1202,7 +1595,7 @@ export class ChatBridge {
         const queueNotice = resolveNoticeText(this.deps.config.notices?.queue, QUEUE_NOTICE_TEXT);
         if (queueNotice !== null && !this.queueNoticeChats.has(chatId)) {
             this.queueNoticeChats.add(chatId);
-            this.sendToChat(chatId, queueNotice).catch((error) => {
+            this.sendToChat(chatId, queueNotice, { armFollowup: false }).catch((error) => {
                 this.deps.log('debug', '排队提示发送失败: ' + describeError(error));
                 currentTrace()?.emit('notice', { ok: false, reason: '排队提示发送失败: ' + describeError(error) });
             });
@@ -1327,6 +1720,8 @@ export class ChatBridge {
     onSessionEvent(session, event) {
         if (this.stopping)
             return;
+        // 独立后台任务会话不在 chat 映射里；先交给 /task 执行器收集结果。
+        this.asyncTasks?.onSessionEvent(session.id, event);
         const chatId = this.bySession.get(session.id);
         if (chatId === undefined) {
             // pipeline-hooks.md #20: non-QQ sessions (web/host) ride this same bus;
@@ -1351,6 +1746,8 @@ export class ChatBridge {
         }
         if (event.type === 'turn/start') {
             trace?.emit('agent', { ok: true, reason: '模型回合开始' });
+            // 本机补丁：把本轮绑定到之前签发的首泡票据，并清理上一轮的中间态。
+            this.streamReply?.onTurnStart(chatId, session.id, event);
             // B8: a new turn begins — prune the previous turn's recalled-id
             // residue (see InterimTracker.onTurnStart for the safety analysis).
             this.interim.onTurnStart(chat);
@@ -1383,8 +1780,18 @@ export class ChatBridge {
             // T3 (P2): a deferred-registered (timed-out) turn is muted — its text
             // messages are captured for the final补发 only（不插播 interim、不转
             // 审批/提问卡：超时后只补最终文字与终态通知）。
-            if (this.deferred.onAssistantMessage(chatId, session.id, event.data.message))
+            if (this.deferred.onAssistantMessage(chatId, session.id, event.data.message)) {
+                // 超时补发接管后不再走流式首泡/尾段，避免同一最终文本双发。
+                this.streamReply?.yieldTurn(chatId, 'deferred-takeover');
                 return;
+            }
+            // 本机补丁：主持人私聊有首泡票据时由流式交付器统一管文字，避免与 interim 双发；
+            // 宿主卡片（计划/问答）仍按原路径转发。
+            if (this.streamReply?.owns(chatId, session.id) === true) {
+                this.relayHostCards(chatId, event.data.message.content);
+                this.streamReply.onAssistantMessage(chatId, event.data.message, event.data);
+                return;
+            }
             this.interim.onAssistantMessage(chatId, chat, event.data.message);
             return;
         }
@@ -1401,7 +1808,9 @@ export class ChatBridge {
             // under deferred tracking — the terminal-state notice rides the补发
             // path, so the normal error notice below is suppressed（同一故障不双发）.
             const deferredTracked = this.deferred.onTurnEnd(chatId, session.id, reason, errorRef);
-            this.interim.onTurnEnd(chatId, chat);
+            const streamingOwned = this.streamReply?.onTurnEnd(chatId, session.id, event, event.data.turn) === true;
+            if (!streamingOwned)
+                this.interim.onTurnEnd(chatId, chat);
             if (reason.kind === 'error') {
                 // T4: the ok:false agent event is emitted by mintFailureRef (with
                 // data.ref) — no second event for the same decision point.
@@ -1418,7 +1827,7 @@ export class ChatBridge {
                     void this.healSessionCollision(chatId);
                 }
                 if (!deferredTracked && this.deps.config.sendErrorNotice) {
-                    this.sendToChat(chatId, '⚠️ 运行出错：' + message + failureRefSuffix(errorRef), { queuable: true }).catch((error) => {
+                    this.sendToChat(chatId, '⚠️ 运行出错：' + message + failureRefSuffix(errorRef), { queuable: true, armFollowup: false }).catch((error) => {
                         // pipeline-hooks.md #21: the send failure used to be swallowed.
                         this.deps.log('debug', '错误通知发送失败: ' + describeError(error));
                         trace?.emit('notice', { ok: false, reason: TRACE_REASONS.noticeErrorSendFailed });
@@ -1431,7 +1840,7 @@ export class ChatBridge {
             // as the error branch above: queuable send; a deferred-tracked turn
             // keeps its single terminal notice on the补发 path instead.
             if (reason.kind === 'blocked' && !deferredTracked && this.deps.config.sendErrorNotice) {
-                this.sendToChat(chatId, '⚠️ 该消息未生成回复：回合在开始处理前被系统拦截，请稍后重发。', { queuable: true }).catch((error) => {
+                this.sendToChat(chatId, '⚠️ 该消息未生成回复：回合在开始处理前被系统拦截，请稍后重发。', { queuable: true, armFollowup: false }).catch((error) => {
                     this.deps.log('debug', '拦截提示发送失败: ' + describeError(error));
                     trace?.emit('notice', { ok: false, reason: TRACE_REASONS.noticeErrorSendFailed });
                 });
@@ -1578,7 +1987,9 @@ export class ChatBridge {
                 const { extra, memoryText } = this.prompts.build(chatId, this.deps.config);
                 const base = buildPlatformPrompt(this.deps.config.restrictedMemberPrefix, extra, memoryText,
                     // 权限分档 A2 (#59): 成员档位工具权限档决定「·成员」段文案。
-                    this.deps.config.permissions?.memberTools ?? 'none', this.deps.config.promptStyle ?? 'tag');
+                    this.deps.config.permissions?.memberTools ?? 'none', this.deps.config.promptStyle ?? 'tag',
+                    // 仅主人 QQ 私聊：先回一句走 qq_send_text 单独发、再继续工具（见 prompt.js）。
+                    this._isOwnerLifePrivateChat(chatId));
                 const life = this._lifePromptContext ? this._lifePromptContext(chatId) : '';
                 return life ? base + '\n\n' + life : base;
             },

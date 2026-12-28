@@ -54,9 +54,12 @@ const SELF_HEAL_HOURLY_CAP = 120;
 const HOUR_MS = 3_600_000;
 /** Error thrown for action calls that fail or time out. */
 export class OneBotActionError extends Error {
-    constructor(message) {
+    constructor(message, details = {}) {
         super(message);
         this.name = 'OneBotActionError';
+        // 本机补丁：保留协议端 retcode/wording 供群发送退避/歧义分类使用。
+        if (details.retcode !== undefined) this.retcode = details.retcode;
+        if (details.wording !== undefined) this.wording = details.wording;
     }
 }
 /** Error thrown when the transport is not connected. */
@@ -636,7 +639,7 @@ export class OneBotConnection {
             else {
                 const wording = typeof frame.wording === 'string' ? frame.wording : '';
                 const retcode = frame.retcode ?? 'unknown';
-                pending.reject(new OneBotActionError('OneBot action failed (retcode ' + retcode + ')' + (wording !== '' ? ': ' + wording : '')));
+                pending.reject(new OneBotActionError('OneBot action failed (retcode ' + retcode + ')' + (wording !== '' ? ': ' + wording : ''), { retcode, wording }));
             }
             return;
         }
@@ -664,11 +667,13 @@ export class OneBotConnection {
                 return;
             }
             if (event.post_type === 'notice') {
-                // T1 (PR port): 戳一戳 notice 门——只放行 poke（兼容 notify/poke 变体），
-                // 其余 notice 与 request 事件仍忽略（v1）。
+                // 本机补丁：除戳一戳外，把群禁言/成员变动/撤回 notice 交给桥做退避与首泡票据取消；
+                // 其余不认识的 notice 仍忽略，request 事件走独立 onRequest。
                 const noticeType = typeof event.notice_type === 'string' ? event.notice_type : '';
                 const subType = String(event.sub_type ?? '');
-                if (noticeType === 'poke' || (noticeType === 'notify' && subType === 'poke')) {
+                if (noticeType === 'poke' || (noticeType === 'notify' && subType === 'poke')
+                    || noticeType === 'group_ban' || noticeType === 'group_decrease' || noticeType === 'group_increase'
+                    || noticeType === 'group_recall' || noticeType === 'friend_recall') {
                     try {
                         this.onNotice(event);
                     }

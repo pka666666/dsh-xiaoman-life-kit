@@ -1,0 +1,414 @@
+// 0.3.0 QQ 架构升级离线回归（移植自 2026-12-28 安装版回归，只改导入路径，不改断言语义）：
+// A 流式首泡票据/尾段对齐；B 显式 /task 独立后台任务；C 群发送只读回查/绝不重发；
+// D 禁言/被踢/120 有界退避与恢复后等显式 @。
+// 全程假发送/假 OneBot/假 agent/假时钟，不连接真实 QQ、不发任何真实消息。
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { mkdtemp, readFile, rm } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join, dirname } from 'node:path'
+import { pathToFileURL, fileURLToPath } from 'node:url'
+import { loadOutboundSandbox } from './helpers/onebot-outbound-sandbox.mjs'
+
+const here = dirname(fileURLToPath(import.meta.url))
+const OB = join(here, '..', 'overlay', 'dsh-onebot-qq', 'lib') + '/'
+const imp = name => import(pathToFileURL(OB + name).href)
+const { takeFirstStreamUnit, alignFinalTail, StreamFirstReply } = await imp('stream-first-reply.js')
+const { AsyncTaskRunner } = await imp('async-task-runner.js')
+const { GroupSendRecovery, classifyGroupSendFailure, messageFingerprint, ConfirmedGroupMessages } = await imp('group-send-recovery.js')
+const { GroupAvailability } = await imp('group-availability.js')
+const sandbox = await loadOutboundSandbox()
+const { OutboundPipeline } = sandbox
+const tick = async (ms = 0) => new Promise(r => setTimeout(r, ms))
+async function waitUntil(fn, label, timeout = 1500) {
+  const started = Date.now()
+  while (!fn()) {
+    if (Date.now() - started > timeout) throw new Error('waitUntil timeout: ' + label)
+    await tick(5)
+  }
+}
+
+test('A 流式首泡：分界、推理不外泄、无可见文字零发送、尾段对齐不重、撤回/改水位取消', async () => {
+  assert.equal(takeFirstStreamUnit('', 360), null)
+  assert.equal(takeFirstStreamUnit('还没说完', 360), null)
+  assert.deepEqual(takeFirstStreamUnit('好的，我查一下。马上回来', 360), { kind: 'bubble', raw: '好的，我查一下。', rest: '马上回来' })
+  assert.equal(takeFirstStreamUnit('[[不回]]', 360).kind, 'silent')
+  assert.equal(takeFirstStreamUnit('[[不回', 360), null, '沉默哨兵分片时不能先发半截')
+  assert.equal(alignFinalTail('好的，我查一下。马上回来', ['好的，我查一下。']), '马上回来')
+  assert.equal(alignFinalTail('好的，我查一下。', ['好的，我查一下。']), '')
+  assert.equal(alignFinalTail('重写后的完整最终答案', ['旧的草稿']), '重写后的完整最终答案')
+
+  const sent = []
+  const coord = new StreamFirstReply({
+    sendToChat: async (_chat, text) => { sent.push(text); return ['fake-' + sent.length] },
+    log: () => {}, isOwnerPrivate: id => id === 'private:10001', isCurrent: () => true,
+    settings: { enabled: true, maxFirstBubbleChars: 360 }, now: () => 1000,
+  })
+  const agent = { session: { id: 'sess-main' } }
+  const frame = (type, extra) => ({ agent, frame: { type, attemptId: 'a1', revision: extra.revision ?? 1, ...extra } })
+  const t1 = coord.arm({ chatId: 'private:10001', sessionId: 'sess-main', sourceMessageId: 'src-1', userId: '10001', receivedAt: 900 })
+  assert.ok(t1)
+  assert.equal(coord.arm({ chatId: 'group:9', sessionId: 'g', sourceMessageId: 'x', userId: '1' }), null, '群聊不签发票据')
+  coord.onTurnStart('private:10001', 'sess-main', { data: { turn: 7 } })
+  coord.onAssistantStream(frame('start', { revision: 1, turn: 7, step: 0 }))
+  coord.onAssistantStream(frame('chunk', { revision: 2, turn: 7, index: 0, chunk: { type: 'reasoning-delta', text: '不能外泄的思考' } }))
+  assert.deepEqual(sent, [], 'reasoning 不算可见首泡')
+  coord.onAssistantStream(frame('chunk', { revision: 3, turn: 7, index: 1, chunk: { type: 'text-delta', text: '好的，我查一下。' } }))
+  await t1.chain
+  assert.deepEqual(sent, ['好的，我查一下。'], '第一段一闭合就抢占发送')
+  coord.onAssistantStream(frame('chunk', { revision: 4, turn: 7, index: 2, chunk: { type: 'text-delta', text: '马上回来，还有更多。' } }))
+  coord.onAssistantStream(frame('end', { revision: 5, turn: 7, index: 3, outcome: { kind: 'committed' } }))
+  assert.equal(coord.onAssistantMessage('private:10001', { id: 'am-1', content: [{ type: 'text', text: '好的，我查一下。马上回来，还有更多。' }] }, { turn: 7, step: 0 }), true)
+  assert.equal(coord.onTurnEnd('private:10001', 'sess-main', { data: { reason: { kind: 'completed' } } }, 7), true)
+  await t1.chain
+  assert.deepEqual(sent, ['好的，我查一下。', '马上回来，还有更多。'], 'turn/end 只发未送达尾段，不重复首泡')
+  assert.equal(t1.status, 'done')
+  const beforeDup = sent.length
+  coord.onAssistantStream(frame('chunk', { revision: 9, turn: 7, index: 99, chunk: { type: 'text-delta', text: '迟到重复帧。' } }))
+  coord.onAssistantMessage('private:10001', { id: 'am-1', content: [{ type: 'text', text: '好的，我查一下。马上回来，还有更多。' }] }, { turn: 7, step: 0 })
+  await tick(10)
+  assert.equal(sent.length, beforeDup, '回合结束后迟到/重复事件不重发')
+
+  // 二轮：带工具调用的可见文字。首段立即发；同一 durable 消息只补尾段。
+  const t2 = coord.arm({ chatId: 'private:10001', sessionId: 'sess-main', sourceMessageId: 'src-2', userId: '10001', receivedAt: 1100 })
+  coord.onTurnStart('private:10001', 'sess-main', { data: { turn: 8 } })
+  const f2 = (type, extra) => ({ agent, frame: { type, attemptId: 'a2', revision: extra.revision, turn: 8, ...extra } })
+  coord.onAssistantStream(f2('start', { revision: 1, step: 0 }))
+  coord.onAssistantStream(f2('chunk', { revision: 2, index: 0, chunk: { type: 'text-delta', text: '正在查。' } }))
+  await t2.chain
+  coord.onAssistantStream(f2('chunk', { revision: 3, index: 1, chunk: { type: 'tool-call-delta', id: 'call1', name: 'read', argumentsDelta: '{}' } }))
+  coord.onAssistantStream(f2('end', { revision: 4, index: 2, outcome: { kind: 'committed' } }))
+  coord.onAssistantMessage('private:10001', { id: 'am-2', content: [{ type: 'text', text: '正在查。正在读文件。' }, { type: 'tool-call', id: 'call1', name: 'read' }] }, { turn: 8, step: 0 })
+  await t2.chain
+  assert.deepEqual(sent.slice(-2), ['正在查。', '正在读文件。'])
+  coord.onTurnEnd('private:10001', 'sess-main', { data: { reason: { kind: 'completed' } } }, 8)
+  await t2.chain
+  assert.equal(sent.at(-1), '正在读文件。')
+
+  // 原消息撤回在首泡真正送达前到达：已排队的发送任务也必须作废。
+  const countBeforeRecall = sent.length
+  const t3 = coord.arm({ chatId: 'private:10001', sessionId: 'sess-main', sourceMessageId: 'src-3', userId: '10001', receivedAt: 1200 })
+  coord.onTurnStart('private:10001', 'sess-main', { data: { turn: 9 } })
+  const f3 = (type, extra) => ({ agent, frame: { type, attemptId: 'a3', revision: extra.revision, turn: 9, ...extra } })
+  coord.onAssistantStream(f3('start', { revision: 1, step: 0 }))
+  coord.onAssistantStream(f3('chunk', { revision: 2, index: 0, chunk: { type: 'text-delta', text: '这条不该发出。' } }))
+  coord.noteRecall({ post_type: 'notice', notice_type: 'friend_recall', user_id: '10001', message_id: 'src-3' })
+  await t3.chain
+  coord.onAssistantMessage('private:10001', { id: 'am-3', content: [{ type: 'text', text: '这条不该发出。也不要发尾段。' }] }, { turn: 9, step: 0 })
+  coord.onTurnEnd('private:10001', 'sess-main', { data: { reason: { kind: 'cancelled' } } }, 9)
+  await t3.chain
+  assert.equal(sent.length, countBeforeRecall, '撤回后首泡和尾段都不发')
+  assert.equal(t3.cancelled, true)
+
+  // 主人又发新消息：尚未绑定回合的旧来源票据被顶掉，新消息自己的票据不受影响。
+  const t4 = coord.arm({ chatId: 'private:10001', sessionId: 'sess-main', sourceMessageId: 'src-4', userId: '10001' })
+  coord.noteIncoming({ chatId: 'private:10001', userId: '10001', messageId: 'src-5' })
+  assert.equal(t4.cancelled, true)
+  assert.equal(t4.cancelReason, 'source-changed')
+  coord.pending.clear(); coord.active.clear(); coord.activeBySession.clear()
+
+  // 只有工具调用/思考，没有模型可见文字：零发送，不写死任何回执。
+  const sent2 = []
+  const c2 = new StreamFirstReply({ sendToChat: async (_c, t) => { sent2.push(t); return ['id'] }, isOwnerPrivate: () => true, isCurrent: () => true, settings: { enabled: true }, log: () => {} })
+  const t5 = c2.arm({ chatId: 'private:10001', sessionId: 's', sourceMessageId: 'src-6', userId: '10001' })
+  c2.onTurnStart('private:10001', 's', { data: { turn: 1 } })
+  const a5 = { agent: { session: { id: 's' } } }
+  c2.onAssistantStream({ agent: a5.agent, frame: { type: 'start', attemptId: 'only-tools', revision: 1, turn: 1, step: 0 } })
+  c2.onAssistantStream({ agent: a5.agent, frame: { type: 'chunk', attemptId: 'only-tools', revision: 2, turn: 1, index: 0, chunk: { type: 'tool-call-delta', id: 'x', name: 'bash', argumentsDelta: '{}' } } })
+  c2.onAssistantStream({ agent: a5.agent, frame: { type: 'end', attemptId: 'only-tools', revision: 3, turn: 1, index: 1, outcome: { kind: 'committed' } } })
+  c2.onAssistantMessage('private:10001', { id: 'am-6', content: [{ type: 'tool-call', id: 'x', name: 'bash' }] }, { turn: 1, step: 0 })
+  c2.onTurnEnd('private:10001', 's', { data: { reason: { kind: 'completed' } } }, 1)
+  await t5.chain; await tick(10)
+  assert.deepEqual(sent2, [], '无模型可见文本时不伪造首泡或固定回执')
+})
+
+test('B 显式 /task：仅管理员本人私聊、编号回执、独立后台执行、状态/取消/并发/持久化恢复与通知不重复', async () => {
+  const dir = await mkdtemp(join(tmpdir(), 'onebot-task-test-'))
+  const makeLauncher = () => {
+    let seq = 0
+    const launches = []
+    const launchAgent = async task => {
+      const sid = 'fake-task-session-' + (++seq)
+      let resolveIdle
+      const idle = new Promise(r => { resolveIdle = r })
+      const rec = {
+        task, sid, sessionId: sid, started: false, cancelled: false, cancelledCause: null, disposed: false, idle,
+        start() { this.started = true },
+        cancel(cause) { this.cancelled = true; this.cancelledCause = cause; resolveIdle() },
+        whenIdle() { return idle },
+        async dispose() { this.disposed = true },
+        finish(reason = { kind: 'completed' }) { this.reason = reason; resolveIdle() },
+      }
+      launches.push(rec)
+      return rec
+    }
+    return { launchAgent, launches }
+  }
+  try {
+    const messages = []
+    const launcher = makeLauncher()
+    const runner = new AsyncTaskRunner({
+      sendToChat: async (chatId, text) => { messages.push({ chatId, text }); return ['msg-' + messages.length] },
+      log: () => {}, stateFile: join(dir, 'tasks.json'), adminUsers: ['10001'], launchAgent: launcher.launchAgent,
+      settings: { enabled: true, maxConcurrent: 2, maxQueued: 3, timeoutMs: 50000, maxResultChars: 500 },
+    })
+    await runner.start()
+    assert.deepEqual(await runner.handleCommand({ chatId: 'group:10001', userId: '10001', text: '/task 越权吗' }), { handled: true, ok: false, error: '仅主人本人私聊可用' })
+    assert.equal((await runner.handleCommand({ chatId: 'private:20002', userId: '20002', text: '/task hi' })).ok, false)
+    assert.equal(launcher.launches.length, 0, '非管理员/群聊不启动 agent')
+    assert.equal(messages.length, 0, '拒绝不向群发回执')
+
+    const r1 = await runner.handleCommand({ chatId: 'private:10001', userId: '10001', text: '/task 检查磁盘占用' })
+    assert.equal(r1.ok, true); assert.equal(r1.taskId, 'T1')
+    assert.match(messages[0].text, /已接单 T1/)
+    await tick(5)
+    assert.equal(launcher.launches.length, 1)
+    let rec = launcher.launches[0]
+    assert.equal(rec.started, true); assert.match(rec.task.prompt, /检查磁盘占用/)
+    runner.onSessionEvent(rec.sid, { type: 'assistant/message', data: { message: { content: [{ type: 'reasoning', text: '内部推理不转发' }, { type: 'text', text: '磁盘可用 42GB。' }] } } })
+    runner.onSessionEvent(rec.sid, { type: 'turn/end', data: { reason: { kind: 'completed' } } })
+    rec.finish()
+    await waitUntil(() => runner.tasks.get('T1').delivery === 'sent', 'T1 completed notification')
+    assert.equal(runner.tasks.get('T1').status, 'completed')
+    assert.equal(messages.length, 2)
+    assert.match(messages[1].text, /后台任务 \[T1\] 已完成/)
+    assert.match(messages[1].text, /磁盘可用 42GB。/)
+    assert.doesNotMatch(messages[1].text, /内部推理/)
+    runner.notifyPending()
+    await tick(20)
+    assert.equal(messages.length, 2, '结果只通知一次')
+
+    // 失败
+    const rf = await runner.handleCommand({ chatId: 'private:10001', userId: '10001', text: '/task 会失败的任务' })
+    await tick(5)
+    rec = launcher.launches.at(-1)
+    runner.onSessionEvent(rec.sid, { type: 'turn/end', data: { reason: { kind: 'error', error: { message: 'boom-test' } } } })
+    rec.finish({ kind: 'error', error: new Error('boom-test') })
+    await waitUntil(() => runner.tasks.get(rf.taskId).delivery === 'sent', 'failed notification')
+    assert.equal(runner.tasks.get(rf.taskId).status, 'failed')
+    assert.match(messages.at(-1).text, /执行失败.*boom-test/)
+
+    // 取消运行中任务
+    const rc = await runner.handleCommand({ chatId: 'private:10001', userId: '10001', text: '/task 可以取消的任务' })
+    await tick(5)
+    rec = launcher.launches.at(-1)
+    const cancelReply = await runner.handleCommand({ chatId: 'private:10001', userId: '10001', text: '/task cancel ' + rc.taskId })
+    assert.equal(cancelReply.ok, true)
+    assert.equal(rec.cancelled, true)
+    await waitUntil(() => runner.tasks.get(rc.taskId).delivery === 'sent', 'cancel notification')
+    assert.equal(runner.tasks.get(rc.taskId).status, 'cancelled')
+    assert.match(messages.at(-1).text, new RegExp('后台任务 \\[' + rc.taskId + '\\] 已取消'))
+    // 状态查询零模型
+    const rs = await runner.handleCommand({ chatId: 'private:10001', userId: '10001', text: '/task status ' + rc.taskId })
+    assert.equal(rs.ok, true); assert.equal(rs.task.status, 'cancelled')
+    assert.match(messages.at(-1).text, /已取消/)
+    await runner.stop()
+    const disk = JSON.parse(await readFile(join(dir, 'tasks.json'), 'utf8'))
+    assert.ok(Array.isArray(disk.tasks) && disk.tasks.some(t => t.id === 'T1' && t.status === 'completed'))
+
+    // 重启恢复：运行中的任务不自动重放；终态未通知的结果在连接可用后只补发一次。
+    const launcher2 = makeLauncher()
+    const state2 = join(dir, 'restart.json')
+    const runnerA = new AsyncTaskRunner({
+      sendToChat: async () => ['x'], log: () => {}, stateFile: state2, adminUsers: ['10001'], launchAgent: launcher2.launchAgent,
+      settings: { enabled: true, maxConcurrent: 1, maxQueued: 2, timeoutMs: 50000 },
+    })
+    await runnerA.start()
+    await runnerA.handleCommand({ chatId: 'private:10001', userId: '10001', text: '/task 重启前运行中' })
+    await tick(5)
+    await runnerA.handleCommand({ chatId: 'private:10001', userId: '10001', text: '/task 重启前排队' })
+    assert.equal(launcher2.launches.length, 1)
+    await runnerA.stop()
+    assert.equal(runnerA.tasks.get('T1').status, 'failed')
+    const restored = []
+    const runnerB = new AsyncTaskRunner({
+      sendToChat: async (_c, text) => { restored.push(text); return ['y'] }, log: () => {}, stateFile: state2, adminUsers: ['10001'], launchAgent: async () => { throw new Error('restored tasks must not relaunch') },
+      settings: { enabled: true, maxConcurrent: 1, maxQueued: 2, timeoutMs: 50000 },
+    })
+    await runnerB.start()
+    await tick(20)
+    assert.equal(restored.length, 0, '自动恢复不重放，等通知条件满足')
+    runnerB.notifyPending()
+    await waitUntil(() => restored.length >= 2, 'restart notifications')
+    assert.equal(restored.filter(t => /T1/.test(t) && /尚未完成|中断/.test(t)).length, 1)
+    assert.equal(restored.filter(t => /T2/.test(t) && /已取消/.test(t)).length, 1)
+    assert.equal(runnerB.tasks.get('T1').status, 'failed')
+    assert.equal(runnerB.tasks.get('T2').status, 'cancelled')
+    await runnerB.notifyPending()
+    await tick(20)
+    assert.equal(restored.length, 2, '重启补发防重复')
+  } finally {
+    await rm(dir, { recursive: true, force: true })
+  }
+})
+
+test('C 群发送发后回查：永久错误优先、歧义只读 get_group_msg_history 指纹匹配、命中按成功、绝不重发写', async () => {
+  assert.equal(classifyGroupSendFailure(Object.assign(new Error('OneBot action failed (retcode 120): 禁言'), { retcode: 120 })).category, 'muted')
+  const retired = classifyGroupSendFailure(new Error('OneBot action failed (retcode 110): not in group'))
+  assert.equal(retired.kind, 'permanent'); assert.equal(retired.category, 'kicked')
+  for (const e of [{ retcode: 241 }, new Error('delivery was not confirmed'), new Error('OneBot action send_msg timed out after 30000ms'), new Error('socket hang up'), new Error('结果未知')]) {
+    assert.equal(classifyGroupSendFailure(e).kind, 'ambiguous')
+  }
+  assert.equal(classifyGroupSendFailure(new Error('retcode 1404 bad request')).kind, 'other')
+  assert.equal(classifyGroupSendFailure(new Error('retcode 120, then timeout')).category, 'muted', '永久错误优先于歧义字样')
+  assert.deepEqual(messageFingerprint([{ type: 'reply', data: { id: 7 } }, { type: 'text', data: { text: '你好&#91;测试&#93;' } }]), { text: '你好[测试]', replyId: '7', mediaTypes: [], hasText: true })
+
+  const now = 1800000000000
+  let calls = []
+  let slept = []
+  let history = []
+  let historyError = false
+  const recovery = new GroupSendRecovery({
+    selfId: () => '999', now: () => now, sleep: async d => { slept.push(d) }, log: () => {},
+    settings: { delaysMs: [250, 650], historyCount: 12, probeTimeoutMs: 4000 },
+    call: async (action, params) => {
+      calls.push({ action, params })
+      if (action !== 'get_group_msg_history') throw new Error('unexpected write action ' + action)
+      if (historyError) throw new Error('unsupported action')
+      return { messages: history }
+    },
+  })
+  const target = [{ type: 'reply', data: { id: 7 } }, { type: 'text', data: { text: '你好[测试]' } }]
+  history = [{ message_id: 501, time: Math.floor(now / 1000), user_id: 999, message: [{ type: 'reply', data: { id: 7 } }, { type: 'text', data: { text: '你好&#91;测试&#93;' } }] }]
+  const hit = await recovery.recover({ groupId: '123456', message: target, startedAtMs: now })
+  assert.deepEqual(hit, { status: 'matched', messageId: '501' })
+  assert.equal(calls[0].action, 'get_group_msg_history'); assert.deepEqual(calls[0].params, { group_id: 123456, count: 12 })
+  assert.deepEqual(slept, [250])
+  assert.equal(calls.filter(c => c.action === 'send_msg').length, 0, '只读回查绝不重发写请求')
+  assert.equal(recovery.registry.has('999', '123456', '501'), true)
+  assert.equal(recovery.registry.has('998', '123456', '501'), false, '已确认 ID 按 bot 账号隔离')
+  assert.equal(recovery.registry.has('999', '654321', '501'), false, '已确认 ID 按群隔离')
+  // 同一历史命中已确认 ID 后不能再把它当作新回执。
+  assert.notEqual((await recovery.recover({ groupId: '123456', message: target, startedAtMs: now })).status, 'matched')
+  const reg = new ConfirmedGroupMessages({ maxGroups: 2, maxPerGroup: 2 })
+  reg.mark('a', 'g1', '1'); reg.mark('a', 'g1', '2'); reg.mark('a', 'g1', '3'); assert.equal(reg.has('a', 'g1', '1'), false); assert.equal(reg.size, 2)
+  reg.mark('a', 'g2', '1'); reg.mark('a', 'g3', '1'); assert.equal(reg.has('a', 'g1', '3'), false, '群桶有界 LRU')
+
+  // 确认未送达：两次有效历史都无匹配 => not-found，仍不重发。
+  calls = []; slept = []; history = []
+  const miss = await recovery.recover({ groupId: '123456', message: target, startedAtMs: now })
+  assert.equal(miss.status, 'not-found'); assert.deepEqual(slept, [250, 650]); assert.equal(calls.length, 2)
+  // 无历史接口/异常去重形状：降级不确认、不抛写错误。
+  calls = []; slept = []; historyError = true
+  const unavailable = await recovery.recover({ groupId: '123456', message: target, startedAtMs: now })
+  assert.equal(unavailable.status, 'unavailable'); assert.ok(calls.every(c => c.action === 'get_group_msg_history'))
+  historyError = false
+
+  // Outbound 集成：歧义已送达→按成功返回；只尝试一次 send_msg。
+  const integration = async ({ sendError, historyResult }) => {
+    const trace = []; const delivered = []; const failures = []
+    let writeCalls = 0; let histCalls = 0
+    const rec = new GroupSendRecovery({
+      selfId: () => '999', now: () => now, sleep: async () => {}, log: () => {},
+      settings: { delaysMs: [250, 650], historyCount: 12, probeTimeoutMs: 4000 },
+      call: async (action) => {
+        if (action !== 'get_group_msg_history') throw new Error('unexpected action')
+        histCalls += 1
+        if (historyResult instanceof Error) throw historyResult
+        return historyResult
+      },
+    })
+    const pipe = new OutboundPipeline({
+      connected: () => true, config: {}, selfId: () => '999',
+      call: async (action) => {
+        if (action === 'send_msg') { writeCalls += 1; throw sendError }
+        throw new Error('unexpected ctx action ' + action)
+      },
+      trace: (_c, e) => trace.push(e), onMessageSent: (c, m) => delivered.push({ c, m }), onGroupSendFailure: (c, e) => failures.push({ c, e }), log: () => {},
+    }, { now: () => now, recovery: rec })
+    let result; let error
+    try { result = await pipe.sendMsg('group:123456', target, {}); } catch (e) { error = e; }
+    return { result, error, writeCalls, histCalls, trace, delivered, failures }
+  }
+  const err241 = new Error('OneBot action failed (retcode 241): delivery was not confirmed')
+  const ok = await integration({ sendError: err241, historyResult: { messages: [{ message_id: 'm-ok', time: Math.floor(now / 1000), sender: { user_id: 999 }, message: target }] } })
+  assert.equal(ok.result, 'm-ok'); assert.equal(ok.error, undefined); assert.equal(ok.writeCalls, 1); assert.equal(ok.histCalls, 1); assert.equal(ok.delivered.length, 1); assert.equal(ok.trace.some(t => /确认已送达/.test(t.reason)), true)
+
+  const notSent = await integration({ sendError: err241, historyResult: { messages: [] } })
+  assert.ok(notSent.error); assert.equal(notSent.writeCalls, 1); assert.equal(notSent.histCalls, 2); assert.equal(notSent.delivered.length, 0); assert.equal(notSent.trace.some(t => /不自动重发/.test(t.reason)), true)
+
+  const permanent = await integration({ sendError: Object.assign(new Error('OneBot action failed (retcode 120): muted'), { retcode: 120 }), historyResult: { messages: [] } })
+  assert.ok(permanent.error); assert.equal(permanent.writeCalls, 1); assert.equal(permanent.histCalls, 0, '120 永久错误不回查'); assert.equal(permanent.failures.length, 1)
+
+  const noHistory = await integration({ sendError: err241, historyResult: new Error('unsupported history action') })
+  assert.ok(noHistory.error); assert.equal(noHistory.writeCalls, 1); assert.equal(noHistory.histCalls, 2); assert.equal(noHistory.delivered.length, 0, '无历史接口降级失败且不重发')
+
+  const mediaPipe = await (async () => {
+    let w = 0; let h = 0
+    const rec = new GroupSendRecovery({ selfId: () => '999', now: () => now, sleep: async () => {}, settings: {}, call: async () => { h += 1; return { messages: [] } } })
+    const pipe = new OutboundPipeline({ connected: () => true, config: {}, call: async () => { w += 1; throw err241 }, log: () => {} }, { now: () => now, recovery: rec })
+    let error; try { await pipe.sendMsg('group:123456', [{ type: 'image', data: { file: 'base64://AA==' } }], {}); } catch (e) { error = e; }
+    return { error, w, h }
+  })()
+  assert.ok(mediaPipe.error); assert.equal(mediaPipe.w, 1); assert.equal(mediaPipe.h, 0, '媒体歧义保守不自动恢复/重发')
+})
+
+test('D 禁言/解禁/被踢/回群/120/110 有界退避：仅目标为 bot 的群 notice、恢复后等真实 @、私聊不受影响', () => {
+  const now = 2000000
+  const av = new GroupAvailability({ defaultBanMs: 5000, sendErrorBackoffMs: 2000, maxBackoffMs: 10000 })
+  const G = 'group:12345'
+  assert.equal(av.maySend(G, now), true)
+  let r = av.applyNotice({ post_type: 'notice', notice_type: 'group_ban', sub_type: 'ban', self_id: 999, group_id: '12345', user_id: 999, duration: 60 }, { selfId: '999', now })
+  assert.equal(r.restricted, true); assert.equal(r.action, 'muted'); assert.equal(r.until, now + 10000, '超长禁言按上限有界退避')
+  assert.equal(av.maySend(G, now), false); assert.equal(av.status(G, now).blockedBy, 'muted')
+  assert.equal(av.admitInbound(G, { explicitAt: true, now }).allow, false, '禁言期间即使 @ 也不派发')
+  assert.equal(av.maySend('group:99999', now), true, '群之间隔离')
+  assert.equal(av.maySend('private:999', now), true, '私聊永不受群禁言影响')
+  r = av.applyNotice({ post_type: 'notice', notice_type: 'group_ban', sub_type: 'lift_ban', self_id: 999, group_id: 12345, user_id: 999, duration: 0 }, { selfId: '999', now: now + 1000 })
+  assert.equal(r.action, 'unmuted'); assert.equal(av.maySend(G, now + 1000), false, '解禁后先冷却，等显式 @')
+  const before = av.admitInbound(G, { explicitAt: false, now: now + 1100 })
+  assert.equal(before.allow, false); assert.equal(before.reason, 'explicit-mention-required')
+  const after = av.admitInbound(G, { explicitAt: true, now: now + 1200 })
+  assert.equal(after.allow, true); assert.equal(after.clearedMentionRequirement, true)
+  assert.equal(av.maySend(G, now + 1200), true)
+
+  // 到期自动解除硬暂停，但进入等 @ 状态；不是永久静音。
+  av.applyNotice({ post_type: 'notice', notice_type: 'group_ban', sub_type: 'ban', group_id: '12345', user_id: '999', duration: '2' }, { selfId: '999', now })
+  assert.equal(av.status(G, now + 1000).blocked, true)
+  const expired = av.status(G, now + 2000)
+  assert.equal(expired.blocked, false); assert.equal(expired.requiresMention, true); assert.equal(expired.maySend, false)
+  assert.equal(av.maySend(G, now + 2000), false)
+  assert.equal(av.admitInbound(G, { explicitAt: false, now: now + 2000 }).allow, false)
+  assert.equal(av.admitInbound(G, { explicitAt: true, now: now + 2001 }).allow, true)
+
+  // 被踢 -> 不在群硬暂停；重新加入 -> 先等一次显式 @。
+  r = av.applyNotice({ post_type: 'notice', notice_type: 'group_decrease', sub_type: 'kick_me', group_id: '12345', user_id: '999', operator_id: '1' }, { selfId: '999', now: now + 3000 })
+  assert.equal(r.restricted, true); assert.equal(r.action, 'kicked'); assert.equal(av.status(G, now + 3000).blockedBy, 'not-in-group')
+  assert.equal(av.maySend(G, now + 999999), false, '离群不会随时间自动视为在群')
+  assert.equal(av.maySend('private:999', now + 3000), true)
+  r = av.applyNotice({ post_type: 'notice', notice_type: 'group_increase', sub_type: 'invite', group_id: '12345', user_id: '999' }, { selfId: '999', now: now + 4000 })
+  assert.equal(r.action, 'joined'); assert.equal(av.status(G, now + 4000).blocked, false); assert.equal(av.maySend(G, now + 4000), false)
+  assert.equal(av.admitInbound(G, { explicitAt: true, now: now + 4001 }).allow, true)
+
+  // 字段异常/别的用户被禁/别的用户退群：不误伤机器人，不产生永久静音。
+  for (const bad of [
+    { notice_type: 'group_ban', sub_type: 'ban', group_id: '12345', user_id: '777', duration: 100 },
+    { notice_type: 'group_ban', sub_type: 'ban', group_id: '12345', user_id: '999' },
+    { notice_type: 'group_ban', sub_type: 'ban', group_id: 'bad', user_id: '999', duration: 100 },
+    { notice_type: 'group_decrease', sub_type: 'kick', group_id: '12345', user_id: '777' },
+  ]) {
+    const beforeState = av.status(G, now + 5000)
+    av.applyNotice({ post_type: 'notice', ...bad }, { selfId: '999', now: now + 5000 })
+    if (bad.user_id === '999' && bad.notice_type === 'group_ban' && bad.group_id === '12345') {
+      assert.equal(av.status(G, now + 5000).blocked, true); assert.ok(av.status(G, now + 5000).mutedUntil <= now + 5000 + 5000, '缺时长用有界默认值')
+      av.applyNotice({ post_type: 'notice', notice_type: 'group_ban', sub_type: 'lift_ban', group_id: '12345', user_id: '999' }, { selfId: '999', now: now + 5001 })
+      av.admitInbound(G, { explicitAt: true, now: now + 5002 })
+    } else {
+      assert.equal(av.status(G, now + 5000).blocked, beforeState.blocked, '异常/非本人 notice 不改变机器人状态')
+    }
+  }
+  av.applyNotice({ post_type: 'notice', notice_type: 'group_ban', sub_type: 'ban', group_id: '12345', user_id: '999', duration: '999999999999999999999' }, { selfId: '999', now })
+  assert.equal(av.status(G, now).mutedUntil, now + 10000, '异常大时长仍被上限截断，不会永久静音')
+  av.admitInbound(G, { explicitAt: true, now: now + 10001 })
+
+  // 群发送 retcode 120 也走同一退避；110 按被移出群处理；非永久错误不误退避。
+  let r120 = av.noteSendFailure(G, Object.assign(new Error('OneBot action failed (retcode 120): 禁言'), { retcode: 120 }), now + 20000)
+  assert.equal(r120.changed, true); assert.equal(r120.action, 'muted'); assert.equal(av.maySend(G, now + 20000), false)
+  assert.equal(av.status(G, now + 21999).blocked, true); assert.equal(av.maySend(G, now + 22000), false, '120 退避到点仍需等显式 @')
+  assert.equal(av.admitInbound(G, { explicitAt: true, now: now + 22001 }).allow, true)
+  assert.equal(av.noteSendFailure(G, new Error('retcode 1404 bad'), now + 22002).changed, false)
+  let r110 = av.noteSendFailure(G, Object.assign(new Error('retcode 110: not in group'), { retcode: 110 }), now + 22003)
+  assert.equal(r110.action, 'kicked'); assert.equal(av.status(G, now + 22003).blockedBy, 'not-in-group')
+  // 不存在的/私聊 chat 不记录群状态。
+  assert.equal(av.noteSendFailure('private:999', Object.assign(new Error('retcode 120'), { retcode: 120 }), now).changed, false)
+})

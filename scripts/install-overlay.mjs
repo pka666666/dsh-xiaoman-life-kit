@@ -1,6 +1,7 @@
 #!/usr/bin/env node
-// 把 overlay 下两个插件的修改文件复制到本机 DSH profile。默认 dry-run；--apply 才写入。
+// 把 overlay 下两个插件的修改文件 + 共享跨插件通道复制到本机 DSH profile。默认 dry-run；--apply 才写入。
 // 先备份将被覆盖/新增位置上的旧文件到 <profile>/life-kit-backup/<timestamp>/（不会备份进 node_modules）。
+// 共享通道目标：<DSH_HOME>/shared/qq-bridge-channel.mjs（profile 位于 <DSH_HOME>/profiles/<name>）。
 import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -9,9 +10,10 @@ const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const args = process.argv.slice(2)
 const getArg = name => { const i = args.indexOf(name); return i >= 0 ? args[i + 1] : undefined }
 const profile = path.resolve(getArg('--profile') || process.env.DSH_PROFILE_DIR || '')
+const dshHome = path.resolve(getArg('--dsh-home') || path.resolve(profile, '..', '..'))
 const apply = args.includes('--apply')
 const force = args.includes('--force')
-if (!getArg('--profile') && !process.env.DSH_PROFILE_DIR) { console.error('用法: node scripts/install-overlay.mjs --profile <DSH_PROFILE_DIR> [--apply] [--force]'); process.exit(2) }
+if (!getArg('--profile') && !process.env.DSH_PROFILE_DIR) { console.error('用法: node scripts/install-overlay.mjs --profile <DSH_PROFILE_DIR> [--dsh-home <DSH_HOME>] [--apply] [--force]'); process.exit(2) }
 if (!fs.existsSync(path.join(profile, 'node_modules'))) { console.error('找不到 profile/node_modules: ' + profile); process.exit(2) }
 
 const packages = [
@@ -35,7 +37,14 @@ for (const pkg of packages) {
     plan.push({ pkg: pkg.dir, rel, src, dst, exists: fs.existsSync(dst) })
   }
 }
-console.log((apply ? '准备安装' : 'DRY RUN（不会写入）') + ` profile=${profile}；覆盖 ${plan.length} 个文件`)
+// 跨插件通道唯一实现：两个插件包内只剩 re-export 垫片，均指向 <DSH_HOME>/shared/qq-bridge-channel.mjs。
+// 包内垫片在 <DSH_HOME>/profiles/<name>/node_modules/<pkg>/lib 下，向上 5 层的 ../../../../../shared；
+// life 的 index.js 在包根，向上 4 层的 ../../../../shared；二者都解析到同一文件 <DSH_HOME>/shared/qq-bridge-channel.mjs。
+const sharedSrc = path.join(repo, 'shared', 'qq-bridge-channel.mjs')
+const sharedDst = path.join(dshHome, 'shared', 'qq-bridge-channel.mjs')
+if (!fs.existsSync(sharedSrc)) { console.error('缺少共享通道: ' + sharedSrc); process.exit(2) }
+plan.push({ pkg: 'shared', rel: 'qq-bridge-channel.mjs', src: sharedSrc, dst: sharedDst, exists: fs.existsSync(sharedDst) })
+console.log((apply ? '准备安装' : 'DRY RUN（不会写入）') + ` profile=${profile} dshHome=${dshHome}；写入 ${plan.length} 个文件`)
 for (const row of plan) console.log(`  ${row.exists ? '替换' : '新增'} ${row.pkg}/${row.rel.replaceAll('\\', '/')}`)
 if (!apply) { console.log('\n加 --apply 执行；旧文件会先备份到 profile/life-kit-backup/<timestamp>/。'); process.exit(0) }
 const stamp = new Date().toISOString().replace(/[:.]/g, '-')
@@ -51,4 +60,4 @@ for (const row of plan) {
 }
 fs.writeFileSync(path.join(backupRoot, 'MANIFEST.json'), JSON.stringify({ at: new Date().toISOString(), profile, files: plan.map(({ pkg, rel, exists }) => ({ pkg, rel: rel.replaceAll('\\', '/'), existed: exists })) }, null, 2))
 console.log(`\n已写入 ${plan.length} 个文件。旧文件备份：${backupRoot}`)
-console.log('请按 README 配置 personaFile / QQ 白名单后完整重启 DSH；回滚只需把备份覆盖回 profile/node_modules。')
+console.log('请按 README 配置 personaFile / QQ 白名单后完整重启 DSH；回滚只需把备份覆盖回 profile/node_modules（共享通道还要覆盖回 <DSH_HOME>/shared）。')

@@ -5,16 +5,21 @@ import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import { pathToFileURL, fileURLToPath } from 'node:url'
+import { mirrorOverlay } from './helpers/overlay-mirror.mjs'
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
-const lifeLib = path.join(repoRoot, 'overlay', 'dsh-dafeiyu-life', 'lib')
-const onebotLib = path.join(repoRoot, 'overlay', 'dsh-onebot-qq', 'lib')
+const mirror = mirrorOverlay('xiaoman-qq-channel-mirror-')
+const lifeLib = mirror.lifeLib
+const onebotLib = mirror.onebotLib
 const lifeCh = await import(pathToFileURL(path.join(lifeLib, 'qq-bridge-channel.mjs')).href)
 const obCh = await import(pathToFileURL(path.join(onebotLib, 'qq-bridge-channel.mjs')).href)
+const sharedCh = await import(pathToFileURL(mirror.sharedFile).href)
 const { createQQOwnerBridge } = await import(pathToFileURL(path.join(lifeLib, 'qq-owner-bridge.mjs')).href)
 const dir = () => fs.mkdtempSync(path.join(os.tmpdir(), 'xiaoman-qq-channel-'))
 const cleanup = d => { try { fs.rmSync(d, { recursive: true, force: true }) } catch { /* ignore */ } }
 
 test('两份包里的通道用同一个 Symbol.for 键，且不产生任何可枚举字符串属性', () => {
+  assert.strictEqual(lifeCh.createQQChannel, sharedCh.createQQChannel)
+  assert.strictEqual(obCh.createQQChannel, sharedCh.createQQChannel)
   assert.equal(lifeCh.qqChannelSymbol, obCh.qqChannelSymbol)
   assert.equal(lifeCh.QQ_CHANNEL_SYMBOL_KEY, obCh.QQ_CHANNEL_SYMBOL_KEY)
   const host = {}

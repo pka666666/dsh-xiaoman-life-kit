@@ -38,7 +38,8 @@ function walk(dir, out = []) {
 }
 
 function isDocsPath(rel) {
-  const lower = rel.toLowerCase()
+  // 统一成 POSIX 分隔符：Windows 上 path.relative 产出反斜杠，否则 docs/示例的 QQ 号规则永远不会生效。
+  const lower = rel.replaceAll('\\', '/').toLowerCase()
   if (lower.startsWith('examples/') || lower === 'readme.md' || lower.startsWith('docs/')) return true
   return false
 }

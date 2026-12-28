@@ -23,14 +23,14 @@ const list = (dir, filter) => fs.readdirSync(dir, { withFileTypes: true }).flatM
   return filter(full) ? [full] : []
 })
 
-// 1) 语法检查：只查本套件自己写的入口/模块/脚本/测试，避免对未修改的上游大文件做无意义全扫
-const authoredOverlay = list(path.join(repo, 'overlay'), f => /^qq-(?:owner-bridge|durable-store|extraction-guard|bridge-channel)\.mjs$/.test(path.basename(f)) || /^correction-cancel\.js$/.test(path.basename(f)) || /^data-backup\.mjs$/.test(path.basename(f)) || /^memory-files-backup\.mjs$/.test(path.basename(f)) || /^management-console\.js$/.test(path.basename(f)) || /^(?:bystander|client|connection|interim|settings-remote)\.js$/.test(path.basename(f)))
-const entryOverlay = ['overlay/dsh-dafeiyu-life/index.js', 'overlay/dsh-onebot-qq/lib/index.js', 'overlay/dsh-onebot-qq/lib/bridge.js'].map(rel => path.join(repo, rel)).filter(f => fs.existsSync(f))
+// 1) 语法检查：overlay 只含本套件定制过的文件（逐一同步自安装版），全部纳入；另查共享通道、脚本与测试。
+const authoredOverlay = list(path.join(repo, 'overlay'), f => /\.m?js$/.test(f))
+const sharedTargets = list(path.join(repo, 'shared'), f => /\.m?js$/.test(f))
 const syntaxTargets = [
   ...list(path.join(repo, 'scripts'), f => /\.m?js$/.test(f)),
   ...list(path.join(repo, 'test'), f => /\.m?js$/.test(f)),
   ...authoredOverlay,
-  ...entryOverlay,
+  ...sharedTargets,
 ]
 console.log(`[check-all] 1/3 语法检查（${syntaxTargets.length} 个文件）`)
 for (const file of syntaxTargets) {

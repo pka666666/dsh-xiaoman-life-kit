@@ -1,0 +1,497 @@
+/**
+ * Explicit owner-private background tasks (`/task ...`).
+ *
+ * This is a task channel, not an automatic acknowledgement for normal chat:
+ * only a real `/task` command gets the deterministic receipt. Each accepted
+ * task runs in its own agent/session and reports once to its origin chat.
+ */
+import { mkdir, readFile, rename, writeFile } from 'node:fs/promises';
+import { dirname } from 'node:path';
+
+export const ASYNC_TASK_DEFAULTS = Object.freeze({
+    enabled: true,
+    maxConcurrent: 2,
+    maxQueued: 8,
+    timeoutMs: 30 * 60_000,
+    maxPromptChars: 8000,
+    maxResultChars: 3500,
+    maxHistory: 80,
+});
+
+export function normalizeAsyncTaskSettings(raw = {}) {
+    const s = raw !== null && typeof raw === 'object' ? raw : {};
+    const boundedInt = (v, min, max, d) => { const n = Number(v); return Number.isFinite(n) ? Math.max(min, Math.min(max, Math.round(n))) : d; };
+    return {
+        enabled: s.enabled !== false,
+        maxConcurrent: boundedInt(s.maxConcurrent, 1, 8, ASYNC_TASK_DEFAULTS.maxConcurrent),
+        maxQueued: boundedInt(s.maxQueued, 0, 50, ASYNC_TASK_DEFAULTS.maxQueued),
+        timeoutMs: boundedInt(s.timeoutMs, 50, 24 * 60 * 60_000, ASYNC_TASK_DEFAULTS.timeoutMs),
+        maxPromptChars: boundedInt(s.maxPromptChars, 16, 20000, ASYNC_TASK_DEFAULTS.maxPromptChars),
+        maxResultChars: boundedInt(s.maxResultChars, 100, 10000, ASYNC_TASK_DEFAULTS.maxResultChars),
+        maxHistory: boundedInt(s.maxHistory, 10, 500, ASYNC_TASK_DEFAULTS.maxHistory),
+    };
+}
+
+export function parseTaskCommand(text) {
+    if (typeof text !== 'string') return null;
+    const m = /^\s*[\/／]task(?:\s+([\s\S]*))?$/i.exec(text);
+    if (m === null) return null;
+    const rest = String(m[1] ?? '').trim();
+    if (rest === '' || /^(?:help|帮助|用法|\?)$/i.test(rest)) return { action: 'help' };
+    let a = /^(?:status|状态|list|列表)(?:\s+(\S+))?\s*$/i.exec(rest);
+    if (a !== null) return { action: 'status', id: a[1] ? a[1].toUpperCase() : '' };
+    a = /^(?:cancel|stop|取消|停止)(?:\s+(\S+))?\s*$/i.exec(rest);
+    if (a !== null) return { action: 'cancel', id: a[1] ? a[1].toUpperCase() : '' };
+    return { action: 'start', prompt: rest };
+}
+
+function truncate(text, max) {
+    const s = String(text ?? '');
+    return s.length > max ? s.slice(0, Math.max(0, max - 1)) + '…' : s;
+}
+function oneLine(text, max) {
+    return truncate(String(text ?? '').replace(/\s+/g, ' ').trim(), max);
+}
+function seconds(ms) {
+    return ms < 1000 ? Math.max(0, Math.round(ms)) + 'ms' : (ms / 1000).toFixed(ms < 10000 ? 1 : 0) + 's';
+}
+function assistantVisibleText(message) {
+    if (!message || !Array.isArray(message.content)) return '';
+    return message.content.filter(block => block?.type === 'text' && typeof block.text === 'string').map(block => block.text).join('');
+}
+function realDelay(ms) { return new Promise(resolve => { const t = setTimeout(resolve, ms); t.unref?.(); }); }
+
+export class AsyncTaskRunner {
+    constructor({ sendToChat, log, stateFile = '', settings = {}, adminUsers = [], now = () => Date.now(), newId, launchAgent, canNotify } = {}) {
+        this.sendToChat = sendToChat;
+        this.log = log ?? (() => {});
+        this.stateFile = stateFile;
+        this.cfg = normalizeAsyncTaskSettings(settings);
+        this.adminUsers = adminUsers;
+        this.now = now;
+        this.newId = newId;
+        this.launchAgent = launchAgent;
+        this.canNotify = canNotify;
+        this.tasks = new Map();
+        this.bySession = new Map();
+        this.active = new Map();
+        this.nextSeq = 1;
+        this.started = false;
+        this.startPromise = null;
+        this.stopping = false;
+        this.writeChain = Promise.resolve();
+    }
+    looksLikeCommand(text) { return parseTaskCommand(text) !== null; }
+    isAdminPrivate(chatId, userId) {
+        const m = /^private:(\d+)$/.exec(typeof chatId === 'string' ? chatId : '');
+        if (m === null) return false;
+        const uid = String(userId ?? '').trim();
+        return uid !== '' && m[1] === uid && Array.isArray(this.adminUsers) && this.adminUsers.map(String).includes(uid);
+    }
+    start() {
+        if (this.startPromise) return this.startPromise;
+        this.startPromise = this._restore().then(async () => {
+            this.started = true;
+            await this._persistNow();
+            if (!this.stopping) this._pump();
+        }).catch(error => { this.log('warn', '后台任务状态恢复失败: ' + this._err(error)); });
+        return this.startPromise;
+    }
+    /** Called when the transport is ready; restored terminal tasks report exactly once. */
+    notifyPending() {
+        for (const task of this.tasks.values()) {
+            if (this._terminal(task) && task.notified !== true && task.delivery !== 'claimed') {
+                void this._deliverNotification(task);
+            }
+        }
+    }
+    async _restore() {
+        if (!this.stateFile) return;
+        let raw;
+        try { raw = await readFile(this.stateFile, 'utf8'); }
+        catch (error) { if (error?.code !== 'ENOENT') this.log('warn', '读取后台任务状态失败: ' + this._err(error)); return; }
+        let parsed;
+        try { parsed = JSON.parse(raw); }
+        catch { this.log('warn', '后台任务状态文件损坏，已忽略'); return; }
+        if (!parsed || typeof parsed !== 'object') return;
+        const list = Array.isArray(parsed.tasks) ? parsed.tasks : [];
+        for (const item of list) {
+            if (!item || typeof item !== 'object') continue;
+            const id = String(item.id ?? '').trim();
+            const chatId = String(item.chatId ?? '');
+            const ownerId = String(item.ownerId ?? '');
+            if (!/^T\d+$/.test(id) || !/^private:\d+$/.test(chatId) || !ownerId || typeof item.prompt !== 'string') continue;
+            if (this.tasks.has(id)) continue;
+            const task = {
+                id, chatId, ownerId, prompt: item.prompt,
+                status: ['queued', 'running', 'completed', 'failed', 'cancelled'].includes(item.status) ? item.status : 'failed',
+                createdAt: Number(item.createdAt) || this.now(), updatedAt: Number(item.updatedAt) || this.now(),
+                notified: item.notified === true, delivery: ['none', 'claimed', 'sent', 'failed', 'blocked'].includes(item.delivery) ? item.delivery : 'none',
+                attempts: Number(item.attempts) || 0,
+            };
+            if (Number.isFinite(Number(item.startedAt))) task.startedAt = Number(item.startedAt);
+            if (Number.isFinite(Number(item.finishedAt))) task.finishedAt = Number(item.finishedAt);
+            if (typeof item.result === 'string') task.result = item.result;
+            if (typeof item.error === 'string') task.error = item.error;
+            if (typeof item.sessionId === 'string') task.sessionId = item.sessionId;
+            if (typeof item.receiptMessageId === 'string') task.receiptMessageId = item.receiptMessageId;
+            if (task.status === 'running') {
+                // Side effects may already have happened: never replay a running turn.
+                task.status = 'failed';
+                task.error = '宿主重载或重启时任务尚未完成，已中断；如需继续请重新派发 /task。';
+                task.finishedAt = this.now();
+                task.updatedAt = task.finishedAt;
+                task.notified = false;
+                task.delivery = 'none';
+            }
+            this.tasks.set(id, task);
+            const seq = Number(id.slice(1));
+            if (Number.isSafeInteger(seq) && seq >= this.nextSeq) this.nextSeq = seq + 1;
+        }
+        const fileSeq = Number(parsed.nextSeq);
+        if (Number.isSafeInteger(fileSeq) && fileSeq > this.nextSeq) this.nextSeq = fileSeq;
+        this._prune();
+    }
+    _terminal(task) { return ['completed', 'failed', 'cancelled'].includes(task.status); }
+    _err(error) { return error instanceof Error ? error.message : String(error); }
+    _allocId() {
+        if (typeof this.newId === 'function') {
+            const id = String(this.newId(this.nextSeq) || '').toUpperCase();
+            this.nextSeq += 1;
+            return id;
+        }
+        return 'T' + String(this.nextSeq++);
+    }
+    _plain(task) {
+        return {
+            id: task.id, chatId: task.chatId, ownerId: task.ownerId, prompt: task.prompt, status: task.status,
+            createdAt: task.createdAt, updatedAt: task.updatedAt, notified: task.notified === true,
+            delivery: task.delivery || 'none', attempts: task.attempts || 0,
+            ...(task.startedAt !== undefined ? { startedAt: task.startedAt } : {}),
+            ...(task.finishedAt !== undefined ? { finishedAt: task.finishedAt } : {}),
+            ...(task.result !== undefined ? { result: task.result } : {}),
+            ...(task.error !== undefined ? { error: task.error } : {}),
+            ...(task.sessionId !== undefined ? { sessionId: task.sessionId } : {}),
+            ...(task.receiptMessageId !== undefined ? { receiptMessageId: task.receiptMessageId } : {}),
+        };
+    }
+    _prune() {
+        const terminal = [...this.tasks.values()].filter(t => this._terminal(t)).sort((a, b) => (a.finishedAt || a.updatedAt) - (b.finishedAt || b.updatedAt));
+        while (terminal.length > this.cfg.maxHistory) {
+            const drop = terminal.shift();
+            this.tasks.delete(drop.id);
+        }
+        while (this.tasks.size > this.cfg.maxHistory + this.cfg.maxConcurrent + this.cfg.maxQueued + 8) {
+            const victim = [...this.tasks.values()].filter(t => this._terminal(t)).sort((a, b) => (a.finishedAt || a.updatedAt) - (b.finishedAt || b.updatedAt))[0];
+            if (!victim) break;
+            this.tasks.delete(victim.id);
+        }
+    }
+    _persistNow() {
+        if (!this.stateFile) return Promise.resolve();
+        const file = this.stateFile;
+        const payload = JSON.stringify({ version: 1, nextSeq: this.nextSeq, tasks: [...this.tasks.values()].map(t => this._plain(t)) }, null, 2);
+        const work = async () => {
+            try {
+                await mkdir(dirname(file), { recursive: true });
+                const tmp = file + '.tmp-' + process.pid;
+                await writeFile(tmp, payload, 'utf8');
+                await rename(tmp, file);
+            } catch (error) { this.log('warn', '写入后台任务状态失败: ' + this._err(error)); }
+        };
+        this.writeChain = this.writeChain.then(work, work);
+        return this.writeChain;
+    }
+    async flush() { await this.startPromise; await this.writeChain; }
+    async _send(chatId, text) {
+        try {
+            const ids = await this.sendToChat(chatId, text, { armFollowup: false });
+            return Array.isArray(ids) ? ids.length > 0 : ids !== undefined && ids !== null && ids !== false;
+        } catch (error) {
+            this.log('warn', '后台任务通知发送失败: ' + this._err(error));
+            return false;
+        }
+    }
+    async handleCommand({ chatId, userId, text, fromGroup = false } = {}) {
+        const parsed = parseTaskCommand(text);
+        if (parsed === null) return { handled: false };
+        if (!this.isAdminPrivate(chatId, userId) || chatId.startsWith('group:')) {
+            this.log('debug', '后台任务命令拒绝：仅管理员本人私聊可用');
+            return { handled: true, ok: false, error: '仅主人本人私聊可用' };
+        }
+        await this.start();
+        if (this.stopping) return { handled: true, ok: false, error: '通道正在停止' };
+        if (!this.cfg.enabled) {
+            await this._send(chatId, '后台任务通道当前未启用。');
+            return { handled: true, ok: false, error: 'disabled' };
+        }
+        if (parsed.action === 'help') {
+            await this._send(chatId, this._helpText());
+            return { handled: true, ok: true, action: 'help' };
+        }
+        if (parsed.action === 'start') return this._handleStart(chatId, userId, parsed.prompt);
+        if (parsed.action === 'status') return this._handleStatus(chatId, parsed.id);
+        if (parsed.action === 'cancel') return this._handleCancel(chatId, parsed.id);
+        return { handled: true, ok: false };
+    }
+    async tryHandleCommand(args) {
+        try { return await this.handleCommand(args); }
+        catch (error) { this.log('warn', '后台任务命令处理失败: ' + this._err(error)); return { handled: true, ok: false, error: 'internal-error' }; }
+    }
+    _helpText() {
+        return '后台任务（仅主人私聊）：\n/task <内容> — 立即回执并在独立会话后台执行，结果主动发回这里\n/task status [T编号] — 查看近期任务或单个任务\n/task cancel <T编号> — 取消等待中或运行中的任务\n/task help — 本帮助';
+    }
+    _countPending() { let n = 0; for (const t of this.tasks.values()) if (!this._terminal(t)) n += 1; return n; }
+    async _handleStart(chatId, userId, rawPrompt) {
+        const prompt = String(rawPrompt ?? '').trim();
+        if (prompt === '') {
+            await this._send(chatId, '用法：/task <要后台处理的内容>；/task help 查看说明。');
+            return { handled: true, ok: false, error: 'empty' };
+        }
+        if (prompt.length > this.cfg.maxPromptChars) {
+            await this._send(chatId, '任务内容太长（最多 ' + this.cfg.maxPromptChars + ' 字），请精简后重发。');
+            return { handled: true, ok: false, error: 'too-long' };
+        }
+        if (this._countPending() >= this.cfg.maxConcurrent + this.cfg.maxQueued) {
+            await this._send(chatId, '后台任务排队已满，请稍后再试，或用 /task status 查看进度。');
+            return { handled: true, ok: false, error: 'queue-full' };
+        }
+        const id = this._allocId();
+        if (this.tasks.has(id)) return { handled: true, ok: false, error: 'id-collision' };
+        const task = { id, chatId, ownerId: String(userId), prompt, status: 'queued', createdAt: this.now(), updatedAt: this.now(), notified: false, delivery: 'none', attempts: 0 };
+        this.tasks.set(id, task);
+        const receipt = '已接单 ' + id + '，后台处理中。完成后结果会发到这里；/task status ' + id + ' 可查看进度。';
+        await this._persistNow();
+        const sent = await this._send(chatId, receipt);
+        if (sent && task.receiptMessageId === undefined) task.receiptMessageId = 'sent';
+        await this._persistNow();
+        this._pump();
+        return { handled: true, ok: true, action: 'start', taskId: id, status: task.status, receipt };
+    }
+    _visibleTasks(chatId) {
+        return [...this.tasks.values()].filter(t => t.chatId === chatId).sort((a, b) => b.createdAt - a.createdAt || (Number(b.id.slice(1)) || 0) - (Number(a.id.slice(1)) || 0));
+    }
+    _label(task) {
+        if (task.cancelRequested && task.status === 'running') return '取消中';
+        return ({ queued: '排队中', running: '运行中', completed: '已完成', failed: '失败', cancelled: '已取消' })[task.status] || task.status;
+    }
+    _statusDetail(task) {
+        const start = task.startedAt ?? task.createdAt;
+        const elapsed = (task.finishedAt ?? this.now()) - start;
+        const lines = ['[' + task.id + '] ' + this._label(task) + ' · 耗时 ' + seconds(elapsed) + ' · 尝试 ' + (task.attempts || 0) + ' 次'];
+        lines.push('内容：' + oneLine(task.prompt, 120));
+        if (task.status === 'completed') lines.push('结果：' + truncate(task.result || '（无文本输出）', 300));
+        else if (task.status === 'failed') lines.push('原因：' + truncate(task.error || '未知错误', 300));
+        else if (task.status === 'queued') lines.push('正在等待空闲的后台执行位。');
+        else if (task.status === 'running') lines.push(task.cancelRequested ? '已请求取消，等待当前工具步骤安全停下。' : '独立会话执行中，主对话不受影响。');
+        return lines.join('\n');
+    }
+    async _handleStatus(chatId, id) {
+        if (id) {
+            const task = this.tasks.get(id);
+            if (!task || task.chatId !== chatId) {
+                await this._send(chatId, '没有找到属于本会话的任务 ' + id + '。');
+                return { handled: true, ok: false, error: 'not-found', taskId: id };
+            }
+            await this._send(chatId, this._statusDetail(task));
+            return { handled: true, ok: true, action: 'status', taskId: id, task: this._plain(task) };
+        }
+        const list = this._visibleTasks(chatId).slice(0, 10);
+        if (list.length === 0) {
+            await this._send(chatId, '还没有后台任务。发 /task <内容> 派发一个。');
+            return { handled: true, ok: true, action: 'status', tasks: [] };
+        }
+        const lines = ['本会话近期后台任务（最多显示 10 条）：'];
+        for (const t of list) lines.push(t.id + ' · ' + this._label(t) + ' · ' + seconds((t.finishedAt ?? this.now()) - (t.startedAt ?? t.createdAt)) + ' · ' + oneLine(t.prompt, 36));
+        await this._send(chatId, lines.join('\n'));
+        return { handled: true, ok: true, action: 'status', tasks: list.map(t => this._plain(t)) };
+    }
+    async _handleCancel(chatId, id) {
+        if (!id) {
+            await this._send(chatId, '请带任务编号：/task cancel T1');
+            return { handled: true, ok: false, error: 'missing-id' };
+        }
+        const task = this.tasks.get(id);
+        if (!task || task.chatId !== chatId) {
+            await this._send(chatId, '没有找到属于本会话的任务 ' + id + '。');
+            return { handled: true, ok: false, error: 'not-found', taskId: id };
+        }
+        if (this._terminal(task)) {
+            await this._send(chatId, '任务 ' + id + ' 已经是' + this._label(task) + '状态，无需取消。');
+            return { handled: true, ok: false, error: 'already-terminal', taskId: id, status: task.status };
+        }
+        if (task.status === 'queued') {
+            task.status = 'cancelled';
+            task.error = '已取消（尚未开始执行）';
+            task.finishedAt = this.now();
+            task.updatedAt = task.finishedAt;
+            await this._finishNotification(task);
+            return { handled: true, ok: true, action: 'cancel', taskId: id, status: 'cancelled' };
+        }
+        if (task.cancelRequested) return { handled: true, ok: true, action: 'cancel', taskId: id, status: 'cancelling' };
+        task.cancelRequested = true;
+        task.updatedAt = this.now();
+        await this._persistNow();
+        const live = this.active.get(id);
+        try { live?.handle?.cancel?.({ kind: 'user' }); }
+        catch (error) { this.log('warn', '取消后台任务失败: ' + this._err(error)); }
+        return { handled: true, ok: true, action: 'cancel', taskId: id, status: 'cancelling' };
+    }
+    _pump() {
+        if (this.stopping || !this.cfg.enabled) return;
+        let running = 0;
+        for (const t of this.tasks.values()) if (t.status === 'running') running += 1;
+        for (const task of [...this.tasks.values()].sort((a, b) => a.createdAt - b.createdAt || a.id.localeCompare(b.id))) {
+            if (running >= this.cfg.maxConcurrent) break;
+            if (task.status !== 'queued') continue;
+            task.status = 'running';
+            task.startedAt = this.now();
+            task.updatedAt = task.startedAt;
+            task.attempts = (task.attempts || 0) + 1;
+            task.timeoutAt = task.startedAt + this.cfg.timeoutMs;
+            running += 1;
+            const token = {};
+            task._token = token;
+            task._done = this._run(task, token).catch(error => this.log('error', '后台任务执行器异常 ' + task.id + ': ' + this._err(error)));
+            void this._persistNow();
+        }
+    }
+    _armTimeout(task, token) {
+        if (this.stopping) return;
+        task._timeoutTimer = setTimeout(() => {
+            if (this._terminal(task) || task._token !== token || task.timeoutRequested) return;
+            task.timeoutRequested = true;
+            task.updatedAt = this.now();
+            this.log('warn', '后台任务 ' + task.id + ' 超时，正在取消');
+            try { this.active.get(task.id)?.handle?.cancel?.({ kind: 'user' }); } catch { /* whenIdle/finalizer still runs */ }
+        }, this.cfg.timeoutMs);
+        task._timeoutTimer.unref?.();
+    }
+    _clearRuntime(task) {
+        if (task._timeoutTimer !== undefined) { clearTimeout(task._timeoutTimer); task._timeoutTimer = undefined; }
+    }
+    async _run(task, token) {
+        let handle;
+        try {
+            if (typeof this.launchAgent !== 'function') throw new Error('后台执行器不可用');
+            handle = await this.launchAgent(task);
+            if (task._token !== token || this._terminal(task)) { try { await handle?.dispose?.(); } catch {} return; }
+            const sid = String(handle?.sessionId ?? handle?.agent?.session?.id ?? task.sessionId ?? '');
+            if (sid) { task.sessionId = sid; this.bySession.set(sid, task.id); }
+            this.active.set(task.id, { handle });
+            this._armTimeout(task, token);
+            this.log('info', '后台任务 ' + task.id + ' 开始执行' + (sid ? ' (session ' + sid + ')' : ''));
+            await handle.start();
+            await handle.whenIdle();
+            if (this._terminal(task)) return;
+            const reason = task._reason;
+            if (this.stopping && task.cancelRequested !== true) {
+                await this._finalize(task, 'failed', { error: '宿主重载或停止时任务尚未完成，已中断；如需继续请重新派发 /task。' });
+            } else if (task.cancelRequested) {
+                await this._finalize(task, 'cancelled', { error: '已由主人取消' });
+            } else if (task.timeoutRequested) {
+                await this._finalize(task, 'failed', { error: '后台任务超时（' + seconds(this.cfg.timeoutMs) + '），已请求停止' });
+            } else if (reason?.kind === 'error') {
+                await this._finalize(task, 'failed', { error: reason.error?.message || '模型回合出错' });
+            } else if (reason?.kind === 'cancelled') {
+                await this._finalize(task, 'cancelled', { error: '回合被取消' });
+            } else if (reason?.kind === 'blocked') {
+                await this._finalize(task, 'failed', { error: '回合在开始前被系统拦截' });
+            } else {
+                const result = String(task._lastText || '').trim();
+                await this._finalize(task, 'completed', { result: result || '任务已完成（模型没有返回可见文本）' });
+            }
+        } catch (error) {
+            if (!this._terminal(task)) await this._finalize(task, 'failed', { error: this._err(error) || '后台执行失败' });
+        } finally {
+            this.active.delete(task.id);
+            if (task.sessionId) this.bySession.delete(task.sessionId);
+            this._clearRuntime(task);
+            try { await handle?.dispose?.(); } catch (error) { this.log('debug', '后台任务会话清理失败: ' + this._err(error)); }
+        }
+    }
+    /** Called by bridge's existing host 'session/event' subscription for task sessions. */
+    onSessionEvent(sessionId, event) {
+        const id = this.bySession.get(String(sessionId));
+        if (id === undefined) return;
+        const task = this.tasks.get(id);
+        if (!task || task.status !== 'running') return;
+        if (event?.type === 'assistant/message') {
+            const text = assistantVisibleText(event.data?.message);
+            if (text.trim() !== '') task._lastText = text;
+        } else if (event?.type === 'turn/end') {
+            task._reason = event.data?.reason;
+        }
+    }
+    async _finalize(task, status, { result, error } = {}) {
+        if (this._terminal(task)) return;
+        task.status = status;
+        task.finishedAt = this.now();
+        task.updatedAt = task.finishedAt;
+        if (result !== undefined) task.result = truncate(result, Math.max(this.cfg.maxResultChars * 2, 8000));
+        if (error !== undefined) task.error = truncate(error, 2000);
+        delete task.cancelRequested;
+        delete task.timeoutRequested;
+        this._clearRuntime(task);
+        this.log('info', '后台任务 ' + task.id + ' ' + status);
+        await this._persistNow();
+        await this._deliverNotification(task);
+        this._pump();
+    }
+    _notificationText(task) {
+        const duration = seconds((task.finishedAt ?? this.now()) - (task.startedAt ?? task.createdAt));
+        if (task.status === 'completed') return '✅ 后台任务 [' + task.id + '] 已完成（耗时 ' + duration + '）\n\n' + truncate(task.result || '（无文本输出）', this.cfg.maxResultChars);
+        if (task.status === 'cancelled') return '🛑 后台任务 [' + task.id + '] 已取消。';
+        return '❌ 后台任务 [' + task.id + '] 执行失败（耗时 ' + duration + '）：' + truncate(task.error || '未知错误', 1200);
+    }
+    async _deliverNotification(task) {
+        if (task.notified === true) return false;
+        if (this.stopping) return false;
+        if (typeof this.canNotify === 'function' && !this.canNotify()) return false;
+        // Claim first and persist: a crash after the claim must not cause a duplicate result.
+        task.notified = true;
+        task.delivery = 'claimed';
+        if (!this.isAdminPrivate(task.chatId, task.ownerId)) {
+            task.delivery = 'blocked';
+            await this._persistNow();
+            return false;
+        }
+        await this._persistNow();
+        const ok = await this._send(task.chatId, this._notificationText(task));
+        task.delivery = ok ? 'sent' : 'failed';
+        task.updatedAt = this.now();
+        await this._persistNow();
+        return ok;
+    }
+    async _finishNotification(task) {
+        await this._persistNow();
+        await this._deliverNotification(task);
+        this._pump();
+    }
+    async stop() {
+        if (this.stopping) { await this.writeChain; return; }
+        this.stopping = true;
+        await this.startPromise;
+        const live = [...this.active.entries()];
+        for (const [, { handle }] of live) { try { handle.cancel?.({ kind: 'user' }); } catch {} }
+        if (live.length > 0) {
+            await Promise.race([
+                Promise.allSettled(live.map(([id]) => this.tasks.get(id)?._done).filter(Boolean)),
+                realDelay(2500),
+            ]);
+        }
+        for (const task of this.tasks.values()) {
+            if (this._terminal(task)) continue;
+            this._clearRuntime(task);
+            if (task.status === 'queued') { task.status = 'cancelled'; task.error = '插件停止前已取消等待'; }
+            else { task.status = 'failed'; task.error = '宿主重载或停止时任务尚未完成，已中断；如需继续请重新派发 /task。'; }
+            task.finishedAt = this.now(); task.updatedAt = task.finishedAt;
+            // Do not notify during unload: the next instance restores this terminal state and reports once.
+            task.notified = task.notified === true;
+            delete task.cancelRequested; delete task.timeoutRequested;
+        }
+        await this._persistNow();
+        this.active.clear();
+        this.bySession.clear();
+    }
+}

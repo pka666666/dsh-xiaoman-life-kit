@@ -9,25 +9,31 @@ const read = rel => fs.readFileSync(path.join(repoRoot, rel), 'utf8')
 
 test('life 主入口：导入并安装 Symbol 通道，不再挂 globalThis.__xiaomanLifeQQBridge', () => {
   const src = read('overlay/dsh-dafeiyu-life/index.js')
-  assert.match(src, /import \{ createQQChannel, installQQChannel \} from '\.\/lib\/qq-bridge-channel\.mjs'/)
+  // 0.3.0：通道唯一实现在 <DSH_HOME>/shared/qq-bridge-channel.mjs，插件旧路径只留 re-export 垫片。
+  assert.match(src, /import \{ createQQChannel, installQQChannel \} from '\.\.\/\.\.\/\.\.\/\.\.\/shared\/qq-bridge-channel\.mjs'/)
   assert.match(src, /createQQChannel\(\)/)
   assert.match(src, /installQQChannel\(qqChannel\)/)
   assert.match(src, /getTransport:\(\)=>qqChannel,getOwnerId:\(\)=>qqChannel\.getOwnerId\(\)/)
   assert.equal(src.includes('__xiaomanLifeQQBridge'), false)
+  const owner = read('overlay/dsh-dafeiyu-life/lib/qq-owner-bridge.mjs')
+  assert.match(owner, /import \{ readQQChannel \} from '\.\.\/\.\.\/\.\.\/\.\.\/\.\.\/shared\/qq-bridge-channel\.mjs'/)
+  assert.match(owner, /describeQqImage: describeQqImageImpl/)
 })
 
 test('onebot 入口与 bridge：走 Symbol 通道 + 本地纠正取消，不写字符串全局', () => {
   const index = read('overlay/dsh-onebot-qq/lib/index.js')
-  assert.match(index, /import \{ readQQChannel \} from '\.\/qq-bridge-channel\.mjs'/)
+  assert.match(index, /import \{ readQQChannel \} from '\.\.\/\.\.\/\.\.\/\.\.\/\.\.\/shared\/qq-bridge-channel\.mjs'/)
   assert.match(index, /bindOwnerTransport\(\{ ownerId: lifeOwnerQQ, sendOwnerPrivate: qqSendOwnerPrivate \}\)/)
   assert.match(index, /releaseLifeChannel\?\.\(\)/)
   assert.equal(index.includes('__xiaomanQQTransport'), false)
   const bridge = read('overlay/dsh-onebot-qq/lib/bridge.js')
-  assert.match(bridge, /import \{ readQQChannel \} from '\.\/qq-bridge-channel\.mjs'/)
+  assert.match(bridge, /import \{ readQQChannel \} from '\.\.\/\.\.\/\.\.\/\.\.\/\.\.\/shared\/qq-bridge-channel\.mjs'/)
   assert.match(bridge, /import \{ applyExplicitCorrectionCancel \} from '\.\/correction-cancel\.js'/)
   assert.match(bridge, /_maybeCancelByCorrection\(event\)/)
   assert.match(bridge, /this\._maybeCancelByCorrection\(event\)/)
   assert.equal(bridge.includes('__xiaomanLifeQQBridge'), false)
+  const vision = read('overlay/dsh-onebot-qq/lib/group-vision.js')
+  assert.match(vision, /import \{ readQQChannel \} from '\.\.\/\.\.\/\.\.\/\.\.\/\.\.\/shared\/qq-bridge-channel\.mjs'/)
 })
 
 test('备份校验白名单：沿用 2.8.7 的 main-session 修复，并放行自定义 qq-owner 情绪来源', () => {
@@ -42,8 +48,15 @@ test('备份校验白名单：沿用 2.8.7 的 main-session 修复，并放行�
   assert.match(emo, /'qq-owner'/)
 })
 
-test('两份 qq-bridge-channel.mjs 字节一致（跨包 Symbol 约定同源）', () => {
+test('共享通道单一真源：两份包内只留字节一致的 re-export 垫片，唯一实现在 shared/', () => {
   const a = fs.readFileSync(path.join(repoRoot, 'overlay/dsh-dafeiyu-life/lib/qq-bridge-channel.mjs'))
   const b = fs.readFileSync(path.join(repoRoot, 'overlay/dsh-onebot-qq/lib/qq-bridge-channel.mjs'))
   assert.equal(Buffer.compare(a, b), 0)
+  const shim = a.toString('utf8')
+  assert.match(shim, /export \* from '\.\.\/\.\.\/\.\.\/\.\.\/\.\.\/shared\/qq-bridge-channel\.mjs'/)
+  assert.equal(shim.includes('function createQQChannel'), false, '包内垫片不再保存实现副本')
+  const shared = read('shared/qq-bridge-channel.mjs')
+  for (const fn of ['export function createQQChannel', 'export function installQQChannel', 'export function readQQChannel', 'getGroupInterestProfile()', 'describeQqImage(args)']) {
+    assert.ok(shared.includes(fn), '共享实现缺少: ' + fn)
+  }
 })

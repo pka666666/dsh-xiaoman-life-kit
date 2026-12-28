@@ -12,14 +12,21 @@ const read = rel => fs.readFileSync(path.join(repoRoot, rel), 'utf8')
 /** overlay 里每个包必须覆盖的文件（上游改动 + 新增模块），少一个就无法重现安装状态。 */
 const EXPECTED_OVERLAY = {
   'dsh-onebot-qq': [
-    'lib/bridge.js', 'lib/bystander.js', 'lib/client.js', 'lib/connection.js', 'lib/correction-cancel.js',
-    'lib/index.js', 'lib/interim.js', 'lib/qq-bridge-channel.mjs', 'lib/settings-remote.js',
+    'lib/async-task-runner.js', 'lib/bridge.js', 'lib/bystander.js', 'lib/client.js', 'lib/connection.js', 'lib/correction-cancel.js',
+    'lib/group-availability.js', 'lib/group-followup.js', 'lib/group-send-recovery.js', 'lib/group-sticker.js', 'lib/group-topic.js', 'lib/group-vision.js',
+    'lib/inbound.js', 'lib/inbound-queue.js', 'lib/index.js', 'lib/interim.js', 'lib/outbound.js', 'lib/prompt.js',
+    'lib/qq-bridge-channel.mjs', 'lib/reload-doctor.js', 'lib/settings-remote.js', 'lib/stream-first-reply.js',
+    'lib/tools.js', 'lib/trace.js', 'lib/types/bridge.d.ts', 'lib/types/inbound.d.ts',
   ],
   'dsh-dafeiyu-life': [
-    'index.js', 'lib/conservative-memory-guard.mjs', 'lib/data-backup.mjs', 'lib/emotional-state.mjs',
+    'index.js', 'lib/autonomous-planner.mjs', 'lib/conservative-memory-guard.mjs', 'lib/data-backup.mjs', 'lib/emotional-state.mjs',
+    'lib/life-experience-readiness.mjs', 'lib/life-settings-control.mjs', 'lib/life-settings-projection.mjs',
     'lib/life-memory-gateway.mjs', 'lib/life-voice-context.mjs', 'lib/management-console.html',
     'lib/management-console.js', 'lib/memory-files-backup.mjs', 'lib/qq-bridge-channel.mjs',
     'lib/qq-durable-store.mjs', 'lib/qq-extraction-guard.mjs', 'lib/qq-owner-bridge.mjs', 'lib/shared-persona.mjs',
+    'docs/architecture/2.7.1-dev53-semantic-recall-comment-health.md',
+    'docs/architecture/2.7.1-dev70-dynamic-verification-and-visible-life-quotas.md',
+    'docs/architecture/2.7.1-dev73-life-pace-and-decision-clarity.md',
   ],
 }
 
@@ -54,7 +61,7 @@ test('群聊主动插话：小时额度、档位与兴趣触发模式都已接�
   const bridge = read('overlay/dsh-onebot-qq/lib/bridge.js')
   assert.match(bridge, /hourlyHighLimit: this\.deps\.config\.bystanderHourlyHighLimit \?\? BYSTANDER_DEFAULTS\.hourlyHighLimit/)
   assert.match(bridge, /hourlyNormalLimit: this\.deps\.config\.bystanderHourlyNormalLimit \?\? BYSTANDER_DEFAULTS\.hourlyNormalLimit/)
-  assert.match(bridge, /interestOnly: this\.deps\.config\.bystanderInterestOnly === true/)
+  assert.match(bridge, /const interestOnly = this\.deps\.config\.bystanderInterestOnly === true;/)
   assert.match(bridge, /claimReply\(/)
   assert.match(bridge, /releaseReply\(/)
   const interim = read('overlay/dsh-onebot-qq/lib/interim.js')

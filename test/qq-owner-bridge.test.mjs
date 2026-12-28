@@ -6,9 +6,12 @@ import os from 'node:os'
 import path from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
 import { pathToFileURL, fileURLToPath } from 'node:url'
+import { mirrorOverlay } from './helpers/overlay-mirror.mjs'
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 
-const lifeLib = path.join(repoRoot, 'overlay', 'dsh-dafeiyu-life', 'lib')
+// 0.3.0：qq-owner-bridge 直接 import <DSH_HOME>/shared/qq-bridge-channel.mjs，按真实目录布局镜像后再导入。
+const mirror = mirrorOverlay('xiaoman-qq-owner-mirror-')
+const lifeLib = mirror.lifeLib
 const { createQQOwnerBridge, looksLikeStableOwnerFact, cleanQqText } = await import(pathToFileURL(path.join(lifeLib, 'qq-owner-bridge.mjs')).href)
 const dir = () => fs.mkdtempSync(path.join(os.tmpdir(), 'xiaoman-qq-owner-'))
 const cleanup = d => { try { fs.rmSync(d, { recursive: true, force: true }) } catch { /* ignore */ } }

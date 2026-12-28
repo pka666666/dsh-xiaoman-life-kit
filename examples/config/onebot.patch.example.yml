@@ -17,8 +17,39 @@
     permissions:
       memberTools: none
     bystanderEnabled: false
-    # 收到普通消息先用一次轻量模型调用生成简短回执（默认 true）；不想多一次调用/回执就改成 false
-    taskReceiptEnabled: true
+    # 旧的固定回执/看门狗已移除；taskReceiptEnabled 仅为废弃兼容键（默认 false，不生效，不必写）
+    # 主人私聊流式首泡（默认开）：自动先发最先完整可见段，尾段对齐不重发；只有工具/推理时不发
+    streamFirstReplyEnabled: true
+    streamFirstReplyMaxChars: 360
+    # 仅管理员本人私聊可用的显式 /task 后台任务通道
+    asyncTasksEnabled: true
+    asyncTasksMaxConcurrent: 2
+    asyncTasksMaxQueued: 8
+    asyncTasksTimeoutMs: 1800000  # 示例：30 分钟
+    asyncTasksMaxPromptChars: 8000
+    asyncTasksMaxResultChars: 3500
+    # 群普通文本歧义失败只读历史回查（命中按成功，绝不重发写请求）
+    groupSendRecoveryEnabled: true
+    groupSendRecoveryDelaysMs: [250, 650]
+    groupSendRecoveryHistoryCount: 12
+    groupSendRecoveryProbeTimeoutMs: 4000
+    # 群禁言/被踢/离群/发送遇 120 的有界退避（上限 24h；恢复后先等显式 @）
+    groupBackoffDefaultMs: 300000
+    groupSendErrorBackoffMs: 60000
+    groupBackoffMaxMs: 86400000  # 示例：24 小时
+    # 群聊接话活跃期 / 话题回溯 / 表情包 / Life 视觉
+    groupFollowupWindowSeconds: 90
+    groupTopicContextEnabled: true
+    groupTopicMaxMessages: 40
+    groupTopicMaxChars: 3000
+    groupTopicGapMinutes: 10
+    groupTopicMaxAgeMinutes: 180
+    groupImageVisionEnabled: true
+    groupImageVisionMaxPerMessage: 2
+    groupImageVisionPerMinute: 6
+    groupStickerEnabled: true
+    groupStickerCatalogFile: <WORKSPACE>/stickers/catalog.json
+    groupStickerMaxPerReply: 1
     rateLimitPerMinute: 10
     workspacePath: <WORKSPACE>
     dmPromptFile: <WORKSPACE>/qq-setup/xiaoman-qq-prompt.md
