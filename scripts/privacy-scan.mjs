@@ -66,6 +66,17 @@ export function scanText(rel, text) {
   return findings
 }
 
+// Read failures are not clean scan results: callers must fail closed.
+export function scanFile(rel, file, readFile = fs.readFileSync) {
+  try {
+    const text = readFile(file, 'utf8')
+    if (text.includes('\\u0000')) return { findings: [], error: null, skipped: true }
+    return { findings: scanText(rel, text), error: null, skipped: false }
+  } catch (error) {
+    return { findings: [], error: { file: rel.replaceAll('\\\\', '/'), message: String(error?.message || error) }, skipped: false }
+  }
+}
+
 function main() {
   try {
     // 扫描器自己的离线自测文件只含故意构造的假命中串，属于已核实的精确豁免。
@@ -83,13 +94,17 @@ function main() {
     if (args.has('--json')) { console.log(JSON.stringify(summary, null, 2)) }
     else {
       if (args.has('--list')) console.log(`扫描了 ${files.length} 个文本文件（跳过 .git / node_modules / reference / 备份）`)
-      if (!findings.length) console.log('privacy-scan: 未发现本机路径、私钥、高置信令牌或疑似真实账号。')
-      else {
+      if (findings.length) {
         console.log(`privacy-scan: 发现 ${findings.length} 处命中（请人工确认；真实凭据请先轮换）：`)
         for (const f of findings) console.log(`  [${f.rule}] ${f.file}:${f.line}  ${f.description}  -> ${f.match}`)
       }
+      if (errors.length) {
+        console.error(`privacy-scan: 有 ${errors.length} 个文件未能读取，扫描不完整：`)
+        for (const e of errors) console.error(`  [read-error] ${e.file}: ${e.message}`)
+      }
+      if (!findings.length && !errors.length) console.log('privacy-scan: 未发现本机路径、私钥、高置信令牌或疑似真实账号。')
     }
-    process.exit(findings.length ? 1 : 0)
+    process.exit(errors.length ? 2 : findings.length ? 1 : 0)
   } catch (error) {
     console.error('privacy-scan 执行失败: ' + (error?.stack || error))
     process.exit(2)
