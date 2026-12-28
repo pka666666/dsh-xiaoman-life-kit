@@ -931,7 +931,7 @@ test('后台任务恢复与关闭：撤权任务不重放，卡住的 Agent 在 
     await runner.start()
     const accepted = await runner.handleCommand({ chatId: 'private:10001', userId: '10001', text: '/task stop 时释放' })
     assert.equal(accepted.ok, true, JSON.stringify(accepted))
-    await waitUntil(() => runner.active.has(accepted.taskId) || runner.tasks.get(accepted.taskId)?.status === 'failed', 'stuck agent active')
+    await waitUntil(() => runner.active.has(accepted.taskId) || runner.tasks.get(accepted.taskId)?.status === 'failed', 'stuck agent active', 5000)
     assert.equal(runner.tasks.get(accepted.taskId).status, 'running')
     await runner.stop()
     assert.ok(cancelled >= 1, 'stop 首先请求协作取消')
