@@ -4,7 +4,7 @@ import { mkdtempSync, readFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { createPersonalityEvolution } from '../overlay/dsh-dafeiyu-life/lib/personality-evolution.mjs'
-import { validateOwnerVoiceStyleProposals } from '../overlay/dsh-dafeiyu-life/lib/qq-owner-bridge.mjs'
+import { validateOwnerVoiceStyleProposals } from '../overlay/dsh-dafeiyu-life/lib/qq-language-style.mjs'
 
 const DAY = 86400000
 function fixture(fn) {
