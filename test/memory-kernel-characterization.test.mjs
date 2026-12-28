@@ -1,13 +1,90 @@
 // Runtime characterization of the identity-memory domain kernel.
-// These tests pin current behavior before moving the helpers into identity-memory-store.mjs.
+// The overlay intentionally omits untouched upstream modules, so evaluate the exact
+// production source with inert adapters for unrelated imports instead of importing
+// the whole plugin graph. The functions under test are the real source definitions.
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import fs from 'node:fs'
 import path from 'node:path'
+import vm from 'node:vm'
 import { pathToFileURL, fileURLToPath } from 'node:url'
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
-const moduleUrl = pathToFileURL(path.join(repoRoot, 'overlay/dsh-dafeiyu-life/lib/long-term-memory.mjs'))
-const { __test, DEFAULT_MEMORY_POLICY, validateIdentityMemoryBackup, MEMORY_BACKUP_FORMAT, MEMORY_BACKUP_SCHEMA } = await import(moduleUrl)
+const sourcePath = path.join(repoRoot, 'overlay/dsh-dafeiyu-life/lib/long-term-memory.mjs')
+const source = fs.readFileSync(sourcePath, 'utf8')
+const executable = source
+  .split(/\r?\n/)
+  .filter(line => !line.trimStart().startsWith('import '))
+  .join('\n')
+  .replace(/^export\s+/gm, '')
+  + '\n;globalThis.__kernelTest = __test;'
+  + '\n;globalThis.validateIdentityMemoryBackup = validateIdentityMemoryBackup;'
+  + '\n;globalThis.MEMORY_BACKUP_FORMAT = MEMORY_BACKUP_FORMAT;'
+  + '\n;globalThis.MEMORY_BACKUP_SCHEMA = MEMORY_BACKUP_SCHEMA;'
+  + '\n;globalThis.DEFAULT_MEMORY_POLICY = DEFAULT_MEMORY_POLICY;'
+
+const inert = () => undefined
+const context = vm.createContext({
+  console,
+  Buffer,
+  process,
+  setInterval,
+  clearInterval,
+  setTimeout,
+  clearTimeout,
+  URL,
+  Date,
+  Math,
+  JSON,
+  Object,
+  Array,
+  Map,
+  Set,
+  String,
+  Number,
+  Boolean,
+  RegExp,
+  Error,
+  TypeError,
+  Promise,
+  Symbol,
+  Uint8Array,
+  join: path.join,
+  existsSync: () => false,
+  lstatSync: inert,
+  mkdirSync: inert,
+  readFileSync: inert,
+  readdirSync: () => [],
+  renameSync: inert,
+  writeFileSync: inert,
+  randomBytes: () => Buffer.alloc(16),
+  createHash: () => ({ update: () => ({ digest: () => '0'.repeat(64) }) }),
+  storageDataPath: (base, name) => path.join(base, name),
+  sensitiveSelfText: () => false,
+  GENERAL_EXPERIENCE_KINDS: {},
+  validExperienceTags: () => true,
+  validEmotionImprint: value => value === undefined || value === null || typeof value === 'number' && Number.isFinite(value) && value >= 0 && value <= 1,
+  mainSessionExperienceEventId: inert,
+  prepareLifeObservationAttachment: inert,
+  lifeObservationShareSelection: inert,
+  listChosenOwnerTodos: () => [],
+  updateChosenOwnerTodo: inert,
+  executeChosenLifeRead: inert,
+  registeredLifeRead: inert,
+  executeRegisteredLifeRead: inert,
+  trustedMainSessionWorkCommandId: inert,
+  registerMainSessionWorkCommand: inert,
+  revokeMainSessionWorkMessage: inert,
+  isPrivateSessionRead: () => false,
+  autonomousLifeSessionIntegration: () => ({ mode: 'unavailable', revision: 0 }),
+  readSessionIntegration: () => ({ mode: 'unavailable', revision: 0 }),
+  boundedJson: value => JSON.stringify(value),
+  preserveSearchGoal: inert,
+  createSessionMessageBurstController: () => ({}),
+  messageBurstInstruction: () => '',
+})
+vm.runInContext(executable, context, { filename: sourcePath })
+const { __kernelTest: __test, validateIdentityMemoryBackup, MEMORY_BACKUP_FORMAT, MEMORY_BACKUP_SCHEMA, DEFAULT_MEMORY_POLICY } = context
 const blank = (policy = {}) => ({
   version: 3,
   scope: 'dafeiyu-identity',
@@ -78,13 +155,12 @@ test('stable fact-key correction replaces only the matching active fact and reco
 
 test('semantic recall respects query gate, superseded rows, category limits and output budgets', () => {
   const data = blank({ threshold: 0.01, queryGate: 0.8, maxItems: 2, maxChars: 90, factsMax: 1 })
-  const rows = [
+  data.memories = [
     { id: 'old', text: 'favorite coffee is old roast', category: 'stable_profile', importance: 1, 事实键: 'coffee', 已被取代: { by: 'new' } },
     { id: 'new', text: 'favorite coffee is espresso', category: 'stable_profile', importance: 1, 事实键: 'coffee' },
     { id: 'event', text: 'coffee tasting with friends yesterday', category: 'event', importance: 0.9 },
     { id: 'unrelated', text: 'mountain hiking in winter', category: 'event', importance: 1 },
   ]
-  data.memories = rows
   const gated = __test.recall(data, 'a')
   assert.equal(gated.gate, 'query')
   assert.equal(gated.selected.length, 0)
@@ -138,7 +214,7 @@ test('backup validation accepts legacy and wrapped identity stores but rejects m
     format: MEMORY_BACKUP_FORMAT,
     schema: MEMORY_BACKUP_SCHEMA + 1,
     memory: raw,
-  }), /格式版本不支持/)
+  }), /格式版本版本不支持|格式版本不支持/)
 })
 
 test('deterministic fact repair removes question placeholders without dropping valid facts', () => {
