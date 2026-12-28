@@ -113,6 +113,10 @@ try {
       }
     }
     console.log('[patch-apply] 通过: ' + pkg.name + '@' + pkg.version + ' (' + overlayFiles.length + ' 个文件逐字节 LF 归一一致)')
+    if (pkg.name === 'dsh-dafeiyu-life') {
+      const output = run(process.execPath, [path.join(repo, 'scripts', 'verify-identity-memory-runtime.mjs'), packageRoot], repo)
+      if (output) console.log(output)
+    }
   }
   if (mismatches.length) throw new Error('patch result differs from overlay:\n' + mismatches.join('\n'))
 } finally {
