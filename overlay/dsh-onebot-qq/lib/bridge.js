@@ -52,6 +52,7 @@ import { GroupAvailability } from './group-availability.js';
 import { GroupSendRecovery } from './group-send-recovery.js';
 import { AsyncTaskRunner } from './async-task-runner.js';
 import { attachTaskToWorkspace, detachTaskFromWorkspace } from './task-workspace.js';
+import { buildTaskExecutionPrompt, resolveTaskAgentPreset } from './task-profile.js';
 import { StreamFirstReply } from './stream-first-reply.js';
 /** T2 (P1): the queue notice sent to a chat when a message arrives while its
  * task is running under the default 'queue' policy — at most ONE per running
@@ -439,12 +440,10 @@ export class ChatBridge {
     async launchTaskAgent(task) {
         const cfg = this.deps.config;
         const presets = this.deps.agentPresets;
-        let presetId;
-        if (presets !== undefined) {
-            const wanted = cfg.agentPreset !== undefined && cfg.agentPreset !== '' ? cfg.agentPreset : presets.defaultId;
-            const resolved = await presets.resolve(wanted);
-            presetId = resolved.id;
-        }
+        const presetId = await resolveTaskAgentPreset(presets, {
+            taskPreset: cfg.asyncTaskAgentPreset,
+            chatPreset: cfg.agentPreset,
+        });
         const sessionId = makeSessionId('onebot-task-' + Date.now().toString(36) + '-' + randomBytes(6).toString('hex'));
         const cwd = this.registry.effectiveCwd(task.chatId);
         const meta = { cwd };
@@ -458,7 +457,7 @@ export class ChatBridge {
         const agent = handle.agent;
         let taskWorkspace;
         let preparePromise;
-        const prompt = '你是主人在 QQ 私聊里显式派发的后台任务执行者。请独立完成下面的任务，不要向用户反问或等待补充；如果信息不足，按最合理的解释完成并在结果里说明假设。该用工具就直接执行，完成后只输出一段适合发回 QQ 的最终结果（纯文本、简洁、不要提内部编号、不要补固定回执）。\n\n任务内容：\n' + task.prompt;
+        const prompt = buildTaskExecutionPrompt(task.prompt, task.executionMode);
         // DSH 原生 tokenMeter.contextPressure 读取最近一次供应商上报的提示词规模；累计用量另读 tokenUsage 投影。
         const tokenMeter = (() => {
             try { return agent.ctx?.get?.('tokenMeter') ?? this.deps.ctx?.get?.('tokenMeter'); }
