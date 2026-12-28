@@ -60,3 +60,18 @@ test('共享通道单一真源：两份包内只留字节一致的 re-export 垫
     assert.ok(shared.includes(fn), '共享实现缺少: ' + fn)
   }
 })
+
+
+test('总开关启用必须在本地持久化验证后解除外部门禁，关闭则先暂停', () => {
+  const src = read('overlay/dsh-dafeiyu-life/index.js')
+  const start = src.indexOf('const hasMasterChange=Object.hasOwn(clean,\'masterEnabled\')')
+  const end = src.indexOf('if(onlineRestoreFiles===null)', start)
+  assert.ok(start >= 0 && end > start, '找不到 persistCfg 总开关门禁编排')
+  const gate = src.slice(start, end)
+  assert.match(gate, /clean\.masterEnabled===false[\s\S]*?cfg\.masterEnabled=false[\s\S]*?syncPauseState\(true\)[\s\S]*?cancelActiveDuty\(\)/)
+  assert.match(gate, /const persistWithMasterGate=async persist=>[\s\S]*?const result=await persist\(\)[\s\S]*?syncPauseState\(true\)/)
+  assert.match(gate, /Opening is the opposite ordering/)
+  assert.doesNotMatch(gate, /cfg\.masterEnabled=clean\.masterEnabled/)
+  const restore = src.slice(src.indexOf('let saved=null', end), src.indexOf('catch(error){', src.indexOf('let saved=null', end)))
+  assert.ok(restore.indexOf('saved.transaction.finalize()') < restore.indexOf('restoreFinalized=true'))
+})
