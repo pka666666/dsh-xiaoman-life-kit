@@ -56,5 +56,30 @@ export function createMainSessionMemoryToolAdapter({ boundedJson }) {
     return MAIN_SESSION_OUTPUT.render(args, value)
   }}
   const schemas = createMainSessionMemoryToolSchemas({LIFE_RECALL_OUTPUT})
-  return {MAIN_SESSION_OUTPUT, LIFE_RECALL_OUTPUT, TOOL_KEY, registerMainSessionMemoryTool, schemas}
+  return {MAIN_SESSION_OUTPUT, LIFE_RECALL_OUTPUT, TOOL_KEY, registerMainSessionMemoryTool, normalizeLifeRecallArgs, schemas}
+}
+
+// Normalize host-materialized optional fields before the private-read claim is
+// constructed. This is argument parsing only; it never grants read authority.
+export function normalizeLifeRecallArgs(value) {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return value
+  const args = {...value}
+  for (const key of ['association_token','association_type','association_quote_a','association_quote_b','association_reason','visual_query','detail_bvid','detail_memory_id','detail_cursor','detail_order','recall_intent','recall_relative','recall_day','recall_from_day','recall_to_day']) {
+    if (args[key] === '') delete args[key]
+  }
+  for (const key of ['recall_intent','recall_relative','recall_day','recall_from_day','recall_to_day']) {
+    if (args[key] === null) delete args[key]
+  }
+  if (args.detail_bvid === undefined && args.detail_memory_id === undefined && args.detail_cursor === undefined && args.detail_order === undefined && args.detail_first_observation !== true) {
+    if (args.detail_first_observation === false) delete args.detail_first_observation
+    if (args.detail_start_ms === 0 && args.detail_end_ms === 0) {
+      delete args.detail_start_ms
+      delete args.detail_end_ms
+    }
+    if (args.detail_start_ms === undefined && args.detail_end_ms === undefined && (args.detail_budget_bytes === 0 || args.detail_budget_bytes === 4096)) {
+      delete args.detail_budget_bytes
+    }
+  }
+  if (args.association_token && args.limit === 8) delete args.limit
+  return args
 }
