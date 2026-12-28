@@ -33,7 +33,7 @@ for (const pkg of packages) {
     for (let j = i + 1; j < patchLines.length; j++) {
       const line = patchLines[j]
       if (line.startsWith('@@ ') || line === '===================================================================' || line.startsWith('--- a/') || line === '--- /dev/null') break
-      if (line.startsWith('\\\\')) continue
+      if (line.startsWith('\\')) continue
       if (line.startsWith(' ')) { actualOld++; actualNew++ }
       else if (line.startsWith('+')) actualNew++
       else if (line.startsWith('-')) actualOld++
