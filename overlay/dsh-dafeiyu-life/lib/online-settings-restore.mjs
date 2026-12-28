@@ -57,9 +57,10 @@ function readJournal(root){
      !Array.isArray(journal.entries)||journal.entries.length<1||journal.entries.length>3)
     throw Error('在线恢复事务日志格式或路径异常；已保持启动冻结')
   const dir=journal.directory
-  let dirStat
-  try{dirStat=lstatSync(dir)}catch(e){if(e.code==='ENOENT')throw Error('在线恢复事务快照目录缺失；已保持启动冻结');throw e}
-  if(!dirStat.isDirectory()||dirStat.isSymbolicLink())throw Error('在线恢复事务快照目录不安全；已保持启动冻结')
+  let dirStat=null
+  try{dirStat=lstatSync(dir)}catch(e){if(e.code!=='ENOENT')throw e}
+  if(journal.state==='prepared'&&!dirStat)throw Error('在线恢复事务快照目录缺失；已保持启动冻结')
+  if(dirStat&&(!dirStat.isDirectory()||dirStat.isSymbolicLink()))throw Error('在线恢复事务快照目录不安全；已保持启动冻结')
   const seen=new Set()
   for(const entry of journal.entries){
     if(!entry||!ALLOWED.has(entry.name)||seen.has(entry.name)||!isHash(entry.nextHash)||
@@ -98,10 +99,10 @@ function replaceFromSnapshot(root,journal,entry){
 export function onlineSettingsRestoreMarkerPath(root){return markerPath(root)}
 
 /**
- * Commit only the two explicitly editable portable settings files. The journal
- * and rollback copies live beside (not inside) the data root so they survive
- * changes to either target file. A prepared journal is always rolled back at
- * startup; a committed journal is only cleaned up.
+ * Commit the two explicitly editable portable settings files and, when
+ * requested by persistCfg, config.json in the same transaction. The journal
+ * and rollback copies live beside (not inside) the data root. A prepared
+ * journal is always rolled back at startup; a committed journal is finalized.
  */
 export function commitOnlineSettingsRestore(root,writes,{deferFinalize=false}={}){
   const base=resolve(root)
