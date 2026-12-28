@@ -252,7 +252,7 @@ export function commitOnlineSettingsRestore(root,writes,{deferFinalize=false}={}
       throw failure
     }
     // No marker means no target was touched; the directory is an orphan.
-    if(!exists(markerPath(base)))rmSync(directory,{recursive:true,force:true})
+    if(directory&&!exists(markerPath(base)))rmSync(directory,{recursive:true,force:true})
     throw error
   }finally{
     if(!lockTransferred)releaseLock()
