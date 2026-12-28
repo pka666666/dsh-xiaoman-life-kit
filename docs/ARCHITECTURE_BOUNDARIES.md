@@ -78,7 +78,7 @@
 | `lib/life-willingness.mjs`、`lib/life-willingness-scope.mjs` | 意愿/行动倾向 | 行为应用层 |
 | `lib/life-agent-read-runtime.mjs` | 运行时读取能力 | 核查应用接口与执行运行时边界 |
 | `lib/life-planner-atomic.mjs` | 规划原子状态/一致性 | 行为内核候选 |
-| `lib/read-action-execution-gate.mjs` | 行动执行准入 | 行为内核安全边界 |
+| `lib/read-action-execution-gate.mjs` | 只读动作的账户作用域、并发/重复请求准入 | 行为内核的读取协调能力；不等同外部写入权限门禁 |
 | QQ `lib/async-task-runner.js`、`lib/task-workspace.js` | 后台任务执行与工作区 | 行为内核候选；核对与 Life 任务状态的所有权 |
 
 ### 3.4 接入与界面
@@ -102,6 +102,7 @@
 5. **人格状态分散**：情绪、人格演化、persona growth、QQ 语言风格分布在不同模块。需要统一领域接口，不能建立多份可独立漂移的状态副本。
 6. **QQ 桥接入口仍较大**：`bridge.js` 约 2,240 行，但已有入站/出站、群聊、纠正取消、任务执行等子模块；应先审查剩余协调逻辑和边界，不应推翻已拆分的管线。
 7. **管理界面与业务装配**：`management-console.js` 和 QQ `client.js` 后续可按界面职责拆分，但优先级低于记忆/行为边界和安全门禁。
+8. **后台任务异步启动竞态（已修复）**：原 `/task` 执行链在异步工作区准备后未再次检查管理员权限/取消/停止状态，存在权限撤销或宿主停止后迟到启动的窗口。本 PR 已增加动态管理员名单读取、启动前二次复核和已释放 Agent 的启动保护，并补充回归测试。
 
 ## 5. 必须保持的安全与数据所有权
 
@@ -134,7 +135,7 @@ CI 使用 Windows runner 和 Node.js 24，执行上述门禁，再运行 `script
 - `test/wiring.test.mjs`：插件入口接线。
 - `test/qq-arch-upgrade.test.mjs`：QQ 架构相关回归。
 
-**本次仅检查了测试文件和门禁脚本，没有在此步骤声称全量测试已运行或通过。** 迁移开始前应在 Windows CI 取得基线结果；后续每阶段对照相同门禁。
+**本轮 Windows CI 实际结果（PR #13 当前提交）**：96 个文件的 Node.js 24 语法检查通过；随后 `verify-patch-coverage` 因 `overlay/dsh-dafeiyu-life/lib/life-quota-policy.mjs` 未进入 `patches/dsh-dafeiyu-life.patch` 而失败，隐私扫描、离线测试和补丁应用步骤均被跳过。该文件不属于本轮修改，属于 PR #12 基线已有问题；按既定约束，本轮不顺带处理 Life 额度 patch。新增的后台任务回归测试尚未得到 CI 执行结果，不能标记为通过。
 
 ## 7. 迁移阶段建议
 
@@ -170,13 +171,54 @@ CI 使用 Windows runner 和 Node.js 24，执行上述门禁，再运行 `script
 - Life `index.js` 最终只负责装配、生命周期、依赖注入和注册。
 - 管理控制台与设置 UI 后续拆分，UI 仅调用应用服务。
 
-## 8. 下一步审计任务
+## 8. 本轮调用链审计结果与后续任务
+
+### 8.1 记忆读取边界
+
+已检查 `conservative-memory-guard.mjs`、`long-term-memory.mjs`、Life `index.js` 和相关测试：
+
+- `guardLongTermMemory()` 通过对象展开保留底层接口，再包装 `activeMemories()`、`selfRecallMemories()`、`listForVisualization()` 等面向普通召回/展示的读取接口；普通召回会过滤历史敏感记录。
+- 原始 `list()` 没有被过滤包装，因此它仍是可读取完整历史数据的底层接口。当前找到的两个业务调用点是管理中心的记忆视图和管理 API；二者走管理路由的宿主认证/管理身份检查。另有底层守门器内部调用，用于级联遗忘和写入溯源。
+- 当前没有找到原始 `list()` 被直接拼入模型普通提示词/回忆上下文的证据。因此不能把它直接定性为模型记忆泄漏，也不应贸然用过滤版替换管理界面需要的历史检查能力。
+- 现有 `conservative-memory-guard.test.mjs` 覆盖了 `activeMemories()` 对旧敏感记录的过滤，但没有明确测试“完整历史检查只能从受保护的管理入口访问”。
+
+后续应把这类能力明确命名为特权检查接口（例如 `inspectAll`），让普通记忆应用层只依赖受守门的 recall/read 端口，并补充管理路由认证与模型上下文隔离测试。此项先做接口审计，不先改数据行为。
+
+### 8.2 行为应用层与执行内核
+
+已追踪到的链路表明，当前系统并非只有一个通用“执行门”：
+
+- `autonomous-planner.mjs` 负责情境规划、行动候选和编排，属于行为应用层；其规模和职责仍需继续拆分。
+- `read-action-execution-gate.mjs` 配合 `readToolAction()` 处理只读动作的账户作用域、并发/重复请求准入及执行回执。它不是外部写入授权器，也不能替代底层平台权限。
+- 只读工具仍需经过 Life `index.js` 的账户绑定、当前执行上下文和平台适配器检查。
+- 外部写入路径由 `life-continuation-write.mjs` 校验当前会话/账户代次、意图、已选目标、视觉证据和具体候选动作；随后由 `life-willingness.mjs` 形成短时证明，再由 `life-video-action-bridge.mjs` 注册可信意图票据。实际发送仍由注册写入执行器和平台工具完成，并要求当前作用域与可核验回执。
+- `owner-todos.mjs` 保存任务尝试状态；Life `executeOwnerTodo` 对写入待办再次检查 `ownerAuthorized`、当前任务尝试、账户和配置开关，并对不同写入类型执行专属条件。
+
+结论：应用决策与底层执行授权已经有若干真实边界，但分散在 Planner、Life 装配入口、Willingness、Action Bridge、待办引擎和平台适配器中。后续应抽出统一的执行内核端口，而不是把现有多个 gate 简单合并成一个布尔开关。
+
+### 8.3 QQ 高权限后台任务
+
+已确认：
+
+- `AsyncTaskRunner` 的命令入口要求 `chatId` 与 `userId` 一致，且该用户存在于 `adminUsers`；群聊一律拒绝。配置列表中的每位管理员均可使用，不限定唯一主人。
+- 任务排队、启动前和 Agent 创建后均有权限复核。
+- `launchTaskAgent()` 使用配置的后台任务预设，建立独立 Session，不安装 QQ 频道工具；工作区挂载要求宿主 `WorkspaceRegistry` 可用，并校验 Session 的实际 `cwd` 与请求会话工作区完全一致，结束时解绑。
+- 本轮修复了工作区异步准备后缺少复核的问题：管理员名单改为动态读取；准备和 Token 检查完成后、调用 `start()` 前再次检查权限、取消和停止状态；已释放的 Agent 也拒绝启动。
+- 新增两项测试覆盖管理员名单在准备期间被替换，以及宿主在准备期间停止的竞态。
+
+仍需验证：管理员权限在任务已经开始运行后被撤销时，配置热更新/插件停止能否可靠终止在途 Agent；当前 Runner 的显式权限复核集中在启动阶段，尚未证明每次高权限工具调用都会重新读取管理员名单。
+
+### 8.4 依赖图生成注意事项
+
+仓库的 `overlay` 只保存本地覆盖文件，不包含全部运行时代码。部分 import 会解析到固定版本的上游 DSH 插件包。因此不能只扫描 overlay 后就宣称得到完整依赖图；后续静态图必须把固定上游版本源码、patch 和 overlay 合并为实际安装视图，再分析跨层依赖与循环依赖。
+
+### 8.5 下一步审计顺序
 
 在任何业务文件移动前，继续完成：
 
-1. 对 overlay 全部本地模块生成静态 import 图，识别循环依赖、跨插件相互依赖和从内核反向依赖入口的问题。
-2. 跟踪记忆数据的实际读写入口，明确每类数据的唯一 owner、守门器位置及所有调用方。
-3. 跟踪行动从 planner 到 gate、executor、task store 的完整调用链，验证权限门禁是否不可绕过。
-4. 跟踪人格/情绪/关系/语言风格的读写者，识别重复状态源。
-5. 对以上链路建立边界测试后，再选择最小迁移切片。
+1. 基于“固定上游源码 + patch + overlay”的实际安装视图生成完整静态 import 图。
+2. 继续检查 `life-memory-gateway.mjs` 全部公开读取方法和调用方，列出每个读取端口的隐私等级、数据 owner 与允许调用层。
+3. 验证后台任务运行中的管理员撤权、配置热更新和宿主停止行为；在 Windows CI 能运行测试后确认本轮新增用例通过。
+4. 跟踪人格/情绪/关系/语言风格的全部读写者，明确唯一状态 owner。
+5. 完成边界测试后，再选最小迁移切片；本轮不提前移动业务文件。
 
