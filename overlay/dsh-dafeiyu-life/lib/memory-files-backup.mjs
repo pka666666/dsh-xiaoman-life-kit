@@ -14,6 +14,11 @@ import crypto from 'node:crypto'
 import { DatabaseSync, backup as sqliteBackup } from 'node:sqlite'
 
 export const MEMORY_BACKUP_VERSION = 1
+
+// A partial backup is useful for diagnosis, but must never advance the daily success marker.
+export function isMemoryFilesBackupSuccessful(result) {
+  return result?.ok === true && result.exitCode === 0 && result.manifest?.status === 'ok'
+}
 export const BACKUP_DIR_RE = /^\d{4}-\d{2}-\d{2}_\d{6}(?:-\d+)?$/
 export const MEMORY_FILES_BACKUP_STATE_FILE = 'memory-files-backup-state.json'
 const SQLITE_EXT = new Set(['.sqlite', '.sqlite3', '.db'])
