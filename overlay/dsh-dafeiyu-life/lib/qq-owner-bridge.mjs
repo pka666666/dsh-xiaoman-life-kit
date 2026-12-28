@@ -35,7 +35,7 @@ function buildOwnerVoiceStyleCandidates(store, chatId, turn, user, reply) {
     if(!Number.isFinite(at)||!messageId||!userText||!assistantText)continue
     const key='private:owner-dm:'+digest('qq-owner-dm:'+chatId+':'+messageId+':'+at+':'+userText,20)
     unique.set(key,{id:'qst-'+digest(key,12),key,kind:'private-social',visibility:'owner-private',subjectUid:'owner',
-      day:new Date(at).toISOString().slice(0,10),reply:clean(assistantText,320)})
+      day:new Date(at).toISOString().slice(0,10),reply:clean(assistantText,120)})
   }
   return [...unique.values()].slice(-12)
 }
