@@ -364,3 +364,19 @@ test('级联索引持久化与向量清理补偿：离线失败保留待清理�
     assert.equal(gateway.rows.get(eid('f')).stage, 'clear')
   } finally { cleanup(dir) }
 })
+
+
+test('私密反思证据：读取权限由记忆内核显式校验，不能靠调用方选择 visibility 越权', () => {
+  const gatewayPath = path.join(repoRoot, 'overlay', 'dsh-dafeiyu-life', 'lib', 'life-memory-gateway.mjs');
+  const source = fs.readFileSync(gatewayPath, 'utf8');
+  const start = source.indexOf('function reflectionEvidence(');
+  const end = source.indexOf('// Source candidate IDs', start);
+  assert.ok(start >= 0 && end > start, 'reflectionEvidence 实现必须存在');
+  const implementation = source.slice(start, end);
+  assert.match(implementation, /domain='',role='',actorUid=''/);
+  assert.match(implementation, /canReadPrivate\(\{visibility,subjectUid,domain,role,actorUid\}\)/);
+  assert.match(implementation, /e\.sensitivity!=='low'/);
+  assert.match(implementation, /privateInsightSafe\(e\.text\)/);
+  assert.match(implementation, /rowTag&&\(!ACCOUNT\.test\(rowTag\)\|\|rowTag!==currentAccount\)/);
+  assert.match(implementation, /e\.accountTag!==currentAccount/);
+});
