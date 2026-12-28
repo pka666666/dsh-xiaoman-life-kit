@@ -11,8 +11,6 @@ permissions:
 jobs:
   check:
     name: check-all (windows)
-    strategy:
-      fail-fast: false
     runs-on: windows-latest
     steps:
       - name: Checkout
