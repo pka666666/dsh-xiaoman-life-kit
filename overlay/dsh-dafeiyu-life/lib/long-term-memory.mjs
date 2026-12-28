@@ -50,7 +50,7 @@ const isSelfKind = k => typeof k==='string'&&Object.hasOwn(SELF_KINDS,k)
 // The four new kind names are reserved. `experience` was already used by
 // Life reflection, so only its self-report prefix identifies a typed report.
 const hasSelfMarker = m => isSelfRecord(m)||(isSelfKind(m?.memoryKind)&&m.memoryKind!=='experience')||Object.values(SELF_KINDS).some(label=>String(m?.text||'').startsWith('【自主记录·'+label+'】'))
-const {MAIN_SESSION_OUTPUT,LIFE_RECALL_OUTPUT,TOOL_KEY,registerMainSessionMemoryTool,schemas:mainSessionMemoryToolSchemas} =
+const {MAIN_SESSION_OUTPUT,LIFE_RECALL_OUTPUT,TOOL_KEY,registerMainSessionMemoryTool,normalizeLifeRecallArgs,schemas:mainSessionMemoryToolSchemas} =
   createMainSessionMemoryToolAdapter({boundedJson})
 
 function validateSelfProposal(args,sourceText=''){
@@ -212,22 +212,7 @@ export function createLongTermMemory({dataDir,dshHome,agents={},getConfig,define
   // DSH may materialize every optional schema field. Empty placeholders do
   // not select an association or deep read. Canonicalize before the exact
   // private disclosure claim, so sparse and materialized requests share it.
-  const normalizeLifeRecallArgs=value=>{
-    if(!value||typeof value!=='object'||Array.isArray(value))return value
-    const args={...value}
-    for(const key of ['association_token','association_type','association_quote_a','association_quote_b','association_reason','visual_query','detail_bvid','detail_memory_id','detail_cursor','detail_order','recall_intent','recall_relative','recall_day','recall_from_day','recall_to_day'])if(args[key]==='')delete args[key]
-    for(const key of ['recall_intent','recall_relative','recall_day','recall_from_day','recall_to_day'])if(args[key]===null)delete args[key]
-    if(args.detail_bvid===undefined&&args.detail_memory_id===undefined&&args.detail_cursor===undefined&&args.detail_order===undefined&&args.detail_first_observation!==true){
-      if(args.detail_first_observation===false)delete args.detail_first_observation
-      // Zero is a real time anchor when a target is present. Only the pair
-      // of untargeted wire defaults is neutral; retain incomplete ranges.
-      if(args.detail_start_ms===0&&args.detail_end_ms===0){delete args.detail_start_ms;delete args.detail_end_ms}
-      if(args.detail_start_ms===undefined&&args.detail_end_ms===undefined&&(args.detail_budget_bytes===0||args.detail_budget_bytes===4096))delete args.detail_budget_bytes
-    }
-    // A materialized ordinary result-limit default is unused by confirmation.
-    if(args.association_token&&args.limit===8)delete args.limit
-    return args
-  }
+
   const mountFor=(agent,sid,memoryEnabled,mode,revision,persona,automaticMemory)=>{
     let lastText='',seenOwnerTurn=0,emotionReportedTurn=-1,live=true;const disposers=[]
     let recallTurn=0,recallOwnerTurn=false,associationOffer=null,offeredTurn=-1
