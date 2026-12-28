@@ -32,13 +32,11 @@ import { createSessionMessageBurstController, messageBurstInstruction } from './
  * Stored data may keep the upstream Chinese field `事实键` for import compatibility.
  */
 import {preserveSearchGoal} from './todo-search-context.mjs'
-import {createIdentityMemoryStoreKernel,IDENTITY_FILE,MAX_FILE,MAX_MEMORIES,IDENTITY_MEMORY_MAX_FILE_BYTES} from './identity-memory-store.mjs'
-export { IDENTITY_MEMORY_MAX_FILE_BYTES }
+import {createIdentityMemoryStoreKernel,IDENTITY_FILE,MAX_FILE,MAX_MEMORIES,IDENTITY_MEMORY_MAX_FILE_BYTES,MEMORY_BACKUP_FORMAT,MEMORY_BACKUP_SCHEMA} from './identity-memory-store.mjs'
+export { IDENTITY_MEMORY_MAX_FILE_BYTES,MEMORY_BACKUP_FORMAT,MEMORY_BACKUP_SCHEMA }
 import { existsSync, lstatSync, mkdirSync, readFileSync, readdirSync, renameSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 
-export const MEMORY_BACKUP_FORMAT = 'dsh-dafeiyu-identity-memory-backup'
-export const MEMORY_BACKUP_SCHEMA = 1
 // Self-reported activities belong to the existing identity store, not the
 // receipt-backed Life episode/vision corpus. Keep their trust and scope explicit.
 const SELF_SOURCE = 'main-session-self-report'
