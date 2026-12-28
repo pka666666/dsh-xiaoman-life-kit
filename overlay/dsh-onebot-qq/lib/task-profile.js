@@ -37,3 +37,74 @@ export async function resolveTaskAgentPreset(presets, { taskPreset, chatPreset }
     if (typeof resolved?.id !== 'string' || resolved.id === '') throw new Error('后台任务预设解析结果无效');
     return resolved.id;
 }
+
+
+/**
+ * Model-free evaluator for a deliberately narrow subset of explicit quick tasks.
+ * Returns null for anything outside pure arithmetic; callers must fall back to Agent.
+ */
+export function evaluateQuickTask(prompt) {
+    const match = /^\\s*(?:计算|算一下|算)\\s*([\\d.()+\\-*/%\\s]{1,96})\\s*[。！？!?]?\\s*$/.exec(String(prompt ?? ''));
+    if (!match) return null;
+    const source = match[1].trim();
+    if (!source || !/\\d/.test(source)) return null;
+    const tokens = [];
+    const re = /\\s*(\\d+(?:\\.\\d+)?|[()+\\-*/%])/gy;
+    let offset = 0;
+    while (offset < source.length) {
+        re.lastIndex = offset;
+        const token = re.exec(source);
+        if (!token || token[0].length === 0) return null;
+        tokens.push(token[1]);
+        offset = re.lastIndex;
+        if (tokens.length > 64) return null;
+    }
+    let index = 0;
+    const peek = () => tokens[index];
+    const take = () => tokens[index++];
+    const primary = () => {
+        if (peek() === '(') {
+            take();
+            const value = expression();
+            if (take() !== ')') throw new Error('括号不匹配');
+            return value;
+        }
+        const token = take();
+        if (token === undefined || !/^\\d+(?:\\.\\d+)?$/.test(token)) throw new Error('数字格式无效');
+        const value = Number(token);
+        if (!Number.isFinite(value)) throw new Error('数值超出范围');
+        return value;
+    };
+    const unary = () => {
+        if (peek() === '+') { take(); return unary(); }
+        if (peek() === '-') { take(); return -unary(); }
+        return primary();
+    };
+    const term = () => {
+        let value = unary();
+        while (['*', '/', '%'].includes(peek())) {
+            const op = take(), right = unary();
+            if ((op === '/' || op === '%') && right === 0) throw new Error('除数不能为零');
+            value = op === '*' ? value * right : op === '/' ? value / right : value % right;
+            if (!Number.isFinite(value)) throw new Error('计算结果超出范围');
+        }
+        return value;
+    };
+    const expression = () => {
+        let value = term();
+        while (peek() === '+' || peek() === '-') {
+            const op = take(), right = term();
+            value = op === '+' ? value + right : value - right;
+            if (!Number.isFinite(value)) throw new Error('计算结果超出范围');
+        }
+        return value;
+    };
+    try {
+        const result = expression();
+        if (index !== tokens.length) return null;
+        const normalized = Number(result.toPrecision(12));
+        return '计算结果：' + String(Object.is(normalized, -0) ? 0 : normalized);
+    } catch {
+        return null;
+    }
+}
