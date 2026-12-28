@@ -14,34 +14,44 @@ const {
 const dir = () => fs.mkdtempSync(path.join(os.tmpdir(), 'xiaoman-membak-plugin-'))
 const cleanup = d => { try { fs.rmSync(d, { recursive: true, force: true, maxRetries: 3, retryDelay: 50 }) } catch { /* ignore */ } }
 
-test('life 源列表：动态按 stateDir 生成 24 个 life/DSH 记忆源，人设文件单独附上并归到 workspace/<目录>/<文件>', () => {
-  const stateDir = 'D:/demo/.dsh/bili-duty'
-  const without = buildMemoryFilesBackupSources({ stateDir })
-  assert.equal(without.length, 24)
-  const labels = without.map(s => s.as)
-  assert.ok(labels.includes('.dsh/bili-duty/life-memory'))
-  assert.ok(labels.includes('.dsh/bili-duty/memory-policy'))
-  assert.ok(labels.includes('.dsh/bili-duty/long-term-memory'))
-  assert.ok(labels.includes('.dsh/bili-duty/embedding-memory-index'))
-  assert.ok(labels.includes('.dsh/persona-memory'))
-  assert.ok(labels.includes('.dsh/persona-memory.json'))
-  assert.ok(labels.includes('.dsh/storages/dsh-persona-dafeiyu'))
-  assert.ok(labels.includes('.dsh/memewiki.json'))
-  const personaSrc = without.find(s => s.as === '.dsh/persona-memory')
-  assert.deepEqual(personaSrc.exclude, ['backup/**'])
-  assert.equal(without.some(s => /xiaoman-full\.md$/.test(s.as)), false)
-  const withPersona = buildMemoryFilesBackupSources({ stateDir, personaFile: 'C:/ws/xiaoman-profile/persona-xiaoman-full.md' })
-  assert.equal(withPersona.length, 25)
-  const p = withPersona.find(s => s.as === 'workspace/xiaoman-profile/persona-xiaoman-full.md')
-  assert.ok(p); assert.equal(path.resolve(p.path), path.resolve('C:/ws/xiaoman-profile/persona-xiaoman-full.md'))
+test('life 源列表：动态按 stateDir 生成 24 个 life/DSH 记忆源，人设文件单独附加并归到 workspace/<目录>/<文件>', () => {
+  const d = dir()
+  try {
+    const stateDir = path.join(d, '.dsh', 'bili-duty')
+    const personaFile = path.join(d, 'ws', 'xiaoman-profile', 'persona-xiaoman-full.md')
+    const without = buildMemoryFilesBackupSources({ stateDir })
+    assert.equal(without.length, 24)
+    const labels = without.map(s => s.as)
+    assert.ok(labels.includes('.dsh/bili-duty/life-memory'))
+    assert.ok(labels.includes('.dsh/bili-duty/memory-policy'))
+    assert.ok(labels.includes('.dsh/bili-duty/long-term-memory'))
+    assert.ok(labels.includes('.dsh/bili-duty/embedding-memory-index'))
+    assert.ok(labels.includes('.dsh/persona-memory'))
+    assert.ok(labels.includes('.dsh/persona-memory.json'))
+    assert.ok(labels.includes('.dsh/storages/dsh-persona-dafeiyu'))
+    assert.ok(labels.includes('.dsh/memewiki.json'))
+    const personaSrc = without.find(s => s.as === '.dsh/persona-memory')
+    assert.deepEqual(personaSrc.exclude, ['backup/**'])
+    assert.equal(without.some(s => /xiaoman-full\\.md$/.test(s.as)), false)
+    const withPersona = buildMemoryFilesBackupSources({ stateDir, personaFile })
+    assert.equal(withPersona.length, 25)
+    const p = withPersona.find(s => s.as === 'workspace/xiaoman-profile/persona-xiaoman-full.md')
+    assert.ok(p); assert.equal(path.resolve(p.path), path.resolve(personaFile))
+  } finally { cleanup(d) }
 })
 
 test('buildLifeMemoryFilesBackupConfig：空目录报错（提示去设置填写）；合法设置生成可执行配置（含保留天数）', () => {
-  assert.throws(() => buildLifeMemoryFilesBackupConfig({ stateDir: 'D:/demo/.dsh/bili-duty', destination: '  ' }), /备份目录/)
-  const cfg = buildLifeMemoryFilesBackupConfig({ stateDir: 'D:/demo/.dsh/bili-duty', personaFile: 'C:/ws/xiaoman-profile/persona-xiaoman-full.md', time: '03:15', destination: 'D:/backups', keepDays: 30 })
-  assert.equal(cfg.time, '03:15'); assert.equal(cfg.keepDays, 30); assert.equal(cfg.sources.length, 25)
-  assert.equal(path.resolve(cfg.destination), path.resolve('D:/backups'))
-  assert.throws(() => buildLifeMemoryFilesBackupConfig({ stateDir: 'D:/demo/.dsh/bili-duty', destination: 'D:/backups', time: '25:99' }), /HH:MM/)
+  const d = dir()
+  try {
+    const stateDir = path.join(d, '.dsh', 'bili-duty')
+    const personaFile = path.join(d, 'ws', 'xiaoman-profile', 'persona-xiaoman-full.md')
+    const destination = path.join(d, 'backups')
+    assert.throws(() => buildLifeMemoryFilesBackupConfig({ stateDir, destination: '  ' }), /备份目录/)
+    const cfg = buildLifeMemoryFilesBackupConfig({ stateDir, personaFile, time: '03:15', destination, keepDays: 30 })
+    assert.equal(cfg.time, '03:15'); assert.equal(cfg.keepDays, 30); assert.equal(cfg.sources.length, 25)
+    assert.equal(path.resolve(cfg.destination), path.resolve(destination))
+    assert.throws(() => buildLifeMemoryFilesBackupConfig({ stateDir, destination, time: '25:99' }), /HH:MM/)
+  } finally { cleanup(d) }
 })
 
 test('到期判定：当天设定时间之前不跑，到点后跑一次；同一天已尝试过不重复；次日重新到期；非法时间不跑', () => {
