@@ -458,7 +458,7 @@ test('后台任务快速纯计算走本地直执行，不创建 Agent、不消�
     await runner.start()
     const accepted = await runner.handleCommand({ chatId: 'private:10001', userId: '10001', text: '/task 计算 128 * 37' })
     assert.equal(accepted.ok, true)
-    await waitUntil(() => runner.tasks.get(accepted.taskId)?.status === 'completed', 'quick math completed')
+    await waitUntil(() => runner.tasks.get(accepted.taskId)?.delivery === 'sent', 'quick math notification delivered')
     const task = runner.tasks.get(accepted.taskId)
     assert.equal(task.result, '计算结果：4736')
     assert.equal(task.turnsStarted || 0, 0)
