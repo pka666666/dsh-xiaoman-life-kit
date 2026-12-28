@@ -9043,7 +9043,7 @@ $('dm-list').appendChild(card);
     if(!paintLifeHours())throw Error('请填写有效且互不重叠的整点时段');
     if(body.pace==='custom'&&body.mode!=='off')body.advanced={
       minutes:boundedInt('life-v2-minutes',5,1440,'最短考虑间隔'),
-      dailyLimit:boundedInt('life-v2-limit',Number(lifeSettings?.budget?.decisionQuotaMin??1),Number(lifeSettings?.budget?.decisionQuotaMax??500),'每日模型额度')};
+      dailyLimit:boundedInt('life-v2-limit',1,500,'每日模型额度')};
     if(!previewOnly)body.confirm='APPLY_LIFE_SETTINGS_V2';
     return request('/life-agent/settings-v2',body);
   };
