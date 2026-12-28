@@ -117,12 +117,38 @@ export function openQqDurableStore({ dir, file = 'qq-bridge.sqlite', legacy = {}
   // ---- legacy import (once) ----
   function importLegacy() {
     if (getMeta('legacy_imported', '') === '1') return
-    const readJson = p => { try { return JSON.parse(fs.readFileSync(p, 'utf8')) } catch { return null } }
+    // ENOENT 表示全新安装时没有旧数据；其他读取/解析错误必须中止迁移，
+    // 不能把失败伪装成“没有旧数据”并永久写入 legacy_imported。
+    const readJson = p => {
+      try {
+        const text = fs.readFileSync(p, 'utf8').replace(/^\uFEFF/, '')
+        let value
+        try { value = JSON.parse(text) } catch (error) {
+          throw new Error('旧版 QQ 数据 JSON 无法解析（' + path.basename(p) + '）: ' + String(error?.message || error))
+        }
+        if (!value || typeof value !== 'object' || Array.isArray(value)) {
+          throw new Error('旧版 QQ 数据格式无效（' + path.basename(p) + '）')
+        }
+        return { present: true, value }
+      } catch (error) {
+        if (error?.code === 'ENOENT') return { present: false, value: null }
+        throw error
+      }
+    }
+    const readExpected = (p, key, valid) => {
+      const result = readJson(p)
+      if (!result.present) return null
+      const raw = result.value
+      if (raw.version !== 1 || !valid(raw)) {
+        throw new Error('旧版 QQ 数据版本或结构不受支持（' + path.basename(p) + '，需要 version=1/' + key + '）')
+      }
+      return raw
+    }
     tx(() => {
       const nowMs = now()
       if (legacy.journalFile) {
-        const raw = readJson(legacy.journalFile)
-        if (raw && raw.version === 1 && Array.isArray(raw.turns)) {
+        const raw = readExpected(legacy.journalFile, 'turns', value => Array.isArray(value.turns))
+        if (raw) {
           const ins = db.prepare('INSERT OR IGNORE INTO owner_journal(turn_key, at, message_id, user_hash, redacted, categories, user_text, assistant_text, fact_json, analysis_json, created_at) VALUES(?,?,?,?,?,?,?,?,?,?,?)')
           raw.turns.filter(x => x && typeof x === 'object').forEach((row, idx) => {
             const redacted = row.redacted === true
@@ -136,8 +162,8 @@ export function openQqDurableStore({ dir, file = 'qq-bridge.sqlite', legacy = {}
         }
       }
       if (legacy.groupFile) {
-        const raw = readJson(legacy.groupFile)
-        if (raw && raw.version === 1 && raw.groups && typeof raw.groups === 'object') {
+        const raw = readExpected(legacy.groupFile, 'groups', value => value.groups && typeof value.groups === 'object' && !Array.isArray(value.groups))
+        if (raw) {
           const ins = db.prepare('INSERT INTO group_journal(group_id, at, redacted, categories, user_text, assistant_text, created_at) VALUES(?,?,?,?,?,?,?)')
           for (const [gid, rows] of Object.entries(raw.groups)) {
             if (!/^[0-9]{4,15}$/.test(gid) || !Array.isArray(rows)) continue
@@ -151,8 +177,8 @@ export function openQqDurableStore({ dir, file = 'qq-bridge.sqlite', legacy = {}
         }
       }
       if (legacy.outboxFile) {
-        const raw = readJson(legacy.outboxFile)
-        if (raw && raw.version === 1 && Array.isArray(raw.pending)) {
+        const raw = readExpected(legacy.outboxFile, 'pending', value => Array.isArray(value.pending))
+        if (raw) {
           const ins = db.prepare('INSERT OR IGNORE INTO outbox(id, text, reason, created_at, state) VALUES(?,?,?,?,?)')
           for (const item of raw.pending.filter(x => x && typeof x.text === 'string').slice(-OUTBOX_MAX_PENDING)) {
             ins.run(cleanStr(item.id, 64) || ('legacy-' + item.at), String(item.text).slice(0, 400), cleanStr(item.reason, 40), Number(item.at) || nowMs, 'pending')
@@ -289,7 +315,12 @@ export function openQqDurableStore({ dir, file = 'qq-bridge.sqlite', legacy = {}
     })
   }
 
-  importLegacy()
+  try { importLegacy() }
+  catch (error) {
+    // 打开阶段迁移失败时释放 SQLite 句柄；调用方修复旧 JSON 后可立即重试。
+    try { db.close() } catch { /* ignore */ }
+    throw error
+  }
   const recoveredOnOpen = recoverStaleOutbox({ at: now() })
   if (recoveredOnOpen > 0) { try { warn('outbox 回收 ' + recoveredOnOpen + ' 条中断发送') } catch { /* ignore */ } }
 
