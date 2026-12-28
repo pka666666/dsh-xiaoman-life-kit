@@ -893,3 +893,48 @@ test('D 禁言/解禁/被踢/回群/120/110 有界退避：仅目标为 bot 的�
   // 不存在的/私聊 chat 不记录群状态。
   assert.equal(av.noteSendFailure('private:999', Object.assign(new Error('retcode 120'), { retcode: 120 }), now).changed, false)
 })
+
+
+test('后台任务恢复与关闭：撤权任务不重放，卡住的 Agent 在 stop 宽限期后强制释放', async () => {
+  const dir = await mkdtemp(join(tmpdir(), 'qq-task-revoke-'))
+  try {
+    const stateFile = join(dir, 'queued.json')
+    await writeFile(stateFile, JSON.stringify({ version: 1, nextSeq: 2, tasks: [{
+      id: 'T1', chatId: 'private:10001', ownerId: '10001', prompt: '撤权后不得执行',
+      status: 'queued', createdAt: 1, updatedAt: 1, notified: false, delivery: 'none', attempts: 0,
+    }] }), 'utf8')
+    let launches = 0
+    const restored = new AsyncTaskRunner({
+      sendToChat: async () => ['sent'], log: () => {}, stateFile, adminUsers: [],
+      launchAgent: async () => { launches++; throw new Error('must not launch') },
+      settings: { enabled: true, maxConcurrent: 1, maxQueued: 2 },
+    })
+    await restored.start()
+    assert.equal(restored.tasks.get('T1').status, 'cancelled')
+    assert.equal(launches, 0, '恢复时已撤权的 queued 任务不能启动')
+    await restored.stop()
+
+    const stopFile = join(dir, 'stop.json')
+    let disposed = 0, cancelled = 0
+    const runner = new AsyncTaskRunner({
+      sendToChat: async () => ['receipt'], log: () => {}, stateFile: stopFile, adminUsers: ['10001'],
+      launchAgent: async () => ({
+        sessionId: 'stuck-session',
+        async prepare() {},
+        async start() {},
+        whenIdle() { return new Promise(() => {}) },
+        cancel() { cancelled++ },
+        async dispose() { disposed++ },
+      }),
+      settings: { enabled: true, maxConcurrent: 1, maxQueued: 1, timeoutMs: 60000 },
+    })
+    await runner.start()
+    await runner.handleCommand({ chatId: 'private:10001', userId: '10001', text: '/task stop 时释放' })
+    await waitUntil(() => runner.active.has('T1'), 'stuck agent active')
+    await runner.stop()
+    assert.ok(cancelled >= 1, 'stop 首先请求协作取消')
+    assert.equal(disposed, 1, 'stop 超时后释放 Agent，且 _run finally 不重复释放')
+    assert.equal(runner.active.size, 0)
+    assert.equal(runner.bySession.size, 0)
+  } finally { await rm(dir, { recursive: true, force: true }) }
+})
