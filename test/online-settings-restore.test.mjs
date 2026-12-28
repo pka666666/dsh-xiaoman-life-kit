@@ -23,6 +23,27 @@ function journalFixture(root,{state='prepared',target='duty.md',old='before',nex
   return {journal,directory}
 }
 
+test('settings restore preparation validates the preview and stages without touching live files',async()=>{
+  const {preparePortableSettingsRestore}=await import('../overlay/dsh-dafeiyu-life/lib/data-backup.mjs')
+  const f=fixture()
+  const makeBackup=files=>{
+    const config={},sqlite={}
+    return {format:'dsh-dafeiyu-life-backup',schema:2,config,files,sqlite,
+      manifest:{algorithm:'sha256',files:Object.fromEntries(Object.entries(files).map(([k,v])=>[k,hash(JSON.stringify(v))])),
+        config:hash(JSON.stringify(config)),sqlite:hash(JSON.stringify(sqlite))}}
+  }
+  try{
+    writeFileSync(join(f.root,'duty.md'),'old')
+    const writes=preparePortableSettingsRestore(f.root,makeBackup({'duty.md':'new'}),{expected:makeBackup({'duty.md':'old'})})
+    assert.equal(writes.length,1)
+    assert.equal(writes[0].previous,'old')
+    assert.equal(readFileSync(writes[0].tmp,'utf8'),'new')
+    assert.equal(readFileSync(join(f.root,'duty.md'),'utf8'),'old')
+    for(const row of writes)rmSync(row.tmp,{force:true})
+    assert.throws(()=>preparePortableSettingsRestore(f.root,makeBackup({'duty.md':'new'}),{expected:makeBackup({'duty.md':'stale'})}),/规则文件已变化/)
+  }finally{f.cleanup()}
+})
+
 test('online restore commits only allowed settings files and removes its journal',()=>{
   const f=fixture()
   try{
