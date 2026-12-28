@@ -20,6 +20,18 @@ const SQLITE_EXT = new Set(['.sqlite', '.sqlite3', '.db'])
 const SKIP_BASENAME_RE = /(?:\.lock|\.tmp|\.part|\.crdownload)$/i
 const STALE_LOCK_MS = 6 * 3600 * 1000
 
+// An old timestamp alone does not prove that a backup is stale: large backups
+// can legitimately run for hours. Treat permission/unknown probe errors as
+// alive (fail closed); only ESRCH proves that the recorded PID is gone.
+function lockOwnerAlive(lockFile) {
+  let owner
+  try { owner = JSON.parse(fs.readFileSync(lockFile, 'utf8')) } catch { return false }
+  const pid = Number(owner?.pid)
+  if (!Number.isSafeInteger(pid) || pid <= 0) return false
+  try { process.kill(pid, 0); return true }
+  catch (error) { return error?.code !== 'ESRCH' }
+}
+
 const USER_ERROR = message => Object.assign(new Error(message), { userError: true })
 
 export function isValidTime(value) {
@@ -160,10 +172,15 @@ export async function runBackup({ config: rawConfig, now = new Date(), log = () 
     } catch (error) {
       if (error?.code !== 'EEXIST') throw error
       let stat = null; try { stat = fs.statSync(lockFile) } catch { /* race */ }
-      if (stat && Date.now() - stat.mtimeMs > STALE_LOCK_MS) {
-        try { fs.unlinkSync(lockFile) } catch { /* ignore */ }
-        lockFd = fs.openSync(lockFile, 'wx', 0o600)
-        fs.writeSync(lockFd, JSON.stringify({ pid: process.pid, startedAt: new Date().toISOString(), staleLockReplaced: true }))
+      if (stat && Date.now() - stat.mtimeMs > STALE_LOCK_MS && !lockOwnerAlive(lockFile)) {
+        try { fs.unlinkSync(lockFile) } catch { /* another process may have replaced it */ }
+        try {
+          lockFd = fs.openSync(lockFile, 'wx', 0o600)
+          fs.writeSync(lockFd, JSON.stringify({ pid: process.pid, startedAt: new Date().toISOString(), staleLockReplaced: true }))
+        } catch (reclaimError) {
+          if (reclaimError?.code === 'EEXIST') return { ok: false, busy: true, reason: 'another-backup-running', lockFile }
+          throw reclaimError
+        }
       } else return { ok: false, busy: true, reason: 'another-backup-running', lockFile }
     }
     const stamp = formatBackupStamp(now)
