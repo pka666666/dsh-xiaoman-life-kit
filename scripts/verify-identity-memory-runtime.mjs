@@ -198,7 +198,7 @@ try {
     assert.equal(stored.scope, 'dafeiyu-identity')
     assert.deepEqual(Object.keys(stored).sort(), ['deleted', 'memories', 'migration', 'pendingCandidates', 'policy', 'scope', 'traces', 'version'].sort())
     assert.equal(stored.memories.length, 2)
-    assert.equal(stored.memories.find(row => row.text === args.text).事实键, args.fact_key)
+    assert.equal(stored.memories.find(row => row.text === '主人最喜欢的饮料是乌龙茶').事实键, args.fact_key)
     assert.ok(stored.memories.some(row => row.text.includes('绘画技巧')))
     assert.equal(stored.memories[0].事实键, args.fact_key)
     assert.ok(fs.readFileSync(path.join(memory.storeDir, 'dafeiyu.json'), 'utf8').endsWith('\n'))
