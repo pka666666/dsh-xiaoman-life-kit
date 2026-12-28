@@ -19,5 +19,7 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: '24'
-      - name: Syntax, privacy scan, offline tests
+      - name: Syntax, patch coverage, privacy scan, offline tests
         run: node scripts/check-all.mjs
+      - name: Apply pinned upstream patches and compare to overlay
+        run: node scripts/verify-patch-apply.mjs
