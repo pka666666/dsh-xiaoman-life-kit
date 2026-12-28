@@ -1,6 +1,8 @@
 // Runtime characterization for the extracted identity-memory store kernel.
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import fs from 'node:fs'
+import os from 'node:os'
 import path from 'node:path'
 import {
   createIdentityMemoryStoreKernel,
@@ -18,6 +20,8 @@ const __test = createIdentityMemoryStoreKernel({
     typeof value === 'number' && Number.isFinite(value) && value >= 0 && value <= 1,
 })
 const validateIdentityMemoryBackup = __test.validateIdentityMemoryBackup
+const tempDir = () => fs.mkdtempSync(path.join(os.tmpdir(), 'xiaoman-identity-memory-'))
+const cleanup = dir => { try { fs.rmSync(dir, { recursive: true, force: true, maxRetries: 3, retryDelay: 50 }) } catch { /* best effort */ } }
 const blank = (policy = {}) => ({
   version: 3,
   scope: 'dafeiyu-identity',
@@ -173,4 +177,67 @@ test('identity backup metadata and storage policy constants remain stable', () =
   assert.equal(IDENTITY_FILE, 'dafeiyu.json')
   assert.equal(__test.policyOf({ mainSessionMemoryMaxItems: 99 }).maxItems, 12)
   assert.equal(__test.policyOf({ mainSessionMemoryFactsMax: -1 }).factsMax, 0)
+})
+
+test('identity JSON store round-trips without changing the persisted schema or trailing-newline convention', () => {
+  const dir = tempDir()
+  try {
+    const data = __test.blank()
+    data.memories.push({ id: 'm-roundtrip', text: '主人喜欢乌龙茶', category: 'stable_profile', importance: 0.8, tags: ['饮料'] })
+    data.traces.push({ id: 'trace-1', at: '2026-12-28T00:00:00.000Z' })
+    data.pendingCandidates.push({ id: 'pending-1', source: 'life-reflection' })
+    const written = __test.writeStore(dir, data)
+    const file = __test.storePath(dir)
+    const text = fs.readFileSync(file, 'utf8')
+    assert.equal(text.endsWith('\n'), true)
+    assert.equal(text, JSON.stringify(written, null, 2) + '\n')
+    const loaded = __test.readStore(dir, DEFAULT_MEMORY_POLICY)
+    assert.equal(loaded.version, 3)
+    assert.equal(loaded.scope, 'dafeiyu-identity')
+    assert.equal(loaded.memories[0].text, '主人喜欢乌龙茶')
+    assert.equal(loaded.traces[0].id, 'trace-1')
+    assert.equal(loaded.pendingCandidates[0].id, 'pending-1')
+  } finally {
+    cleanup(dir)
+  }
+})
+
+test('legacy per-session JSON stores migrate once, deduplicate equivalent memories and preserve the source files', () => {
+  const dir = tempDir()
+  try {
+    const legacy = {
+      version: 2,
+      memories: [{ id: 'legacy-1', text: '主人喜欢乌龙茶', category: 'stable_profile', importance: 0.8, 事实键: '主人.偏好.饮料' }],
+      traces: [],
+      deleted: [],
+    }
+    fs.writeFileSync(path.join(dir, 'session-a.json'), JSON.stringify(legacy), 'utf8')
+    fs.writeFileSync(path.join(dir, 'session-b.json'), JSON.stringify({ ...legacy, memories: [{ ...legacy.memories[0], id: 'legacy-2' }] }), 'utf8')
+
+    const migrated = __test.readStore(dir, DEFAULT_MEMORY_POLICY)
+    assert.equal(migrated.memories.length, 1)
+    assert.deepEqual(migrated.migration.legacySessionFiles.sort(), ['session-a.json', 'session-b.json'])
+    assert.equal(migrated.memories[0].source, 'v2478-session-memory-migration')
+    assert.equal(fs.existsSync(path.join(dir, 'session-a.json')), true)
+    assert.equal(fs.existsSync(path.join(dir, 'session-b.json')), true)
+    assert.equal(fs.existsSync(__test.storePath(dir)), true)
+
+    const reopened = __test.readStore(dir, DEFAULT_MEMORY_POLICY)
+    assert.equal(reopened.memories.length, 1)
+    assert.equal(reopened.migration.legacySessionFiles.length, 2)
+  } finally {
+    cleanup(dir)
+  }
+})
+
+test('a malformed existing identity store fails closed and is never replaced by an empty store', () => {
+  const dir = tempDir()
+  try {
+    const file = __test.storePath(dir)
+    fs.writeFileSync(file, 'not-json', 'utf8')
+    assert.throws(() => __test.readStore(dir, DEFAULT_MEMORY_POLICY))
+    assert.equal(fs.readFileSync(file, 'utf8'), 'not-json')
+  } finally {
+    cleanup(dir)
+  }
 })
