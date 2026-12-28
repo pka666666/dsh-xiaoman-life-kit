@@ -136,7 +136,7 @@ CI 使用 Windows runner 和 Node.js 24，执行上述门禁，再运行 `script
 - `test/wiring.test.mjs`：插件入口接线。
 - `test/qq-arch-upgrade.test.mjs`：QQ 架构相关回归。
 
-**本轮 Windows CI 实际结果（PR #13 当前提交）**：96 个文件的 Node.js 24 语法检查通过；随后 `verify-patch-coverage` 因 `overlay/dsh-dafeiyu-life/lib/life-quota-policy.mjs` 未进入 `patches/dsh-dafeiyu-life.patch` 而失败，隐私扫描、离线测试和补丁应用步骤均被跳过。该文件不属于本轮修改，属于 PR #12 基线已有问题；按既定约束，本轮不顺带处理 Life 额度 patch。新增的后台任务回归测试尚未得到 CI 执行结果，不能标记为通过。
+**本轮 Windows CI 实际结果（提交 `58389a1`，Node.js 24）**：语法检查 96/96 通过；`verify-patch-coverage` 仍因 `overlay/dsh-dafeiyu-life/lib/life-quota-policy.mjs` 未进入 `patches/dsh-dafeiyu-life.patch` 失败；隐私扫描通过；离线测试 106/107 通过。唯一失败的 `life-quota-limit.test.mjs` 因缺少 `overlay/dsh-dafeiyu-life/lib/life-pace-policy.mjs` 无法加载。两个问题均属于既有 Life 额度/上游补丁覆盖范围，本轮不改额度逻辑。为避免一个门禁失败掩盖其它结果，`check-all.mjs` 已改为汇总独立检查结果并继续运行；因此本轮的后台任务竞态、反思证据权限、人格成长和语言风格测试均已实际执行并通过。由于总门禁仍失败，CI 的上游补丁应用/最终 overlay 对比步骤仍未执行。
 
 ## 7. 迁移阶段建议
 
@@ -181,10 +181,10 @@ CI 使用 Windows runner 和 Node.js 24，执行上述门禁，再运行 `script
 - `guardLongTermMemory()` 通过对象展开保留底层接口，再包装 `activeMemories()`、`selfRecallMemories()`、`listForVisualization()` 等面向普通召回/展示的读取接口；普通召回会过滤历史敏感记录。
 - 原始 `list()` 没有被过滤包装，因此它仍是可读取完整历史数据的底层接口。当前找到的两个业务调用点是管理中心的记忆视图和管理 API；二者走管理路由的宿主认证/管理身份检查。另有底层守门器内部调用，用于级联遗忘和写入溯源。
 - 当前没有找到原始 `list()` 被直接拼入模型普通提示词/回忆上下文的证据。因此不能把它直接定性为模型记忆泄漏，也不应贸然用过滤版替换管理界面需要的历史检查能力。
-- `reflectionEvidence()` 是另一个返回经历正文的接口。此前它允许通过 `visibility`/`subjectUid` 选择 `private-social`，但没有在内核验证 `canReadPrivate()`；当前所有已检索调用点都只传 `public-event`，未发现实际私密读取路径。本 PR 已要求非公开读取必须显式传入 `domain`、`role`、`actorUid` 并通过 `canReadPrivate()`，同时检查 `sensitivity==='low'`、`privateInsightSafe()` 和当前账号归属。守门器原有 `guardGateway` 也会继续对该接口输出执行敏感内容过滤。
+- `reflectionEvidence()` 是另一个返回经历正文的接口。此前它允许通过 `visibility`/`subjectUid` 选择 `private-social`，但没有在内核验证 `canReadPrivate()`。调用点审计发现 `index.js` 只请求 `public-event`，而 `personality-evolution.mjs` 确实需要读取主人私密风格证据及好友私密成长证据；本 PR 已将这些调用分别绑定到 `main-session/owner` 与 `bili-dm/friend`，并要求非公开读取显式传入 `domain`、`role`、`actorUid` 后通过 `canReadPrivate()`，同时检查 `sensitivity==='low'`、`privateInsightSafe()` 和当前账号归属。守门器原有 `guardGateway` 继续对输出执行敏感内容过滤。
 - 现有 `conservative-memory-guard.test.mjs` 覆盖了 `activeMemories()` 对旧敏感记录的过滤，但没有明确测试“完整历史检查只能从受保护的管理入口访问”。
 
-后续应把完整历史检查能力明确命名为特权检查接口（例如 `inspectAll`），让普通记忆应用层只依赖受守门的 recall/read 端口，并补充管理路由认证与模型上下文隔离测试。`reflectionEvidence()` 已先完成内核授权收紧；当前新增的是源代码契约回归测试，尚未获得全量离线测试运行结果。
+后续应把完整历史检查能力明确命名为特权检查接口（例如 `inspectAll`），让普通记忆应用层只依赖受守门的 recall/read 端口，并补充管理路由认证与模型上下文隔离测试。`reflectionEvidence()` 已完成内核授权收紧；源代码契约测试、人格成长私密作用域测试和 `qq-language-style-growth` 现有回归测试均已通过。
 
 进一步确认的私密读取路径：`accessible()`、`privateInsights()` 和 `privateInsightCandidates()` 在网关内部执行 `canReadPrivate()`，按域、角色、行为者和当前账号过滤。主 Session 的 `dafeiyu_life_recall` 被 `isPrivateSessionRead()` 登记为私密读取工具；`long-term-memory.mjs` 的工具挂载层会调用 `authorizePrivateRead`，再由 `executeMainSessionPrivateRead()` 校验当前主人轮次、读取声明和 `lifeWillingness` 决策。私密视觉回忆与深层视频读取回调位于这条工具链内。`inspectVideoDetails()`、`neuralEvidenceSnapshot()` 等管理读取由本地管理 API 调用，并受宿主管理认证及本机/同源访问限制。
 
@@ -212,17 +212,30 @@ CI 使用 Windows runner 和 Node.js 24，执行上述门禁，再运行 `script
 
 仍需验证：管理员权限在任务已经开始运行后被撤销时，配置热更新/插件停止能否可靠终止在途 Agent；当前 Runner 的显式权限复核集中在启动阶段，尚未证明每次高权限工具调用都会重新读取管理员名单。
 
-### 8.4 依赖图生成注意事项
+### 8.4 人格与状态的真实所有权
+
+当前看到的是多个语义不同的状态源，不应合并成一个可独立漂移的“大人格文件”：
+
+- `persona-growth/v1.json`：主人审核/批准的成长建议。`buildGrowthContext()` 目前只把已批准的 `style` 规则注入 duty/comment；兴趣、经历和关系类旧记录通过 `listLegacyLifeFacts()` 进入统一记忆检索。
+- `personality-evolution/v1.json`：基于真实证据形成的性格倾向和语言风格。它通过 `reflectionEvidence()` 重新验证证据，不保存私密原句；QQ 与 B站共用同一份成长人格。`noteContextUsed()` 记录的是提示词注入，不代表行为成功。
+- `emotional-state`：连续情绪状态的唯一来源，提供 `ownerContext()`/`styleHint()`；`dual-context-agency` 只读取情绪，不另存或改写情绪值。
+- `dual-context-agency`：保存决策元数据、尝试次数和 AI 意愿记录，不是权限源。旧公式化 `decide()` 明确保留为兼容 API，生产链路不再调用；`assessReadExecution()` 也不会在模型已决定执行后再用本地分数二次否决。
+- `lifeVoiceContext` 是 `index.js` 中的只读上下文装配器，组合基础人设/世界观、主人批准的成长规则、证据派生人格、当前情绪、关系、当前账号身份和主人日志；`composeLifeVoiceContext()` 本身是纯文本预算/组合函数，不拥有这些状态。
+
+结论：这些数据源职责不同，应该由统一的 Persona Context 应用服务读取和组合，但保留各自唯一写入者与文件格式；不能把主人批准规则、证据派生人格、瞬时情绪和行为决策历史混成同一份记忆。
+
+### 8.5 依赖图生成注意事项
 
 仓库的 `overlay` 只保存本地覆盖文件，不包含全部运行时代码。部分 import 会解析到固定版本的上游 DSH 插件包。因此不能只扫描 overlay 后就宣称得到完整依赖图；后续静态图必须把固定上游版本源码、patch 和 overlay 合并为实际安装视图，再分析跨层依赖与循环依赖。
 
-### 8.5 下一步审计顺序
+### 8.6 下一步审计顺序
 
 在任何业务文件移动前，继续完成：
 
-1. 基于“固定上游源码 + patch + overlay”的实际安装视图生成完整静态 import 图。
-2. 继续检查 `life-memory-gateway.mjs` 全部公开读取方法和调用方，列出每个读取端口的隐私等级、数据 owner 与允许调用层。
-3. 验证后台任务运行中的管理员撤权、配置热更新和宿主停止行为；在 Windows CI 能运行测试后确认本轮新增用例通过。
-4. 跟踪人格/情绪/关系/语言风格的全部读写者，明确唯一状态 owner。
-5. 完成边界测试后，再选最小迁移切片；本轮不提前移动业务文件。
+1. 基于固定上游 `dsh-dafeiyu-life@2.8.7`、`dsh-onebot-qq@0.12.1` + patch + overlay 的实际安装视图生成完整静态 import 图。
+2. 为 `long-term-memory.mjs` 和 `life-memory-gateway.mjs` 定义记忆内核端口与应用层用例，保持当前数据格式和隐私策略。
+3. 为 Planner → typed intent → behavior kernel → executor → receipt 定义统一契约，明确只读协调、私密读取和外部写入是不同能力。
+4. 验证后台任务运行中的管理员撤权、配置热更新和宿主停止行为；启动前竞态已修复，运行中撤权仍待验证。
+5. 基于本节状态所有权清单，确认人格/情绪/关系/语言风格的全部写入者及跨渠道上下文投影。
+6. 完成边界测试后，再选最小迁移切片；本轮不提前移动业务文件。
 
