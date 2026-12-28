@@ -100,7 +100,12 @@ try {
       const actualPath = path.join(packageRoot, rel)
       if (!fs.existsSync(actualPath)) throw new Error(pkg.name + ': patched package is missing ' + rel)
       const actual = fs.readFileSync(actualPath, 'utf8').replaceAll('\r\n', '\n')
-      if (actual !== expected) mismatches.push(pkg.name + ': ' + rel)
+      if (actual !== expected) {
+        mismatches.push(pkg.name + ': ' + rel)
+        const diff = spawnSync('git', ['diff', '--no-index', '--unified=3', '--', actualPath, path.join(overlayRoot, rel)], { cwd: repo, encoding: 'utf8' })
+        const detail = String(diff.stdout || diff.stderr || '').slice(0, 24000)
+        console.error('[patch-diff] ' + pkg.name + '/' + rel + '\\n' + detail)
+      }
     }
     console.log('[patch-apply] 通过: ' + pkg.name + '@' + pkg.version + ' (' + overlayFiles.length + ' 个文件逐字节 LF 归一一致)')
   }
