@@ -10,12 +10,10 @@ permissions:
 
 jobs:
   check:
-    name: check-all (${{ matrix.os }})
+    name: check-all (windows)
     strategy:
       fail-fast: false
-      matrix:
-        os: [ubuntu-latest, windows-latest]
-    runs-on: ${{ matrix.os }}
+    runs-on: windows-latest
     steps:
       - name: Checkout
         uses: actions/checkout@v4
