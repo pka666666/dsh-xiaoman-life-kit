@@ -3,6 +3,7 @@ import {readAuthoritativeEpisodicSnapshot,createAuthoritativeEpisodicStorage,res
 import {createMainSessionRecovery,MAIN_SESSION_RECOVERY_FILE} from './main-session-recovery.mjs'
 import {planBackupLifeSettings} from './life-settings-control.mjs'
 import {assertColdRestoreClear} from './cold-restore-fence.mjs'
+import {commitOnlineSettingsRestore} from './online-settings-restore.mjs'
 import {storageDataPath} from './storage-layout.mjs'
 import {WATCH_HISTORY_FILE,exportPortableWatchHistory,validatePortableWatchHistory} from './portable-history.mjs'
 /** Portable business-data export/import. Never include login cookies, DPAPI keys or sticker assets. */
@@ -849,10 +850,10 @@ export function restorePortableSettingsFiles(root,backup,{expected}={}){
    if(st&&(!st.isFile()||st.isSymbolicLink()||st.nlink!==1)|| (st?readFileSync(path,'utf8'):undefined)!==expected.files[name])throw Error('规则文件已变化，请重新预览或保留当前文件人工核对')
   }
  }
- return restoreBackupFiles(root,backup,{reconcileDetails:false})
+ return restoreBackupFiles(root,backup,{reconcileDetails:false,onlineSettingsTransaction:true})
 }
 
-export function restoreBackupFiles(root, backup, {includePrivate=false,reconcileDetails=true}={}) {
+export function restoreBackupFiles(root, backup, {includePrivate=false,reconcileDetails=true,onlineSettingsTransaction=false}={}) {
  assertColdRestoreClear(root)
   validateRestoreIdentity(root,backup)
   backup=normalizeHistoricalBackup(backup)
@@ -887,7 +888,11 @@ export function restoreBackupFiles(root, backup, {includePrivate=false,reconcile
     }
     // Legacy/offline memory restore must not reopen an older replay interval.
     if(Object.keys(backup.files).some(n=>n.startsWith('life-memory/')||n.startsWith('long-term-memory/'))&&existingNode(join(root,MAIN_SESSION_RECOVERY_FILE)))createMainSessionRecovery({dataDir:root}).invalidate(null)
-    for(const row of writes){
+    if(onlineSettingsTransaction){
+      if(writes.some(row=>row.sqlite))throw Error('在线设置恢复不允许写入 SQLite')
+      commitOnlineSettingsRestore(root,writes)
+      committed.push(...writes)
+    }else for(const row of writes){
       if(row.sqlite)withDurableFileLock(row.path+'.lock',()=>{
         if(resolveEpisodicAuthority(row.path).kind!=='sqlite'||readAuthoritativeEpisodicSnapshot(row.path).text!==row.previous)throw Error('当前记忆已变化，请停机重新恢复')
         const content=readFileSync(row.tmp,'utf8');createAuthoritativeEpisodicStorage(row.path).replace(JSON.parse(content),content)
