@@ -18,7 +18,7 @@ function regularFile(path,{allowMissing=false}={}){
   return st
 }
 function syncFile(path){
-  const fd=openSync(path,'r')
+  const fd=openSync(path,'r+')
   try{fsyncSync(fd)}finally{closeSync(fd)}
 }
 function syncDirectory(path){
@@ -57,14 +57,14 @@ function readJournal(root){
      !Array.isArray(journal.entries)||journal.entries.length<1||journal.entries.length>2)
     throw Error('在线恢复事务日志格式或路径异常；已保持启动冻结')
   const dir=journal.directory
-    let dirStat
+  let dirStat
   try{dirStat=lstatSync(dir)}catch(e){if(e.code==='ENOENT')throw Error('在线恢复事务快照目录缺失；已保持启动冻结');throw e}
   if(!dirStat.isDirectory()||dirStat.isSymbolicLink())throw Error('在线恢复事务快照目录不安全；已保持启动冻结')
   const seen=new Set()
   for(const entry of journal.entries){
     if(!entry||!ALLOWED.has(entry.name)||seen.has(entry.name)||!isHash(entry.nextHash)||
        !(entry.previousHash===null||isHash(entry.previousHash))||
-       entry.snapshot!==(entry.previousHash===null?null:entry.name+'.previous'))
+       entry.snapshot!==(entry.previousHash===null?null:entry.name+'.previous')||entry.staged!==entry.name+'.next')
       throw Error('在线恢复事务条目无效；已保持启动冻结')
     seen.add(entry.name)
   }
@@ -135,7 +135,10 @@ export function commitOnlineSettingsRestore(root,writes){
     writeMarker(base,journal)
     for(const entry of entries){
       const target=join(base,entry.name),staged=join(directory,entry.staged)
-      regularFile(target,{allowMissing:true})
+      const current=regularFile(target,{allowMissing:true})
+      const currentHash=current?digest(readFileSync(target)):null
+      if(currentHash!==entry.previousHash)throw Error('规则文件在恢复提交前发生变化，请重新预览：'+entry.name)
+      if(digest(readFileSync(staged))!==entry.nextHash)throw Error('在线恢复暂存文件校验失败：'+entry.name)
       renameSync(staged,target)
       syncFile(target)
       syncDirectory(dirname(target))
