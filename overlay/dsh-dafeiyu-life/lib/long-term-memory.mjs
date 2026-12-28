@@ -32,8 +32,8 @@ import { createSessionMessageBurstController, messageBurstInstruction } from './
  * Stored data may keep the upstream Chinese field `事实键` for import compatibility.
  */
 import {preserveSearchGoal} from './todo-search-context.mjs'
-import {createIdentityMemoryStoreKernel,IDENTITY_FILE,MAX_FILE,MAX_MEMORIES,IDENTITY_MEMORY_MAX_FILE_BYTES,MEMORY_BACKUP_FORMAT,MEMORY_BACKUP_SCHEMA} from './identity-memory-store.mjs'
-export { IDENTITY_MEMORY_MAX_FILE_BYTES,MEMORY_BACKUP_FORMAT,MEMORY_BACKUP_SCHEMA }
+import {createIdentityMemoryStoreKernel,DEFAULT_MEMORY_POLICY,IDENTITY_FILE,MAX_FILE,MAX_MEMORIES,IDENTITY_MEMORY_MAX_FILE_BYTES,MEMORY_BACKUP_FORMAT,MEMORY_BACKUP_SCHEMA} from './identity-memory-store.mjs'
+export { DEFAULT_MEMORY_POLICY,IDENTITY_MEMORY_MAX_FILE_BYTES,MEMORY_BACKUP_FORMAT,MEMORY_BACKUP_SCHEMA }
 import { existsSync, lstatSync, mkdirSync, readFileSync, readdirSync, renameSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 
