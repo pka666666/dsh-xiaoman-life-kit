@@ -8,13 +8,21 @@ import { fileURLToPath } from 'node:url'
 
 const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const node = process.execPath
+const failures = []
 const run = (label, args) => {
   const t0 = Date.now()
   console.log(`\n[check-all] ${label}`)
   const r = spawnSync(node, args, { cwd: repo, stdio: 'inherit' })
   const ms = Date.now() - t0
-  if (r.status !== 0) { console.error(`[check-all] 失败：${label}（exit=${r.status}，${ms}ms）`); process.exit(r.status || 1) }
+  if (r.error || r.status !== 0) {
+    const exitCode = r.status ?? 1
+    const detail = r.error ? String(r.error.message || r.error) : `exit=${exitCode}`
+    failures.push(`${label}（${detail}，${ms}ms）`)
+    console.error(`[check-all] 失败：${label}（${detail}，${ms}ms）`)
+    return false
+  }
   console.log(`[check-all] 通过：${label}（${ms}ms）`)
+  return true
 }
 
 const list = (dir, filter) => fs.readdirSync(dir, { withFileTypes: true }).flatMap(e => {
@@ -49,4 +57,9 @@ run('3/4 隐私扫描 (privacy-scan)', ['scripts/privacy-scan.mjs', '--list'])
 const testFiles = list(path.join(repo, 'test'), f => /\.test\.mjs$/.test(f)).sort()
 run(`4/4 离线测试（${testFiles.length} 个测试文件）`, ['--test', ...testFiles])
 
-console.log('\n[check-all] 全部门禁通过。')
+if (failures.length) {
+  console.error('\n[check-all] 以下门禁未通过：\n - ' + failures.join('\n - '))
+  process.exitCode = 1
+} else {
+  console.log('\n[check-all] 全部门禁通过。')
+}
