@@ -149,13 +149,15 @@ test('B 显式 /task：仅管理员本人私聊、编号回执、独立后台执
     const launcher = makeLauncher()
     const runner = new AsyncTaskRunner({
       sendToChat: async (chatId, text) => { messages.push({ chatId, text }); return ['msg-' + messages.length] },
-      log: () => {}, stateFile: join(dir, 'tasks.json'), adminUsers: ['10001'], launchAgent: launcher.launchAgent,
+      log: () => {}, stateFile: join(dir, 'tasks.json'), adminUsers: ['10001', '20002'], launchAgent: launcher.launchAgent,
       settings: { enabled: true, maxConcurrent: 2, maxQueued: 3, timeoutMs: 50000, maxResultChars: 500 },
     })
     await runner.start()
-    assert.deepEqual(await runner.handleCommand({ chatId: 'group:10001', userId: '10001', text: '/task 越权吗' }), { handled: true, ok: false, error: '仅主人本人私聊可用' })
-    assert.equal((await runner.handleCommand({ chatId: 'private:20002', userId: '20002', text: '/task hi' })).ok, false)
+    assert.deepEqual(await runner.handleCommand({ chatId: 'group:10001', userId: '10001', text: '/task 越权吗' }), { handled: true, ok: false, error: '仅管理员本人私聊可用' })
+    assert.equal((await runner.handleCommand({ chatId: 'private:30003', userId: '30003', text: '/task hi' })).ok, false)
     assert.equal(launcher.launches.length, 0, '非管理员/群聊不启动 agent')
+    assert.equal(runner.isAdminPrivate('private:20002', '20002'), true, 'adminUsers 中的第二位管理员也有后台任务权限')
+    assert.equal(runner.isAdminPrivate('private:10001', '20002'), false, '管理员不能冒用另一位管理员的私聊会话')
     assert.equal(messages.length, 0, '拒绝不向群发回执')
 
     const r1 = await runner.handleCommand({ chatId: 'private:10001', userId: '10001', text: '/task 检查磁盘占用' })
