@@ -99,6 +99,10 @@ test('并发锁：已有备份在跑（新锁）返回 busy；超过 6 小时的
     const live = await runBackup({ config })
     assert.equal(live.ok, false); assert.equal(live.busy, true)
     assert.equal(fs.existsSync(lock), true)
+    // 无法解析锁所有者时也不能猜测进程已退出，必须保守保持 busy。
+    fs.writeFileSync(lock, '{invalid'); fs.utimesSync(lock, old, old)
+    const malformed = await runBackup({ config })
+    assert.equal(malformed.ok, false); assert.equal(malformed.busy, true)
     // 只有明确不存在的 PID 才允许按陈旧锁回收。
     fs.writeFileSync(lock, JSON.stringify({ pid: 2147483647 })); fs.utimesSync(lock, old, old)
     const r2 = await runBackup({ config })
