@@ -149,7 +149,7 @@
 
 ### P1：Session 与运行时上下文治理
 
-本阶段首轮源码审计记录见 [`P1_SESSION_RUNTIME_CONTEXT_AUDIT.md`](./P1_SESSION_RUNTIME_CONTEXT_AUDIT.md)。该审计仅记录已核对的 QQ 后台任务路径和待验证风险，不代表 P1 已实现或验收通过。
+本阶段首轮源码审计记录见 [`P1_SESSION_RUNTIME_CONTEXT_AUDIT.md`](./P1_SESSION_RUNTIME_CONTEXT_AUDIT.md)。该审计仅记录已核对的 QQ 后台任务路径和待验证风险，不代表 P1 已实现或验收通过。成本测量先行方案见 [`TOKEN_COST_OBSERVABILITY_PLAN.md`](./TOKEN_COST_OBSERVABILITY_PLAN.md)：只记录已有 Provider usage，不调整自主调度节奏。
 
 目标：建立跨 Life、QQ、工具和异步任务共享的可信上下文边界。
 
@@ -159,7 +159,7 @@
 - 统一账号 generation、turn identity、AbortSignal、任务关联 ID 和上下文有效性判断。
 - 检查事件回调、后台任务、延迟 continuation、工具执行和跨插件桥接的上下文传递。
 - 对 /task 独立 Agent 使用 DSH 0.3.0-rc.5 已确认存在的 agent-scoped tools.guard，在每次工具 dispatch 前校验 exact Agent/Session、task lifecycle、owner adminUsers、取消状态与账号 generation；已运行的长工具还需可合作取消。
-- 专项修复 QQ `/task` 独立 Agent Session 未绑定到 origin admin policy 的权限映射缺口：不得把未知 task Session 当作可信 Web/host caller；运行中撤权必须在 QQ 工具调用边界生效，并纳入电脑/文件等宿主高权限工具的统一门禁。
+- 核实 /task 独立 Agent 的真实工具面：当前 setup 不调用 QQ registerTools，不能把 memberToolTier 的未知 Session fallback 直接定性为任务 QQ 工具绕过；重点验证 DSH preset 暴露的 shell/文件/桌面能力是否在每次 dispatch 前复核当前 adminUsers。
 - 定义任务通知的 at-most-once / at-least-once 语义，区分发送失败与结果未知，避免完成通知静默丢失或盲目重复。
 - 补充 stale turn、Session 切换、账号切换、并发、运行中撤权、迟到事件和插件关闭测试。
 
@@ -277,6 +277,7 @@
 10. 不为了模块化而抽象，不重复实现 DSH 上游已经提供的能力。
 11. 不做大规模一次性重写；按最小可验证切片迁移，保留兼容门面。
 12. 测试结果分级记录：静态检查 ≠ 离线单测 ≠ 集成测试 ≠ Windows CI ≠ DSH/平台真实运行态。
+13. Token 成本优化必须先收集 Provider 实际 usage 和可核实价格；不得仅凭 task 次数、prompt 长度或估算上下文决定减少 Life 周期思考、情绪/兴趣活动、主动回忆或降低模型质量。真实成本与体验价值评估前，保留现有自主生活节奏。
 
 ## 6. 工作推进规则
 
@@ -307,3 +308,12 @@
 - 本文 `ARCHITECTURE_ROADMAP.md`：全系统目标架构、统一治理范围、阶段优先级和执行规则。
 
 当现状审计或新证据要求调整路线时，先记录证据和影响，再更新本文优先级；不能因为单个模块当前容易修改就跳过依赖顺序。
+
+
+## 9. 当前推进补充（2026-12-29）
+
+- R3 本地真实 DSH 宿主验收报告已纳入仓库：P0_HOST_RUNTIME_ACCEPTANCE_REPORT_R3_20261229.md；本地提交状态和未送达远端的事实见 R3_DELIVERY_SUMMARY_LOCAL.md。R3 的 143/143 Windows Node 24 离线测试与 staging PASS 不等于当前 PR 已包含 R3 修复；需基于当前 PR head 三方移植并重新生成 patch。
+- P1 首轮 QQ task / Session 源码审计已建立，重点转向 DSH preset 的宿主高权限工具边界；没有把 QQ tool 未映射 fallback 误报为已证实的 /task 工具绕过。
+- 已核对 DSH 0.3.0-rc.5 的 per-Agent setup、agentCtx.tools.guard、ToolExecution.agent/signal API；推荐通过任务 Agent scoped monotonic guard 实现每次 dispatch 的实时管理员与上下文校验。
+- 新增 TOKEN_COST_OBSERVABILITY_PLAN.md。现有 Life model-invocation-journal 记录 scene/trigger/provider/model/duration/result，但 tokenUsage 明确为 not-reported；model-usage 仅是 task-launch 次数。DSH LLM StreamChunk 已有 provider usage chunk，优先补齐这一观察数据，不改变 scheduler/autonomy cadence。
+- 当前分支仅包含审计/路线/交付文档更新；P1 代码修复尚未实施。任何代码改动必须同步更新上游 patch 并通过 Windows Node 24 CI 和真实 DSH staging。
