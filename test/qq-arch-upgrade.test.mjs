@@ -20,7 +20,7 @@ const { GroupAvailability } = await imp('group-availability.js')
 const sandbox = await loadOutboundSandbox()
 const { OutboundPipeline } = sandbox
 const { attachTaskToWorkspace, detachTaskFromWorkspace } = await imp('task-workspace.js')
-const { classifyTaskComplexity, buildTaskExecutionPrompt, resolveTaskAgentPreset, evaluateQuickTask } = await imp('task-profile.js')
+const { classifyTaskComplexity, buildTaskExecutionPrompt, resolveTaskAgentPreset } = await imp('task-profile.js')
 const tick = async (ms = 0) => new Promise(r => setTimeout(r, ms))
 async function waitUntil(fn, label, timeout = 1500) {
   const started = Date.now()
@@ -276,23 +276,20 @@ test('B 显式 /task：仅管理员本人私聊、编号回执、独立后台执
   }
 })
 
-test('后台任务执行画像：保守分级、快速指令收敛、任务预设独立回退', async () => {
-  assert.equal(classifyTaskComplexity('查一下 D 盘剩余空间'), 'quick')
-  assert.equal(classifyTaskComplexity('计算 128 * 37'), 'quick')
+test('后台任务执行画像只提供粗略规模提示，Skill 与执行器由模型自主选择', async () => {
+  assert.equal(classifyTaskComplexity('查一下 D 盘剩余空间'), 'standard')
+  assert.equal(classifyTaskComplexity('计算 128 * 37'), 'standard')
   assert.equal(classifyTaskComplexity('帮我看看这个报错'), 'standard')
   assert.equal(classifyTaskComplexity('读取文件并总结'), 'standard')
   assert.equal(classifyTaskComplexity('打开浏览器搜索天气'), 'standard')
   assert.equal(classifyTaskComplexity('分析并重构 QQ 任务系统'), 'complex')
   assert.equal(classifyTaskComplexity('删除旧备份并部署新版本'), 'complex')
-  assert.equal(evaluateQuickTask('计算 128 * 37'), '计算结果：4736')
-  assert.equal(evaluateQuickTask('算一下 (12 + 8) / 4'), '计算结果：5')
-  assert.equal(evaluateQuickTask('计算 1 / 0'), null)
-  assert.equal(evaluateQuickTask('计算 12 * 5 然后删除文件'), null)
-  assert.equal(evaluateQuickTask('查一下 D 盘剩余空间'), null, '非纯计算任务必须回退 Agent')
-  const quickPrompt = buildTaskExecutionPrompt('查一下 D 盘剩余空间', 'quick')
-  assert.match(quickPrompt, /不做长计划/)
-  assert.match(quickPrompt, /退出快速模式/)
-  assert.match(quickPrompt, /任务内容：/)
+  const prompt = buildTaskExecutionPrompt('计算 128 * 37', 'standard')
+  assert.match(prompt, /初始判断/)
+  assert.match(prompt, /Skills/)
+  assert.match(prompt, /由你根据任务目标/)
+  assert.match(prompt, /避免每一步都重新长篇规划/)
+  assert.match(prompt, /任务内容：/)
 
   const resolve = async id => ({ id })
   assert.equal(await resolveTaskAgentPreset({ resolve, defaultId: 'router-flash' }, {
@@ -442,28 +439,47 @@ test('后台任务工作区挂载卡住也受硬超时约束，Agent 已可取�
 })
 
 
-test('后台任务快速纯计算走本地直执行，不创建 Agent、不消耗模型回合', async () => {
-  const dir = await mkdtemp(join(tmpdir(), 'onebot-task-quick-math-'))
+test('后台任务即使是简单计算也先交给模型判断，再由模型决定执行路径', async () => {
+  const dir = await mkdtemp(join(tmpdir(), 'onebot-task-model-route-'))
   const sent = []
   let launched = 0
-  const runner = new AsyncTaskRunner({
+  let started = 0
+  let runner
+  runner = new AsyncTaskRunner({
     sendToChat: async (_chatId, text) => { sent.push(text); return ['sent-' + sent.length] },
     log: () => {},
     stateFile: join(dir, 'tasks.json'),
     adminUsers: ['10001'],
-    launchAgent: async () => { launched += 1; throw new Error('quick math must not launch Agent') },
+    launchAgent: async task => {
+      launched += 1
+      assert.equal(task.executionMode, 'standard')
+      return {
+        sessionId: 'mock-model-task',
+        prepare: async () => {},
+        start: async () => {
+          started += 1
+          runner.onSessionEvent('mock-model-task', { type: 'turn/start', data: {} })
+          runner.onSessionEvent('mock-model-task', { type: 'step/start', data: {} })
+          runner.onSessionEvent('mock-model-task', { type: 'assistant/message', data: { message: { content: [{ type: 'text', text: '计算结果：4736' }] } } })
+          runner.onSessionEvent('mock-model-task', { type: 'turn/end', data: { reason: { kind: 'complete' } } })
+        },
+        whenIdle: async () => {},
+        dispose: async () => {},
+      }
+    },
     settings: { enabled: true, maxConcurrent: 1, maxQueued: 1, timeoutMs: 5000 },
   })
   try {
     await runner.start()
     const accepted = await runner.handleCommand({ chatId: 'private:10001', userId: '10001', text: '/task 计算 128 * 37' })
     assert.equal(accepted.ok, true)
-    await waitUntil(() => runner.tasks.get(accepted.taskId)?.delivery === 'sent', 'quick math notification delivered')
+    await waitUntil(() => runner.tasks.get(accepted.taskId)?.delivery === 'sent', 'model-routed task notification delivered')
     const task = runner.tasks.get(accepted.taskId)
     assert.equal(task.result, '计算结果：4736')
-    assert.equal(task.turnsStarted || 0, 0)
-    assert.equal(task.modelSteps || 0, 0)
-    assert.equal(launched, 0)
+    assert.equal(task.turnsStarted, 1)
+    assert.equal(task.modelSteps, 1)
+    assert.equal(launched, 1)
+    assert.equal(started, 1)
     assert.match(sent.at(-1), /计算结果：4736/)
   } finally {
     await runner.stop()
