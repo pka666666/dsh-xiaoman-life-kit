@@ -309,6 +309,44 @@ test('后台任务硬超时：whenIdle 永不返回时取消/释放会话并继�
   }
 })
 
+test('后台任务 Token Meter 卡住也受硬超时约束，不得阻塞后续任务', async () => {
+  const dir = await mkdtemp(join(tmpdir(), 'onebot-task-meter-timeout-'))
+  const launches = []
+  const runner = new AsyncTaskRunner({
+    sendToChat: async () => ['sent'],
+    log: () => {},
+    stateFile: join(dir, 'tasks.json'),
+    adminUsers: ['10001'],
+    settings: { enabled: true, maxConcurrent: 1, maxQueued: 2, timeoutMs: 60 },
+    launchAgent: async task => {
+      const rec = {
+        task, sessionId: 'meter-timeout-session-' + (launches.length + 1),
+        started: false, cancelled: false, disposed: false,
+        measureContextTokens() { return task.prompt.includes('计量卡住') ? new Promise(() => {}) : null },
+        start() { this.started = true },
+        whenIdle() { return Promise.resolve() },
+        cancel() { this.cancelled = true },
+        dispose() { this.disposed = true },
+      }
+      launches.push(rec)
+      return rec
+    },
+  })
+  try {
+    await runner.start()
+    const first = await runner.handleCommand({ chatId: 'private:10001', userId: '10001', text: '/task 计量卡住' })
+    const second = await runner.handleCommand({ chatId: 'private:10001', userId: '10001', text: '/task 后续任务' })
+    await waitUntil(() => runner.tasks.get(first.taskId)?.status === 'failed' && runner.tasks.get(second.taskId)?.status === 'completed', 'meter timeout releases task slot', 3000)
+    assert.equal(launches[0].started, false, '计量一直未返回时不启动模型任务')
+    assert.equal(launches[0].cancelled, true, '计量超时会请求取消 Agent')
+    assert.equal(launches[0].disposed, true, '计量超时会释放 Agent')
+    assert.match(runner.tasks.get(first.taskId).error, /超时/)
+  } finally {
+    await runner.stop()
+    await rm(dir, { recursive: true, force: true })
+  }
+})
+
 test('后台任务创建 Agent 超时：未返回会话句柄也不能永久占用执行位', async () => {
   const dir = await mkdtemp(join(tmpdir(), 'onebot-task-launch-timeout-'))
   const launches = []
