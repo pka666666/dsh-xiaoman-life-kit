@@ -2631,7 +2631,7 @@
 ===================================================================
 --- /dev/null
 +++ b/lib/task-profile.js
-@@ -0,0 +1,97 @@
+@@ -0,0 +1,104 @@
 +/**
 + * Advisory task sizing only. The model, not this classifier, chooses tools,
 + * Skills, and any available executor after understanding the actual request.
@@ -2694,8 +2694,13 @@
 + */
 +export function createTaskRuntimeGuard({
 +    task, sessionId, expectedBotId, getAdminUsers, getCurrentBotId, isStopping,
-+    now = () => Date.now(),
++    now = () => Date.now(), origin = task,
 +} = {}) {
++    // Capture identity once. Lifecycle and administrator policy remain live.
++    const taskId = origin?.id;
++    const ownerId = String(origin?.ownerId ?? '').trim();
++    const chatId = String(origin?.chatId ?? '');
++    const initialDeadline = origin?.timeoutAt;
 +    return execution => {
 +        const actualSessionId = String(execution?.agent?.session?.id ?? '');
 +        if (!sessionId || actualSessionId !== String(sessionId))
@@ -2706,9 +2711,8 @@
 +        catch { return '无法确认后台任务生命周期，已拒绝工具调用。'; }
 +        if (task?.status !== 'running' || task.cancelRequested === true)
 +            return '后台任务已结束或正在取消，已拒绝工具调用。';
-+        const ownerId = String(task.ownerId ?? '').trim();
-+        const privateChat = /^private:(\d+)$/.exec(String(task.chatId ?? ''));
-+        if (!ownerId || !privateChat || privateChat[1] !== ownerId)
++        if (!taskId || task.id !== taskId || String(task.ownerId ?? '').trim() !== ownerId ||
++            task.chatId !== chatId || !/^\d+$/.test(ownerId) || chatId !== 'private:' + ownerId)
 +            return '后台任务来源身份不匹配，已拒绝工具调用。';
 +        let admins;
 +        try { admins = typeof getAdminUsers === 'function' ? getAdminUsers() : undefined; }
@@ -2721,10 +2725,13 @@
 +        catch { return '无法确认当前 QQ 账号，已拒绝工具调用。'; }
 +        if (!expected || current !== expected)
 +            return 'QQ 账号身份已变化，已拒绝后台任务工具调用。';
-+        const deadline = Number(task.timeoutAt);
++        const deadline = task.timeoutAt;
 +        let timestamp;
 +        try { timestamp = Number(now()); } catch { return '无法确认后台任务期限，已拒绝工具调用。'; }
-+        if (Number.isFinite(deadline) && deadline > 0 && Number.isFinite(timestamp) && timestamp >= deadline)
++        if (!Number.isFinite(initialDeadline) || !Number.isFinite(deadline) ||
++            !Number.isFinite(timestamp) || deadline <= 0 || deadline > initialDeadline)
++            return '无法确认后台任务期限，已拒绝工具调用。';
++        if (timestamp >= deadline)
 +            return '后台任务已超过执行期限，已拒绝工具调用。';
 +        return undefined;
 +    };
@@ -2773,7 +2780,7 @@
 ===================================================================
 --- /dev/null
 +++ b/lib/async-task-runner.js
-@@ -0,0 +1,703 @@
+@@ -0,0 +1,766 @@
 +/**
 + * Explicit owner-private background tasks (`/task ...`).
 + *
@@ -2784,6 +2791,31 @@
 +import { mkdir, readFile, rename, writeFile } from 'node:fs/promises';
 +import { dirname } from 'node:path';
 +import { classifyTaskComplexity } from './task-profile.js';
++
++// Keep legacy fields readable by earlier runners. Only pre-dispatch failures
++// and never-attempted notifications may be retried after reconnect.
++const deliveryStates = Object.freeze({
++    pending: ['none', false, '待发送'],
++    claimed: ['claimed', true, '发送中'],
++    'rejected-definite': ['none', false, '尚未发送，等待重试'],
++    'sent-confirmed': ['sent', true, '已确认发送'],
++    'outcome-unknown': ['failed', true, '送达状态未知，不自动重发'],
++    'suppressed-policy': ['blocked', true, '权限已失效，停止通知'],
++});
++function setDelivery(task, state) {
++    task.deliveryState = state;
++    [task.delivery, task.notified] = deliveryStates[state];
++}
++function restoredDelivery(item) {
++    if (item.delivery === 'sent') return 'sent-confirmed';
++    if (item.authorityLost === true || item.delivery === 'blocked') return 'suppressed-policy';
++    // A persisted claim may have reached the transport before a crash.
++    if ((item.notified !== undefined && item.notified !== false) ||
++        (item.delivery !== undefined && item.delivery !== 'none')) return 'outcome-unknown';
++    if (item.deliveryState === undefined || item.deliveryState === 'pending') return 'pending';
++    if (item.deliveryState === 'rejected-definite') return 'rejected-definite';
++    return 'outcome-unknown';
++}
 +
 +export const ASYNC_TASK_DEFAULTS = Object.freeze({
 +    enabled: true,
@@ -2908,7 +2940,7 @@
 +                executionMode: item.executionMode === 'complex' ? 'complex' : 'standard',
 +                status: ['queued', 'running', 'completed', 'failed', 'cancelled'].includes(item.status) ? item.status : 'failed',
 +                createdAt: Number(item.createdAt) || this.now(), updatedAt: Number(item.updatedAt) || this.now(),
-+                notified: item.notified === true, delivery: ['none', 'claimed', 'sent', 'failed', 'blocked'].includes(item.delivery) ? item.delivery : 'none',
++                authorityLost: item.authorityLost === true,
 +                attempts: Number(item.attempts) || 0,
 +                turnsStarted: Number.isSafeInteger(item.turnsStarted) && item.turnsStarted >= 0 ? item.turnsStarted : 0,
 +                modelSteps: Number.isSafeInteger(item.modelSteps) && item.modelSteps >= 0 ? item.modelSteps : 0,
@@ -2925,13 +2957,13 @@
 +            if (typeof item.error === 'string') task.error = item.error;
 +            if (typeof item.sessionId === 'string') task.sessionId = item.sessionId;
 +            if (typeof item.receiptMessageId === 'string') task.receiptMessageId = item.receiptMessageId;
-+            if (task.status === 'queued' && !this.isAdminPrivate(task.chatId, task.ownerId)) {
++            setDelivery(task, restoredDelivery(item));
++            if (task.status === 'queued' && (task.authorityLost || !this.isAdminPrivate(task.chatId, task.ownerId))) {
 +                task.status = 'cancelled';
 +                task.error = '任务所有者已不再具备管理员权限，恢复时已取消。';
 +                task.finishedAt = this.now();
 +                task.updatedAt = task.finishedAt;
-+                task.notified = false;
-+                task.delivery = 'none';
++                setDelivery(task, 'suppressed-policy');
 +            }
 +            if (task.status === 'running') {
 +                // Side effects may already have happened: never replay a running turn.
@@ -2939,8 +2971,6 @@
 +                task.error = '宿主重载或重启时任务尚未完成，已中断；如需继续请重新派发 /task。';
 +                task.finishedAt = this.now();
 +                task.updatedAt = task.finishedAt;
-+                task.notified = false;
-+                task.delivery = 'none';
 +            }
 +            this.tasks.set(id, task);
 +            const seq = Number(id.slice(1));
@@ -2965,6 +2995,8 @@
 +            id: task.id, chatId: task.chatId, ownerId: task.ownerId, prompt: task.prompt, executionMode: task.executionMode || classifyTaskComplexity(task.prompt), status: task.status,
 +            createdAt: task.createdAt, updatedAt: task.updatedAt, notified: task.notified === true,
 +            delivery: task.delivery || 'none', attempts: task.attempts || 0,
++            deliveryState: task.deliveryState ?? 'pending',
++            ...(task.authorityLost === true ? { authorityLost: true } : {}),
 +            turnsStarted: task.turnsStarted || 0, modelSteps: task.modelSteps || 0,
 +            toolCalls: task.toolCalls || 0, toolResults: task.toolResults || 0, toolErrors: task.toolErrors || 0,
 +            ...(Number.isSafeInteger(task.promptTokensStart) ? { promptTokensStart: task.promptTokensStart } : {}),
@@ -3000,7 +3032,7 @@
 +                const tmp = file + '.tmp-' + process.pid;
 +                await writeFile(tmp, payload, 'utf8');
 +                await rename(tmp, file);
-+            } catch (error) { this.log('warn', '写入后台任务状态失败: ' + this._err(error)); }
++            } catch (error) { this.log('warn', '写入后台任务状态失败: ' + this._err(error)); return false; }
 +        };
 +        this.writeChain = this.writeChain.then(work, work);
 +        return this.writeChain;
@@ -3062,6 +3094,7 @@
 +        const id = this._allocId();
 +        if (this.tasks.has(id)) return { handled: true, ok: false, error: 'id-collision' };
 +        const task = { id, chatId, ownerId: String(userId), prompt, executionMode: classifyTaskComplexity(prompt), status: 'queued', createdAt: this.now(), updatedAt: this.now(), notified: false, delivery: 'none', attempts: 0, turnsStarted: 0, modelSteps: 0, toolCalls: 0, toolResults: 0, toolErrors: 0 };
++        setDelivery(task, 'pending');
 +        this.tasks.set(id, task);
 +        const receipt = '已接单 ' + id + '，后台处理中。完成后结果会发到这里；/task status ' + id + ' 可查看进度。';
 +        await this._persistNow();
@@ -3083,6 +3116,7 @@
 +        const elapsed = (task.finishedAt ?? this.now()) - start;
 +        const lines = ['[' + task.id + '] ' + this._label(task) + ' · 耗时 ' + seconds(elapsed) + ' · 尝试 ' + (task.attempts || 0) + ' 次'];
 +        lines.push('内容：' + oneLine(task.prompt, 120));
++        if (this._terminal(task)) lines.push('通知：' + deliveryStates[task.deliveryState ?? 'pending'][2]);
 +        lines.push('执行模式：' + ({ quick: '快速单步', standard: '常规', complex: '复杂任务' }[task.executionMode] || '常规'));
 +        lines.push('执行观测：回合 ' + (task.turnsStarted || 0) + ' · 模型步骤 ' + (task.modelSteps || 0) + ' · 工具调用 ' + (task.toolCalls || 0) + '（结果 ' + (task.toolResults || 0) + '，错误 ' + (task.toolErrors || 0) + '）');
 +        lines.push('最近一次请求提示词 Token：' + (Number.isSafeInteger(task.promptTokensStart) ? task.promptTokensStart : '不可用') + ' → ' + (Number.isSafeInteger(task.promptTokensEnd) ? task.promptTokensEnd : '不可用') + '（供应商上报）');
@@ -3176,6 +3210,13 @@
 +    }
 +    async _run(task, token) {
 +        let handle;
++        let registeredSession;
++        const sessionOf = value => String(value?.sessionId ?? value?.agent?.session?.id ?? task.sessionId ?? '');
++        const sharesActiveAgent = value => {
++            const owner = this.bySession.get(sessionOf(value));
++            const live = this.active.get(owner)?.handle;
++            return !!live && (live === value || (live.agent && live.agent === value?.agent));
++        };
 +        let timeoutTimer;
 +        let disposePromise;
 +        const dispose = target => {
@@ -3210,6 +3251,7 @@
 +            ]);
 +            if (launched.kind === 'stopped') {
 +                void launchPromise.then(async lateHandle => {
++                    if (sharesActiveAgent(lateHandle)) return;
 +                    try { lateHandle?.cancel?.({ kind: 'user' }); } catch { /* best effort */ }
 +                    await Promise.race([dispose(lateHandle), realDelay(2000)]);
 +                }, () => {});
@@ -3222,6 +3264,7 @@
 +                this.log('warn', '后台任务 ' + task.id + ' 在创建执行会话时超时');
 +                // If session creation finishes late, immediately cancel and dispose it.
 +                void launchPromise.then(async lateHandle => {
++                    if (sharesActiveAgent(lateHandle)) return;
 +                    try { lateHandle?.cancel?.({ kind: 'user' }); } catch { /* best effort */ }
 +                    await Promise.race([dispose(lateHandle), realDelay(2000)]);
 +                }, () => {});
@@ -3230,6 +3273,12 @@
 +            }
 +            if (launched.kind === 'error') throw launched.error;
 +            handle = launched.value;
++            const sid = sessionOf(handle);
++            if (sid && this.bySession.has(sid)) {
++                // The original task owns this event stream. Never release its agent.
++                if (sharesActiveAgent(handle)) handle = undefined;
++                throw new Error('后台任务会话已被其他任务占用，拒绝重复绑定。');
++            }
 +            if (task._token !== token || this._terminal(task)) { await dispose(); return; }
 +            if (!this.isAdminPrivate(task.chatId, task.ownerId)) {
 +                try { handle?.cancel?.({ kind: 'user' }); } catch { /* best effort */ }
@@ -3247,8 +3296,10 @@
 +                }
 +                return;
 +            }
-+            const sid = String(handle?.sessionId ?? handle?.agent?.session?.id ?? task.sessionId ?? '');
-+            if (sid) { task.sessionId = sid; this.bySession.set(sid, task.id); }
++            if (sid) {
++                registeredSession = task.sessionId = sid;
++                this.bySession.set(sid, task.id);
++            }
 +            this.active.set(task.id, { handle });
 +            this.log('info', '后台任务 ' + task.id + ' 开始执行' + (sid ? ' (session ' + sid + ')' : ''));
 +            const readPromptTokens = async () => {
@@ -3340,8 +3391,10 @@
 +                await this._finalize(task, 'cancelled', { error: '已由主人取消' });
 +            } else if (reason?.kind === 'error') {
 +                await this._finalize(task, 'failed', { error: reason.error?.message || '模型回合出错' });
-+            } else if (reason?.kind === 'cancelled') {
++            } else if (reason?.kind === 'cancelled' || reason?.kind === 'aborted') {
 +                await this._finalize(task, 'cancelled', { error: '回合被取消' });
++            } else if (reason?.kind === 'max-tokens') {
++                await this._finalize(task, 'failed', { error: '模型输出达到上限，任务结果不完整。' });
 +            } else if (reason?.kind === 'blocked') {
 +                await this._finalize(task, 'failed', { error: '回合在开始前被系统拦截' });
 +            } else {
@@ -3353,8 +3406,12 @@
 +        } finally {
 +            if (timeoutTimer !== undefined) clearTimeout(timeoutTimer);
 +            this.active.delete(task.id);
-+            if (task.sessionId) this.bySession.delete(task.sessionId);
++            if (registeredSession && this.bySession.get(registeredSession) === task.id) {
++                this.bySession.delete(registeredSession);
++            }
 +            this._clearRuntime(task);
++            delete task._dispose;
++            delete task._stopResolve;
 +            await dispose();
 +        }
 +    }
@@ -3416,23 +3473,36 @@
 +        return '❌ 后台任务 [' + task.id + '] 执行失败（耗时 ' + duration + '）：' + truncate(task.error || '未知错误', 1200);
 +    }
 +    async _deliverNotification(task) {
-+        if (task.notified === true) return false;
-+        if (this.stopping) return false;
-+        if (typeof this.canNotify === 'function' && !this.canNotify()) return false;
-+        // Claim first and persist: a crash after the claim must not cause a duplicate result.
-+        task.notified = true;
-+        task.delivery = 'claimed';
-+        if (!this.isAdminPrivate(task.chatId, task.ownerId)) {
-+            task.delivery = 'blocked';
++        if (task.notified === true || task.delivery === 'claimed') return false;
++        const { chatId, ownerId } = task;
++        const authorized = () => task.authorityLost !== true && task.chatId === chatId &&
++            task.ownerId === ownerId && this.isAdminPrivate(chatId, ownerId);
++        const online = () => {
++            try { return !this.stopping && (typeof this.canNotify !== 'function' || this.canNotify() === true); }
++            catch { return false; }
++        };
++        const finish = async state => {
++            setDelivery(task, state);
++            task.updatedAt = this.now();
 +            await this._persistNow();
-+            return false;
++            return state === 'sent-confirmed';
++        };
++        if (!authorized()) return finish('suppressed-policy');
++        if (!online()) return false;
++        setDelivery(task, 'claimed');
++        const persisted = await this._persistNow();
++        if (!authorized()) return finish('suppressed-policy');
++        if (persisted === false || !online()) return finish('rejected-definite');
++        // OneBot can return an empty list even after accepting a send without
++        // a message_id. A thrown error also cannot rule out partial delivery.
++        let confirmed = false;
++        try {
++            const ids = await this.sendToChat(chatId, this._notificationText(task), { armFollowup: false });
++            confirmed = Array.isArray(ids) && ids.some(id => typeof id === 'string' && id.trim() !== '');
++        } catch {
++            this.log('warn', '后台任务 ' + task.id + ' 通知结果未知，不自动重发');
 +        }
-+        await this._persistNow();
-+        const ok = await this._send(task.chatId, this._notificationText(task));
-+        task.delivery = ok ? 'sent' : 'failed';
-+        task.updatedAt = this.now();
-+        await this._persistNow();
-+        return ok;
++        return finish(confirmed ? 'sent-confirmed' : 'outcome-unknown');
 +    }
 +    async _finishNotification(task) {
 +        await this._persistNow();
@@ -3702,7 +3772,7 @@
          };
          this.registry.mappingLoaded = this.ready().then(async () => {
              await this.registry.loadRetired();
-@@ -301,12 +424,132 @@
+@@ -301,12 +424,170 @@
              // T3 (P2): restore deferred-delivery tracking（未完结条目在该会话的
              // 下一次 turn/end 兑现；损坏行降级跳过）。
              await this.deferred.loadPersisted();
@@ -3721,32 +3791,38 @@
 +     */
 +    async launchTaskAgent(task) {
 +        const cfg = this.deps.config;
++        const expectedBotId = String(this.deps.connection?.selfId ?? cfg.botQQ ?? '');
++        const origin = Object.freeze({
++            id: task.id, ownerId: task.ownerId, chatId: task.chatId, timeoutAt: task.timeoutAt,
++        });
 +        const presets = this.deps.agentPresets;
 +        const presetId = await resolveTaskAgentPreset(presets, {
 +            taskPreset: cfg.asyncTaskAgentPreset,
 +            chatPreset: cfg.agentPreset,
 +        });
 +        const sessionId = makeSessionId('onebot-task-' + Date.now().toString(36) + '-' + randomBytes(6).toString('hex'));
-+        const cwd = this.registry.effectiveCwd(task.chatId);
++        const cwd = this.registry.effectiveCwd(origin.chatId);
++        let guard;
 +        const meta = { cwd };
 +        if (presetId !== undefined) meta.agentPreset = presetId;
 +        const setup = async (agentCtx, agent) => {
 +            if (presets !== undefined && presetId !== undefined)
 +                await presets.mount(agentCtx, presetId);
-+            const expectedBotId = String(this.deps.connection?.selfId ?? cfg.botQQ ?? '');
 +            if (typeof agentCtx?.tools?.guard !== 'function')
 +                throw new Error('当前 DSH Agent 未提供作用域工具授权门禁，拒绝启动后台任务');
-+            const boundSessionId = String(agent?.session?.id ?? sessionId);
++            const boundSessionId = String(agent?.session?.id ?? '');
 +            if (boundSessionId !== String(sessionId))
 +                throw new Error('后台任务 Agent Session 身份不匹配，拒绝启动');
-+            agentCtx.tools.guard(createTaskRuntimeGuard({
++            guard = createTaskRuntimeGuard({
 +                task,
++                origin,
 +                sessionId: boundSessionId,
 +                expectedBotId,
 +                getAdminUsers: () => this.deps.policy?.adminUsers ?? [],
 +                getCurrentBotId: () => this.deps.connection?.selfId ?? this.deps.config?.botQQ ?? '',
 +                isStopping: () => this.stopping,
-+            }));
++            });
++            agentCtx.tools.guard(guard);
 +            installModelSelection(agentCtx);
 +            // A task prompt cannot make Skills available by instruction alone:
 +            // verify the exact Agent-scoped model tool after preset composition.
@@ -3760,8 +3836,33 @@
 +        };
 +        const handle = await this.deps.agents.create({ sessionId, meta, agentOptions: this.registry.modelWiring(), setup });
 +        const agent = handle.agent;
++        if (!guard || String(agent?.session?.id ?? '') !== String(sessionId)) {
++            await handle.dispose();
++            throw new Error('后台任务未安装授权门禁或 Agent Session 身份不匹配，拒绝启动');
++        }
 +        let taskWorkspace;
 +        let preparePromise;
++        let policyTimer;
++        const stopWatching = () => {
++            clearInterval(policyTimer);
++            policyTimer = undefined;
++        };
++        // The host's tool guard covers dispatch. A long-running cooperative
++        // tool also needs cancellation when policy changes during execution.
++        const checkAuthority = () => {
++            if (disposed || task.status !== 'running' || task.cancelRequested || this.stopping) {
++                stopWatching();
++                return false;
++            }
++            if (!guard({ agent })) return true;
++            stopWatching();
++            task.authorityLost = true;
++            task.cancelRequested = true;
++            try {
++                Promise.resolve(agent.cancel({ kind: 'user' })).catch(() => this.deps.log('warn', '任务撤权取消失败'));
++            } catch { this.deps.log('warn', '任务撤权取消失败'); }
++            return false;
++        };
 +        const prompt = buildTaskExecutionPrompt(task.prompt, task.executionMode);
 +        // DSH 原生 tokenMeter.contextPressure 读取最近一次供应商上报的提示词规模；累计用量另读 tokenUsage 投影。
 +        const tokenMeter = (() => {
@@ -3799,10 +3900,16 @@
 +            },
 +            start: () => {
 +                if (disposed) throw new Error('后台任务 Agent 已释放，拒绝启动');
++                if (!checkAuthority()) throw new Error('后台任务当前不可执行');
++                policyTimer = setInterval(checkAuthority, 500);
++                policyTimer.unref?.();
 +                agent.followup(createUserMessage({ content: [{ type: 'text', text: prompt }], source: { kind: 'plugin:dsh-onebot' } }));
 +            },
 +            cancel: cause => agent.cancel(cause),
-+            whenIdle: () => agent.whenIdle(),
++            whenIdle: async () => {
++                try { return await agent.whenIdle(); }
++                finally { checkAuthority(); stopWatching(); }
++            },
 +            readPromptTokens: () => {
 +                if (typeof tokenMeter?.contextPressure !== 'function') return null;
 +                const measured = tokenMeter.contextPressure(agent.session);
@@ -3822,6 +3929,7 @@
 +            dispose: async () => {
 +                if (disposed) return;
 +                disposed = true;
++                stopWatching();
 +                const results = await Promise.allSettled([
 +                    Promise.resolve().then(() => handle.dispose()),
 +                    detachTaskFromWorkspace(taskWorkspace, agent.session.id, (error) =>
@@ -3835,7 +3943,7 @@
      /** Stop everything: dispose agents, save mapping, cancel timers. */
      async stop() {
          this.stopping = true;
-@@ -318,9 +561,15 @@
+@@ -318,9 +599,15 @@
              this.sessionFlushOff();
              this.sessionFlushOff = undefined;
          }
@@ -3851,7 +3959,7 @@
          await this.registry.stop();
          // T3 (P2): disarm the deferred silent-wait timers（pending 条目已落盘，
          // 重启后 loadPersisted 恢复跟踪续投）。
-@@ -330,9 +579,12 @@
+@@ -330,9 +617,12 @@
          // T3-board: release every foreground wait claim; the listeners fall
          // through (next() → NO_PROVIDER) and the host wait closes on its own
          // deadline → pending, the pre-T3 path. No claim may outlive the bridge.
@@ -3865,7 +3973,7 @@
      }
      /** Map an agent session id back to its chat (for model tools). */
      chatForSession(sessionId) {
-@@ -408,7 +660,7 @@
+@@ -408,7 +698,7 @@
       * @returns the sent message ids.
       */
      sendToChat(chatId, text, options = {}) {
@@ -3874,7 +3982,7 @@
      }
      /**
       * Send raw OneBot segments (used by the media tools).
-@@ -417,9 +669,34 @@
+@@ -417,9 +707,34 @@
       * @returns the sent message id.
       */
      sendSegments(chatId, segments) {
@@ -3910,7 +4018,7 @@
       * Wait for the loader's complete application (model selection, settings,
       * persistence) before reading the default model — the same gate the
       * headless runner uses, so the pinned selection is never a half-loaded
-@@ -441,6 +718,22 @@
+@@ -441,6 +756,22 @@
       * events are never recorded — no inject→record→replay feedback loop).
       */
      async handleInbound(event, opts = {}) {
@@ -3933,7 +4041,7 @@
          // T7 (PR port): 连发合并开关开启时入站走排队+合并（注入直通不合并）；
          // 开关关闭（默认）走既有路径——不构造调度器，行为与上游逐字节等价。
          if (this.inboundQueue !== undefined)
-@@ -484,7 +777,7 @@
+@@ -484,7 +815,7 @@
                  if (now - lastAt >= WRITE_HANDLE_NOTICE_COOLDOWN_MS) {
                      this.writeHandleNoticeAt.set(error.chatId, now);
                      try {
@@ -3942,7 +4050,7 @@
                      }
                      catch (sendError) {
                          this.deps.log('warn', 'write-handle notice send failed for ' + error.chatId + ': ' + describeError(sendError));
-@@ -526,14 +819,31 @@
+@@ -526,14 +857,31 @@
       * not). It is not read here: it rides the call for plugins that take over
       * dispatch (wrapping this method), so they need not parse the text. */
      async dispatchFollowup(chatId, text, role, nickname, options) {
@@ -3974,7 +4082,7 @@
          if (!isBystander)
              chat.lastFollowup = text;
          chat.lastActivityAt = Date.now();
-@@ -550,6 +860,20 @@
+@@ -550,6 +898,20 @@
              this.tails.push(chatId, 'user', text);
          }
          this.deps.log('info', 'followup from ' + chatId + ': ' + final.slice(0, 120));
@@ -3995,7 +4103,7 @@
          // Plugin-originated user message: the session log attributes QQ inbound
          // messages to this plugin's own producer-owned source kind, keeping them
          // distinguishable from host/web UI inputs.
-@@ -626,6 +950,8 @@
+@@ -626,6 +988,8 @@
       * enabled=false 时本方法在入口即返回（管线挂点零行为）。
       */
      async feedBystander(chatId, entry) {
@@ -4004,7 +4112,7 @@
          const settings = this.bystanderSettings();
          if (!settings.enabled)
              return;
-@@ -633,33 +959,277 @@
+@@ -633,33 +997,277 @@
          // 见 InboundContext.config），BridgeConfig 类型不声明——同管线读法取值。
          const cfg = this.deps.config;
          const wakeNames = [...(cfg.wakeNamesAdmin ?? []), ...(cfg.wakeNamesMember ?? [])];
@@ -4290,7 +4398,7 @@
      /** Prepend per-chat context directives (/goal reminder) to a turn's user
       * text. Plan mode is host-owned now (/plan forwards to the host command),
       * so the agent's own plan-mode instruction section governs planning. */
-@@ -757,7 +1327,7 @@
+@@ -757,7 +1365,7 @@
          const notice = resolveNoticeText(this.deps.config.notices?.answerAccepted, ANSWER_ACCEPTED_NOTICE);
          if (notice === null)
              return;
@@ -4299,7 +4407,7 @@
              this.deps.log('debug', '回答回执发送失败: ' + describeError(error));
          });
      }
-@@ -900,6 +1470,12 @@
+@@ -900,6 +1508,12 @@
       * @returns true when the message was consumed by a command.
       */
      tryHandleCommand(chatId, text, userId, nickname) {
@@ -4312,7 +4420,7 @@
          return routeCommand(this.commandCtx, chatId, text, userId, nickname);
      }
      /**
-@@ -1083,14 +1659,14 @@
+@@ -1083,14 +1697,14 @@
              // (notices.steerAccepted); the steer itself always happens.
              const steerNotice = resolveNoticeText(this.deps.config.notices?.steerAccepted, STEER_ACCEPTED_NOTICE);
              if (steerNotice !== null) {
@@ -4329,7 +4437,7 @@
          currentTrace()?.emit('dispatch', { ok: true, reason: TRACE_REASONS.busyTurnQueued });
          // T8/#27: the once-per-running-turn queue notice is switchable and
          // customizable (notices.queue); the queueing itself always happens and
-@@ -1098,7 +1674,7 @@
+@@ -1098,7 +1712,7 @@
          const queueNotice = resolveNoticeText(this.deps.config.notices?.queue, QUEUE_NOTICE_TEXT);
          if (queueNotice !== null && !this.queueNoticeChats.has(chatId)) {
              this.queueNoticeChats.add(chatId);
@@ -4338,7 +4446,7 @@
                  this.deps.log('debug', '排队提示发送失败: ' + describeError(error));
                  currentTrace()?.emit('notice', { ok: false, reason: '排队提示发送失败: ' + describeError(error) });
              });
-@@ -1223,6 +1799,8 @@
+@@ -1223,6 +1837,8 @@
      onSessionEvent(session, event) {
          if (this.stopping)
              return;
@@ -4347,7 +4455,7 @@
          const chatId = this.bySession.get(session.id);
          if (chatId === undefined) {
              // pipeline-hooks.md #20: non-QQ sessions (web/host) ride this same bus;
-@@ -1235,6 +1813,8 @@
+@@ -1235,6 +1851,8 @@
              return;
          const trace = this.traceForChat(chatId);
          if (event.type === 'user/message') {
@@ -4356,7 +4464,7 @@
              // T2-B2: a user-question-reply user message (this bridge's settled
              // answer, or a Web-side answer) means the outstanding batch is settled —
              // drop it so later plain text stops being intercepted as answers.
-@@ -1245,6 +1825,9 @@
+@@ -1245,6 +1863,9 @@
          }
          if (event.type === 'turn/start') {
              trace?.emit('agent', { ok: true, reason: '模型回合开始' });
@@ -4366,7 +4474,7 @@
              // B8: a new turn begins — prune the previous turn's recalled-id
              // residue (see InterimTracker.onTurnStart for the safety analysis).
              this.interim.onTurnStart(chat);
-@@ -1261,6 +1844,8 @@
+@@ -1261,6 +1882,8 @@
              return;
          }
          if (event.type === 'assistant/message') {
@@ -4375,7 +4483,7 @@
              // T4 (PR port 上下文尾巴)：模型输出也记进尾巴（开关开启时；沉默哨兵
              // 回合模型没公开说什么，不记）。放在 deferred 判断前——超时补发跟踪的
              // 消息同样是真实模型输出，尾巴照记。
-@@ -1275,8 +1860,18 @@
+@@ -1275,8 +1898,18 @@
              // T3 (P2): a deferred-registered (timed-out) turn is muted — its text
              // messages are captured for the final补发 only（不插播 interim、不转
              // 审批/提问卡：超时后只补最终文字与终态通知）。
@@ -4395,7 +4503,7 @@
              this.interim.onAssistantMessage(chatId, chat, event.data.message);
              return;
          }
-@@ -1293,7 +1888,9 @@
+@@ -1293,7 +1926,9 @@
              // under deferred tracking — the terminal-state notice rides the补发
              // path, so the normal error notice below is suppressed（同一故障不双发）.
              const deferredTracked = this.deferred.onTurnEnd(chatId, session.id, reason, errorRef);
@@ -4406,7 +4514,7 @@
              if (reason.kind === 'error') {
                  // T4: the ok:false agent event is emitted by mintFailureRef (with
                  // data.ref) — no second event for the same decision point.
-@@ -1310,7 +1907,7 @@
+@@ -1310,7 +1945,7 @@
                      void this.healSessionCollision(chatId);
                  }
                  if (!deferredTracked && this.deps.config.sendErrorNotice) {
@@ -4415,7 +4523,7 @@
                          // pipeline-hooks.md #21: the send failure used to be swallowed.
                          this.deps.log('debug', '错误通知发送失败: ' + describeError(error));
                          trace?.emit('notice', { ok: false, reason: TRACE_REASONS.noticeErrorSendFailed });
-@@ -1323,12 +1920,14 @@
+@@ -1323,12 +1958,14 @@
              // as the error branch above: queuable send; a deferred-tracked turn
              // keeps its single terminal notice on the补发 path instead.
              if (reason.kind === 'blocked' && !deferredTracked && this.deps.config.sendErrorNotice) {
@@ -4431,7 +4539,7 @@
              chat.lastActivityAt = Date.now();
              chat.busy = false;
              // T2 (P1): the turn that armed the queue notice is over — a later
-@@ -1460,13 +2059,20 @@
+@@ -1460,13 +2097,20 @@
      installChannelScope(agentCtx, chatId) {
          // T4 (PR port 提示词文件/记忆文件)：按 chat 类型组装附加设定（dm/group
          // 提示词文件）与记忆文本（只喂私聊），注入平台提示词段。
@@ -4456,7 +4564,7 @@
          });
          registerTools(agentCtx, this, this.deps.connection, {
              maxImageBytes: this.deps.config.maxImageBytes,
-@@ -1485,6 +2091,110 @@
+@@ -1485,6 +2129,110 @@
          agentCtx
              .on('user-questions/request', (request, next) => this.onForegroundQuestionRequest(request, next));
      }

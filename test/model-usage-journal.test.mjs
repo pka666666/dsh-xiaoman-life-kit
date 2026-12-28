@@ -1,0 +1,54 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {mkdtempSync,rmSync} from 'node:fs'
+import {join} from 'node:path'
+import {tmpdir} from 'node:os'
+import {registerHooks} from 'node:module'
+
+const url=new URL('../overlay/dsh-dafeiyu-life/lib/model-invocation-journal.mjs',import.meta.url)
+// The npm-only helper modules are not distributed in the overlay.
+const helpers=new Map([
+  ['./runtime-log-retention.mjs','export const withRuntimeLogLock=(_,fn)=>fn()'],
+  ['./state.mjs','export const dayKey=d=>d.toISOString().slice(0,10)'],
+  ['./model-failure-diagnostics.mjs','export const modelFailureEvidence=()=>({})'],
+])
+const hooks=registerHooks({resolve(spec,ctx,next){
+  if(ctx.parentURL!==url.href||!helpers.has(spec))return next(spec,ctx)
+  return {shortCircuit:true,url:'data:text/javascript,'+encodeURIComponent(helpers.get(spec))}
+}})
+const {createModelInvocationJournal}=await import(url).finally(()=>hooks.deregister())
+
+test('only disjoint numeric counters survive; missing usage stays unknown', t=>{
+  const dataDir=mkdtempSync(join(tmpdir(),'model-usage-'))
+  t.after(()=>rmSync(dataDir,{recursive:true,force:true}))
+  const original='a'.repeat(16)
+  let scope=original
+  const journal=createModelInvocationJournal({dataDir,getAccountTag:()=>scope,now:()=>1700000000000})
+  const record=data=>journal.record({...data,expectedScope:original})
+  assert.equal(journal.dailySummary().usage.coverage,null)
+  assert(record({tokenUsage:{inputTokens:1,cacheReadTokens:2,cacheWriteTokens:0,outputTokens:3,
+    reasoningTokens:3,prompt:'secret-marker'},reply:'secret-marker'}))
+  assert(record({error:Error('secret-marker'),tokenUsage:{inputTokens:-1,outputTokens:0,
+    cacheReadTokens:2**53,cacheWriteTokens:'1',totalTokens:9}}))
+  assert(record({}))
+  assert(record({error:Error('secret-marker')}))
+  const rows=journal.recent()
+  assert.doesNotMatch(JSON.stringify(rows),/secret-marker|reasoningTokens/)
+  assert.equal(rows[0].tokenUsage.totalTokens,6)
+  assert.equal(rows[1].tokenUsage.inputTokens,null)
+  assert.equal(rows[2].tokenUsage,'not-reported')
+  assert.equal(rows[3].usageStatus,'unavailable-before-finish')
+  const usage=journal.dailySummary().usage
+  assert.equal(usage.coverage,0.5)
+  assert.equal(usage.totals.totalTokens,15)
+  assert.equal(usage.samples.cacheWriteTokens,1)
+  assert.equal(usage.samples.outputTokens,2)
+  scope='b'.repeat(16)
+  assert.equal(record({tokenUsage:{inputTokens:5}}),false)
+  assert.deepEqual(journal.recent(),[])
+  assert(journal.record({tokenUsage:{inputTokens:1}}))
+  assert.equal(journal.dailySummary().usage.totals.totalTokens,null)
+  assert.equal(journal.dailySummary().usage.totals.outputTokens,null)
+  assert(journal.record({tokenUsage:{inputTokens:Number.MAX_SAFE_INTEGER}}))
+  assert.equal(journal.dailySummary().usage.totals.inputTokens,null)
+})

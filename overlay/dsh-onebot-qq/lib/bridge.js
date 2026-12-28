@@ -439,32 +439,38 @@ export class ChatBridge {
      */
     async launchTaskAgent(task) {
         const cfg = this.deps.config;
+        const expectedBotId = String(this.deps.connection?.selfId ?? cfg.botQQ ?? '');
+        const origin = Object.freeze({
+            id: task.id, ownerId: task.ownerId, chatId: task.chatId, timeoutAt: task.timeoutAt,
+        });
         const presets = this.deps.agentPresets;
         const presetId = await resolveTaskAgentPreset(presets, {
             taskPreset: cfg.asyncTaskAgentPreset,
             chatPreset: cfg.agentPreset,
         });
         const sessionId = makeSessionId('onebot-task-' + Date.now().toString(36) + '-' + randomBytes(6).toString('hex'));
-        const cwd = this.registry.effectiveCwd(task.chatId);
+        const cwd = this.registry.effectiveCwd(origin.chatId);
+        let guard;
         const meta = { cwd };
         if (presetId !== undefined) meta.agentPreset = presetId;
         const setup = async (agentCtx, agent) => {
             if (presets !== undefined && presetId !== undefined)
                 await presets.mount(agentCtx, presetId);
-            const expectedBotId = String(this.deps.connection?.selfId ?? cfg.botQQ ?? '');
             if (typeof agentCtx?.tools?.guard !== 'function')
                 throw new Error('当前 DSH Agent 未提供作用域工具授权门禁，拒绝启动后台任务');
-            const boundSessionId = String(agent?.session?.id ?? sessionId);
+            const boundSessionId = String(agent?.session?.id ?? '');
             if (boundSessionId !== String(sessionId))
                 throw new Error('后台任务 Agent Session 身份不匹配，拒绝启动');
-            agentCtx.tools.guard(createTaskRuntimeGuard({
+            guard = createTaskRuntimeGuard({
                 task,
+                origin,
                 sessionId: boundSessionId,
                 expectedBotId,
                 getAdminUsers: () => this.deps.policy?.adminUsers ?? [],
                 getCurrentBotId: () => this.deps.connection?.selfId ?? this.deps.config?.botQQ ?? '',
                 isStopping: () => this.stopping,
-            }));
+            });
+            agentCtx.tools.guard(guard);
             installModelSelection(agentCtx);
             // A task prompt cannot make Skills available by instruction alone:
             // verify the exact Agent-scoped model tool after preset composition.
@@ -478,8 +484,33 @@ export class ChatBridge {
         };
         const handle = await this.deps.agents.create({ sessionId, meta, agentOptions: this.registry.modelWiring(), setup });
         const agent = handle.agent;
+        if (!guard || String(agent?.session?.id ?? '') !== String(sessionId)) {
+            await handle.dispose();
+            throw new Error('后台任务未安装授权门禁或 Agent Session 身份不匹配，拒绝启动');
+        }
         let taskWorkspace;
         let preparePromise;
+        let policyTimer;
+        const stopWatching = () => {
+            clearInterval(policyTimer);
+            policyTimer = undefined;
+        };
+        // The host's tool guard covers dispatch. A long-running cooperative
+        // tool also needs cancellation when policy changes during execution.
+        const checkAuthority = () => {
+            if (disposed || task.status !== 'running' || task.cancelRequested || this.stopping) {
+                stopWatching();
+                return false;
+            }
+            if (!guard({ agent })) return true;
+            stopWatching();
+            task.authorityLost = true;
+            task.cancelRequested = true;
+            try {
+                Promise.resolve(agent.cancel({ kind: 'user' })).catch(() => this.deps.log('warn', '任务撤权取消失败'));
+            } catch { this.deps.log('warn', '任务撤权取消失败'); }
+            return false;
+        };
         const prompt = buildTaskExecutionPrompt(task.prompt, task.executionMode);
         // DSH 原生 tokenMeter.contextPressure 读取最近一次供应商上报的提示词规模；累计用量另读 tokenUsage 投影。
         const tokenMeter = (() => {
@@ -517,10 +548,16 @@ export class ChatBridge {
             },
             start: () => {
                 if (disposed) throw new Error('后台任务 Agent 已释放，拒绝启动');
+                if (!checkAuthority()) throw new Error('后台任务当前不可执行');
+                policyTimer = setInterval(checkAuthority, 500);
+                policyTimer.unref?.();
                 agent.followup(createUserMessage({ content: [{ type: 'text', text: prompt }], source: { kind: 'plugin:dsh-onebot' } }));
             },
             cancel: cause => agent.cancel(cause),
-            whenIdle: () => agent.whenIdle(),
+            whenIdle: async () => {
+                try { return await agent.whenIdle(); }
+                finally { checkAuthority(); stopWatching(); }
+            },
             readPromptTokens: () => {
                 if (typeof tokenMeter?.contextPressure !== 'function') return null;
                 const measured = tokenMeter.contextPressure(agent.session);
@@ -540,6 +577,7 @@ export class ChatBridge {
             dispose: async () => {
                 if (disposed) return;
                 disposed = true;
+                stopWatching();
                 const results = await Promise.allSettled([
                     Promise.resolve().then(() => handle.dispose()),
                     detachTaskFromWorkspace(taskWorkspace, agent.session.id, (error) =>

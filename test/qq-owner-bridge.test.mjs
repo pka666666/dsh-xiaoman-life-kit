@@ -306,3 +306,93 @@ test('同一 QQ turnKey 并发到达只执行一次模型与记忆副作用', as
     assert.equal(b.journaled, false)
   } finally { cleanup(d) }
 })
+
+test('group interests retain bridge compatibility and prioritize stable over growing', async () => {
+  const load = name => import(pathToFileURL(path.join(lifeLib, name)).href)
+  const bridge = await load('qq-owner-bridge.mjs')
+  const profile = await load('qq-group-interest-profile.mjs')
+  assert.equal(bridge.buildLifeGroupInterestProfile, profile.buildLifeGroupInterestProfile)
+  assert.equal(bridge.readLifeGroupInterestProfile, profile.readLifeGroupInterestProfile)
+  assert.deepEqual(profile.buildLifeGroupInterestProfile({
+    coreTopics: ['Music'],
+    learned: [
+      { topic: 'games', stage: 'growing' }, { topic: 'Games', stage: 'stable' },
+      { topic: 'music', stage: 'emerging' }, { topic: 'books', stage: 'growing' },
+      { topic: 'old', stage: 'faded' }
+    ]
+  }), { source: 'life', high: ['Music', 'Games'], normal: ['books'] })
+  for (const getConfig of [() => ({masterEnabled: false}), () => { throw Error('offline') }]) {
+    assert.deepEqual(bridge.readLifeGroupInterestProfile({getConfig}),
+      {source: 'life', high: [], normal: []})
+  }
+})
+
+test('owner bridge instance supplies current group interests only while enabled and open', () => {
+  const d = dir()
+  let bridge
+  let enabled = true
+  const empty = { source: 'life', high: [], normal: [] }
+  const active = { source: 'life', high: ['Astronomy'], normal: [] }
+  try {
+    bridge = createQQOwnerBridge({
+      dataDir: d, ...fakes(),
+      getConfig: () => ({ masterEnabled: enabled, coreInterestTopics: ['Astronomy'] })
+    })
+    assert.ok(path.resolve(bridge.status().storeFile).startsWith(d + path.sep))
+    assert.deepEqual(bridge.getGroupInterestProfile(), active)
+    enabled = false
+    assert.deepEqual(bridge.getGroupInterestProfile(), empty)
+    enabled = true
+    assert.deepEqual(bridge.getGroupInterestProfile(), active)
+    bridge.close()
+    assert.deepEqual(bridge.getGroupInterestProfile(), empty)
+  } finally {
+    bridge?.close()
+    cleanup(d)
+  }
+})
+
+test('owner outbox rejects concurrent flush and persists retry across bridge recreation', async () => {
+  const dataDir = dir()
+  const attempts = []
+  const firstDelivery = Promise.withResolvers()
+  let t = 1798347000000
+  const open = () => createQQOwnerBridge({
+    ...fakes(), dataDir, now: () => t,
+    getConfig: () => ({ masterEnabled: true, qqOwnerProactiveEnabled: true }),
+    sendOwnerPrivate: async ({ text }) => {
+      attempts.push(text)
+      return attempts.length === 1 ? firstDelivery.promise : { ok: true }
+    },
+  })
+  let bridge
+  try {
+    bridge = open()
+    const message = '今天遇到了一件很有趣的小事。'
+    assert.equal(bridge.queueProactive(message, { reason: 'life-share' }).queued, true)
+    const first = bridge.flushProactive()
+    const concurrent = bridge.flushProactive()
+    firstDelivery.resolve({ ok: false, error: 'fake offline' })
+    const [failure, busy] = await Promise.all([first, concurrent])
+    assert.equal(busy.reason, 'busy')
+    assert.equal(failure.reason, 'send-failed')
+    assert.equal(bridge.status().pendingProactive, 1)
+    bridge.close()
+
+    bridge = open()
+    assert.equal(bridge.status().pendingProactive, 1)
+    t += 59_999
+    assert.equal((await bridge.flushProactive()).reason, 'retry-wait')
+    assert.deepEqual(attempts, [message])
+    t += 1
+    assert.equal((await bridge.flushProactive()).sent, 1)
+    assert.deepEqual(attempts, [message, message])
+    assert.equal(bridge.status().pendingProactive, 0)
+    bridge.close()
+    bridge = open()
+    assert.equal(bridge.status().pendingProactive, 0)
+  } finally {
+    bridge?.close()
+    cleanup(dataDir)
+  }
+})

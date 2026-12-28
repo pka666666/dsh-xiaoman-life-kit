@@ -12,17 +12,14 @@ export async function createQQOwnerBridgeSandbox() {
   mkdirSync(stubs,{recursive:true})
   const sourcePath=new URL('../../overlay/dsh-dafeiyu-life/lib/qq-owner-bridge.mjs',import.meta.url)
   let source=readFileSync(sourcePath,'utf8')
-  for(const name of ['qq-durable-store.mjs','qq-extraction-guard.mjs','qq-language-style.mjs']){
+  for(const name of ['qq-durable-store.mjs','qq-extraction-guard.mjs','qq-language-style.mjs','qq-group-interest-profile.mjs','qq-proactive-outbox.mjs']){
     const original=new URL('../../overlay/dsh-dafeiyu-life/lib/'+name,import.meta.url)
     writeFileSync(join(stubs,name),readFileSync(original,'utf8'))
+    source=source.replaceAll('./'+name,'./stubs/'+name)
   }
   writeFileSync(join(stubs,'life-interests.mjs'),`export function listLifeInterests(){return []};export function normalizeCoreInterestTopics(value){return Array.isArray(value)?value:[]}`)
   writeFileSync(join(stubs,'qq-bridge-channel.mjs'),`export function readQQChannel(){return null}`)
-  source=source.replaceAll('./qq-durable-store.mjs','./stubs/qq-durable-store.mjs')
-    .replaceAll('./qq-extraction-guard.mjs','./stubs/qq-extraction-guard.mjs')
-    .replaceAll('./qq-language-style.mjs','./stubs/qq-language-style.mjs')
-    .replaceAll('./life-interests.mjs','./stubs/life-interests.mjs')
-    .replaceAll('../../../../../shared/qq-bridge-channel.mjs','./stubs/qq-bridge-channel.mjs')
+  source=source.replaceAll('../../../../../shared/qq-bridge-channel.mjs','./stubs/qq-bridge-channel.mjs')
   const target=join(root,'qq-owner-bridge.mjs')
   writeFileSync(target,source)
   try{

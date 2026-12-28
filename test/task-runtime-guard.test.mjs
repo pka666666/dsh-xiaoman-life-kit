@@ -19,6 +19,23 @@ test('task runtime guard rechecks adminUsers on every tool dispatch', () => {
   const f = fixture(); assert.equal(f.guard(f.execution), undefined); f.setAdmins([]);
   assert.match(f.guard(f.execution), /管理员权限/);
 });
+test('task identity cannot be rebound even to another valid admin', () => {
+  for (const changes of [{ id: 'T2' }, { ownerId: '20002', chatId: 'private:20002' }]) {
+    const f = fixture()
+    f.setAdmins(['10001', '20002'])
+    Object.assign(f.task, changes)
+    assert.match(f.guard(f.execution), /来源身份/)
+  }
+})
+test('runtime deadlines reject extension or invalid values but allow shortening', () => {
+  const f = fixture()
+  f.task.timeoutAt = 1500
+  assert.equal(f.guard(f.execution), undefined)
+  for (const deadline of [undefined, null, NaN, Infinity, 0, 2001, '2000']) {
+    f.task.timeoutAt = deadline
+    assert.match(f.guard(f.execution), /期限/)
+  }
+})
 test('task runtime guard rejects non-private, mismatched-owner and group task origins', () => {
   for (const [chatId, ownerId] of [['private:20002', '10001'], ['group:90001', '10001'], ['private:10001', '20002']]) {
     const f = fixture(); f.task.chatId = chatId; f.task.ownerId = ownerId; assert.match(f.guard(f.execution), /来源身份/);
@@ -40,7 +57,7 @@ test('task runtime guard rejects changed QQ account identity and unavailable pol
 });
 test('bridge installs a per-Agent DSH tool guard before task execution', () => {
   const bridge = fs.readFileSync(new URL('../overlay/dsh-onebot-qq/lib/bridge.js', import.meta.url), 'utf8');
-  assert.match(bridge, /agentCtx\.tools\.guard\(createTaskRuntimeGuard\(/);
+  assert.match(bridge, /agentCtx\.tools\.guard\(guard\)/);
   assert.match(bridge, /getAdminUsers: \(\) => this\.deps\.policy\?\.adminUsers/);
   assert.match(bridge, /const setup = async \(agentCtx, agent\)/);
 });

@@ -116,6 +116,10 @@ export function createLifeWillingness({dataDir,getAccountTag,getContext,invokeMo
   let groupTimer=null
   const current=()=>String(getAccountTag()||'')
   const localReadOnly=scope=>{try{return isLocalReadScope(scope)===true}catch{return false}}
+  const closeUnusedReadTrace=row=>{
+    if(!row?.sealedPrivateRead||row.settled)return
+    try{row.trace?.finish({state:'blocked',code:'life-private-read-scope-changed'})}catch{ /* diagnostics only */ }
+  }
   const forgetOld=()=>{
     for(const [id,p] of approvals){
       if(p.expiresAt<=now()||p.scope!==current()){
@@ -128,6 +132,7 @@ export function createLifeWillingness({dataDir,getAccountTag,getContext,invokeMo
           const active=activeScopes.get(p.scope)
           if(active?.proofId===id){activeScopes.delete(p.scope);scheduleDrain(1)}
         }
+        closeUnusedReadTrace(p)
         approvals.delete(id)
       }
     }
@@ -649,6 +654,7 @@ export function createLifeWillingness({dataDir,getAccountTag,getContext,invokeMo
       // likewise cannot have started a write; never release a used share here.
       const unusedShare=row.kind==='share_video'&&row.sealedSocial&&row.executionStarted!==true&&row.sealedSocial.used.size===0&&status==='not-sent'
       if(row.sealedPrivateRead){
+        closeUnusedReadTrace(row)
         approvals.delete(proof.id)
         return {ok:false}
       }
@@ -679,7 +685,7 @@ export function createLifeWillingness({dataDir,getAccountTag,getContext,invokeMo
       if(!released.ok)return {ok:false,reason:released.reason||'life-admission-release-failed'}
       try{
         row.trace?.step('execution-result',{action:row.kind,result:code,actionRef:tokenRef(row.scope,'life-approved-action:'+row.id),
-          delivery:code==='verified'?'platform-confirmed':code==='delegated'?'delegated-not-confirmed':
+          delivery:code==='verified'?(row.sealedPrivateRead?'local-read-verified':'platform-confirmed'):code==='delegated'?'delegated-not-confirmed':
             code==='uncertain'?'outcome-unknown':code==='accepted-unverified'?'not-confirmed':'not-sent'})
         row.trace?.step('action-result',{action:row.kind,result:code,actionRef:tokenRef(row.scope,'life-approved-action:'+row.id)})
         row.trace?.finish({state:'finished',result:code})
@@ -778,7 +784,7 @@ export function createLifeWillingness({dataDir,getAccountTag,getContext,invokeMo
       if(activeScopes.get(scope)!==lock||scope!==current()||lock.until<=now()||!groupCurrent()){
         // This proof has not acquired the durable token yet. It cannot be
         // executed, and receipt() is not a valid way to settle it.
-        if(choice?.proof)approvals.delete(choice.proof.id)
+        if(choice?.proof){closeUnusedReadTrace(approvals.get(choice.proof.id));approvals.delete(choice.proof.id)}
         items.forEach(x=>x.resolve(deny('life-choice-expired')));return
       }
       if(choice?.ok!==true){
@@ -794,6 +800,7 @@ export function createLifeWillingness({dataDir,getAccountTag,getContext,invokeMo
       }
       const approved=localPrivateReadOnly?{ok:true}:admission.approve(scope,claim.token)
       if(!approved.ok){
+        closeUnusedReadTrace(approvals.get(choice.proof?.id))
         approvals.delete(choice.proof?.id)
         items.forEach(x=>x.resolve(deny(approved.reason||'life-admission-approval-failed')));return
       }

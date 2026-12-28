@@ -64,6 +64,7 @@ test('绑定主人 QQ 后：非主人私聊被拒，主人 private:<qq> 可读�
     let t = 1798347000000
     const f = {
       getConfig: () => ({ masterEnabled: true, qqOwnerProactiveEnabled: true, qqOwnerProactiveCooldownMinutes: 5, qqOwnerProactiveDailyLimit: 2 }),
+      getMemoryGuard: () => ({ classify: () => ({ sensitivity: 'normal', categories: [] }) }),
       getVoice: () => 'voice', logger: { warn() {} }, now: () => t,
     }
     bridge = createQQOwnerBridge({ dataDir: d, ...f })
