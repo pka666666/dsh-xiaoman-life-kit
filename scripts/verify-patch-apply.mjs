@@ -15,7 +15,7 @@ const run = (command, args, cwd) => {
   const result = spawnSync(command, args, {
     cwd, encoding: 'utf8', shell: process.platform === 'win32' && command.endsWith('.cmd'),
   })
-  if (result.status !== 0) throw new Error([command, ...args].join(' ') + '\\n' + (result.stderr || result.stdout || 'command failed'))
+  if (result.status !== 0) throw new Error([command, ...args].join(' ') + '\n' + (result.stderr || result.stdout || 'command failed'))
   return result.stdout.trim()
 }
 const walk = dir => fs.readdirSync(dir, { withFileTypes: true }).flatMap(entry => {
@@ -26,7 +26,7 @@ function extractTarGz(archive, destination) {
   const data = gunzipSync(fs.readFileSync(archive))
   fs.mkdirSync(destination, { recursive: true })
   let offset = 0, longName = '', pax = {}
-  const field = (header, start, length) => header.subarray(start, start + length).toString('utf8').split('\\0', 1)[0]
+  const field = (header, start, length) => header.subarray(start, start + length).toString('utf8').split('\0', 1)[0]
   const parsePax = body => {
     const result = {}
     let cursor = 0
@@ -48,18 +48,18 @@ function extractTarGz(archive, destination) {
     const name = field(header, 0, 100)
     const prefix = field(header, 345, 155)
     const type = field(header, 156, 1) || '0'
-    let size = Number.parseInt(field(header, 124, 12).trim() || '0', 8)
+    const size = Number.parseInt(field(header, 124, 12).trim() || '0', 8)
     if (!Number.isFinite(size) || size < 0) throw new Error('npm tarball has an invalid entry size')
     const bodyStart = offset + 512
     const body = data.subarray(bodyStart, bodyStart + size)
     if (body.length !== size) throw new Error('npm tarball is truncated')
     offset = bodyStart + Math.ceil(size / 512) * 512
     if (type === 'x' || type === 'g') { pax = { ...pax, ...parsePax(body) }; continue }
-    if (type === 'L') { longName = body.toString('utf8').split('\\0', 1)[0]; continue }
+    if (type === 'L') { longName = body.toString('utf8').split('\0', 1)[0]; continue }
     const archivePath = pax.path || longName || [prefix, name].filter(Boolean).join('/')
-    const relative = archivePath.replace(/^package\\//, '')
+    const relative = archivePath.replace(/^package\//, '')
     pax = {}; longName = ''
-    if (!relative || relative === archivePath && !archivePath.startsWith('package/')) continue
+    if (!relative || (relative === archivePath && !archivePath.startsWith('package/'))) continue
     if (path.posix.isAbsolute(relative) || relative.split('/').some(part => part === '..')) throw new Error('npm tarball contains an unsafe path: ' + archivePath)
     const target = path.resolve(destination, ...relative.split('/'))
     if (!target.startsWith(path.resolve(destination) + path.sep)) throw new Error('npm tarball path escapes extraction root')
@@ -88,17 +88,17 @@ try {
       const upstream = path.join(packageRoot, rel)
       if (fs.existsSync(upstream) && fs.statSync(upstream).isFile()) {
         const content = fs.readFileSync(upstream, 'utf8')
-        fs.writeFileSync(upstream, content.replaceAll('\\r\\n', '\\n'), 'utf8')
+        fs.writeFileSync(upstream, content.replaceAll('\r\n', '\n'), 'utf8')
       }
     }
     const patch = path.join(repo, 'patches', pkg.name + '.patch')
     run('git', ['apply', '--check', patch], packageRoot)
     run('git', ['apply', patch], packageRoot)
     for (const rel of overlayFiles) {
-      const expected = fs.readFileSync(path.join(overlayRoot, rel), 'utf8').replaceAll('\\r\\n', '\\n')
+      const expected = fs.readFileSync(path.join(overlayRoot, rel), 'utf8').replaceAll('\r\n', '\n')
       const actualPath = path.join(packageRoot, rel)
       if (!fs.existsSync(actualPath)) throw new Error(pkg.name + ': patched package is missing ' + rel)
-      const actual = fs.readFileSync(actualPath, 'utf8').replaceAll('\\r\\n', '\\n')
+      const actual = fs.readFileSync(actualPath, 'utf8').replaceAll('\r\n', '\n')
       if (actual !== expected) throw new Error(pkg.name + ': patch result differs from overlay: ' + rel)
     }
     console.log('[patch-apply] 通过: ' + pkg.name + '@' + pkg.version + ' (' + overlayFiles.length + ' 个文件逐字节 LF 归一一致)')
