@@ -300,7 +300,7 @@ export class ChatBridge {
                 maxPromptChars: cfg.asyncTasksMaxPromptChars,
                 maxResultChars: cfg.asyncTasksMaxResultChars,
             },
-            adminUsers: deps.policy.adminUsers,
+            getAdminUsers: () => this.deps.policy?.adminUsers ?? [],
             launchAgent: task => this.launchTaskAgent(task),
             canNotify: () => deps.connection.connected === true,
         });
@@ -502,6 +502,7 @@ export class ChatBridge {
                 return preparePromise;
             },
             start: () => {
+                if (disposed) throw new Error('后台任务 Agent 已释放，拒绝启动');
                 agent.followup(createUserMessage({ content: [{ type: 'text', text: prompt }], source: { kind: 'plugin:dsh-onebot' } }));
             },
             cancel: cause => agent.cancel(cause),
