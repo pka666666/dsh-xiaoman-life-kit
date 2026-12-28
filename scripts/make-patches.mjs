@@ -156,7 +156,8 @@ for (const pkg of packages) {
     const outFile = path.join(repo, 'patches', `${pkg.dir}.patch`)
     fs.mkdirSync(path.dirname(outFile), { recursive: true })
     fs.writeFileSync(outFile, patchText)
-    console.log('  已写入 ' + outFile)
+    fs.rmSync(path.join(repo, 'patches', `${pkg.dir}-overlay-sync.patch`), { force: true })
+    console.log('  已写入 ' + outFile + '（完整补丁已合并；清理增量同步层）')
   }
 }
 process.exit(failed ? 1 : 0)
