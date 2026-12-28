@@ -1,10 +1,12 @@
-# DSH 小满 life 扩展套件（非官方）
+# 小满项目
 
-把 **DeepSeek Harness（DSH）** 上两个独立社区插件——[`dsh-dafeiyu-life`](https://www.npmjs.com/package/dsh-dafeiyu-life) 与 [`dsh-onebot-qq`](https://github.com/mario841859784/dsh-onebot)——接到一起的一组实验性扩展：
+小满是基于 **DeepSeek Harness（DSH）** 构建的个人 AI 助手项目。本仓库维护小满自身的人格、记忆、生活决策、QQ 交互与运行时扩展，并对接上游 `dsh-dafeiyu-life` 与 `dsh-onebot-qq` 的实现。上游插件是依赖与兼容目标，不是本项目的身份定义。
+
+项目当前通过 overlay 维护对上游插件的定制：[`dsh-dafeiyu-life`](https://www.npmjs.com/package/dsh-dafeiyu-life) 与 [`dsh-onebot-qq`](https://github.com/mario841859784/dsh-onebot)——接到一起的一组实验性扩展：
 
 **同一份角色文件 + 共享的生活记忆/情绪/反思 + 隔离的 QQ 群聊记忆 + 可审计的保守记忆守门 + SQLite 持久化的 QQ 桥 + QQ 流式首泡/显式后台任务/群聊安全发送与退避。**
 
-> ⚠️ 这是非官方社区实验参考实现，不是腾讯/DeepSeek/上游作者官方功能。直接改上游安装文件的 drop-in overlay，升级上游前请先看兼容性与回滚说明。欢迎提 Issue / PR 帮我们把它做得更干净、更安全、更好用。
+> 本项目不是 DSH 上游插件的官方组成部分；overlay 会修改上游安装文件。升级上游前请先核对兼容版本、补丁应用结果与回滚备份。仓库内原创能力与上游依赖的边界见下文许可与目录说明。
 >
 > 版本变化、已验证/未验证项与已知限制见 [CHANGELOG.md](CHANGELOG.md)。
 
@@ -201,7 +203,7 @@ node scripts/privacy-scan.mjs --list   # 只跑隐私扫描；--json 可机读
 6. **群聊隔离的长期记忆**：目前只有每群 20 轮短日志（SQLite）；如何做不泄露主人私密的跨群认人/群内长期记忆仍未做。
 7. **安全审计与可移植性**：规则守门、提示注入、宿主工具权限、跨平台（非 Windows / 非 LLBot）需要真实环境验证；overlay 仍锁定 life 2.8.7 / onebot 0.12.1。
 
-如果觉得思路有用，欢迎 Star、提 Issue、发 PR，或者指出我们哪里设计错了——尤其是隐私和上游维护性问题。
+项目后续升级以小满自身的需求、数据安全和长期运行稳定性为优先；上游兼容性作为依赖维护事项单独验证。
 
 ## 许可与署名
 
