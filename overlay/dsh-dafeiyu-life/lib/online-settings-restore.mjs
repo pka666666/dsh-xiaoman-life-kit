@@ -176,15 +176,15 @@ export function commitOnlineSettingsRestore(root,writes,{deferFinalize=false}={}
   const releaseLock=acquireRestoreLock(root)
   let lockTransferred=false
   const base=resolve(root)
-  const rootStat=lstatSync(base)
-  if(!rootStat.isDirectory()||rootStat.isSymbolicLink())throw Error('在线恢复根目录不安全')
-  if(readJournal(base))throw Error('存在未结算的在线恢复事务；禁止继续写入')
-  if(exists(markerPath(base)))throw Error('在线恢复事务日志无法读取；禁止继续写入')
-  if(!Array.isArray(writes)||writes.length<1||writes.length>3)throw Error('在线恢复文件数量超出限制')
-  const id=randomUUID(),directory=base+'.online-settings-restore-'+id
-  mkdirSync(directory,{mode:0o700})
-  const entries=[]
   try{
+    const rootStat=lstatSync(base)
+    if(!rootStat.isDirectory()||rootStat.isSymbolicLink())throw Error('在线恢复根目录不安全')
+    if(readJournal(base))throw Error('存在未结算的在线恢复事务；禁止继续写入')
+    if(exists(markerPath(base)))throw Error('在线恢复事务日志无法读取；禁止继续写入')
+    if(!Array.isArray(writes)||writes.length<1||writes.length>3)throw Error('在线恢复文件数量超出限制')
+    const id=randomUUID(),directory=base+'.online-settings-restore-'+id
+    mkdirSync(directory,{mode:0o700})
+    const entries=[]
     const seen=new Set()
     for(const row of writes){
       const name=row?.path&&resolve(row.path)
@@ -278,5 +278,13 @@ function recoverOnlineSettingsRestoreUnlocked(root){
 export function recoverOnlineSettingsRestore(root){
   const releaseLock=acquireRestoreLock(root)
   try{return recoverOnlineSettingsRestoreUnlocked(root)}
+  finally{releaseLock()}
+}
+
+/** Serialize ordinary plugin-local config writes against online restore. */
+export function withOnlineSettingsRestoreLock(root,fn){
+  if(typeof fn!=='function')throw TypeError('online restore lock callback required')
+  const releaseLock=acquireRestoreLock(root)
+  try{return fn()}
   finally{releaseLock()}
 }
