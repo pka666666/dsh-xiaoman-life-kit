@@ -367,9 +367,11 @@ export function createPersonalityEvolution({dataDir,memoryGateway,now=Date.now,l
     const data=load()
     const traits=visibleTraits(data)
     const voiceStyleRows=(data.voiceStyle||[]).map(row=>{
-      const live=memoryGateway.reflectionEvidence(row.evidence.map(e=>e.id),{visibility:'owner-private',subjectUid:'owner'})
-        .filter(e=>e.stage==='clear'&&e.kind==='private-social'&&e.visibility==='owner-private'&&e.subjectUid==='owner')
-      return {dimension:row.dimension,description:row.description,evidenceCount:live.length,distinctDays:new Set(live.map(e=>validDay(e.at))).size,active:live.length>=3&&new Set(live.map(e=>validDay(e.at))).size>=2}
+      let live=[]
+      try{live=memoryGateway.reflectionEvidence(row.evidence.map(e=>e.id),{visibility:'owner-private',subjectUid:'owner'})
+        .filter(e=>e.stage==='clear'&&e.kind==='private-social'&&e.visibility==='owner-private'&&e.subjectUid==='owner')}catch{}
+      const days=new Set(live.map(e=>validDay(e.at)))
+      return {dimension:row.dimension,description:row.description,evidenceCount:live.length,distinctDays:days.size,active:live.length>=3&&days.size>=2}
     }).filter(row=>row.evidenceCount)
     const voiceStyleContext=contextFromData({...data,traits:{}},{scene:'chat',maxChars:1200,memoryGateway})
     return {ok:true,version:1,enabled:data.enabled,traits,voiceStyle:voiceStyleRows,voiceStyleContext,timeline:data.timeline.slice(-80).reverse(),updatedAt:data.updatedAt,file:FILE,
