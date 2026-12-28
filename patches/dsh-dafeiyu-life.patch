@@ -1427,6 +1427,7 @@
      }catch(e){logger.warn?.('主 Session 人生记忆/经历回忆工具挂载失败：'+String(e?.message||e))}
      // TODO tools are mounted only into the explicitly selected main Session, not public DM/comment agents.
      const todoEngine=()=>{try{return isCurrentSelfSession()?getTodoEngine?.():null}catch{return null}}
+
 ===================================================================
 --- a/lib/management-console.html
 +++ b/lib/management-console.html
