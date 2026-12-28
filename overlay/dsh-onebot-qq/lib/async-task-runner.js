@@ -135,6 +135,8 @@ export class AsyncTaskRunner {
                 toolCalls: Number.isSafeInteger(item.toolCalls) && item.toolCalls >= 0 ? item.toolCalls : 0,
                 toolResults: Number.isSafeInteger(item.toolResults) && item.toolResults >= 0 ? item.toolResults : 0,
                 toolErrors: Number.isSafeInteger(item.toolErrors) && item.toolErrors >= 0 ? item.toolErrors : 0,
+                contextTokensStart: Number.isSafeInteger(item.contextTokensStart) && item.contextTokensStart >= 0 ? item.contextTokensStart : undefined,
+                contextTokensEnd: Number.isSafeInteger(item.contextTokensEnd) && item.contextTokensEnd >= 0 ? item.contextTokensEnd : undefined,
             };
             if (Number.isFinite(Number(item.startedAt))) task.startedAt = Number(item.startedAt);
             if (Number.isFinite(Number(item.finishedAt))) task.finishedAt = Number(item.finishedAt);
@@ -176,6 +178,8 @@ export class AsyncTaskRunner {
             delivery: task.delivery || 'none', attempts: task.attempts || 0,
             turnsStarted: task.turnsStarted || 0, modelSteps: task.modelSteps || 0,
             toolCalls: task.toolCalls || 0, toolResults: task.toolResults || 0, toolErrors: task.toolErrors || 0,
+            ...(Number.isSafeInteger(task.contextTokensStart) ? { contextTokensStart: task.contextTokensStart } : {}),
+            ...(Number.isSafeInteger(task.contextTokensEnd) ? { contextTokensEnd: task.contextTokensEnd } : {}),
             tokenUsage: 'not-reported',
             ...(task.startedAt !== undefined ? { startedAt: task.startedAt } : {}),
             ...(task.finishedAt !== undefined ? { finishedAt: task.finishedAt } : {}),
@@ -290,7 +294,8 @@ export class AsyncTaskRunner {
         const elapsed = (task.finishedAt ?? this.now()) - start;
         const lines = ['[' + task.id + '] ' + this._label(task) + ' · 耗时 ' + seconds(elapsed) + ' · 尝试 ' + (task.attempts || 0) + ' 次'];
         lines.push('内容：' + oneLine(task.prompt, 120));
-        lines.push('执行观测：回合 ' + (task.turnsStarted || 0) + ' · 模型步骤 ' + (task.modelSteps || 0) + ' · 工具调用 ' + (task.toolCalls || 0) + '（结果 ' + (task.toolResults || 0) + '，错误 ' + (task.toolErrors || 0) + '） · Token 用量未上报');
+        lines.push('执行观测：回合 ' + (task.turnsStarted || 0) + ' · 模型步骤 ' + (task.modelSteps || 0) + ' · 工具调用 ' + (task.toolCalls || 0) + '（结果 ' + (task.toolResults || 0) + '，错误 ' + (task.toolErrors || 0) + '）');
+        lines.push('上下文 Token 估算：' + (Number.isSafeInteger(task.contextTokensStart) ? task.contextTokensStart : '不可用') + ' → ' + (Number.isSafeInteger(task.contextTokensEnd) ? task.contextTokensEnd : '不可用') + '；累计输入/输出 Token：未上报');
         if (task.status === 'completed') lines.push('结果：' + truncate(task.result || '（无文本输出）', 300));
         else if (task.status === 'failed') lines.push('原因：' + truncate(task.error || '未知错误', 300));
         else if (task.status === 'queued') lines.push('正在等待空闲的后台执行位。');
@@ -423,9 +428,21 @@ export class AsyncTaskRunner {
             if (sid) { task.sessionId = sid; this.bySession.set(sid, task.id); }
             this.active.set(task.id, { handle });
             this.log('info', '后台任务 ' + task.id + ' 开始执行' + (sid ? ' (session ' + sid + ')' : ''));
+            const measureContextTokens = async () => {
+                if (typeof handle.measureContextTokens !== 'function') return null;
+                try {
+                    const value = await handle.measureContextTokens();
+                    return Number.isSafeInteger(value) && value >= 0 ? value : null;
+                } catch (error) {
+                    this.log('debug', '后台任务上下文 Token 计量不可用 ' + task.id + ': ' + this._err(error));
+                    return null;
+                }
+            };
+            task.contextTokensStart = await measureContextTokens();
             const execution = (async () => {
                 await handle.start();
                 await handle.whenIdle();
+                task.contextTokensEnd = await measureContextTokens();
                 return { kind: 'idle' };
             })().catch(error => ({ kind: 'error', error }));
             const outcome = await Promise.race([execution, deadline]);
