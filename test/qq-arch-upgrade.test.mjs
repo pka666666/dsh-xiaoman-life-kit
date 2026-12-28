@@ -133,6 +133,8 @@ test('B 显式 /task：仅管理员本人私聊、编号回执、独立后台执
       const idle = new Promise(r => { resolveIdle = r })
       const rec = {
         task, sid, sessionId: sid, started: false, cancelled: false, cancelledCause: null, disposed: false, idle,
+        contextSamples: task.prompt.includes('检查磁盘占用') ? [123, 456] : [],
+        measureContextTokens() { return this.contextSamples.shift() ?? null },
         start() { this.started = true },
         cancel(cause) { this.cancelled = true; this.cancelledCause = cause; resolveIdle() },
         whenIdle() { return idle },
@@ -181,6 +183,8 @@ test('B 显式 /task：仅管理员本人私聊、编号回执、独立后台执
     assert.equal(runner.tasks.get('T1').toolCalls, 1)
     assert.equal(runner.tasks.get('T1').toolResults, 1)
     assert.equal(runner.tasks.get('T1').toolErrors, 0)
+    assert.equal(runner.tasks.get('T1').contextTokensStart, 123)
+    assert.equal(runner.tasks.get('T1').contextTokensEnd, 456)
     assert.equal(messages.length, 2)
     assert.match(messages[1].text, /后台任务 \[T1\] 已完成/)
     assert.match(messages[1].text, /磁盘可用 42GB。/)
