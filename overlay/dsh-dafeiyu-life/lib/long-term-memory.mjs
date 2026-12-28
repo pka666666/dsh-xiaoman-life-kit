@@ -49,21 +49,9 @@ const isSelfKind = k => typeof k==='string'&&Object.hasOwn(SELF_KINDS,k)
 // The four new kind names are reserved. `experience` was already used by
 // Life reflection, so only its self-report prefix identifies a typed report.
 const hasSelfMarker = m => isSelfRecord(m)||(isSelfKind(m?.memoryKind)&&m.memoryKind!=='experience')||Object.values(SELF_KINDS).some(label=>String(m?.text||'').startsWith('【自主记录·'+label+'】'))
-const TOOL_KEY = /^[a-zA-Z0-9_-]{1,64}$/
-
-// Main Session tools must provide both output.schema and output.render.
-// DSH's actual tools.register implementation reads output.render while mounting;
-// omitting output silently passed mocked registrations but fails on real hosts.
-const MAIN_SESSION_OUTPUT = {
-  schema: { type: 'object', properties: {}, additionalProperties: true },
-  render: (_args, value) => [{
-    type: 'text',
-    text: (() => {
-      try { return boundedJson(value ?? {ok: false, error: '工具没有返回结果'},16000) }
-      catch { return '{"ok":false,"error":"工具结果无法序列化"}' }
-    })(),
-  }],
-}
+import { createMainSessionMemoryToolAdapter } from './main-session-memory-tools.mjs'
+const {MAIN_SESSION_OUTPUT,LIFE_RECALL_OUTPUT,TOOL_KEY,registerMainSessionMemoryTool} =
+  createMainSessionMemoryToolAdapter({boundedJson})
 
 // A paged detail receipt is already budgeted by the Gateway. Do not pass its
 // cursor, source IDs or evidence text through the generic lossy JSON renderer.
@@ -469,8 +457,7 @@ export function createLongTermMemory({dataDir,dshHome,agents={},getConfig,define
       if(automaticMemory)try{const off=mountPrompt('context',{name:'dafeiyu-memory',order:900,text:()=>{try{if(!isCurrentSelfSession())return '';return capturePrivateRead()?.mode==='work'?'【/fishforce 记忆读取】只有当当前工作任务需要相关记忆时，才按需调用对应回忆工具；不要以 Life 自主意愿拒绝或延期，但必须遵守当前账号及原有遗忘/隐私门禁。':'【自主记忆】本轮只提供能力线索。你可以自主调用 dafeiyu_memory_recall 或 dafeiyu_life_recall，也可拒绝、延期或仅回忆部分内容。回忆不等于同意披露。'}catch{return ''}}});if(typeof off==='function')disposers.push(off)}catch(e){logger.warn?.('长期记忆召回挂载失败：'+String(e?.message||e))}
       try{
         const spec=chosenTool({name:'dafeiyu_remember',description:'保存一条值得长期记住的事实或自主经历。省略 memory_kind 时按 memory_category 自主选择明确事实或经历；浏览网页、学习技能、创作等自主经历须填写 memory_kind，只存简短摘要，不能冒充独立核验的经历。日常相处中值得记住的真实感受可以自主选择 experience；不要机械保存每轮闲聊、问题、模型推测或秘密。',parameters:{memory_kind:{type:'string',description:'可选：browsing=网页浏览、learning=技能学习、creation=创作、tool_use=工具使用、experience=其他自主经历；省略为普通语义记忆写入。自主记录不得带 fact_key 或 supersedes。'},memory_category:{type:'string',description:'可选：stable_profile=明确且相对稳定的事实；event=真实经历或非稳定认识。省略为 event，不以重要度推导；自主记录只能省略或选择 event。'},text:{type:'string',required:true,description:'主人明确表达的事实、真实经历或非稳定认识，或填写 memory_kind 时自己确实经历的简短摘要。新经历浅层摘要最多260字符；稳定事实沿用原协议。用陈述句，不保存疑问、原始网页、密码或推测。'},importance:{type:'number',description:'普通记忆 0~1，只表示重要度；自主记录仅 0~0.85，默认0.55。'},tags:{type:'array',items:{type:'string'},description:'可选自主标签；新经历最多6个、每个最多30字符，随经历遗忘。'},emotion_imprint:{type:'number',description:'可选0~1，仅真实新经历；根据自己对此次经历的真实情绪触动独立判断，不等同于重要度或当前心情。不清楚、无触动时省略或填0；不要为历史回忆补造情绪。'},supersedes:{type:'string',description:'可选：明确稳定事实修订时，填写已回忆的准确旧记忆 id 或完整原文，不使用大意猜测目标。'},fact_key:{type:'string',description:'会变化的稳定事实应填写稳定键，如 主人.称呼、主人.偏好.饮料、约定.旅行；同类更新必须复用同一个 key，不要把具体值写进键。'}},output:{schema:{type:'object',additionalProperties:true,properties:{ok:{type:'boolean'},message:{type:'string'}}},render(_a,v){return [{type:'text',text:v?.ok?'✓':'✗ '+String(v?.message||'没记住')}] }},async execute(args,exec){const c=cfg();if(!isCurrentSelfSession())return {ok:false,message:'当前房间没有开启大肥鱼跨 Session 长期记忆'};if(args?.memory_kind!==undefined){if(writeSelfExperience&&typeof args.text==='string'&&args.text.length>260)return {ok:false,message:'浅层经历摘要最多260字符，请自主提炼后再决定是否保存'};const checked=validateSelfProposal(args,currentOwnerText());if(!checked.ok)return checked;if(writeSelfExperience)return writeExperience(checked.value,exec);const data=readStore(storeDir,c.policy);const result=appendSelfRecord(data,checked.value);if(result.ok&&!result.duplicate)save(data);return result}if(!roleEnabled&&!currentOwnerText())return {ok:false,message:'保留原 Session 身份时，主人事实需要本次挂载后真实主人消息；自主经历请指定 memory_kind'};const checked=validateSemanticMemoryProposal(args,currentOwnerText());if(!checked.ok)return checked;if(writeSelfExperience&&checked.value.category==='event'){if(!validExperienceTags(args.tags))return {ok:false,message:'经历标签须符合原自主记录范围及隐私保护'};if(typeof args.text!=='string'||args.text.length>260)return {ok:false,message:'浅层经历摘要最多260字符，请自主提炼后再决定是否保存'};return writeExperience({...checked.value,kind:'experience'},exec)}const data=readStore(storeDir,c.policy);data.policy=c.policy;const r=addSemanticMemoryToStore(data,{...checked.value,source:'main-session-ai'});if(r.ok){save(data);if(roleEnabled&&autonomousLifeMode&&!r.duplicate)try{await onOwnerMemorySaved({text:checked.value.text,eventId:'remember:'+sid+':'+String(r.id||checked.value.text),at:Date.now()})}catch(e){logger.warn?.('主人生活经历候选待补偿：'+String(e?.message||e).slice(0,100))}}return r}})
-        for(const k of Object.keys(spec?.parameters||{}))if(!TOOL_KEY.test(k))throw Error('长期记忆工具 schema 参数名不兼容：'+k)
-        const off=agent.ctx.tools?.register?.(spec);if(typeof off==='function')disposers.push(off)
+        registerMainSessionMemoryTool({agent,spec,disposers})
       }catch(e){logger.warn?.('长期记忆工具挂载失败：'+String(e?.message||e))}
       try {
         const spec=chosenTool({name:'dafeiyu_memory_recall',description:'只读查询跨 Session 长期记忆。要查询新写入的可衰减经历（含主人相处），请选择 memory_kind 对应经历类型或 all_self（全部自主经历）；显式分类回忆复用原预算和隐私范围。省略则在原预算内检索历史记忆、相关旧自主记录与当前可衰减的主人私有经历。',parameters:{memory_kind:{type:'string',description:'可选 browsing / learning / creation / tool_use / experience / all_self；明确指定时只用本地检索自主记录。'},query:{type:'string',required:true,description:'本轮正在讨论的人物、关系、经历或关键词（不带命令）'}},output:{schema:{type:'object',additionalProperties:false,properties:{ok:{type:'boolean'},context:{type:'string'},source:{type:'string'},choice:{type:'string'},fact:{type:'string'},ownerDiagnostic:{type:'object',additionalProperties:true},reason:{type:'string'},lifeAction:{type:'string'},message:{type:'string'},error:{type:'string'},associationCandidate:{type:'object',additionalProperties:true}}},render(_a,v){return v?.ok===false||v?.choice||v?.associationCandidate||v?.reason?.startsWith('life-private-read-')?LIFE_RECALL_OUTPUT.render(_a,v):[{type:'text',text:v?.source==='disabled'?'当前会话或轮次已变化，未交付读取结果':v?.context||'没有检索到相关长期记忆'}]}},async execute(args,_exec,bindRecall=()=>true){const c=cfg();if(!isCurrentSelfSession())return {ok:false,context:'',source:'disabled'};const query=clean(args?.query,180),kind=args?.memory_kind;if(kind!==undefined){if(!isCurrentSelfSession())return {ok:false,context:'',source:'disabled'};if(kind!=='all_self'&&!isSelfKind(kind))return {ok:false,context:'',source:'invalid-memory-kind'};const data=readStore(storeDir,c.policy),selectedKind=kind==='all_self'?'':kind
@@ -497,7 +484,7 @@ export function createLongTermMemory({dataDir,dshHome,agents={},getConfig,define
           }
           if(!current()||!bindRecall(selectedSelfGuard(selected)))return {ok:false,context:'',source:'disabled'}
           return {ok:true,context,source:'local-self-report'}}let result;const observation=captureRecallObservation(),turn=recallTurn;try{const retriever=getRetriever();if(!retriever)return {ok:false,context:'',source:'not-ready',reason:'memory-not-ready'};result=await retriever.retrieve(query,'chat',{includeSelf:true,withReceipt:true});if(!result)return {ok:false,context:'',source:'not-ready',reason:'memory-not-ready'}}catch{return {ok:false,context:'',source:'not-ready',reason:'memory-not-ready'}};if(!isCurrentSelfSession()||turn!==recallTurn||(observation&&!sameRecallScope(observation,captureRecallObservation())&&observation.accountTag)||!bindRecall(result.validateLongTermRecall))return {ok:false,context:'',source:'disabled'};try{observeEpisodeRecall(observation,result.episodes||[],result.publicAssociationProof)}catch{}const base=String(result.context||'');const slots=Array.isArray(result.ids)&&Array.isArray(result.episodeIds)?Math.max(0,c.policy.maxItems-result.ids.length-result.episodeIds.length-(result.privateInsightIds?.length||0)):0;const selected=[];const extra=!result.includesSelf&&isCurrentSelfSession()?selfRecordContext(readStore(storeDir,c.policy),query,'',slots,c.policy.maxChars-base.length-1,null,(row,episode)=>selected.push({row,episode})):'';if(!bindRecall(selectedSelfGuard(selected)))return {ok:false,context:'',source:'disabled'};rememberDeliveredQuotes(result.episodes||[],base,observation,turn);const associationCandidate=offerAssociation(result,result.episodes||[],base,observation,turn);return {ok:true,context:[base,extra].filter(Boolean).join('\n'),source:result.reason,...(associationCandidate?{associationCandidate}:{})}}})
-        const off=agent.ctx.tools?.register?.(spec);if(typeof off==='function')disposers.push(off)
+        registerMainSessionMemoryTool({agent,spec,disposers})
       }catch(e){logger.warn?.('只读语义召回工具挂载失败：'+String(e?.message||e))}
     }
     // The selected main Session always gets an explicit life-recall tool, even when
@@ -567,7 +554,7 @@ export function createLongTermMemory({dataDir,dshHome,agents={},getConfig,define
         if(!isCurrentSelfSession())return {ok:false,reason:'session-not-current'}
         return {ok:true,memories:memories||(scopedRecall?'没有检索到所选范围内仍有效的记忆。':'没有检索到相关长期记忆（或长期记忆功能未启用）。'),experiences,...(associationCandidate?{associationCandidate}:{}),note:'只能检索目前仍能记得的经历；即使永久档案有记录，也不能绕过遗忘。'}
       }})
-      const off=agent.ctx.tools?.register?.(spec);if(typeof off==='function')disposers.push(off)
+      registerMainSessionMemoryTool({agent,spec,disposers})
     }catch(e){logger.warn?.('主 Session 人生记忆/经历回忆工具挂载失败：'+String(e?.message||e))}
     // TODO tools are mounted only into the explicitly selected main Session, not public DM/comment agents.
     const todoEngine=()=>{try{return isCurrentSelfSession()?getTodoEngine?.():null}catch{return null}}
