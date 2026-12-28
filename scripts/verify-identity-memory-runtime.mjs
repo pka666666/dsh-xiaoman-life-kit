@@ -49,8 +49,9 @@ const makeAgent = id => {
   return { id, ctx, eventHandlers, tools, prompts, session: { messages: [] } }
 }
 
-const createRuntime = ({ dataDir, agents, getSessionId, getRevision }) =>
-  createLongTermMemory({
+const createRuntime = ({ dataDir, agents, getSessionId, getRevision }) => {
+  fs.mkdirSync(dataDir, { recursive: true })
+  return createLongTermMemory({
     dataDir,
     agents,
     getConfig: () => ({ mainSessionId: getSessionId(), dmOwnerUid: '123456' }),
@@ -59,6 +60,7 @@ const createRuntime = ({ dataDir, agents, getSessionId, getRevision }) =>
     defineTool: spec => spec,
     logger: { warn() {}, info() {} },
   })
+}
 
 const dispatch = (agent, event, payload) => {
   for (const handler of agent.eventHandlers.get(event) || []) handler(payload)
