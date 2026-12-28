@@ -102,6 +102,43 @@ test('并发锁：已有备份在跑（新锁）返回 busy；超过 6 小时的
   } finally { cleanup(d) }
 })
 
+test('部分备份不得清理旧的完整备份', async () => {
+  const d = dir()
+  const originalCopy = fs.copyFileSync
+  try {
+    const src = path.join(d, 'src')
+    fs.mkdirSync(src)
+    fs.writeFileSync(path.join(src, 'good.txt'), '本次可备份')
+    fs.writeFileSync(path.join(src, 'blocked.txt'), '本次不可备份')
+    const dest = path.join(d, 'out')
+    const knownGood = path.join(dest, '2020-01-01_040000')
+    fs.mkdirSync(knownGood, { recursive: true })
+    fs.writeFileSync(path.join(knownGood, 'manifest.json'), '{"status":"ok"}')
+    fs.copyFileSync = function (from, to, ...args) {
+      if (path.resolve(String(from)) === path.resolve(path.join(src, 'blocked.txt'))) {
+        const error = new Error('simulated access denied')
+        error.code = 'EACCES'
+        throw error
+      }
+      return originalCopy.call(this, from, to, ...args)
+    }
+    const r = await runBackup({
+      config: { time: '04:00', destination: dest, keepDays: 1, sources: [{ path: src, as: 'src' }] },
+      now: new Date(2026, 11, 28, 4, 0, 0),
+    })
+    assert.equal(r.ok, true)
+    assert.equal(r.exitCode, 1)
+    assert.equal(r.manifest.status, 'completed_with_errors')
+    assert.deepEqual(r.pruned, [])
+    assert.equal(fs.existsSync(knownGood), true, '部分备份不能删除上一份完整备份')
+    assert.equal(fs.existsSync(path.join(r.backupDir, 'files', 'src', 'good.txt')), true)
+    assert.equal(fs.existsSync(path.join(r.backupDir, 'files', 'src', 'blocked.txt')), false)
+  } finally {
+    fs.copyFileSync = originalCopy
+    cleanup(d)
+  }
+})
+
 test('保留策略：keepDays>0 只清理超过天数的日期备份目录，不碰手动目录；0=永不清理', async () => {
   const d = dir()
   try {
