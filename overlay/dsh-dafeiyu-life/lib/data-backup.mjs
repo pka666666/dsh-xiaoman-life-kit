@@ -905,7 +905,7 @@ export function restoreBackupFiles(root, backup, {includePrivate=false,reconcile
     const rollbackFailures=rollbackCommittedWrites(committed,row=>{
       if(row.sqlite)withDurableFileLock(row.path+'.lock',()=>{
         const {episodes,...metadata}=JSON.parse(readFileSync(row.tmp,'utf8'))
-        if(resolveEpisodicAuthority(row.path).kind!=='sqlite'||readAuthoritativeEpisodicSnapshot(row.path).text!==JSON.stringify({...metadata,episodes},null,2)+'\\n')throw Error('SQLite 恢复回退状态已变化')
+        if(resolveEpisodicAuthority(row.path).kind!=='sqlite'||readAuthoritativeEpisodicSnapshot(row.path).text!==JSON.stringify({...metadata,episodes},null,2)+'\n')throw Error('SQLite 恢复回退状态已变化')
         createAuthoritativeEpisodicStorage(row.path).replace(JSON.parse(row.previous),row.previous)
       })
       else if(row.previous===null)rmSync(row.path,{force:true})
@@ -916,8 +916,8 @@ export function restoreBackupFiles(root, backup, {includePrivate=false,reconcile
       }
     })
     if(rollbackFailures.length){
-      const details=rollbackFailures.map(x=>`- ${x.path}: ${x.error}`).join('\\n')
-      const failure=new Error(`备份恢复失败，且有 ${rollbackFailures.length} 项回滚未完成。数据可能处于部分恢复状态；请停止写入并人工核对/从完整备份恢复。\\n${details}`,{cause:e})
+      const details=rollbackFailures.map(x=>`- ${x.path}: ${x.error}`).join('\n')
+      const failure=new Error(`备份恢复失败，且有 ${rollbackFailures.length} 项回滚未完成。数据可能处于部分恢复状态；请停止写入并人工核对/从完整备份恢复。\n${details}`,{cause:e})
       failure.code='RESTORE_ROLLBACK_INCOMPLETE'
       failure.rollbackFailures=rollbackFailures
       throw failure
