@@ -62,6 +62,43 @@ test('private memory recall still passes through current-turn, scope and willing
   includes(entry, 'projectBoundPrivateReadForRole(result,turn,options.name)')
 })
 
+test('production Life composition root injects the real identity-memory runtime and private-read boundary', () => {
+  const entry = read('overlay/dsh-dafeiyu-life/index.js')
+  for (const dependency of [
+    'longTermMemory = createLongTermMemory({',
+    'createUserMessage,',
+    'getRecentObservations:currentRecentObservations,',
+    'getObservationFrame:currentObservationFrame,',
+    'getAttachmentService:name=>ctx.get(name),',
+    'getTodoTaskAllowed:task=>accountBinding.taskAllowed(task),',
+    'getSessionIntegration,',
+    'getSessionCapabilities:sessionIntegration.getCapabilities,',
+    'authorizePrivateRead:({tool,args,ownerTurn,isCurrent,scope,read})=>{',
+    'dataDir: stateDir,',
+    'dshHome: dirname(stateDir),',
+    'agents: ctx.agents,',
+    'getConfig: () => cfg,',
+    'defineTool:(options)=>defineTool(',
+    'getIdentityPrompt: () => {',
+    'getRetriever: () => memoryRetriever,',
+    'getExperienceRecall:',
+    'bindEpisodeRecall:',
+    'writeSelfExperience:',
+    'getSelfExperienceRecall:',
+    'captureRecallObservation:',
+    'observeEpisodeRecall:',
+    'onOwnerRecallQuote:',
+    'getVideoAssociationRecall:',
+    'getVideoDetailRecall:',
+    'getTodoEngine: () => ownerTodos,',
+    'runTodo: async (id) =>',
+    'logger:',
+  ]) includes(entry, dependency, 'production memory dependency ' + dependency)
+  includes(entry, "if(!scope?.accountTag&&!trustedLifeAccountTag()&&['dafeiyu_memory_recall','dafeiyu_life_recall'].includes(tool))")
+  includes(entry, 'scope.accountTag===trustedLifeAccountTag()&&scope.epoch===accountBinding.generation()')
+  includes(entry, 'executeMainSessionPrivateRead({willingness:lifeWillingness,isCurrent')
+})
+
 test('the memory facade remains a compatibility surface while callers are migrated incrementally', () => {
   const source = read('overlay/dsh-dafeiyu-life/lib/long-term-memory.mjs')
   const entry = read('overlay/dsh-dafeiyu-life/index.js')
