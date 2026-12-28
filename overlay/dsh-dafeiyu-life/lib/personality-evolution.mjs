@@ -478,7 +478,7 @@ export function createPersonalityEvolution({dataDir,memoryGateway,now=Date.now,l
     }
     for(const proposal of (Array.isArray(proposals)?proposals:[]).slice(0,2)){
       const dimension=clean(proposal?.dimension,24),description=clean(proposal?.description,80)
-      if(!VOICE_STYLE_DIMENSIONS.has(dimension)||description.length<8||description.length>70||/[0-9]{4,}|(?:账号|密码|手机号|住址|身份证|联系方式|QQ号|UID|私聊原文|主人姓名)/i.test(description)||/(?:必须|永远|每次都|固定地|总是|禁止|一定要)/.test(description))continue
+      if(!VOICE_STYLE_DIMENSIONS.has(dimension)||description.length<8||description.length>70||/[0-9]{4,}|(?:账号|密码|手机号|住址|身份证|联系方式|QQ号|UID|私聊原文|主人姓名)/i.test(description)||/(?:必须|永远|每次都|固定地|总是|禁止|一定要)/.test(description)||/[“”‘’「」『』\"']/u.test(description))continue
       if(Number(proposal.confidence)<.65)continue
       const ids=Array.isArray(proposal.turnIds)?[...new Set(proposal.turnIds.map(String))].slice(0,8):[]
       const quotes=Array.isArray(proposal.evidenceQuotes)?proposal.evidenceQuotes:[];if(ids.length<3||quotes.length!==ids.length)continue
