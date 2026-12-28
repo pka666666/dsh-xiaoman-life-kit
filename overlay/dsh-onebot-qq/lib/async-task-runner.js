@@ -91,22 +91,6 @@ export class AsyncTaskRunner {
         try { admins = this.getAdminUsers?.(); } catch { return false; }
         return uid !== '' && m[1] === uid && Array.isArray(admins) && admins.map(String).includes(uid);
     }
-    /**
-     * Resolve a dedicated task Session back to its persisted task and re-check
-     * the originating admin policy at every downstream privilege boundary.
-     * undefined means this is not a known task Session; false is an explicit
-     * denial (including terminal/restored/stopping tasks).
-     */
-    taskPrivilegeForSession(sessionId) {
-        const sid = String(sessionId ?? '');
-        if (sid === '') return undefined;
-        const task = [...this.tasks.values()].find(item => String(item.sessionId ?? '') === sid);
-        if (!task) return undefined;
-        return task.status === 'running'
-            && task.cancelRequested !== true
-            && !this.stopping
-            && this.isAdminPrivate(task.chatId, task.ownerId);
-    }
     start() {
         if (this.startPromise) return this.startPromise;
         this.startPromise = this._restore().then(async () => {
