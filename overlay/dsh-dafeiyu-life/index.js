@@ -84,6 +84,7 @@ import { fileURLToPath } from 'node:url'
 import { McpClient } from './lib/mcp.mjs'
 import { verifyRecent } from './lib/verify.mjs'
 import { stateDirOf, readJson, writeJson, readLocalConfig, writeLocalConfig, ensureHomeFiles, ensureCharter, charterPath, dayKey } from './lib/state.mjs'
+import {resolveConfigPrecedence} from './lib/config-precedence.mjs'
 import {createPluginUpgrade} from './lib/plugin-upgrade.mjs'
 import {originalStateDir,storageLocationStatus,inspectStorageTarget,storageCategories,validateLocalDataPath} from './lib/storage-location.mjs'
 import {storageDataPath,storageDomainRoot,storagePythonRuntimeRoot,storageLayoutStatus,inspectDomainMigration,inspectDomainReturnHome,storageDomainsUsage,storageMigrationGroups} from './lib/storage-layout.mjs'
@@ -1043,8 +1044,9 @@ function reportMeta() {
   // Retire the historical report-DM routing without mutating independent comment permission.
   retireVideoReportConfig(stateDir,{host:config,legacyInstall})
   if(!legacyInstall&&!existsSync(cfgFile)){
-    // Persist the installation's defaults before the mandatory account restart;
-    // they remain preferences, not account-scoped outgoing grants.
+    // Bootstrap defaults are not explicit user preferences. Keep the empty _set
+    // marker so the resolver can continue honoring the host's effective config
+    // (including safety-off values) on the first launch.
     writeFileSync(cfgFile,JSON.stringify({...DEFAULTS,visionMode:defaultVisionMode(isMobileLocalEngineRuntime()),_videoReportRetired:1,_set:[]},null,2),{flag:'wx',mode:0o600})
   }
   const normalize = (src, base) => {
@@ -1364,7 +1366,15 @@ function reportMeta() {
     }
     // ⭐ 读回来统一过一遍范围：原生设置页那边我们是钳不到写的（见 clampPatch 的注释）
     const applyRuntimeVisionDefault=(target,explicit)=>applyVisionModeDefault(target,{goLocal:isMobileLocalEngineRuntime(),explicit})
-    if (!row) return retireLegacyVisionMode(clampPatch(prepareOwnerPoll(migrateLegacyReflectionDefaults(applyRuntimeVisionDefault({...saved},touchedKeys.has('visionMode')||Object.hasOwn(readOverride(),'visionMode')))),{storedRead:true}))
+    if (!row) {
+      // Without DSH's settings descriptor, the live apply() config is still the
+      // host baseline. Only explicitly saved local preferences may override it.
+      const ov=readOverride()
+      const touched=new Set([...touchedKeys,...Object.keys(ov),'pythonPath'])
+      const base=normalize(config,{...DEFAULTS})
+      const resolved=resolveConfigPrecedence({keys:Object.keys(DEFAULTS),host:base,saved,touchedKeys:touched,user:{}})
+      return retireLegacyVisionMode(clampPatch(prepareOwnerPoll(migrateLegacyReflectionDefaults(applyRuntimeVisionDefault(resolved,touched.has('visionMode')))),{storedRead:true}))
+    }
     const user = row.user || {}
     // ⭐ 2026-10-19（另一位用户的 dsh 给出的更彻底的一招）：**别用闭包里那份 `config` 当宿主基准** ——
     //    桌面版里它是挂载时的快照，之后写进 `cordis.patch.yml` 的值不会热刷新进来 ✗
@@ -1388,15 +1398,12 @@ function reportMeta() {
     ])
     // ⭐ 2026-10-19：把"插件这份和 DSH 原生设置那份不一样、且以插件为准"的键记下来 ——
     //   只记不吵（每台机器每种组合只写一行日志），`/status` 里也能看到，排查时一眼够用
+    const resolved=resolveConfigPrecedence({keys:Object.keys(DEFAULTS),host:out,saved,touchedKeys:touched,user})
     const diff = []
-    for (const k of Object.keys(DEFAULTS)) {
-      if (touched.has(k)) { out[k] = saved[k]; continue }        // 我们这边管 ⇒ 不再被宿主压回
-      if (user[k] !== undefined) { out[k] = user[k]; continue }  // 用户在 DSH 原生页改的 ⇒ 听他的
-      out[k] = saved[k]
-    }
     for (const k of touched) {
-      if (k in DEFAULTS && user[k] !== undefined && JSON.stringify(user[k]) !== JSON.stringify(out[k])) diff.push(k)
+      if (k in DEFAULTS && user[k] !== undefined && JSON.stringify(user[k]) !== JSON.stringify(resolved[k])) diff.push(k)
     }
+    Object.assign(out,resolved)
     hostDiff = diff
     const sig = diff.slice().sort().join(',')
     if (sig && sig !== lastDiffSig) {
@@ -7176,7 +7183,9 @@ ${persona ? '你在这个场景下的角色人格与表达方式（真实性和�
         const localScope=localSessionWillingnessScope()
         const current=()=>{
           refreshCfg()
-          return Boolean(localScope&&cfg.masterEnabled===true&&isCurrent()&&ownerTurn?.()===true&&
+          // Local owner memory is independent of the external Life action master switch.
+          // Keep the current owner-turn and local willingness scope as the disclosure boundary.
+          return Boolean(localScope&&isCurrent()&&ownerTurn?.()===true&&
             !trustedLifeAccountTag()&&localSessionWillingnessScope()===localScope)
         }
         if(!current())return {ok:false,reason:'life-private-read-unavailable',lifeAction:'blocked'}
