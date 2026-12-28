@@ -6,7 +6,7 @@ import os from 'node:os'
 import path from 'node:path'
 import vm from 'node:vm'
 import { fileURLToPath } from 'node:url'
-import { createMainSessionMemoryToolAdapter } from '../overlay/dsh-dafeiyu-life/lib/main-session-memory-tools.mjs'
+import { createMainSessionMemoryToolAdapter, normalizeLifeRecallArgs } from '../overlay/dsh-dafeiyu-life/lib/main-session-memory-tools.mjs'
 import {
   createIdentityMemoryStoreKernel,
   DEFAULT_MEMORY_POLICY,
@@ -484,4 +484,34 @@ test('private recall adapter requires a live owner-turn capability and suppresse
     memory.stop()
     cleanup(dir)
   }
+})
+
+
+test('life recall adapter removes only neutral host-materialized defaults', () => {
+  const sparse = normalizeLifeRecallArgs({
+    query: '乌龙茶',
+    association_token: 'candidate-1',
+    limit: 8,
+    visual_query: '',
+    recall_day: null,
+    detail_start_ms: 0,
+    detail_end_ms: 0,
+    detail_budget_bytes: 4096,
+    detail_first_observation: false,
+  })
+  assert.deepEqual(sparse, { query: '乌龙茶', association_token: 'candidate-1' })
+
+  const targeted = normalizeLifeRecallArgs({
+    query: '视频细节',
+    detail_bvid: 'BV1xx411c7mD',
+    detail_start_ms: 0,
+    detail_end_ms: 0,
+    detail_budget_bytes: 4096,
+    detail_first_observation: true,
+  })
+  assert.equal(targeted.detail_start_ms, 0, 'zero is a real time anchor for a targeted detail read')
+  assert.equal(targeted.detail_end_ms, 0)
+  assert.equal(targeted.detail_budget_bytes, 4096)
+  assert.equal(targeted.detail_first_observation, true)
+  assert.equal(normalizeLifeRecallArgs(null), null)
 })
