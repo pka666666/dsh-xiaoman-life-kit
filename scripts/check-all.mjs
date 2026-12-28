@@ -32,7 +32,7 @@ const syntaxTargets = [
   ...authoredOverlay,
   ...sharedTargets,
 ]
-console.log(`[check-all] 1/3 语法检查（${syntaxTargets.length} 个文件）`)
+console.log(`[check-all] 1/4 语法检查（${syntaxTargets.length} 个文件）`)
 for (const file of syntaxTargets) {
   const r = spawnSync(node, ['--check', file], { cwd: repo, encoding: 'utf8' })
   if (r.status !== 0) { console.error(r.stderr || r.stdout); console.error('[check-all] 语法检查失败: ' + path.relative(repo, file)); process.exit(1) }
@@ -46,7 +46,7 @@ run('2/4 发行补丁覆盖检查 (verify-patch-coverage)', ['scripts/verify-pat
 run('3/4 隐私扫描 (privacy-scan)', ['scripts/privacy-scan.mjs', '--list'])
 
 // 4) 全量离线测试
-const testFiles = list(path.join(repo, 'test'), f => /\\.test\\.mjs$/.test(f)).sort()
+const testFiles = list(path.join(repo, 'test'), f => /\.test\.mjs$/.test(f)).sort()
 run(`4/4 离线测试（${testFiles.length} 个测试文件）`, ['--test', ...testFiles])
 
 console.log('\n[check-all] 全部门禁通过。')
