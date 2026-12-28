@@ -286,8 +286,12 @@ test('后台任务执行画像只提供粗略规模提示，Skill 与执行器�
   assert.equal(classifyTaskComplexity('删除旧备份并部署新版本'), 'complex')
   const prompt = buildTaskExecutionPrompt('计算 128 * 37', 'standard')
   assert.match(prompt, /初始判断/)
-  assert.match(prompt, /Skills/)
+  assert.match(prompt, /Skills|Skill 目录/)
   assert.match(prompt, /由你根据任务目标/)
+  assert.match(prompt, /调用 skill 工具加载完整说明/)
+  assert.match(prompt, /Skill 是流程与知识说明，不是执行权限/)
+  assert.match(prompt, /实际文件、命令、网络及外部操作仍必须通过当前真实可用且已授权的工具完成/)
+  assert.match(prompt, /没有 Skill 目录\/skill 工具/)
   assert.match(prompt, /避免每一步都重新长篇规划/)
   assert.match(prompt, /任务内容：/)
 
