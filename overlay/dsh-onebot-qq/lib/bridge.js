@@ -462,7 +462,7 @@ export class ChatBridge {
             this.deps.log('debug', '后台任务工作区挂载失败（不影响执行）: ' + describeError(error));
         }
         const prompt = '你是主人在 QQ 私聊里显式派发的后台任务执行者。请独立完成下面的任务，不要向用户反问或等待补充；如果信息不足，按最合理的解释完成并在结果里说明假设。该用工具就直接执行，完成后只输出一段适合发回 QQ 的最终结果（纯文本、简洁、不要提内部编号、不要补固定回执）。\n\n任务内容：\n' + task.prompt;
-        // DSH 原生 tokenMeter 只测当前 Session 上下文规模，不是本任务累计输入/输出或费用。
+        // DSH 原生 tokenMeter.contextPressure 读取最近一次供应商上报的提示词规模；累计用量另读 tokenUsage 投影。
         const tokenMeter = (() => {
             try { return agent.ctx?.get?.('tokenMeter') ?? this.deps.ctx?.get?.('tokenMeter'); }
             catch { return undefined; }
@@ -479,11 +479,11 @@ export class ChatBridge {
             },
             cancel: cause => agent.cancel(cause),
             whenIdle: () => agent.whenIdle(),
-            measureContextTokens: async () => {
-                if (typeof tokenMeter?.measure !== 'function') return null;
-                const measured = await tokenMeter.measure(agent.session);
-                return Number.isFinite(measured?.totalTokens) && measured.totalTokens >= 0
-                    ? Math.floor(measured.totalTokens) : null;
+            readPromptTokens: () => {
+                if (typeof tokenMeter?.contextPressure !== 'function') return null;
+                const measured = tokenMeter.contextPressure(agent.session);
+                return Number.isSafeInteger(measured?.pressureTokens) && measured.pressureTokens >= 0
+                    ? measured.pressureTokens : null;
             },
             readTokenUsage: () => {
                 const usage = sessionProjections?.getProjections?.(agent.session)?.values?.tokenUsage;
