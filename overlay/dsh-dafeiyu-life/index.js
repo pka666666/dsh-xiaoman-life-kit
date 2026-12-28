@@ -7472,6 +7472,7 @@ ${persona ? '你在这个场景下的角色人格与表达方式（真实性和�
     },
     getPersonalityEnabled:()=>{try{return personalityEvolution?.status().enabled===true}catch{return false}},
     onPersonalityProposals:(proposals,batch)=>personalityEvolution?.applyProposals(proposals,batch),
+     onVoiceStyleProposals:(proposals,batch)=>personalityEvolution?.applyVoiceStyleProposals(proposals,batch),
     onPersonalityObservations:(batch)=>personalityEvolution?.observeVerifiedExploration(batch),
     onResult:(event)=>{
       try{activityFeed.publish('reflection',{count:event.count});if(event.personalityAccepted)activityFeed.publish('personality',{count:event.personalityAccepted})}catch{}
