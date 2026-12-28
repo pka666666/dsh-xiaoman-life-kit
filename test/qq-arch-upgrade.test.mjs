@@ -9,6 +9,7 @@ import { tmpdir } from 'node:os'
 import { join, dirname } from 'node:path'
 import { pathToFileURL, fileURLToPath } from 'node:url'
 import { loadOutboundSandbox } from './helpers/onebot-outbound-sandbox.mjs'
+import { loadInboundPipelineSandbox } from './helpers/inbound-pipeline-sandbox.mjs'
 
 const here = dirname(fileURLToPath(import.meta.url))
 const OB = join(here, '..', 'overlay', 'dsh-onebot-qq', 'lib') + '/'
@@ -740,6 +741,54 @@ test('QQ 入站调用顺序：命令先于限频，忙回合拦截只发生在�
   const dispatch = source.indexOf('await this.ctx.dispatchFollowup', start)
   assert.ok(command > start && rateLimit > command, '命令不应被普通消息限频/静音误拦')
   assert.ok(question > rateLimit && busy > question && dispatch > busy, '问答与忙回合处理不得绕过前置策略门')
+})
+
+test('真实 InboundPipeline：OneBot 私聊消息完成规范化和派发，命令不消耗普通消息限频额度', async () => {
+  const { InboundPipeline, normalizeOneBot11 } = await loadInboundPipelineSandbox()
+  const dispatched = []
+  const commands = []
+  const chat = { dispatchTimes: [], loopBuffer: [], loopPending: null }
+  const ctx = {
+    config: {
+      ignoreSelf: false, dedupWindowSeconds: 0, replyCountsAsMention: false,
+      atAllCountsAsMention: false, requireMention: true, botQQ: '999',
+      wakeNamesAdmin: [], wakeNamesMember: [], rateLimitPerMinute: 1,
+      promptStyle: 'tag', restrictedMemberPrefix: false,
+    },
+    policy: { adminUsers: ['10001'] },
+    selfId: () => '999',
+    log: () => {},
+    sweepIdleChats: async () => {},
+    getChat: () => chat,
+    media: { cleanupExpired: async () => {} },
+    getSettings: () => ({}),
+    tryHandleCommand: async (_chatId, text) => { commands.push(text); return text === '/help' },
+    isSilenced: () => false,
+    buildBody: async text => text,
+    interceptQuestionAnswer: async () => false,
+    interceptBusyTurn: async () => false,
+    dispatchFollowup: async (...args) => { dispatched.push(args) },
+  }
+  const pipeline = new InboundPipeline(ctx)
+  const first = normalizeOneBot11({
+    message_type: 'private', user_id: '10001', message: [],
+    raw_message: '你好，小满', message_id: 101, sender: { nickname: '测试用户' },
+  })
+  assert.equal(first.chatId, 'private:10001')
+  assert.equal(first.text, '你好，小满')
+  await pipeline.processInbound(first)
+  assert.equal(dispatched.length, 1)
+  assert.match(dispatched[0][1], /你好，小满/)
+  assert.equal(chat.dispatchTimes.length, 1, '普通消息占用一个限频额度')
+
+  const command = normalizeOneBot11({
+    message_type: 'private', user_id: '10001', message: [],
+    raw_message: '/help', message_id: 102, sender: { nickname: '测试用户' },
+  })
+  await pipeline.processInbound(command)
+  assert.deepEqual(commands, ['你好，小满', '/help'])
+  assert.equal(dispatched.length, 1, '命令由命令路由消费，不进入普通派发')
+  assert.equal(chat.dispatchTimes.length, 1, '命令在限频之前被处理，不额外消耗额度')
 })
 
 test('D 禁言/解禁/被踢/回群/120/110 有界退避：仅目标为 bot 的群 notice、恢复后等真实 @、私聊不受影响', () => {
