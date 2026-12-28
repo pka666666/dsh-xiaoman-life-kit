@@ -45,7 +45,7 @@ function read(file){
     if(description.length<8||/[0-9]{4,}|(?:账号|密码|手机号|住址|身份证|联系方式|QQ号|UID|私聊原文)/i.test(description))return []
     const evidence=Array.isArray(row.evidence)?row.evidence.slice(-20).filter(e=>e&&/^e-[a-f0-9]{18}$/.test(e.id)&&/^\d{4}-\d\d-\d\d$/.test(e.day))
       .map(e=>({id:e.id,day:e.day,weight:Number.isFinite(Number(e.weight))?Math.max(.1,Math.min(1,Number(e.weight))):1})): []
-    return evidence.length?[{id:/^[a-f0-9]{24}$/.test(row.id||'')?row.id:SHA(row.dimension+':'+description),dimension:row.dimension,description,evidence,
+    return evidence.length?[{id:/^[a-f0-9]{24}$/.test(row.id||'')?row.id:SHA(row.dimension+':'+description),dimension:row.dimension,description,scope:row.scope==='public-event'?'public-event':'owner-private',evidence,
       createdAt:clean(row.createdAt,32),updatedAt:clean(row.updatedAt,32)}]:[]
   }):[]
   return {version:1,enabled:data.enabled===true,traits,voiceStyle,
@@ -222,12 +222,15 @@ function contextFromData(data,{scene='chat',maxChars=450,memoryGateway=null}={})
     lines.push('• '+(d.direction>0?trait.higher:trait.lower)+'（仍在成长中，不是必须执行的命令）')
   }
   const styleRows=data.voiceStyle||[]
-  const sourceIds=[...new Set(styleRows.flatMap(row=>row.evidence.map(e=>e.id)))]
-  let liveById=new Map()
-  try{if(memoryGateway&&sourceIds.length)liveById=new Map(memoryGateway.reflectionEvidence(sourceIds,{visibility:'owner-private',subjectUid:'owner'}).map(e=>[e.id,e]))}catch{}
   for(const row of styleRows){
-    const liveRefs=row.evidence.filter(ref=>{const e=liveById.get(ref.id);return e?.stage==='clear'&&e.kind==='private-social'&&e.visibility==='owner-private'&&e.subjectUid==='owner'})
-    const days=new Set(liveRefs.map(ref=>ref.day))
+    const scope=row.scope==='public-event'?'public-event':'owner-private'
+    let liveById=new Map()
+    try{
+      const options=scope==='public-event'?{visibility:'public-event'}:{visibility:'owner-private',subjectUid:'owner'}
+      const live=memoryGateway?.reflectionEvidence(row.evidence.map(e=>e.id),options)||[]
+      liveById=new Map(live.filter(e=>e.stage==='clear'&&(scope==='public-event'?e.kind==='social'&&e.visibility==='public-event'&&e.confirmedReply===true:e.kind==='private-social'&&e.visibility==='owner-private'&&e.subjectUid==='owner')).map(e=>[e.id,e]))
+    }catch{}
+    const liveRefs=row.evidence.filter(ref=>liveById.has(ref.id)),days=new Set(liveRefs.map(ref=>ref.day))
     if(liveRefs.length<3||days.size<2)continue
     const labels={wording:'用词',sentence:'句式',rhythm:'表达节奏',humor:'幽默方式',emotion:'情绪表达',interaction:'互动习惯',clarity:'表达清晰度'}
     lines.push('• '+labels[row.dimension]+'：'+row.description+'（来自多次真实交流的观察，可随经历修正，不是固定规则）')
@@ -367,11 +370,13 @@ export function createPersonalityEvolution({dataDir,memoryGateway,now=Date.now,l
     const data=load()
     const traits=visibleTraits(data)
     const voiceStyleRows=(data.voiceStyle||[]).map(row=>{
+      const scope=row.scope==='public-event'?'public-event':'owner-private'
       let live=[]
-      try{live=memoryGateway.reflectionEvidence(row.evidence.map(e=>e.id),{visibility:'owner-private',subjectUid:'owner'})
-        .filter(e=>e.stage==='clear'&&e.kind==='private-social'&&e.visibility==='owner-private'&&e.subjectUid==='owner')}catch{}
+      try{const options=scope==='public-event'?{visibility:'public-event'}:{visibility:'owner-private',subjectUid:'owner'}
+        live=memoryGateway.reflectionEvidence(row.evidence.map(e=>e.id),options)
+          .filter(e=>e.stage==='clear'&&(scope==='public-event'?e.kind==='social'&&e.visibility==='public-event'&&e.confirmedReply===true:e.kind==='private-social'&&e.visibility==='owner-private'&&e.subjectUid==='owner'))}catch{}
       const liveIds=new Set(live.map(e=>e.id)),liveRefs=row.evidence.filter(ref=>liveIds.has(ref.id)),days=new Set(liveRefs.map(ref=>ref.day))
-      return {dimension:row.dimension,description:row.description,evidenceCount:liveRefs.length,distinctDays:days.size,active:liveRefs.length>=3&&days.size>=2}
+      return {dimension:row.dimension,scope,description:row.description,evidenceCount:liveRefs.length,distinctDays:days.size,active:liveRefs.length>=3&&days.size>=2}
     }).filter(row=>row.evidenceCount)
     const voiceStyleContext=contextFromData({...data,traits:{}},{scene:'chat',maxChars:1200,memoryGateway})
     return {ok:true,version:1,enabled:data.enabled,traits,voiceStyle:voiceStyleRows,voiceStyleContext,timeline:data.timeline.slice(-80).reverse(),updatedAt:data.updatedAt,file:FILE,
@@ -456,12 +461,21 @@ export function createPersonalityEvolution({dataDir,memoryGateway,now=Date.now,l
   const applyVoiceStyleProposals=(proposals=[],candidateRows=[])=>{
     const data=load();if(!data.enabled)return {ok:true,added:0,skipped:'disabled'}
     const rows=Array.isArray(candidateRows)?candidateRows.slice(0,16):[]
-    if(!rows.length||rows.some(row=>row.kind!=='private-social'||row.visibility!=='owner-private'||row.subjectUid!=='owner'||!row.key))return {ok:true,added:0,skipped:'owner-private-evidence-required'}
+    if(!rows.length||rows.some(row=>!row.key))return {ok:true,added:0,skipped:'evidence-scope-required'}
+    const privateScope=rows.every(row=>row.kind==='private-social'&&row.visibility==='owner-private'&&row.subjectUid==='owner')
+    const publicScope=rows.every(row=>row.kind==='social'&&row.visibility==='public-event')
+    if(!privateScope&&!publicScope)return {ok:true,added:0,skipped:'mixed-or-unsupported-evidence-scope'}
+    const scope=privateScope?'owner-private':'public-event'
+    const options=privateScope?{visibility:'owner-private',subjectUid:'owner'}:{visibility:'public-event'}
     const byId=new Map(rows.map(row=>[String(row.id),row]))
     const keys=[...new Set(rows.map(row=>clean(row.key,220)))];let live=[]
-    try{live=memoryGateway.reflectionEvidence(keys,{visibility:'owner-private',subjectUid:'owner'})}catch{return {ok:true,added:0,skipped:'evidence-unavailable'}}
+    try{live=memoryGateway.reflectionEvidence(keys,options)}catch{return {ok:true,added:0,skipped:'evidence-unavailable'}}
     const liveByKey=new Map(live.map(row=>[row.key,row]));let added=0
-    const extractReply=text=>{const source=String(text||''),marker='小满回应：“',start=source.lastIndexOf(marker);if(start<0)return '';const end=source.lastIndexOf('”。');return source.slice(start+marker.length,end>start?end:source.length).trim()}
+    const extractReply=text=>{
+      const source=String(text||'')
+      if(scope==='owner-private'){const marker='小满回应：“',start=source.lastIndexOf(marker);if(start<0)return '';const end=source.lastIndexOf('”。');return source.slice(start+marker.length,end>start?end:source.length).trim()}
+      const marker='我当时回复“',start=source.lastIndexOf(marker);if(start<0)return '';const end=source.lastIndexOf('”');return source.slice(start+marker.length,end>start?end:source.length).trim()
+    }
     for(const proposal of (Array.isArray(proposals)?proposals:[]).slice(0,2)){
       const dimension=clean(proposal?.dimension,24),description=clean(proposal?.description,80)
       if(!VOICE_STYLE_DIMENSIONS.has(dimension)||description.length<8||description.length>70||/[0-9]{4,}|(?:账号|密码|手机号|住址|身份证|联系方式|QQ号|UID|私聊原文|主人姓名)/i.test(description)||/(?:必须|永远|每次都|固定地|总是|禁止|一定要)/.test(description))continue
@@ -471,14 +485,18 @@ export function createPersonalityEvolution({dataDir,memoryGateway,now=Date.now,l
       const proofs=[]
       for(let i=0;i<ids.length;i++){
         const candidate=byId.get(ids[i]),episode=candidate&&liveByKey.get(candidate.key),quote=clean(quotes[i],60)
-        if(!candidate||!episode||episode.kind!=='private-social'||episode.stage!=='clear'||episode.visibility!=='owner-private'||episode.subjectUid!=='owner'||episode.sensitivity!=='low'||quote.length<6||quote.length>45||!String(candidate.reply||'').includes(quote)||!extractReply(episode.text).includes(quote))continue
+        const eligible=episode&&episode.stage==='clear'&&(privateScope
+          ?episode.kind==='private-social'&&episode.visibility==='owner-private'&&episode.subjectUid==='owner'&&episode.sensitivity==='low'
+          :episode.kind==='social'&&episode.visibility==='public-event'&&episode.confirmedReply===true)
+        if(!candidate||!eligible||quote.length<6||quote.length>45||!extractReply(episode.text).includes(quote))continue
+        if(privateScope&&!String(candidate.reply||'').includes(quote))continue
         proofs.push({id:episode.id,day:validDay(episode.at),weight:1})
       }
       const unique=[...new Map(proofs.map(row=>[row.id,row])).values()]
       if(unique.length<3||new Set(unique.map(row=>row.day)).size<2)continue
-      const id=SHA('voice-style:'+dimension+':'+description.toLowerCase())
+      const id=SHA('voice-style:'+scope+':'+dimension+':'+description.toLowerCase())
       let row=data.voiceStyle.find(item=>item.id===id)
-      if(!row){row={id,dimension,description,evidence:[],createdAt:new Date(now()).toISOString(),updatedAt:''};data.voiceStyle.push(row)}
+      if(!row){row={id,dimension,description,scope,evidence:[],createdAt:new Date(now()).toISOString(),updatedAt:''};data.voiceStyle.push(row)}
       const seen=new Set(row.evidence.map(item=>item.id))
       for(const proof of unique)if(!seen.has(proof.id)){row.evidence.push(proof);seen.add(proof.id);added++}
       row.evidence=row.evidence.slice(-20);row.updatedAt=new Date(now()).toISOString()
