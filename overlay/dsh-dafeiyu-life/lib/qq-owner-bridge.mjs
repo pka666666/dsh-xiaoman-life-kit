@@ -159,6 +159,12 @@ export function createQQOwnerBridge({ dataDir, getConfig = () => ({}), refreshCo
       : 'legacy:' + String(++recallSequence)
     if (turnId === undefined || turnId === null || !String(turnId)) legacyTurnKey = recallKey
     queryByTurn.set(recallKey, query)
+    while (queryByTurn.size > 32) {
+      const oldest = [...queryByTurn.keys()].find(key => key !== recallKey && key !== legacyTurnKey)
+      if (!oldest) break
+      queryByTurn.delete(oldest)
+      recallByTurn.delete(oldest)
+    }
     let parts = []
     try {
       const retriever = getMemoryRetriever?.()
