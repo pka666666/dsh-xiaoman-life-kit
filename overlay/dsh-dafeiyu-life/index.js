@@ -67,7 +67,9 @@ import { randomUUID, createHash, randomBytes } from 'node:crypto'
 import {capturePluginBuild} from './lib/plugin-build-identity.mjs'
 import {createMainDependencyUpdateReceipt} from './lib/main-dependency-update.mjs'
 import {mcpIntegrity,repairReviewedMcp} from './lib/mcp-reviewed-repair.mjs'
-import { createBackup, createBackupWithProgress, validateBackup, validateRestoreIdentity, restorePortableSettingsFiles, planBusinessRestore, previewBusinessLifeRestore, businessRestorePreview, memoryRepairSource, previewPortableMemoryRepair, planPortableMemoryRepair, repairPortableMemoryDetails, repairMissingPublicEpisodes, createLifeMemoryBackup, createLifeMemoryBackupWithProgress, inspectLifeMemoryBackup } from './lib/data-backup.mjs'
+import {commitOnlineSettingsRestore,recoverOnlineSettingsRestore,withOnlineSettingsRestoreLock} from './lib/online-settings-restore.mjs'
+import {createSettingsMirrorQueue} from './lib/settings-mirror-queue.mjs'
+import { createBackup, createBackupWithProgress, validateBackup, validateRestoreIdentity, preparePortableSettingsRestore, planBusinessRestore, previewBusinessLifeRestore, businessRestorePreview, memoryRepairSource, previewPortableMemoryRepair, planPortableMemoryRepair, repairPortableMemoryDetails, repairMissingPublicEpisodes, createLifeMemoryBackup, createLifeMemoryBackupWithProgress, inspectLifeMemoryBackup } from './lib/data-backup.mjs'
 import { readJsonRequest } from './lib/http-json-body.mjs'
 import { requireBackupDirectory, saveBackupJson } from './lib/backup-directory.mjs'
 import {listBackupFiles,inspectBackupInDirectory,readBackupRestoreReference,deleteBackupInDirectory,hasTodaysAutomatic,saveAutomaticBackup,pruneAutomaticBackups} from './lib/backup-rotation.mjs'
@@ -733,6 +735,9 @@ export function apply(ctx, config) {
   if(bootLocation.relocated)reconcilePortableDisasterJob(bootLocation.currentDir,{refreshPresentation:true})
   if(bootLocation.relocated&&portableDisasterNeedsMaintenance(bootLocation.currentDir)&&registerMigrationMaintenance(ctx,{root:bootLocation.currentDir,pluginDir,announcements}))return
   const stateDir = stateDirOf(ctx)
+  // Resolve an interrupted online settings transaction before any settings,
+  // identity, memory or runtime initialization can observe a mixed file set.
+  recoverOnlineSettingsRestore(stateDir)
   // Migration maintenance is a deliberately read-only activation. No Life,
   // Python, MCP, cache initialization or authoritative data write may follow
   // until the detached worker has safely settled and DSH restarts once more.
@@ -2070,23 +2075,58 @@ logger:{warn:m=>log('统一待办回访：'+m)}})
     try { syncPauseState();if(cfg.masterEnabled!==true)cancelActiveDuty() } catch (e) { log('总开关文件同步失败：' + String(e?.message || e)) }
     try { syncVideoVisionState() } catch(e) { log('视频感知状态文件同步失败：'+String(e?.message||e)) }
   }
-  const saveCfg = (patch) => {
+  const saveCfgImpl = (patch,{onlineRestoreFiles=null}={}) => {
     readLocalConfig(cfgFile)
     scopedSocialGrants.saveExplicit(patch)
+    const previousCfg={...cfg},previousTouched=new Set(touchedKeys)
     const next=normalize(patch,semanticTransientPause&&!Object.hasOwn(patch,'masterEnabled')?{...cfg,masterEnabled:loadCfg().masterEnabled}:cfg)
     // ⭐ 记下"这些键由插件面板说了算"（0.1.11：loadCfg 拿它决定谁赢）
     for (const k of Object.keys(patch || {})) if (k in DEFAULTS) touchedKeys.add(k)
-    writeLocalConfig(cfgFile, { ...next, _videoReportRetired:1, _ownerPollDefault80:1, _ownerPollDefault120:1, _set: [...touchedKeys] })
-    Object.assign(cfg,next)
-    if(semanticTransientPause)cfg.masterEnabled=false
-    if(Object.hasOwn(patch,'visionEnabled'))syncVideoVisionState()
+    const nextRaw={...next,_videoReportRetired:1,_ownerPollDefault80:1,_ownerPollDefault120:1,_set:[...touchedKeys]}
+    let transaction=null
+    try{
+      if(onlineRestoreFiles!==null){
+        const previous=existsSync(cfgFile)?readFileSync(cfgFile,'utf8'):null
+        const tmp=cfgFile+'.online-restore-'+randomUUID()+'.tmp'
+        try{
+          writeFileSync(tmp,JSON.stringify(nextRaw,null,2),{encoding:'utf8',mode:0o600,flag:'wx'})
+          transaction=commitOnlineSettingsRestore(stateDir,[...onlineRestoreFiles,{path:cfgFile,tmp,previous}],{deferFinalize:true})
+        }finally{rmSync(tmp,{force:true})}
+      }else writeLocalConfig(cfgFile,nextRaw)
+      Object.assign(cfg,next)
+      if(semanticTransientPause)cfg.masterEnabled=false
+      if(Object.hasOwn(patch,'visionEnabled'))syncVideoVisionState()
+      return transaction?{
+        transaction,
+        rollback(){
+          try{return transaction.rollback()}
+          finally{touchedKeys=previousTouched;Object.assign(cfg,previousCfg)}
+        },
+      }:null
+    }catch(error){
+      if(transaction)try{transaction.rollback()}catch(rollbackError){
+        const failure=new Error('配置写入失败，且在线恢复事务回滚未完成；启动将保持冻结：'+String(rollbackError?.message||rollbackError),{cause:error})
+        failure.code='ONLINE_SETTINGS_ROLLBACK_INCOMPLETE'
+        throw failure
+      }
+      touchedKeys=previousTouched
+      Object.assign(cfg,previousCfg)
+      throw error
+    }
   }
+  // Ordinary config writes share the restore lock. This prevents a normal
+  // settings save in another request/process from changing config.json while
+  // a three-file restore is awaiting readback and finalization.
+  const saveCfg = (patch,options={}) => options.onlineRestoreFiles!==null&&options.onlineRestoreFiles!==undefined
+    ? saveCfgImpl(patch,options)
+    : withOnlineSettingsRestoreLock(stateDir,()=>saveCfgImpl(patch,options))
   /**
    * ⭐ 同时写一份到宿主：不写的话会出现死结 —— 某个键一旦在原生设置页设过就由宿主说了算，
    *    插件页再改那个键就成了"改了没反应" ✗。写失败不算致命（config.json 那份还在），把话带回给用户。
    */
   let lastHostMirrorError = ''
-  const saveCfgHost = async (patch) => {
+  const enqueueHostMirror=createSettingsMirrorQueue()
+  const saveCfgHost = async (patch) => enqueueHostMirror(async () => {
     const attempt = async (fresh) => {
       const row = settingsDesc(fresh)
       if (!row?.ns || typeof ctx.settings?.update !== 'function') {
@@ -2116,13 +2156,15 @@ logger:{warn:m=>log('统一待办回访：'+m)}})
       if(!e?.noForm&&String(e?.message??e)!==lastHostMirrorError){lastHostMirrorError=String(e?.message??e);log(`DSH 原生设置可选镜像同步失败（不影响本地配置）：${lastHostMirrorError}`)}
       return { ok: false, skipped:e?.noForm===true, error: e?.noForm?'宿主没有可写的原生设置表单（插件 config.json 是生效配置）':String(e?.message ?? e) }
     }
-  }
+  })
   /**
    * ⭐ 落配置的**唯一入口**：插件自己那份 config.json + DSH 原生设置页那份，钳完范围一起写。
    *    （2026-10-17 复查修：`saveCfg` + `await saveCfgHost` 这对义务原来在三个调用点各抄一遍 ——
    *      漏掉任何一处，正好就是「设置页改了没反应」那个 bug 本身 ⇒ 收成一个函数。）
    */
-  const persistCfg = async (patch,{stageFirstGuide=false}={}) => {
+  const persistCfg = async (patch,{stageFirstGuide=false,onlineRestoreFiles=null,beforeOnlineRestoreFinalize=null}={}) => {
+    if(onlineRestoreFiles!==null&&Object.keys(patch||{}).some(k=>['friendDirectory','mentionTargets','mentionProfiles','dmWhitelist','commentAtWhitelist','lifeProactiveFriendDmEnabled','lifeNaturalDmOutreachEnabled','dmStrangerAutonomyEnabled','dmStrangerOnce','commentAtEnabled','friendAtFeedbackEnabled','socialVideoRecommendationsAuthorizedV2','socialOutreachEnabled','socialLifeIntentEnabled','lifePublicInteractionEnabled','socialAutoSend'].includes(k)))
+      throw Error('在线设置恢复不得修改账号级社交授权')
     if('dmMode' in patch||'dmUid' in patch)throw Error('旧视频报告私信设置已退役，请使用独立的原创评论授权或 Life 社交设置')
     if ('peakWindows' in patch) parsePeakWindows(patch.peakWindows) // 保存错误要明说，不能悄悄清空列表
     const mergedPatch = 'friendDirectory' in patch
@@ -2135,41 +2177,84 @@ logger:{warn:m=>log('统一待办回访：'+m)}})
     if(clean.masterEnabled===true&&disasterPending())throw Error('灾难恢复尚未结算，不能开启总开关')
     if(clean.masterEnabled===true&&!(stageFirstGuide&&firstStart.status().firstGuidePending)&&semanticIssue())throw Error('必需本地语义模型不可用，请先在 AI 模型页修复后再开启总开关')
     if (clean.masterEnabled===true && !platformReady()&&!(stageFirstGuide&&firstStart.status().completed&&firstStart.status().firstGuidePending))throw Error(platformMessage())
-    if ('masterEnabled' in clean) {
-      // 先同步文件，再持久化；写入失败必须报错，不能出现界面显示已暂停而 Python 仍可外发。
-      const previous = cfg.masterEnabled
-      cfg.masterEnabled = clean.masterEnabled
-      try { syncPauseState(true) } catch (error) { cfg.masterEnabled = previous; throw error }
-      if (clean.masterEnabled === false) cancelActiveDuty()
+    const hasMasterChange=Object.hasOwn(clean,'masterEnabled')
+    const previousMaster=cfg.masterEnabled
+    if(hasMasterChange&&clean.masterEnabled===false){
+      // Closing is fail-closed: publish the pause before touching durable config.
+      cfg.masterEnabled=false
+      try{syncPauseState(true)}catch(error){cfg.masterEnabled=previousMaster;throw error}
+      cancelActiveDuty()
     }
     if(clean.interactionRepliesEnabled===false)syncRepliesPause(true,true)
     if(clean.visionEnabled===false)syncVideoVisionState(false)
-    saveCfg(clean)
-    if(clean.masterEnabled===false)mainSessionBridge?.refreshSourceObservation?.()
-    // Prevent a concurrent refresh from resurrecting the old native setting while mirroring.
-    if(Object.hasOwn(clean,'visionEnabled'))markOverride(['visionEnabled'],true)
-    const host = await saveCfgHost(clean)
-    // 宿主写成功 ⇒ 恢复对账；失败 ⇒ 记成"本地优先"，别让界面把它们压回去
-    // ⭐ 无条件本地优先（2026-10-18 第二次修）：
-    //   三四位用户装了 0.1.9、界面没有"没同步"提示、开关照样弹回
-    //   ⇒ 往 DSH 写这一步既没报错、回读也看不出差别，但**生效值仍是旧的**
-    //   （多半是 profile 层压过了 user 层）✗
-    //   ⇒ 不再指望 DSH 那边：只要是从**插件面板**保存的键，读配置时一律以插件自己那份为准 ✓
-    //   ⚠️ 代价：同名的项若在 DSH 原生设置页改，以插件面板为准（我们的设置页才是"正式的家"）。
-    markOverride(Object.keys(clean), true)
-    // dev.9: distinguish optional native mirror failure from an actual failed
-    // plugin save. Re-read both the durable file and the effective runtime view.
-    // Never show a success banner unless both agree on every requested key.
-    const stored=savedCfg(),effective=loadCfg()
-    const mismatch=Object.keys(clean).filter(k=>
-      JSON.stringify(stored[k])!==JSON.stringify(clean[k])||
-      JSON.stringify(effective[k])!==JSON.stringify(clean[k]))
-    if(mismatch.length)throw Error('插件设置回读失败，请不要认为已保存：'+mismatch.slice(0,8).join(', '))
-    if('interactionRepliesEnabled' in clean||'masterEnabled' in clean||'mainSessionMemoryEmbeddingEnabled' in clean)refreshCfg()
-    if('masterEnabled' in clean||'mainSessionId' in clean||'mainSessionMemoryEnabled' in clean||'mainSessionMemorySemanticEnabled' in clean)mainSessionBridge?.refreshSourceObservation?.(true)
-    // The optional host mirror can be absent in Desktop. The local config
-    // already passed an independent readback; never flood the log each save.
-    return {clean,host:{...host,role:'optional-native-mirror'},localVerified:true}
+    const persistWithMasterGate=async persist=>{
+      if(!hasMasterChange||clean.masterEnabled===false)return persist()
+      // Opening is the opposite ordering: keep the external gate closed until
+      // the local config (and, for restore, its journal) is durably verified.
+      const result=await persist()
+      syncPauseState(true)
+      return result
+    }
+    if(onlineRestoreFiles===null){
+      await persistWithMasterGate(()=>{
+        saveCfg(clean)
+        if(clean.masterEnabled===false)mainSessionBridge?.refreshSourceObservation?.()
+        // Prevent a concurrent refresh from resurrecting the old native setting while mirroring.
+        if(Object.hasOwn(clean,'visionEnabled'))markOverride(['visionEnabled'],true)
+        // Verify this local commit before yielding to the optional asynchronous
+        // host mirror. A later settings request may legitimately supersede it.
+        const stored=savedCfg(),effective=loadCfg()
+        const mismatch=Object.keys(clean).filter(k=>
+          JSON.stringify(stored[k])!==JSON.stringify(clean[k])||
+          JSON.stringify(effective[k])!==JSON.stringify(clean[k]))
+        if(mismatch.length)throw Error('插件设置回读失败，请不要认为已保存：'+mismatch.slice(0,8).join(', '))
+        return true
+      })
+      const host = await saveCfgHost(clean)
+      markOverride(Object.keys(clean), true)
+      if('interactionRepliesEnabled' in clean||'masterEnabled' in clean||'mainSessionMemoryEmbeddingEnabled' in clean)refreshCfg()
+      if('masterEnabled' in clean||'mainSessionId' in clean||'mainSessionMemoryEnabled' in clean||'mainSessionMemorySemanticEnabled' in clean)mainSessionBridge?.refreshSourceObservation?.(true)
+      return {clean,host:{...host,role:'optional-native-mirror'},localVerified:true}
+    }
+    let saved=null
+    let restoreFinalized=false
+    try{
+      await persistWithMasterGate(async()=>{
+        saved=saveCfg(clean,{onlineRestoreFiles})
+        if(clean.masterEnabled===false)mainSessionBridge?.refreshSourceObservation?.()
+        // Prevent a concurrent refresh from resurrecting the old native setting while mirroring.
+        if(Object.hasOwn(clean,'visionEnabled'))markOverride(['visionEnabled'],true)
+        // dev.9: distinguish an actual local save from an optional host mirror.
+        // The local configuration and portable rule files are read back before the
+        // durable transaction is settled.
+        const stored=savedCfg(),effective=loadCfg()
+        const mismatch=Object.keys(clean).filter(k=>
+          JSON.stringify(stored[k])!==JSON.stringify(clean[k])||
+          JSON.stringify(effective[k])!==JSON.stringify(clean[k]))
+        if(mismatch.length)throw Error('插件设置回读失败，请不要认为已保存：'+mismatch.slice(0,8).join(', '))
+        if(beforeOnlineRestoreFinalize)await beforeOnlineRestoreFinalize()
+        if(saved?.transaction)saved.transaction.finalize()
+        restoreFinalized=true
+        return true
+      })
+      // Host configuration is only an optional mirror. Update it after the
+      // local journal is settled so a crash cannot leave a newer host mirror
+      // paired with a locally rolled-back config.json.
+      const host=await saveCfgHost(clean)
+      if('interactionRepliesEnabled' in clean||'masterEnabled' in clean||'mainSessionMemoryEmbeddingEnabled' in clean)refreshCfg()
+      if('masterEnabled' in clean||'mainSessionId' in clean||'mainSessionMemoryEnabled' in clean||'mainSessionMemorySemanticEnabled' in clean)mainSessionBridge?.refreshSourceObservation?.(true)
+      return {clean,host:{...host,role:'optional-native-mirror'},localVerified:true}
+    }catch(error){
+      if(saved?.rollback&&!restoreFinalized){
+        try{saved.rollback();refreshCfg()}
+        catch(rollbackError){
+          const failure=new Error('在线设置恢复未能完成回滚，事务日志已保留并将在启动时阻止正常运行：'+String(rollbackError?.message||rollbackError),{cause:error})
+          failure.code='ONLINE_SETTINGS_ROLLBACK_INCOMPLETE'
+          throw failure
+        }
+      }
+      throw error
+    }
   }
 
   // ⭐ 2026-10-21 一次性迁移：2.0 把「私信双向」改成默认开、间隔 1 分钟、去掉每日上限，
@@ -10298,33 +10383,30 @@ logger:{warn:m=>log('社交意图：'+m)}
         const patch=Object.fromEntries(Object.keys(DEFAULTS).filter(k=>Object.hasOwn(plan.patch,k)).map(k=>[k,plan.patch[k]]))
         if(!plan.names.length&&!Object.keys(patch).length)return sendJson(res,200,{ok:true,restoredFiles:0,restoredSettings:0,restoredDbs:0,retainedSettings:plan.retainedSettings,retainedRecords:plan.retainedRecords,lifeSettings:lifeSettingsV2(cfg),unchanged:true,restartRequired:false})
         const safeguardPath = saveBackupJson(folder, safeguard, 'pre-restore')
-        let restoredFiles=0,configTouched=false
+        const fileWrites=preparePortableSettingsRestore(stateDir,plan.restore,{expected:plan.rollback})
+        const configTouched=Object.keys(patch).length>0
+        let restoredFiles=0,host={ok:true}
         try {
-          restoredFiles=restorePortableSettingsFiles(stateDir,plan.restore,{expected:plan.rollback})
-          configTouched=Object.keys(patch).length>0
-          // All configuration changes go through the same durable save/readback
-          // path as interactive Life settings; no account grants are restored.
-          const host=configTouched?(await persistCfg(patch)).host:{ok:true}
-          refreshCfg()
-          if(Object.entries(patch).some(([key,value])=>JSON.stringify(cfg[key])!==JSON.stringify(value)))throw Error('恢复后的设置回读不一致')
-          if(plan.lifePlan&&cfg.lifeAgentMode==='off')lifeSocialShadow.revoke()
-          return sendJson(res,200,{ok:true,restoredFiles,restoredSettings:Object.keys(patch).length,restoredDbs:0,retainedSettings:plan.retainedSettings,retainedRecords:plan.retainedRecords,lifePlanRestored:!!plan.lifePlan&&Object.keys(plan.lifePlan.patch).length>0,lifeSettings:lifeSettingsV2(cfg),safeguardPath,hostSynced:host.ok,restartRequired:true})
-        } catch (restoreError) {
-          const rollbackErrors=[]
-          if(restoredFiles){
-            try{
-              restorePortableSettingsFiles(stateDir,plan.rollback,{expected:plan.restore})
-              for(const name of plan.names)if(!Object.hasOwn(plan.rollback.files,name)){
-                const file=storageDataPath(stateDir,...name.split('/'))
-                if(existsSync(file)&&lstatSync(file).isFile()&&!lstatSync(file).isSymbolicLink())rmSync(file)
-              }
-            }catch(e){rollbackErrors.push('文件：'+String(e?.message||e).slice(0,100))}
-          }
           if(configTouched){
-            try{await persistCfg(Object.fromEntries(Object.keys(patch).map(k=>[k,safeguard.config[k]])))}
-            catch(e){rollbackErrors.push('设置：'+String(e?.message||e).slice(0,100))}
+            const saved=await persistCfg(patch,{
+              onlineRestoreFiles:fileWrites,
+              beforeOnlineRestoreFinalize:()=>{
+                refreshCfg()
+                if(Object.entries(patch).some(([key,value])=>JSON.stringify(cfg[key])!==JSON.stringify(value)))
+                  throw Error('恢复后的设置回读不一致')
+                if(plan.lifePlan&&cfg.lifeAgentMode==='off')lifeSocialShadow.revoke()
+              },
+            })
+            host=saved.host
+            restoredFiles=fileWrites.length
+          }else{
+            restoredFiles=commitOnlineSettingsRestore(stateDir,fileWrites)
           }
-          throw Error('恢复失败；'+(rollbackErrors.length?'部分回滚未完成，恢复前备份已保留：'+rollbackErrors.join('；'):'已尝试恢复操作前的设置与文件')+'；原始错误：'+String(restoreError?.message||restoreError).slice(0,100))
+          return sendJson(res,200,{ok:true,restoredFiles,restoredSettings:Object.keys(patch).length,restoredDbs:0,retainedSettings:plan.retainedSettings,retainedRecords:plan.retainedRecords,lifePlanRestored:!!plan.lifePlan&&Object.keys(plan.lifePlan.patch).length>0,lifeSettings:lifeSettingsV2(cfg),safeguardPath,hostSynced:host.ok,restartRequired:true})
+        }catch(restoreError){
+          throw Error('恢复失败；本地事务未提交或已尝试回滚；若回滚状态无法安全确认，事务日志会保留并阻止下次正常启动；原始错误：'+String(restoreError?.message||restoreError).slice(0,140))
+        }finally{
+          for(const row of fileWrites)try{rmSync(row.tmp,{force:true})}catch{}
         }
         })
       } catch(e) {return sendJson(res,400,{ok:false,error:'数据备份操作失败：'+String(e?.message||e).slice(0,300)})}finally{if(restoreHeld)portableRestoreBusy=false}
