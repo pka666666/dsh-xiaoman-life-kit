@@ -173,3 +173,25 @@
 2. 明确拒绝、取消、旧轮次、Session 切换和账号绑定变化仍无正文泄露；
 3. 所有非私密本地 Life 候选和全部平台/外部动作在 master pause 下仍 fail-closed；
 4. 首次启动后有效配置与 scheduler snapshot 均保留宿主安全 false，且用户明确本地偏好可正常保留。
+
+
+## 9. P0 第二轮修复（2026-12-29，等待 CI 与真实宿主复验）
+
+根据 `P0_HOST_RUNTIME_ACCEPTANCE_REPORT_R2_20261229.md`，第二轮已实施以下代码修改：
+
+### P0-01：完整本地私密读取授权链
+- `decideOne` 使用局部 `decisionStillEnabled()`：只有当前 scope 仍一致，且候选是严格限定的单一主人主 Session 本地私密记忆读取时，才允许在外部 master pause 下继续；所有其他候选仍要求原 enabled gate。
+- willingness 决策后的重复 enabled 检查改为同一局部判定，避免模型前后门禁语义不一致。
+- `verify` 只对进程内保存的、目标完全匹配、未使用、未结算的 `session_private_read` proof 允许本地 scope 例外；其他 proof 仍要求 enabled 与原 admission check。
+- `receipt` 对本地私密读取不尝试释放外部动作 admission token；scope 已变化时直接丢弃旧 proof。
+- 保留当前 scope、owner-turn、Session 与取消/迟到结果检查；不扩大平台读取或写入权限。
+
+### P0-02：真实 DSH 配置形状
+- 新增 `readHostConfigValue` / `normalizeHostConfig`，安全读取 DSH accessor 对象的 `.get()` 值；getter 异常时保留安全 base，不使配置加载崩溃。
+- 新增 `findPluginSettingsRow`，按已由真实宿主确认的 loader namespace `dafeiyu-life` 识别 settings descriptor，不再依赖已退役的 `perDay`。
+- 新增测试覆盖 accessor boolean、mainSessionId、number、getter 异常，以及 descriptor namespace。
+
+### 当前状态
+- 第二轮代码和测试已推送至 `codex/architecture-boundaries-audit`。
+- 发行补丁已同步更新，仍需 Windows CI 验证补丁可应用且逐字节匹配 overlay。
+- **尚未运行第二轮真实 DSH staging 验收；P0 仍未通过，不合并 main、不部署生产。**
