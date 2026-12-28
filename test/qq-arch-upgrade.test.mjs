@@ -789,6 +789,27 @@ test('真实 InboundPipeline：OneBot 私聊消息完成规范化和派发，命
   assert.deepEqual(commands, ['你好，小满', '/help'])
   assert.equal(dispatched.length, 1, '命令由命令路由消费，不进入普通派发')
   assert.equal(chat.dispatchTimes.length, 1, '命令在限频之前被处理，不额外消耗额度')
+
+  const groupChat = { dispatchTimes: [], loopBuffer: [], loopPending: null }
+  const groupDispatched = []
+  const groupCtx = {
+    ...ctx,
+    config: { ...ctx.config, rateLimitPerMinute: 0 },
+    getChat: () => groupChat,
+    groupFollowupRemaining: () => 30,
+    dispatchFollowup: async (...args) => { groupDispatched.push(args) },
+  }
+  const groupPipeline = new InboundPipeline(groupCtx)
+  const followup = normalizeOneBot11({
+    message_type: 'group', group_id: '20001', user_id: '10001', message: [],
+    raw_message: '刚才你说的方案我还有个问题', message_id: 201,
+    sender: { nickname: '测试用户' },
+  })
+  await groupPipeline.processInbound(followup)
+  assert.equal(groupDispatched.length, 1, '活跃期内未 @ 的自然续聊进入模型判断')
+  assert.match(groupDispatched[0][1], /群聊活跃期/)
+  assert.equal(groupDispatched[0][4].message.activeFollowup, true)
+  assert.equal(groupDispatched[0][4].message.mentioned, false)
 })
 
 test('D 禁言/解禁/被踢/回群/120/110 有界退避：仅目标为 bot 的群 notice、恢复后等真实 @、私聊不受影响', () => {
