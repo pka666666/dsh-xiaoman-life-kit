@@ -297,7 +297,7 @@ test('后台任务执行画像：保守分级、快速指令收敛、任务预�
     taskPreset: '', chatPreset: 'chat-main',
   }), 'chat-main')
   assert.equal(await resolveTaskAgentPreset({ resolve, defaultId: 'router-flash' }, {}), 'router-flash')
-  await assert.rejects(() => resolveTaskAgentPreset({ resolve, defaultId: undefined }, {}), /default|预设/i)
+  await assert.rejects(() => resolveTaskAgentPreset({ resolve: async id => { if (!id) throw new Error('agent-preset/no-default') ; return { id } }, defaultId: undefined }, {}), /default|预设/i)
   await assert.rejects(() => resolveTaskAgentPreset({ resolve: async id => ({ id, broken: 'missing tool plugin' }) }, {
     taskPreset: 'broken-task',
   }), /预设不可用/)
