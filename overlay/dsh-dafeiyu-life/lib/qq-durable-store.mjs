@@ -10,7 +10,7 @@ import path from 'node:path'
 import { randomUUID } from 'node:crypto'
 import { DatabaseSync } from 'node:sqlite'
 
-export const QQ_STORE_SCHEMA_VERSION = 1
+export const QQ_STORE_SCHEMA_VERSION = 2
 export const OUTBOX_MAX_PENDING = 20
 export const OUTBOX_SEEN_LIMIT = 500
 export const OUTBOX_DEFAULT_LEASE_MS = 10 * 60 * 1000
@@ -100,9 +100,14 @@ export function openQqDurableStore({ dir, file = 'qq-bridge.sqlite', legacy = {}
     );
   `)
   // Schema v1 databases created before lease fencing need this additive column.
-  const outboxColumns = db.prepare('PRAGMA table_info(outbox)').all()
+  let outboxColumns = db.prepare('PRAGMA table_info(outbox)').all()
   if (!outboxColumns.some(column => column.name === 'lease_token')) {
-    db.exec("ALTER TABLE outbox ADD COLUMN lease_token TEXT NOT NULL DEFAULT ''")
+    try { db.exec("ALTER TABLE outbox ADD COLUMN lease_token TEXT NOT NULL DEFAULT ''") }
+    catch (error) {
+      // Another process may have completed the same additive migration first.
+      outboxColumns = db.prepare('PRAGMA table_info(outbox)').all()
+      if (!outboxColumns.some(column => column.name === 'lease_token')) throw error
+    }
   }
   try { db.exec('PRAGMA user_version = ' + QQ_STORE_SCHEMA_VERSION) } catch { /* non-fatal */ }
 
