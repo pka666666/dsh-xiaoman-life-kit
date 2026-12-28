@@ -3,12 +3,12 @@
  * Only obvious bounded one-step requests enter quick mode; uncertainty falls back.
  */
 const QUICK_ACTION = /(?:查(?:一?下)?|查询|查看|检查|计算|换算|列出|读取|统计|打开)(?:一下|下)?/;
-const COMPLEX_SCOPE = /(?:然后|并且|同时|之后|最后|依次|分别|逐项|批量|多步|先.{0,20}再|全面|深入|详细|研究|调研|分析|比较|评估|审查|审计|排查|设计|规划|实现|修复|重构|迁移|部署|发布|安装|卸载|删除|清空|覆盖|修改|编辑|写入|创建|生成|备份|恢复|权限|管理员|账号|密码|密钥|数据库|代码|仓库|项目|配置|注册表|转账|付款|购买|法律|医疗|投资|财务|隐私|安全)/;
+const MULTI_STEP = /(?:然后|并|以及|同时|之后|最后|接着|随后|依次|分别|逐项|批量|多步|先.{0,20}再|浏览器|网页|网站|下载|上传|发送|邮件|消息|QQ|B站)/i;\nconst COMPLEX_SCOPE = /(?:全面|深入|详细|研究|调研|分析|比较|评估|审查|审计|排查|设计|规划|实现|修复|重构|迁移|部署|发布|安装|卸载|删除|清空|覆盖|修改|编辑|写入|创建|生成|备份|恢复|权限|管理员|账号|密码|密钥|数据库|代码|仓库|项目|配置|注册表|转账|付款|购买|法律|医疗|投资|财务|隐私|安全)/;
 
 export function classifyTaskComplexity(prompt) {
     const value = String(prompt ?? '').trim();
     if (value.length <= 100 && !/[\n\r;；。！？!?]/.test(value) &&
-        QUICK_ACTION.test(value) && !COMPLEX_SCOPE.test(value)) return 'quick';
+        QUICK_ACTION.test(value) && !MULTI_STEP.test(value) && !COMPLEX_SCOPE.test(value)) return 'quick';
     if (value.length <= 260 && !COMPLEX_SCOPE.test(value)) return 'standard';
     return 'complex';
 }
