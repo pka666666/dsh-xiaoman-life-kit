@@ -281,3 +281,10 @@ No implementation is claimed yet. The actual installed 0.3.0-rc.5 package tree m
 - 当前远端分支只包含 R3 本地验收报告和交付状态文档，不包含本地 b9cd79a 修复提交本身。R3 修复仍需从本地提交移植到当前 PR head、重新生成两个上游包 patch，并复跑 CI/staging。
 - 当前 P1 只有源码审计和设计，没有代码实现；临时 overlay-only 原型已回退以维持 patch/overlay 一致。
 - 当前 roadmap 已更新到 P1 guard API 设计和成本计量先行原则。最新 head 的 CI 仍需以 Actions 实际结果为准。
+
+
+## 15. RuntimeContext 契约草案
+
+新增 RUNTIME_CONTEXT_CONTRACT.md，作为 P1 设计草案，明确 actor/channel/conversation/account generation/session/turn/task/execution/trace 的身份分层、可信构造、每个执行边界的验证时机、生命周期状态机、诊断 trace 与授权分离、通知送达状态和兼容迁移要求。
+
+该文档是 proposed contract，不代表实现。其 DSH 集成建议采用 0.3.0-rc.5 的 per-Agent setup + agentCtx.tools.guard；在 Windows staging 确认实际安装树与 API 一致前，不做生产代码假设。
