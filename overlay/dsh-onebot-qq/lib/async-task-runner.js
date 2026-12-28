@@ -358,17 +358,6 @@ export class AsyncTaskRunner {
             void this._persistNow();
         }
     }
-    _armTimeout(task, token) {
-        if (this.stopping) return;
-        task._timeoutTimer = setTimeout(() => {
-            if (this._terminal(task) || task._token !== token || task.timeoutRequested) return;
-            task.timeoutRequested = true;
-            task.updatedAt = this.now();
-            this.log('warn', '后台任务 ' + task.id + ' 超时，正在取消');
-            try { this.active.get(task.id)?.handle?.cancel?.({ kind: 'user' }); } catch { /* whenIdle/finalizer still runs */ }
-        }, this.cfg.timeoutMs);
-        task._timeoutTimer.unref?.();
-    }
     _clearRuntime(task) {
         if (task._timeoutTimer !== undefined) { clearTimeout(task._timeoutTimer); task._timeoutTimer = undefined; }
     }
