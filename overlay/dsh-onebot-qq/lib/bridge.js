@@ -52,7 +52,7 @@ import { GroupAvailability } from './group-availability.js';
 import { GroupSendRecovery } from './group-send-recovery.js';
 import { AsyncTaskRunner } from './async-task-runner.js';
 import { attachTaskToWorkspace, detachTaskFromWorkspace } from './task-workspace.js';
-import { buildTaskExecutionPrompt, resolveTaskAgentPreset } from './task-profile.js';
+import { buildTaskExecutionPrompt, hasTaskSkillTool, resolveTaskAgentPreset } from './task-profile.js';
 import { StreamFirstReply } from './stream-first-reply.js';
 /** T2 (P1): the queue notice sent to a chat when a message arrives while its
  * task is running under the default 'queue' policy — at most ONE per running
@@ -452,6 +452,13 @@ export class ChatBridge {
             if (presets !== undefined && presetId !== undefined)
                 await presets.mount(agentCtx, presetId);
             installModelSelection(agentCtx);
+            // A task prompt cannot make Skills available by instruction alone:
+            // verify the exact Agent-scoped model tool after preset composition.
+            const skillAvailable = hasTaskSkillTool(agentCtx);
+            this.deps.log(skillAvailable ? 'debug' : 'warn',
+                skillAvailable
+                    ? '后台任务 Agent 已暴露 DSH Skill 加载工具' + (presetId ? ' (preset ' + presetId + ')' : '')
+                    : '后台任务 Agent 当前未暴露 DSH Skill 加载工具' + (presetId ? ' (preset ' + presetId + ')' : '') + '；模型只能使用实际可见工具，不会假定技能可用');
         };
         const handle = await this.deps.agents.create({ sessionId, meta, agentOptions: this.registry.modelWiring(), setup });
         const agent = handle.agent;
