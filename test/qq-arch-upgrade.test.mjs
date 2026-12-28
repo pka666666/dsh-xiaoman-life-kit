@@ -529,7 +529,7 @@ test('旧版 quick 任务恢复后强制走模型执行路径，不再存在无�
     await waitUntil(() => observedMode !== undefined, 'legacy quick task migrated to model route')
     assert.equal(observedMode, 'standard')
     assert.equal(runner.tasks.get('T1').executionMode, 'standard')
-    assert.equal(runner.tasks.get('T1').status, 'failed')
+    await waitUntil(() => runner.tasks.get('T1')?.status === 'failed', 'legacy task launcher failure settled')
   } finally {
     await runner.stop()
     await rm(dir, { recursive: true, force: true })
