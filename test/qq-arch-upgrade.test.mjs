@@ -176,7 +176,7 @@ test('B 显式 /task：仅管理员本人私聊、编号回执、独立后台执
     assert.match(messages[1].text, /后台任务 \[T1\] 已完成/)
     assert.match(messages[1].text, /磁盘可用 42GB。/)
     assert.doesNotMatch(messages[1].text, /内部推理/)
-    runner.notifyPending()
+    await runner.notifyPending()
     await tick(20)
     assert.equal(messages.length, 2, '结果只通知一次')
 
@@ -230,7 +230,7 @@ test('B 显式 /task：仅管理员本人私聊、编号回执、独立后台执
     await runnerB.start()
     await tick(20)
     assert.equal(restored.length, 0, '自动恢复不重放，等通知条件满足')
-    runnerB.notifyPending()
+    await runnerB.notifyPending()
     await waitUntil(() => restored.length >= 2, 'restart notifications')
     assert.equal(restored.filter(t => /T1/.test(t) && /尚未完成|中断/.test(t)).length, 1)
     assert.equal(restored.filter(t => /T2/.test(t) && /已取消/.test(t)).length, 1)
