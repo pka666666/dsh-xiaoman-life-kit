@@ -296,6 +296,39 @@ test('后台任务硬超时：whenIdle 永不返回时取消/释放会话并继�
   }
 })
 
+test('后台任务创建 Agent 超时：未返回会话句柄也不能永久占用执行位', async () => {
+  const dir = await mkdtemp(join(tmpdir(), 'onebot-task-launch-timeout-'))
+  const launches = []
+  const runner = new AsyncTaskRunner({
+    sendToChat: async () => ['sent'],
+    log: () => {},
+    stateFile: join(dir, 'tasks.json'),
+    adminUsers: ['10001'],
+    settings: { enabled: true, maxConcurrent: 1, maxQueued: 2, timeoutMs: 60 },
+    launchAgent: async task => {
+      if (task.prompt.includes('创建阶段卡住')) return new Promise(() => {})
+      const rec = {
+        task, sessionId: 'launch-timeout-session-' + (launches.length + 1),
+        start() {}, whenIdle() { return Promise.resolve() },
+        cancel() {}, dispose() {},
+      }
+      launches.push(rec)
+      return rec
+    },
+  })
+  try {
+    await runner.start()
+    const first = await runner.handleCommand({ chatId: 'private:10001', userId: '10001', text: '/task 创建阶段卡住' })
+    const second = await runner.handleCommand({ chatId: 'private:10001', userId: '10001', text: '/task 后续正常任务' })
+    await waitUntil(() => runner.tasks.get(first.taskId)?.status === 'failed' && runner.tasks.get(second.taskId)?.status === 'completed', 'launch timeout releases task slot', 3000)
+    assert.equal(launches.length, 1, '创建超时的任务不启动 Agent，后续任务正常启动')
+    assert.match(runner.tasks.get(first.taskId).error, /创建执行会话/)
+  } finally {
+    await runner.stop()
+    await rm(dir, { recursive: true, force: true })
+  }
+})
+
 test('C 群发送发后回查：永久错误优先、歧义只读 get_group_msg_history 指纹匹配、命中按成功、绝不重发写', async () => {
   assert.equal(classifyGroupSendFailure(Object.assign(new Error('OneBot action failed (retcode 120): 禁言'), { retcode: 120 })).category, 'muted')
   const retired = classifyGroupSendFailure(new Error('OneBot action failed (retcode 110): not in group'))
