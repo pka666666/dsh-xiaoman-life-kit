@@ -143,6 +143,7 @@
 - 增加生产 composition root 静态契约测试，核对真实 `index.js` 的运行时依赖注入及私密读取守门调用。
 - 保持公共导出、工具协议、JSON schema、身份/经历双存储所有权、备份格式和历史迁移兼容。
 - `verify-patch-apply.mjs` 在上游补丁应用和 overlay 对比后执行上述原生 ESM 集成测试；临时解包目录按插件相对路径重建 `shared/` 契约位置，避免测试布局偏离真实安装依赖。每次修改均核对最新 head 对应的 Windows CI。
+- 真实 Windows DSH 宿主验收步骤记录在 [`P0_HOST_RUNTIME_ACCEPTANCE.md`](./P0_HOST_RUNTIME_ACCEPTANCE.md)：必须使用隔离 staging profile，禁用外部自主动作；验证真实 `apply(ctx, config)`、工具注册、写入/召回、Session/账号作用域、重启和清理。
 
 退出条件：原生 ESM 插件入口导入、facade/kernel/adapter 集成、生产 composition root 注入契约和关键安全/生命周期测试通过；patch/overlay 一致；最新 head 对应 Windows CI 成功。**真实 DSH 宿主调用 `apply(ctx, config)`、真实 Session/账号绑定及 QQ 会话运行态仍需单独验收**，不能由测试夹具或 CI 代替。
 
@@ -288,7 +289,7 @@
 - P0 已从 VM characterization 推进到真实上游包原生 ESM 集成验收；`scripts/verify-identity-memory-runtime.mjs` 由 `verify-patch-apply.mjs` 在精确应用上游补丁后执行，并加载完整 Life 插件入口 `index.js`。
 - 最新已验证代码提交：`0d65b92`；Windows Node 24 CI run `52316896326` 成功：101 个文件语法检查通过、131/131 离线测试通过、隐私扫描和 patch coverage 通过、Life 44 个文件及 QQ 28 个文件 overlay 对比通过，完整插件入口 ESM 导入及 facade/kernel/adapter 原生集成通过。
 - 原生集成测试覆盖稳定事实/自主经历写入与召回、私密读取授权/拒绝、stale turn、AbortSignal、账号 generation 变化、备份恢复、Session 重绑定/重启、插件停止清理、旧数据迁移、损坏文件 fail closed，以及原子写入失败后清理临时文件。
-- `index.js` 的生产 composition root 依赖注入由边界测试逐项核对；插件入口的 `name`、`apply` 和 `inject` 已通过 ESM 加载检查，但尚未真实调用 `apply(ctx, config)`，也未在真实 DSH 宿主进程跑 QQ 会话，因此 P0 仍未宣布完成。
+- `index.js` 的生产 composition root 依赖注入由边界测试逐项核对；插件入口的 `name`、`apply` 和 `inject` 已通过 ESM 加载检查，但尚未真实调用 `apply(ctx, config)`，也未在真实 DSH 宿主进程跑 QQ 会话。隔离 staging 验收清单已建立，P0 仍待真实宿主验收，不宣布完成。
 - PR #13 已有架构边界清单、记忆端口契约、行为内核契约、第一版依赖图和全系统路线文档；继续以这些文档作为统一基线。
 - 当前主线仍为 P0；完成真实 DSH 宿主验收前不宣布 P0 完成，不启动 P1-P9 并行重构。
 
