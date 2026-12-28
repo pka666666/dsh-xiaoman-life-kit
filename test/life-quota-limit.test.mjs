@@ -12,7 +12,7 @@ import {DEFAULT_LIFE_PACE} from '../overlay/dsh-dafeiyu-life/lib/life-settings-c
 
 const repoRoot=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..')
 const readinessSource=fs.readFileSync(path.join(repoRoot,'overlay/dsh-dafeiyu-life/lib/life-experience-readiness.mjs'),'utf8')
-const readinessCode=readinessSource.split(/\\r?\\n/).filter(line=>!line.trimStart().startsWith('import ')).join('\\n').replace(/^export\\s+/gm,'')+'\\n;globalThis.lifeExperienceReadiness=lifeExperienceReadiness;'
+const readinessCode=readinessSource.split(/\r?\n/).filter(line=>!line.trimStart().startsWith('import ')).join('\n').replace(/^export\s+/gm,'')+'\n;globalThis.lifeExperienceReadiness=lifeExperienceReadiness;'
 const readinessContext=vm.createContext({normalizeLifeDecisionQuota,lifeVideoGate:()=>({limitReached:false,videoStartsPerDay:0,videoCooldownMinutes:0,cooldownUntil:0,cooling:false}),Date,Math,Number,String,Array,Object,Set})
 vm.runInContext(readinessCode,readinessContext)
 const lifeExperienceReadiness=readinessContext.lifeExperienceReadiness
