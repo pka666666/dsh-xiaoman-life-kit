@@ -204,6 +204,8 @@ export class ChatBridge {
                 // W1/T5: forget the chat's injected round (and its trace mapping).
                 this.deps.config.inject?.clearChat(chat.chatId);
                 this.traceByChat.delete(chat.chatId);
+                this._lifePendingTurns?.delete(chat.chatId);
+                this._lifeActiveTurns?.delete(chat.chatId);
                 this.injectRoundByChat.delete(chat.chatId);
                 this.queueNoticeChats.delete(chat.chatId);
                 this.activeQuestion.delete(chat.chatId);
