@@ -19,7 +19,7 @@ The Life upstream tree at tag `v2.8.7` was available for source inspection. The 
 
 ## 2. Scan scope
 
-- 64 JavaScript/ESM files under both package overlays were enumerated from the PR branch tree.
+- 65 JavaScript/ESM files under both package overlays were enumerated from the PR branch tree.
 - Direct static `import`, `export ... from`, and CommonJS `require()` specifiers were inspected for the core Life files, all remaining Life overlay modules, and the QQ bridge/task/transport modules.
 - Core upstream Life files imported by the memory and behavior paths were inspected at `v2.8.7`, including `life-agent-read-runtime.mjs`, `life-action-protocol.mjs`, `dual-context-agency.mjs`, `owner-todos.mjs`, `recall-request.mjs`, and `active-recall-contract.mjs`.
 - Dynamic imports, dependency injection, callback registration, tool registration, filesystem data access, and host-provided APIs are not represented by static import edges. They are called out separately below.
@@ -80,7 +80,7 @@ Dashed/solid arrows describe observed dependency or composition relationships, n
 
 - `index.js` is a very large composition root (13,823 lines in this branch). It imports the planner, willingness service, memory gateway, long-term memory facade, retriever, emotion state, personality evolution, voice context, and numerous feature adapters.
 - `autonomous-planner.mjs` is 3,818 lines and imports memory retrieval, private-read runtime, willingness-related contracts, task/todo storage, opportunity sources, video exploration, action protocol, and multiple feature-specific adapters.
-- `long-term-memory.mjs` is 1,124 lines. In addition to memory/privacy/storage helpers, it directly imports `life-willingness.mjs`, `life-agent-read-runtime.mjs`, `life-action-protocol.mjs`, and `owner-todos.mjs`. It therefore mixes memory facade/CRUD with private-read tool registration and behavior execution coordination.
+- `long-term-memory.mjs` is now 814 lines after extracting `identity-memory-store.mjs`. It remains a compatibility facade and Session adapter: it still imports `life-willingness.mjs`, `life-agent-read-runtime.mjs`, `life-action-protocol.mjs`, and `owner-todos.mjs`, so private-read tool registration and behavior coordination remain the next boundary to separate.
 - `memory-retriever.mjs` is 1,267 lines. It imports embedding index, active-recall contracts, account memory boundary, video experience/scene evidence, recall request, and owner recall tools.
 - `life-memory-gateway.mjs` is 1,588 lines. It imports episodic snapshot/authority, general experience, storage layout, hybrid search, private policy, Bili content references, video evidence, action memory, detail storage, observation groups, durable locking, and memory associations.
 - `life-willingness.mjs` is 989 lines. It imports `memory-retriever.mjs`, `life-voice-context.mjs`, `life-action-protocol.mjs`, context delivery, planner atomicity, willingness admission, and message burst handling.
