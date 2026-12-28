@@ -25,9 +25,9 @@ const STALE_LOCK_MS = 6 * 3600 * 1000
 // alive (fail closed); only ESRCH proves that the recorded PID is gone.
 function lockOwnerAlive(lockFile) {
   let owner
-  try { owner = JSON.parse(fs.readFileSync(lockFile, 'utf8')) } catch { return false }
+  try { owner = JSON.parse(fs.readFileSync(lockFile, 'utf8')) } catch { return true }
   const pid = Number(owner?.pid)
-  if (!Number.isSafeInteger(pid) || pid <= 0) return false
+  if (!Number.isSafeInteger(pid) || pid <= 0) return true
   try { process.kill(pid, 0); return true }
   catch (error) { return error?.code !== 'ESRCH' }
 }
