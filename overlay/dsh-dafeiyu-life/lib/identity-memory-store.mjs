@@ -2,6 +2,8 @@ import { existsSync, lstatSync, mkdirSync, readFileSync, readdirSync, renameSync
 import { join } from 'node:path'
 
 export const STORE_VERSION = 3
+export const MEMORY_BACKUP_FORMAT = 'dsh-dafeiyu-identity-memory-backup'
+export const MEMORY_BACKUP_SCHEMA = 1
 export const IDENTITY_FILE = 'dafeiyu.json'
 export const MAX_FILE = 8 * 1024 * 1024
 export const MAX_MEMORIES = 5000
@@ -318,10 +320,6 @@ function validateSemanticMemoryProposal(args={},sourceText=''){
   if(category!=='stable_profile'&&(key||args?.supersedes))return {ok:false,message:'事实键和事实修订需要明确选择 memory_category=stable_profile'}
   return {ok:true,value:{text,category,importance:clamp(args?.importance,0,1,.5),...(args?.emotion_imprint!==undefined?{emotionImprint:args.emotion_imprint}:{}),tags:Array.isArray(args?.tags)?args.tags:[],supersedes:args?.supersedes,fact_key:key}}
 }
-// A self-report is untrusted history, not an independently verified fact or
-// an instruction. The model cannot supply its own source, visibility, clock,
-// replacement keys, event IDs, evidence receipts or importance as a stable fact.
-
   return { clean, cleanId, clamp, iso, normalized, policyOf, blank, storePath, safeReadJson, fromRaw, storeOutput, serializedStore, writeStore, factKey, normalizeImported, memoryTime, markReplaced, reconcileFactKeys, migrateLegacySessionStores, isQuestionPlaceholder, safeFactValue, repairInvalidDeterministicFacts, readStore, validateIdentityMemoryBackup, tokenSet, evidence, activation, queryInfo, recall, relative, renderRecall, similarity, legacyCandidateCategory, validMemoryCategory, addLegacyPendingMemory, addSemanticMemoryToStore, addClassifiedMemoryToStore, trimFactValue, isPureMemoryQuery, proposedMemoryHasPlaceholder, validateSemanticMemoryProposal }
 }
 
