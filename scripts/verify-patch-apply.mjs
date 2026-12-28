@@ -99,7 +99,7 @@ try {
     if (fs.existsSync(overlaySyncPatch)) {
       for (const [rel, line, radius] of [['lib/life-memory-gateway.mjs', 918, 8], ['lib/personality-evolution.mjs', 24, 8]]) {
         const file = path.join(packageRoot, rel)
-        if (fs.existsSync(file)) console.error('[sync-context] ' + rel + '\\n' + fs.readFileSync(file, 'utf8').split(/\\r?\\n/).slice(Math.max(0, line - radius - 1), line + radius).map((value, index) => (Math.max(0, line - radius) + index + 1) + ': ' + value).join('\\n'))
+        if (fs.existsSync(file)) console.error('[sync-context] ' + rel + '\n' + fs.readFileSync(file, 'utf8').split(/\r?\n/).slice(Math.max(0, line - radius - 1), line + radius).map((value, index) => (Math.max(0, line - radius) + index + 1) + ': ' + value).join('\n'))
       }
       run('git', ['apply', '--check', overlaySyncPatch], packageRoot)
       run('git', ['apply', overlaySyncPatch], packageRoot)
@@ -113,7 +113,7 @@ try {
         mismatches.push(pkg.name + ': ' + rel)
         const diff = spawnSync('git', ['diff', '--no-index', '--unified=3', '--', actualPath, path.join(overlayRoot, rel)], { cwd: repo, encoding: 'utf8' })
         const detail = String(diff.stdout || diff.stderr || '').slice(0, 24000)
-        console.error('[patch-diff] ' + pkg.name + '/' + rel + '\\n' + detail)
+        console.error('[patch-diff] ' + pkg.name + '/' + rel + '\n' + detail)
       }
     }
     console.log('[patch-apply] 通过: ' + pkg.name + '@' + pkg.version + ' (' + overlayFiles.length + ' 个文件逐字节 LF 归一一致)')
