@@ -18,6 +18,18 @@ export function buildTaskExecutionPrompt(prompt, mode = 'standard') {
     return common + '\n' + guidance + '\n\n任务内容：\n' + String(prompt ?? '').trim();
 }
 
+/**
+ * Check the actual Agent-scoped DSH tool view after its preset has mounted.
+ * A Skill catalog is useful only when the model-facing loader is visible.
+ */
+export function hasTaskSkillTool(agentCtx) {
+    try {
+        return typeof agentCtx?.tools?.get === 'function' && agentCtx.tools.get('skill') !== undefined;
+    } catch {
+        return false;
+    }
+}
+
 export async function resolveTaskAgentPreset(presets, { taskPreset, chatPreset } = {}) {
     const explicitTaskPreset = typeof taskPreset === 'string' ? taskPreset.trim() : '';
     const configuredChatPreset = typeof chatPreset === 'string' ? chatPreset.trim() : '';
