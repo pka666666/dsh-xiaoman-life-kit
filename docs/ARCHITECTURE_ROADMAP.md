@@ -149,6 +149,8 @@
 
 ### P1：Session 与运行时上下文治理
 
+本阶段首轮源码审计记录见 [`P1_SESSION_RUNTIME_CONTEXT_AUDIT.md`](./P1_SESSION_RUNTIME_CONTEXT_AUDIT.md)。该审计仅记录已核对的 QQ 后台任务路径和待验证风险，不代表 P1 已实现或验收通过。
+
 目标：建立跨 Life、QQ、工具和异步任务共享的可信上下文边界。
 
 工作项：
