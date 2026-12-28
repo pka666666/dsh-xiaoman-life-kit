@@ -341,24 +341,43 @@ export function createQQOwnerBridge({ dataDir, getConfig = () => ({}), refreshCo
     const item = store.claimNextOutbox({ at: t })
     if (!item) return { ok: false, reason: 'retry-wait', pending: pendingNow }
     flushing = true
+    let leaseHeartbeat = null
+    const leaseToken = item.lease_token
     try {
+      // Renew the claim while the transport is pending. Lease-token fencing still
+      // protects against a paused process or a renewal that loses a race.
+      const heartbeatMs = Math.max(250, Math.floor(store.outboxLeaseMs() / 3))
+      leaseHeartbeat = setInterval(() => {
+        if (closed) return
+        try {
+          if (!store.renewOutboxLease(item.id, { at: now(), leaseToken })) warn('主动分享发送租约已失效')
+        } catch (error) { warn('主动分享发送租约续期失败：' + clean(error?.message || error, 80)) }
+      }, heartbeatMs)
+      leaseHeartbeat.unref?.()
       const r = await transport.sendOwnerPrivate({ text: item.text, reason: item.reason })
       if (r?.ok === true) {
-        store.completeOutbox(item.id, { at: now() })
+        const completed = store.completeOutbox(item.id, { at: now(), leaseToken })
         store.setMeta('outbox.lastSentAt', String(now()))
         store.setMeta('outbox.day', day); store.setMeta('outbox.dayCount', String(dayCount + 1))
         stats.proactiveSent++
-        return { ok: true, sent: 1, pending: store.outboxPendingCount() }
+        if (!completed) warn('主动分享已发送，但本次租约已失效；保留新租约持有者的状态')
+        return { ok: true, sent: 1, pending: store.outboxPendingCount(), leaseLost: !completed }
       }
       stats.errors++
-      store.failOutbox(item.id, { at: now(), error: r?.error || 'unknown' })
+      store.failOutbox(item.id, { at: now(), error: r?.error || 'unknown', leaseToken })
       return { ok: false, reason: 'send-failed', error: clean(r?.error || 'unknown', 100), pending: store.outboxPendingCount() }
     } catch (error) {
       stats.errors++
-      store.failOutbox(item.id, { at: now(), error: error?.message || String(error) })
+      if (!closed) {
+        try { store.failOutbox(item.id, { at: now(), error: error?.message || String(error), leaseToken }) }
+        catch { /* shutdown may have closed SQLite while transport was pending */ }
+      }
       warn('主动分享发送失败：' + clean(error?.message || error, 100))
-      return { ok: false, reason: 'send-failed', pending: store.outboxPendingCount() }
-    } finally { flushing = false }
+      return { ok: false, reason: 'send-failed', pending: closed ? 0 : store.outboxPendingCount() }
+    } finally {
+      if (leaseHeartbeat) clearInterval(leaseHeartbeat)
+      flushing = false
+    }
   }
   function close() {
     if (closed) return
