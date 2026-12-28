@@ -22,7 +22,7 @@ const { GroupFollowupWindow, isFollowupCandidate, buildFollowupNote } = await im
 const sandbox = await loadOutboundSandbox()
 const { OutboundPipeline } = sandbox
 const { attachTaskToWorkspace, detachTaskFromWorkspace } = await imp('task-workspace.js')
-const { classifyTaskComplexity, buildTaskExecutionPrompt, hasTaskSkillTool, resolveTaskAgentPreset } = await imp('task-profile.js')
+const { classifyTaskComplexity, buildTaskExecutionPrompt, hasTaskSkillTool, hasTaskSkillAuthoringTool, resolveTaskAgentPreset } = await imp('task-profile.js')
 const tick = async (ms = 0) => new Promise(r => setTimeout(r, ms))
 async function waitUntil(fn, label, timeout = 1500) {
   const started = Date.now()
