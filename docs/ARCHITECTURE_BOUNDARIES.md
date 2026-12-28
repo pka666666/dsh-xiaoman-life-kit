@@ -186,6 +186,8 @@ CI 使用 Windows runner 和 Node.js 24，执行上述门禁，再运行 `script
 
 后续应把完整历史检查能力明确命名为特权检查接口（例如 `inspectAll`），让普通记忆应用层只依赖受守门的 recall/read 端口，并补充管理路由认证与模型上下文隔离测试。`reflectionEvidence()` 已先完成内核授权收紧；当前新增的是源代码契约回归测试，尚未获得全量离线测试运行结果。
 
+进一步确认的私密读取路径：`accessible()`、`privateInsights()` 和 `privateInsightCandidates()` 在网关内部执行 `canReadPrivate()`，按域、角色、行为者和当前账号过滤。主 Session 的 `dafeiyu_life_recall` 被 `isPrivateSessionRead()` 登记为私密读取工具；`long-term-memory.mjs` 的工具挂载层会调用 `authorizePrivateRead`，再由 `executeMainSessionPrivateRead()` 校验当前主人轮次、读取声明和 `lifeWillingness` 决策。私密视觉回忆与深层视频读取回调位于这条工具链内。`inspectVideoDetails()`、`neuralEvidenceSnapshot()` 等管理读取由本地管理 API 调用，并受宿主管理认证及本机/同源访问限制。
+
 ### 8.2 行为应用层与执行内核
 
 已追踪到的链路表明，当前系统并非只有一个通用“执行门”：
@@ -196,7 +198,7 @@ CI 使用 Windows runner 和 Node.js 24，执行上述门禁，再运行 `script
 - 外部写入路径由 `life-continuation-write.mjs` 校验当前会话/账户代次、意图、已选目标、视觉证据和具体候选动作；随后由 `life-willingness.mjs` 形成短时证明，再由 `life-video-action-bridge.mjs` 注册可信意图票据。实际发送仍由注册写入执行器和平台工具完成，并要求当前作用域与可核验回执。
 - `owner-todos.mjs` 保存任务尝试状态；Life `executeOwnerTodo` 对写入待办再次检查 `ownerAuthorized`、当前任务尝试、账户和配置开关，并对不同写入类型执行专属条件。
 
-结论：应用决策与底层执行授权已经有若干真实边界，但分散在 Planner、Life 装配入口、Willingness、Action Bridge、待办引擎和平台适配器中。后续应抽出统一的执行内核端口，而不是把现有多个 gate 简单合并成一个布尔开关。
+结论：应用决策与底层执行授权已经有若干真实边界，但分散在 Planner、Life 装配入口、Willingness、Action Bridge、待办引擎和平台适配器中。后续应抽出统一的执行内核端口，而不是把现有多个 gate 简单合并成一个布尔开关。 `autonomous-planner.mjs` 仍同时承担机会/候选生成、决策验证、待办编排和部分执行协调；Life `index.js` 的 `executeOwnerTodo` 又承接账户/配置/任务尝试校验与实际工具派发。行为应用层最终应只输出类型化行动意图，由行为内核统一复核权限与作用域、调度执行器并保存回执。
 
 ### 8.3 QQ 高权限后台任务
 
