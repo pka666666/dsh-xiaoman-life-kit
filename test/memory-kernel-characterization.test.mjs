@@ -5,6 +5,7 @@ import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import vm from 'node:vm'
+import { fileURLToPath } from 'node:url'
 import {
   createIdentityMemoryStoreKernel,
   DEFAULT_MEMORY_POLICY,
@@ -13,6 +14,7 @@ import {
   MEMORY_BACKUP_SCHEMA,
 } from '../overlay/dsh-dafeiyu-life/lib/identity-memory-store.mjs'
 
+const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const __test = createIdentityMemoryStoreKernel({
   hasSelfMarker: () => false,
   isSelfRecord: () => false,
