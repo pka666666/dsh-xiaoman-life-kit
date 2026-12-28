@@ -1,6 +1,5 @@
-// Boundary characterization for the current identity-memory / main-session adapter.
-// These assertions intentionally pin the existing integration contract before extraction;
-// they do not claim that the adapter has already been separated from long-term-memory.mjs.
+// Boundary characterization for the identity-memory facade and extracted DSH registration adapter.
+// The adapter owns host registration only; application actions and authorization remain outside it.
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
@@ -30,7 +29,7 @@ test('identity memory facade and main-session tool adapter are currently one exp
   includes(source, 'rememberOwnerDmFact,rememberCompletedExperience}')
 })
 
-test('model-facing memory tool names and registration scope remain stable before adapter extraction', () => {
+test('model-facing memory tool names remain stable through the extracted registration adapter', () => {
   const source = read('overlay/dsh-dafeiyu-life/lib/long-term-memory.mjs')
   for (const name of ['dafeiyu_remember', 'dafeiyu_memory_recall', 'dafeiyu_life_recall']) {
     includes(source, "name:'" + name + "'", name)
@@ -43,6 +42,7 @@ test('model-facing memory tool names and registration scope remain stable before
   includes(adapter, "'dafeiyu_remember'")
   includes(adapter, "'dafeiyu_memory_recall'")
   includes(adapter, "'dafeiyu_life_recall'")
+  assert.doesNotMatch(adapter, /readStore|writeStore|authorizePrivateRead|capturePrivateRead|executeMainSessionPrivateRead|storageDataPath/)
   includes(source, 'const off=()=>{live=false;')
   includes(source, 'for(const d of disposers.reverse())try{d()}')
   includes(source, 'const tick=()=>{try{const c=cfg()')
