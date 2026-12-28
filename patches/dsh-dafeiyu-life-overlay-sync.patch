@@ -468,7 +468,6 @@
      const ownerWrite=isOwnerWriteOpportunity({candidates:safeCandidates})?exactSessionOwnerWrite(evidence?.sessionOwnerWrite):null
      const ownerRequest=evidence?.sessionOwnerWrite?.request
      if(isOwnerWriteOpportunity({candidates:safeCandidates})&&(!ownerWrite||safeCandidates.length!==1||scene!=='main'||trigger!=='main-session-owner-write'||typeof ownerRequest!=='string'||!ownerRequest.trim()||ownerRequest.length>=2000))return deny('invalid-owner-write-candidate')
-
 @@ -234,7 +234,8 @@ export function createLifeWillingness({dataDir,getAccountTag,getContext,invokeMo
      const localPrivateRead=localScope&&Boolean(privateRead)&&
        ['dafeiyu_memory_recall','dafeiyu_life_recall'].includes(privateRead.tool)&&
