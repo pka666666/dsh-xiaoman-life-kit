@@ -48,6 +48,52 @@ test('旧版 JSON 迁移进 SQLite：主人日志、群日志、outbox 与配额
   } finally { cleanup(d) }
 })
 
+test('旧 JSON 迁移失败时不写完成标记，修复文件后可重试并完整导入', () => {
+  const d = dir()
+  try {
+    const journal = path.join(d, 'legacy-owner.json')
+    const group = path.join(d, 'legacy-groups.json')
+    const outbox = path.join(d, 'legacy-outbox.json')
+    fs.writeFileSync(journal, '{"version":1,"turns":[{"at":10,"userText":"应保留的旧记忆"}]}')
+    fs.writeFileSync(group, '{"version":1,"groups":{}}')
+    fs.writeFileSync(outbox, '{"version":1,"pending":[]}')
+    const legacy = { journalFile: journal, groupFile: group, outboxFile: outbox }
+    fs.writeFileSync(group, '{"version":1,"groups":')
+    assert.throws(() => openQqDurableStore({ dir: d, legacy }), /无法解析/)
+    const probe = openQqDurableStore({ dir: d })
+    assert.notEqual(probe.getMeta('legacy_imported', ''), '1')
+    probe.close()
+
+    fs.writeFileSync(group, JSON.stringify({ version: 1, groups: { '12345678': [{ at: 20, userText: '群旧记忆' }] } }))
+    const repaired = openQqDurableStore({ dir: d, legacy })
+    assert.equal(repaired.getMeta('legacy_imported'), '1')
+    assert.equal(repaired.ownerCount(), 1)
+    assert.equal(repaired.recentOwnerTurns()[0].userText, '应保留的旧记忆')
+    assert.equal(repaired.groupCount(), 1)
+    assert.equal(repaired.recentGroupTurns('12345678')[0].userText, '群旧记忆')
+    repaired.close()
+  } finally { cleanup(d) }
+})
+
+test('旧 JSON 文件缺失视为全新安装；存在但版本不支持时拒绝标记迁移完成', () => {
+  const d = dir()
+  try {
+    const missing = openQqDurableStore({ dir: d, legacy: { journalFile: path.join(d, 'not-created.json') } })
+    assert.equal(missing.getMeta('legacy_imported'), '1')
+    missing.close()
+
+    const other = dir()
+    try {
+      const file = path.join(other, 'legacy.json')
+      fs.writeFileSync(file, JSON.stringify({ version: 99, turns: [] }))
+      assert.throws(() => openQqDurableStore({ dir: other, legacy: { journalFile: file } }), /版本或结构不受支持/)
+      const check = openQqDurableStore({ dir: other })
+      assert.notEqual(check.getMeta('legacy_imported', ''), '1')
+      check.close()
+    } finally { cleanup(other) }
+  } finally { cleanup(d) }
+})
+
 test('日志裁剪：主人日志最多 40 轮、每群最多 20 轮、最多保留 50 个群', () => {
   const d = dir()
   try {
