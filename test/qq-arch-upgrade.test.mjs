@@ -153,7 +153,7 @@ test('B 显式 /task：仅管理员本人私聊、编号回执、独立后台执
       settings: { enabled: true, maxConcurrent: 2, maxQueued: 3, timeoutMs: 50000, maxResultChars: 500 },
     })
     await runner.start()
-    assert.deepEqual(await runner.handleCommand({ chatId: 'group:10001', userId: '10001', text: '/task 越权吗' }), { handled: true, ok: false, error: '仅主人本人私聊可用' })
+    assert.deepEqual(await runner.handleCommand({ chatId: 'group:10001', userId: '10001', text: '/task 越权吗' }), { handled: true, ok: false, error: '仅配置的管理员本人私聊可用' })
     assert.equal((await runner.handleCommand({ chatId: 'private:20002', userId: '20002', text: '/task hi' })).ok, false)
     assert.equal(launcher.launches.length, 0, '非管理员/群聊不启动 agent')
     assert.equal(messages.length, 0, '拒绝不向群发回执')
