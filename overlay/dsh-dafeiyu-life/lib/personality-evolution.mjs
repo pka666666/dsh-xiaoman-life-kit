@@ -27,7 +27,7 @@ function filePath(dir){return join(dir,...FILE.split('/'))}
 const privateEvidenceScope=(visibility,subjectUid)=>{
  const uid=String(subjectUid||'')
  if(visibility==='owner-private'&&uid==='owner')return {visibility,subjectUid:uid,domain:'main-session',role:'owner',actorUid:uid}
- if(visibility==='friend-private'&&/^[1-9]\\d{0,18}$/.test(uid))return {visibility,subjectUid:uid,domain:'bili-dm',role:'friend',actorUid:uid}
+ if(visibility==='friend-private'&&/^[1-9]\d{0,18}$/.test(uid))return {visibility,subjectUid:uid,domain:'bili-dm',role:'friend',actorUid:uid}
  return {visibility,subjectUid:uid,domain:'',role:'',actorUid:''}
 }
 function read(file){
