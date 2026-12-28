@@ -14,7 +14,7 @@
  * 本模块只做解析与目录加载，不直接发消息。
  * @module dsh-onebot/group-sticker
  */
-import { readFileSync, statSync } from 'node:fs';
+import { lstatSync, readFileSync, realpathSync, statSync } from 'node:fs';
 import { basename, dirname, extname, isAbsolute, relative, resolve } from 'node:path';
 
 export const GROUP_STICKER_DEFAULTS = { enabled: true, maxPerReply: 1, maxPrompt: 8, maxBytes: 8 * 1024 * 1024 };
@@ -96,8 +96,25 @@ export class GroupStickerCatalog {
                     if (!inside(candidate))
                         continue;
                     try {
+                        // 不接受文件本身为符号链接；statSync 会跟随链接，单靠词法路径
+                        // 边界检查无法阻止图库内的链接指向图库外。
+                        const ls = lstatSync(candidate);
+                        if (ls.isSymbolicLink() || !ls.isFile())
+                            continue;
                         const cs = statSync(candidate);
-                        if (!cs.isFile() || cs.size <= 0 || cs.size > GROUP_STICKER_DEFAULTS.maxBytes || !STICKER_EXTS.test(extname(candidate)))
+                        if (cs.size <= 0 || cs.size > GROUP_STICKER_DEFAULTS.maxBytes || !STICKER_EXTS.test(extname(candidate)))
+                            continue;
+                        const realCandidate = realpathSync(candidate);
+                        // 同时校验解析后的真实目标，覆盖父目录本身是符号链接的情况。
+                        const realInside = bases.some(base => {
+                            try {
+                                const realBase = realpathSync(base);
+                                const rel = relative(realBase, realCandidate);
+                                return rel !== '' && !rel.startsWith('..') && !isAbsolute(rel);
+                            }
+                            catch { return false; }
+                        });
+                        if (!realInside)
                             continue;
                         filePath = candidate;
                         break;
