@@ -226,9 +226,9 @@ function contextFromData(data,{scene='chat',maxChars=450,memoryGateway=null}={})
   let liveById=new Map()
   try{if(memoryGateway&&sourceIds.length)liveById=new Map(memoryGateway.reflectionEvidence(sourceIds,{visibility:'owner-private',subjectUid:'owner'}).map(e=>[e.id,e]))}catch{}
   for(const row of styleRows){
-    const live=row.evidence.filter(ref=>{const e=liveById.get(ref.id);return e?.stage==='clear'&&e.kind==='private-social'&&e.visibility==='owner-private'&&e.subjectUid==='owner'})
-    const days=new Set(live.map(e=>validDay(e.at)))
-    if(live.length<3||days.size<2)continue
+    const liveRefs=row.evidence.filter(ref=>{const e=liveById.get(ref.id);return e?.stage==='clear'&&e.kind==='private-social'&&e.visibility==='owner-private'&&e.subjectUid==='owner'})
+    const days=new Set(liveRefs.map(ref=>ref.day))
+    if(liveRefs.length<3||days.size<2)continue
     const labels={wording:'用词',sentence:'句式',rhythm:'表达节奏',humor:'幽默方式',emotion:'情绪表达',interaction:'互动习惯',clarity:'表达清晰度'}
     lines.push('• '+labels[row.dimension]+'：'+row.description+'（来自多次真实交流的观察，可随经历修正，不是固定规则）')
   }
@@ -370,8 +370,8 @@ export function createPersonalityEvolution({dataDir,memoryGateway,now=Date.now,l
       let live=[]
       try{live=memoryGateway.reflectionEvidence(row.evidence.map(e=>e.id),{visibility:'owner-private',subjectUid:'owner'})
         .filter(e=>e.stage==='clear'&&e.kind==='private-social'&&e.visibility==='owner-private'&&e.subjectUid==='owner')}catch{}
-      const days=new Set(live.map(e=>validDay(e.at)))
-      return {dimension:row.dimension,description:row.description,evidenceCount:live.length,distinctDays:days.size,active:live.length>=3&&days.size>=2}
+      const liveIds=new Set(live.map(e=>e.id)),liveRefs=row.evidence.filter(ref=>liveIds.has(ref.id)),days=new Set(liveRefs.map(ref=>ref.day))
+      return {dimension:row.dimension,description:row.description,evidenceCount:liveRefs.length,distinctDays:days.size,active:liveRefs.length>=3&&days.size>=2}
     }).filter(row=>row.evidenceCount)
     const voiceStyleContext=contextFromData({...data,traits:{}},{scene:'chat',maxChars:1200,memoryGateway})
     return {ok:true,version:1,enabled:data.enabled,traits,voiceStyle:voiceStyleRows,voiceStyleContext,timeline:data.timeline.slice(-80).reverse(),updatedAt:data.updatedAt,file:FILE,
