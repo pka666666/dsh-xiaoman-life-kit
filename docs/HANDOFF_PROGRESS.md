@@ -196,3 +196,6 @@
 - Windows Node 24 CI：**139/139 测试通过，0 失败**；语法检查、patch coverage、隐私扫描全部通过。
 - 发行补丁应用验证：通过；dsh-dafeiyu-life@2.8.7 的 45 个文件、dsh-onebot-qq@0.12.1 的 28 个文件均与 overlay 逐字节 LF 归一一致。
 - **尚未运行第二轮真实 DSH staging 验收；P0 仍未通过，不合并 main、不部署生产。**
+
+
+第三轮真实宿主验收执行计划已整理至 `docs/P0_R3_REAL_HOST_ACCEPTANCE_PLAN.md`。本地 Windows AI 应按该文档执行，所有 NOT RUN 均不得计为 PASS。
