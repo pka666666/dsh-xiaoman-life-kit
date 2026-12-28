@@ -137,14 +137,14 @@
 
 工作项：
 - 已定位生产入口 `index.js` 中真实 `createLongTermMemory` 创建点，并审计其 Session、账号作用域、私密读取授权、检索/经历、观察、附件和待办依赖注入。
-- 新增 `scripts/verify-identity-memory-runtime.mjs`：在精确解包并应用补丁的 `dsh-dafeiyu-life@2.8.7` 包中，通过原生 Node ESM 加载真实 facade、identity kernel、主 Session adapter 和全部相对上游模块；只在 DSH Agent/ctx 宿主端口使用窄测试夹具。
+- 新增 `scripts/verify-identity-memory-runtime.mjs`：在精确解包并应用补丁的 `dsh-dafeiyu-life@2.8.7` 包中，通过原生 Node ESM 加载真实插件 `index.js`（校验 `name`、`apply` 和 `inject`）、facade、identity kernel、主 Session adapter 和全部相对上游模块；只在 DSH Agent/ctx 宿主端口使用窄测试夹具，不伪称已执行真实宿主 `apply(ctx, config)`。
 - 原生 ESM 验证覆盖：稳定事实写入/去重、自主经历写入与私密召回、willingness 拒绝、stale turn、AbortSignal、账号 generation 变化、备份恢复、Session 重绑定、插件停止清理、facade 重启、旧 Session JSON 迁移去重和损坏文件 fail closed。
 - 增加 Windows 写入失败回归：模拟原子 rename 目标冲突，确认原目标保留且临时文件被清理；`writeStore` 已改为失败时清理临时文件。
 - 增加生产 composition root 静态契约测试，核对真实 `index.js` 的运行时依赖注入及私密读取守门调用。
 - 保持公共导出、工具协议、JSON schema、身份/经历双存储所有权、备份格式和历史迁移兼容。
-- `verify-patch-apply.mjs` 在上游补丁应用和 overlay 对比后执行上述原生 ESM 集成测试；每次修改均核对最新 head 对应的 Windows CI。
+- `verify-patch-apply.mjs` 在上游补丁应用和 overlay 对比后执行上述原生 ESM 集成测试；临时解包目录按插件相对路径重建 `shared/` 契约位置，避免测试布局偏离真实安装依赖。每次修改均核对最新 head 对应的 Windows CI。
 
-退出条件：原生 ESM facade/kernel/adapter 集成、生产 composition root 注入契约和关键安全/生命周期测试通过；patch/overlay 一致；最新 head 对应 Windows CI 成功。**真实 DSH 宿主进程启动及真实 QQ 会话运行态仍需单独验收**，不能由测试夹具或 CI 代替。
+退出条件：原生 ESM 插件入口导入、facade/kernel/adapter 集成、生产 composition root 注入契约和关键安全/生命周期测试通过；patch/overlay 一致；最新 head 对应 Windows CI 成功。**真实 DSH 宿主调用 `apply(ctx, config)`、真实 Session/账号绑定及 QQ 会话运行态仍需单独验收**，不能由测试夹具或 CI 代替。
 
 ### P1：Session 与运行时上下文治理
 
@@ -285,10 +285,10 @@
 
 - 当前工作 PR：[#13 — 小满架构边界审计与迁移基线](https://github.com/pka666666/dsh-xiaoman-life-kit/pull/13)。
 - 开发分支：`codex/architecture-boundaries-audit`；PR 保持 Draft，不合并。
-- P0 已从 VM characterization 推进到真实上游包原生 ESM 集成验收；新增 `scripts/verify-identity-memory-runtime.mjs`，由 `verify-patch-apply.mjs` 在精确应用上游补丁后执行。
-- 最新已验证提交：`c3a611e`；Windows Node 24 CI run `52315739235` 成功：101 个文件语法检查通过、130/130 离线测试通过、隐私扫描和 patch coverage 通过、Life 44 个文件及 QQ 28 个文件 overlay 对比通过，原生 ESM facade/kernel/adapter 集成通过。
-- 原生集成测试已覆盖稳定事实/自主经历写入与召回、私密读取授权/拒绝、stale turn、abort、账号 generation 变化、备份恢复、Session 重绑定/重启、插件关闭清理、旧数据迁移、损坏文件 fail closed 和原子写入失败临时文件清理。
-- `index.js` 的生产 composition root 依赖注入现已由边界测试逐项核对；但尚未在真实 DSH 宿主进程中启动插件并跑真实 QQ 会话，因此 P0 仍未宣布完成。
+- P0 已从 VM characterization 推进到真实上游包原生 ESM 集成验收；`scripts/verify-identity-memory-runtime.mjs` 由 `verify-patch-apply.mjs` 在精确应用上游补丁后执行，并加载完整 Life 插件入口 `index.js`。
+- 最新已验证代码提交：`0d65b92`；Windows Node 24 CI run `52316896326` 成功：101 个文件语法检查通过、131/131 离线测试通过、隐私扫描和 patch coverage 通过、Life 44 个文件及 QQ 28 个文件 overlay 对比通过，完整插件入口 ESM 导入及 facade/kernel/adapter 原生集成通过。
+- 原生集成测试覆盖稳定事实/自主经历写入与召回、私密读取授权/拒绝、stale turn、AbortSignal、账号 generation 变化、备份恢复、Session 重绑定/重启、插件停止清理、旧数据迁移、损坏文件 fail closed，以及原子写入失败后清理临时文件。
+- `index.js` 的生产 composition root 依赖注入由边界测试逐项核对；插件入口的 `name`、`apply` 和 `inject` 已通过 ESM 加载检查，但尚未真实调用 `apply(ctx, config)`，也未在真实 DSH 宿主进程跑 QQ 会话，因此 P0 仍未宣布完成。
 - PR #13 已有架构边界清单、记忆端口契约、行为内核契约、第一版依赖图和全系统路线文档；继续以这些文档作为统一基线。
 - 当前主线仍为 P0；完成真实 DSH 宿主验收前不宣布 P0 完成，不启动 P1-P9 并行重构。
 
