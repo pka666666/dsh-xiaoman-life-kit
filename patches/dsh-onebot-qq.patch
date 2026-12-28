@@ -3702,7 +3702,7 @@
          };
          this.registry.mappingLoaded = this.ready().then(async () => {
              await this.registry.loadRetired();
-@@ -301,12 +424,118 @@
+@@ -301,12 +424,131 @@
              // T3 (P2): restore deferred-delivery tracking（未完结条目在该会话的
              // 下一次 turn/end 兑现；损坏行降级跳过）。
              await this.deferred.loadPersisted();
