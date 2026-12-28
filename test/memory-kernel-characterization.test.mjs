@@ -224,7 +224,8 @@ test('deterministic fact repair removes question placeholders without dropping v
     { id: 'good', text: '主人喜欢乌龙茶', source: 'owner-deterministic', 事实键: '主人.偏好.饮料', createdAt: '2026-12-02T00:00:00.000Z' },
   ]
   const repaired = __test.repairInvalidDeterministicFacts(data)
-  assert.equal(repaired.changed, true)\n  assert.equal(repaired.removed, 1)
+  assert.equal(repaired.changed, true)
+  assert.equal(repaired.removed, 1)
   assert.equal(data.memories.some(row => row.id === 'bad'), false)
   assert.equal(data.memories.find(row => row.id === 'good').已被取代, undefined)
   assert.equal(data.deleted.length, 1)
