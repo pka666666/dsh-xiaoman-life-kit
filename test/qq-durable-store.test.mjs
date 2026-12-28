@@ -35,6 +35,7 @@ test('SQLite v1 → v2 迁移：旧 outbox 自动增加租约令牌列，旧待�
     db.close()
     const s = openQqDurableStore({ dir: d, now: () => 2000 })
     assert.equal(s.stats().schema, 2)
+    assert.equal(s.stats().synchronous, 2, 'WAL connection must use FULL synchronous commits')
     const claim = s.claimNextOutbox({ at: 2000 })
     assert.equal(claim.id, 'legacy-v1')
     assert.ok(claim.lease_token)
