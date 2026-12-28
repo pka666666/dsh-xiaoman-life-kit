@@ -92,11 +92,15 @@ test('并发锁：已有备份在跑（新锁）返回 busy；超过 6 小时的
     const src = path.join(d, 'src'); fs.mkdirSync(src); fs.writeFileSync(path.join(src, 'a.txt'), 'a')
     const dest = path.join(d, 'out'); fs.mkdirSync(dest)
     const config = { time: '04:00', destination: dest, sources: [{ path: src, as: 'src' }] }
-    const lock = path.join(dest, '.memory-backup.lock'); fs.writeFileSync(lock, '{"pid":1}')
-    const r1 = await runBackup({ config })
-    assert.equal(r1.ok, false); assert.equal(r1.busy, true); assert.equal(r1.reason, 'another-backup-running')
-    assert.equal(fs.existsSync(lock), true) // 不是我们的锁，不删
-    const old = new Date(Date.now() - 7 * 3600 * 1000); fs.utimesSync(lock, old, old)
+    const lock = path.join(dest, '.memory-backup.lock')
+    const old = new Date(Date.now() - 7 * 3600 * 1000)
+    // 即使超过陈旧阈值，只要锁记录的进程仍存活，也不能误删正在运行的备份锁。
+    fs.writeFileSync(lock, JSON.stringify({ pid: process.pid })); fs.utimesSync(lock, old, old)
+    const live = await runBackup({ config })
+    assert.equal(live.ok, false); assert.equal(live.busy, true)
+    assert.equal(fs.existsSync(lock), true)
+    // 只有明确不存在的 PID 才允许按陈旧锁回收。
+    fs.writeFileSync(lock, JSON.stringify({ pid: 2147483647 })); fs.utimesSync(lock, old, old)
     const r2 = await runBackup({ config })
     assert.equal(r2.ok, true); assert.equal(fs.existsSync(lock), false)
   } finally { cleanup(d) }
