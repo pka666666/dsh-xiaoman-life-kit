@@ -4,7 +4,7 @@
 // 全程假发送/假 OneBot/假 agent/假时钟，不连接真实 QQ、不发任何真实消息。
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { mkdtemp, readFile, writeFile, rm } from 'node:fs/promises'
+import { mkdtemp, mkdir, readFile, writeFile, rm, symlink } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join, dirname } from 'node:path'
 import { pathToFileURL, fileURLToPath } from 'node:url'
@@ -939,4 +939,41 @@ test('后台任务恢复与关闭：撤权任务不重放，卡住的 Agent 在 
     assert.equal(runner.active.size, 0)
     assert.equal(runner.bySession.size, 0)
   } finally { await rm(dir, { recursive: true, force: true }) }
+})
+
+
+test('QQ 群表情包图库：拒绝指向图库外的符号链接，保留正常图片', async t => {
+  const { GroupStickerCatalog } = await imp('group-sticker.js')
+  const workspace = await mkdtemp(join(tmpdir(), 'qq-sticker-workspace-'))
+  const outside = await mkdtemp(join(tmpdir(), 'qq-sticker-outside-'))
+  try {
+    const stickerDir = join(workspace, 'stickers')
+    await mkdir(stickerDir, { recursive: true })
+    const validFile = join(stickerDir, 'valid.png')
+    const outsideFile = join(outside, 'outside.png')
+    const escapedLink = join(stickerDir, 'escaped.png')
+    await writeFile(validFile, Buffer.from([0x89, 0x50, 0x4e, 0x47]))
+    await writeFile(outsideFile, Buffer.from([0x89, 0x50, 0x4e, 0x47]))
+    try {
+      await symlink(outsideFile, escapedLink, 'file')
+    } catch (error) {
+      if (['EPERM', 'EACCES', 'ENOTSUP', 'UNKNOWN'].includes(error?.code)) {
+        t.skip('当前 Windows 环境不允许创建符号链接')
+        return
+      }
+      throw error
+    }
+    const catalogFile = join(stickerDir, 'catalog.json')
+    await writeFile(catalogFile, JSON.stringify({ stickers: [
+      { id: 'valid', file: 'stickers/valid.png', description: '正常图片' },
+      { id: 'escape', file: 'stickers/escaped.png', description: '越界链接' },
+    ] }), 'utf8')
+    const catalog = new GroupStickerCatalog({ file: catalogFile })
+    const items = catalog.load()
+    assert.deepEqual(items.map(item => item.id), ['valid'], '图库外目标不能进入可发送 catalog')
+    assert.equal(items[0].filePath, validFile)
+  } finally {
+    await rm(workspace, { recursive: true, force: true })
+    await rm(outside, { recursive: true, force: true })
+  }
 })
