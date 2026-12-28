@@ -16,7 +16,7 @@ import {createRuntimeLogArchive,saveGoRuntimeReport} from './lib/runtime-log-arc
 import {appendRuntimeLog,pruneRuntimeLogs,RUNTIME_LOG_RETENTION} from './lib/runtime-log-retention.mjs'
 import {collectManagementDiagnostics} from './lib/management-diagnostics.mjs'
 import {DEFAULT_LIFE_PACE,lifeSettingsV2,planLifeSettingsV2,assertLegacyVideoPatchCompatible,assertLegacyLifeSettingsPatchCompatible} from './lib/life-settings-control.mjs'
-import {LIFE_DECISION_QUOTA,SOCIAL_ATTENTION_QUOTA,normalizeLifeDecisionQuota,normalizeSocialAttentionQuota} from './lib/life-quota-policy.mjs'
+import {LIFE_DECISION_QUOTA,SOCIAL_ATTENTION_QUOTA,normalizeSocialAttentionQuota} from './lib/life-quota-policy.mjs'
 import {lifeTransitionReadiness} from './lib/life-transition-readiness.mjs'
 import {releaseAcceptanceEvidence} from './lib/release-acceptance-evidence.mjs'
 import {RECOMMENDED_EXPERIENCE_SETTINGS,RECOMMENDED_EXPERIENCE_GROUPS} from './lib/recommended-experience-settings.mjs'
