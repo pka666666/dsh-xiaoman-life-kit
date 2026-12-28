@@ -84,7 +84,7 @@ import { fileURLToPath } from 'node:url'
 import { McpClient } from './lib/mcp.mjs'
 import { verifyRecent } from './lib/verify.mjs'
 import { stateDirOf, readJson, writeJson, readLocalConfig, writeLocalConfig, ensureHomeFiles, ensureCharter, charterPath, dayKey } from './lib/state.mjs'
-import {resolveConfigPrecedence} from './lib/config-precedence.mjs'
+import {resolveConfigPrecedence,normalizeHostConfig,findPluginSettingsRow} from './lib/config-precedence.mjs'
 import {createPluginUpgrade} from './lib/plugin-upgrade.mjs'
 import {originalStateDir,storageLocationStatus,inspectStorageTarget,storageCategories,validateLocalDataPath} from './lib/storage-location.mjs'
 import {storageDataPath,storageDomainRoot,storagePythonRuntimeRoot,storageLayoutStatus,inspectDomainMigration,inspectDomainReturnHome,storageDomainsUsage,storageMigrationGroups} from './lib/storage-layout.mjs'
@@ -1049,18 +1049,7 @@ function reportMeta() {
     // (including safety-off values) on the first launch.
     writeFileSync(cfgFile,JSON.stringify({...DEFAULTS,visionMode:defaultVisionMode(isMobileLocalEngineRuntime()),_videoReportRetired:1,_set:[]},null,2),{flag:'wx',mode:0o600})
   }
-  const normalize = (src, base) => {
-    const out = { ...base }
-    for (const k of Object.keys(base)) {
-      const v = src?.[k]
-      if (v === undefined || v === null) continue
-      if (Array.isArray(base[k])) { if (Array.isArray(v)) out[k] = v.filter((x) => typeof x === 'string') }
-      else if (typeof base[k] === 'number') { const n = Number(v); if (Number.isFinite(n)) out[k] = n }
-      else if (typeof base[k] === 'boolean') { if (typeof v === 'boolean') out[k] = v }
-      else if (typeof base[k] === 'string') { if (typeof v === 'string') out[k] = v }
-    }
-    return out
-  }
+  const normalize = normalizeHostConfig
   /* ── 配置从哪来：DSH 自带的「插件设置」页 > 插件自己的 config.json > 默认值 ──
    * 老代码是 `normalize(readJson(cfgFile, {}), normalize(config, DEFAULTS))` —— config.json 一刀切盖住宿主，
    * 后果：用户在 DSH 自带的插件设置页里改了值，插件照旧读 config.json 的旧值 ⇒ **静默不生效** ✗。
@@ -1300,7 +1289,7 @@ function reportMeta() {
     const legacyDefaults = isLegacyReflectionSchedulerDefault(raw)
     return new Set(Object.keys(DEFAULTS).filter((k) => k in raw && JSON.stringify(raw[k]) !== JSON.stringify(DEFAULTS[k]) && !(legacyDefaults && k in LEGACY_REFLECTION_SCHEDULER_DEFAULTS)))
   })()
-  const CFG_SIG = ['perDay', 'mentionName', 'overlayMcp']   // 靠这几个键认出"哪一行是我们"
+  const SETTINGS_NAMESPACE = 'dafeiyu-life' // DSH loader 条目的真实 id；不要依赖已退役配置字段
   let settingsRow = { at: 0, row: null }
   /**
    * 我们那一行设置表单（拿不到就返回 null ⇒ 一切按 config.json 来）。
@@ -1320,7 +1309,7 @@ function reportMeta() {
     let row = null
     try {
       const rows = ctx.settings?.describe?.() || []
-      row = rows.find((r) => r?.value && CFG_SIG.every((k) => k in r.value)) || null
+      row = findPluginSettingsRow(rows,SETTINGS_NAMESPACE)
     } catch (e) { log(`读 DSH 设置表单失败（不影响跑）：${e?.message ?? e}`) }
     settingsRow = { at: t, row }
     return row
