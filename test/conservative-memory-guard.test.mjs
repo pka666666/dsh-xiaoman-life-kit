@@ -380,3 +380,14 @@ test('私密反思证据：读取权限由记忆内核显式校验，不能靠�
   assert.match(implementation, /rowTag&&\(!ACCOUNT\.test\(rowTag\)\|\|rowTag!==currentAccount\)/);
   assert.match(implementation, /e\.accountTag!==currentAccount/);
 });
+
+
+test('人格成长：私密反思证据必须绑定明确的主人或好友读取域', () => {
+  const personalityPath = path.join(repoRoot, 'overlay', 'dsh-dafeiyu-life', 'lib', 'personality-evolution.mjs');
+  const source = fs.readFileSync(personalityPath, 'utf8');
+  assert.ok(source.includes("domain:'main-session',role:'owner',actorUid:uid"));
+  assert.ok(source.includes("domain:'bili-dm',role:'friend',actorUid:uid"));
+  assert.ok(source.includes("if(visibility==='friend-private'&&/^[1-9]\\d{0,18}$/.test(uid))"));
+  assert.ok(source.includes("scope=privateEvidenceScope(first.visibility,first.subjectUid)"));
+  assert.ok((source.match(/privateEvidenceScope\(/g) || []).length >= 5);
+});
