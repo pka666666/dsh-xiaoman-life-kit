@@ -400,6 +400,16 @@ export class AsyncTaskRunner {
             if (launched.kind === 'error') throw launched.error;
             handle = launched.value;
             if (task._token !== token || this._terminal(task)) { await dispose(); return; }
+            if (task.cancelRequested || this.stopping) {
+                try { handle?.cancel?.({ kind: 'user' }); } catch { /* best effort */ }
+                await Promise.race([dispose(), realDelay(2000)]);
+                if (!this._terminal(task)) {
+                    await this._finalize(task, task.cancelRequested ? 'cancelled' : 'failed', {
+                        error: task.cancelRequested ? '已在创建执行会话期间取消' : '宿主停止期间创建执行会话，任务已中断',
+                    });
+                }
+                return;
+            }
             const sid = String(handle?.sessionId ?? handle?.agent?.session?.id ?? task.sessionId ?? '');
             if (sid) { task.sessionId = sid; this.bySession.set(sid, task.id); }
             this.active.set(task.id, { handle });
