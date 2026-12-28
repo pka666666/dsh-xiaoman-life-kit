@@ -9,10 +9,17 @@ import { DatabaseSync } from 'node:sqlite'
 import { pathToFileURL, fileURLToPath } from 'node:url'
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const mod = await import(pathToFileURL(path.join(repoRoot, 'scripts', 'memory-backup.mjs')).href)
-const { runBackup, normalizeBackupConfig, formatBackupStamp, buildWrapperContent, BACKUP_DIR_RE, pruneMemoryBackups } = mod
+const { runBackup, normalizeBackupConfig, formatBackupStamp, buildWrapperContent, BACKUP_DIR_RE, pruneMemoryBackups, isMemoryFilesBackupSuccessful } = mod
 const dir = () => fs.mkdtempSync(path.join(os.tmpdir(), 'xiaoman-membak-'))
 const cleanup = d => { try { fs.rmSync(d, { recursive: true, force: true, maxRetries: 3, retryDelay: 50 }) } catch { /* ignore */ } }
 const sha = f => crypto.createHash('sha256').update(fs.readFileSync(f)).digest('hex')
+
+test('只有完整成功的备份才能推进每日成功状态', () => {
+  assert.equal(isMemoryFilesBackupSuccessful({ ok: true, exitCode: 0, manifest: { status: 'ok' } }), true)
+  assert.equal(isMemoryFilesBackupSuccessful({ ok: true, exitCode: 1, manifest: { status: 'completed_with_errors' } }), false)
+  assert.equal(isMemoryFilesBackupSuccessful({ ok: true, manifest: { status: 'completed_with_errors' } }), false)
+  assert.equal(isMemoryFilesBackupSuccessful({ ok: false, reason: 'no-files-backed-up' }), false)
+})
 
 test('配置校验：时间 HH:MM、绝对目标路径、as 不越界、目标不能与源目录互相包含', () => {
   const d = dir()
