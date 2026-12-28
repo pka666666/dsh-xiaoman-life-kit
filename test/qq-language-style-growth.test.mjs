@@ -4,7 +4,7 @@ import { mkdtempSync, readFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { createPersonalityEvolution } from '../overlay/dsh-dafeiyu-life/lib/personality-evolution.mjs'
-import { createLifeReflection, __test as reflectionTest } from '../overlay/dsh-dafeiyu-life/lib/life-reflection.mjs'
+import { createLifeReflectionSandbox } from './helpers/life-reflection-runtime-sandbox.mjs'
 import { createQQOwnerBridge } from '../overlay/dsh-dafeiyu-life/lib/qq-owner-bridge.mjs'
 import { validateOwnerVoiceStyleProposals, validatePublicVoiceStyleProposals } from '../overlay/dsh-dafeiyu-life/lib/qq-language-style.mjs'
 
@@ -155,6 +155,8 @@ test('B站公开回复从候选入队、反思模型到共享风格画像的完�
   })
   const modelIds=events.map(event=>reflectionTest.candidateId(event))
   let calls=0,promptSeen=''
+  const sandbox=await createLifeReflectionSandbox()
+  const {createLifeReflection,__test:reflectionTest}=sandbox.module
   const reflection=createLifeReflection({
     dataDir:dir,now:()=>Date.parse('2026-12-28T12:00:00Z'),
     getConfig:()=>({mainSessionMemoryEnabled:true,mainSessionMemoryAutoBili:true,mainSessionReflectionAuto:true,mainSessionReflectionMinCandidates:3}),
@@ -181,6 +183,7 @@ test('B站公开回复从候选入队、反思模型到共享风格画像的完�
   assert.equal(growth.status().voiceStyle[0].scope,'public-event')
   assert.match(growth.context({scene:'chat',maxChars:1200}),/按层次展开说明/)
   await reflection.closeAndWait()
+  sandbox.close()
 }))
 
 
