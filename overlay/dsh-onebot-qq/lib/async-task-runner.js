@@ -438,8 +438,8 @@ export class AsyncTaskRunner {
                     return null;
                 }
             };
-            task.contextTokensStart = await measureContextTokens();
             const execution = (async () => {
+                task.contextTokensStart = await measureContextTokens();
                 await handle.start();
                 await handle.whenIdle();
                 task.contextTokensEnd = await measureContextTokens();
