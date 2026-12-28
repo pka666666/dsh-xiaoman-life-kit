@@ -244,6 +244,44 @@ test('B 显式 /task：仅管理员本人私聊、编号回执、独立后台执
   }
 })
 
+test('后台任务硬超时：whenIdle 永不返回时取消/释放会话并继续队列', async () => {
+  const dir = await mkdtemp(join(tmpdir(), 'onebot-task-timeout-'))
+  const launches = []
+  const runner = new AsyncTaskRunner({
+    sendToChat: async () => ['sent'],
+    log: () => {},
+    stateFile: join(dir, 'tasks.json'),
+    adminUsers: ['10001'],
+    settings: { enabled: true, maxConcurrent: 1, maxQueued: 2, timeoutMs: 60 },
+    launchAgent: async task => {
+      const rec = {
+        task, sessionId: 'timeout-session-' + (launches.length + 1),
+        cancelled: false, disposed: false,
+        start() {},
+        whenIdle() { return task.prompt.includes('卡住') ? new Promise(() => {}) : Promise.resolve() },
+        cancel() { this.cancelled = true },
+        dispose() { this.disposed = true },
+      }
+      launches.push(rec)
+      return rec
+    },
+  })
+  try {
+    await runner.start()
+    const first = await runner.handleCommand({ chatId: 'private:10001', userId: '10001', text: '/task 卡住的工具调用' })
+    const second = await runner.handleCommand({ chatId: 'private:10001', userId: '10001', text: '/task 后续任务' })
+    await waitUntil(() => runner.tasks.get(first.taskId)?.status === 'failed' && runner.tasks.get(second.taskId)?.status === 'completed', 'timeout releases task slot', 3000)
+    assert.equal(launches.length, 2, '第一个任务超时后队列继续启动')
+    assert.equal(launches[0].cancelled, true, '超时向 Agent 发出取消')
+    assert.equal(launches[0].disposed, true, '不响应取消的会话仍被释放')
+    assert.match(runner.tasks.get(first.taskId).error, /超时/)
+    await runner.stop()
+  } finally {
+    await runner.stop()
+    await rm(dir, { recursive: true, force: true })
+  }
+})
+
 test('C 群发送发后回查：永久错误优先、歧义只读 get_group_msg_history 指纹匹配、命中按成功、绝不重发写', async () => {
   assert.equal(classifyGroupSendFailure(Object.assign(new Error('OneBot action failed (retcode 120): 禁言'), { retcode: 120 })).category, 'muted')
   const retired = classifyGroupSendFailure(new Error('OneBot action failed (retcode 110): not in group'))
