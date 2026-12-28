@@ -204,6 +204,20 @@ test('B 显式 /task：仅管理员本人私聊、编号回执、独立后台执
     const rs = await runner.handleCommand({ chatId: 'private:10001', userId: '10001', text: '/task status ' + rc.taskId })
     assert.equal(rs.ok, true); assert.equal(rs.task.status, 'cancelled')
     assert.match(messages.at(-1).text, /已取消/)
+
+    // 第二位 adminUsers 管理员必须能完整派发并收到自己的任务结果。
+    const admin2 = await runner.handleCommand({ chatId: 'private:20002', userId: '20002', text: '/task 第二位管理员执行任务' })
+    assert.equal(admin2.ok, true)
+    await tick(5)
+    rec = launcher.launches.at(-1)
+    runner.onSessionEvent(rec.sid, { type: 'assistant/message', data: { message: { content: [{ type: 'text', text: '第二位管理员的任务已完成。' }] } } })
+    runner.onSessionEvent(rec.sid, { type: 'turn/end', data: { reason: { kind: 'completed' } } })
+    rec.finish()
+    await waitUntil(() => runner.tasks.get(admin2.taskId).delivery === 'sent', 'second admin task notification')
+    assert.equal(runner.tasks.get(admin2.taskId).status, 'completed')
+    assert.equal(messages.at(-1).chatId, 'private:20002', '结果只回到派发任务的管理员私聊')
+    assert.match(messages.at(-1).text, /第二位管理员的任务已完成/)
+
     await runner.stop()
     const disk = JSON.parse(await readFile(join(dir, 'tasks.json'), 'utf8'))
     assert.ok(Array.isArray(disk.tasks) && disk.tasks.some(t => t.id === 'T1' && t.status === 'completed'))
