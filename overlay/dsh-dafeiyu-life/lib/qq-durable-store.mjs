@@ -47,7 +47,7 @@ export function openQqDurableStore({ dir, file = 'qq-bridge.sqlite', legacy = {}
 
   db.exec(`
     PRAGMA journal_mode = WAL;
-    // FULL syncs the WAL at each commit; prefer durable outbox/journal commits over a small write-throughput gain.
+    -- FULL syncs the WAL at each commit; prefer durable outbox/journal commits over a small write-throughput gain.
     PRAGMA synchronous = FULL;
     PRAGMA busy_timeout = 3000;
     PRAGMA temp_store = MEMORY;
