@@ -226,8 +226,8 @@
 
 - /task 入口要求 adminUsers 中的管理员从本人私聊进入；队列出队、Agent 创建完成和工作区准备后启动前会再次核验管理员。这些现有保护必须保留。
 - 任务 Agent 使用独立 Session；任务运行器维护自己的 bySession，但 bridge 的 QQ 角色门禁依赖 ChatBridge.registry.bySession。
-- memberToolTier() 对未映射 Session 采用可信非 QQ caller 的 all fallback；canEditFiles() 对未映射 Session 也按既有非 QQ 语义返回 true。任务 Agent Session 未被明确绑定到 originating task/admin context，因此会落入该 fallback。
-- 由此确认一个高优先级授权边界缺口：管理员在任务开始后被移出 adminUsers 时，任务 Session 的 QQ 工具门禁不会从当前任务 owner 关系重新判定管理员身份。此为源码级确认，尚未声称已在真实宿主利用或复现。
+- 进一步核对 launchTaskAgent() 后确认：任务 Agent 的 setup 不调用 registerTools(agentCtx)，因此当前源码不能证明任务 Agent 实际获得了 QQ 插件 qq_* 工具；此前把 memberToolTier() 未映射 Session 的 all fallback 直接认定为任务工具绕过，属于过强推断，已在 P1_SESSION_RUNTIME_CONTEXT_AUDIT.md 更正。
+- 仍需核实任务 Agent 所挂载的 DSH preset 是否暴露 shell、文件编辑、桌面/电脑控制等高权限宿主工具，以及这些工具是否在每次调用时重新检查 adminUsers。当前代码显示 runner 只在 launch/start 前检查管理员，没有展示启动后的宿主工具级实时撤权门禁。该项是高优先级 P1/P2 运行时授权验证缺口，尚未证明真实利用路径。
 - 还发现任务通知的 notified=true 在发送前持久化，发送失败时后续 notifyPending() 可能不会重试；这需要先定义确定失败/结果未知/成功的送达语义，不能盲目改成重复发送。
 - _handleStart() 在持久化任务后等待回执发送再调用 _pump()；传输阻塞可能延迟派发，需补充 bounded transport 行为验证。
 
