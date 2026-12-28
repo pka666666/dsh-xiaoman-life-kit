@@ -162,9 +162,10 @@ CI 使用 Windows runner 和 Node.js 24，执行上述门禁，再运行 `script
 
 ### 阶段 D：行为应用层/内核层
 
-- 规划器只产生经验证的行动意图，不直接调用具体宿主执行器。
-- 行为内核统一负责权限、作用域、并发、取消、超时、执行回执和恢复。
-- 管理员高权限任务的授权规则必须由内核强制执行。
+- 行为契约草案见 [`docs/BEHAVIOR_KERNEL_CONTRACT.md`](./BEHAVIOR_KERNEL_CONTRACT.md)：区分 public-read、private-read、external-write、admin-task 四类动作。
+- 规划器只产生经验证的类型化行动意图，不直接决定执行权限；模型意图、Life willingness、读预约、一次性写证明和平台回执不能互相替代。
+- 行为内核统一负责身份/账号/会话复核、能力签发、并发、取消、超时、执行器注册、回执与恢复；平台适配器仍负责 API 权限和实际送达核验。
+- 管理员高权限任务是独立 action class，授权规则由内核强制执行；运行中撤权仍需专项验证。
 
 ### 阶段 E：接入层与入口收敛
 
