@@ -330,7 +330,7 @@ export function openQqDurableStore({ dir, file = 'qq-bridge.sqlite', legacy = {}
     getMeta, setMeta, getMetaNumber,
     appendOwnerTurn, hasOwnerTurn, recentOwnerTurns, ownerCount,
     appendGroupTurn, recentGroupTurns, groupCount, activeGroups,
-    enqueueOutbox, hasSeenOutbox, outboxPendingCount, claimNextOutbox, renewOutboxLease, completeOutbox, failOutbox, recoverStaleOutbox,
+    enqueueOutbox, hasSeenOutbox, outboxPendingCount, claimNextOutbox, renewOutboxLease, outboxLeaseMs: () => safeLease, completeOutbox, failOutbox, recoverStaleOutbox,
     nextOutboxRetryAt: () => Number(db.prepare("SELECT MIN(next_attempt_at) AS t FROM outbox WHERE state IN ('pending','sending')").get()?.t || 0),
     outboxAttempts: id => Number(db.prepare('SELECT attempts FROM outbox WHERE id = ?').get(String(id))?.attempts || 0),
     outboxError: id => String(db.prepare('SELECT error FROM outbox WHERE id = ?').get(String(id))?.error || ''),
