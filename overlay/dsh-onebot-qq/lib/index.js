@@ -194,7 +194,7 @@ export const Config = z.object({
     groupAllowFrom: z.array(z.string()).default([])
         .description('groupPolicy=allowlist 时允许的群号'),
     adminUsers: z.array(z.string()).default([])
-        .description('管理员 QQ 号（也可用环境变量 ONEBOT_ALLOWED_USERS 逗号分隔指定）'),
+        .description('管理员 QQ 号（也可用环境变量 ONEBOT_ALLOWED_USERS 逗号分隔指定）；首个号码是唯一主人，高权限 /task 仅主人可用，其余管理员不获得电脑控制权限'),
     allowAllUsers: z.boolean().default(false)
         .description('放行所有用户（仅开发用；也可用 ONEBOT_ALLOW_ALL_USERS=true）'),
     ignoreSelf: z.boolean().default(true)
