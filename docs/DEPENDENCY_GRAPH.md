@@ -185,3 +185,18 @@ Do not move files yet. First define contracts and boundary tests for one path:
 5. Tests: reject scope widening, cross-account evidence, private read without authorization, raw-history use in model context, and unauthorized writes/forget operations.
 
 After this seam passes Windows tests, migrate one caller (the main-session private recall tool) before touching the planner or storage layout.
+
+
+## Identity-memory kernel extraction update
+
+The first code slice is now implemented:
+
+```mermaid
+flowchart TD
+  SessionTools["long-term-memory.mjs<br/>Session tools + owner-turn adapter"] --> Kernel["identity-memory-store.mjs<br/>JSON store + recall/domain kernel"]
+  Kernel --> NodeFS["Node fs/path"]
+  SessionTools --> SelfPolicy["self-record / private-read policy"]
+  SessionTools --> Behavior["Life willingness / action protocol / owner TODO"]
+```
+
+`identity-memory-store.mjs` has no imports from Life behavior, Session, QQ or task modules. The compatibility facade injects only the existing self-record predicates/validator and emotion-imprint validator, preserving those policies without making them dependencies of the storage/recall kernel. The model-facing tool adapter remains in `long-term-memory.mjs`; that is the next separate migration.
