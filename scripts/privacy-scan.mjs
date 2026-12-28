@@ -70,10 +70,10 @@ export function scanText(rel, text) {
 export function scanFile(rel, file, readFile = fs.readFileSync) {
   try {
     const text = readFile(file, 'utf8')
-    if (text.includes('\\u0000')) return { findings: [], error: null, skipped: true }
+    if (text.includes('\u0000')) return { findings: [], error: null, skipped: true }
     return { findings: scanText(rel, text), error: null, skipped: false }
   } catch (error) {
-    return { findings: [], error: { file: rel.replaceAll('\\\\', '/'), message: String(error?.message || error) }, skipped: false }
+    return { findings: [], error: { file: rel.replaceAll('\\', '/'), message: String(error?.message || error) }, skipped: false }
   }
 }
 
