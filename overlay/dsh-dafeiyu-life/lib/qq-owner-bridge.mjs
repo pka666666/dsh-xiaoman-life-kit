@@ -214,7 +214,8 @@ export function createQQOwnerBridge({ dataDir, getConfig = () => ({}), refreshCo
     out.episodeSummary = validateEpisodeSummary(parsed.episodeSummary, user, reply)
     return out
   }
-  async function recordOwnerTurn({ chatId, messageId = '', userText = '', assistantText = '', at = now() } = {}) {
+  const ownerTurnInflight = new Map()
+  async function processOwnerTurn({ chatId, messageId = '', userText = '', assistantText = '', at = now() } = {}) {
     if (!enabled() || closed || !isOwnerChat(chatId)) return { ok: false, reason: 'not-owner-qq-dm' }
     const user = cleanQqText(userText), reply = cleanQqText(assistantText)
     if (!user) return { ok: false, reason: 'empty-owner-message' }
@@ -268,6 +269,28 @@ export function createQQOwnerBridge({ dataDir, getConfig = () => ({}), refreshCo
     if (!inserted) { stats.duplicateTurns++; return { ok: true, journaled: false, duplicate: true, redacted: false, factSaved: fact.saved === true, fact, analysis } }
     stats.journaled++
     return { ok: true, journaled: true, redacted: false, factSaved: fact.saved === true, fact, analysis, episode }
+  }
+  async function recordOwnerTurn(input = {}) {
+    const { chatId, messageId = '', userText = '', assistantText = '', at = now() } = input
+    if (!enabled() || closed || !isOwnerChat(chatId)) return { ok: false, reason: 'not-owner-qq-dm' }
+    const user = cleanQqText(userText)
+    if (!user) return { ok: false, reason: 'empty-owner-message' }
+    const turnAt = Number.isFinite(at) ? at : now()
+    const turnKey = digest('owner-turn:' + chatId + ':' + clean(messageId, 80) + ':' + turnAt + ':' + digest(user), 32)
+    if (store.hasOwnerTurn(turnKey)) {
+      stats.duplicateTurns++
+      return { ok: true, journaled: false, duplicate: true, redacted: false, factSaved: false }
+    }
+    const existing = ownerTurnInflight.get(turnKey)
+    if (existing) {
+      stats.duplicateTurns++
+      const result = await existing
+      return { ...result, journaled: false, duplicate: true }
+    }
+    const pending = processOwnerTurn(input)
+    ownerTurnInflight.set(turnKey, pending)
+    try { return await pending }
+    finally { if (ownerTurnInflight.get(turnKey) === pending) ownerTurnInflight.delete(turnKey) }
   }
   async function recordGroupTurn({ chatId, userText = '', assistantText = '', at = now() } = {}) {
     if (!enabled() || closed || !isGroupChat(chatId)) return { ok: false, reason: 'not-qq-group' }
