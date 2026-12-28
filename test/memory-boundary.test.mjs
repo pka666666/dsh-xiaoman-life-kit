@@ -103,6 +103,12 @@ test('production Life composition root injects the real identity-memory runtime 
   includes(localRead, 'localSessionWillingnessScope()===localScope')
   includes(entry, 'scope.accountTag===trustedLifeAccountTag()&&scope.epoch===accountBinding.generation()')
   includes(entry, 'cfg.masterEnabled===true&&platformReady()&&integrationAvailable()', 'account-bound reads remain behind the external Life master switch')
+  const localScope = entry.slice(entry.indexOf('const localSessionWillingnessScope=()=>{'), entry.indexOf('const lifeWillingnessScope=()=>'))
+  assert.doesNotMatch(localScope, /cfg\.masterEnabled!==true/, 'local owner-session memory scope must survive external Life pause')
+  const willingness = read('overlay/dsh-dafeiyu-life/lib/life-willingness.mjs')
+  includes(willingness, 'const localPrivateRead=localScope&&Boolean(privateRead)')
+  includes(willingness, 'if(enabled()!==true&&!localPrivateRead)return deny(\'life-not-ready\')')
+  includes(willingness, 'if(localScope&&!localPrivateRead)return deny(\'life-local-session-read-only\')')
   includes(entry, 'executeMainSessionPrivateRead({willingness:lifeWillingness,isCurrent')
 })
 
