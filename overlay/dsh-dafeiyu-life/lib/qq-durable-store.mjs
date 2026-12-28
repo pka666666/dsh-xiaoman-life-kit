@@ -315,7 +315,12 @@ export function openQqDurableStore({ dir, file = 'qq-bridge.sqlite', legacy = {}
     })
   }
 
-  importLegacy()
+  try { importLegacy() }
+  catch (error) {
+    // 打开阶段迁移失败时释放 SQLite 句柄；调用方修复旧 JSON 后可立即重试。
+    try { db.close() } catch { /* ignore */ }
+    throw error
+  }
   const recoveredOnOpen = recoverStaleOutbox({ at: now() })
   if (recoveredOnOpen > 0) { try { warn('outbox 回收 ' + recoveredOnOpen + ' 条中断发送') } catch { /* ignore */ } }
 
