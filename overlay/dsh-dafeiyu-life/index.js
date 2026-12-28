@@ -2191,13 +2191,15 @@ logger:{warn:m=>log('统一待办回访：'+m)}})
       if(clean.masterEnabled===false)mainSessionBridge?.refreshSourceObservation?.()
       // Prevent a concurrent refresh from resurrecting the old native setting while mirroring.
       if(Object.hasOwn(clean,'visionEnabled'))markOverride(['visionEnabled'],true)
-      const host = await saveCfgHost(clean)
-      markOverride(Object.keys(clean), true)
+      // Verify this local commit before yielding to the optional asynchronous
+      // host mirror. A later settings request may legitimately supersede it.
       const stored=savedCfg(),effective=loadCfg()
       const mismatch=Object.keys(clean).filter(k=>
         JSON.stringify(stored[k])!==JSON.stringify(clean[k])||
         JSON.stringify(effective[k])!==JSON.stringify(clean[k]))
       if(mismatch.length)throw Error('插件设置回读失败，请不要认为已保存：'+mismatch.slice(0,8).join(', '))
+      const host = await saveCfgHost(clean)
+      markOverride(Object.keys(clean), true)
       if('interactionRepliesEnabled' in clean||'masterEnabled' in clean||'mainSessionMemoryEmbeddingEnabled' in clean)refreshCfg()
       if('masterEnabled' in clean||'mainSessionId' in clean||'mainSessionMemoryEnabled' in clean||'mainSessionMemorySemanticEnabled' in clean)mainSessionBridge?.refreshSourceObservation?.(true)
       return {clean,host:{...host,role:'optional-native-mirror'},localVerified:true}
