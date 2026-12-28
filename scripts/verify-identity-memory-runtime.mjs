@@ -16,6 +16,8 @@ const { createLongTermMemory, validateIdentityMemoryBackup } =
   await import(pathToFileURL(facadePath).href)
 assert.equal(typeof createLongTermMemory, 'function', 'facade must load through native ESM')
 assert.equal(typeof validateIdentityMemoryBackup, 'function', 'public backup validator export must remain available')
+const { executeMainSessionPrivateRead } = await import(pathToFileURL(path.join(packageRoot, 'lib', 'life-agent-read-runtime.mjs')).href)
+assert.equal(typeof executeMainSessionPrivateRead, 'function', 'real private-read lifecycle helper must load')
 
 const makeAgent = id => {
   const eventHandlers = new Map()
@@ -49,7 +51,7 @@ const makeAgent = id => {
   return { id, ctx, eventHandlers, tools, prompts, session: { messages: [] } }
 }
 
-const createRuntime = ({ dataDir, agents, getSessionId, getRevision }) => {
+const createRuntime = ({ dataDir, agents, getSessionId, getRevision, authorizePrivateRead, captureRecallObservation }) => {
   fs.mkdirSync(dataDir, { recursive: true })
   return createLongTermMemory({
     dataDir,
@@ -57,6 +59,8 @@ const createRuntime = ({ dataDir, agents, getSessionId, getRevision }) => {
     getConfig: () => ({ mainSessionId: getSessionId(), dmOwnerUid: '123456' }),
     getSessionIntegration: () => ({ mode: 'autonomous-life', revision: getRevision() }),
     getSessionCapabilities: () => ({ persona: true, automaticMemory: true }),
+    authorizePrivateRead,
+    captureRecallObservation,
     defineTool: spec => spec,
     logger: { warn() {}, info() {} },
   })
@@ -74,11 +78,38 @@ try {
   const agents = new Map([['session-a', first], ['session-b', second]])
   let sessionId = 'session-a'
   let revision = 1
+  let scope = { accountTag: 'aaaaaaaaaaaaaaaa', epoch: 1 }
+  let decisionMode = 'allow'
+  let releaseDecision = null
+  let privateReadCalls = 0
+  const willingness = {
+    decide: async () => {
+      if (decisionMode === 'deny') return { ok: false, voluntary: true, action: 'skip' }
+      if (decisionMode === 'pending') return new Promise(resolve => { releaseDecision = resolve })
+      return { ok: true, candidateId: 'private-read', proof: { test: true } }
+    },
+    verify: () => ({ ok: true }),
+    receipt: () => ({ ok: true }),
+  }
+  const authorizePrivateRead = ({ tool, args, ownerTurn, isCurrent, read }) => executeMainSessionPrivateRead({
+    willingness,
+    isCurrent,
+    claim: ownerTurn?.claim,
+    settleClaim: ownerTurn?.settle,
+    request: ownerTurn?.request,
+    ownerTurn,
+    tool,
+    args,
+    read: target => { privateReadCalls++; return read(target) },
+  })
+  const identityDataDir = path.join(root, 'identity')
   const memory = createRuntime({
-    dataDir: path.join(root, 'identity'),
+    dataDir: identityDataDir,
     agents,
     getSessionId: () => sessionId,
     getRevision: () => revision,
+    authorizePrivateRead,
+    captureRecallObservation: () => scope,
   })
 
   try {
@@ -115,22 +146,71 @@ try {
     assert.equal(duplicateWrite.ok, true)
     assert.equal(duplicateWrite.duplicate, true, 'replayed exact facts must deduplicate')
 
+    const selfWrite = await remember.execute({
+      memory_kind: 'experience', text: '我刚刚学会了新的绘画技巧', importance: 0.6, tags: ['学习'],
+    }, { signal: new AbortController().signal })
+    assert.equal(selfWrite.ok, true, 'self-reported experience must persist through the real identity kernel')
+
+    const privateMemoryRecall = first.tools.get('dafeiyu_memory_recall')
+    const recalled = await privateMemoryRecall.execute({ memory_kind: 'experience', query: '绘画技巧' }, { signal: new AbortController().signal })
+    assert.equal(recalled.ok, true, 'private memory recall must pass the real registered-read and willingness lifecycle')
+    assert.match(recalled.context, /绘画技巧/)
+    assert.equal(privateReadCalls, 1, 'authorized private read must invoke the guarded read exactly once')
+
+    decisionMode = 'deny'
+    const lifeRecall = first.tools.get('dafeiyu_life_recall')
+    const denied = await lifeRecall.execute({ query: '绘画技巧' }, { signal: new AbortController().signal })
+    assert.equal(denied.ok, false)
+    assert.equal(denied.reason, 'life-private-read-declined', 'a voluntary refusal must not be converted into a read')
+    assert.equal(privateReadCalls, 1, 'a denied private read must not invoke its read callback')
+
+    const staleMessage = { id: 'esm-owner-message-2', role: 'user', content: '你还记得我最近学会了什么吗' }
+    dispatch(first, 'agent/inbox/inserted', { message: staleMessage })
+    dispatch(first, 'agent/inbox/claimed', { turn: 2, message: staleMessage })
+    decisionMode = 'pending'
+    releaseDecision = null
+    const abortController = new AbortController()
+    const stalePending = lifeRecall.execute({ query: '绘画技巧' }, { signal: abortController.signal })
+    assert.equal(typeof releaseDecision, 'function', 'private-read willingness must be awaited')
+    abortController.abort()
+    dispatch(first, 'agent/inbox/inserted', { message: { id: 'esm-owner-message-3', role: 'user', content: '我们换个话题' } })
+    releaseDecision({ ok: true, candidateId: 'private-read', proof: { test: true } })
+    const staleResult = await stalePending
+    assert.equal(staleResult.ok, false)
+    assert.equal(staleResult.reason, 'session-not-current', 'aborted or stale owner-turn results must be suppressed')
+    assert.equal(privateReadCalls, 1, 'stale private-read authorization must not reach storage')
+
+    const accountMessage = { id: 'esm-owner-message-4', role: 'user', content: '再回忆一次绘画技巧' }
+    dispatch(first, 'agent/inbox/inserted', { message: accountMessage })
+    dispatch(first, 'agent/inbox/claimed', { turn: 3, message: accountMessage })
+    releaseDecision = null
+    const accountPending = lifeRecall.execute({ query: '绘画技巧' }, { signal: new AbortController().signal })
+    assert.equal(typeof releaseDecision, 'function')
+    scope = { accountTag: 'bbbbbbbbbbbbbbbb', epoch: 2 }
+    releaseDecision({ ok: true, candidateId: 'private-read', proof: { test: true } })
+    const accountResult = await accountPending
+    assert.equal(accountResult.ok, false)
+    assert.equal(accountResult.reason, 'session-not-current', 'account-generation changes must invalidate an in-flight private read')
+    assert.equal(privateReadCalls, 1, 'account-stale private-read authorization must not reach storage')
+
     const stored = JSON.parse(fs.readFileSync(path.join(memory.storeDir, 'dafeiyu.json'), 'utf8'))
     assert.equal(stored.version, 3)
     assert.equal(stored.scope, 'dafeiyu-identity')
-    assert.equal(stored.memories.length, 1)
-    assert.equal(stored.memories[0].text, args.text)
+    assert.deepEqual(Object.keys(stored).sort(), ['deleted', 'memories', 'migration', 'pendingCandidates', 'policy', 'scope', 'traces', 'version'].sort())
+    assert.equal(stored.memories.length, 2)
+    assert.equal(stored.memories.find(row => row.text === args.text).事实键, args.fact_key)
+    assert.ok(stored.memories.some(row => row.text.includes('绘画技巧')))
     assert.equal(stored.memories[0].事实键, args.fact_key)
     assert.ok(fs.readFileSync(path.join(memory.storeDir, 'dafeiyu.json'), 'utf8').endsWith('\n'))
 
     const backup = memory.exportBackup()
     assert.equal(backup.format, 'dsh-dafeiyu-identity-memory-backup')
     assert.equal(backup.schema, 1)
-    assert.equal(validateIdentityMemoryBackup(backup).summary.total, 1)
+    assert.equal(validateIdentityMemoryBackup(backup).summary.total, 2)
     memory.clear()
     assert.equal(memory.list().length, 0)
     memory.restoreBackup(backup)
-    assert.equal(memory.list().length, 1, 'backup restore must round-trip through the real facade')
+    assert.equal(memory.list().length, 2, 'backup restore must round-trip through the real facade')
 
     sessionId = 'session-b'
     revision++
@@ -147,6 +227,23 @@ try {
   for (const name of requiredTools) assert.equal(second.tools.has(name), false, 'plugin stop must release ' + name)
   assert.equal(second.eventHandlers.size, 0, 'plugin stop must release event hooks')
   assert.equal(second.prompts.size, 0, 'plugin stop must release prompts')
+
+  // Reopen the same identity store in a fresh facade, as after a plugin/Session restart.
+  const reopenedAgent = makeAgent('session-a')
+  const reopenedMemory = createRuntime({
+    dataDir: identityDataDir,
+    agents: new Map([['session-a', reopenedAgent]]),
+    getSessionId: () => 'session-a',
+    getRevision: () => 1,
+    captureRecallObservation: () => ({ accountTag: 'aaaaaaaaaaaaaaaa', epoch: 1 }),
+  })
+  try {
+    reopenedMemory.start()
+    assert.equal(reopenedMemory.list().length, 2, 'fresh facade must reopen both identity and self-reported memories')
+    assert.ok(reopenedMemory.list().some(row => row.text === args.text))
+  } finally {
+    reopenedMemory.stop()
+  }
 
   // Exercise the legacy per-Session migration through the same native ESM facade.
   const legacyAgent = makeAgent('session-legacy')
