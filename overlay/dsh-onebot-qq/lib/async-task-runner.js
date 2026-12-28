@@ -374,17 +374,52 @@ export class AsyncTaskRunner {
     }
     async _run(task, token) {
         let handle;
+        let disposed = false;
+        const dispose = async () => {
+            if (disposed || typeof handle?.dispose !== 'function') return;
+            disposed = true;
+            try { await handle.dispose(); }
+            catch (error) { this.log('debug', '后台任务会话清理失败: ' + this._err(error)); }
+        };
         try {
             if (typeof this.launchAgent !== 'function') throw new Error('后台执行器不可用');
             handle = await this.launchAgent(task);
-            if (task._token !== token || this._terminal(task)) { try { await handle?.dispose?.(); } catch {} return; }
+            if (task._token !== token || this._terminal(task)) { await dispose(); return; }
             const sid = String(handle?.sessionId ?? handle?.agent?.session?.id ?? task.sessionId ?? '');
             if (sid) { task.sessionId = sid; this.bySession.set(sid, task.id); }
             this.active.set(task.id, { handle });
-            this._armTimeout(task, token);
             this.log('info', '后台任务 ' + task.id + ' 开始执行' + (sid ? ' (session ' + sid + ')' : ''));
-            await handle.start();
-            await handle.whenIdle();
+            const execution = (async () => {
+                await handle.start();
+                await handle.whenIdle();
+                return { kind: 'idle' };
+            })().catch(error => ({ kind: 'error', error }));
+            let timeoutTimer;
+            const outcome = await Promise.race([
+                execution,
+                new Promise(resolve => {
+                    timeoutTimer = setTimeout(() => resolve({ kind: 'timeout' }), this.cfg.timeoutMs);
+                    timeoutTimer.unref?.();
+                }),
+            ]);
+            if (timeoutTimer !== undefined) clearTimeout(timeoutTimer);
+            if (outcome.kind === 'timeout') {
+                task.timeoutRequested = true;
+                task.updatedAt = this.now();
+                this.log('warn', '后台任务 ' + task.id + ' 超时，正在取消');
+                try { handle.cancel?.({ kind: 'user' }); } catch { /* best effort */ }
+                // Give cooperative cancellation a short grace period, then dispose the
+                // agent handle with a bound. A stuck tool must not hold the queue forever.
+                const stopped = await Promise.race([execution.then(() => true), realDelay(2000).then(() => false)]);
+                if (!stopped) await Promise.race([dispose(), realDelay(2000)]);
+                if (!this._terminal(task)) {
+                    await this._finalize(task, 'failed', {
+                        error: '后台任务超时（' + seconds(this.cfg.timeoutMs) + '）；已请求取消' + (stopped ? '' : '，执行器未在宽限期内停止并已释放会话'),
+                    });
+                }
+                return;
+            }
+            if (outcome.kind === 'error') throw outcome.error;
             if (this._terminal(task)) return;
             const reason = task._reason;
             if (this.stopping && task.cancelRequested !== true) {
@@ -409,7 +444,7 @@ export class AsyncTaskRunner {
             this.active.delete(task.id);
             if (task.sessionId) this.bySession.delete(task.sessionId);
             this._clearRuntime(task);
-            try { await handle?.dispose?.(); } catch (error) { this.log('debug', '后台任务会话清理失败: ' + this._err(error)); }
+            await dispose();
         }
     }
     /** Called by bridge's existing host 'session/event' subscription for task sessions. */
