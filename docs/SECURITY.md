@@ -55,4 +55,4 @@ node scripts/privacy-scan.mjs --list   # 隐私/凭据扫描
 node scripts/check-all.mjs             # 语法 + 隐私扫描 + 全量离线测试
 ```
 
-CI（`.github/workflows/ci.yml`）在 ubuntu-latest 与 windows-latest 上以 Node 24 运行 `node scripts/check-all.mjs`。
+CI（`.github/workflows/ci.yml`）仅在 `windows-latest` 上以 Node 24 运行 `node scripts/check-all.mjs`；项目仅支持 Windows，Linux 不作为验收平台。
