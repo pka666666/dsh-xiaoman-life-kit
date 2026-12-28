@@ -159,7 +159,7 @@ test('deterministic fact repair removes question placeholders without dropping v
 test('identity backup metadata and storage policy constants remain stable', () => {
   assert.equal(MEMORY_BACKUP_FORMAT, 'dsh-dafeiyu-identity-memory-backup')
   assert.equal(MEMORY_BACKUP_SCHEMA, 1)
-  assert.equal(__test.storePath('D:/state/long-term-memory'), 'D:/state/long-term-memory/dafeiyu.json')
+  assert.equal(__test.storePath('D:/state/long-term-memory'), path.join('D:/state/long-term-memory', 'dafeiyu.json'))
   assert.equal(__test.IDENTITY_FILE, 'dafeiyu.json')
   assert.equal(__test.policyOf({ mainSessionMemoryMaxItems: 99 }).maxItems, 12)
   assert.equal(__test.policyOf({ mainSessionMemoryFactsMax: -1 }).factsMax, 0)
