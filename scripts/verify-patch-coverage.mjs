@@ -1,7 +1,6 @@
 #!/usr/bin/env node
-// Verify that every overlay file is represented in its distributable patch.
-// The sole allowlist entry is byte-identical to the pinned upstream package
-// and retained only for offline module-graph tests.
+// Verify that every overlay file is represented in the base release patch or its
+// incremental overlay-sync patch. Duplicate paths across layers are intentional.
 import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -24,14 +23,14 @@ for (const pkg of packages) {
   ].filter(file => fs.existsSync(file))
   const overlayFiles = walk(overlayRoot).map(file => path.relative(overlayRoot, file).split(path.sep).join('/')).sort()
   const patchEntries = patchFiles.map(file => {
-    const lines = fs.readFileSync(file, 'utf8').split(/\\r?\\n/)
+    const lines = fs.readFileSync(file, 'utf8').split(/\r?\n/)
     return { file, lines, paths: lines.filter(line => line.startsWith('+++ b/')).map(line => line.slice('+++ b/'.length)) }
   })
   const patchPaths = patchEntries.flatMap(entry => entry.paths)
   const malformedHunks = []
   for (const entry of patchEntries) {
     for (let i = 0; i < entry.lines.length; i++) {
-      const header = /^@@ -(\\d+)(?:,(\\d+))? \\+(\\d+)(?:,(\\d+))? @@/.exec(entry.lines[i])
+      const header = /^@@ -(\d+)(?:,(\d+))? \+(\d+)(?:,(\d+))? @@/.exec(entry.lines[i])
       if (!header) continue
       const expectedOld = header[2] === undefined ? 1 : Number(header[2])
       const expectedNew = header[4] === undefined ? 1 : Number(header[4])
@@ -39,7 +38,7 @@ for (const pkg of packages) {
       for (let j = i + 1; j < entry.lines.length; j++) {
         const line = entry.lines[j]
         if (line.startsWith('@@ ') || line === '===================================================================' || line.startsWith('--- a/') || line === '--- /dev/null') break
-        if (line.startsWith('\\\\')) continue
+        if (line.startsWith('\\')) continue
         if (line.startsWith(' ')) { actualOld++; actualNew++ }
         else if (line.startsWith('+')) actualNew++
         else if (line.startsWith('-')) actualOld++
@@ -58,7 +57,7 @@ for (const pkg of packages) {
   if (duplicates.length || missing.length || extra.length || malformedHunks.length) {
     failed = true
     console.error('[patch-coverage] 失败: ' + pkg.dir)
-    if (duplicates.length) console.error('  同一补丁内重复路径: ' + [...new Set(duplicates)].join(', '))
+    if (duplicates.length) console.error('  同一补丁层内重复路径: ' + [...new Set(duplicates)].join(', '))
     if (missing.length) console.error('  overlay 未进入补丁: ' + missing.join(', '))
     if (extra.length) console.error('  补丁引用不存在的 overlay 文件: ' + extra.join(', '))
     for (const issue of malformedHunks.slice(0, 12)) console.error('  ' + issue)
