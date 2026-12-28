@@ -240,7 +240,7 @@ try {
   try {
     reopenedMemory.start()
     assert.equal(reopenedMemory.list().length, 2, 'fresh facade must reopen both identity and self-reported memories')
-    assert.ok(reopenedMemory.list().some(row => row.text === args.text))
+    assert.ok(reopenedMemory.list().some(row => row.text === '主人最喜欢的饮料是乌龙茶'))
   } finally {
     reopenedMemory.stop()
   }
