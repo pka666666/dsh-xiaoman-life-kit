@@ -467,6 +467,10 @@ export class ChatBridge {
             try { return agent.ctx?.get?.('tokenMeter') ?? this.deps.ctx?.get?.('tokenMeter'); }
             catch { return undefined; }
         })();
+        const sessionProjections = (() => {
+            try { return agent.ctx?.sessionProjections ?? this.deps.ctx?.sessionProjections ?? agent.ctx?.get?.('sessionProjections') ?? this.deps.ctx?.get?.('sessionProjections'); }
+            catch { return undefined; }
+        })();
         return {
             sessionId: agent.session.id,
             agent,
@@ -480,6 +484,16 @@ export class ChatBridge {
                 const measured = await tokenMeter.measure(agent.session);
                 return Number.isFinite(measured?.totalTokens) && measured.totalTokens >= 0
                     ? Math.floor(measured.totalTokens) : null;
+            },
+            readTokenUsage: () => {
+                const usage = sessionProjections?.getProjections?.(agent.session)?.values?.tokenUsage;
+                if (!usage) return null;
+                return {
+                    uncachedInputTokens: usage.uncachedInputTokens,
+                    outputTokens: usage.outputTokens,
+                    cacheReadTokens: usage.cacheReadTokens,
+                    cacheWriteTokens: usage.cacheWriteTokens,
+                };
             },
             dispose: () => handle.dispose(),
         };
