@@ -146,3 +146,37 @@ Only after all callers are migrated and Windows CI passes, restrict or remove di
 - Do not make the model a source of account identity or authorization scope.
 - Do not move large files wholesale before the port contract and tests exist.
 - Do not combine memory privacy authorization with behavior desirability into one boolean gate.
+
+
+## 7. Verified first extraction seam (current implementation)
+
+The current seam is narrower than the whole `long-term-memory.mjs` file, but it is not yet a clean standalone adapter:
+
+- `createLongTermMemory(...)` constructs both the identity-memory facade and the Session mount lifecycle.
+- Its nested `mountFor(agent, ...)` owns mutable owner-turn state (`recallTurn`, `claimedOwner`, private-read claims, recall guards, association offers and delivery evidence).
+- Three model-facing memory tools are mounted there: `dafeiyu_remember`, `dafeiyu_memory_recall`, and `dafeiyu_life_recall`. The first two are conditional on identity-memory settings; life recall remains available to the selected main Session.
+- The same mount also registers chat-burst, TODO, observation, attachment-sharing and emotion tools. Those are behavior/session capabilities and must not be swept into a memory adapter merely because they share the file.
+- Every memory tool is wrapped by `chosenTool`, which checks the live Session, turn, abort signal and captured account scope. Private reads then pass through the injected `authorizePrivateRead` callback.
+- The Life composition root adds a second wrapper around `defineTool`: it tracks plugin shutdown, obtains a bound private-read turn for private-disclosure tools, checks integration/platform readiness and projects the result through the role privacy boundary.
+
+This means a mechanical move of the three tool blocks would either break their session-state closures or drag behavior state into the new memory module. The first extraction must therefore introduce an explicit, read-only Session context port for the adapter (current-session predicate, current owner-turn snapshot, account-generation snapshot, and private-read coordinator), while leaving turn-state ownership in the Session/behavior layer.
+
+### 7.1 First migration acceptance criteria
+
+Before moving implementation code, add characterization coverage for:
+
+- existing model tool names and argument schemas;
+- mount/unmount and selected-main-Session scope;
+- stale turn, changed account generation and aborted execution;
+- private-read claim/settle and willingness denial;
+- no alternate-tool retry after a private-read denial;
+- identity-memory-disabled behavior (life recall remains mounted; identity recall/write do not);
+- outer Life wrapper behavior during shutdown and platform unavailability.
+
+The initial characterization test is intentionally structural and only pins the wiring. It is not a substitute for the runtime tests above. The current suite has memory backup and privacy tests, but no dedicated runtime suite for `createLongTermMemory` tool mounting. Add a small runtime harness before extraction rather than treating source-pattern assertions as proof of authorization behavior.
+
+### 7.2 First code slice
+
+Extract only the model-facing memory tool definitions/registration behind a `MainSessionMemoryTools` adapter that receives the Session context port and typed memory operations. Keep the owner-turn coordinator and all TODO/observation/emotion/chat-burst tools where they are for this slice. The compatibility facade continues to own the existing JSON store and public methods.
+
+Do not change tool names, parameter schemas, output rendering, persistence, recall ranking, quotas, memory lifecycle, privacy rules or the order in which the current authorization callbacks execute.
