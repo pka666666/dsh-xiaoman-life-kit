@@ -62,12 +62,14 @@ function assistantVisibleText(message) {
 function realDelay(ms) { return new Promise(resolve => { const t = setTimeout(resolve, ms); t.unref?.(); }); }
 
 export class AsyncTaskRunner {
-    constructor({ sendToChat, log, stateFile = '', settings = {}, adminUsers = [], now = () => Date.now(), newId, launchAgent, canNotify } = {}) {
+    constructor({ sendToChat, log, stateFile = '', settings = {}, ownerUserId = '', now = () => Date.now(), newId, launchAgent, canNotify } = {}) {
         this.sendToChat = sendToChat;
         this.log = log ?? (() => {});
         this.stateFile = stateFile;
         this.cfg = normalizeAsyncTaskSettings(settings);
-        this.adminUsers = adminUsers;
+        // Exactly one QQ identity may dispatch unrestricted computer-control tasks.
+        // The host passes the first configured admin as the canonical owner.
+        this.ownerUserId = String(ownerUserId ?? '').trim();
         this.now = now;
         this.newId = newId;
         this.launchAgent = launchAgent;
@@ -86,7 +88,8 @@ export class AsyncTaskRunner {
         const m = /^private:(\d+)$/.exec(typeof chatId === 'string' ? chatId : '');
         if (m === null) return false;
         const uid = String(userId ?? '').trim();
-        return uid !== '' && m[1] === uid && Array.isArray(this.adminUsers) && this.adminUsers.map(String).includes(uid);
+        const owner = this.ownerUserId;
+        return /^[1-9]\\d{4,18}$/.test(owner) && uid === owner && m[1] === owner;
     }
     start() {
         if (this.startPromise) return this.startPromise;
@@ -373,8 +376,11 @@ export class AsyncTaskRunner {
     async _run(task, token) {
         let handle;
         try {
+            if (!this.isAdminPrivate(task.chatId, task.ownerId)) throw new Error('任务所有者与当前主人配置不匹配，已阻止执行');
             if (typeof this.launchAgent !== 'function') throw new Error('后台执行器不可用');
             handle = await this.launchAgent(task);
+            // Re-check after asynchronous agent/session creation and immediately before start.
+            if (!this.isAdminPrivate(task.chatId, task.ownerId)) throw new Error('任务所有者与当前主人配置不匹配，已阻止执行');
             if (task._token !== token || this._terminal(task)) { try { await handle?.dispose?.(); } catch {} return; }
             const sid = String(handle?.sessionId ?? handle?.agent?.session?.id ?? task.sessionId ?? '');
             if (sid) { task.sessionId = sid; this.bySession.set(sid, task.id); }
