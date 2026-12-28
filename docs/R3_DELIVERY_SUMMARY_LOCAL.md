@@ -75,7 +75,7 @@
 R3 的代码、测试和 Life 发行补丁已移植到当前 PR #13 分支。最终补丁不是简单追加重复文件 hunk，而是以固定上游 dsh-dafeiyu-life 2.8.7 源文件为基线重新生成 index.js 与 lib/life-willingness.mjs 的完整差异，并替换主补丁中的对应文件段。
 
 - 移植后的最终验证提交：420f49bd063ea3c6c19bb9dbb6330b479c2c0e1c。
-- GitHub Actions CI：run 52363465334，Windows latest，Node v24.24.0，结论 SUCCESS。
+- GitHub Actions CI：run the GitHub Actions run for commit 420f49bd，Windows latest，Node v24.24.0，结论 SUCCESS。
 - node scripts/check-all.mjs：103 文件语法检查通过；patch coverage 通过；隐私扫描 136 个文本文件通过；**143/143 离线测试通过**（21 个测试文件，0 fail）。
 - node scripts/verify-patch-apply.mjs：通过；dsh-dafeiyu-life@2.8.7 的 45 个文件逐字节 LF 归一一致；dsh-onebot-qq@0.12.1 的 28 个文件逐字节 LF 归一一致；native ESM memory runtime integration passed。
 - 此次移植的 overlay 内容与本地 b9cd79a 已完成真实 DSH staging 的 R3 修复内容一致；真实宿主验收报告仍引用原本地 staging 证据。当前分支额外通过了 Windows CI 和 pinned npm patch apply/overlay 比对。
