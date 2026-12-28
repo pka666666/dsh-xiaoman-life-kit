@@ -253,7 +253,7 @@ test('identity kernel refuses to start without explicit policy and self-record d
 })
 
 
-async function loadFacadeFactory() {
+async function loadFacadeFactory(overrides = {}) {
   const source = fs.readFileSync(path.join(repoRoot, 'overlay/dsh-dafeiyu-life/lib/long-term-memory.mjs'), 'utf8')
   const code = source.split(/\r?\n/).filter(line => !line.trimStart().startsWith('import ') && !line.trimStart().startsWith('export {')).join('\n')
     .replace(/^export\s+/gm, '') + '\nglobalThis.createLongTermMemory = createLongTermMemory;'
@@ -283,6 +283,7 @@ async function loadFacadeFactory() {
     IDENTITY_MEMORY_MAX_FILE_BYTES, MEMORY_BACKUP_FORMAT, MEMORY_BACKUP_SCHEMA,
     createSessionMessageBurstController: () => ({ dispose() {}, start: () => ({ ok: false }) }),
     messageBurstInstruction: () => '',
+    ...overrides,
   })
   vm.runInContext(code, context)
   return context.createLongTermMemory
@@ -405,4 +406,79 @@ test('main-session memory tools are rebound on revision and session changes, the
   assert.equal(second.tools.size, 0, 'plugin stop disposes mounted tools')
   assert.equal(second.eventHandlers.size, 0, 'plugin stop disposes event subscriptions')
   assert.equal(second.prompts.size, 0, 'plugin stop disposes prompt sections')
+})
+
+
+test('private recall adapter requires a live owner-turn capability and suppresses an aborted authorization result', async () => {
+  const createLongTermMemory = await loadFacadeFactory({
+    registeredLifeRead: () => true,
+    isPrivateSessionRead: () => true,
+  })
+  const dir = tempDir()
+  const eventHandlers = new Map()
+  const tools = new Map()
+  const ctx = {
+    on(event, handler) {
+      const rows = eventHandlers.get(event) || []
+      rows.push(handler)
+      eventHandlers.set(event, rows)
+      return () => eventHandlers.set(event, (eventHandlers.get(event) || []).filter(item => item !== handler))
+    },
+    tools: {
+      register(spec) {
+        tools.set(spec.name, spec)
+        return () => tools.delete(spec.name)
+      },
+    },
+    systemPrompt: { section: () => () => {} },
+  }
+  const agent = { id: 'session-private', ctx, session: { messages: [] } }
+  const agents = new Map([['session-private', agent]])
+  const scope = { accountTag: 'account-a', epoch: 7 }
+  let authorizationCalls = 0
+  let releaseAuthorization
+  const memory = createLongTermMemory({
+    dataDir: dir,
+    agents,
+    getConfig: () => ({ mainSessionId: 'session-private', dmOwnerUid: '123456' }),
+    getSessionIntegration: () => ({ mode: 'autonomous-life', revision: 1 }),
+    getSessionCapabilities: () => ({ persona: true, automaticMemory: true }),
+    captureRecallObservation: () => scope,
+    authorizePrivateRead: ({ ownerTurn, isCurrent }) => {
+      authorizationCalls++
+      assert.ok(ownerTurn, 'private authorization must receive the claimed owner-turn capability')
+      assert.equal(isCurrent(), true)
+      if (authorizationCalls === 1) return Promise.resolve({ ok: true, authorized: true })
+      return new Promise(resolve => { releaseAuthorization = resolve })
+    },
+    defineTool: spec => spec,
+    logger: { warn() {} },
+  })
+  const message = { id: 'owner-message-1', role: 'user', content: '你还记得我喜欢乌龙茶吗' }
+  const dispatch = (event, payload) => {
+    for (const handler of eventHandlers.get(event) || []) handler(payload)
+  }
+  try {
+    memory.start()
+    dispatch('agent/inbox/inserted', { message })
+    dispatch('agent/inbox/claimed', { turn: 1, message })
+    const recall = tools.get('dafeiyu_life_recall')
+    assert.ok(recall, 'life recall tool must be mounted')
+    const allowed = await recall.execute({ query: '乌龙茶' }, { signal: new AbortController().signal })
+    assert.deepEqual(allowed, { ok: true, authorized: true })
+
+    const controller = new AbortController()
+    const pending = recall.execute({ query: '乌龙茶' }, { signal: controller.signal })
+    assert.equal(typeof releaseAuthorization, 'function')
+    controller.abort()
+    releaseAuthorization({ ok: true, privateText: 'must not be delivered' })
+    const aborted = await pending
+    assert.equal(aborted.ok, false)
+    assert.equal(aborted.reason, 'session-not-current')
+    assert.notEqual(aborted.privateText, 'must not be delivered')
+    assert.equal(authorizationCalls, 2)
+  } finally {
+    memory.stop()
+    cleanup(dir)
+  }
 })
