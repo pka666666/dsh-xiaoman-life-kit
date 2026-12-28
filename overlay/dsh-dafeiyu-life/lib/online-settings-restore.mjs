@@ -72,12 +72,14 @@ function readJournal(root){
   return journal
 }
 function removeTransaction(root,journal){
-  // Removing the marker first is safe only after rollback or commit is complete.
-  rmSync(markerPath(root),{force:true})
-  // Once the marker is gone, the transaction is settled. A leftover private
-  // snapshot directory is an inert orphan, so cleanup failures must not turn a
-  // completed restore/rollback into a reported failure.
+  // Removing the marker is safe only after rollback or commit is complete.
+  // If Windows temporarily refuses the unlink, keep the snapshots and let the
+  // next startup retry the idempotent settlement instead of reporting a false
+  // failure after the live files have already reached a consistent state.
+  try{rmSync(markerPath(root),{force:true})}catch{return false}
+  // Once the marker is gone, a leftover private snapshot directory is inert.
   try{syncDirectory(dirname(markerPath(root)));rmSync(journal.directory,{recursive:true,force:true});syncDirectory(dirname(journal.directory))}catch{}
+  return true
 }
 function replaceFromSnapshot(root,journal,entry){
   const target=join(resolve(root),entry.name)
@@ -152,8 +154,8 @@ export function commitOnlineSettingsRestore(root,writes,{deferFinalize=false}={}
           if(settled)throw Error('在线恢复事务已结算')
           journal.state='committed'
           writeMarker(base,journal)
-          removeTransaction(base,journal)
           settled=true
+          removeTransaction(base,journal)
           return entries.length
         },
         rollback(){
