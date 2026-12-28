@@ -85,6 +85,46 @@ test('startup finalizes an already committed transaction without rolling it back
   }finally{f.cleanup()}
 })
 
+test('deferred settlement rolls back config and both rule files as one transaction',()=>{
+  const f=fixture()
+  try{
+    const rows=[]
+    for(const [name,old,next] of [['duty.md','old duty','new duty'],['comment-meme-rules.json','old rules','new rules'],['config.json','old config','new config']]){
+      writeFileSync(join(f.root,name),old)
+      const tmp=join(f.root,name+'.stage')
+      writeFileSync(tmp,next)
+      rows.push({path:join(f.root,name),tmp,previous:old})
+    }
+    const tx=commitOnlineSettingsRestore(f.root,rows,{deferFinalize:true})
+    assert.equal(tx.count,3)
+    assert.equal(existsSync(onlineSettingsRestoreMarkerPath(f.root)),true)
+    assert.deepEqual(tx.rollback(),{recovered:true,action:'rolled_back'})
+    for(const [name,old] of [['duty.md','old duty'],['comment-meme-rules.json','old rules'],['config.json','old config']])
+      assert.equal(readFileSync(join(f.root,name),'utf8'),old)
+    assert.equal(existsSync(onlineSettingsRestoreMarkerPath(f.root)),false)
+  }finally{f.cleanup()}
+})
+
+test('deferred settlement finalizes config and rule files only after readback approval',()=>{
+  const f=fixture()
+  try{
+    const rows=[]
+    for(const [name,old,next] of [['duty.md','old duty','new duty'],['comment-meme-rules.json','old rules','new rules'],['config.json','old config','new config']]){
+      writeFileSync(join(f.root,name),old)
+      const tmp=join(f.root,name+'.stage')
+      writeFileSync(tmp,next)
+      rows.push({path:join(f.root,name),tmp,previous:old})
+    }
+    const tx=commitOnlineSettingsRestore(f.root,rows,{deferFinalize:true})
+    for(const [name,next] of [['duty.md','new duty'],['comment-meme-rules.json','new rules'],['config.json','new config']])
+      assert.equal(readFileSync(join(f.root,name),'utf8'),next)
+    assert.equal(existsSync(onlineSettingsRestoreMarkerPath(f.root)),true)
+    assert.equal(tx.finalize(),3)
+    assert.equal(existsSync(onlineSettingsRestoreMarkerPath(f.root)),false)
+    assert.deepEqual(recoverOnlineSettingsRestore(f.root),{recovered:false})
+  }finally{f.cleanup()}
+})
+
 test('transaction rejects paths outside the editable settings allowlist',()=>{
   const f=fixture()
   try{
