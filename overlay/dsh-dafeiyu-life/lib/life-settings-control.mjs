@@ -4,7 +4,7 @@
  * No preset changes model identity, account scope or outbound permissions.
  */
 import {createHash} from 'node:crypto'
-import {validateLifeDecisionQuota} from './life-quota-policy.mjs'
+import {normalizeLifeDecisionQuota,validateLifeDecisionQuota} from './life-quota-policy.mjs'
 
 const PACE=Object.freeze({
   quiet:Object.freeze({minutes:30,dailyLimit:160,videoAgentMinIntervalMinutes:30,videoAgentReadTargetPerRound:3,videoAgentPickTargetPerRound:3}),
@@ -112,7 +112,7 @@ export function assertLegacyLifeSettingsPatchCompatible(current={},patch={}){
   return true
 }
 const paceFrom=c=>{
-  const minutes=toInt(c?.autonomousPlannerMinutes,30),dailyLimit=toInt(c?.autonomousPlannerDailyLimit,24)
+  const minutes=toInt(c?.autonomousPlannerMinutes,30),dailyLimit=normalizeLifeDecisionQuota(c?.autonomousPlannerDailyLimit)
   return Object.entries(PACE).find(([,v])=>v.minutes===minutes&&v.dailyLimit===dailyLimit&&
     v.videoAgentMinIntervalMinutes===videoIntervalFrom(c)&&
     v.videoAgentReadTargetPerRound===toInt(c?.videoAgentReadTargetPerRound,5)&&
@@ -128,7 +128,7 @@ export function lifeSettingsV2(config={}){
     // This is the target architecture; runtime ownership must be read from SocialHandoffFence.
     socialContextConsentUnchanged:true,legacyManagedFields:['lifeAgentMode','autonomousPlannerEnabled',
       'autonomousPlannerMinutes','autonomousPlannerDailyLimit','autonomousPlannerStartHour','autonomousPlannerEndHour','autonomousPlannerActivityWindows'],
-    budget:{minutes:toInt(c.autonomousPlannerMinutes,30),dailyLimit:toInt(c.autonomousPlannerDailyLimit,24),
+    budget:{minutes:toInt(c.autonomousPlannerMinutes,30),dailyLimit:normalizeLifeDecisionQuota(c.autonomousPlannerDailyLimit),
       startHour:toInt(c.autonomousPlannerStartHour,9),endHour:toInt(c.autonomousPlannerEndHour,23),windows:lifeActivityWindows(c),
       videoAgentMinIntervalMinutes:videoIntervalFrom(c),
       videoAgentReadTargetPerRound:toInt(c.videoAgentReadTargetPerRound,5),
