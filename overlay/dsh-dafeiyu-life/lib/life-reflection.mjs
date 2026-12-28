@@ -306,7 +306,7 @@ function validateOutput(raw,rows,history=[],voiceStyleSamples=[]){
     const quotes=Array.isArray(p?.evidence_quotes)?p.evidence_quotes:[]
     if(!styleDimensions.has(dimension)||description.length<8||description.length>70||
       /[0-9]{4,}|(?:账号|密码|手机号|住址|身份证|联系方式|QQ号|UID|私聊原文|昵称)/i.test(description)||
-      /(?:必须|永远|每次都|固定地|总是|禁止|一定要)/.test(description)||/[“”‘’「」『』\"']/u.test(description)||confidence<.65||ids.length<3||quotes.length!==ids.length)continue
+      /(?:必须|永远|每次都|固定地|总是|禁止|一定要)/.test(description)||/[“”‘’「」『』"']/u.test(description)||confidence<.65||ids.length<3||quotes.length!==ids.length)continue
     const proofs=ids.map((id,i)=>{
       const row=rows.find(r=>r.id===id),sample=styleById.get(id),quote=clean(quotes[i],60)
       return row?.kind==='social'&&row.visibility==='public-event'&&row.evidenceCoverage==='complete'&&sample&&quote.length>=6&&quote.length<=45&&sample.reply.includes(quote)?{id,day:sample.day,quote}:null
