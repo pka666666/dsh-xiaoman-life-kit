@@ -14,6 +14,11 @@ import crypto from 'node:crypto'
 import { DatabaseSync, backup as sqliteBackup } from 'node:sqlite'
 
 export const MEMORY_BACKUP_VERSION = 1
+
+// A partial backup is useful for diagnosis, but must never advance the daily success marker.
+export function isMemoryFilesBackupSuccessful(result) {
+  return result?.ok === true && result.exitCode === 0 && result.manifest?.status === 'ok'
+}
 export const BACKUP_DIR_RE = /^\d{4}-\d{2}-\d{2}_\d{6}(?:-\d+)?$/
 export const MEMORY_FILES_BACKUP_STATE_FILE = 'memory-files-backup-state.json'
 const SQLITE_EXT = new Set(['.sqlite', '.sqlite3', '.db'])
@@ -92,15 +97,20 @@ const hashFile = file => new Promise((resolve, reject) => {
   stream.on('data', chunk => h.update(chunk)); stream.on('end', () => resolve(h.digest('hex'))); stream.on('error', reject)
 })
 
-function walkFiles(rootDir, rel = '', out = []) {
+function walkFiles(rootDir, rel = '', out = [], errors = []) {
   const abs = rel ? path.join(rootDir, rel) : rootDir
   let entries
-  try { entries = fs.readdirSync(abs, { withFileTypes: true }) } catch { return out }
+  try { entries = fs.readdirSync(abs, { withFileTypes: true }) }
+  catch (error) {
+    // 目录枚举失败不能伪装成空目录，否则备份可能被错误标记为完整。
+    errors.push({ source: abs, phase: 'walk', error: String(error?.message || error) })
+    return out
+  }
   entries.sort((a, b) => a.name.localeCompare(b.name))
   for (const entry of entries) {
     const childRel = rel ? path.posix.join(rel, entry.name) : entry.name
     if (entry.isSymbolicLink()) { out.push({ rel: childRel, symlink: true }); continue }
-    if (entry.isDirectory()) walkFiles(rootDir, childRel, out)
+    if (entry.isDirectory()) walkFiles(rootDir, childRel, out, errors)
     else if (entry.isFile()) out.push({ rel: childRel })
   }
   return out
@@ -208,7 +218,7 @@ export async function runBackup({ config: rawConfig, now = new Date(), log = () 
         continue
       }
       if (!st.isDirectory()) { skipped.push({ source: source.path, as: source.as, reason: 'not-regular-file-or-directory' }); continue }
-      const entries = walkFiles(source.path)
+      const entries = walkFiles(source.path, '', [], errors)
       for (const entry of entries) {
         const srcFile = path.join(source.path, ...entry.rel.split('/'))
         if (entry.symlink) { skipped.push({ source: srcFile, as: source.as, reason: 'symlink' }); continue }

@@ -9,10 +9,17 @@ import { DatabaseSync } from 'node:sqlite'
 import { pathToFileURL, fileURLToPath } from 'node:url'
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const mod = await import(pathToFileURL(path.join(repoRoot, 'scripts', 'memory-backup.mjs')).href)
-const { runBackup, normalizeBackupConfig, formatBackupStamp, buildWrapperContent, BACKUP_DIR_RE, pruneMemoryBackups } = mod
+const { runBackup, normalizeBackupConfig, formatBackupStamp, buildWrapperContent, BACKUP_DIR_RE, pruneMemoryBackups, isMemoryFilesBackupSuccessful } = mod
 const dir = () => fs.mkdtempSync(path.join(os.tmpdir(), 'xiaoman-membak-'))
 const cleanup = d => { try { fs.rmSync(d, { recursive: true, force: true, maxRetries: 3, retryDelay: 50 }) } catch { /* ignore */ } }
 const sha = f => crypto.createHash('sha256').update(fs.readFileSync(f)).digest('hex')
+
+test('只有完整成功的备份才能推进每日成功状态', () => {
+  assert.equal(isMemoryFilesBackupSuccessful({ ok: true, exitCode: 0, manifest: { status: 'ok' } }), true)
+  assert.equal(isMemoryFilesBackupSuccessful({ ok: true, exitCode: 1, manifest: { status: 'completed_with_errors' } }), false)
+  assert.equal(isMemoryFilesBackupSuccessful({ ok: true, manifest: { status: 'completed_with_errors' } }), false)
+  assert.equal(isMemoryFilesBackupSuccessful({ ok: false, reason: 'no-files-backed-up' }), false)
+})
 
 test('配置校验：时间 HH:MM、绝对目标路径、as 不越界、目标不能与源目录互相包含', () => {
   const d = dir()
@@ -84,6 +91,39 @@ test('完整备份：逐文件复制 + 活跃 SQLite WAL 一致性快照 + 跳�
     const r2 = await runBackup({ config, now })
     assert.equal(r2.ok, true); assert.equal(path.basename(r2.backupDir), '2026-12-28_040005-2')
   } finally { try { writer?.close() } catch { /* ignore */ } cleanup(d) }
+})
+
+test('目录枚举失败必须记录错误，不能把不完整备份标记为成功', async () => {
+  const d = dir()
+  const original = fs.readdirSync
+  try {
+    const src = path.join(d, 'src')
+    const blocked = path.join(src, 'blocked')
+    fs.mkdirSync(blocked, { recursive: true })
+    fs.writeFileSync(path.join(src, 'visible.txt'), '可见文件')
+    fs.writeFileSync(path.join(blocked, 'hidden.txt'), '无法枚举的文件')
+    const dest = path.join(d, 'out')
+    fs.readdirSync = function (target, ...args) {
+      if (path.resolve(String(target)) === path.resolve(blocked)) {
+        const error = new Error('access denied during directory enumeration')
+        error.code = 'EACCES'
+        throw error
+      }
+      return original.call(this, target, ...args)
+    }
+    const r = await runBackup({ config: { time: '04:00', destination: dest, sources: [{ path: src, as: 'src' }] }, now: new Date(2026, 11, 28, 4, 0, 0) })
+    assert.equal(r.ok, true)
+    assert.equal(r.exitCode, 1)
+    assert.equal(r.manifest.status, 'completed_with_errors')
+    assert.equal(r.manifest.errors.length, 1)
+    assert.equal(r.manifest.errors[0].phase, 'walk')
+    assert.equal(r.manifest.errors[0].source, blocked)
+    assert.equal(fs.existsSync(path.join(r.backupDir, 'files', 'src', 'visible.txt')), true)
+    assert.equal(fs.existsSync(path.join(r.backupDir, 'files', 'src', 'blocked', 'hidden.txt')), false)
+  } finally {
+    fs.readdirSync = original
+    cleanup(d)
+  }
 })
 
 test('并发锁：已有备份在跑（新锁）返回 busy；超过 6 小时的陈旧锁可回收', async () => {

@@ -71,7 +71,7 @@ import { createBackup, createBackupWithProgress, validateBackup, validateRestore
 import { readJsonRequest } from './lib/http-json-body.mjs'
 import { requireBackupDirectory, saveBackupJson } from './lib/backup-directory.mjs'
 import {listBackupFiles,inspectBackupInDirectory,readBackupRestoreReference,deleteBackupInDirectory,hasTodaysAutomatic,saveAutomaticBackup,pruneAutomaticBackups} from './lib/backup-rotation.mjs'
-import {runBackup as runMemoryFilesBackupJob,buildLifeMemoryFilesBackupConfig,isMemoryFilesBackupDue,loadMemoryFilesBackupState,saveMemoryFilesBackupState,MEMORY_FILES_BACKUP_STATE_FILE,latestBackupSummary,isValidTime as isValidMemoryBackupTime,localDay as memoryFilesBackupLocalDay,pruneMemoryBackups} from './lib/memory-files-backup.mjs'
+import {runBackup as runMemoryFilesBackupJob,isMemoryFilesBackupSuccessful,buildLifeMemoryFilesBackupConfig,isMemoryFilesBackupDue,loadMemoryFilesBackupState,saveMemoryFilesBackupState,MEMORY_FILES_BACKUP_STATE_FILE,latestBackupSummary,isValidTime as isValidMemoryBackupTime,localDay as memoryFilesBackupLocalDay,pruneMemoryBackups} from './lib/memory-files-backup.mjs'
 import {pruneVideoCaches,VIDEO_CACHE_RETENTION} from './lib/video-cache-retention.mjs'
 import {settleVerifiedVideoReplay,listLifeVideoGallery,recentLifeObservations,readLifeObservationFrame,lifeObservationShareSelection,readLifeVideoGalleryImage,pruneLifeVideoGallery,LIFE_GALLERY_RETENTION_HOURS} from './lib/life-video-gallery.mjs'
 import {planOwnerGalleryRevisit} from './lib/owner-video-revisit.mjs'
@@ -9764,11 +9764,21 @@ logger:{warn:m=>log('社交意图：'+m)}
       try{config=buildLifeMemoryFilesBackupConfig({stateDir,personaFile:String(cfg.personaFile||''),time,destination:String(cfg.memoryFilesBackupDirectory||''),keepDays:Math.floor(Number(cfg.memoryFilesBackupKeepDays))||30})}
       catch(error){const e=String(error?.message||error).slice(0,180);memoryFilesBackupState={...memoryFilesBackupState,lastStatus:'error',lastError:e};log('记忆文件备份暂未完成：'+e);return {ok:false,error:e}}
       const result=await runMemoryFilesBackupJob({config,now,log})
-      if(result?.ok){
+      const complete=isMemoryFilesBackupSuccessful(result)
+      if(complete){
         memoryFilesBackupState={...memoryFilesBackupState,lastStatus:result.manifest.status,lastSuccessDay:day,lastSuccessAt:new Date().toISOString(),lastError:'',lastBackupDir:result.backupDir,lastFiles:result.manifest.totals.files,lastBytes:result.manifest.totals.bytes,lastDurationMs:result.manifest.durationMs}
         log('记忆文件备份完成：'+result.manifest.totals.files+' 个文件 / '+result.manifest.totals.sqliteSnapshots+' 个数据库快照 -> '+result.backupDir)
-      }else{const e=String(result?.error||result?.reason||'备份失败').slice(0,180);memoryFilesBackupState={...memoryFilesBackupState,lastStatus:'error',lastError:e};log('记忆文件备份暂未完成：'+e)}
-      return {ok:result?.ok===true,backupDir:result?.backupDir||'',error:memoryFilesBackupState.lastError||undefined}
+      }else{
+        const partial=result?.manifest?.status==='completed_with_errors'
+        const e=String(partial
+          ? '备份不完整：'+String(result.manifest.errors?.length||0)+' 项文件或目录读取失败；备份清单：'+String(result.backupDir||'未知')
+          : result?.error||result?.reason||'备份失败').slice(0,180)
+        memoryFilesBackupState={...memoryFilesBackupState,lastStatus:result?.manifest?.status||'error',lastError:e,
+          lastBackupDir:result?.backupDir||'',lastFiles:Number(result?.manifest?.totals?.files||0),
+          lastBytes:Number(result?.manifest?.totals?.bytes||0),lastDurationMs:Number(result?.manifest?.durationMs||0)}
+        log('记忆文件备份未完整完成：'+e)
+      }
+      return {ok:complete,backupDir:result?.backupDir||'',error:memoryFilesBackupState.lastError||undefined}
     }catch(error){const e=String(error?.message||error).slice(0,180);memoryFilesBackupState={...memoryFilesBackupState,lastStatus:'error',lastError:e};log('记忆文件备份暂未完成：'+e);return {ok:false,error:e}}
     finally{try{saveMemoryFilesBackupState(memoryFilesBackupStateFile,memoryFilesBackupState)}catch(error){log('记忆文件备份状态保存失败：'+String(error?.message||error).slice(0,120))}memoryFilesBackupBusy=false;leave()}
   }

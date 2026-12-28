@@ -15,7 +15,7 @@ import {
 
 export {
   MEMORY_BACKUP_VERSION, BACKUP_DIR_RE, isValidTime, normalizeBackupConfig, formatBackupStamp,
-  runBackup, latestBackupSummary, pruneMemoryBackups,
+  runBackup, latestBackupSummary, pruneMemoryBackups, isMemoryFilesBackupSuccessful,
   buildMemoryFilesBackupSources, buildLifeMemoryFilesBackupConfig, isMemoryFilesBackupDue,
   blankMemoryFilesBackupState, loadMemoryFilesBackupState, saveMemoryFilesBackupState, localDay,
   MEMORY_FILES_BACKUP_STATE_FILE,
