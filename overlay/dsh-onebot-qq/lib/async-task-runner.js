@@ -453,6 +453,12 @@ export class AsyncTaskRunner {
             if (launched.kind === 'error') throw launched.error;
             handle = launched.value;
             if (task._token !== token || this._terminal(task)) { await dispose(); return; }
+            if (!this.isAdminPrivate(task.chatId, task.ownerId)) {
+                try { handle?.cancel?.({ kind: 'user' }); } catch { /* best effort */ }
+                await Promise.race([dispose(), realDelay(2000)]);
+                await this._finalize(task, 'cancelled', { error: '任务创建执行会话期间管理员权限已撤销，未开始执行。' });
+                return;
+            }
             if (task.cancelRequested || this.stopping) {
                 try { handle?.cancel?.({ kind: 'user' }); } catch { /* best effort */ }
                 await Promise.race([dispose(), realDelay(2000)]);
