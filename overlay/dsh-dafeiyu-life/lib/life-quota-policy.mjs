@@ -2,7 +2,7 @@
  * Keep the two budgets independent: changing one must never widen the other.
  */
 export const LIFE_DECISION_QUOTA = Object.freeze({ min: 0, max: 500, default: 24 })
-export const SOCIAL_ATTENTION_QUOTA = Object.freeze({ min: 0, max: 288, default: 24 })
+export const SOCIAL_ATTENTION_QUOTA = Object.freeze({ min: 0, max: 288, default: 288, runtimeFallback: 24 })
 
 export function normalizeLifeDecisionQuota(value, fallback = LIFE_DECISION_QUOTA.default) {
   const n = Number(value)
