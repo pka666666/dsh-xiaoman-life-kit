@@ -29,6 +29,11 @@ const DOC_EXT = new Set(['.md', '.txt', '.json', '.example', '.yml', '.yaml'])
 function walk(dir, out = []) {
   for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
     const full = path.join(dir, entry.name)
+    if (entry.isSymbolicLink()) {
+      // Never follow links outside the repository, and never silently omit them:
+      // an uninspected linked file would make the release scan incomplete.
+      throw new Error('发现符号链接，无法保证扫描范围完整: ' + full)
+    }
     if (entry.isDirectory()) {
       if (SKIP_DIRS.has(entry.name)) continue
       walk(full, out)
