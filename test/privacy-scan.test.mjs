@@ -4,7 +4,7 @@ import assert from 'node:assert/strict'
 import path from 'node:path'
 import { pathToFileURL, fileURLToPath } from 'node:url'
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
-const { scanText } = await import(pathToFileURL(path.join(repoRoot, 'scripts', 'privacy-scan.mjs')).href)
+const { scanText, scanFile } = await import(pathToFileURL(path.join(repoRoot, 'scripts', 'privacy-scan.mjs')).href)
 
 test('隐私扫描：本机路径、私钥、API 令牌、凭据赋值、带密码 URL 都命中', () => {
   assert.ok(scanText('docs/x.md', 'profile at C:\\Users\\someone\\.dsh\\profiles\\desktop').some(f => f.rule === 'windows-user-path'))
@@ -30,4 +30,13 @@ test('隐私扫描：占位符、空值、测试环境变量、文档里的 GitH
   // Windows 的 path.relative 用反斜杠：docs 判定必须先归一，否则 docs 规则整条失效。
   assert.ok(scanText('docs\\x.md', '真实群号 123456789 在文档里未脱敏').some(f => f.rule === 'numeric-qq-in-docs'))
   assert.deepEqual(scanText('examples/x.json', '{"owner": 123456789, "note": "示例占位"}'), [])
+})
+
+
+test('隐私扫描：文件读取失败必须作为不完整扫描返回，不能静默视为通过', () => {
+  const result = scanFile('docs/unreadable.md', 'ignored', () => { throw new Error('access denied') })
+  assert.deepEqual(result.findings, [])
+  assert.equal(result.skipped, false)
+  assert.equal(result.error.file, 'docs/unreadable.md')
+  assert.match(result.error.message, /access denied/)
 })
