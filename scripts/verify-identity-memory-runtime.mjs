@@ -20,6 +20,10 @@ assert.equal(typeof createLongTermMemory, 'function', 'facade must load through 
 assert.equal(typeof validateIdentityMemoryBackup, 'function', 'public backup validator export must remain available')
 const { executeMainSessionPrivateRead } = await import(pathToFileURL(path.join(packageRoot, 'lib', 'life-agent-read-runtime.mjs')).href)
 assert.equal(typeof executeMainSessionPrivateRead, 'function', 'real private-read lifecycle helper must load')
+const pluginEntry = await import(pathToFileURL(path.join(packageRoot, 'index.js')).href)
+assert.equal(pluginEntry.name, 'dafeiyu-life', 'the real Life plugin entry module must load')
+assert.equal(typeof pluginEntry.apply, 'function', 'the real Life plugin apply entry must remain exported')
+assert.ok(Array.isArray(pluginEntry.inject) && pluginEntry.inject.includes('agents') && pluginEntry.inject.includes('systemPrompt'))
 
 const makeAgent = id => {
   const eventHandlers = new Map()
