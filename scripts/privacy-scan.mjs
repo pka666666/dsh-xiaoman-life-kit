@@ -82,15 +82,14 @@ function main() {
     // 扫描器自己的离线自测文件只含故意构造的假命中串，属于已核实的精确豁免。
     const SELF_TEST = path.join(repoRoot, 'test', 'privacy-scan.test.mjs')
     const files = walk(repoRoot).filter(f => TEXT_EXT.has(path.extname(f).toLowerCase()) && path.resolve(f) !== SELF_TEST)
-    const findings = []
+    const findings = [], errors = []
     for (const file of files) {
       const rel = path.relative(repoRoot, file)
-      let text
-      try { text = fs.readFileSync(file, 'utf8') } catch { continue }
-      if (text.includes('\u0000')) continue
-      findings.push(...scanText(rel, text))
+      const result = scanFile(rel, file)
+      findings.push(...result.findings)
+      if (result.error) errors.push(result.error)
     }
-    const summary = { ok: findings.length === 0, scannedFiles: files.length, findings }
+    const summary = { ok: findings.length === 0 && errors.length === 0, scannedFiles: files.length, findings, errors }
     if (args.has('--json')) { console.log(JSON.stringify(summary, null, 2)) }
     else {
       if (args.has('--list')) console.log(`扫描了 ${files.length} 个文本文件（跳过 .git / node_modules / reference / 备份）`)
