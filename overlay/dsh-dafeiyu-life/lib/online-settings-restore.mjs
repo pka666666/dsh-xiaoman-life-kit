@@ -8,6 +8,72 @@ import {createHash, randomUUID} from 'node:crypto'
 const VERSION=1
 const ALLOWED=new Set(['duty.md','comment-meme-rules.json','config.json'])
 const markerPath=root=>resolve(root)+'.online-settings-restore-v1.json'
+
+const lockPath=root=>markerPath(root)+'.lock'
+const busyError=reason=>{
+  const error=Error('在线设置恢复事务正被另一个操作占用；请勿并发恢复或修改相关设置'+(reason?'：'+reason:''))
+  error.code='ONLINE_SETTINGS_RESTORE_BUSY'
+  return error
+}
+function lockOwnerAlive(pid){
+  if(!Number.isSafeInteger(pid)||pid<=0)return true
+  try{process.kill(pid,0);return true}
+  catch(error){return error?.code!=='ESRCH'}
+}
+function acquireRestoreLock(root){
+  const file=lockPath(root),token=randomUUID()
+  const claim=()=>{
+    const fd=openSync(file,'wx',0o600)
+    try{writeFileSync(fd,JSON.stringify({version:1,pid:process.pid,token}));fsyncSync(fd)}
+    catch(error){closeSync(fd);try{rmSync(file,{force:true})}catch{};throw error}
+    return fd
+  }
+  let fd
+  try{fd=claim()}
+  catch(error){
+    if(error?.code!=='EEXIST')throw error
+    let owner
+    try{
+      const stat=lstatSync(file)
+      if(!stat.isFile()||stat.isSymbolicLink()||stat.nlink!==1||stat.size>4096)throw busyError('锁文件不安全')
+      owner=JSON.parse(readFileSync(file,'utf8'))
+      if(owner?.version!==1||!Number.isSafeInteger(owner.pid)||owner.pid<=0||typeof owner.token!=='string'||!/^[a-f0-9-]{36}$/i.test(owner.token))
+        throw busyError('锁文件损坏，采取 fail-closed 保护')
+    }catch(readError){
+      if(readError?.code==='ONLINE_SETTINGS_RESTORE_BUSY')throw readError
+      throw busyError('无法确认锁的所有者，采取 fail-closed 保护')
+    }
+    if(lockOwnerAlive(owner.pid))throw busyError('所有者进程仍在运行')
+    // Re-read immediately before reclaiming; never remove a replacement lock.
+    try{
+      const stat=lstatSync(file)
+      if(!stat.isFile()||stat.isSymbolicLink()||stat.nlink!==1)throw busyError('锁文件状态发生变化')
+      const current=JSON.parse(readFileSync(file,'utf8'))
+      if(current.pid!==owner.pid||current.token!==owner.token||lockOwnerAlive(current.pid))
+        throw busyError('锁所有权发生变化')
+      rmSync(file)
+    }catch(readError){
+      if(readError?.code==='ONLINE_SETTINGS_RESTORE_BUSY')throw readError
+      throw busyError('无法安全回收已退出进程的锁')
+    }
+    try{fd=claim()}catch(claimError){
+      if(claimError?.code==='EEXIST')throw busyError('其他进程已先取得锁')
+      throw claimError
+    }
+  }
+  let released=false
+  return ()=>{
+    if(released)return
+    released=true
+    try{closeSync(fd)}catch{}
+    try{
+      const stat=lstatSync(file)
+      if(!stat.isFile()||stat.isSymbolicLink()||stat.nlink!==1)return
+      const current=JSON.parse(readFileSync(file,'utf8'))
+      if(current.pid===process.pid&&current.token===token)rmSync(file)
+    }catch{}
+  }
+}
 const digest=bytes=>createHash('sha256').update(bytes).digest('hex')
 const isHash=value=>typeof value==='string'&&/^[a-f0-9]{64}$/.test(value)
 const exists=(path)=>{try{lstatSync(path);return true}catch(e){if(e.code==='ENOENT')return false;throw e}}
@@ -107,6 +173,8 @@ export function onlineSettingsRestoreMarkerPath(root){return markerPath(root)}
  * journal is always rolled back at startup; a committed journal is finalized.
  */
 export function commitOnlineSettingsRestore(root,writes,{deferFinalize=false}={}){
+  const releaseLock=acquireRestoreLock(root)
+  let lockTransferred=false
   const base=resolve(root)
   const rootStat=lstatSync(base)
   if(!rootStat.isDirectory()||rootStat.isSymbolicLink())throw Error('在线恢复根目录不安全')
@@ -148,6 +216,7 @@ export function commitOnlineSettingsRestore(root,writes,{deferFinalize=false}={}
     }
     if(deferFinalize){
       let settled=false
+      lockTransferred=true
       return {
         count:entries.length,
         finalize(){
@@ -155,14 +224,16 @@ export function commitOnlineSettingsRestore(root,writes,{deferFinalize=false}={}
           journal.state='committed'
           writeMarker(base,journal)
           settled=true
-          removeTransaction(base,journal)
-          return entries.length
+          try{removeTransaction(base,journal);return entries.length}
+          finally{releaseLock()}
         },
         rollback(){
           if(settled)return {recovered:false}
-          const result=recoverOnlineSettingsRestore(base)
-          settled=true
-          return result
+          try{
+            const result=recoverOnlineSettingsRestoreUnlocked(base)
+            settled=true
+            return result
+          }finally{releaseLock()}
         },
       }
     }
@@ -172,7 +243,7 @@ export function commitOnlineSettingsRestore(root,writes,{deferFinalize=false}={}
     return entries.length
   }catch(error){
     // If the durable marker exists, recovery is hash-driven and repeatable.
-    try{if(exists(markerPath(base)))recoverOnlineSettingsRestore(base)}
+    try{if(exists(markerPath(base)))recoverOnlineSettingsRestoreUnlocked(base)}
     catch(rollbackError){
       const failure=new Error('在线设置恢复失败，且事务回滚未完成；启动将保持冻结，请保留事务文件供核查：'+String(rollbackError?.message||rollbackError),{cause:error})
       failure.code='ONLINE_SETTINGS_ROLLBACK_INCOMPLETE'
@@ -181,11 +252,13 @@ export function commitOnlineSettingsRestore(root,writes,{deferFinalize=false}={}
     // No marker means no target was touched; the directory is an orphan.
     if(!exists(markerPath(base)))rmSync(directory,{recursive:true,force:true})
     throw error
+  }finally{
+    if(!lockTransferred)releaseLock()
   }
 }
 
 /** Recover an interrupted online settings transaction before normal startup. */
-export function recoverOnlineSettingsRestore(root){
+function recoverOnlineSettingsRestoreUnlocked(root){
   const base=resolve(root),journal=readJournal(base)
   if(!journal)return {recovered:false}
   if(journal.state==='committed'){
@@ -201,4 +274,9 @@ export function recoverOnlineSettingsRestore(root){
   }
   removeTransaction(base,journal)
   return {recovered:true,action:'rolled_back'}
+}
+export function recoverOnlineSettingsRestore(root){
+  const releaseLock=acquireRestoreLock(root)
+  try{return recoverOnlineSettingsRestoreUnlocked(root)}
+  finally{releaseLock()}
 }
