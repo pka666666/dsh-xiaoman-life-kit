@@ -1,0 +1,88 @@
+===================================================================
+--- a/lib/async-task-runner.js
++++ b/lib/async-task-runner.js
+@@ -63,12 +63,12 @@ function assistantVisibleText(message) {
+ function realDelay(ms) { return new Promise(resolve => { const t = setTimeout(resolve, ms); t.unref?.(); }); }
+ 
+ export class AsyncTaskRunner {
+-    constructor({ sendToChat, log, stateFile = '', settings = {}, adminUsers = [], now = () => Date.now(), newId, launchAgent, canNotify } = {}) {
++    constructor({ sendToChat, log, stateFile = '', settings = {}, adminUsers = [], getAdminUsers = () => adminUsers, now = () => Date.now(), newId, launchAgent, canNotify } = {}) {
+         this.sendToChat = sendToChat;
+         this.log = log ?? (() => {});
+         this.stateFile = stateFile;
+         this.cfg = normalizeAsyncTaskSettings(settings);
+-        this.adminUsers = adminUsers;
++        this.getAdminUsers = getAdminUsers;
+         this.now = now;
+         this.newId = newId;
+         this.launchAgent = launchAgent;
+@@ -87,7 +87,9 @@ export class AsyncTaskRunner {
+         const m = /^private:(\d+)$/.exec(typeof chatId === 'string' ? chatId : '');
+         if (m === null) return false;
+         const uid = String(userId ?? '').trim();
+-        return uid !== '' && m[1] === uid && Array.isArray(this.adminUsers) && this.adminUsers.map(String).includes(uid);
++        let admins;
++        try { admins = this.getAdminUsers?.(); } catch { return false; }
++        return uid !== '' && m[1] === uid && Array.isArray(admins) && admins.map(String).includes(uid);
+     }
+     start() {
+         if (this.startPromise) return this.startPromise;
+@@ -485,7 +487,20 @@ export class AsyncTaskRunner {
+             };
+             const execution = (async () => {
+                 await handle.prepare?.();
++                const admissionState = () => {
++                    if (this.stopping) return 'stopped';
++                    if (task.cancelRequested) return 'cancelled';
++                    if (this._terminal(task)) return 'cancelled';
++                    if (!this.isAdminPrivate(task.chatId, task.ownerId)) return 'admin-revoked';
++                    return '';
++                };
++                let admission = admissionState();
++                if (admission) return { kind: admission };
+                 task.promptTokensStart = await readPromptTokens();
++                // Workspace preparation and token inspection are asynchronous. Recheck
++                // the live admin policy and task lifecycle immediately before start().
++                admission = admissionState();
++                if (admission) return { kind: admission };
+                 await handle.start();
+                 await handle.whenIdle();
+                 task.promptTokensEnd = await readPromptTokens();
+@@ -510,6 +525,17 @@ export class AsyncTaskRunner {
+                 if (!this._terminal(task)) await this._finalize(task, 'failed', { error: '宿主停止时任务已中断并释放执行会话。' });
+                 return;
+             }
++            if (outcome.kind === 'cancelled' || outcome.kind === 'admin-revoked') {
++                try { handle.cancel?.({ kind: 'user' }); } catch { /* best effort */ }
++                await Promise.race([dispose(), realDelay(2000)]);
++                if (!this._terminal(task)) {
++                    const error = outcome.kind === 'admin-revoked'
++                        ? '工作区准备期间管理员权限已撤销，后台任务未启动。'
++                        : '后台任务在启动前已取消，未执行任务内容。';
++                    await this._finalize(task, 'cancelled', { error });
++                }
++                return;
++            }
+             if (outcome.kind === 'timeout') {
+                 task.timeoutRequested = true;
+                 task.updatedAt = this.now();
+===================================================================
+--- a/lib/bridge.js
++++ b/lib/bridge.js
+@@ -300,7 +300,7 @@ export class ChatBridge {
+                 maxPromptChars: cfg.asyncTasksMaxPromptChars,
+                 maxResultChars: cfg.asyncTasksMaxResultChars,
+             },
+-            adminUsers: deps.policy.adminUsers,
++            getAdminUsers: () => this.deps.policy?.adminUsers ?? [],
+             launchAgent: task => this.launchTaskAgent(task),
+             canNotify: () => deps.connection.connected === true,
+         });
+@@ -502,6 +502,7 @@ export class ChatBridge {
+                 return preparePromise;
+             },
+             start: () => {
++                if (disposed) throw new Error('后台任务 Agent 已释放，拒绝启动');
+                 agent.followup(createUserMessage({ content: [{ type: 'text', text: prompt }], source: { kind: 'plugin:dsh-onebot' } }));
+             },
+             cancel: cause => agent.cancel(cause),
