@@ -27,12 +27,11 @@ export const DEFAULT_MEMORY_POLICY = Object.freeze({
   unknownActivation: 0.5,
 })
 
-export function createIdentityMemoryStoreKernel({
-  hasSelfMarker = () => false,
-  isSelfRecord = () => false,
-  validateSelfRecordRows = () => {},
-  validEmotionImprint = () => true,
-} = {}) {
+export function createIdentityMemoryStoreKernel(dependencies = {}) {
+  const { hasSelfMarker, isSelfRecord, validateSelfRecordRows, validEmotionImprint } = dependencies
+  for (const [name, fn] of Object.entries({ hasSelfMarker, isSelfRecord, validateSelfRecordRows, validEmotionImprint })) {
+    if (typeof fn !== 'function') throw new TypeError('identity memory kernel requires dependency: ' + name)
+  }
 const clean = (v, n=1000) => String(v ?? '').replace(/[\u0000-\u001f\u007f]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0,n)
 const cleanId = v => clean(v,180).replace(/^session-/, '').replace(/[^a-zA-Z0-9_-]/g,'_')
 const clamp = (v, lo, hi, d) => { const n=Number(v); return Number.isFinite(n)?Math.max(lo,Math.min(hi,n)):d }
