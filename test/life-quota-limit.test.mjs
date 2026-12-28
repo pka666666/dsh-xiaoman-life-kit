@@ -1,81 +1,65 @@
-// Life 决策额度 288→500 本机补丁的离线静态回归（2026-12-27，0.3.0 首次进入开源套件）：
-// 只放宽 autonomousPlannerDailyLimit（生活决策额度）的运行时硬上限；默认值、活跃度预设与
-// 社交注意力 autonomousSocialAttentionDailyLimit 的 288 一律不动。实例配置 350 属本机数据，不进仓库。
+// Life 决策额度与社交注意力额度的统一策略回归。
+// 运行时策略集中定义；用户实例配置、预设值与示例数据仍保持独立。
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import path from 'node:path'
-import { fileURLToPath } from 'node:url'
+import {fileURLToPath} from 'node:url'
+import {LIFE_DECISION_QUOTA,SOCIAL_ATTENTION_QUOTA,normalizeLifeDecisionQuota,normalizeSocialAttentionQuota,validateLifeDecisionQuota} from '../overlay/dsh-dafeiyu-life/lib/life-quota-policy.mjs'
+import {projectLifeSettings} from '../overlay/dsh-dafeiyu-life/lib/life-settings-projection.mjs'
+import {lifeExperienceReadiness} from '../overlay/dsh-dafeiyu-life/lib/life-experience-readiness.mjs'
+import {DEFAULT_LIFE_PACE} from '../overlay/dsh-dafeiyu-life/lib/life-settings-control.mjs'
 
-const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
-const LIFE = path.join(repoRoot, 'overlay', 'dsh-dafeiyu-life')
-const read = rel => fs.readFileSync(path.join(LIFE, rel), 'utf8')
-const count = (text, needle) => text.split(needle).length - 1
+const repoRoot=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..')
+const LIFE=path.join(repoRoot,'overlay','dsh-dafeiyu-life')
+const read=rel=>fs.readFileSync(path.join(LIFE,rel),'utf8')
 
-test('index.js：生活额度运行时钳制上限 288→500；schema 默认与社交 288 保持原样', () => {
-  const src = read('index.js')
-  assert.equal(count(src, "['autonomousPlannerDailyLimit',0,500,24]"), 1, 'clampPatch 生活额度上限应为 500')
-  assert.equal(src.includes("['autonomousPlannerDailyLimit',0,288,24]"), false, '生活额度不应还钳在 288')
-  // 只改了上限这一处；默认值、预设、schema 未动
-  assert.match(src, /autonomousPlannerDailyLimit: z\.natural\(\)\.default\(DEFAULT_LIFE_PACE\.dailyLimit\)/)
-  assert.match(src, /autonomousPlannerDailyLimit: 24,/)
-  // 社交注意力额度独立，仍默认/钳制在 288
-  assert.match(src, /autonomousSocialAttentionDailyLimit: z\.natural\(\)\.default\(288\)/)
-  assert.match(src, /autonomousSocialAttentionDailyLimit: 288,/)
-  assert.match(src, /Math\.min\(288,Math\.floor\(Number\(p\.autonomousSocialAttentionDailyLimit\)\|\|0\)\)/)
-  assert.equal(/Math\.min\(500,Math\.floor\(Number\(p\.autonomousSocialAttentionDailyLimit\)\|\|0\)\)/.test(src), false, '不得误放宽社交注意力额度')
+test('统一策略：生活决策额度 0–500，缺省回退 24，350 保留，超限钳制',()=>{
+  assert.deepEqual(LIFE_DECISION_QUOTA,{min:0,max:500,default:24})
+  assert.equal(normalizeLifeDecisionQuota(undefined),24)
+  assert.equal(normalizeLifeDecisionQuota(350),350)
+  assert.equal(normalizeLifeDecisionQuota(501),500)
+  assert.equal(normalizeLifeDecisionQuota(-1),0)
+  assert.equal(validateLifeDecisionQuota(500),500)
+  assert.throws(()=>validateLifeDecisionQuota(501),/1～500/)
+  assert.equal(DEFAULT_LIFE_PACE.dailyLimit,200,'新版自然档预设仍保持原值')
 })
 
-test('autonomous-planner.mjs：13 处生活额度 bounds 上限全部为 500；社交仍 0–288', () => {
-  const src = read('lib/autonomous-planner.mjs')
-  assert.equal(count(src, 'autonomousPlannerDailyLimit,0,500,24'), 13, '13 处生活额度钳制点应全部同步')
-  assert.equal(count(src, 'autonomousPlannerDailyLimit,0,288,24'), 0, '不应残留生活额度 288 钳制')
-  assert.match(src, /const socialDailyLimit=\(\)=>bounds\(getConfig\(\)\?\.autonomousSocialAttentionDailyLimit,0,288,DEFAULT_SOCIAL_DAILY_LIMIT\)/)
-  assert.equal(src.includes('autonomousSocialAttentionDailyLimit,0,500'), false)
-  // 历史合计上限 288 的注释/旧描述不属于运行时钳制，保留无妨；这里确认没有隐藏的 288 合计常量生效于生活上限。
-  assert.ok(src.includes('hidden aggregate cap of 288'), '仅历史注释保留 social 独立后的说明')
+test('统一策略：社交注意力额度独立为 0–288，配置默认 288、Planner 回退 24',()=>{
+  assert.deepEqual(SOCIAL_ATTENTION_QUOTA,{min:0,max:288,default:288,runtimeFallback:24})
+  assert.equal(normalizeSocialAttentionQuota(undefined,SOCIAL_ATTENTION_QUOTA.runtimeFallback),24)
+  assert.equal(normalizeSocialAttentionQuota(288),288)
+  assert.equal(normalizeSocialAttentionQuota(350),288)
+  assert.equal(normalizeSocialAttentionQuota(undefined,0),0,'显式配置归一化保留旧空值归零语义')
 })
 
-test('就绪度/设置控制/设置投影：接受并展示 350，不再被 288 截断', () => {
-  const readiness = read('lib/life-experience-readiness.mjs')
-  assert.match(readiness, /Math\.min\(500,Number\.isFinite\(Number\(config\.autonomousPlannerDailyLimit\)\)/)
-  assert.equal(/Math\.min\(288,Number\.isFinite\(Number\(config\.autonomousPlannerDailyLimit\)\)/.test(readiness), false)
-
-  const control = read('lib/life-settings-control.mjs')
-  assert.equal(count(control, "safeInt(input.advanced.dailyLimit,1,500,'每日模型额度')"), 1)
-  assert.equal(count(control, "safeInt(saved.autonomousPlannerDailyLimit,1,500,'每日模型额度')"), 1)
-  assert.equal(/safeInt\((?:input\.advanced\.dailyLimit|saved\.autonomousPlannerDailyLimit),1,288,/.test(control), false)
-  assert.match(control, /budget:\{minutes:toInt\(c\.autonomousPlannerMinutes,30\),dailyLimit:toInt\(c\.autonomousPlannerDailyLimit,24\),/, '投影读取默认值不变')
-
-  const projection = read('lib/life-settings-projection.mjs')
-  assert.match(projection, /asInt\(c\.autonomousPlannerDailyLimit,24,0,500\)/)
-  assert.equal(projection.includes('asInt(c.autonomousPlannerDailyLimit,24,0,288)'), false)
+test('设置投影与就绪度：读取 350 不截断，并暴露管理页范围',()=>{
+  const projected=projectLifeSettings({masterEnabled:true,autonomousPlannerEnabled:true,lifeAgentMode:'active',autonomousPlannerDailyLimit:350})
+  assert.equal(projected.budget.decisionsPerDay,350)
+  assert.equal(projected.budget.decisionQuotaMin,0)
+  assert.equal(projected.budget.decisionQuotaMax,500)
+  const ready=lifeExperienceReadiness({config:{masterEnabled:true,autonomousPlannerEnabled:true,lifeAgentMode:'active',autonomousPlannerDailyLimit:350},planner:{lifeRuns:0,socialDailyLimit:24},events:{ok:true},capabilities:['bilibili.video-explore']})
+  assert.equal(ready.dailyDecisionLimit,350)
+  assert.equal(ready.remainingDecisions,350)
 })
 
-test('管理页 JS/HTML：输入框与显示/保存校验上限 500', () => {
-  const js = read('lib/management-console.js')
-  assert.equal(count(js, "Math.min(500,Number(v2.settings?.budget?.dailyLimit)||0)"), 1)
-  assert.equal(count(js, "boundedInt('life-v2-limit',1,500,'每日模型额度')"), 1)
-  assert.equal(js.includes("Math.min(288,Number(v2.settings?.budget?.dailyLimit)||0)"), false)
-  assert.equal(js.includes("boundedInt('life-v2-limit',1,288,'每日模型额度')"), false)
-
-  const html = read('lib/management-console.html')
-  assert.ok(html.includes('<label for="life-v2-limit">每日最多模型决策（1～500）</label><input type="number" id="life-v2-limit" min="1" max="500" value="200">'))
-  assert.equal(html.includes('<label for="life-v2-limit">每日最多模型决策（1～288）</label>'), false)
+test('入口与管理页使用统一额度来源；预设与个人配置不被写死',()=>{
+  const index=read('index.js'),planner=read('lib/autonomous-planner.mjs')
+  const control=read('lib/life-settings-control.mjs'),projection=read('lib/life-settings-projection.mjs')
+  const readiness=read('lib/life-experience-readiness.mjs'),ui=read('lib/management-console.js')
+  assert.match(index,/LIFE_DECISION_QUOTA\.max/)
+  assert.match(index,/SOCIAL_ATTENTION_QUOTA\.default/)
+  assert.match(planner,/normalizeLifeDecisionQuota/)
+  assert.match(planner,/normalizeSocialAttentionQuota/)
+  assert.match(control,/validateLifeDecisionQuota/)
+  assert.match(projection,/decisionQuotaMax:LIFE_DECISION_QUOTA\.max/)
+  assert.match(readiness,/normalizeLifeDecisionQuota/)
+  assert.match(ui,/decisionQuotaMax/)
+  assert.match(ui,/Number\(\$\('life-v2-limit'\)\.max\|\|500\)/)
+  assert.match(read('lib/management-console.html'),/life-v2-limit[^>]*max="500"/)
 })
 
-test('上游现行说明文档同步：生活额度 1～500 / 0–500，社交保持 0–288', () => {
-  const dev53 = read('docs/architecture/2.7.1-dev53-semantic-recall-comment-health.md')
-  assert.ok(dev53.includes('`autonomousPlannerDailyLimit`（1～500）'))
-  const dev70 = read('docs/architecture/2.7.1-dev70-dynamic-verification-and-visible-life-quotas.md')
-  assert.ok(dev70.includes('生活 0–500、社交 0–288'))
-  assert.equal(dev70.includes('仍各有 0–288 的用户配置范围'), false)
-  const dev73 = read('docs/architecture/2.7.1-dev73-life-pace-and-decision-clarity.md')
-  assert.ok(dev73.includes('1–500 次范围约束'))
-})
-
-test('本机实例配置（350）与个人数据不进入仓库 overlay/示例', () => {
-  const examples = path.join(repoRoot, 'examples', 'config', 'life.qq-share.example.json')
-  const ex = fs.readFileSync(examples, 'utf8')
-  assert.equal(ex.includes('"autonomousPlannerDailyLimit": 350'), false, '示例不应内置本机额度值；算法上限与实例配置分开')
+test('本机实例配置（350）不进入仓库示例',()=>{
+  const example=fs.readFileSync(path.join(repoRoot,'examples','config','life.qq-share.example.json'),'utf8')
+  assert.equal(example.includes('"autonomousPlannerDailyLimit": 350'),false)
 })
