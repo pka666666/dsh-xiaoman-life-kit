@@ -27,14 +27,14 @@ const stripFence = raw => String(raw ?? '').trim().replace(/^```(?:json)?\s*/i, 
 const shanghaiDay = t => new Date(t).toLocaleDateString('en-CA', { timeZone: 'Asia/Shanghai' })
 const VOICE_STYLE_DIMENSIONS = new Set(['wording','sentence','rhythm','humor','emotion','interaction','clarity'])
 function buildOwnerVoiceStyleCandidates(store, chatId, turn, user, reply) {
-  const recent=store.recentOwnerTurns(12).filter(row=>!row.redacted&&row.userText&&row.assistantText)
+  const recent=store.recentOwnerTurns(8).filter(row=>!row.redacted&&row.userText&&row.assistantText)
   const rows=[...recent,{at:turn.at,messageId:turn.messageId,userText:user,assistantText:reply,redacted:false}],unique=new Map()
   for(const row of rows){
     const at=Number(row.at),messageId=clean(row.messageId,80),userText=cleanQqText(row.userText),assistantText=cleanQqText(row.assistantText)
     if(!Number.isFinite(at)||!messageId||!userText||!assistantText)continue
     const key='private:owner-dm:'+digest('qq-owner-dm:'+chatId+':'+messageId+':'+at+':'+userText,20)
     unique.set(key,{id:'qst-'+digest(key,12),key,kind:'private-social',visibility:'owner-private',subjectUid:'owner',
-      day:new Date(at).toISOString().slice(0,10),reply:clean(assistantText,500)})
+      day:new Date(at).toISOString().slice(0,10),reply:clean(assistantText,320)})
   }
   return [...unique.values()].slice(-12)
 }
