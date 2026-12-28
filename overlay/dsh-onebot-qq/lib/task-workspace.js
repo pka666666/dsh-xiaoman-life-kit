@@ -4,7 +4,7 @@
  * ChatRegistry.attachToWorkspace intentionally swallows failures for legacy chat
  * recovery. A task Agent is different: it must never continue in a cwd that does
  * not match the requesting chat's selected workspace, or without recording the
- * Session's workspace ownership when the host exposes WorkspaceRegistry.
+ * Session's workspace ownership in the required Host WorkspaceRegistry.
  */
 export async function attachTaskToWorkspace({ workspaceRegistry, sessionId, headerCwd, expectedCwd }) {
     if (typeof sessionId !== 'string' || sessionId === '')
@@ -14,7 +14,7 @@ export async function attachTaskToWorkspace({ workspaceRegistry, sessionId, head
     if (typeof headerCwd !== 'string' || headerCwd === '' || headerCwd !== expectedCwd)
         throw new Error('后台任务 Session 工作目录与请求会话工作区不一致，拒绝执行');
     if (workspaceRegistry === undefined || workspaceRegistry === null)
-        return { workspace: undefined, attached: false };
+        throw new Error('DSH WorkspaceRegistry 不可用，拒绝启动高权限后台任务');
     if (typeof workspaceRegistry.resolveByPath !== 'function' ||
         typeof workspaceRegistry.create !== 'function')
         throw new TypeError('DSH WorkspaceRegistry 接口不完整，拒绝执行');
