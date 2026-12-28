@@ -298,7 +298,7 @@ export function openQqDurableStore({ dir, file = 'qq-bridge.sqlite', legacy = {}
       if (!row) return false
       const attempts = Math.max(1, Number(row.attempts || 1))
       const delay = Math.min(OUTBOX_MAX_RETRY_MS, safeRetry * Math.pow(2, Math.min(6, attempts - 1)))
-      db.prepare("UPDATE outbox SET state = 'pending', next_attempt_at = ?, lease_until = 0, lease_token = '', error = ? WHERE id = ? AND state = 'sending' AND lease_token = ?").run(t + delay, String(error), String(id), String(leaseToken))
+      db.prepare("UPDATE outbox SET state = 'pending', next_attempt_at = ?, lease_until = 0, lease_token = '', error = ? WHERE id = ? AND state = 'sending' AND lease_token = ?").run(t + delay, cleanStr(error, 120), String(id), String(leaseToken))
       return true
     })
   }
