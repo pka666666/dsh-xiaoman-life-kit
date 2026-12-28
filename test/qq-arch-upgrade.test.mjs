@@ -318,11 +318,16 @@ test('后台任务执行画像只提供粗略规模提示，Skill 与执行器�
   }), /预设不可用/)
 })
 
-test('后台任务只把 Agent 实际可见的 skill 工具视为可用 Skill 能力', async () => {
+test('后台任务区分 Skill 读取能力与显式 Skill 编写能力', async () => {
   assert.equal(hasTaskSkillTool({ tools: { get: name => name === 'skill' ? { name } : undefined } }), true)
   assert.equal(hasTaskSkillTool({ tools: { get: () => undefined } }), false)
   assert.equal(hasTaskSkillTool({}), false)
   assert.equal(hasTaskSkillTool({ tools: { get: () => { throw new Error('tool registry unavailable') } } }), false)
+  assert.equal(hasTaskSkillAuthoringTool({ tools: { get: name => name === 'write' ? { name } : undefined } }), true)
+  assert.equal(hasTaskSkillAuthoringTool({ tools: { get: name => name === 'edit' ? { name } : undefined } }), true)
+  assert.equal(hasTaskSkillAuthoringTool({ tools: { get: () => undefined } }), false)
+  assert.equal(hasTaskSkillAuthoringTool({}), false)
+  assert.equal(hasTaskSkillAuthoringTool({ tools: { get: () => { throw new Error('tool registry unavailable') } } }), false)
 })
 
 test('后台任务工作区：cwd 必须匹配，成功登记归属，失败时 fail closed 并可解绑', async () => {
