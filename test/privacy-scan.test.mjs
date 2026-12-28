@@ -4,7 +4,7 @@ import assert from 'node:assert/strict'
 import path from 'node:path'
 import { pathToFileURL, fileURLToPath } from 'node:url'
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
-const { scanText, scanFile } = await import(pathToFileURL(path.join(repoRoot, 'scripts', 'privacy-scan.mjs')).href)
+const { scanText, scanFile, assertNoSymlink } = await import(pathToFileURL(path.join(repoRoot, 'scripts', 'privacy-scan.mjs')).href)
 
 test('隐私扫描：本机路径、私钥、API 令牌、凭据赋值、带密码 URL 都命中', () => {
   assert.ok(scanText('docs/x.md', 'profile at C:\\Users\\someone\\.dsh\\profiles\\desktop').some(f => f.rule === 'windows-user-path'))
@@ -39,4 +39,10 @@ test('隐私扫描：文件读取失败必须作为不完整扫描返回，不�
   assert.equal(result.skipped, false)
   assert.equal(result.error.file, 'docs/unreadable.md')
   assert.match(result.error.message, /access denied/)
+})
+
+
+test('隐私扫描：符号链接必须失败关闭，不能静默跳过或跟随仓库外目标', () => {
+  assert.throws(() => assertNoSymlink({ isSymbolicLink: () => true }, 'docs/external-link'), /符号链接/)
+  assert.doesNotThrow(() => assertNoSymlink({ isSymbolicLink: () => false }, 'docs/ordinary-file.md'))
 })
