@@ -29,19 +29,15 @@ test('identity memory facade and main-session tool adapter are currently one exp
   includes(source, 'rememberOwnerDmFact,rememberCompletedExperience}')
 })
 
-test('model-facing memory tool names remain stable through the extracted registration adapter', () => {
+test('model-facing memory schemas and registration remain stable through the extracted adapter', () => {
   const source = read('overlay/dsh-dafeiyu-life/lib/long-term-memory.mjs')
-  for (const name of ['dafeiyu_remember', 'dafeiyu_memory_recall', 'dafeiyu_life_recall']) {
-    includes(source, "name:'" + name + "'", name)
-  }
   includes(source, 'const chosenTool=spec=>defineTool({...spec,async execute(...args){')
-  includes(source, "import { registerMainSessionMemoryTool } from './main-session-memory-tools.mjs'")
+  includes(source, "import { createMainSessionMemoryToolSchemas, registerMainSessionMemoryTool } from './main-session-memory-tools.mjs'")
   includes(source, 'registerMainSessionMemoryTool({agent,spec,disposers})')
   const adapter = read('overlay/dsh-dafeiyu-life/lib/main-session-memory-tools.mjs')
   includes(adapter, 'agent?.ctx?.tools?.register?.(spec)')
-  includes(adapter, "'dafeiyu_remember'")
-  includes(adapter, "'dafeiyu_memory_recall'")
-  includes(adapter, "'dafeiyu_life_recall'")
+  includes(adapter, 'createMainSessionMemoryToolSchemas')
+  for (const name of ['dafeiyu_remember', 'dafeiyu_memory_recall', 'dafeiyu_life_recall']) includes(adapter, "name:'" + name + "'", name)
   assert.doesNotMatch(adapter, /readStore|writeStore|authorizePrivateRead|capturePrivateRead|executeMainSessionPrivateRead|storageDataPath/)
   includes(source, 'const off=()=>{live=false;')
   includes(source, 'for(const d of disposers.reverse())try{d()}')
