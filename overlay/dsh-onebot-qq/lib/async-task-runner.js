@@ -147,6 +147,14 @@ export class AsyncTaskRunner {
             if (typeof item.error === 'string') task.error = item.error;
             if (typeof item.sessionId === 'string') task.sessionId = item.sessionId;
             if (typeof item.receiptMessageId === 'string') task.receiptMessageId = item.receiptMessageId;
+            if (task.status === 'queued' && !this.isAdminPrivate(task.chatId, task.ownerId)) {
+                task.status = 'cancelled';
+                task.error = '任务所有者已不再具备管理员权限，恢复时已取消。';
+                task.finishedAt = this.now();
+                task.updatedAt = task.finishedAt;
+                task.notified = false;
+                task.delivery = 'none';
+            }
             if (task.status === 'running') {
                 // Side effects may already have happened: never replay a running turn.
                 task.status = 'failed';
@@ -365,6 +373,14 @@ export class AsyncTaskRunner {
         for (const task of [...this.tasks.values()].sort((a, b) => a.createdAt - b.createdAt || a.id.localeCompare(b.id))) {
             if (running >= this.cfg.maxConcurrent) break;
             if (task.status !== 'queued') continue;
+            if (!this.isAdminPrivate(task.chatId, task.ownerId)) {
+                task.status = 'cancelled';
+                task.error = '任务所有者已不再具备管理员权限，派发前已取消。';
+                task.finishedAt = this.now();
+                task.updatedAt = task.finishedAt;
+                void this._persistNow();
+                continue;
+            }
             task.status = 'running';
             task.startedAt = this.now();
             task.updatedAt = task.startedAt;
@@ -384,12 +400,17 @@ export class AsyncTaskRunner {
         let handle;
         let disposed = false;
         let timeoutTimer;
-        const dispose = async target => {
+        let disposePromise;
+        const dispose = target => {
             const current = target ?? handle;
-            if (disposed || typeof current?.dispose !== 'function') return;
+            if (disposePromise) return disposePromise;
+            if (typeof current?.dispose !== 'function') return Promise.resolve();
             disposed = true;
-            try { await current.dispose(); }
-            catch (error) { this.log('debug', '后台任务会话清理失败: ' + this._err(error)); }
+            disposePromise = Promise.resolve().then(() => current.dispose()).catch(error => {
+                this.log('debug', '后台任务会话清理失败: ' + this._err(error));
+            });
+            task._dispose = dispose;
+            return disposePromise;
         };
         const deadline = new Promise(resolve => {
             const remainingMs = Math.max(0, Number(task.timeoutAt ?? (this.now() + this.cfg.timeoutMs)) - this.now());
@@ -399,7 +420,12 @@ export class AsyncTaskRunner {
         });
         try {
             if (typeof this.launchAgent !== 'function') throw new Error('后台执行器不可用');
-            const launchPromise = Promise.resolve().then(() => this.launchAgent(task));
+            const launchPromise = Promise.resolve().then(() => {
+                if (this.stopping || task.cancelRequested || !this.isAdminPrivate(task.chatId, task.ownerId)) {
+                    throw new Error('任务所有者已失去管理员权限或执行通道正在停止，拒绝启动。');
+                }
+                return this.launchAgent(task);
+            });
             const launched = await Promise.race([
                 launchPromise.then(value => ({ kind: 'launched', value }), error => ({ kind: 'error', error })),
                 deadline,
@@ -603,6 +629,16 @@ export class AsyncTaskRunner {
                 realDelay(2500),
             ]);
         }
+        // Cancellation is cooperative; after the grace period, force-dispose every
+        // handle that was already launched. _run() shares the same idempotent promise.
+        const disposals = [];
+        for (const [id, liveTask] of this.tasks) {
+            const liveHandle = this.active.get(id)?.handle;
+            if (!liveHandle) continue;
+            try { liveHandle.cancel?.({ kind: 'user' }); } catch { /* best effort */ }
+            if (typeof liveTask._dispose === 'function') disposals.push(liveTask._dispose());
+        }
+        if (disposals.length) await Promise.race([Promise.allSettled(disposals), realDelay(2000)]);
         for (const task of this.tasks.values()) {
             if (this._terminal(task)) continue;
             this._clearRuntime(task);
