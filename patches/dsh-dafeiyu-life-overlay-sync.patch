@@ -54,7 +54,6 @@
      if ('biliReadMinuteLimit' in p) p.biliReadMinuteLimit=Math.max(5,Math.min(180,Math.floor(Number(p.biliReadMinuteLimit)||30)))
      if ('biliReadHourLimit' in p) p.biliReadHourLimit=Math.max(30,Math.min(6000,Math.floor(Number(p.biliReadHourLimit)||450)))
      return p
-
 @@ -84,6 +84,7 @@ import { fileURLToPath } from 'node:url'
  import { McpClient } from './lib/mcp.mjs'
  import { verifyRecent } from './lib/verify.mjs'
