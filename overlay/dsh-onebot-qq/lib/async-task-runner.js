@@ -387,7 +387,8 @@ export class AsyncTaskRunner {
             const outcome = await Promise.race([
                 execution,
                 new Promise(resolve => {
-                    timeoutTimer = setTimeout(() => resolve({ kind: 'timeout' }), this.cfg.timeoutMs);
+                    const remainingMs = Math.max(0, Number(task.timeoutAt) - this.now());
+                    timeoutTimer = setTimeout(() => resolve({ kind: 'timeout' }), remainingMs);
                     timeoutTimer.unref?.();
                 }),
             ]);
