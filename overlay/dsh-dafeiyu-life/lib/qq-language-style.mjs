@@ -9,7 +9,7 @@ export function validateOwnerVoiceStyleProposals(raw,candidates=[]){
     const ids=Array.isArray(item?.turn_ids)?[...new Set(item.turn_ids.map(String))].slice(0,8):[],quotes=Array.isArray(item?.evidence_quotes)?item.evidence_quotes:[]
     if(!DIMENSIONS.has(dimension)||description.length<8||description.length>70||
       /[0-9]{4,}|(?:账号|密码|手机号|住址|身份证|联系方式|QQ号|UID|私聊原文|主人姓名)/i.test(description)||
-      /(?:必须|永远|每次都|固定地|总是|禁止|一定要)/.test(description)||/[“”‘’「」『』\"']/u.test(description)||!Number.isFinite(confidence)||confidence<.65||ids.length<3||quotes.length!==ids.length)continue
+      /(?:必须|永远|每次都|固定地|总是|禁止|一定要)/.test(description)||/[“”‘’「」『』"']/u.test(description)||!Number.isFinite(confidence)||confidence<.65||ids.length<3||quotes.length!==ids.length)continue
     const proofs=ids.map((id,index)=>{const row=byId.get(id),quote=clean(quotes[index],60);return row&&quote.length>=6&&quote.length<=45&&String(row.reply||'').includes(quote)?row:null})
     const valid=proofs.filter(Boolean)
     if(valid.length!==ids.length||new Set(valid.map(row=>row.id)).size<3||new Set(valid.map(row=>row.day)).size<2)continue
