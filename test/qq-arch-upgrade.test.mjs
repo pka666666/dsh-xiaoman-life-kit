@@ -929,7 +929,7 @@ test('后台任务恢复与关闭：撤权任务不重放，卡住的 Agent 在 
       settings: { enabled: true, maxConcurrent: 1, maxQueued: 1, timeoutMs: 60000 },
     })
     await runner.start()
-    const accepted = await runner.handleCommand({ chatId: 'private:10001', userId: '10001', text: '/task stop 时释放' })
+    const accepted = await runner.handleCommand({ chatId: 'private:10001', userId: '10001', text: '/task 测试停止时释放' })
     assert.equal(accepted.ok, true, JSON.stringify(accepted))
     await waitUntil(() => runner.active.has(accepted.taskId) || runner.tasks.get(accepted.taskId)?.status === 'failed', 'stuck agent active', 5000)
     assert.equal(runner.tasks.get(accepted.taskId).status, 'running')
