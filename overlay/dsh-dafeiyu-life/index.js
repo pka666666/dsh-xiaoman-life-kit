@@ -10376,7 +10376,7 @@ logger:{warn:m=>log('社交意图：'+m)}
           }
           return sendJson(res,200,{ok:true,restoredFiles,restoredSettings:Object.keys(patch).length,restoredDbs:0,retainedSettings:plan.retainedSettings,retainedRecords:plan.retainedRecords,lifePlanRestored:!!plan.lifePlan&&Object.keys(plan.lifePlan.patch).length>0,lifeSettings:lifeSettingsV2(cfg),safeguardPath,hostSynced:host.ok,restartRequired:true})
         }catch(restoreError){
-          throw Error('恢复失败；在线事务已尝试回滚；若状态无法安全确认，事务日志会保留并阻止下次正常启动；原始错误：'+String(restoreError?.message||restoreError).slice(0,140))
+          throw Error('恢复失败；本地事务未提交或已尝试回滚；若回滚状态无法安全确认，事务日志会保留并阻止下次正常启动；原始错误：'+String(restoreError?.message||restoreError).slice(0,140))
         }finally{
           for(const row of fileWrites)try{rmSync(row.tmp,{force:true})}catch{}
         }
