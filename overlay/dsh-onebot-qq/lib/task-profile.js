@@ -31,7 +31,6 @@ export async function resolveTaskAgentPreset(presets, { taskPreset, chatPreset }
         return undefined;
     }
     const wanted = explicitTaskPreset || configuredChatPreset || presets.defaultId;
-    if (wanted === undefined || wanted === '') return undefined;
     const resolved = await presets.resolve(wanted);
     if (resolved?.broken) throw new Error('后台任务预设不可用：' + resolved.broken);
     if (typeof resolved?.id !== 'string' || resolved.id === '') throw new Error('后台任务预设解析结果无效');
