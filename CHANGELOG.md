@@ -6,7 +6,7 @@
 
 ## [0.3.0] - 2026-12-28
 
-把 0.2.1（2026-12-27 15:52）之后本机安装版 `dsh-onebot-qq@0.12.1` 与 `dsh-dafeiyu-life@2.8.7` 上**我们自己改出来的全部功能**同步进开源套件；只是装来用的第三方插件（memewiki、whale-widget、game-daily、dsh-purge、persona 等）与本机实例配置/数据（含 Life 实例额度 350）不纳入。overlay 只收改动过的文件：life 41 个（修改 32 + 新增 8 + 1 个与上游一致、为离线测试解析模块图保留）、onebot 28 个（修改 15 + 新增 13）；`patches/dsh-dafeiyu-life.patch`（486791 字节）与 `patches/dsh-onebot-qq.patch`（275698 字节）由 `scripts/make-patches.mjs` 从官方 tarball 重新生成。
+把 0.2.1（2026-12-27 15:52）之后本机安装版 `dsh-onebot-qq@0.12.1` 与 `dsh-dafeiyu-life@2.8.7` 上**我们自己改出来的全部功能**同步进开源套件；只是装来用的第三方插件（memewiki、whale-widget、game-daily、dsh-purge、persona 等）与本机实例配置/数据（含 Life 实例额度 350）不纳入。overlay 只收改动过的文件：life 41 个（修改 32 + 新增 8 + 1 个与上游一致、为离线测试解析模块图保留）、onebot 28 个（修改 15 + 新增 13）；`patches/dsh-dafeiyu-life.patch`（491285 字节）与 `patches/dsh-onebot-qq.patch`（298577 字节）由 `scripts/make-patches.mjs` 从官方 tarball 重新生成。
 
 ### 新增
 
