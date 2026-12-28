@@ -1,6 +1,6 @@
 // Evidence validation for XiaoMan's own language-style observations.
 const DIMENSIONS=new Set(['wording','sentence','rhythm','humor','emotion','interaction','clarity'])
-const clean=(value,max=200)=>String(value??'').replace(/[\\u0000-\\u001f\\u007f]+/g,' ').replace(/\\s+/g,' ').trim().slice(0,max)
+const clean=(value,max=200)=>String(value??'').replace(/[\u0000-\u001f\u007f]+/g,' ').replace(/\s+/g,' ').trim().slice(0,max)
 
 export function validateOwnerVoiceStyleProposals(raw,candidates=[]){
   const byId=new Map((Array.isArray(candidates)?candidates:[]).map(row=>[String(row.id),row])),out=[]
