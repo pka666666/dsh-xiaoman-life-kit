@@ -127,35 +127,33 @@ Tests must use deterministic fake clocks, deferred promises and host ports. Add 
 This is a first-pass source audit only. No code change, focused regression test, Windows CI or real-host acceptance is claimed by this document. P1 remains in progress until the contract is implemented and each applicable gate has evidence.
 
 
-## 9. Additional high-priority finding: task Session bypasses QQ turn-role mapping
+## 9. Dedicated task Session and privilege boundary — corrected interpretation
 
-A deeper cross-check of `bridge.js` and `tools.js` identified a concrete authorization-boundary mismatch:
+A deeper cross-check of bridge.js, tools.js and launchTaskAgent() requires an important qualification:
 
-- `launchTaskAgent()` creates a dedicated Agent Session and returns its Session ID to `AsyncTaskRunner`.
-- `AsyncTaskRunner` indexes that Session only in its own `bySession` map. It does not register the task Session in `ChatBridge.registry.bySession`, which backs `chatForSession()`, `canEditFiles()` and `memberToolTier()`.
-- `tools.js` wraps every QQ tool with `toolTier(bridge, exec)`, which calls `bridge.memberToolTier(exec.agent.session.id)`.
-- `ChatBridge.memberToolTier()` returns `'all'` when the Session has no QQ chat mapping (the intentional trusted non-QQ behavior).
-- Therefore a background task Session is classified as an unmapped non-QQ caller by the QQ tool gate. The gate does not re-evaluate the originating task owner's current `adminUsers` membership for each QQ tool call.
+- launchTaskAgent() creates a dedicated Agent Session and mounts the resolved DSH preset, installs model selection, and checks Skill/filesystem authoring tool availability.
+- The task Agent setup shown in the inspected source does **not** call registerTools(agentCtx), which is the code path that registers the QQ plugin's qq_* tools and wraps them with toolTier()/memberToolTier().
+- Therefore the unknown-Session fallback in memberToolTier() is **not, by itself, evidence that the current /task Agent receives QQ plugin tools**. The prior source-only interpretation that the task Session definitely bypasses the QQ tool gate was too strong; no such exploit is claimed here.
+- The task Agent does receive the DSH preset's own tools. The task object and launch metadata currently carry chatId/ownerId and cwd/preset, but the inspected overlay does not pass a versioned immutable RuntimeContext or an admin-revocation validator into the DSH host-tool execution boundary.
+- AsyncTaskRunner rechecks admin membership before launch and immediately before Agent start. The inspected code does not show a per-tool admin recheck after the task Agent has started. Whether this permits continued high-privilege computer/file actions after admin revocation depends on the actual DSH preset/tool wiring and must be verified in isolated real-host staging.
 
-The task is initially admitted only from an admin's own private chat, and the runner rechecks admin membership before launch and before `handle.start()`. Those checks are valuable, but they do not close the running-task window: if the admin is removed from `adminUsers` after the Agent starts, the task Session's QQ tool gate still resolves to `'all'` because it has no origin mapping. This is a **confirmed source-level authorization gap**; no live exploitation or production impact is claimed.
+**Classification: high-priority P1/P2 runtime-context and authorization verification gap; not a confirmed QQ-tool exploit.** The requirement that only current adminUsers members can use high-privilege computer control remains unchanged.
 
-**Severity: P0/P1 security blocker for the unified high-privilege execution boundary.** Do not expose the background-task pathway to production configurations where runtime admin revocation is expected to take effect immediately until this is fixed and verified.
+### Required remediation and verification
 
-### Required remediation
-
-1. Give every task Session a trusted origin binding owned by the bridge/runtime, not by model prompt or tool arguments: task ID, originating private chat, actor ID, channel/account identity and context generation.
-2. Ensure `memberToolTier()`, `canEditFiles()`, media-root resolution and every other QQ privileged capability resolve task Sessions through that binding.
-3. For task Sessions, derive the role from the current `adminUsers` policy at each privileged tool invocation (and recheck context generation/cancellation), rather than freezing the role only at task admission.
-4. Fail closed for an unknown task Session. Preserve the deliberate trusted non-QQ behavior only for positively identified host/web sessions; “not found in QQ map” must not be treated as proof that a caller is a trusted non-QQ session.
-5. Revoke or cancel the active task when the originating admin is removed; tool-level checks remain necessary as defence in depth.
-6. Add tests proving: active admin task gets expected tools; admin removal mid-task blocks the next privileged QQ tool call; an unrelated unmapped/forged Session cannot inherit task privileges; two admin tasks remain isolated; normal trusted Web sessions retain their existing intended policy.
+1. Do not add QQ plugin tools to the task Agent unless the task design explicitly needs them.
+2. Pass trusted immutable task-origin metadata into the DSH Agent context through a host-supported mechanism: task ID, actor ID, originating private chat, channel/account identity and generation, dedicated Session ID, lifecycle and cancellation state.
+3. Identify the exact DSH tool adapter(s) that expose shell, filesystem editing, desktop/computer control or other high-privilege capabilities to the task preset.
+4. Verify in the real DSH host whether those adapters support an authorization callback or trusted context lookup. If so, require a live adminUsers check immediately before each privileged action; do not trust prompt text or a role frozen at task admission.
+5. If the host tool boundary cannot perform a live check, cancel/stop the Agent when admin policy changes and fail closed for high-privilege tools until the host integration can enforce it.
+6. Preserve trusted non-QQ/Web behavior only for positively identified host sessions. An absent QQ chat mapping is not sufficient proof of a trusted caller, but the current /task setup must first be checked for which tool surfaces it actually exposes.
+7. Add tests proving: admin removal before start blocks the task; admin removal after start blocks the next privileged host action; task Session cannot borrow another admin's context; ordinary non-admin callers remain blocked; normal trusted Web sessions retain their intended policy.
 
 ### Existing test coverage found
 
-The branch already contains `test/async-task-admin.test.mjs`, which verifies all configured admins can use the command channel, non-admin/mismatched/group callers are denied, revocation during workspace preparation prevents Agent start, and plugin stop during workspace preparation prevents a late start. These tests are useful and must remain. They do **not** currently exercise revocation after task Agent start at the `tools.js → memberToolTier()` boundary, nor the special classification of a task Session absent from `ChatBridge.registry.bySession`.
+The branch already contains test/async-task-admin.test.mjs, which verifies all configured admins can use the command channel, non-admin/mismatched/group callers are denied, revocation during workspace preparation prevents Agent start, and plugin stop during workspace preparation prevents a late start. These tests are useful and must remain. They do **not** currently exercise revocation after task Agent start at the DSH host privileged-tool boundary.
 
-The existing `test/task-receipt.test.mjs` covers receipt/stream-first-reply behavior, not task-session authorization. Add the new regression coverage in the existing focused test suite or a dedicated bridge/tool gate suite before changing the mapping contract.
-
+The existing test/task-receipt.test.mjs covers receipt/stream-first-reply behavior, not task-session authorization. Add the new regression coverage in the existing focused test suite or a dedicated DSH host-tool gate suite before changing the runtime-context contract.
 
 ## 10. Implementation gate and repository consistency
 
