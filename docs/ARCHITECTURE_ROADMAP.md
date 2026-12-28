@@ -158,6 +158,7 @@
 - 定义只读 RuntimeContext 契约及可信构造入口。
 - 统一账号 generation、turn identity、AbortSignal、任务关联 ID 和上下文有效性判断。
 - 检查事件回调、后台任务、延迟 continuation、工具执行和跨插件桥接的上下文传递。
+- 对 /task 独立 Agent 使用 DSH 0.3.0-rc.5 已确认存在的 agent-scoped tools.guard，在每次工具 dispatch 前校验 exact Agent/Session、task lifecycle、owner adminUsers、取消状态与账号 generation；已运行的长工具还需可合作取消。
 - 专项修复 QQ `/task` 独立 Agent Session 未绑定到 origin admin policy 的权限映射缺口：不得把未知 task Session 当作可信 Web/host caller；运行中撤权必须在 QQ 工具调用边界生效，并纳入电脑/文件等宿主高权限工具的统一门禁。
 - 定义任务通知的 at-most-once / at-least-once 语义，区分发送失败与结果未知，避免完成通知静默丢失或盲目重复。
 - 补充 stale turn、Session 切换、账号切换、并发、运行中撤权、迟到事件和插件关闭测试。
