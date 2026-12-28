@@ -317,7 +317,6 @@
      if(dailyLimit===0||s.lifeRuns>=dailyLimit)return {ok:true,skipped:'quota'}
      if(s.modelRetryAt>at)return {ok:true,skipped:'model-backoff',nextAt:s.modelRetryAt}
      if(!inLifeActivityWindow(cfg,at))return {ok:true,skipped:'outside-hours'}
-
 ===================================================================
 --- a/lib/life-experience-readiness.mjs
 +++ b/lib/life-experience-readiness.mjs
@@ -335,7 +334,6 @@
    const used=nonneg(planner.lifeRuns??planner.runs),remaining=Math.max(0,quota-used)
    const schedulerStopped=master&&plannerEnabled&&mode!=='off'&&schedulerRunning===false
    const blockers=[]
-
 ===================================================================
 --- a/lib/life-settings-control.mjs
 +++ b/lib/life-settings-control.mjs
@@ -383,7 +381,6 @@
    const startHour=safeInt(saved.autonomousPlannerStartHour,0,23,'开始时间')
    const endHour=safeInt(saved.autonomousPlannerEndHour,1,24,'结束时间')
    const videoAgentMinIntervalMinutes=safeInt(saved.videoAgentMinIntervalMinutes,1,1440,'视频 Agent 最短启动间隔')
-
 ===================================================================
 --- a/lib/life-settings-projection.mjs
 +++ b/lib/life-settings-projection.mjs
@@ -403,7 +400,6 @@
        decisionIntervalMinutes:asInt(c.autonomousPlannerMinutes,30,5,1440),
        videoAgentMinIntervalMinutes:asInt(c.videoAgentMinIntervalMinutes,DEFAULT_LIFE_PACE.videoAgentMinIntervalMinutes,1,1440),
        videoAgentReadTargetPerRound:asInt(c.videoAgentReadTargetPerRound,5,1,30),
-
 ===================================================================
 --- a/lib/management-console.js
 +++ b/lib/management-console.js
@@ -433,7 +429,6 @@
      if(!previewOnly)body.confirm='APPLY_LIFE_SETTINGS_V2';
      return request('/life-agent/settings-v2',body);
    };
-
 ===================================================================
 --- a/lib/life-willingness.mjs
 +++ b/lib/life-willingness.mjs
