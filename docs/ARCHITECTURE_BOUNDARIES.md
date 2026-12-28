@@ -226,14 +226,14 @@ CI 使用 Windows runner 和 Node.js 24，执行上述门禁，再运行 `script
 
 ### 8.5 依赖图生成注意事项
 
-仓库的 `overlay` 只保存本地覆盖文件，不包含全部运行时代码。部分 import 会解析到固定版本的上游 DSH 插件包。因此不能只扫描 overlay 后就宣称得到完整依赖图；后续静态图必须把固定上游版本源码、patch 和 overlay 合并为实际安装视图，再分析跨层依赖与循环依赖。
+仓库的 `overlay` 只保存本地覆盖文件，不包含全部运行时代码。已新增 [`docs/DEPENDENCY_GRAPH.md`](./DEPENDENCY_GRAPH.md)，基于当前 PR 分支枚举的 64 个 overlay JS/ESM 文件，检查了核心 Life 模块、其关键上游 Life 依赖，以及 QQ bridge/task 相关模块的静态导入。图中明确区分 overlay、固定上游、patch、单独安装的 `shared/qq-bridge-channel.mjs` 和运行时注入关系。当前已形成记忆/行为/人格/QQ 的第一版边界图，但还没有物化全部未覆盖上游文件的传递闭包，也没有做全仓库零循环证明。Life 上游 `v2.8.7` 源码可按固定 tag 检查；QQ 上游精确 npm `0.12.1` 的 GitHub ref 本轮无法解析，因此其未覆盖传递依赖仍需从对应 npm tarball 提取后复核。
 
 ### 8.6 下一步审计顺序
 
 在任何业务文件移动前，继续完成：
 
-1. 基于固定上游 `dsh-dafeiyu-life@2.8.7`、`dsh-onebot-qq@0.12.1` + patch + overlay 的实际安装视图生成完整静态 import 图。
-2. 为 `long-term-memory.mjs` 和 `life-memory-gateway.mjs` 定义记忆内核端口与应用层用例，保持当前数据格式和隐私策略。
+1. 从实际安装用的 `dsh-onebot-qq@0.12.1` npm tarball 提取未覆盖上游源码，与 patch/overlay 合并，补全 QQ 及跨包静态导入传递闭包并做循环依赖检测。
+2. 为 `long-term-memory.mjs` 与 `life-memory-gateway.mjs` 定义 `MemoryRecallPort`、`PrivateReadUseCase` 和 `MemoryKernel` 契约，保持现有数据格式与隐私策略。
 3. 为 Planner → typed intent → behavior kernel → executor → receipt 定义统一契约，明确只读协调、私密读取和外部写入是不同能力。
 4. 验证后台任务运行中的管理员撤权、配置热更新和宿主停止行为；启动前竞态已修复，运行中撤权仍待验证。
 5. 基于本节状态所有权清单，确认人格/情绪/关系/语言风格的全部写入者及跨渠道上下文投影。
