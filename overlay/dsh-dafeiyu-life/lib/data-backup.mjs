@@ -839,6 +839,38 @@ export function repairPortableMemoryDetails(root,plan){
 // Online HTTP restore may only write explicitly editable user files. Do not
 // let a future planner accidentally feed historical receipts to the legacy
 // maintenance helper. The latter remains for old isolated round-trip tooling.
+// Prepare only the editable rule files for the restore route. The caller may
+// combine these staged writes with config.json in one durable journal.
+export function preparePortableSettingsRestore(root,backup,{expected}={}){
+ assertColdRestoreClear(root)
+ const check=source=>{validateBackup(source);if(Object.keys(source.files).some(name=>!EDITABLE_BACKUP_FILES.has(name))||Object.keys(source.sqlite).length)throw Error('在线恢复只允许明确可编辑的规则文件；业务账本不能覆盖')}
+ check(backup)
+ validateRestoreIdentity(root,backup)
+ if(expected){
+  check(expected)
+  for(const name of new Set([...Object.keys(backup.files),...Object.keys(expected.files)])){
+   const path=storageDataPath(root,name),st=existsSync(path)?lstatSync(path):null
+   if(st&&(!st.isFile()||st.isSymbolicLink()||st.nlink!==1)||(st?readFileSync(path,'utf8'):undefined)!==expected.files[name])
+    throw Error('规则文件已变化，请重新预览或保留当前文件人工核对')
+  }
+ }
+ const writes=[]
+ try{
+  for(const [name,content] of Object.entries(backup.files)){
+   const path=storageDataPath(root,name),st=existsSync(path)?lstatSync(path):null
+   if(st&&(!st.isFile()||st.isSymbolicLink()||st.nlink!==1))throw Error('拒绝符号链接/非法目标文件：'+name)
+   const previous=st?readFileSync(path,'utf8'):null
+   const tmp=path+'.restore-'+randomUUID()+'.tmp'
+   writeFileSync(tmp,content,{encoding:'utf8',mode:0o600,flag:'wx'})
+   writes.push({path,tmp,previous})
+  }
+  return writes
+ }catch(error){
+  for(const row of writes)try{rmSync(row.tmp,{force:true})}catch{}
+  throw error
+ }
+}
+
 export function restorePortableSettingsFiles(root,backup,{expected}={}){
  assertColdRestoreClear(root)
  const check=source=>{validateBackup(source);if(Object.keys(source.files).some(name=>!EDITABLE_BACKUP_FILES.has(name))||Object.keys(source.sqlite).length)throw Error('在线恢复只允许明确可编辑的规则文件；业务账本不能覆盖')}
