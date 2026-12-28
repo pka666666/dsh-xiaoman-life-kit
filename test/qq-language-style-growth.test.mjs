@@ -74,6 +74,27 @@ test('同一天重复聊天、引文不匹配和非主人私密来源均不能�
   assert.equal(growth.status().voiceStyle.length,0)
 }))
 
+test('已确认的 Bilibili 公开回复也能成长同一套语言风格，并随公开经历淡化',()=>fixture(({growth,episodes})=>{
+  growth.setEnabled(true)
+  const rows=[
+    {id:'bili-a',key:'social:1:BV1234567890:1',kind:'social',visibility:'public-event',day:'2026-12-20',reply:'我先把问题拆成两步，再逐一确认。',quote:'我先把问题拆成两步'},
+    {id:'bili-b',key:'social:2:BV1234567890:2',kind:'social',visibility:'public-event',day:'2026-12-21',reply:'这件事可以分开看，我先理清关键部分。',quote:'我先理清关键部分'},
+    {id:'bili-c',key:'social:3:BV1234567890:3',kind:'social',visibility:'public-event',day:'2026-12-22',reply:'我先说结论，再把原因慢慢展开。',quote:'我先说结论，再把'},
+  ]
+  rows.forEach((row,index)=>episodes.set(row.key,{
+    id:'e-'+String(index+4).repeat(18),key:row.key,kind:'social',stage:'clear',visibility:'public-event',confirmedReply:true,
+    at:Date.parse(row.day+'T12:00:00Z'),text:'观众留言；我当时回复“'+row.reply+'”',
+  }))
+  const proposal={dimension:'rhythm',description:'倾向先理清问题结构，再按层次展开说明',confidence:.88,
+    turnIds:rows.map(row=>row.id),evidenceQuotes:rows.map(row=>row.quote)}
+  const result=growth.applyVoiceStyleProposals([proposal],rows)
+  assert.equal(result.added,3)
+  assert.equal(growth.status().voiceStyle[0].scope,'public-event')
+  assert.match(growth.context({scene:'comment',maxChars:1200}),/按层次展开说明/)
+  episodes.get(rows[0].key).stage='fuzzy'
+  assert.doesNotMatch(growth.context({scene:'comment',maxChars:1200}),/按层次展开说明/)
+}))
+
 test('语言风格跟随现有人格成长开关，并可由主人单独重置',()=>fixture(({growth,episodes})=>{
   const {rows,episodes:proofs,proposal}=samples()
   rows.forEach((row,i)=>episodes.set(row.key,proofs[i]))
