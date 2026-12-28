@@ -134,6 +134,34 @@ test('并发记忆预取：较早发起但较晚完成的旧检索不能覆盖�
   } finally { cleanup(d) }
 })
 
+test('显式 turnId：乱序完成的检索只写入各自回合上下文', async () => {
+  const d = dir()
+  try {
+    const f = fakes()
+    const pending = new Map()
+    f.getMemoryRetriever = () => ({
+      retrieve(q) { return new Promise(resolve => pending.set(q, resolve)) },
+    })
+    const bridge = createQQOwnerBridge({ dataDir: d, ...f })
+    const first = bridge.prepareTurn({ chatId: OWNER_CHAT, text: '第一条消息', turnId: 'msg-101' })
+    const second = bridge.prepareTurn({ chatId: OWNER_CHAT, text: '第二条消息', turnId: 'msg-102' })
+
+    pending.get('第二条消息')({ context: '第二条专属回忆' })
+    await second
+    pending.get('第一条消息')({ context: '第一条专属回忆' })
+    await first
+
+    const firstPrompt = bridge.getPromptContext({ chatId: OWNER_CHAT, turnId: 'msg-101' })
+    const secondPrompt = bridge.getPromptContext({ chatId: OWNER_CHAT, turnId: 'msg-102' })
+    assert.match(firstPrompt, /query=第一条消息/)
+    assert.match(firstPrompt, /第一条专属回忆/)
+    assert.doesNotMatch(firstPrompt, /第二条专属回忆/)
+    assert.match(secondPrompt, /query=第二条消息/)
+    assert.match(secondPrompt, /第二条专属回忆/)
+    assert.doesNotMatch(secondPrompt, /第一条专属回忆/)
+  } finally { cleanup(d) }
+})
+
 test('预取记忆含提示注入样文本时不进入 QQ 上下文', async () => {
   const d = dir()
   try {
