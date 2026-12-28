@@ -20,6 +20,7 @@ const { GroupAvailability } = await imp('group-availability.js')
 const sandbox = await loadOutboundSandbox()
 const { OutboundPipeline } = sandbox
 const { attachTaskToWorkspace, detachTaskFromWorkspace } = await imp('task-workspace.js')
+const { classifyTaskComplexity, buildTaskExecutionPrompt, resolveTaskAgentPreset } = await imp('task-profile.js')
 const tick = async (ms = 0) => new Promise(r => setTimeout(r, ms))
 async function waitUntil(fn, label, timeout = 1500) {
   const started = Date.now()
@@ -273,6 +274,30 @@ test('B 显式 /task：仅管理员本人私聊、编号回执、独立后台执
   } finally {
     await rm(dir, { recursive: true, force: true })
   }
+})
+
+test('后台任务执行画像：保守分级、快速指令收敛、任务预设独立回退', async () => {
+  assert.equal(classifyTaskComplexity('查一下 D 盘剩余空间'), 'quick')
+  assert.equal(classifyTaskComplexity('计算 128 * 37'), 'quick')
+  assert.equal(classifyTaskComplexity('帮我看看这个报错'), 'standard')
+  assert.equal(classifyTaskComplexity('分析并重构 QQ 任务系统'), 'complex')
+  assert.equal(classifyTaskComplexity('删除旧备份并部署新版本'), 'complex')
+  const quickPrompt = buildTaskExecutionPrompt('查一下 D 盘剩余空间', 'quick')
+  assert.match(quickPrompt, /不做长计划/)
+  assert.match(quickPrompt, /退出快速模式/)
+  assert.match(quickPrompt, /任务内容：/)
+
+  const resolve = async id => ({ id })
+  assert.equal(await resolveTaskAgentPreset({ resolve, defaultId: 'router-flash' }, {
+    taskPreset: 'task-lean', chatPreset: 'chat-main',
+  }), 'task-lean')
+  assert.equal(await resolveTaskAgentPreset({ resolve, defaultId: 'router-flash' }, {
+    taskPreset: '', chatPreset: 'chat-main',
+  }), 'chat-main')
+  assert.equal(await resolveTaskAgentPreset({ resolve, defaultId: 'router-flash' }, {}), 'router-flash')
+  await assert.rejects(() => resolveTaskAgentPreset({ resolve: async id => ({ id, broken: 'missing tool plugin' }) }, {
+    taskPreset: 'broken-task',
+  }), /预设不可用/)
 })
 
 test('后台任务工作区：cwd 必须匹配，成功登记归属，失败时 fail closed 并可解绑', async () => {
