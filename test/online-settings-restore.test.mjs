@@ -4,7 +4,7 @@ import {mkdtempSync,mkdirSync,readFileSync,writeFileSync,existsSync,rmSync} from
 import {tmpdir} from 'node:os'
 import {join,resolve} from 'node:path'
 import {createHash,randomUUID} from 'node:crypto'
-import {commitOnlineSettingsRestore,recoverOnlineSettingsRestore,onlineSettingsRestoreMarkerPath} from '../overlay/dsh-dafeiyu-life/lib/online-settings-restore.mjs'
+import {commitOnlineSettingsRestore,recoverOnlineSettingsRestore,onlineSettingsRestoreMarkerPath,withOnlineSettingsRestoreLock} from '../overlay/dsh-dafeiyu-life/lib/online-settings-restore.mjs'
 
 const hash=value=>createHash('sha256').update(value).digest('hex')
 function fixture(){
@@ -146,6 +146,53 @@ test('account social grant ledgers are never valid restore transaction targets',
     assert.throws(()=>commitOnlineSettingsRestore(f.root,[{path:target,tmp,previous:null}]),/白名单/)
     assert.equal(existsSync(target),false)
     assert.equal(existsSync(onlineSettingsRestoreMarkerPath(f.root)),false)
+  }finally{f.cleanup()}
+})
+
+test('restore lock remains held until deferred transaction is settled',()=>{
+  const f=fixture()
+  try{
+    const target=join(f.root,'duty.md'),tmp=join(f.root,'duty.stage')
+    writeFileSync(target,'old')
+    writeFileSync(tmp,'new')
+    const tx=commitOnlineSettingsRestore(f.root,[{path:target,tmp,previous:'old'}],{deferFinalize:true})
+    const second=join(f.root,'second.stage')
+    writeFileSync(second,'other')
+    assert.throws(()=>commitOnlineSettingsRestore(f.root,[{path:target,tmp:second,previous:'new'}]),e=>e.code==='ONLINE_SETTINGS_RESTORE_BUSY')
+    assert.deepEqual(tx.rollback(),{recovered:true,action:'rolled_back'})
+    assert.equal(readFileSync(target,'utf8'),'old')
+    assert.equal(existsSync(onlineSettingsRestoreMarkerPath(f.root)+'.lock'),false)
+    assert.equal(commitOnlineSettingsRestore(f.root,[{path:target,tmp:second,previous:'old'}]),1)
+    assert.equal(readFileSync(target,'utf8'),'other')
+  }finally{f.cleanup()}
+})
+
+test('ordinary config writers and startup recovery share the restore lock',()=>{
+  const f=fixture()
+  try{
+    assert.throws(()=>withOnlineSettingsRestoreLock(f.root,()=>{
+      recoverOnlineSettingsRestore(f.root)
+    }),e=>e.code==='ONLINE_SETTINGS_RESTORE_BUSY')
+    assert.equal(existsSync(onlineSettingsRestoreMarkerPath(f.root)+'.lock'),false)
+  }finally{f.cleanup()}
+})
+
+test('startup reclaims a lock only after its recorded owner is confirmed dead',()=>{
+  const f=fixture()
+  try{
+    const lock=onlineSettingsRestoreMarkerPath(f.root)+'.lock'
+    writeFileSync(lock,JSON.stringify({version:1,pid:2147483647,token:randomUUID()}))
+    assert.deepEqual(recoverOnlineSettingsRestore(f.root),{recovered:false})
+    assert.equal(existsSync(lock),false)
+  }finally{f.cleanup()}
+})
+
+test('invalid transaction arguments release the acquired lock',()=>{
+  const f=fixture()
+  try{
+    assert.throws(()=>commitOnlineSettingsRestore(f.root,[]),/数量超出限制/)
+    assert.equal(existsSync(onlineSettingsRestoreMarkerPath(f.root)+'.lock'),false)
+    assert.deepEqual(recoverOnlineSettingsRestore(f.root),{recovered:false})
   }finally{f.cleanup()}
 })
 
