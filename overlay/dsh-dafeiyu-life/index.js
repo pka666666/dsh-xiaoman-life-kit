@@ -2177,48 +2177,64 @@ logger:{warn:m=>log('统一待办回访：'+m)}})
     if(clean.masterEnabled===true&&disasterPending())throw Error('灾难恢复尚未结算，不能开启总开关')
     if(clean.masterEnabled===true&&!(stageFirstGuide&&firstStart.status().firstGuidePending)&&semanticIssue())throw Error('必需本地语义模型不可用，请先在 AI 模型页修复后再开启总开关')
     if (clean.masterEnabled===true && !platformReady()&&!(stageFirstGuide&&firstStart.status().completed&&firstStart.status().firstGuidePending))throw Error(platformMessage())
-    if ('masterEnabled' in clean) {
-      // 先同步文件，再持久化；写入失败必须报错，不能出现界面显示已暂停而 Python 仍可外发。
-      const previous = cfg.masterEnabled
-      cfg.masterEnabled = clean.masterEnabled
-      try { syncPauseState(true) } catch (error) { cfg.masterEnabled = previous; throw error }
-      if (clean.masterEnabled === false) cancelActiveDuty()
+    const hasMasterChange=Object.hasOwn(clean,'masterEnabled')
+    const previousMaster=cfg.masterEnabled
+    if(hasMasterChange&&clean.masterEnabled===false){
+      // Closing is fail-closed: publish the pause before touching durable config.
+      cfg.masterEnabled=false
+      try{syncPauseState(true)}catch(error){cfg.masterEnabled=previousMaster;throw error}
+      cancelActiveDuty()
     }
     if(clean.interactionRepliesEnabled===false)syncRepliesPause(true,true)
     if(clean.visionEnabled===false)syncVideoVisionState(false)
+    const persistWithMasterGate=async persist=>{
+      if(!hasMasterChange||clean.masterEnabled===false)return persist()
+      // Opening is the opposite ordering: keep the external gate closed until
+      // the local config (and, for restore, its journal) is durably verified.
+      const result=await persist()
+      syncPauseState(true)
+      return result
+    }
     if(onlineRestoreFiles===null){
-      saveCfg(clean)
-      if(clean.masterEnabled===false)mainSessionBridge?.refreshSourceObservation?.()
-      // Prevent a concurrent refresh from resurrecting the old native setting while mirroring.
-      if(Object.hasOwn(clean,'visionEnabled'))markOverride(['visionEnabled'],true)
-      // Verify this local commit before yielding to the optional asynchronous
-      // host mirror. A later settings request may legitimately supersede it.
-      const stored=savedCfg(),effective=loadCfg()
-      const mismatch=Object.keys(clean).filter(k=>
-        JSON.stringify(stored[k])!==JSON.stringify(clean[k])||
-        JSON.stringify(effective[k])!==JSON.stringify(clean[k]))
-      if(mismatch.length)throw Error('插件设置回读失败，请不要认为已保存：'+mismatch.slice(0,8).join(', '))
+      await persistWithMasterGate(()=>{
+        saveCfg(clean)
+        if(clean.masterEnabled===false)mainSessionBridge?.refreshSourceObservation?.()
+        // Prevent a concurrent refresh from resurrecting the old native setting while mirroring.
+        if(Object.hasOwn(clean,'visionEnabled'))markOverride(['visionEnabled'],true)
+        // Verify this local commit before yielding to the optional asynchronous
+        // host mirror. A later settings request may legitimately supersede it.
+        const stored=savedCfg(),effective=loadCfg()
+        const mismatch=Object.keys(clean).filter(k=>
+          JSON.stringify(stored[k])!==JSON.stringify(clean[k])||
+          JSON.stringify(effective[k])!==JSON.stringify(clean[k]))
+        if(mismatch.length)throw Error('插件设置回读失败，请不要认为已保存：'+mismatch.slice(0,8).join(', '))
+        return true
+      })
       const host = await saveCfgHost(clean)
       markOverride(Object.keys(clean), true)
       if('interactionRepliesEnabled' in clean||'masterEnabled' in clean||'mainSessionMemoryEmbeddingEnabled' in clean)refreshCfg()
       if('masterEnabled' in clean||'mainSessionId' in clean||'mainSessionMemoryEnabled' in clean||'mainSessionMemorySemanticEnabled' in clean)mainSessionBridge?.refreshSourceObservation?.(true)
       return {clean,host:{...host,role:'optional-native-mirror'},localVerified:true}
     }
-    const saved=saveCfg(clean,{onlineRestoreFiles})
+    let saved=null
     try{
-      if(clean.masterEnabled===false)mainSessionBridge?.refreshSourceObservation?.()
-      // Prevent a concurrent refresh from resurrecting the old native setting while mirroring.
-      if(Object.hasOwn(clean,'visionEnabled'))markOverride(['visionEnabled'],true)
-      // dev.9: distinguish an actual local save from an optional host mirror.
-      // The local configuration and portable rule files are read back before the
-      // durable transaction is settled.
-      const stored=savedCfg(),effective=loadCfg()
-      const mismatch=Object.keys(clean).filter(k=>
-        JSON.stringify(stored[k])!==JSON.stringify(clean[k])||
-        JSON.stringify(effective[k])!==JSON.stringify(clean[k]))
-      if(mismatch.length)throw Error('插件设置回读失败，请不要认为已保存：'+mismatch.slice(0,8).join(', '))
-      if(beforeOnlineRestoreFinalize)await beforeOnlineRestoreFinalize()
-      if(saved?.transaction)saved.transaction.finalize()
+      await persistWithMasterGate(async()=>{
+        saved=saveCfg(clean,{onlineRestoreFiles})
+        if(clean.masterEnabled===false)mainSessionBridge?.refreshSourceObservation?.()
+        // Prevent a concurrent refresh from resurrecting the old native setting while mirroring.
+        if(Object.hasOwn(clean,'visionEnabled'))markOverride(['visionEnabled'],true)
+        // dev.9: distinguish an actual local save from an optional host mirror.
+        // The local configuration and portable rule files are read back before the
+        // durable transaction is settled.
+        const stored=savedCfg(),effective=loadCfg()
+        const mismatch=Object.keys(clean).filter(k=>
+          JSON.stringify(stored[k])!==JSON.stringify(clean[k])||
+          JSON.stringify(effective[k])!==JSON.stringify(clean[k]))
+        if(mismatch.length)throw Error('插件设置回读失败，请不要认为已保存：'+mismatch.slice(0,8).join(', '))
+        if(beforeOnlineRestoreFinalize)await beforeOnlineRestoreFinalize()
+        if(saved?.transaction)saved.transaction.finalize()
+        return true
+      })
       // Host configuration is only an optional mirror. Update it after the
       // local journal is settled so a crash cannot leave a newer host mirror
       // paired with a locally rolled-back config.json.
