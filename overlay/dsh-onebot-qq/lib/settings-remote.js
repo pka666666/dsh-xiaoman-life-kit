@@ -72,7 +72,7 @@ export const SETTINGS_GROUPS = {
     behavior: ['interimMessages', 'interimRecall', 'interimRecallMs', 'sendErrorNotice', 'unknownCommand', 'rateLimitPerMinute', 'newMessagePolicy', 'autoSteerPolicy', 'deferredTimeoutMs', 'inboxQueueEnabled', 'inboxQueueDelayMs', 'inboxQueueMaxWaitMs', 'titleSyncEnabled', 'ignoreSelf', 'sidebarEntryEnabled'],
     // #58 群聊旁观：默认全关/空（enabled=false 时其余四键零行为）。
     bystander: ['bystanderEnabled', 'bystanderCapacity', 'bystanderCooldownMinutes', 'bystanderDailyLimit', 'bystanderTopics', 'bystanderHighTopics', 'bystanderInterestOnly', 'bystanderHourlyHighLimit', 'bystanderHourlyNormalLimit'],
-    session: ['newSessionGreeting', 'firstMessageAsUser', 'memoryFilesEnabled', 'memoryFiles', 'agentPreset', 'workspacePath', 'groupWorkspacePath', 'forceSessionId', 'dmPromptFile', 'groupPromptFile', 'startupResumeEnabled', 'promptStyle'],
+    session: ['newSessionGreeting', 'firstMessageAsUser', 'memoryFilesEnabled', 'memoryFiles', 'agentPreset', 'asyncTaskAgentPreset', 'workspacePath', 'groupWorkspacePath', 'forceSessionId', 'dmPromptFile', 'groupPromptFile', 'startupResumeEnabled', 'promptStyle'],
     media: ['sttEnabled', 'sttEngine', 'sttCommand', 'sttArgs', 'sttModel', 'textImageEnabled', 'textImageThreshold', 'cardFooter', 'fontFiles', 'fontFamilies', 'outboundImageMaxBytes', 'maxVoiceBytes', 'maxFileBytes', 'inboundImageMaxPx', 'inboundFileMaxBytes', 'gifFramesEnabled', 'allowPrivateHosts'],
     diagnostics: ['actionAuditEnabled', 'traceEnabled', 'recordInbound', 'inboxRedact', 'injectEnabled', 'injectDryRun', 'logLevel'],
 };
@@ -172,6 +172,7 @@ export const SCHEMA_DEFAULTS = {
     memoryFilesEnabled: false,
     memoryFiles: [],
     agentPreset: '',
+    asyncTaskAgentPreset: '',
     sttEnabled: true,
     sttEngine: 'auto',
     sttCommand: '',
