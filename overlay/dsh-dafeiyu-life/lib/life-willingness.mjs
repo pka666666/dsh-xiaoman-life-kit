@@ -218,7 +218,7 @@ export function createLifeWillingness({dataDir,getAccountTag,getContext,invokeMo
   async function decideOne({trigger='spontaneous-window',sourceKey,candidates=[],scene='main',uid='',hint='',evidence={},isCurrent}={}){
     forgetOld()
     const scope=current()
-    if(!SCOPE.test(scope)||enabled()!==true)return deny('life-not-ready')
+    if(!SCOPE.test(scope))return deny('life-not-ready')
     if(!SOURCE.test(String(sourceKey||''))||!Array.isArray(candidates)||!candidates.length||candidates.length>8)
       return deny('unverified-life-candidate')
     const safeCandidates=candidates.map(c=>({id:String(c?.id||''),kind:String(c?.kind||''),label:clean(c?.label,75)}))
@@ -227,12 +227,19 @@ export function createLifeWillingness({dataDir,getAccountTag,getContext,invokeMo
     const privateRead=isPrivateOpportunity({candidates:safeCandidates})?exactPrivateRead(evidence?.sessionPrivateRead):null
     const dmSemantic=privateRead?.tool==='bili_read_dm'?evidence?.sessionPrivateRead?.dmSemanticContext:null
     if(isPrivateOpportunity({candidates:safeCandidates})&&(!privateRead||safeCandidates.length!==1||scene!=='main'||trigger!=='main-session-private-read'))return deny('invalid-private-read-candidate')
+    // A paused external Life master switch may still admit exactly one local,
+    // owner-session memory read through this same willingness decision. The
+    // synthetic scope is read-only and cannot authorize platform or write actions.
+    const localScope=localReadOnly(scope)
+    const localPrivateRead=localScope&&Boolean(privateRead)&&
+      ['dafeiyu_memory_recall','dafeiyu_life_recall'].includes(privateRead.tool)&&
+      safeCandidates.length===1&&scene==='main'&&trigger==='main-session-private-read'
+    if(enabled()!==true&&!localPrivateRead)return deny('life-not-ready')
     // A synthetic local-session scope exists only so the owner's own local
     // identity memories can still pass through the SAME Life willingness
     // decision when Bilibili is unavailable. It must never become a fallback
     // account for platform reads, social choices, or any write opportunity.
-    if(localReadOnly(scope)&&(!privateRead||!['dafeiyu_memory_recall','dafeiyu_life_recall'].includes(privateRead.tool)||
-      scene!=='main'||trigger!=='main-session-private-read'))return deny('life-local-session-read-only')
+    if(localScope&&!localPrivateRead)return deny('life-local-session-read-only')
     const ownerWrite=isOwnerWriteOpportunity({candidates:safeCandidates})?exactSessionOwnerWrite(evidence?.sessionOwnerWrite):null
     const ownerRequest=evidence?.sessionOwnerWrite?.request
     if(isOwnerWriteOpportunity({candidates:safeCandidates})&&(!ownerWrite||safeCandidates.length!==1||scene!=='main'||trigger!=='main-session-owner-write'||typeof ownerRequest!=='string'||!ownerRequest.trim()||ownerRequest.length>=2000))return deny('invalid-owner-write-candidate')
