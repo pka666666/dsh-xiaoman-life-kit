@@ -457,22 +457,7 @@ export class ChatBridge {
         const handle = await this.deps.agents.create({ sessionId, meta, agentOptions: this.registry.modelWiring(), setup });
         const agent = handle.agent;
         let taskWorkspace;
-        try {
-            // Unlike the chat registry's legacy best-effort helper, a privileged
-            // background task must not run unless its Session cwd matches the
-            // selected chat workspace and workspace ownership is recorded.
-            taskWorkspace = await attachTaskToWorkspace({
-                workspaceRegistry: this.deps.workspaceRegistry,
-                sessionId: agent.session.id,
-                headerCwd: agent.session.header?.cwd,
-                expectedCwd: cwd,
-            });
-        }
-        catch (error) {
-            try { await handle.dispose(); }
-            catch (disposeError) { this.deps.log('warn', '后台任务工作区校验失败后释放 Agent 失败: ' + describeError(disposeError)); }
-            throw error;
-        }
+        let preparePromise;
         const prompt = '你是主人在 QQ 私聊里显式派发的后台任务执行者。请独立完成下面的任务，不要向用户反问或等待补充；如果信息不足，按最合理的解释完成并在结果里说明假设。该用工具就直接执行，完成后只输出一段适合发回 QQ 的最终结果（纯文本、简洁、不要提内部编号、不要补固定回执）。\n\n任务内容：\n' + task.prompt;
         // DSH 原生 tokenMeter.contextPressure 读取最近一次供应商上报的提示词规模；累计用量另读 tokenUsage 投影。
         const tokenMeter = (() => {
@@ -487,6 +472,27 @@ export class ChatBridge {
         return {
             sessionId: agent.session.id,
             agent,
+            prepare: () => {
+                if (disposed) return Promise.reject(new Error('后台任务 Agent 已释放，拒绝挂载工作区'));
+                if (preparePromise === undefined) {
+                    preparePromise = attachTaskToWorkspace({
+                        workspaceRegistry: this.deps.workspaceRegistry,
+                        sessionId: agent.session.id,
+                        headerCwd: agent.session.header?.cwd,
+                        expectedCwd: cwd,
+                    }).then(async attachment => {
+                        // A timeout/cancel can dispose the Agent while attachSession is
+                        // still pending. If the late attach succeeds, immediately detach it.
+                        if (disposed) {
+                            await detachTaskFromWorkspace(attachment, agent.session.id, error =>
+                                this.deps.log('warn', '迟到的后台任务工作区解绑失败: ' + describeError(error)));
+                        } else {
+                            taskWorkspace = attachment;
+                        }
+                    });
+                }
+                return preparePromise;
+            },
             start: () => {
                 agent.followup(createUserMessage({ content: [{ type: 'text', text: prompt }], source: { kind: 'plugin:dsh-onebot' } }));
             },
