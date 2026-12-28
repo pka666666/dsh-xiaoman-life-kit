@@ -56,10 +56,7 @@
      writeFileSync(cfgFile,JSON.stringify({...DEFAULTS,visionMode:defaultVisionMode(isMobileLocalEngineRuntime()),_videoReportRetired:1,_set:[]},null,2),{flag:'wx',mode:0o600})
    }
    const normalize = (src, base) => {
-@@ -1049,18 +1049,7 @@ function reportMeta() {
-     // (including safety-off values) on the first launch.
-     writeFileSync(cfgFile,JSON.stringify({...DEFAULTS,visionMode:defaultVisionMode(isMobileLocalEngineRuntime()),_videoReportRetired:1,_set:[]},null,2),{flag:'wx',mode:0o600})
-   }
+@@ -1052,12 +1053,1 @@ function reportMeta() {
 -  const normalize = (src, base) => {
 -    const out = { ...base }
 -    for (const k of Object.keys(base)) {
@@ -73,9 +70,6 @@
 -    return out
 -  }
 +  const normalize = normalizeHostConfig
-   /* ── 配置从哪来：DSH 自带的「插件设置」页 > 插件自己的 config.json > 默认值 ──
-    * 老代码是 `normalize(readJson(cfgFile, {}), normalize(config, DEFAULTS))` —— config.json 一刀切盖住宿主，
-    * 后果：用户在 DSH 自带的插件设置页里改了值，插件照旧读 config.json 的旧值 ⇒ **静默不生效** ✗。
 @@ -1173,7 +1174,7 @@ function reportMeta() {
      if ('ownerDmDynamicPublishEnabled' in p) p.ownerDmDynamicPublishEnabled=p.ownerDmDynamicPublishEnabled===true
      if ('ownerDmFriendMessageEnabled' in p) p.ownerDmFriendMessageEnabled=p.ownerDmFriendMessageEnabled===true
@@ -432,7 +426,7 @@
      if(!SOURCE.test(String(sourceKey||''))||!Array.isArray(candidates)||!candidates.length||candidates.length>8)
        return deny('unverified-life-candidate')
      const safeCandidates=candidates.map(c=>({id:String(c?.id||''),kind:String(c?.kind||''),label:clean(c?.label,75)}))
-@@ -227,12 +227,19 @@ export function createLifeWillingness({dataDir,getAccountTag,getContext,invokeMo
+@@ -227,12 +227,20 @@ export function createLifeWillingness({dataDir,getAccountTag,getContext,invokeMo
      const privateRead=isPrivateOpportunity({candidates:safeCandidates})?exactPrivateRead(evidence?.sessionPrivateRead):null
      const dmSemantic=privateRead?.tool==='bili_read_dm'?evidence?.sessionPrivateRead?.dmSemanticContext:null
      if(isPrivateOpportunity({candidates:safeCandidates})&&(!privateRead||safeCandidates.length!==1||scene!=='main'||trigger!=='main-session-private-read'))return deny('invalid-private-read-candidate')
@@ -443,7 +437,8 @@
 +    const localPrivateRead=localScope&&Boolean(privateRead)&&
 +      ['dafeiyu_memory_recall','dafeiyu_life_recall'].includes(privateRead.tool)&&
 +      safeCandidates.length===1&&scene==='main'&&trigger==='main-session-private-read'
-+    if(enabled()!==true&&!localPrivateRead)return deny('life-not-ready')
++    const decisionStillEnabled=()=>scope===current()&&(enabled()===true||(localPrivateRead&&localReadOnly(scope)))
++    if(!decisionStillEnabled())return deny('life-not-ready')
      // A synthetic local-session scope exists only so the owner's own local
      // identity memories can still pass through the SAME Life willingness
      // decision when Bilibili is unavailable. It must never become a fallback
@@ -454,16 +449,6 @@
      const ownerWrite=isOwnerWriteOpportunity({candidates:safeCandidates})?exactSessionOwnerWrite(evidence?.sessionOwnerWrite):null
      const ownerRequest=evidence?.sessionOwnerWrite?.request
      if(isOwnerWriteOpportunity({candidates:safeCandidates})&&(!ownerWrite||safeCandidates.length!==1||scene!=='main'||trigger!=='main-session-owner-write'||typeof ownerRequest!=='string'||!ownerRequest.trim()||ownerRequest.length>=2000))return deny('invalid-owner-write-candidate')
-@@ -234,7 +234,8 @@ export function createLifeWillingness({dataDir,getAccountTag,getContext,invokeMo
-     const localPrivateRead=localScope&&Boolean(privateRead)&&
-       ['dafeiyu_memory_recall','dafeiyu_life_recall'].includes(privateRead.tool)&&
-       safeCandidates.length===1&&scene==='main'&&trigger==='main-session-private-read'
--    if(enabled()!==true&&!localPrivateRead)return deny('life-not-ready')
-+    const decisionStillEnabled=()=>scope===current()&&(enabled()===true||(localPrivateRead&&localReadOnly(scope)))
-+    if(!decisionStillEnabled())return deny('life-not-ready')
-     // A synthetic local-session scope exists only so the owner's own local
-     // identity memories can still pass through the SAME Life willingness
-     // decision when Bilibili is unavailable. It must never become a fallback
 @@ -281,7 +282,7 @@ export function createLifeWillingness({dataDir,getAccountTag,getContext,invokeMo
          if(['interests','public-memory','public-speech','growth-or-emotion'].includes(stage))
            step('journal',{code:'life-context-degraded',layer:stage})
