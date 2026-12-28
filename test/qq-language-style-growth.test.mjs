@@ -148,7 +148,7 @@ test('B站公开回复从候选入队、反思模型到共享风格画像的完�
   events.forEach((event,index)=>{
     const row=replies[index]
     episodes.set(row.key,{
-      id:'runtime-episode-'+index,key:row.key,kind:'social',stage:'clear',visibility:'public-event',
+      id:'e-'+String(index+4).repeat(18),key:row.key,kind:'social',stage:'clear',visibility:'public-event',
       confirmedReply:true,at:Date.parse(row.day+'T12:00:00Z'),bvid:event.bvid,
       text:'公开留言；我当时回复“'+row.reply+'”',
     })
@@ -210,7 +210,7 @@ test('QQ 主人回合经真实语义提炼与经历落库后，第三次重复�
       return JSON.stringify({episodeSummary:'和主人讨论问题拆解与表达顺序',memories:[],mood:{mood:'neutral',intensity:1,reason:'普通交流'},voiceStyle})
     },
     recordEpisode:async event=>{
-      episodes.set(event.key,{id:'qq-episode-'+episodes.size,key:event.key,kind:'private-social',stage:'clear',
+      episodes.set(event.key,{id:'e-'+String(episodes.size+7).repeat(18),key:event.key,kind:'private-social',stage:'clear',
         visibility:'owner-private',subjectUid:'owner',sensitivity:'low',at:turns.find(row=>row.at===event.at)?.at||event.at,
         text:event.text})
       return {ok:true,added:1}
