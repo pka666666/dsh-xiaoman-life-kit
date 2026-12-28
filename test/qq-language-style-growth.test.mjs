@@ -174,6 +174,7 @@ test('B站公开回复从候选入队、反思模型到共享风格画像的完�
   const result=await reflection.reflect({force:true,origin:'test'})
   assert.equal(calls,1)
   assert.equal(result.ok,true)
+  assert.equal(result.voiceStyleAccepted,3)
   assert.match(promptSeen,/<verified_self_replies>/)
   for(const row of replies)assert.ok(promptSeen.includes(row.reply))
   assert.equal(growth.status().voiceStyle.length,1)
