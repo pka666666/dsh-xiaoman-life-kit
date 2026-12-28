@@ -4,6 +4,7 @@ import { mkdtempSync, readFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { createPersonalityEvolution } from '../overlay/dsh-dafeiyu-life/lib/personality-evolution.mjs'
+import { createLifeReflection, __test as reflectionTest } from '../overlay/dsh-dafeiyu-life/lib/life-reflection.mjs'
 import { validateOwnerVoiceStyleProposals, validatePublicVoiceStyleProposals } from '../overlay/dsh-dafeiyu-life/lib/qq-language-style.mjs'
 
 const DAY = 86400000
@@ -133,3 +134,49 @@ test('QQ 风格提案必须引用至少三个不同日期的本人回复原句',
   assert.equal(validateOwnerVoiceStyleProposals([{...raw[0],evidence_quotes:['用户说过的话','我先理清关键部分','我先说结论']}],candidates).length,0)
   assert.equal(validateOwnerVoiceStyleProposals([{...raw[0],turn_ids:['a','a','c']}],candidates).length,0)
 })
+
+
+test('B站公开回复从候选入队、反思模型到共享风格画像的完整运行链路',()=>fixture(async ({dir,episodes,growth})=>{
+  growth.setEnabled(true)
+  const replies=[
+    {key:'social:runtime:1',day:'2026-12-20',reply:'我先把问题拆成两步，再逐一确认。',quote:'我先把问题拆成两步'},
+    {key:'social:runtime:2',day:'2026-12-21',reply:'这件事可以分开看，我先理清关键部分。',quote:'我先理清关键部分'},
+    {key:'social:runtime:3',day:'2026-12-22',reply:'我先说结论，再把原因慢慢展开。',quote:'我先说结论，再把'},
+  ]
+  const events=replies.map(row=>({kind:'social',key:row.key,bvid:'BV1234567890',day:row.day,reply:true}))
+  events.forEach((event,index)=>{
+    const row=replies[index]
+    episodes.set(row.key,{
+      id:'runtime-episode-'+index,key:row.key,kind:'social',stage:'clear',visibility:'public-event',
+      confirmedReply:true,at:Date.parse(row.day+'T12:00:00Z'),bvid:event.bvid,
+      text:'公开留言；我当时回复“'+row.reply+'”',
+    })
+  })
+  const modelIds=events.map(event=>reflectionTest.candidateId(event))
+  let calls=0,promptSeen=''
+  const reflection=createLifeReflection({
+    dataDir:dir,now:()=>Date.parse('2026-12-28T12:00:00Z'),
+    getConfig:()=>({mainSessionMemoryEnabled:true,mainSessionMemoryAutoBili:true,mainSessionReflectionAuto:true,mainSessionReflectionMinCandidates:3}),
+    memoryGateway:{reflectionEvidence(keys,options){return keys.map(key=>episodes.get(key)).filter(row=>row&&row.visibility===options?.visibility)}},
+    invokeModel:async prompt=>{calls++;promptSeen=prompt;return JSON.stringify({
+      memories:[],note:'完成公开回复风格观察',mood_update:{mood:'neutral',intensity:0},trait_proposals:[],
+      voice_style_proposals:[{dimension:'rhythm',description:'倾向先理清问题结构，再按层次展开说明',confidence:.9,
+        candidate_ids:modelIds,evidence_quotes:replies.map(row=>row.quote)}],
+    })},
+    commitMemories:()=>({ok:true,added:0,rows:[]}),
+    getPersonalityEnabled:()=>true,
+    onVoiceStyleProposals:(proposals,candidates)=>growth.applyVoiceStyleProposals(proposals,candidates),
+    logger:{warn(){}},
+  })
+  const queued=reflection.addEvents(events)
+  assert.equal(queued.added,3)
+  const result=await reflection.reflect({force:true,origin:'test'})
+  assert.equal(calls,1)
+  assert.equal(result.ok,true)
+  assert.match(promptSeen,/<verified_self_replies>/)
+  for(const row of replies)assert.ok(promptSeen.includes(row.reply))
+  assert.equal(growth.status().voiceStyle.length,1)
+  assert.equal(growth.status().voiceStyle[0].scope,'public-event')
+  assert.match(growth.context({scene:'chat',maxChars:1200}),/按层次展开说明/)
+  await reflection.closeAndWait()
+}))
