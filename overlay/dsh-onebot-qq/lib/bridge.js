@@ -582,6 +582,9 @@ export class ChatBridge {
      * channels) are trusted by default (A1 scoping). Unknown states fail closed
      * as member. */
     canEditFiles(sessionId) {
+        const taskPrivilege = this.asyncTasks?.taskPrivilegeForSession(sessionId);
+        if (taskPrivilege !== undefined)
+            return taskPrivilege;
         const chatId = this.bySession.get(sessionId);
         if (chatId === undefined)
             return true;
@@ -596,6 +599,12 @@ export class ChatBridge {
      * config fails closed to 'none' (members blocked).
      */
     memberToolTier(sessionId) {
+        // Dedicated /task Sessions are not ordinary Web/host Sessions. Resolve
+        // them through the task owner binding first and fail closed after
+        // cancellation, terminal state, shutdown, or live admin revocation.
+        const taskPrivilege = this.asyncTasks?.taskPrivilegeForSession(sessionId);
+        if (taskPrivilege !== undefined)
+            return taskPrivilege ? 'all' : 'none';
         const configured = this.deps.config.permissions?.memberTools ?? 'none';
         if (configured === 'all')
             return 'all';
