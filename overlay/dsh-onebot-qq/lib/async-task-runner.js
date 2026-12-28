@@ -7,7 +7,7 @@
  */
 import { mkdir, readFile, rename, writeFile } from 'node:fs/promises';
 import { dirname } from 'node:path';
-import { classifyTaskComplexity, evaluateQuickTask } from './task-profile.js';
+import { classifyTaskComplexity } from './task-profile.js';
 
 export const ASYNC_TASK_DEFAULTS = Object.freeze({
     enabled: true,
@@ -398,13 +398,6 @@ export class AsyncTaskRunner {
             task._timeoutTimer = timeoutTimer;
         });
         try {
-            if (task.executionMode === 'quick') {
-                const directResult = evaluateQuickTask(task.prompt);
-                if (directResult !== null) {
-                    await this._finalize(task, 'completed', { result: directResult });
-                    return;
-                }
-            }
             if (typeof this.launchAgent !== 'function') throw new Error('后台执行器不可用');
             const launchPromise = Promise.resolve().then(() => this.launchAgent(task));
             const launched = await Promise.race([
