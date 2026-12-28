@@ -441,6 +441,7 @@ export class AsyncTaskRunner {
                 }
             };
             const execution = (async () => {
+                await handle.prepare?.();
                 task.promptTokensStart = await readPromptTokens();
                 await handle.start();
                 await handle.whenIdle();
