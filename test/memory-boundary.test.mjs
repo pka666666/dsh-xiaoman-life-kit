@@ -38,6 +38,8 @@ test('model-facing memory schemas and registration remain stable through the ext
   includes(adapter, 'agent?.ctx?.tools?.register?.(spec)')
   includes(adapter, 'createMainSessionMemoryToolSchemas')
   includes(adapter, 'createMainSessionMemoryToolAdapter')
+  includes(adapter, 'export function normalizeLifeRecallArgs(value)')
+  assert.doesNotMatch(source, /const normalizeLifeRecallArgs=value/)
   includes(adapter, 'const LIFE_RECALL_OUTPUT = {...MAIN_SESSION_OUTPUT')
   includes(adapter, 'boundedJson(value ??')
   includes(source, 'createMainSessionMemoryToolAdapter({boundedJson})')
