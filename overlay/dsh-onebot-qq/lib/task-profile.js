@@ -30,6 +30,16 @@ export function hasTaskSkillTool(agentCtx) {
     }
 }
 
+/** Check whether the Agent exposes a real filesystem authoring tool for explicit Skill creation. */
+export function hasTaskSkillAuthoringTool(agentCtx) {
+    try {
+        return typeof agentCtx?.tools?.get === 'function' &&
+            (agentCtx.tools.get('write') !== undefined || agentCtx.tools.get('edit') !== undefined);
+    } catch {
+        return false;
+    }
+}
+
 export async function resolveTaskAgentPreset(presets, { taskPreset, chatPreset } = {}) {
     const explicitTaskPreset = typeof taskPreset === 'string' ? taskPreset.trim() : '';
     const configuredChatPreset = typeof chatPreset === 'string' ? chatPreset.trim() : '';
