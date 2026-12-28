@@ -17,6 +17,7 @@ const { takeFirstStreamUnit, alignFinalTail, StreamFirstReply } = await imp('str
 const { AsyncTaskRunner } = await imp('async-task-runner.js')
 const { GroupSendRecovery, classifyGroupSendFailure, messageFingerprint, ConfirmedGroupMessages } = await imp('group-send-recovery.js')
 const { GroupAvailability } = await imp('group-availability.js')
+const { GroupFollowupWindow, isFollowupCandidate, buildFollowupNote } = await imp('group-followup.js')
 const sandbox = await loadOutboundSandbox()
 const { OutboundPipeline } = sandbox
 const { attachTaskToWorkspace, detachTaskFromWorkspace } = await imp('task-workspace.js')
@@ -669,6 +670,40 @@ test('C 群发送发后回查：永久错误优先、歧义只读 get_group_msg_
     return { error, w, h }
   })()
   assert.ok(mediaPipe.error); assert.equal(mediaPipe.w, 1); assert.equal(mediaPipe.h, 0, '媒体歧义保守不自动恢复/重发')
+})
+
+test('群聊活跃期接话候选：普通续聊可交模型判断，命令/引用/@对象不绕过触发门', () => {
+  const now = 1_000_000
+  const window = new GroupFollowupWindow()
+  const group = 'group:12345'
+  assert.equal(window.arm(group, 90, now), now + 90_000)
+  assert.equal(window.remainingSeconds(group, now + 1), 90)
+  assert.equal(window.remainingSeconds(group, now + 90_000), 0)
+
+  const base = { kind: 'group', text: '刚才你说的方案我还有个问题', segments: [{ type: 'text', data: { text: '刚才你说的方案我还有个问题' } }], raw: '', media: [] }
+  assert.equal(isFollowupCandidate(base, { selfId: '999', botQQ: '999' }), true)
+  assert.equal(isFollowupCandidate({ ...base, text: '', media: [{ kind: 'image' }] }), true, '纯图片补充仍可交模型判断')
+  assert.equal(isFollowupCandidate({ ...base, replyId: '88' }), false, '引用消息不走活跃期旁路')
+  assert.equal(isFollowupCandidate({ ...base, text: '/help' }), false, '斜杠命令不绕过 @ 门')
+  assert.equal(isFollowupCandidate({ ...base, segments: [{ type: 'at', data: { qq: '888' } }] }, { selfId: '999' }), false, '@其他人不当作对小满接话')
+  assert.equal(isFollowupCandidate({ ...base, segments: [{ type: 'at', data: { qq: '999' } }] }, { selfId: '999' }), false, '@小满走正常直接触发路径，不重复进入候选')
+  assert.equal(isFollowupCandidate({ ...base, kind: 'private' }), false)
+  const note = buildFollowupNote(30)
+  assert.match(note, /可能是群友顺着话头补充/)
+  assert.match(note, /\[\[不回\]\]/, '是否接话交给模型判断，不由规则自动回复')
+})
+
+test('QQ 入站调用顺序：命令先于限频，忙回合拦截只发生在全部门控之后', async () => {
+  const source = await readFile(join(here, '..', 'overlay', 'dsh-onebot-qq', 'lib', 'inbound.js'), 'utf8')
+  const start = source.indexOf('async processInbound(inbound)')
+  assert.ok(start >= 0)
+  const command = source.indexOf('await this.ctx.tryHandleCommand', start)
+  const rateLimit = source.indexOf('this.rateLimited(chatId)', start)
+  const question = source.indexOf('await this.ctx.interceptQuestionAnswer', start)
+  const busy = source.indexOf('await this.ctx.interceptBusyTurn', start)
+  const dispatch = source.indexOf('await this.ctx.dispatchFollowup', start)
+  assert.ok(command > start && rateLimit > command, '命令不应被普通消息限频/静音误拦')
+  assert.ok(question > rateLimit && busy > question && dispatch > busy, '问答与忙回合处理不得绕过前置策略门')
 })
 
 test('D 禁言/解禁/被踢/回群/120/110 有界退避：仅目标为 bot 的群 notice、恢复后等真实 @、私聊不受影响', () => {
