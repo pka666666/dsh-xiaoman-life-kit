@@ -296,7 +296,7 @@ export class ChatBridge {
                 maxPromptChars: cfg.asyncTasksMaxPromptChars,
                 maxResultChars: cfg.asyncTasksMaxResultChars,
             },
-            adminUsers: deps.policy.adminUsers,
+            ownerUserId: deps.policy.adminUsers?.[0] ?? '',
             launchAgent: task => this.launchTaskAgent(task),
             canNotify: () => deps.connection.connected === true,
         });
