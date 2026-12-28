@@ -1,6 +1,6 @@
 # RuntimeContext Contract — Proposed P1 Design
 
- > Status: proposed full contract. A first /task per-Agent tool guard is implemented, but the full RuntimeContext fields and lifecycle are not yet wired end-to-end.
+> Status: proposed full contract. A first /task per-Agent tool guard is implemented, but the full RuntimeContext fields and lifecycle are not yet wired end-to-end.
 > Target: Windows DSH 0.3.0-rc.5 baseline first. Do not treat this document as proof of enforcement.
 
 ## 1. Purpose
