@@ -1,0 +1,179 @@
+import {
+  closeSync, existsSync, fsyncSync, lstatSync, mkdirSync, openSync,
+  readFileSync, renameSync, rmSync, writeFileSync,
+} from 'node:fs'
+import {dirname, join, resolve} from 'node:path'
+import {createHash, randomUUID} from 'node:crypto'
+
+const VERSION=1
+const ALLOWED=new Set(['duty.md','comment-meme-rules.json'])
+const markerPath=root=>resolve(root)+'.online-settings-restore-v1.json'
+const digest=bytes=>createHash('sha256').update(bytes).digest('hex')
+const isHash=value=>typeof value==='string'&&/^[a-f0-9]{64}$/.test(value)
+const exists=(path)=>{try{lstatSync(path);return true}catch(e){if(e.code==='ENOENT')return false;throw e}}
+function regularFile(path,{allowMissing=false}={}){
+  let st
+  try{st=lstatSync(path)}catch(e){if(e.code==='ENOENT'&&allowMissing)return null;throw e}
+  if(!st.isFile()||st.isSymbolicLink()||st.nlink!==1)throw Error('在线恢复事务拒绝符号链接或非普通文件：'+path)
+  return st
+}
+function syncFile(path){
+  const fd=openSync(path,'r')
+  try{fsyncSync(fd)}finally{closeSync(fd)}
+}
+function syncDirectory(path){
+  // Windows does not expose directory handles through Node consistently.
+  // File contents are fsynced; tolerate only the platform's known directory
+  // handle limitations rather than hiding arbitrary I/O errors.
+  let fd
+  try{fd=openSync(path,'r')}catch(e){if(['EISDIR','EPERM','EACCES','EINVAL','ENOTSUP'].includes(e.code))return;throw e}
+  try{fsyncSync(fd)}catch(e){if(!['EISDIR','EPERM','EACCES','EINVAL','ENOTSUP'].includes(e.code))throw e}
+  finally{closeSync(fd)}
+}
+function writeDurable(path,content){
+  writeFileSync(path,content,{encoding:'utf8',mode:0o600,flag:'wx'})
+  syncFile(path)
+}
+function writeMarker(root,journal){
+  const marker=markerPath(root),tmp=marker+'.'+randomUUID()+'.tmp'
+  const content=JSON.stringify(journal)
+  try{
+    writeDurable(tmp,content)
+    renameSync(tmp,marker)
+    syncDirectory(dirname(marker))
+  }finally{rmSync(tmp,{force:true})}
+}
+function readJournal(root){
+  const marker=markerPath(root)
+  if(!exists(marker))return null
+  regularFile(marker)
+  const raw=readFileSync(marker,'utf8')
+  if(raw.length>64_000)throw Error('在线恢复事务日志超过安全大小')
+  const journal=JSON.parse(raw)
+  if(journal?.version!==VERSION||!['prepared','committed'].includes(journal.state)||
+     typeof journal.id!=='string'||!/^[a-f0-9-]{36}$/i.test(journal.id)||
+     typeof journal.directory!=='string'||resolve(journal.directory)!==journal.directory||
+     !journal.directory.startsWith(resolve(root)+'.online-settings-restore-')||
+     !Array.isArray(journal.entries)||journal.entries.length<1||journal.entries.length>2)
+    throw Error('在线恢复事务日志格式或路径异常；已保持启动冻结')
+  const dir=journal.directory
+  const st=regularFile(dir,{allowMissing:true})
+  if(st)throw Error('在线恢复事务目录类型异常')
+  let dirStat
+  try{dirStat=lstatSync(dir)}catch(e){if(e.code==='ENOENT')throw Error('在线恢复事务快照目录缺失；已保持启动冻结');throw e}
+  if(!dirStat.isDirectory()||dirStat.isSymbolicLink())throw Error('在线恢复事务快照目录不安全；已保持启动冻结')
+  const seen=new Set()
+  for(const entry of journal.entries){
+    if(!entry||!ALLOWED.has(entry.name)||seen.has(entry.name)||!isHash(entry.nextHash)||
+       !(entry.previousHash===null||isHash(entry.previousHash))||
+       entry.snapshot!==(entry.previousHash===null?null:entry.name+'.previous'))
+      throw Error('在线恢复事务条目无效；已保持启动冻结')
+    seen.add(entry.name)
+  }
+  return journal
+}
+function removeTransaction(root,journal){
+  // Removing the marker first is safe only after rollback or commit is complete.
+  rmSync(markerPath(root),{force:true})
+  syncDirectory(dirname(markerPath(root)))
+  rmSync(journal.directory,{recursive:true,force:true})
+  syncDirectory(dirname(journal.directory))
+}
+function replaceFromSnapshot(root,journal,entry){
+  const target=join(resolve(root),entry.name)
+  regularFile(target,{allowMissing:true})
+  if(entry.previousHash===null){rmSync(target,{force:true});syncDirectory(dirname(target));return}
+  const snapshot=join(journal.directory,entry.snapshot)
+  regularFile(snapshot)
+  const bytes=readFileSync(snapshot)
+  if(digest(bytes)!==entry.previousHash)throw Error('在线恢复事务快照校验失败：'+entry.name)
+  const tmp=target+'.online-rollback-'+randomUUID()+'.tmp'
+  try{
+    writeFileSync(tmp,bytes,{mode:0o600,flag:'wx'})
+    syncFile(tmp)
+    renameSync(tmp,target)
+    syncFile(target)
+    syncDirectory(dirname(target))
+  }finally{rmSync(tmp,{force:true})}
+}
+export function onlineSettingsRestoreMarkerPath(root){return markerPath(root)}
+
+/**
+ * Commit only the two explicitly editable portable settings files. The journal
+ * and rollback copies live beside (not inside) the data root so they survive
+ * changes to either target file. A prepared journal is always rolled back at
+ * startup; a committed journal is only cleaned up.
+ */
+export function commitOnlineSettingsRestore(root,writes){
+  const base=resolve(root)
+  const rootStat=lstatSync(base)
+  if(!rootStat.isDirectory()||rootStat.isSymbolicLink())throw Error('在线恢复根目录不安全')
+  if(readJournal(base))throw Error('存在未结算的在线恢复事务；禁止继续写入')
+  if(exists(markerPath(base)))throw Error('在线恢复事务日志无法读取；禁止继续写入')
+  if(!Array.isArray(writes)||writes.length<1||writes.length>2)throw Error('在线恢复文件数量超出限制')
+  const id=randomUUID(),directory=base+'.online-settings-restore-'+id
+  mkdirSync(directory,{mode:0o700})
+  const entries=[]
+  try{
+    const seen=new Set()
+    for(const row of writes){
+      const name=row?.path&&resolve(row.path)
+      const relative=name?name.slice(base.length+1):''
+      if(!ALLOWED.has(relative)||!name.startsWith(base+join('','/'))&& !name.startsWith(base+'\\') || seen.has(relative))
+        throw Error('在线恢复目标不在可编辑白名单内')
+      seen.add(relative)
+      regularFile(name,{allowMissing:true})
+      const next=readFileSync(row.tmp)
+      const previous=row.previous===null?null:Buffer.from(row.previous,'utf8')
+      const nextHash=digest(next),previousHash=previous===null?null:digest(previous)
+      const snapshot=previous===null?null:relative+'.previous'
+      if(snapshot){writeFileSync(join(directory,snapshot),previous,{mode:0o600,flag:'wx'});syncFile(join(directory,snapshot))}
+      const staged=join(directory,relative+'.next')
+      writeFileSync(staged,next,{mode:0o600,flag:'wx'});syncFile(staged)
+      entries.push({name:relative,nextHash,previousHash,snapshot,staged:relative+'.next'})
+    }
+    const journal={version:VERSION,id,state:'prepared',directory,entries}
+    writeMarker(base,journal)
+    for(const entry of entries){
+      const target=join(base,entry.name),staged=join(directory,entry.staged)
+      regularFile(target,{allowMissing:true})
+      renameSync(staged,target)
+      syncFile(target)
+      syncDirectory(dirname(target))
+    }
+    journal.state='committed'
+    writeMarker(base,journal)
+    removeTransaction(base,journal)
+    return entries.length
+  }catch(error){
+    // If the durable marker exists, recovery is hash-driven and repeatable.
+    try{if(exists(markerPath(base)))recoverOnlineSettingsRestore(base)}
+    catch(rollbackError){
+      const failure=new Error('在线设置恢复失败，且事务回滚未完成；启动将保持冻结，请保留事务文件供核查：'+String(rollbackError?.message||rollbackError),{cause:error})
+      failure.code='ONLINE_SETTINGS_ROLLBACK_INCOMPLETE'
+      throw failure
+    }
+    // No marker means no target was touched; the directory is an orphan.
+    if(!exists(markerPath(base)))rmSync(directory,{recursive:true,force:true})
+    throw error
+  }
+}
+
+/** Recover an interrupted online settings transaction before normal startup. */
+export function recoverOnlineSettingsRestore(root){
+  const base=resolve(root),journal=readJournal(base)
+  if(!journal)return {recovered:false}
+  if(journal.state==='committed'){
+    removeTransaction(base,journal)
+    return {recovered:true,action:'finalized'}
+  }
+  for(const entry of [...journal.entries].reverse()){
+    const target=join(base,entry.name),st=regularFile(target,{allowMissing:true})
+    const currentHash=st?digest(readFileSync(target)):null
+    if(currentHash===entry.previousHash)continue
+    if(currentHash!==entry.nextHash)throw Error('在线恢复目标内容既非原值也非新值：'+entry.name+'；事务保留，启动冻结')
+    replaceFromSnapshot(base,journal,entry)
+  }
+  removeTransaction(base,journal)
+  return {recovered:true,action:'rolled_back'}
+}
