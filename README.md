@@ -80,9 +80,9 @@ life 管理中心「数据备份」里新增「🗂️ 记忆文件每日备份�
 
 - `scripts/check-all.mjs`：语法检查 → 隐私扫描 → 全量离线测试；
 - `scripts/privacy-scan.mjs`：扫描本机用户路径、私钥头、高置信 API 令牌、凭据赋值、带密码 URL 与文档里的疑似真实 QQ/群号；
-- `scripts/make-patches.mjs`：从上游解包目录重新生成 `patches/*.patch`；
-- `scripts/verify-patch-coverage.mjs`：离线检查补丁覆盖与 hunk 结构；
-- `scripts/verify-patch-apply.mjs`：CI 对固定 npm 上游版本实测补丁应用，并逐文件比对 overlay；
+- `scripts/make-patches.mjs`：从上游解包目录生成完整 `patches/*.patch`；写入完整补丁时会清理临时的 `*-overlay-sync.patch` 增量层；
+- `scripts/verify-patch-coverage.mjs`：离线联合检查基础补丁与 `*-overlay-sync.patch` 的文件覆盖、hunk 数量和层内重复路径；
+- `scripts/verify-patch-apply.mjs`：CI 对固定 npm 上游版本依次应用基础补丁与增量同步层，并逐文件比对 overlay；出现漂移时输出差异上下文。
 - `.github/workflows/ci.yml`：仅在 `windows-latest`、Node 24 跑 `check-all`（项目只支持 Windows；Linux 不作为验收平台）。
 
 ## 目录
