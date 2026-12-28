@@ -24,6 +24,7 @@ import {ASSOCIATION_TYPES,associationText} from './life-memory-associations.mjs'
 import {normalizeVisualDetailSelection} from './active-recall-contract.mjs'
 import {executeLifeDecision,runLifeToolCycle} from './life-agent-read-runtime.mjs'
 import {withDurableFileLock,withDurableFileLockAsync} from './durable-file-lock.mjs'
+import {validatePublicVoiceStyleProposals} from './qq-language-style.mjs'
 
 const VERSION = 1
 const FILE = 'life-memory/candidates.json'
@@ -297,24 +298,7 @@ function validateOutput(raw,rows,history=[],voiceStyleSamples=[]){
       ...(p.personality_confidence!==undefined?{personalityConfidence:clamp(p.personality_confidence,0,1,0)}:{}),
       evidenceQuote:clean(p.evidence_quote,100)})
   }
-  const voiceStyleProposals=[]
-  const styleDimensions=new Set(['wording','sentence','rhythm','humor','emotion','interaction','clarity'])
-  const styleById=new Map((Array.isArray(voiceStyleSamples)?voiceStyleSamples:[]).map(row=>[row.id,row]))
-  for(const p of (Array.isArray(x.voice_style_proposals)?x.voice_style_proposals:[]).slice(0,2)){
-    const dimension=clean(p?.dimension,24),description=clean(p?.description,80),confidence=clamp(p?.confidence,0,1,0)
-    const ids=Array.isArray(p?.candidate_ids)?[...new Set(p.candidate_ids.filter(id=>typeof id==='string'&&allowed.has(id)))].slice(0,8):[]
-    const quotes=Array.isArray(p?.evidence_quotes)?p.evidence_quotes:[]
-    if(!styleDimensions.has(dimension)||description.length<8||description.length>70||
-      /[0-9]{4,}|(?:账号|密码|手机号|住址|身份证|联系方式|QQ号|UID|私聊原文|昵称)/i.test(description)||
-      /(?:必须|永远|每次都|固定地|总是|禁止|一定要)/.test(description)||/[“”‘’「」『』"']/u.test(description)||confidence<.65||ids.length<3||quotes.length!==ids.length)continue
-    const proofs=ids.map((id,i)=>{
-      const row=rows.find(r=>r.id===id),sample=styleById.get(id),quote=clean(quotes[i],60)
-      return row?.kind==='social'&&row.visibility==='public-event'&&row.evidenceCoverage==='complete'&&sample&&quote.length>=6&&quote.length<=45&&sample.reply.includes(quote)?{id,day:sample.day,quote}:null
-    })
-    const valid=proofs.filter(Boolean)
-    if(valid.length!==ids.length||new Set(valid.map(row=>row.id)).size<3||new Set(valid.map(row=>row.day)).size<2)continue
-    voiceStyleProposals.push({dimension,description,confidence,turnIds:ids,evidenceQuotes:valid.map(row=>row.quote)})
-  }
+  const voiceStyleProposals=validatePublicVoiceStyleProposals(x.voice_style_proposals,rows,voiceStyleSamples)
   const associationProposals=[],associationRows=[...rows,...history]
   const associationMalformed=Object.hasOwn(x,'associations')&&!Array.isArray(x.associations)?1:0
   const associationProposed=Array.isArray(x.associations)?x.associations.length:associationMalformed
