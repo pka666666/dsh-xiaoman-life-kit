@@ -37,7 +37,7 @@ export function buildWrapperContent({ scriptPath, configPath, logFile }) {
   return [
     '@echo off',
     'chcp 65001 >nul',
-    `if not exist ${q(path.win32.dirname(logFile))} mkdir ${q(path.win32.dirname(logFile))}`,
+    `if not exist ${q(path.dirname(logFile))} mkdir ${q(path.dirname(logFile))}`,
     `${q(process.execPath)} ${q(scriptPath)} --config ${q(configPath)} >> ${q(logFile)} 2>&1`,
     '',
   ].join('\r\n')
