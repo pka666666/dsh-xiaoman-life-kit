@@ -234,7 +234,8 @@ export function createLifeWillingness({dataDir,getAccountTag,getContext,invokeMo
     const localPrivateRead=localScope&&Boolean(privateRead)&&
       ['dafeiyu_memory_recall','dafeiyu_life_recall'].includes(privateRead.tool)&&
       safeCandidates.length===1&&scene==='main'&&trigger==='main-session-private-read'
-    if(enabled()!==true&&!localPrivateRead)return deny('life-not-ready')
+    const decisionStillEnabled=()=>scope===current()&&(enabled()===true||(localPrivateRead&&localReadOnly(scope)))
+    if(!decisionStillEnabled())return deny('life-not-ready')
     // A synthetic local-session scope exists only so the owner's own local
     // identity memories can still pass through the SAME Life willingness
     // decision when Bilibili is unavailable. It must never become a fallback
@@ -281,7 +282,7 @@ export function createLifeWillingness({dataDir,getAccountTag,getContext,invokeMo
         if(['interests','public-memory','public-speech','growth-or-emotion'].includes(stage))
           step('journal',{code:'life-context-degraded',layer:stage})
       }
-      if(scope!==current()||enabled()!==true){try{trace?.finish({state:'blocked',code:'life-account-changed'})}catch{};return deny('life-account-changed')}
+      if(!decisionStillEnabled()){try{trace?.finish({state:'blocked',code:'life-account-changed'})}catch{};return deny('life-account-changed')}
       if(typeof context?.validateRecall==='function'&&context.validateRecall()!==true)return deny('video-recall-evidence-changed')
       // Anonymous context fingerprint supports cross-day counterfactual audits;
       // never store private words, source keys or actual model prompt here.
@@ -378,7 +379,7 @@ export function createLifeWillingness({dataDir,getAccountTag,getContext,invokeMo
         trace?.finish({state:'blocked',code:'video-recall-evidence-changed'})
         return deny('video-recall-evidence-changed')
       }
-      settleLifeAssociation({offer:associationOffer,...associationResult,valid:!parsed.invalid&&scope===current()&&enabled()===true&&context?.validateRecall?.()===true,trace:step})
+      settleLifeAssociation({offer:associationOffer,...associationResult,valid:!parsed.invalid&&decisionStillEnabled()&&context?.validateRecall?.()===true,trace:step})
       step('model-choice',{action:parsed.action,code:parsed.invalid?'model-invalid':'model-accepted',
         reasonProvided:typeof parsed.reason==='string'&&parsed.reason.trim().length>0,
         reasonChars:typeof parsed.reason==='string'?parsed.reason.length:0,
@@ -543,9 +544,15 @@ export function createLifeWillingness({dataDir,getAccountTag,getContext,invokeMo
     }
     if(!proof||typeof proof.id!=='string')return {ok:false,reason:'life-willingness-proof-missing'}
     const saved=approvals.get(proof.id)
+    const localTarget=kind==='session_private_read'?exactPrivateRead(payload):null
+    const localPrivateReadProof=Boolean(saved&&kind==='session_private_read'&&saved.kind==='session_private_read'&&
+      saved.sealedPrivateRead&&!saved.sealedPrivateRead.used&&!saved.settled&&localReadOnly(current())&&localTarget&&
+      JSON.stringify(localTarget)===JSON.stringify(exactPrivateRead(saved.sealedPrivateRead)))
+    const admissionValid=localPrivateReadProof||saved?.settled===true||admission.check(saved?.scope,saved?.admissionToken)
     if(!saved||!SCOPE.test(current())||saved.scope!==current()||proof.scope!==saved.scope||
-       proof.kind!==saved.kind||(kind!==saved.kind&&!(saved.kind==='video_bundle'&&saved.sealedBundle?.children.some(c=>c.kind===kind)))||saved.expiresAt<=now()||enabled()!==true||
-       (!saved.settled&&!admission.check(saved.scope,saved.admissionToken)))
+       proof.kind!==saved.kind||(kind!==saved.kind&&!(saved.kind==='video_bundle'&&saved.sealedBundle?.children.some(c=>c.kind===kind)))||
+       saved.expiresAt<=now()||(enabled()!==true&&!localPrivateReadProof)||
+       (!saved.settled&&!admissionValid))
       return {ok:false,reason:'life-willingness-proof-expired'}
     // Host-owned video intent must remain byte-exact and one-use. A valid
     // Life-willingness proof for a different target or expression never grants
@@ -641,7 +648,11 @@ export function createLifeWillingness({dataDir,getAccountTag,getContext,invokeMo
       // A share with no consumed proof and a trusted not-sent settlement
       // likewise cannot have started a write; never release a used share here.
       const unusedShare=row.kind==='share_video'&&row.sealedSocial&&row.executionStarted!==true&&row.sealedSocial.used.size===0&&status==='not-sent'
-      if(row.sealedPrivateRead||row.sealedOwnerWrite||unusedShare){
+      if(row.sealedPrivateRead){
+        approvals.delete(proof.id)
+        return {ok:false}
+      }
+      if(row.sealedOwnerWrite||unusedShare){
         const oldStatus=row.sealedOwnerWrite?.used?(['verified','uncertain','not-sent'].includes(status)?status:'uncertain'):'not-sent'
         const released=admission.settle(row.scope,row.admissionToken,{verified:oldStatus==='verified',reason:oldStatus})
         if(released.ok){approvals.delete(proof.id);if(activeScopes.get(row.scope)?.proofId===proof.id)activeScopes.delete(row.scope);scheduleDrain(1)}
@@ -664,7 +675,7 @@ export function createLifeWillingness({dataDir,getAccountTag,getContext,invokeMo
     code=row.sealedBundle?status:code
     const settledCode=code
     if(!row.settled){
-      const released=admission.settle(row.scope,row.admissionToken,{verified:settledCode==='verified'||settledCode==='delegated',reason:settledCode})
+      const released=row.sealedPrivateRead?{ok:true}:admission.settle(row.scope,row.admissionToken,{verified:settledCode==='verified'||settledCode==='delegated',reason:settledCode})
       if(!released.ok)return {ok:false,reason:released.reason||'life-admission-release-failed'}
       try{
         row.trace?.step('execution-result',{action:row.kind,result:code,actionRef:tokenRef(row.scope,'life-approved-action:'+row.id),
