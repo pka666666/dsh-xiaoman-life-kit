@@ -86,17 +86,42 @@ test('完整备份：逐文件复制 + 活跃 SQLite WAL 一致性快照 + 跳�
   } finally { try { writer?.close() } catch { /* ignore */ } cleanup(d) }
 })
 
+
+test('锁释放所有权：旧备份进程不能删除后来创建的新锁', () => {
+  const d = dir()
+  try {
+    const lock = path.join(d, '.memory-backup.lock')
+    const fd = fs.openSync(lock, 'wx', 0o600)
+    fs.writeSync(fd, JSON.stringify({ pid: process.pid, token: 'old-owner' }))
+    // 模拟旧锁路径被外部清理，另一个备份进程随后取得同一路径。
+    fs.closeSync(fd)
+    fs.unlinkSync(lock)
+    fs.writeFileSync(lock, JSON.stringify({ pid: process.pid, token: 'new-owner' }))
+    const ownedFd = fs.openSync(lock, 'r')
+    assert.equal(mod.releaseMemoryBackupLock(lock, ownedFd, 'old-owner'), false)
+    assert.equal(JSON.parse(fs.readFileSync(lock, 'utf8')).token, 'new-owner')
+  } finally { cleanup(d) }
+})
+
 test('并发锁：已有备份在跑（新锁）返回 busy；超过 6 小时的陈旧锁可回收', async () => {
   const d = dir()
   try {
     const src = path.join(d, 'src'); fs.mkdirSync(src); fs.writeFileSync(path.join(src, 'a.txt'), 'a')
     const dest = path.join(d, 'out'); fs.mkdirSync(dest)
     const config = { time: '04:00', destination: dest, sources: [{ path: src, as: 'src' }] }
-    const lock = path.join(dest, '.memory-backup.lock'); fs.writeFileSync(lock, '{"pid":1}')
-    const r1 = await runBackup({ config })
-    assert.equal(r1.ok, false); assert.equal(r1.busy, true); assert.equal(r1.reason, 'another-backup-running')
-    assert.equal(fs.existsSync(lock), true) // 不是我们的锁，不删
-    const old = new Date(Date.now() - 7 * 3600 * 1000); fs.utimesSync(lock, old, old)
+    const lock = path.join(dest, '.memory-backup.lock')
+    const old = new Date(Date.now() - 7 * 3600 * 1000)
+    // 即使超过陈旧阈值，只要锁记录的进程仍存活，也不能误删正在运行的备份锁。
+    fs.writeFileSync(lock, JSON.stringify({ pid: process.pid })); fs.utimesSync(lock, old, old)
+    const live = await runBackup({ config })
+    assert.equal(live.ok, false); assert.equal(live.busy, true)
+    assert.equal(fs.existsSync(lock), true)
+    // 无法解析锁所有者时也不能猜测进程已退出，必须保守保持 busy。
+    fs.writeFileSync(lock, '{invalid'); fs.utimesSync(lock, old, old)
+    const malformed = await runBackup({ config })
+    assert.equal(malformed.ok, false); assert.equal(malformed.busy, true)
+    // 只有明确不存在的 PID 才允许按陈旧锁回收。
+    fs.writeFileSync(lock, JSON.stringify({ pid: 2147483647 })); fs.utimesSync(lock, old, old)
     const r2 = await runBackup({ config })
     assert.equal(r2.ok, true); assert.equal(fs.existsSync(lock), false)
   } finally { cleanup(d) }

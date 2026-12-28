@@ -20,6 +20,34 @@ const SQLITE_EXT = new Set(['.sqlite', '.sqlite3', '.db'])
 const SKIP_BASENAME_RE = /(?:\.lock|\.tmp|\.part|\.crdownload)$/i
 const STALE_LOCK_MS = 6 * 3600 * 1000
 
+// Release only the lock instance created by this process. A stale/externally
+// replaced path must never be unlinked by the previous owner's finally block.
+export function releaseMemoryBackupLock(lockFile, lockFd, lockToken) {
+  try { if (lockFd !== null && lockFd !== undefined) fs.closeSync(lockFd) } catch { /* best effort close */ }
+  if (!lockToken) return false
+  try {
+    const current = JSON.parse(fs.readFileSync(lockFile, 'utf8'))
+    if (current?.token !== lockToken) return false
+    fs.unlinkSync(lockFile)
+    return true
+  } catch (error) {
+    if (error?.code === 'ENOENT') return false
+    return false
+  }
+}
+
+// An old timestamp alone does not prove that a backup is stale: large backups
+// can legitimately run for hours. Treat permission/unknown probe errors as
+// alive (fail closed); only ESRCH proves that the recorded PID is gone.
+function lockOwnerAlive(lockFile) {
+  let owner
+  try { owner = JSON.parse(fs.readFileSync(lockFile, 'utf8')) } catch { return true }
+  const pid = Number(owner?.pid)
+  if (!Number.isSafeInteger(pid) || pid <= 0) return true
+  try { process.kill(pid, 0); return true }
+  catch (error) { return error?.code !== 'ESRCH' }
+}
+
 const USER_ERROR = message => Object.assign(new Error(message), { userError: true })
 
 export function isValidTime(value) {
@@ -152,18 +180,26 @@ export async function runBackup({ config: rawConfig, now = new Date(), log = () 
   fs.mkdirSync(destination, { recursive: true })
   const lockFile = path.join(destination, '.memory-backup.lock')
   let lockFd = null
+  let lockToken = ''
   let stagingCreated = null
   try {
     try {
       lockFd = fs.openSync(lockFile, 'wx', 0o600)
-      fs.writeSync(lockFd, JSON.stringify({ pid: process.pid, startedAt: new Date().toISOString() }))
+      lockToken = crypto.randomUUID()
+      fs.writeSync(lockFd, JSON.stringify({ pid: process.pid, token: lockToken, startedAt: new Date().toISOString() }))
     } catch (error) {
       if (error?.code !== 'EEXIST') throw error
       let stat = null; try { stat = fs.statSync(lockFile) } catch { /* race */ }
-      if (stat && Date.now() - stat.mtimeMs > STALE_LOCK_MS) {
-        try { fs.unlinkSync(lockFile) } catch { /* ignore */ }
-        lockFd = fs.openSync(lockFile, 'wx', 0o600)
-        fs.writeSync(lockFd, JSON.stringify({ pid: process.pid, startedAt: new Date().toISOString(), staleLockReplaced: true }))
+      if (stat && Date.now() - stat.mtimeMs > STALE_LOCK_MS && !lockOwnerAlive(lockFile)) {
+        try { fs.unlinkSync(lockFile) } catch { /* another process may have replaced it */ }
+        try {
+          lockFd = fs.openSync(lockFile, 'wx', 0o600)
+          lockToken = crypto.randomUUID()
+          fs.writeSync(lockFd, JSON.stringify({ pid: process.pid, token: lockToken, startedAt: new Date().toISOString(), staleLockReplaced: true }))
+        } catch (reclaimError) {
+          if (reclaimError?.code === 'EEXIST') return { ok: false, busy: true, reason: 'another-backup-running', lockFile }
+          throw reclaimError
+        }
       } else return { ok: false, busy: true, reason: 'another-backup-running', lockFile }
     }
     const stamp = formatBackupStamp(now)
@@ -251,10 +287,7 @@ export async function runBackup({ config: rawConfig, now = new Date(), log = () 
     return { ok: false, reason: 'exception', error: String(error?.message || error), exitCode: 2 }
   } finally {
     if (stagingCreated) { try { fs.rmSync(stagingCreated, { recursive: true, force: true }) } catch { /* ignore */ } }
-    if (lockFd !== null) {
-      try { fs.closeSync(lockFd) } catch { /* ignore */ }
-      try { fs.unlinkSync(lockFile) } catch { /* ignore */ }
-    }
+    if (lockFd !== null) releaseMemoryBackupLock(lockFile, lockFd, lockToken)
   }
 }
 
