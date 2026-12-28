@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { createPersonalityEvolution } from '../overlay/dsh-dafeiyu-life/lib/personality-evolution.mjs'
 import { createLifeReflectionSandbox } from './helpers/life-reflection-runtime-sandbox.mjs'
-import { createQQOwnerBridge } from '../overlay/dsh-dafeiyu-life/lib/qq-owner-bridge.mjs'
+import { createQQOwnerBridgeSandbox } from './helpers/qq-owner-bridge-runtime-sandbox.mjs'
 import { validateOwnerVoiceStyleProposals, validatePublicVoiceStyleProposals } from '../overlay/dsh-dafeiyu-life/lib/qq-language-style.mjs'
 
 const DAY = 86400000
@@ -195,6 +195,8 @@ test('QQ 主人回合经真实语义提炼与经历落库后，第三次重复�
     {messageId:'qq-style-3',at:Date.parse('2026-12-22T12:00:00Z'),userText:'最后帮我总结一下。',assistantText:'我先说结论，再把原因慢慢展开。',quote:'我先说结论，再把'},
   ]
   let calls=0,lastPrompt=''
+  const bridgeSandbox=await createQQOwnerBridgeSandbox()
+  const {createQQOwnerBridge}=bridgeSandbox.module
   const bridge=createQQOwnerBridge({
     dataDir:dir,getConfig:()=>({masterEnabled:true,qqOwnerShareEnabled:true}),getOwnerId:()=>'',
     now:()=>Date.parse('2026-12-28T12:00:00Z'),
@@ -226,5 +228,5 @@ test('QQ 主人回合经真实语义提炼与经历落库后，第三次重复�
     assert.equal(third.analysis.voiceStyle.added,3)
     assert.equal(growth.status().voiceStyle.length,1)
     assert.match(growth.context({scene:'chat',maxChars:1200}),/按层次展开说明/)
-  }finally{bridge.close()}
+  }finally{bridge.close();bridgeSandbox.close()}
 }))
