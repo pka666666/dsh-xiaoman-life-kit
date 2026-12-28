@@ -4205,7 +4205,7 @@ logger:{warn:m=>log('统一待办回访：'+m)}})
       if(platformReady()&&trustedLifeAccountTag())return ''
       const integration=getSessionIntegration(),capabilities=sessionIntegration.getCapabilities()
       const sessionId=String(cfg.mainSessionId||'').replace(/^session-/,'').trim()
-      if(cfg.masterEnabled!==true||!sessionId||['unavailable','work'].includes(integration?.mode)||capabilities?.persona!==true)return ''
+      if(!sessionId||['unavailable','work'].includes(integration?.mode)||capabilities?.persona!==true)return ''
       return createHash('sha256').update(`dsh-local-life-session-v1\0${sessionId}\0${integration.mode}\0${String(integration.revision??'')}`).digest('hex').slice(0,16)
     }catch{return ''}
   }
