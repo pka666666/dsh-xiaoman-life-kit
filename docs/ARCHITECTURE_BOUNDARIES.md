@@ -103,6 +103,7 @@
 6. **QQ 桥接入口仍较大**：`bridge.js` 约 2,240 行，但已有入站/出站、群聊、纠正取消、任务执行等子模块；应先审查剩余协调逻辑和边界，不应推翻已拆分的管线。
 7. **管理界面与业务装配**：`management-console.js` 和 QQ `client.js` 后续可按界面职责拆分，但优先级低于记忆/行为边界和安全门禁。
 8. **后台任务异步启动竞态（已修复）**：原 `/task` 执行链在异步工作区准备后未再次检查管理员权限/取消/停止状态，存在权限撤销或宿主停止后迟到启动的窗口。本 PR 已增加动态管理员名单读取、启动前二次复核和已释放 Agent 的启动保护，并补充回归测试。
+9. **反思证据私密读取依赖调用方（已修复）**：`reflectionEvidence()` 原先允许调用方用 `visibility`/`subjectUid` 选择私密交流，但没有在内核调用 `canReadPrivate()`。当前调用点只请求 `public-event`，尚未发现实际越权读取；现已要求显式域/角色/行为者授权，并验证低敏感级别及当前账号。
 
 ## 5. 必须保持的安全与数据所有权
 
@@ -180,9 +181,10 @@ CI 使用 Windows runner 和 Node.js 24，执行上述门禁，再运行 `script
 - `guardLongTermMemory()` 通过对象展开保留底层接口，再包装 `activeMemories()`、`selfRecallMemories()`、`listForVisualization()` 等面向普通召回/展示的读取接口；普通召回会过滤历史敏感记录。
 - 原始 `list()` 没有被过滤包装，因此它仍是可读取完整历史数据的底层接口。当前找到的两个业务调用点是管理中心的记忆视图和管理 API；二者走管理路由的宿主认证/管理身份检查。另有底层守门器内部调用，用于级联遗忘和写入溯源。
 - 当前没有找到原始 `list()` 被直接拼入模型普通提示词/回忆上下文的证据。因此不能把它直接定性为模型记忆泄漏，也不应贸然用过滤版替换管理界面需要的历史检查能力。
+- `reflectionEvidence()` 是另一个返回经历正文的接口。此前它允许通过 `visibility`/`subjectUid` 选择 `private-social`，但没有在内核验证 `canReadPrivate()`；当前所有已检索调用点都只传 `public-event`，未发现实际私密读取路径。本 PR 已要求非公开读取必须显式传入 `domain`、`role`、`actorUid` 并通过 `canReadPrivate()`，同时检查 `sensitivity==='low'`、`privateInsightSafe()` 和当前账号归属。守门器原有 `guardGateway` 也会继续对该接口输出执行敏感内容过滤。
 - 现有 `conservative-memory-guard.test.mjs` 覆盖了 `activeMemories()` 对旧敏感记录的过滤，但没有明确测试“完整历史检查只能从受保护的管理入口访问”。
 
-后续应把这类能力明确命名为特权检查接口（例如 `inspectAll`），让普通记忆应用层只依赖受守门的 recall/read 端口，并补充管理路由认证与模型上下文隔离测试。此项先做接口审计，不先改数据行为。
+后续应把完整历史检查能力明确命名为特权检查接口（例如 `inspectAll`），让普通记忆应用层只依赖受守门的 recall/read 端口，并补充管理路由认证与模型上下文隔离测试。`reflectionEvidence()` 已先完成内核授权收紧；当前新增的是源代码契约回归测试，尚未获得全量离线测试运行结果。
 
 ### 8.2 行为应用层与执行内核
 
