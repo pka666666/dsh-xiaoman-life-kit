@@ -4,6 +4,7 @@ import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
+import { DatabaseSync } from 'node:sqlite'
 import { pathToFileURL, fileURLToPath } from 'node:url'
 import { mirrorOverlay } from './helpers/overlay-mirror.mjs'
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
@@ -14,6 +15,34 @@ const { createQQOwnerBridge } = await import(pathToFileURL(path.join(lifeLib, 'q
 const dir = () => fs.mkdtempSync(path.join(os.tmpdir(), 'xiaoman-qq-store-'))
 const cleanup = d => { try { fs.rmSync(d, { recursive: true, force: true }) } catch { /* ignore */ } }
 const OWNER_CHAT = 'dm:100010001'
+
+
+test('SQLite v1 → v2 迁移：旧 outbox 自动增加租约令牌列，旧待发消息仍可领取', () => {
+  const d = dir()
+  try {
+    const db = new DatabaseSync(path.join(d, 'qq-bridge.sqlite'))
+    db.exec(`
+      CREATE TABLE outbox (
+        id TEXT PRIMARY KEY, text TEXT NOT NULL, reason TEXT NOT NULL DEFAULT '',
+        created_at INTEGER NOT NULL, state TEXT NOT NULL DEFAULT 'pending',
+        attempts INTEGER NOT NULL DEFAULT 0, last_attempt_at INTEGER NOT NULL DEFAULT 0,
+        next_attempt_at INTEGER NOT NULL DEFAULT 0, lease_until INTEGER NOT NULL DEFAULT 0,
+        sent_at INTEGER NOT NULL DEFAULT 0, error TEXT NOT NULL DEFAULT ''
+      );
+      INSERT INTO outbox(id, text, created_at) VALUES ('legacy-v1', 'old pending', 1000);
+      PRAGMA user_version = 1;
+    `)
+    db.close()
+    const s = openQqDurableStore({ dir: d, now: () => 2000 })
+    assert.equal(s.stats().schema, 2)
+    assert.equal(s.stats().synchronous, 2, 'WAL connection must use FULL synchronous commits')
+    const claim = s.claimNextOutbox({ at: 2000 })
+    assert.equal(claim.id, 'legacy-v1')
+    assert.ok(claim.lease_token)
+    assert.equal(s.completeOutbox('legacy-v1', { at: 2001, leaseToken: claim.lease_token }), true)
+    s.close()
+  } finally { cleanup(d) }
+})
 
 test('旧版 JSON 迁移进 SQLite：主人日志、群日志、outbox 与配额元数据不丢，重复打开不重复导入', async () => {
   const d = dir()
@@ -85,12 +114,12 @@ test('outbox 状态机：幂等入队、上限 20、领用租约、崩溃回收�
     assert.equal(s2.claimNextOutbox({ at: t }), null) // 恢复后先等一个 retryMs，避免重启瞬间重发
     const again = s2.claimNextOutbox({ at: t + 2001 })
     assert.equal(again.id, 'a'); assert.equal(again.attempts, 2)
-    s2.failOutbox('a', { at: t + 2001, error: 'network' })
+    s2.failOutbox('a', { at: t + 2001, error: 'network', leaseToken: again.lease_token })
     assert.equal(s2.outboxError('a'), 'network'); assert.equal(s2.outboxPendingCount(), 1)
     assert.equal(s2.claimNextOutbox({ at: t + 2002 }), null)
     const third = s2.claimNextOutbox({ at: t + 2001 + 4000 }) // attempts=2 → 退避 2000*2=4000
     assert.equal(third.attempts, 3)
-    s2.completeOutbox('a', { at: t + 9000 })
+    s2.completeOutbox('a', { at: t + 9000, leaseToken: third.lease_token })
     assert.equal(s2.outboxPendingCount(), 0)
     assert.equal(s2.enqueueOutbox({ id: 'a', text: 'hello' }).duplicate, true) // sent 过的 id 不再入队
 
@@ -98,6 +127,29 @@ test('outbox 状态机：幂等入队、上限 20、领用租约、崩溃回收�
     assert.equal(s2.outboxPendingCount(), OUTBOX_MAX_PENDING)
     assert.equal(s2.claimNextOutbox({ at: t + 1000 }).id, 'b5') // 最旧的 5 条被淘汰
     s2.close()
+  } finally { cleanup(d) }
+})
+
+
+test('outbox 租约栅栏：旧领取者不能确认/失败新领取者的消息，续租可阻止过早回收', () => {
+  const d = dir()
+  try {
+    let t = 10_000
+    const s = openQqDurableStore({ dir: d, now: () => t, leaseMs: 1000, retryMs: 500 })
+    s.enqueueOutbox({ id: 'fenced', text: 'lease fenced message', at: t })
+    const first = s.claimNextOutbox({ at: t })
+    assert.ok(first.lease_token)
+    assert.equal(s.renewOutboxLease('fenced', { at: t + 800, leaseToken: first.lease_token }), true)
+    assert.equal(s.claimNextOutbox({ at: t + 1500 }), null) // 续租后的租约仍有效
+    const second = s.claimNextOutbox({ at: t + 1900 })
+    assert.ok(second)
+    assert.notEqual(second.lease_token, first.lease_token)
+    assert.equal(s.completeOutbox('fenced', { at: t + 1901, leaseToken: first.lease_token }), false)
+    assert.equal(s.failOutbox('fenced', { at: t + 1901, error: 'stale sender', leaseToken: first.lease_token }), false)
+    assert.equal(s.outboxPendingCount(), 1)
+    assert.equal(s.completeOutbox('fenced', { at: t + 1902, leaseToken: second.lease_token }), true)
+    assert.equal(s.outboxPendingCount(), 0)
+    s.close()
   } finally { cleanup(d) }
 })
 
