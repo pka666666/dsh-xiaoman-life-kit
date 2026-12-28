@@ -4,7 +4,7 @@ import { mkdtempSync, readFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { createPersonalityEvolution } from '../overlay/dsh-dafeiyu-life/lib/personality-evolution.mjs'
-import { createLifeReflectionSandbox } from './helpers/life-reflection-runtime-sandbox.mjs'
+import { createLifeReflectionSandbox } from './helpers/life-reflection-runtime-sandbox-fixed.mjs'
 import { createQQOwnerBridgeSandbox } from './helpers/qq-owner-bridge-runtime-sandbox.mjs'
 import { validateOwnerVoiceStyleProposals, validatePublicVoiceStyleProposals } from '../overlay/dsh-dafeiyu-life/lib/qq-language-style.mjs'
 
