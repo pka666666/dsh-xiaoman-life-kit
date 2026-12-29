@@ -334,3 +334,34 @@ PR #15 最新 head `3632a430b121a38e0062d6d01297b0f715a86925` 已通过 Windows 
 
 - Windows Node 24 CI run 593 passed after the failed-stream timing regression and QQ usage source audit: syntax 135 files; patch coverage Life 49 / OneBot 28; privacy scan clean; offline tests **265/265**; exact patch application Life 50 / OneBot 28 files byte-identical after LF normalization.
 - Timing observer tests cover success/failure streams, observer isolation, UUID uniqueness, phase aggregation and invalid values. QQ foreground per-turn usage remains unimplemented; the next slice is a privacy-safe delta journal based on stable same-session cumulative projection snapshots, using the exact published OneBot 0.12.1 source base.
+
+
+---
+
+## 最新接手记录（2026-12-29，T01 首轮基线审计）
+
+### 当前开发状态
+
+- 开发分支：`codex/xiaoman-r3-unified-20261229`
+- 候选代码基线：`fa417327ebf17223250f135bd1ac3e688add44de`（从 GitHub branch ref 读取）
+- 本轮新增审计文档提交：`7aae51f060cf649555643e57148e9f4ea57a4d3b`
+- 动态进度更新提交：`0421fd1cc23cf9e2e7142e21827f11acf5774b34`
+- 当前 HEAD 应以分支 ref 实时查询为准；以上为本轮连续提交记录。
+- 新增 `docs/T01_BASELINE_AUDIT_20261229.md`，初步登记唯一事实来源、S01–S16 历史证据映射、身份测试对象、环境限制和未决项。
+- `docs/PROJECT_PROGRESS.md` 已将 T01 更新为“进行中”，未将任何任务提前标记完成。
+
+### 本轮实际执行
+
+- 阅读 README、四册设计文档、锁定指纹、项目工作约定、动态进度、R3 统一交接、R3 Windows staging 报告，以及架构边界、依赖图、RuntimeContext/Memory/Behavior 契约。
+- 核对第 01、02 册锁定 blob SHA 与锁定记录一致；没有修改锁定文档。
+- 固定候选 HEAD `fa417327ebf17223250f135bd1ac3e688add44de`。该 SHA 的 commit status 与 push workflow 查询未返回直接 CI 记录。
+- 历史证据仍按环境等级分开：R3 66 项 56 PASS / 2 FAIL / 8 BLOCKED；D04/D07 仍 FAIL，E01–E08 仍 BLOCKED。
+- 本轮只新增/更新审计与进度文档；没有修改运行时代码、发行 patch、生产配置或数据；没有执行 Node、Windows、DSH staging、真实 QQ/B站/模型或生产动作。
+
+### 当前限制与下一步
+
+- 当前会话只有 GitHub 远端接口，没有本机 Windows/PowerShell/Node/DSH staging 执行能力。不能声称已运行候选 HEAD 的 Windows CI 或宿主验收。
+- T01 尚未完成：对照版本尚未固定，S01–S16 仅完成历史证据初步映射，Windows 隔离环境与逐项场景回放未执行。
+- 下一步先在可运行 Windows Node 24 的隔离工作区确认候选 SHA、精确上游 npm tarball、DSH 版本和 profile；固定合格对照版本；执行无副作用基线回放。
+- 随后按锁定依赖推进 T02 普通 QQ 前台 Token 计量与 T03 身份/隐私矩阵。不得把 Life 周期性自主生活改成事件驱动，不降低模型或推理，不削弱记忆。
+- D04/D07、E01–E08 继续隔离在其专项范围内；不阻断无关只读清单与文档/观测工作。
