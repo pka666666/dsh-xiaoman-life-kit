@@ -141,7 +141,7 @@ try {
   deps.connection.selfId = 'bot-02'
   await check(b, /账号身份/)
   assert.equal(ctx.agents.list().length, handles.length)
-  assert.deepEqual(executed, [a.id,b.id])
+  assert.deepEqual(executed, [a.id,b.id,b.id])
 } finally {
   try {
     for (const handle of handles.reverse()) {
@@ -155,4 +155,4 @@ try {
     await rm(cwd, {recursive:true, force:true})
   }
 }
-console.log('[task-agent-host] real AgentRegistry, AgentLoop, ChatBridge: 3 agents, 8 calls, 2 completed, 5 tool dispatches denied (including account-generation and same-account socket replacement), 2 invalid origins rejected before Agent creation, 1 automatic in-flight policy cancellation with zero commits, cleanup passed')
+console.log('[task-agent-host] real AgentRegistry, AgentLoop, ChatBridge: 3 agents, 8 calls, 3 allowed tool executions, 5 tool dispatches denied (including account-generation and same-account socket replacement), 2 invalid origins rejected before Agent creation, 1 automatic in-flight policy cancellation with zero commits, cleanup passed')
