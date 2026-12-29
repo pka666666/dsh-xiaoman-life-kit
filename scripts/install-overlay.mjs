@@ -5,8 +5,10 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { assertKnownPatchFiles, orderedPatchFiles } from './patch-order.mjs'
 
 const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
+assertKnownPatchFiles()
 const args = process.argv.slice(2)
 const getArg = name => { const i = args.indexOf(name); return i >= 0 ? args[i + 1] : undefined }
 const profile = path.resolve(getArg('--profile') || process.env.DSH_PROFILE_DIR || '')
@@ -45,6 +47,21 @@ for (const sharedFile of ['qq-bridge-channel.mjs', 'runtime-context.mjs']) {
   const sharedDst = path.join(dshHome, 'shared', sharedFile)
   if (!fs.existsSync(sharedSrc)) { console.error('缺少共享模块: ' + sharedSrc); process.exit(2) }
   plan.push({ pkg: 'shared', rel: sharedFile, src: sharedSrc, dst: sharedDst, exists: fs.existsSync(sharedDst) })
+}
+// Install must not diverge from the canonical release patch chain used by staging and CI.
+for (const pkg of packages) {
+  const chainPaths = new Set(orderedPatchFiles(pkg.dir).flatMap(file =>
+    fs.readFileSync(file, 'utf8').split(/\r?\n/)
+      .filter(line => line.startsWith('+++ b/'))
+      .map(line => line.slice('+++ b/'.length)),
+  ))
+  const missing = plan
+    .filter(row => row.pkg === pkg.dir && !chainPaths.has(row.rel.split(path.sep).join('/')))
+    .map(row => row.rel.split(path.sep).join('/'))
+  if (missing.length) {
+    console.error('overlay 文件未进入当前发行补丁链（见 scripts/patch-order.json）: ' + missing.join(', '))
+    process.exit(2)
+  }
 }
 console.log((apply ? '准备安装' : 'DRY RUN（不会写入）') + ` profile=${profile} dshHome=${dshHome}；写入 ${plan.length} 个文件`)
 for (const row of plan) console.log(`  ${row.exists ? '替换' : '新增'} ${row.pkg}/${row.rel.replaceAll('\\', '/')}`)
