@@ -10,3 +10,20 @@ test('cycle expansion detects newly mutually reachable modules',()=>{
  assert.deepEqual(addedCyclePairs([['a','b']],[['a','b','c']]),[['a','c'],['b','c'],['c','c']])
  assert.deepEqual(addedCyclePairs([['a','b']],[['a','b']]),[])
 })
+
+// T01: exercise both kernel boundaries and the actual regression gate.
+import { architectureRegressions, legacyCycles } from '../scripts/architecture-boundaries.mjs'
+test('behavior kernel cannot depend on channel, memory kernel or behavior application',()=>{
+ const layers={kernel:'behavior-kernel',qq:'channel',memory:'memory-kernel',app:'behavior-application',other:'behavior-kernel'}
+ const edges=['qq','memory','app','other'].map(to=>({from:'kernel',to}))
+ assert.deepEqual(boundaryViolations({edges},layers),edges.slice(0,3))
+})
+test('regression gate accepts unchanged legacy cycles but rejects a new cycle',()=>{
+ assert.deepEqual(architectureRegressions({edges:[],cycles:legacyCycles}),{forbidden:[],expandedCycles:[]})
+ const result=architectureRegressions({edges:[],cycles:[...legacyCycles,['new-a','new-b']]})
+ assert.ok(result.expandedCycles.some(pair=>pair[0]==='new-a'&&pair[1]==='new-b'))
+})
+test('regression gate rejects a classified production kernel to channel edge',()=>{
+ const edge={from:'dsh-dafeiyu-life/lib/life-agreement-kernel.mjs',to:'dsh-onebot-qq/lib/bridge.js'}
+ assert.deepEqual(architectureRegressions({edges:[edge],cycles:[]}).forbidden,[edge])
+})
