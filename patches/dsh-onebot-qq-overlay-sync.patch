@@ -1,3 +1,4 @@
+===================================================================
 diff --git a/lib/connection.js b/lib/connection.js
 --- a/lib/connection.js
 +++ b/lib/connection.js
@@ -55,6 +56,7 @@ diff --git a/lib/connection.js b/lib/connection.js
              this.stopHeartbeat();
              this.setConnected(false);
              this.failAllPending(new OneBotNotConnectedError('OneBot WS closed (code ' + code + ')'));
+===================================================================
 diff --git a/lib/bridge.js b/lib/bridge.js
 --- a/lib/bridge.js
 +++ b/lib/bridge.js
@@ -62,7 +64,7 @@ diff --git a/lib/bridge.js b/lib/bridge.js
  import { healthReport, exportDiagnostics } from './health.js';
  import { FailureRefRegistry, failureRefSuffix } from './ref.js';
  import { readQQChannel } from '../../../../../shared/qq-bridge-channel.mjs';
-+import { createRuntimeContextV1 } from '../../../../../shared/runtime-context.mjs';
++import { createRuntimeContextV1, validateRuntimeContextV1 } from '../../../../../shared/runtime-context.mjs';
  import { applyExplicitCorrectionCancel } from './correction-cancel.js';
  import { GroupAvailability } from './group-availability.js';
  import { GroupSendRecovery } from './group-send-recovery.js';
@@ -92,47 +94,44 @@ diff --git a/lib/bridge.js b/lib/bridge.js
          const cwd = this.registry.effectiveCwd(origin.chatId);
          let guard;
          const meta = { cwd };
-@@ -470,6 +483,9 @@
+@@ -470,6 +483,10 @@
                  sessionId: boundSessionId,
                  expectedBotId,
                  expectedConnection,
 +                runtimeContext,
++                validateRuntimeContext: validateRuntimeContextV1,
 +                expectedAccountGeneration,
 +                getCurrentAccountGeneration: () => this.deps.connection?.accountGeneration,
                  getAdminUsers: () => this.deps.policy?.adminUsers ?? [],
                  getCurrentBotId: () => this.deps.connection?.selfId ?? this.deps.config?.botQQ ?? '',
                  getCurrentConnection: () => this.deps.connection?.socket,
+===================================================================
 diff --git a/lib/task-profile.js b/lib/task-profile.js
 --- a/lib/task-profile.js
 +++ b/lib/task-profile.js
-@@ -1,3 +1,4 @@
-+import { validateRuntimeContextV1 } from '../../../../../shared/runtime-context.mjs';
- /**
-  * Advisory task sizing only. The model, not this classifier, chooses tools,
-  * Skills, and any available executor after understanding the actual request.
-@@ -59,7 +60,7 @@
+@@ -59,7 +59,7 @@
   * Revalidates the authenticated origin on every tool dispatch.
   */
  export function createTaskRuntimeGuard({
 -    task, sessionId, expectedBotId, expectedConnection, getAdminUsers, getCurrentBotId, getCurrentConnection, isStopping,
-+    task, sessionId, expectedBotId, expectedConnection, runtimeContext, expectedAccountGeneration, getCurrentAccountGeneration, getAdminUsers, getCurrentBotId, getCurrentConnection, isStopping,
++    task, sessionId, expectedBotId, expectedConnection, runtimeContext, validateRuntimeContext, expectedAccountGeneration, getCurrentAccountGeneration, getAdminUsers, getCurrentBotId, getCurrentConnection, isStopping,
      now = () => Date.now(), origin = task,
  } = {}) {
      // Capture identity once. Lifecycle and administrator policy remain live.
-@@ -71,6 +72,12 @@
+@@ -71,6 +71,12 @@
          const actualSessionId = String(execution?.agent?.session?.id ?? '');
          if (!sessionId || actualSessionId !== String(sessionId))
              return '后台任务执行上下文不匹配，已拒绝工具调用。';
-+        const context = validateRuntimeContextV1(runtimeContext, {
++        const context = typeof validateRuntimeContext === 'function' ? validateRuntimeContext(runtimeContext, {
 +            channel: 'qq', actorId: ownerId, conversationId: chatId, sessionId,
 +            accountId: expectedBotId, accountGeneration: expectedAccountGeneration,
 +            taskId, lifecycle: 'running',
-+        });
++        }) : { ok: false, reason: 'validator-unavailable' };
 +        if (!context.ok) return '后台任务 RuntimeContext 校验失败（' + context.reason + '），已拒绝工具调用。';
          if (execution?.signal?.aborted === true)
              return '后台任务已取消，已拒绝新的工具调用。';
          try { if (typeof isStopping === 'function' && isStopping()) return '宿主正在停止，已拒绝后台任务工具调用。'; }
-@@ -96,6 +103,11 @@
+@@ -96,6 +102,11 @@
          catch { return '无法确认 QQ 连接代际，已拒绝后台任务工具调用。'; }
          if (!expectedConnection || activeConnection !== expectedConnection)
              return 'QQ 连接代际已变化，已拒绝后台任务工具调用。';
@@ -144,6 +143,7 @@ diff --git a/lib/task-profile.js b/lib/task-profile.js
          const deadline = task.timeoutAt;
          let timestamp;
          try { timestamp = Number(now()); } catch { return '无法确认后台任务期限，已拒绝工具调用。'; }
+===================================================================
 diff --git a/lib/async-task-runner.js b/lib/async-task-runner.js
 --- a/lib/async-task-runner.js
 +++ b/lib/async-task-runner.js
