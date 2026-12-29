@@ -124,6 +124,7 @@ try {
   await waiting
   assert.equal(tasks.get(a).authorityLost, true)
   assert.equal(tasks.get(a).cancelRequested, true)
+  assert.equal(tasks.get(a).runtimeContext.lifecycle, 'cancelling')
   assert.equal(streams, 1)
   assert.equal(observedAbort, true)
   assert.equal(commits, 0)
