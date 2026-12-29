@@ -90,7 +90,7 @@ function wait(ms) {
 }
 /**
  * 权限分档由 bridge.memberToolTier 从本地身份与当前 adminUsers 实时计算。
- * 缺少可信 QQ 映射且没有显式 host registration 的调用方 fail-closed。
+ * 缺少可信 QQ 映射且没有经过认证的 host 用户身份的调用方 fail-closed。
  */
 function toolTier(bridge, exec) {
     return bridge.memberToolTier(exec?.agent?.session?.id);
