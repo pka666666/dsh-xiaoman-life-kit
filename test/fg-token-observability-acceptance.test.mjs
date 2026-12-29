@@ -416,7 +416,7 @@ test('G06 诊断记录隐私：journal 文件与 API 视图不含提示词、回
   const rows = journal.recent()
   const view = JSON.stringify({ rows, summary: journal.dailySummary() })
   for (const canary of canaries) assert.equal(view.includes(canary), false, 'API view leaked ' + canary)
-  const allowedKeys = new Set(['at', 'scene', 'trigger', 'provider', 'model', 'durationMs', 'result', 'errorKind', 'schemaVersion', 'tokenUsage', 'usageStatus', 'usageSource', 'coverage', 'purpose', 'admitted', 'reasoningEffort'])
+  const allowedKeys = new Set(['at', 'invocationId', 'scene', 'trigger', 'provider', 'model', 'durationMs', 'schedulerWaitMs', 'hostPreparationMs', 'timeToFirstChunkMs', 'providerStreamMs', 'result', 'errorKind', 'schemaVersion', 'tokenUsage', 'usageStatus', 'usageSource', 'coverage', 'purpose', 'admitted', 'reasoningEffort'])
   for (const row of rows) {
     assert.ok(Object.keys(row).every(key => allowedKeys.has(key)), 'unexpected field in journal row: ' + Object.keys(row).join(','))
     assert.equal(Object.hasOwn(row, 'error'), false)
