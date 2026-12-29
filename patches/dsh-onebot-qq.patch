@@ -5571,11 +5571,12 @@
      /** The only config fields the inbound pipeline reads. The W2-② dedup
 ===================================================================
 ===================================================================
+===================================================================
 diff --git a/lib/foreground-token-usage.js b/lib/foreground-token-usage.js
 new file mode 100644
 --- /dev/null
 +++ b/lib/foreground-token-usage.js
-@@ -0,0 +1,408 @@
+@@ -0,0 +1,418 @@
 +import { randomUUID } from 'node:crypto'
 +import { mkdir, readFile, rename, writeFile } from 'node:fs/promises'
 +import { dirname } from 'node:path'
@@ -5667,10 +5668,20 @@ new file mode 100644
 +  }
 +}
 +
++function projectUsage(value) {
++  if (!value || typeof value !== 'object' || Array.isArray(value)) return {}
++  const projected = {}
++  for (const key of ['inputTokens', 'outputTokens', 'totalTokens', 'cacheReadTokens', 'cacheWriteTokens', 'reasoningTokens']) {
++    if (value[key] !== undefined) projected[key] = value[key]
++  }
++  return projected
++}
++
 +function usageChunks(stream) {
 +  if (!Array.isArray(stream)) return undefined
 +  const matches = stream.filter(chunk => chunk?.type === 'usage')
-+  return matches.length ? [matches[matches.length - 1]] : undefined
++  if (!matches.length) return undefined
++  return [{ type: 'usage', usage: projectUsage(matches[matches.length - 1].usage) }]
 +}
 +
 +/**
@@ -5700,7 +5711,7 @@ new file mode 100644
 +      data: {
 +        turn: data.turn,
 +        step: data.step,
-+        ...(data.usage === undefined ? {} : { usage: data.usage }),
++        ...(data.usage === undefined ? {} : { usage: projectUsage(data.usage) }),
 +        ...(stream ? { stream } : {}),
 +        message: {
 +          source: {
