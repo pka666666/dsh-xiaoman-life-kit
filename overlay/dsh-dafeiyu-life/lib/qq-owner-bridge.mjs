@@ -10,6 +10,7 @@ import { cleanExtractionText, parseExtractionResponse, verifyMemoryEvidence, val
 import { readQQChannel } from '../../../../../shared/qq-bridge-channel.mjs'
 import { createProactiveOutbox } from './qq-proactive-outbox.mjs'
 import { readLifeGroupInterestProfile } from './qq-group-interest-profile.mjs'
+import { createQQOwnerAgreementGate } from './qq-owner-agreement-gate.mjs'
 export { buildLifeGroupInterestProfile, readLifeGroupInterestProfile } from './qq-group-interest-profile.mjs'
 
 const MAX_TURNS = 40, MAX_GROUP_TURNS = 20, MAX_CHARS = 1600
@@ -372,16 +373,10 @@ export function createQQOwnerBridge({ dataDir, getConfig = () => ({}), refreshCo
     return typeof ownerAgreement === 'function' && ownerAgreementTool?.name === 'dafeiyu_owner_agreement'
       ? ownerAgreementTool : null
   }
-  function applyOwnerAgreement(args, ownerTurn) {
-    const owner = boundOwner()
-    if (!enabled() || closed || typeof ownerAgreement !== 'function' ||
-      typeof ownerTurn !== 'function' || ownerTurn.mode !== 'life' || ownerTurn.channel !== 'qq' ||
-      !ownerTurn.messageId || typeof ownerTurn.request !== 'string' ||
-      !owner || String(ownerTurn.ownerId || '') !== owner || !isOwnerChat('private:' + owner) ||
-      ownerTurn() !== true) return { ok: false, reason: 'owner-agreement-context-unavailable' }
-    try { return ownerAgreement(args, ownerTurn) }
-    catch { return { ok: false, reason: 'owner-agreement-context-unavailable' } }
-  }
+  const applyOwnerAgreement = createQQOwnerAgreementGate({
+    isEnabled: enabled, isClosed: () => closed, getOwnerId: boundOwner, isOwnerChat,
+    apply: (args, ownerTurn) => ownerAgreement(args, ownerTurn),
+  })
   function status() {
     return { installed: !closed, enabled: enabled(), storage: 'sqlite-wal', storeFile: store.file, journalFile: store.file, groupFile: store.file, outboxFile: store.file, journalTurns: store.ownerCount(), groupCount: store.groupCount(), pendingProactive: store.outboxPendingCount(), lastProactiveAt: store.getMetaNumber('outbox.lastSentAt', 0), cachedRecallChars: legacyTurnKey ? (recallByTurn.get(legacyTurnKey) || '').length : 0, ...stats, errors: stats.errors, durable: store.stats() }
   }
