@@ -205,3 +205,13 @@
 - 已展开三组循环具体边并登记未批准：cold-state-snapshot / portable-disaster-queue / storage-migration-queue；storage-location / storage-vision-cache-access；QQ prompt-setup / prompt。四个动态候选为 Life hostdeps.mjs:88、selfcheck.mjs:63、QQ client.js:88、gif-sheet.js:20；client.js 的动态模块为宿主 static seed UI primitives，仍需契约登记与 fallback 验证。其余 upstream 候选待解析。431 个未分类模块未按名称批量猜测。
 - T06 候选已把后台任务追加的通用 admin 当前轮证明与 Life 主人专属通道校验分离：通用证明仍复核原始私聊事件、host dispatch/claim、精确消息绑定、当前 adminUsers、bot ID 与账号代次；Life agreement 仍要求 lifeOwnerQQ 和当前 channel owner 一致。代码提交 32e78416、28096e8e、7920bba4、50fc69ad、5fdeb825；结构回归已加入。CI #895 对代码提交 a762978 运行中，结果未知；后续文档同步提交 eafb8a17，需在其 CI 中复核。实机撤权和真实后台追加仍待复验。
 - T01 仍进行中；未分类模块、逐条词法/AST 差异、动态依赖契约、状态唯一写入者、配置唯一来源、注册释放、旧路径退出及独立审查未完成。T07/T08 不放行。
+
+
+## 2026-12-29 CI #904：发行闭环通过，AST 差异复核启动
+
+- CI #904 Windows Node 24 SUCCESS：语法、补丁覆盖、隐私、327 离线测试、实际 pinned npm 发行包补丁应用与逐文件一致性、AST 提取/审计、Session handover 隔离全部通过。
+- T06 的 bridge.js/tools.js 修改先前只在 overlay，CI #900 拦截了发行包差异。现新增 patches/dsh-onebot-qq-final-sync.patch，并将最终增量层加入补丁应用和覆盖验证；CI #904 实际从 pinned OneBot 0.12.1 包应用后 33/33 文件一致，Life 2.8.7 54/54 文件一致。
+- AST 图 438/1105/666/0/4/3（nodes/edges/external/unresolved/dynamic/cycles），词法图 438/1104/667/0/6。已记录词法漏报和误报差异：cold-maintenance -> cold-state-snapshot 是 AST 发现的静态边；cold-state-snapshot/runtime-log-archive 的 node:fs 由 AST 发现；portable-disaster-queue 的重复 node:fs/worker_threads 计数及 node:sqlite 仅词法命中待按源代码复核。
+- 已确认 qq-durable-store.mjs:117 只是 `legacy import (once)` 注释造成词法动态候选误报。AST 动态候选 4 条：hostdeps.mjs:88、selfcheck.mjs:63、QQ client.js:88、gif-sheet.js:20；QQ client.js 的常量模块 ID 是宿主 static seed UI primitives，并有 fallback shim；其余动态依赖仍待逐个查明。fonts.js:278 仅词法候选，尚未复核。
+- 3 组历史 SCC 未变化且无扩张，但均未批准；分类仍 7/438，431 未分类。CI 绿灯不等于 T01 架构验收通过。
+- T06 代码发行闭环已证实，真实宿主撤权、Life channel 故障时任务追加、实际 OneBot transport 场景仍待实机验证。PR #25 仍 Draft，main 与生产环境未动。
