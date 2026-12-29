@@ -243,3 +243,10 @@ Validation status: source edits and test assertions committed, but this environm
 - Windows CI run `run-B` checked merge head `ab68a738` and failed at the syntax gate before tests: the route composite regex contained a doubled backslash before `/`, producing an invalid JavaScript regular expression. This is a source syntax defect in the route-key fix, not a test failure.
 - Corrected the literal to the single escaped slash and committed `72462f3f0c3be5da7f8e6f2bb3577d444b144eaa`.
 - A fresh Windows CI run `run-C` has been created for the corrected head and is currently queued/in progress. Do not infer success until all gates complete.
+
+
+### 14.4 — Final Windows Node 24 validation for passive summaries (2026-12-29)
+
+- Windows CI run 538 passed all gates on the implementation head: syntax check (135 files), patch coverage (Life 49 patch files; OneBot 28), privacy scan (175 text files; no local paths/private keys/high-confidence tokens/suspected real accounts), offline tests **263/263** across 38 test files, and pinned upstream patch application.
+- Exact patch verification passed: `dsh-dafeiyu-life@2.8.7` **50 files byte-for-byte equal after LF normalization**; `dsh-onebot-qq@0.12.1` **28 files equal**. The passive journal and memeRules changes are now included in the distributable Life patch.
+- This run validates the telemetry source/test/patch slice only. It does not validate real provider billing, live QQ/Bilibili usage, cost pricing, queue-vs-provider timing, or a 24–48 hour observation window. No model, scheduler, autonomy, emotion, interests or memory behavior was changed.
