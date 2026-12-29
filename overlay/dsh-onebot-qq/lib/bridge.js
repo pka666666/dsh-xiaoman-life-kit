@@ -47,7 +47,7 @@ import { runInjectRound, currentInjectRound, isWriteAction, INTERCEPTED_MESSAGE_
 import { healthReport, exportDiagnostics } from './health.js';
 import { FailureRefRegistry, failureRefSuffix } from './ref.js';
 import { readQQChannel } from '../../../../../shared/qq-bridge-channel.mjs';
-import { resolveSessionAuthority, resolveToolTier, resolveMediaRootCandidates } from './identity-policy.js';
+import { resolveSessionAuthority, resolveToolTier, resolveMediaRootCandidates, enqueueTurnIdentity, activateTurnIdentity } from './identity-policy.js';
 import { createRuntimeContextV1, validateRuntimeContextV1, transitionRuntimeContextV1 } from '../../../../../shared/runtime-context.mjs';
 import { applyExplicitCorrectionCancel } from './correction-cancel.js';
 import { GroupAvailability } from './group-availability.js';
@@ -1004,19 +1004,9 @@ export class ChatBridge {
         // M3-D2a: a dispatched user turn starts a fresh interim cycle (the
         // inbound residue reset already cleared the loop fields directly).
         this.interim.onNewUserTurn(chat);
-        // Queue both the turn role and the authenticated QQ sender ID. The
-        // host's turn/start freezes them together; this lets every adminUsers
-        // member retain admin authority in a group without trusting the group ID.
-        // /stop clears pendingTurnRoles in the upstream command path, so discard
-        // any orphaned sender IDs before adding the next role/user pair.
-        chat.pendingTurnUserIds ??= [];
-        if (chat.pendingTurnRoles.length === 0) chat.pendingTurnUserIds.length = 0;
-        const chatRef = splitChatId(chatId);
-        const rawInitiatorId = options?.message?.senderId ?? (chatRef.kind === 'private' ? chatRef.target : null);
-        const initiatorId = typeof rawInitiatorId === 'number' ? String(rawInitiatorId)
-            : typeof rawInitiatorId === 'string' ? rawInitiatorId : null;
-        chat.pendingTurnUserIds.push(initiatorId);
-        chat.pendingTurnRoles.push(role);
+        // Queue role and authenticated QQ sender together. Group adminUsers
+        // members retain authority without treating the group ID as a sender.
+        enqueueTurnIdentity(chat, chatId, role, options?.message?.senderId);
         // T4 (PR port 上下文尾巴)：记一条用户消息进尾巴（开关开启时）。问候回合
         // 的合成首轮用 recordTail:false 不记（否则问候会顶掉真正的尾巴）。
         if (options?.recordTail !== false && options?.bystander !== true && this.deps.config.chatTailsEnabled === true) {
@@ -1998,19 +1988,9 @@ export class ChatBridge {
             // (M1-A2): turns the plugin did not dispatch (host/web input) find an
             // empty queue and fall back to the initiator-based判定（T1 PR port：
             // 私聊查管理员名单，群聊 fail-closed member）。
-            const queuedRole = chat.pendingTurnRoles.shift();
-            const queuedUserId = chat.pendingTurnUserIds?.shift() ?? null;
-            if (queuedRole !== undefined) {
-                chat.activeTurnRole = queuedRole;
-                chat.activeTurnUserId = queuedUserId;
-            }
-            else {
-                // Host/Web input has no verified QQ sender identity. The private
-                // chat target may still be checked by hostTurnRole; group stays member.
-                if (chat.pendingTurnUserIds) chat.pendingTurnUserIds.length = 0;
-                chat.activeTurnRole = this.hostTurnRole(chatId);
-                chat.activeTurnUserId = null;
-            }
+            // Freeze role and sender identity together at turn/start.
+            // Host/Web group turns have no verified sender and remain members.
+            activateTurnIdentity(chat, this.hostTurnRole(chatId));
             chat.lastActivityAt = Date.now();
             chat.busy = true;
             // T3 (P2): arm the deferred silent-wait window for this turn（每次模型
