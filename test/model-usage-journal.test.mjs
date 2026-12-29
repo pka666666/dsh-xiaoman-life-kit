@@ -70,3 +70,14 @@ test('group summaries cap cardinality including overflow and reject prototype-se
   assert.equal(summary.byScene.other.total,10)
   assert.equal(Object.keys(summary.byScene).length,12)
 })
+
+test('memeRules model calls are visible as a distinct daily category', t=>{
+  const dataDir=mkdtempSync(join(tmpdir(),'model-usage-meme-'))
+  t.after(()=>rmSync(dataDir,{recursive:true,force:true}))
+  const journal=createModelInvocationJournal({dataDir,getAccountTag:()=>'d'.repeat(16),now:()=>1700000000000})
+  assert(journal.record({scene:'memeRules',trigger:'meme-rules-update',provider:'provider',model:'model',tokenUsage:{inputTokens:7,outputTokens:3}}))
+  const summary=journal.dailySummary()
+  assert.equal(summary.memeRules,1)
+  assert.equal(summary.byScene.memeRules.usage.totals.inputTokens,7)
+  assert.equal(summary.byRoute['provider/model'].usage.totals.outputTokens,3)
+})
