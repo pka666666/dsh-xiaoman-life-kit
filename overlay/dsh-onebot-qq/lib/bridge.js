@@ -2351,10 +2351,15 @@ export class ChatBridge {
             log: (level, message) => this.deps.log(level, message),
         });
     }
-    captureAgreementOwnerTurn(agent) {
+    captureTrustedAdminTurn(agent) {
         if (!agent || agent.status !== 'running') return null;
         const captured = this._agreementTurnTrackers?.get(agent.ctx)?.capture();
         return captured?.() === true ? Object.assign(() => agent.status === 'running' && captured() === true, captured) : null;
+    }
+    // Compatibility name for the Life-only application path. Life ownership is
+    // checked separately by invokeOwnerAgreement; this proof is admin/turn trust only.
+    captureAgreementOwnerTurn(agent) {
+        return this.captureTrustedAdminTurn(agent);
     }
     invokeOwnerAgreement(args, agent, channel) {
         try {
