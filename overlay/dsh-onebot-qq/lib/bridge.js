@@ -442,7 +442,7 @@ export class ChatBridge {
         const cfg = this.deps.config;
         const ownerId = String(task?.ownerId ?? '').trim();
         const chatId = String(task?.chatId ?? '');
-        if (!/^\\d+$/.test(ownerId) || chatId !== 'private:' + ownerId)
+        if (!/^\d+$/.test(ownerId) || chatId !== 'private:' + ownerId)
             throw new Error('后台任务来源身份不匹配，拒绝创建执行会话。');
         const expectedBotId = String(this.deps.connection?.selfId ?? cfg.botQQ ?? '');
         // Bind this task to the authenticated WebSocket instance, not only self_id.
