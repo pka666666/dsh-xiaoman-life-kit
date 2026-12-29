@@ -59,7 +59,7 @@ export async function resolveTaskAgentPreset(presets, { taskPreset, chatPreset }
  * Revalidates the authenticated origin on every tool dispatch.
  */
 export function createTaskRuntimeGuard({
-    task, sessionId, expectedBotId, getAdminUsers, getCurrentBotId, isStopping,
+    task, sessionId, expectedBotId, expectedConnection, getAdminUsers, getCurrentBotId, getCurrentConnection, isStopping,
     now = () => Date.now(), origin = task,
 } = {}) {
     // Capture identity once. Lifecycle and administrator policy remain live.
@@ -91,6 +91,11 @@ export function createTaskRuntimeGuard({
         catch { return '无法确认当前 QQ 账号，已拒绝工具调用。'; }
         if (!expected || current !== expected)
             return 'QQ 账号身份已变化，已拒绝后台任务工具调用。';
+        let activeConnection;
+        try { activeConnection = typeof getCurrentConnection === 'function' ? getCurrentConnection() : undefined; }
+        catch { return '无法确认 QQ 连接代际，已拒绝后台任务工具调用。'; }
+        if (!expectedConnection || activeConnection !== expectedConnection)
+            return 'QQ 连接代际已变化，已拒绝后台任务工具调用。';
         const deadline = task.timeoutAt;
         let timestamp;
         try { timestamp = Number(now()); } catch { return '无法确认后台任务期限，已拒绝工具调用。'; }
