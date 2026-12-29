@@ -1,0 +1,364 @@
+diff --git a/lib/bridge.js b/lib/bridge.js
+--- a/lib/bridge.js
++++ b/lib/bridge.js
+@@ -47,6 +47,7 @@
+ import { healthReport, exportDiagnostics } from './health.js';
+ import { FailureRefRegistry, failureRefSuffix } from './ref.js';
+ import { readQQChannel } from '../../../../../shared/qq-bridge-channel.mjs';
++import { resolveSessionAuthority, resolveToolTier, resolveMediaRootCandidates } from './identity-policy.js';
+ import { createRuntimeContextV1, validateRuntimeContextV1, transitionRuntimeContextV1 } from '../../../../../shared/runtime-context.mjs';
+ import { applyExplicitCorrectionCancel } from './correction-cancel.js';
+ import { GroupAvailability } from './group-availability.js';
+@@ -708,59 +709,80 @@
+     chatForSession(sessionId) {
+         return this.bySession.get(sessionId);
+     }
+-    /** Whether a caller backing an agent session may perform file edits. QQ chats
+-     * require the currently running turn's initiator to be an admin (role frozen
+-     * from the dispatch queue at turn/start); non-QQ sessions (Web and other
+-     * channels) are trusted by default (A1 scoping). Unknown states fail closed
+-     * as member. */
+-    canEditFiles(sessionId) {
++    /**
++     * Resolve authority from a live local identity source. QQ turns use the
++     * role frozen at turn/start but re-check adminUsers on every tool call so
++     * revocation is immediate and mid-turn additions cannot elevate a member.
++     * Non-QQ sessions are denied unless a trusted host adapter explicitly
++     * registers them through deps.isTrustedHostSession.
++     */
++    currentSessionAuthority(sessionId) {
++        if (typeof sessionId !== 'string' || sessionId === '')
++            return 'none';
+         const chatId = this.bySession.get(sessionId);
+-        if (chatId === undefined)
+-            return true;
+-        return this.chats.get(chatId)?.activeTurnRole === 'admin';
++        const chat = chatId !== undefined ? this.chats.get(chatId) : undefined;
++        let trustedHost = false;
++        if (chatId === undefined && typeof this.deps.isTrustedHostSession === 'function') {
++            try {
++                trustedHost = this.deps.isTrustedHostSession(sessionId) === true;
++            }
++            catch {
++                trustedHost = false;
++            }
++        }
++        let currentAdmin = false;
++        if (chatId !== undefined) {
++            try {
++                const ref = splitChatId(chatId);
++                const admins = Array.isArray(this.deps.policy?.adminUsers) ? this.deps.policy.adminUsers : [];
++                currentAdmin = ref.kind === 'private' && admins.map(String).includes(String(ref.target));
++            }
++            catch {
++                currentAdmin = false;
++            }
++        }
++        return resolveSessionAuthority({ sessionId, chatId, chat, currentAdmin, trustedHost });
+     }
++    /** Whether the current session may perform file edits. Unknown origins fail closed. */
++    canEditFiles(sessionId) {
++        return this.currentSessionAuthority(sessionId) === 'admin';
++    }
+     /**
+-     * 权限分档 A2（工具硬防线）：one tool-call's permission tier. Reuses the
+-     * M1-A2 turn-level role (frozen at turn/start, fail-closed member); a caller
+-     * with no QQ session mapping (Web/other channels) is outside the tier
+-     * semantics and gets 'all' (A1 scoping); admin turns always get 'all'.
+-     * Member turns get the configured permissions.memberTools tier, absent
+-     * config fails closed to 'none' (members blocked).
++     * Per-tool-call tier. "all" in memberTools means all safe tools within the
++     * current conversation, never admin-only account APIs or cross-chat access.
+      */
+     memberToolTier(sessionId) {
+-        const configured = this.deps.config.permissions?.memberTools ?? 'none';
+-        if (configured === 'all')
+-            return 'all';
+-        const chatId = sessionId !== undefined ? this.bySession.get(sessionId) : undefined;
+-        if (sessionId === undefined || chatId === undefined)
+-            return 'all';
+-        return this.chats.get(chatId)?.activeTurnRole === 'admin' ? 'all' : configured;
++        const authority = this.currentSessionAuthority(sessionId);
++        return resolveToolTier(authority, this.deps.config.permissions?.memberTools ?? 'none');
+     }
+     /**
+-     * Outbound media fence roots for one agent session's current turn (M1-A3b):
+-     * the plugin media dir always, plus the chat's workspace directory when the
+-     * turn may actually send media — admin turns always (#59: member turns with
+-     * permissions.memberTools 'send'/'all' get it too, so a workspace gallery is
+-     * reachable exactly when the send tools are). The role reuses the M1-A2
+-     * turn-level semantics (canEditFiles: frozen at turn/start, fail-closed
+-     * member); a session with no known chat stays mediaDir-only — the media gate
+-     * itself fails closed. Roots are realpath-normalized here; the MediaStore
+-     * fence re-checks containment (the double check is harmless).
++     * Media roots are identity-scoped: admins and explicitly trusted host
++     * sessions may use the workspace; members may use only the plugin media
++     * directory; unknown callers receive no file roots.
+      */
+     async mediaSendRoots(sessionId) {
+-        const isTurnAdmin = sessionId !== undefined && this.canEditFiles(sessionId);
+-        const chatId = sessionId !== undefined ? this.bySession.get(sessionId) : undefined;
+-        const candidates = [this.deps.config.mediaDir];
+-        if (chatId !== undefined && (isTurnAdmin || this.memberToolTier(sessionId) !== 'none')) {
+-            candidates.push(this.effectiveCwd(chatId));
++        const authority = this.currentSessionAuthority(sessionId);
++        const tier = resolveToolTier(authority, this.deps.config.permissions?.memberTools ?? 'none');
++        const isTurnAdmin = authority === 'admin';
++        const chatId = typeof sessionId === 'string' ? this.bySession.get(sessionId) : undefined;
++        const mediaDir = this.deps.config.mediaDir;
++        let workspace;
++        if (isTurnAdmin && chatId !== undefined) {
++            try {
++                workspace = this.effectiveCwd(chatId);
++            }
++            catch {
++                // A missing workspace contributes no additional media root.
++            }
+         }
++        const candidates = resolveMediaRootCandidates({ authority, tier, mediaDir, workspace });
+         const roots = [];
+         for (const root of candidates) {
+             try {
+                 roots.push(await realpath(root));
+             }
+             catch {
+-                roots.push(root); // missing root: kept as-is; the fence skips it (cannot contain anything)
++                roots.push(root);
+             }
+         }
+         return { roots, isTurnAdmin };
+
+diff --git a/lib/tools.js b/lib/tools.js
+--- a/lib/tools.js
++++ b/lib/tools.js
+@@ -1,13 +1,14 @@
+ /**
+  * Model-facing tools for the OneBot channel: media sends, merged forwards,
+  * the NapCat API proxy (configurable allowlist + fixed denylist, see
+- * napcat-api.ts), and group history. Tools infer the target
+- * chat from the calling agent's session; an explicit chat_id overrides.
++ * napcat-api.ts), and group history. Admin tools may target other chats;
++ * member tools are confined to the current conversation by a local scope gate.
+  * @module dsh-onebot/tools
+  */
+ import { defineTool } from '@deepseek-ai/dsh-tools';
+ import { fileToBase64, isUrl } from './media.js';
+ import { splitChatId } from './chat.js';
++import { authorizeToolInvocation } from './tool-scope.js';
+ // T2 (PR port): 出站清洗单一入口——与 outbound 主路径（sendToChat）共用
+ // 同一个 cleanOutboundText，避免主路径与工具两侧各抄一份、规则漂移。
+ import { cleanOutboundText } from './outbound.js';
+@@ -40,11 +41,9 @@
+     throw new Error('无法确定目标会话：请传 chat_id（格式 private:<qq> 或 group:<群号>）');
+ }
+ /**
+- * Outbound media fence roots for the calling session's current turn
+- * (M1-A3b): the plugin media dir always, plus the chat workspace on admin
+- * turns and on member turns whose memberTools tier allows send tools (#59).
+- * An unknown caller session degrades to mediaDir-only inside the
+- * bridge — fail-closed.
++ * Outbound media fence roots for the calling session's current turn:
++ * members receive only the plugin media directory; admins may also use their
++ * current chat workspace. Unknown callers receive no roots.
+  */
+ async function mediaRoots(bridge, exec) {
+     const gate = await bridge.mediaSendRoots(exec.agent?.session.id);
+@@ -61,7 +60,7 @@
+     }
+     catch (error) {
+         if (error instanceof Error && error.message.startsWith('path not allowed or does not exist')) {
+-            throw new Error('本地路径不在允许的媒体目录内（管理员回合可另读会话工作区；成员回合需 permissions.memberTools 为 send/all），或文件不存在：' + path);
++            throw new Error('本地路径不在允许的媒体目录内（成员仅可读插件媒体目录；管理员回合可另读会话工作区），或文件不存在：' + path);
+         }
+         throw error;
+     }
+@@ -90,25 +89,13 @@
+     return ms > 0 ? new Promise(resolve => setTimeout(resolve, ms)) : Promise.resolve();
+ }
+ /**
+- * 权限分档 A2（硬防线）：成员档位回合（非管理员）默认禁用全部 qq_* 工具。
+- * 判定在 bridge.memberToolTier：发言人角色复用 M1-A2 的 turn-level 语义
+- * （dispatchFollowup 把 role 压入 pendingTurnRoles，turn/start 冻结到
+- * activeTurnRole，未知状态 fail-closed member）；无 QQ 会话映射的调用方
+- * （Web 等其他通道）不受限；permissions.memberTools === 'all' 时整体放行
+- * （fail-open 只发生在显式配置下）。
++ * 权限分档由 bridge.memberToolTier 从本地身份与当前 adminUsers 实时计算。
++ * 缺少可信 QQ 映射且没有显式 host registration 的调用方 fail-closed。
+  */
+ function toolTier(bridge, exec) {
+     return bridge.memberToolTier(exec?.agent?.session?.id);
+ }
+ /**
+- * memberTools='send' 档放行的工具白名单（#59）：只放行「往当前会话发内容」
+- * 的工具，让成员回合也能分条、发图（含会话工作区图库）。qq_send_forward
+- * （合并转发可借机器人发出显示名/内容均可自定的卡片，有伪造聊天记录风险）、
+- * qq_send_file / qq_send_voice / qq_send_video（携带任意本地文件出站）、
+- * qq_napcat_api、qq_group_history 仍仅管理员回合可用。
+- */
+-const SEND_TIER_TOOLS = new Set(['qq_send_text', 'qq_send_segments', 'qq_send_image']);
+-/**
+  * Validate a qq_send_forward `{ id }` node: the same decimal message_id rule
+  * as inbound quote ids (numericReplyId: optional minus, digits, safe
+  * integer; no whitespace/hex/fraction/exponent), plus non-zero — OneBot
+@@ -142,12 +129,16 @@
+             ...tool,
+             execute: async (args, exec) => {
+                 const tier = toolTier(bridge, exec);
+-                if (tier === 'all' || (tier === 'send' && SEND_TIER_TOOLS.has(tool.name))) {
+-                    return execute(args, exec);
+-                }
+-                throw new Error(tier === 'send'
+-                    ? `当前发言人为成员档位（memberTools=send）：${tool.name} 不在放行清单（仅 qq_send_text / qq_send_segments / qq_send_image），其余 qq_* 工具仅管理员回合可用`
+-                    : '当前发言人为成员档位，无工具权限：qq_* 工具仅管理员回合可用');
++                const sessionId = exec?.agent?.session?.id;
++                const currentChatId = typeof sessionId === 'string' ? bridge.chatForSession(sessionId) : undefined;
++                const authorization = authorizeToolInvocation({
++                    tier,
++                    toolName: tool.name,
++                    args,
++                    currentChatId,
++                });
++                if (authorization.ok) return execute(args, exec);
++                throw new Error(authorization.reason);
+             },
+         };
+         disposers.push(ctx.tools.register(gated));
+
+diff --git a/lib/index.js b/lib/index.js
+--- a/lib/index.js
++++ b/lib/index.js
+@@ -315,7 +315,7 @@
+         .description('权限分档：群聊会话的 agent 预设 id（粗档）——设置后群聊优先使用它，私聊仍用 agentPreset；留空 = 群私同源'),
+     permissions: z.object({
+         memberTools: z.union([z.const('none'), z.const('send'), z.const('all')]).default('none')
+-            .description('成员档位（非管理员）的工具权限：none=成员回合禁用全部 qq_* 工具（默认，插件硬拦截）；send=仅放行发往当前会话的内容类工具（qq_send_text / qq_send_segments / qq_send_image，发图可用会话工作区图库）；all=不限'),
++            .description('成员档位（非管理员）的工具权限：none=禁用全部 qq_* 工具（默认）；send=仅允许向当前会话发送文本/分段消息/图片；all=允许安全媒体工具及读取当前群历史，但仍限制在当前会话，成员媒体仅可读插件媒体目录；NapCat API、合并转发、跨会话读写和会话工作区仅管理员可用。'),
+     }),
+     workspacePath: z.string().default('')
+         .description('QQ 会话的工作区目录（写入会话 cwd，并自动归入该工作区，不存在则创建）；留空时使用宿主进程工作目录并在启动时告警提醒（宿主未提供可编程查询的默认工作区），单聊 /workspace 覆盖优先且已持久化到会话映射文件，重启/恢复失败均不丢失'),
+
+diff --git a/lib/identity-policy.js b/lib/identity-policy.js
+new file mode 100644
+--- /dev/null
++++ b/lib/identity-policy.js
+@@ -0,0 +1,41 @@
++/**
++ * Pure local authority resolution for QQ and explicitly registered host sessions.
++ * A missing QQ mapping is never treated as proof that a caller is trusted.
++ */
++export function resolveSessionAuthority({
++  sessionId,
++  chatId,
++  chat,
++  currentAdmin = false,
++  trustedHost = false,
++} = {}) {
++  if (typeof sessionId !== 'string' || sessionId === '') return 'none'
++  if (chatId === undefined) return trustedHost === true ? 'admin' : 'none'
++  if (!chat || chat.sessionId !== sessionId) return 'none'
++  // Turn role is frozen at turn/start to prevent mid-turn privilege elevation.
++  // Current admin membership is checked again so revocation takes effect immediately.
++  if (chat.activeTurnRole === 'admin' && currentAdmin === true) return 'admin'
++  return 'member'
++}
++
++export function resolveToolTier(authority, memberTools) {
++  if (authority === 'admin') return 'admin'
++  if (authority !== 'member') return 'none'
++  if (memberTools === 'all') return 'member-all'
++  if (memberTools === 'send') return 'send'
++  return 'none'
++}
++
++/** Return only roots permitted by the resolved local authority. */
++export function resolveMediaRootCandidates({ authority, tier, mediaDir, workspace } = {}) {
++  const roots = []
++  if (authority === 'admin') {
++    if (typeof mediaDir === 'string' && mediaDir.trim() !== '') roots.push(mediaDir)
++    if (typeof workspace === 'string' && workspace.trim() !== '') roots.push(workspace)
++    return roots
++  }
++  if (tier === 'send' || tier === 'member-all') {
++    if (typeof mediaDir === 'string' && mediaDir.trim() !== '') roots.push(mediaDir)
++  }
++  return roots
++}
+diff --git a/lib/tool-scope.js b/lib/tool-scope.js
+new file mode 100644
+--- /dev/null
++++ b/lib/tool-scope.js
+@@ -0,0 +1,74 @@
++const SEND_TIER_TOOLS = new Set([
++  'qq_send_text',
++  'qq_send_segments',
++  'qq_send_image',
++])
++const MEMBER_ALL_TOOLS = new Set([
++  ...SEND_TIER_TOOLS,
++  'qq_send_voice',
++  'qq_send_video',
++  'qq_send_file',
++  'qq_group_history',
++])
++const ADMIN_ONLY_TOOLS = new Set([
++  'qq_send_forward',
++  'qq_napcat_api',
++])
++const MEMBER_SEND_TOOLS = new Set([
++  ...SEND_TIER_TOOLS,
++  'qq_send_voice',
++  'qq_send_video',
++  'qq_send_file',
++])
++
++function denied(reason) {
++  return { ok: false, reason }
++}
++
++/**
++ * Member tools are confined to the conversation that supplied the current turn.
++ * Admin-only account APIs and cross-context forwarding never become member tools,
++ * even when memberTools is configured as "all".
++ */
++export function authorizeToolInvocation({ tier, toolName, args, currentChatId } = {}) {
++  if (tier === 'admin') return { ok: true }
++  if (tier === 'none') return denied('当前会话没有 QQ 工具权限')
++  if (ADMIN_ONLY_TOOLS.has(toolName)) return denied('该工具仅管理员可用')
++  if (tier === 'send' && !SEND_TIER_TOOLS.has(toolName)) {
++    return denied('当前会话仅允许在本会话发送文本、分段消息或图片')
++  }
++  if (tier === 'member-all' && !MEMBER_ALL_TOOLS.has(toolName)) {
++    return denied('该工具不在普通成员的安全工具范围内')
++  }
++  if (tier !== 'send' && tier !== 'member-all') return denied('当前会话没有 QQ 工具权限')
++  if (typeof currentChatId !== 'string' || currentChatId === '') {
++    return denied('无法确认当前 QQ 会话，已拒绝工具调用')
++  }
++
++  if (MEMBER_SEND_TOOLS.has(toolName)) {
++    const requested = args?.chat_id
++    if (requested !== undefined && requested !== null) {
++      if (typeof requested !== 'string') return denied('普通成员不能指定其他 QQ 会话')
++      if (requested !== '' && requested !== currentChatId) {
++        return denied('普通成员只能向发起当前回合的 QQ 会话发送内容')
++      }
++    }
++    return { ok: true }
++  }
++
++  if (toolName === 'qq_group_history') {
++    const match = /^group:([1-9]\d{4,15})$/.exec(currentChatId)
++    if (!match || typeof args?.group_id !== 'string' || args.group_id !== match[1]) {
++      return denied('普通成员只能读取当前群聊的历史记录')
++    }
++    return { ok: true }
++  }
++
++  return denied('该工具不在普通成员的安全工具范围内')
++}
++
++export const memberToolNames = Object.freeze({
++  send: Object.freeze([...SEND_TIER_TOOLS]),
++  all: Object.freeze([...MEMBER_ALL_TOOLS]),
++  adminOnly: Object.freeze([...ADMIN_ONLY_TOOLS]),
++})
