@@ -383,5 +383,5 @@
 - 新增 `scripts/architecture-manifests/` 6 份清单与 `scripts/architecture-gates.mjs`，接入 `verify-patch-apply.mjs` AST 分支；`enforceReleaseGraph` 未分类即失败，`boundaryViolations` 增加 assembly/ui/tooling 规则。清单统计：混合 18、状态 53（多写 33、未解决 13）、配置 15（重复 12）、资源 45（未闭环 5）、遗留 14、动态 4、循环拆分边界 2（仅方案）。
 - 主要未解决：`life.config` 多写、`bili_credential` 含 Python 旁路直写、`autonomous-planner` 锁内双模块写且校验重复、`episodic` 切换、9 项离线覆盖；Life 决策额度默认 24 vs 200、QQ schema 多份副本、social-grants 双持久化；5 项资源释放未闭环；两组 Life SCC 仅为拆分方案。
 - 本机离线验证：`node scripts/check-all.mjs` 4/4、58 文件 379/379 通过；`XIAOMAN_AST_AUDIT=1 verify-patch-apply --local-archives ...` Life 54 / OneBot 36 逐字节一致，AST 440/1107/666/0/4/2，regressions 0/0，分类 440/0/0，清单门禁通过，SCC 2 组保留。全部为静态/离线证据，未跑真实 Host/QQ/B站/模型。
-- 远端 Windows CI：[run 52575540462](https://github.com/pka666666/dsh-xiaoman-life-kit/actions/runs/52575540462)（`fb0426360bbf2e7f9ffd79bb8f38bfa7c99991fe`）SUCCESS；Draft PR [#29](https://github.com/pka666666/dsh-xiaoman-life-kit/pull/29)（目标集成分支，未合并）。
+- 远端 Windows CI：[运行记录](https://github.com/pka666666/dsh-xiaoman-life-kit/actions/runs/52575540462)（`fb0426360bbf2e7f9ffd79bb8f38bfa7c99991fe`）SUCCESS；Draft PR [#29](https://github.com/pka666666/dsh-xiaoman-life-kit/pull/29)（目标集成分支，未合并）。
 - 报告：`docs/T01_ARCHITECTURE_MANIFEST_20261230.md`、`docs/T13_CONFIG_GOVERNANCE_AUDIT_20261230.md`。

@@ -139,7 +139,7 @@
 - `scripts/architecture-boundaries.mjs`：`enforceReleaseGraph` 现把 `unclassified` 纳入失败集合；`boundaryViolations` 增加 `assembly/ui/tooling` 规则；`layerNames` 导出 14 层。
 - `test/architecture-boundaries.test.mjs` 19 项：包含旧边界/循环/覆盖测试、第四批分类与层名测试、assembly/ui/tooling 正反例、未分类节点拒绝、清单正向统计校验（18/53/33/15/12/45/5/14/4/2）、清单负向漂移（状态写者/路径/锁说明、配置消费/重复/必需域、资源配对、混合候选、legacy 退出条件、循环移除边/新模块/成员、动态站点、`assertArchitectureManifests` 抛错）。
 - 本机测试：`node scripts/check-all.mjs` 4/4 门禁、58 个测试文件、379/379 通过。
-- 远端 Windows CI：[run 52575540462](https://github.com/pka666666/dsh-xiaoman-life-kit/actions/runs/52575540462)（提交 `fb0426360bbf2e7f9ffd79bb8f38bfa7c99991fe`，`check-all (windows-latest)`）SUCCESS；Draft PR：[pka666666/dsh-xiaoman-life-kit#29](https://github.com/pka666666/dsh-xiaoman-life-kit/pull/29)（目标集成分支 `codex/t04-t05-t06-integration-20261229`，未合并）。
+- 远端 Windows CI：[运行记录](https://github.com/pka666666/dsh-xiaoman-life-kit/actions/runs/52575540462)（提交 `fb0426360bbf2e7f9ffd79bb8f38bfa7c99991fe`，`check-all (windows-latest)`）SUCCESS；Draft PR：[pka666666/dsh-xiaoman-life-kit#29](https://github.com/pka666666/dsh-xiaoman-life-kit/pull/29)（目标集成分支 `codex/t04-t05-t06-integration-20261229`，未合并）。
 - 本机发行 AST：`XIAOMAN_AST_AUDIT=1 node scripts/verify-patch-apply.mjs --local-archives <pinned-archives>`：Life 54/54、OneBot 36/36 逐字节一致；AST 节点 440、边 1107、外部 666、未解析 0、动态 4、循环 2；`[ast-regressions] {"forbidden":[],"expandedCycles":[]}`；`[architecture-classification] {"classified":440,"unclassified":0,"missingClassified":0}`；`[architecture-boundaries] []`；`[architecture-manifests]` 统计与上一致；`[ast-differences]` 未作为失败条件（与既有基线一致）。环境为 Windows + Node v22.23.4（CI 使用 Node 24），无真实宿主/QQ/B站/模型参与；CI 结果以推送后的远端运行为准。
 
 ## 8. 两组剩余 Life 存储循环的具体拆分边界（仅方案，未实施）
