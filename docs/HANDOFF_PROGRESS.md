@@ -322,3 +322,11 @@ No implementation is claimed yet. The actual installed 0.3.0-rc.5 package tree m
 - 修复为只允许两个独立 SAFE 标识符之间出现单个 `/`；不符合格式的键仍进入 `other`。测试改为断言 `unavailable/unavailable` 分组。
 - 修复提交：`a862863`、`38046d1`。尚未取得修复后 Windows CI 结果，当前仍标记未验证；需要 PR #15 Actions 复跑并确认全门禁通过。
 - 不涉及模型、人格、调度、记忆或自主行为修改；未合并 main、未部署生产。
+
+
+### 2026-12-29 — Token 汇总分组边界二次加固
+
+- 二次审查发现分组上限存在边界问题：先写入 12 个普通 key 后才出现 `other`，会变成 13 桶。现改为预留 `other` 槽位，包含溢出桶总数最多 12。
+- 对 `__proto__`、`constructor`、`toString` 等原型敏感 key 不作为普通对象属性，统一折叠到 `other`，避免摘要生成异常。
+- 新增 20 组数据的边界回归测试，验证 byRoute/byScene 均不超过 12 桶且溢出数量正确。
+- 提交：`01e4d4b`、`9811ec7`、`b16d73a`。最新 head 尚无 GitHub Actions run，修复未验证；必须等待 Windows Node 24 CI 后再标记通过。
