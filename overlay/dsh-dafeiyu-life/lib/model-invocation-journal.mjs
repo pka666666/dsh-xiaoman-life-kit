@@ -148,7 +148,7 @@ export function createModelInvocationJournal({dataDir,getAccountTag,now=Date.now
         behaviorDecision:0,dm:0,comment:0,otherInteraction:0,professional:0,memeRules:0,socialDecision:0,expressionReview:0,untypedInteraction:0,
         byScene:{},byRoute:{}}
       const addGroup=(map,key,row)=>{
-        const valid=typeof key==='string'&&(SAFE.test(key)||/^[A-Za-z0-9._-]{1,72}\\/[A-Za-z0-9._-]{1,72}$/.test(key))
+        const valid=typeof key==='string'&&(SAFE.test(key)||/^[A-Za-z0-9._-]{1,72}\/[A-Za-z0-9._-]{1,72}$/.test(key))
         const safe=valid&&!['__proto__','prototype','constructor','toString','valueOf','hasOwnProperty'].includes(key)?key:'other'
         const keys=Object.keys(map)
         const target=Object.hasOwn(map,safe)?safe:safe==='other'||keys.length<11?safe:'other'
