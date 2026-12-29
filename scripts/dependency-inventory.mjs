@@ -31,3 +31,29 @@ export function scanDependencies(roots) {
   }
   return {scope:'patched package and shared JavaScript lexical inventory; not complete runtime graph',nodes:[...files.values()].sort(),edges,unresolved,external,dynamic}
 }
+
+ // Strongly connected components; report existing cycles without assuming
+ // they are approved or that every lexical edge is a real runtime dependency.
+export function findCycles({nodes,edges}) {
+  const adjacency=new Map(nodes.map(n=>[n,new Set()]))
+  for(const {from,to} of edges) {
+    if(!adjacency.has(from)||!adjacency.has(to)) throw new Error('Unknown graph endpoint')
+    adjacency.get(from).add(to)
+  }
+  const index=new Map(), low=new Map(), stack=[], active=new Set(), cycles=[]
+  let next=0
+  function visit(v) {
+    index.set(v,next);low.set(v,next++);stack.push(v);active.add(v)
+    for(const w of adjacency.get(v)) {
+      if(!index.has(w)) {visit(w);low.set(v,Math.min(low.get(v),low.get(w)))}
+      else if(active.has(w)) low.set(v,Math.min(low.get(v),index.get(w)))
+    }
+    if(low.get(v)===index.get(v)) {
+      const component=[];let w
+      do {w=stack.pop();active.delete(w);component.push(w)} while(w!==v)
+      if(component.length>1||adjacency.get(v).has(v)) cycles.push(component.sort())
+    }
+  }
+  for(const v of [...nodes].sort()) if(!index.has(v)) visit(v)
+  return cycles.sort((a,b)=>a[0].localeCompare(b[0]))
+}
