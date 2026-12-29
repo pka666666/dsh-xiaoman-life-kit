@@ -302,3 +302,27 @@ No QQ foreground production code was changed in this audit. The exact published 
 - Results remain: syntax 135 files; patch coverage Life 49 / OneBot 28; privacy scan clean; offline tests **265/265**; pinned patch apply Life 50 / OneBot 28 files byte-identical after LF normalization.
 - The timing tests now cover both successful and failed exposed streams, plus observer isolation, invocation UUID uniqueness, aggregate phase metrics and invalid timing rejection.
 - QQ foreground usage remains an explicit known gap; no live usage or cost data has been collected. Next implementation is the bounded per-turn Session projection delta journal, after recovering the exact OneBot 0.12.1 npm package base.
+
+
+## 15. QQ foreground turn-delta implementation (2026-12-29)
+
+The OneBot 0.12.1 source base has now been identified more precisely: upstream repository mario841859784/dsh-onebot, release commit 39689ee7f9e418edcdc7688aee18728d4def7358; its package.json declares dsh-onebot-qq@0.12.1. The repository's historical Windows CI run 593 also records successful npm pack-based patch application for the pinned OneBot 0.12.1 package (28 files byte-identical after LF normalization). The next candidate CI must repeat that check after this change; the release commit is not a substitute for the actual npm tarball verification.
+
+### Implementation slice
+
+- Added overlay/dsh-onebot-qq/lib/foreground-token-usage.js, a bounded QQ foreground journal, and wired it to the existing ChatBridge session event listener.
+- On turn/start, capture the exact mapped QQ Agent Session's cumulative DSH tokenUsage projection and the current opaque account-generation scope.
+- On turn/end, record a turn aggregate only if that same Session/account scope remains current, the turn emitted a usage-bearing assistant/attempt or assistant/message, both snapshots contain valid nonnegative safe-integer buckets, and no bucket decreased.
+- The record is explicitly turn-aggregate-from-session-projection, not a provider-attempt row. DSH's projection folds attempts/retries into the Session aggregate. The four counters remain disjoint; totalTokens is derived from those four counters only.
+- Cache read/write zeros are labelled projection-normalized: the upstream projection normalizes omitted optional cache buckets to zero, so the record does not claim that the provider explicitly reported zero.
+- Missing usage, missing baseline, missing final projection, counter reset, account-generation change, chat removal during a turn, and overlapping/restarted turn boundaries remain explicit unknown statuses. No prompt-size estimate or guessed zero is written.
+- Journal rows contain only timestamps, random opaque account/session/turn scopes, a bounded status/result enum and numeric counters. No QQ ID, chat/session ID, prompt, reply, tool arguments, model error text, provider/model route or credentials are persisted.
+- Retention is bounded to 2,000 rows and 30 days. The opaque account scope rotates on account-generation change and process restart; daily summaries filter to the current scope rather than combining different accounts. A restart therefore begins a new observation scope and must be recorded as a measurement discontinuity.
+- The implementation is passive: no additional model call, prompt, scheduler, model route, reasoning effort, Life cadence, autonomy, memory or personality behavior is changed.
+
+### Validation status and limits
+
+- Added synthetic unit coverage for exact per-turn deltas, retries/multiple steps represented by the projection, duplicate event sequences, missing usage, missing baseline/final projection, counter reset, account-scope change, bounded retention, shutdown flush and privacy.
+- These tests have been committed to the T02 feature branch but have not yet run in this environment. Windows Node 24 CI and pinned npm patch-apply parity are required before treating the slice as validated.
+- This implementation fills ordinary QQ foreground turn aggregate coverage only. It does not expose exact per-provider-attempt rows, exact provider/model route, provider-internal retries hidden below DSH, or billing cost. The existing QQ /task Session aggregate remains separate; Life Host-call rows remain separate. Do not add these sources together until scope and granularity are reconciled.
+- The journal is a local diagnostic source, not a user-facing billing statement. A 24–48 hour observation window should begin only after the candidate Windows CI and isolated DSH integration checks pass; any process restart or account-generation change must be recorded as a scope boundary.
