@@ -103,6 +103,19 @@ test('S05: missing, revoked, aborted and changed owner turn cannot read or write
   assert.equal(f.k.current(racing).ok,false)
 })
 
+test('main Session and QQ owner message IDs occupy separate idempotency namespaces',t=>{
+  const f=fixture(t)
+  const samePlatformId='42'
+  const main=f.turn(samePlatformId,initial,{channel:'main'})
+  const first=f.apply(accept,main)
+  assert.equal(first.ok,true)
+  const qq=f.turn(samePlatformId,'改成雨声',{channel:'qq'})
+  const changed=f.apply(revise,qq)
+  assert.equal(changed.ok,true)
+  assert.equal(changed.revision,2)
+  assert.equal(f.k.current(f.context).agreement.sound,'雨声')
+})
+
 test('S02/S03: proof only for matched real passive evidence; title/active search/unknown are not actionable',t=>{
   const f=fixture(t),r=f.apply(accept,f.turn('original',initial))
   const good={id:r.id,revision:1,observationId:'sim-obs-wind',source:'passive-encounter',verified:true,matched:true}
