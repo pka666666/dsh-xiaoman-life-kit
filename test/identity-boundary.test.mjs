@@ -7,6 +7,8 @@ import {
   resolveSessionAuthority,
   resolveToolTier,
   resolveMediaRootCandidates,
+  resolveLifeOwnerId,
+  redactIdentityConfig,
 } from '../overlay/dsh-onebot-qq/lib/identity-policy.js'
 import { authorizeToolInvocation } from '../overlay/dsh-onebot-qq/lib/tool-scope.js'
 
@@ -60,6 +62,42 @@ test('all configured admins retain private-DM authority; group and stale roles f
     chat: { sessionId: 'session-promoted', activeTurnRole: 'member' },
     currentAdmin: true,
   }), 'member', 'adding an admin does not elevate a turn already in progress')
+})
+
+test('Life private-memory owner is explicit and must also be an administrator', () => {
+  const admins = ['10001', '10002']
+  assert.equal(resolveLifeOwnerId('10001', admins), '10001')
+  assert.equal(resolveLifeOwnerId('10002', admins), '10002')
+  assert.equal(resolveLifeOwnerId('', admins), '')
+  assert.equal(resolveLifeOwnerId('30003', admins), '')
+  assert.equal(resolveLifeOwnerId('abc', admins), '')
+  assert.equal(resolveLifeOwnerId('10001', []), '')
+})
+
+test('diagnostics config snapshot hides account IDs and local paths', () => {
+  const snapshot = redactIdentityConfig({
+    adminUsers: ['10001', '10002'],
+    lifeOwnerQQ: '10001',
+    botQQ: '99999',
+    allowFrom: ['20001'],
+    groupAllowFrom: ['30001'],
+    mediaDir: 'D:/private/media',
+    workspacePath: 'D:/private/workspace',
+    groupWorkspacePath: 'D:/private/groups',
+    url: 'ws://10.0.0.2:3001?access_token=secret',
+    host: '10.0.0.2',
+    napcatApiFileRoots: ['D:/private/files'],
+    fileRefRoots: ['D:/private/references'],
+    permissions: { memberTools: 'all' },
+  })
+  const text = JSON.stringify(snapshot)
+  for (const secret of ['10001', '10002', '99999', '20001', '30001', 'D:/private', '10.0.0.2', 'secret']) {
+    assert.equal(text.includes(secret), false, 'diagnostics snapshot leaked ' + secret)
+  }
+  assert.equal(snapshot.lifeOwnerQQ, '已配置')
+  assert.deepEqual(snapshot.adminUsers, ['[REDACTED]'])
+  assert.deepEqual(snapshot.allowFrom, ['[REDACTED]'])
+  assert.equal(snapshot.permissions.memberTools, 'all')
 })
 
 test('memberTools tiers never collapse member-all into administrator authority', () => {
