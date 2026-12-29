@@ -25,3 +25,7 @@
 ## 未完成与回退
 
 T03 独立 Host 复验未取得新证据。D04/D07 仍是真实 FAIL，E01–E08 仍 BLOCKED；待 upstream typed 部分结果/unknown 契约修复，按第 03 册取消矩阵比较磁盘、回执与用户结论。只读素材清单的时长排序、改口、通知失败不重复生成仍需联合 T06 场景。新字段为可选兼容输出，旧 reader 可忽略，旧数据不删除；本轮不部署、不写真实用户文件、不直接或间接修改 main。
+
+## Windows CI 复核
+
+[Windows CI #774](https://github.com/pka666666/dsh-xiaoman-life-kit/actions/runs/52508727609) 对代码候选 `1300983844e5` 的 [实际 job 日志](https://github.com/pka666666/dsh-xiaoman-life-kit/actions/runs/52508727609/job/162448747564) 核对：294/294 PASS，所有 check-all 门禁、Life52/OneBot31 精确 npm parity、原受控主 Session 与 Session rebind 通过；仅继承文档更新的后续 [CI #775](https://github.com/pka666666/dsh-xiaoman-life-kit/actions/runs/52509003203) 状态 SUCCESS。真实 D04/D07 和 E 组结论不变。
