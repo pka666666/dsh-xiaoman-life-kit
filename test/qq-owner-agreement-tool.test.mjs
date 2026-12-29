@@ -25,3 +25,13 @@ test('owner agreement tool forwards model intent only with the calling Agent to 
   assert.equal(calls[0].args,args)
   assert.equal(calls[0].receivedAgent,agent)
 })
+
+test('owner agreement tool forwards the host AbortSignal to the Life transaction adapter',async()=>{
+  const agent={status:'running',session:{id:'qq-owner-session'}}
+  const signal={aborted:false}
+  const calls=[]
+  const tool=buildOwnerAgreementTool({spec,invoke:(args,receivedAgent,options)=>{calls.push({args,receivedAgent,options});return {ok:true}}})
+  assert.deepEqual(await tool.execute({action:'revoke'},{agent,signal}),{ok:true})
+  assert.equal(calls[0].receivedAgent,agent)
+  assert.equal(calls[0].options.signal,signal)
+})
