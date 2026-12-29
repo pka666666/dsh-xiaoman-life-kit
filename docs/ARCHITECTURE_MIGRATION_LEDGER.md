@@ -63,3 +63,23 @@ CI #870 分类覆盖回归、#875 Acorn 8.15.0 真实解析专项均 SUCCESS。�
 ## T01 首次完整 AST 发行图证据
 
 候选 a8e3be54 的 [CI #878](https://github.com/pka666666/dsh-xiaoman-life-kit/actions/runs/52540707365) SUCCESS，已核对日志及 [双图归档](https://github.com/pka666666/dsh-xiaoman-life-kit/actions/runs/52540707365/artifacts/18153585673)。词法/AST：节点 438/438、内部边 1104/1105、外部引用 667/666、未解析 0/0、动态候选 6/4、循环组 3/3。AST 已分类禁止边及循环扩张均空。分类仅 7/438，431 未分类，登记缺失 0。差异具体边尚未逐条核对，不能据此证明完整运行时图或历史循环合格。下一步核对双图差异及实际模块职责、状态归属、注册释放；独立审查未执行，T01 不放行。
+
+
+## T01 AST 结构热点复核（归档 CI #878）
+
+已下载并检查归档 dependency-inventory-ast.json（artifact 18153585673）。这份 #878 报告没有逐条词法/AST differences 字段，不能替代后续 #882/#895 产物；但可用于确定审查热点：
+
+- AST 静态图 438 nodes、1105 内部边、666 外部引用、0 未解析静态相对引用、4 动态候选、3 个 SCC。
+- 最高出度：Life index.js 284、QQ bridge.js 43、Life autonomous-planner.mjs 38、owner-dm-agent.mjs 19。入口高出度可能是装配，也可能混入业务决策；不得整文件豁免，需按函数/副作用分段核对。
+- 最高入度：storage-location.mjs 35、storage-layout.mjs 31、durable-file-lock.mjs 24、context-budget.mjs 21。先确认这些是稳定基础设施接口，还是业务规则/可变状态被广泛耦合。
+- 三组 SCC 的具体边已从 AST 图展开：cold-state-snapshot ↔ storage-migration-queue ↔ portable-disaster-queue（4 条边）；storage-location ↔ storage-vision-cache-access（2 条）；QQ prompt-setup ↔ prompt（2 条）。全部登记为未批准历史循环，后续逐组判定共同不变量并拆边，不以“未扩张”作为通过。
+- 四个动态候选：Life hostdeps.mjs:88、selfcheck.mjs:63、QQ client.js:88、gif-sheet.js:20。QQ client 的候选为按常量模块 ID require('@deepseek-ai/dsh-client-ui-primitives')，注释称宿主 static seed 注入；必须将它登记为宿主动态依赖契约并验证 fallback。其余两个 upstream package 内候选尚未逐项解析。动态候选不得从静态外部引用清单中遗漏。
+- 此轮仅做 AST 图证据分析，尚未给未分类模块贴职责标签；分类仍 7/438，不能按文件名或度数自动分类。
+
+## T06 管理员可信轮次与 Life 主人授权解耦候选
+
+集成分支候选提交：32e78416、28096e8e、7920bba4、50fc69ad、5fdeb825。发现并修正此前耦合：后台任务追加工具原先复用 captureAgreementOwnerTurn，其来源票据的有效性闭包还要求 Life owner chat 的 Symbol 通道和 channel.getOwnerId() 同时可用；因此 Life 通道故障会使配置中的 Life 主人无法使用本应由 adminUsers 授权的任务追加。现在：
+- 来源票据仍要求精确 OneBot 私聊原始事件、同一 host dispatch/claim、消息 ID/内容、当前 adminUsers、当前 bot ID 与 account generation。
+- 通用任务追加改用 captureTrustedAdminTurn；有效性闭包不再查询 Life channel 或要求 Life owner 身份。
+- invokeOwnerAgreement 仍单独要求 lifeOwnerQQ 匹配会话，当前 Symbol channel 与传入 channel 为同一对象，并且 channel.getOwnerId() 等于配置主人；不把管理员资格扩张成 Life 主人资格。
+- test/wiring.test.mjs 与 test/identity-boundary.test.mjs 已补结构回归。Windows CI #895 对提交 a762978 正在执行，尚未取得结果；不得提前判定此候选通过。真实 Host 撤权、后台 Agent 追加及 Life channel 故障场景仍待实机复验。
