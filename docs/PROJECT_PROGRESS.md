@@ -37,7 +37,7 @@
 | 任务 | 任务名称 | 当前状态 | 已有证据 / 缺口 | 下一步 |
 |---|---|---|---|---|
 | T01 | 目标和边界 | 进行中 | 候选 HEAD `fa417327ebf17223250f135bd1ac3e688add44de`；已固定 pre-candidate 代码对照点 `d46a0114ff3eede5141dffe48e288ba6c369e6ca`（后续 18 个提交差异限于 README/文档，运行时代码未改）。新增 `docs/T01_BASELINE_AUDIT_20261229.md`，完成 S01–S16 初步映射。Windows 隔离环境和逐项场景回放仍未完成 | 在 Windows Node 24 隔离环境执行基线门禁与无副作用场景回放，补齐身份矩阵和证据索引 |
-| T02 | 基线和计量 | 进行中 | Life Host 调用观测已有 Windows CI 证据；QQ 前台新增基于 DSH Session 累计投影的逐轮 delta journal，按账号代际隔离、不保存平台/会话 ID，明确标注 projection-normalized cache buckets。新增 `test/qq-foreground-token-usage.test.mjs`；尚未运行 CI、验证真实 Agent Session 投影时序或真实计费 | 运行 Windows Node 24 CI 与 OneBot 0.12.1 npm patch parity；补隔离 DSH Session 集成验证，之后才开始 24–48 小时观察 |
+| T02 | 基线和计量 | 进行中 | 经复核发现 DSH 0.3.0-rc.5 已公开 `@deepseek-ai/dsh-token-meter/client` 的 `deriveTurnTokenUsage()`；已将 QQ 前台计量改为从最小化的完整回合事件调用原生精确折叠，不再采用累计投影 delta。新增事件脱敏、有界 journal 与合成测试；原生 API 的真实宿主可用性和 staging 时序仍待验证 | 运行 Windows Node 24 CI、OneBot 0.12.1 npm patch parity；完成真实 DSH Agent Session 集成验证后，再开始 24–48 小时观察 |
 | T03 | 隐私与电脑控制边界 | 部分完成 | R3 A 12/12、B 11/11 及 F 11/11 在各自受控范围通过；尚不能代表所有跨渠道、身份变化和真实账号场景均通过 | 对照 S 场景补跨渠道、管理员与非管理员隔离验收 |
 | T04 | 当下状态与约定 | 未启动（新基线验收） | 已有相关记忆、任务和分享机制，但尚无新架构要求的一条跨重启、改口、撤销完整证据 | 选取一条可撤回约定完成端到端验证 |
 | T05 | 一次自主经历与一次接话 | 未启动（新基线验收） | 已有自主生活与主动分享能力记录；缺少按新场景的有匹配、无匹配、仅标题及静默接话联合证据 | 在隔离环境准备三类回放，避免模拟经历写入正式记忆 |
@@ -81,7 +81,7 @@
 
 ## 更新记录
 
-| 2026-12-29 | T02 首轮实现：新增 QQ 前台 turn-level Session projection delta journal、隐私/边界测试和发行 patch；固定 OneBot 0.12.1 上游 release source commit `39689ee7f9e418edcdc7688aee18728d4def7358`。当前尚未运行 CI 或真实 DSH 集成验收 | T02 feature branch commits `3855408`–`d16ed38`；`docs/TOKEN_COST_OBSERVABILITY_PLAN.md` §15；上游 `mario841859784/dsh-onebot` release commit |
+| 2026-12-29 | T02 计量实现从 Session 累计值 delta 升级为 DSH 公开 `deriveTurnTokenUsage()` 精确逐回合折叠；原因、API 来源与限制见 `docs/TOKEN_COST_OBSERVABILITY_PLAN.md` §15。当前 refactor 待 CI 与真实宿主验收 | DSH tag `dsh-v0.3.0-rc.5`、`@deepseek-ai/dsh-token-meter/client`；T02 feature branch |
 
 | 2026-12-29 | T01 首轮基线审计：固定候选 HEAD `fa417327ebf17223250f135bd1ac3e688add44de`，新增 `T01_BASELINE_AUDIT_20261229.md`，初步映射 S01–S16；对照版本与 Windows 实测仍待完成 | GitHub branch ref、四册锁定文档、HANDOFF-UNIFIED-20261229、R3_WINDOWS_STAGING_ACCEPTANCE |
 
