@@ -22,7 +22,7 @@ T07 尚未执行，不得标记通过。本文件只把锁定第 02 册 S01–S0
 | 场景 | 当前候选能证明 | 尚不能证明 | 状态 |
 |---|---|---|---|
 | S01 | Life 约定 application/kernel 可保存、更新、撤回并独立保留静默；AsyncTaskRunner 可独立接单。 | 同一自然语言输入在真实 Host 中同时拆出约定和即时任务，并保证两者不互相阻塞。 | 部分 |
-| S02 | T02 有原生逐回合计量与 QQ follow-up 基础；T06 有任务 runner。 | 正在运行的任务接收自然语言补充、更新同一任务排序并在真实 Host 输出正确文件。 | 未验证 |
+| S02 | 新增 qq_task_followup 工具和 AsyncTaskRunner.followup；管理员私聊同一活动任务、明确 task_id、多任务歧义和已结束任务均有离线回归。集成候选 CI #835 312/312 PASS。 | 真实 Host 主聊天模型在恰当语境调用工具、同一任务 Agent 正确采用补充要求并输出排序正确的文件；无关闲聊不误触发。 | 代码/离线部分通过，实机未验证 |
 | S03 | T05 模拟观察严格隔离；标题/ASR-only、未知音乐状态、不匹配均拒绝；有效模拟证据可留候选，不赋予发送权。 | 真实 B 站浏览/声学观察 provider、真实音频证据及现有自主生活/情绪/兴趣链。 | 模拟通过，真实未接 |
 | S04 | 约定版本、静默到期、改口/撤回后的候选失效和持久化已有隔离测试。 | 跨天真实主会话自然接话、已分享去重、发前改口的真实发送链。 | 部分 |
 | S05 | 现有 T03 身份/权限单测、QQ 工具 owner scope 和本地管理员检查。 | 两管理员 + 普通成员 + 两群的 Windows Host 联合隔离演示。 | 部分 |
@@ -41,3 +41,9 @@ T07 尚未执行，不得标记通过。本文件只把锁定第 02 册 S01–S0
 - Draft PR [#25](https://github.com/pka666666/dsh-xiaoman-life-kit/pull/25)，基于最新 T04，包含 T04 ownerAgreement 接线、T05 候选留存和 T06 interrupted outcome。
 - Windows Node 24 [CI #821](https://github.com/pka666666/dsh-xiaoman-life-kit/actions/runs/52530754621) SUCCESS：310/310 离线测试；Life 2.8.7 54 文件、OneBot 0.12.1 33 文件 pinned npm patch apply/parity；agreement/memory/Session rebind runtime probes PASS。
 - 该 CI 仅证明隔离代码/发行一致性。PR #25 保持 Draft；不部署、不合并 main。T07 仍未开始。
+
+## S02 follow-up 接线更新（2026-12-29）
+
+T06 增加了管理员私聊专用的 qq_task_followup 工具和 AsyncTaskRunner.followup use case。它只向当前私聊中唯一仍运行的任务投递补充要求；多任务时必须提供 task_id；不新建任务，不接收模型指定的身份/账号/聊天 ID。Windows Node 24 [CI #835](https://github.com/pka666666/dsh-xiaoman-life-kit/actions/runs/52533210519) 312/312 PASS，OneBot 发行补丁与 overlay 一致。
+
+因此 S02 从“没有 follow-up 路由”推进到“有受控路由与离线合同测试”，但仍未通过真实 Host：需要验证模型是否正确选择工具、任务 Agent 是否把“短的放前面”落实到真实文件、无关聊天是否保持自然且不误触发。
