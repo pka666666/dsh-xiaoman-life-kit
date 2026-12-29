@@ -1,3 +1,83 @@
+# 小满 R3 P1 Windows 验收最终交接（2026-12-29，最新，覆盖旧段“staging 未执行”）
+
+> 本段是最新实际验收结果，位于文首；其下所有旧段保留为历史，其中“真实 DSH staging 仍未执行 / 真实宿主待跑 / CI 覆盖某旧 head”等描述不再代表当前状态。本轮只在独立验收仓库 `r3-acceptance\repo` 的本地测试分支工作；未触碰生产、main、远端或其它 lane，未 push、未开 PR、未部署，未更新生产 `XIAOMAN_FEATURES.md`。
+
+## 结论
+
+- 验收日期窗口：2026-12-29 08:50–09:30（Asia/Shanghai；文档与最终复核随后完成）。完整报告：`docs/R3_WINDOWS_STAGING_ACCEPTANCE.md`（2026-12-29 集成最终版，含 66 项逐项表、命令退出码、缺陷根因、三类证据独立统计、风险）。
+- **已实现的 QQ `/task` slice：通过其隔离真实宿主与受控/离线验收。** 真实 Windows DSH 0.3.0-rc.5 官方 `stage_cli.py` exit0 且集成后多次复跑稳定（真实 ToolsService guard、AgentRegistry/AgentLoop/ChatBridge/Jobs、两次独立 CLI、身份记忆跨进程 `duplicateOnEntry=false→true`、释放一致）；A/B 受控宿主 23/23 PASS；真实 Windows 工具 C 10/10 PASS；F 修复后 11/11；G 7/7（合成 usage/微基准）。
+- **完整 P1 exit criteria：未满足。** 真实 Windows `apply_patch` 的 **D04/D07 仍 FAIL**（上游 DSH `dsh-tools` pipeline 在 aborted 时丢失部分完成报告：首文件已落盘却只向调用方报 `Error: tool call aborted`，无 value/cancelled/operations/affectedPaths）；**E01–E08 全部 BLOCKED**（隔离 CUA helper `NATIVE_IO`，未做任何窗口/输入实测）；真实 QQ/NapCat/模型/供应商计费/配置热重载未端到端；验收分支无直接 CI。
+- **P2：保守判断不具备直接进入完整 P2 的条件。** P2 要统一外部副作用的幂等/执行/回执/取消，D04/D07 正落在“部分副作用已发生但回执不可信”，须先有上游修复+回归或可验证的宿主层补偿/限制；E 的 CUA 实机路径也未建立。阻断解除前仅适合做不依赖 P2 副作用/CUA/真实账号通知的独立任务（文档、审计、观测离线补齐、上游修复设计与测试）。
+- **生产部署：否。** D04/D07 是真实数据完整性风险；E 未实机；真实账号/模型/网络未验；分支仅本地未 push/PR/合并、无直接 CI、未做生产备份/回滚/灰度；生产保持预检前状态。
+
+## 实际测试代码、最终 HEAD 与提交列表
+
+- 开发分支最新 SHA（预检时测试分支本地/远端一致）：`b01d00daa2de1be1e9d4ce20bf9da23eb800e874`，开发/测试分支 `codex/xiaoman-r3-unified-20261229`；**PR 目标分支：`codex/xiaoman-r3-unified-20261229`**。
+- 验收（测试）分支：`codex/r3-p1-windows-acceptance-20261229`（仅本地测试分支，未 push）。
+- 测试代码基线：**`2e16f2679f2cff07e52a468cf44aeed4dffff9dd`**。相对 `b01d00d` 的 7 个本地集成提交（自下而上）：
+  1. `310ac8f4adbfe6db1e134f7c0f9df0f629c437e9` fix(staging): align task-agent host probe with bridge handle contract（探针对象/过期期望修复）
+  2. `b445e76a36ecf4702450411bc668968e72f80f5a` fix(p1): keep timed-out tasks failed and fail closed on guard validator errors（A12/D1 + B03/D2，重生成 OneBot 补丁）
+  3. `8d58eb8b6bb628cd524b624eb1defae94667e2dd` fix(scripts): skip linked-worktree .git pointer in privacy scan
+  4. `07bc2cb846c19d0b50e8ec3a2d3f95463a23363e` test(p1): cover A/B runtime-context and task-lifecycle acceptance
+  5. `d82e51f54ca8a704b1fbe425357d98f17659c5c5` fix(qq): fence task notifications by originating account（FG-D1；OneBot overlay 重生成）
+  6. `e0d893905c089d0dc7729315180da8082d05e6f2` fix(privacy-scan): skip .git pointer files in linked worktrees（统一实现+两套回归）
+  7. `2e16f2679f2cff07e52a468cf44aeed4dffff9dd` test(acceptance): add isolated Windows host probes for CDE cancellation and side effects
+- 本轮验收追加、仅测试脚本/文档的本地提交：
+  8. `94c61a1e2780f78c351ef425dc98714a7c519e98` fix(acceptance): locate r3 root from CDE probe script in repo and lane layouts（`scripts/run-cde-acceptance.mjs` 基于脚本自身位置向上找 r3-acceptance root，兼容 `lanes/<lane>/scripts` 与 `repo/scripts`；`scripts/verify-cde-runtime.mjs` C03 静态备注按实测标签更新；不改产品 overlay/shared/patches）
+  9. `315cf670c332ba88e8bdbfc01ec23ff16f7c5080` docs(acceptance): add R3 P1 Windows staging acceptance final report
+  10. 本交接段所在的文档提交（`docs(handoff): record final R3 P1 Windows acceptance results`）。
+- **最终 HEAD：即包含本段的最新文档提交（分支 HEAD，`git log -1` / 最终汇报给出完整 SHA）**；相对 `b01d00d` 共 10 个本地提交。产品代码基线为 `2e16f267` + `94c61a1`（后者仅改验收探针），`315cf67` 与其后仅改 docs。工作树 clean、未 push。
+
+## 最终测试与退出码（原始日志在 `r3-acceptance\artifacts\logs`）
+
+| 项 | 最终实测（均 Asia/Shanghai 2026-12-29） |
+|---|---|
+| 官方真实宿主 staging（真实 DSH Desktop/runtime 0.3.0-rc.5，隔离合成模型/账号） | `python scripts/staging/stage_cli.py`：**exit0**。预检未修探针 exit1（`verify-task-agent-host.mjs:150` TypeError）→ 修复 `310ac8f` 后 3 轮 exit0（4067/4057/4062 ms）。集成 `2e16f267` 测试 exit0 记录 3.5228 s（测试日志 `stage_cli-20261229-091350-integrated.stdout.log`）；最终代码 `94c61a1` 复核 exit0 4048 ms（测试日志 `stage_cli-20261229-091809-final.stdout.log`，stdout 2429 B/stderr 0）。每次两行 `STAGE_READY`：`duplicateOnEntry=false→true`、`duplicate=true`、`effects=83/released=83`、`errors=[]`、`tools=45 routes=3 handlers=4 prompts=7 memoryContracts=3`；`task-guard-host` 7 calls/4 executions/3 denied；`task-agent-host` 3 agents/8 calls/3 allowed/5 denied/2 invalid origins/1 in-flight policy cancel zero commits/1 Agent-owned job killed+awaited/cleanup passed；overlay 78/78。预检 MinGit 2.56.1 三次 `git apply` exit1 属工具兼容问题，实际通过使用 Codex Git 2.56.0.windows.4；复跑需固定该 Git。 |
+| `node scripts/check-all.mjs` | 预检 clone 基线 exit0、syntax128/34 文件 **210/210**；AB 修复后 exit0、syntax131/36 文件 **235/235**；FG 修复后 **233/233** 但 lane 隐私仅 `.git` 指针命中 exit1；集成 `2e16f267` exit0、syntax135/**38 文件 259/259**、privacy174。最终代码 `94c61a1` exit0 12,132 ms 测试日志 `check-all-final-20261229-091740.stdout.log`（259/259、privacy174）。加入本报告 `315cf67` 后复核 exit0 测试日志 **`check-all-final-20261229-092138.stdout.log`**：syntax135、privacy **175** 文本文件通过、**38 文件 259/259 pass / 0 fail / 0 cancelled / 0 skipped / 0 todo**、stderr 0。全部门禁通过。 |
+| `node scripts/verify-patch-apply.mjs --local-archives <r3-acceptance\upstream-downloads>` | 预检、AB/FG lane、集成、最终均 **exit0**；Life 2.8.7 **50** 文件、OneBot 0.12.1 **28** 文件逐字节 LF 归一一致；memory runtime passed；rebind 1/1。最终代码 `94c61a1` 测试日志 `verify-patch-apply-final-20261229-091754.stdout.log`；加入本报告后复核 exit0 1012 ms 测试日志 `verify-patch-apply-final-20261229-092150.stdout.log`。集成后 OneBot 独立 overlay-sync 已并入重生成的 `patches/dsh-onebot-qq.patch` 并被生成器删除。 |
+| `node scripts/run-cde-acceptance.mjs`（真实 Windows 工具 C/D） | lane 原始 cde 最终 exit1（仅 D04/D07 FAIL）。集成 `2e16f267` 上未修路径 exit1：`upstream copy not found: ...\default-workspace\upstream\onebot-0.12.1\package`，未创建 scratch（`artifacts\logs\cde-final-integrated-prefix-path-error.log`）。`94c61a1` 修复后最终集成测试重跑 `--run-id cde-final-integrated-20261229-091621`：**exit1 仅因 D04/D07**，40,427 ms，C 子进程 exit0 **C01–C10 全 PASS**，D 子进程 exit1 **D01/D02/D03/D05/D06 PASS、D04/D07 FAIL**，`scratchRemoved=true residual=0`、`forcedKilledOwnProbe=[]`、`finalResidual=[]`；stderr 0 B。日志目录 `artifacts\logs\cde-final-integrated-20261229-091621\`（`summary-C.json`、`summary-D.json`、`run-summary.json`、`events-*.jsonl`、`environment.json`、`preserved-*`）。首次集成重跑 `...-091524` 结果相同（对照复现）。 |
+| 集成后 CDE 与 lane 差异 | C01–C10 仍全部 PASS，D04/D07 仍 FAIL，E 仍 BLOCKED；**唯一行为变化**：C03 的终态标签因合并 D2/B03 修复从 lane 基线 `cancelled` 变为 `failed`、error `后台任务超时（3.5s）；已请求取消`；进程仍在 deadline 后约 12ms 全部退出、心跳冻结，故 C03 仍 PASS。C03 探针备注已同步更正。未发现 AB/FG 集成引入的新 CDE 缺陷。 |
+| `node scripts/verify-cde-runtime.mjs` E 隔离尝试 | lane 已做；E01–E08 **8 BLOCKED**。原生 `dsh-cua`/`dsh-cua-windows` 0.3.0-rc.5 包与 helper 存在、raw provider 可挂载且 `cua` 工具可见，但真实 `getCapabilities`/`listApps` 均返回 `NATIVE_IO: Writing a helper request failed`；未发送任何鼠标/键盘/截图/窗口激活请求，生产 helper 未触碰。本次集成重跑只执行 C,D，E 保持 BLOCKED，未用模拟补位。 |
+
+### 逐项计数（严格 PASS/FAIL/BLOCKED/NOT RUN；详表见报告 §3）
+
+| 模块 | 结果 |
+|---|---|
+| A RuntimeContext/权限 A01–A12 | **12/12 PASS**（受控宿主：真实模块+确定性 fake host/model；修复后 A12 通过） |
+| B 生命周期/清理 B01–B11 | **11/11 PASS**（受控宿主；B03 修复后通过；B06 仅离线 stop/恢复，真实配置热重载 NOT RUN；B11 有集成真实宿主 cleanup passed 旁证） |
+| C 真实 Windows shell/Job C01–C10 | **10/10 PASS**（真实安装版 DSH 工具+真实 powershell/node 进程树；合成 LLM/QQ stub） |
+| D 真实 Windows 文件副作用 D01–D07 | **5 PASS / 2 FAIL**：D04 FAIL（部分提交后取消，a 已改 b 未改，无回滚，但外层只报泛化 `tool call aborted`、`value=null`、无 operations/affectedPaths）；D07 FAIL（同一根因：报告与实际磁盘不一致） |
+| E DSH CUA E01–E08 | **8 BLOCKED**（NATIVE_IO，未到窗口/输入阶段） |
+| F 通知/异常恢复/账号围栏 F01–F11 | **11/11 PASS（修复后）**（真实模块+合成 transport+真实临时 tasks.json/子进程；修复前 F06a/b、F11a/b/c 失败；非真实 QQ/WS） |
+| G Token/性能 G01–G07 | **7/7 PASS**（真实观测模块+**全部合成 usage**；G07 本机微基准观察性：空函数中位 4.263 ns/op，guard 中位 354.557 ns/op，约 +0.35 µs/次，模型调用 0；不是实盘计费/端到端耗时） |
+| **合计** | **66 项：56 PASS / 2 FAIL / 8 BLOCKED / 0 NOT RUN**。PASS 数跨证据等级，**不等于 56 项真实宿主端到端通过**。 |
+
+### 本轮修复前后（详见报告 §4）
+
+- **D1（A12）**：`task-profile.js` guard 调校验器无 try/catch，异常从 500ms `checkAuthority` 逸出。`b445e76` 捕获并 fail-closed（异常/缺失/畸形返回均拒）。前：A 探针 11 PASS/1 FAIL，`Error: validator unavailable`；后：A/B 新探针 24/24 PASS。
+- **D2（B03）**：runner 超时分支被 bridge handle 设置的 `cancelRequested` 误分人工取消。`b445e76` 用 `timeoutRequested !== true` 区分。前：B03 实际 `cancelled`；后：`failed` + 超时文案，通知 `超时`，Agent cancel/dispose 各 1、无残留。集成交叉：C03 标签同步由 `cancelled` 变 `failed`，仍 PASS。
+- **D3（工具链）**：隐私扫描只跳过 `.git` 目录，worktree `.git` 指针文件命中本机路径。AB `8d58eb8` 与 CDE `e0d8939` 等价修复合并统一（先 symlink fail-closed 再按 `SKIP_DIRS`）。前：210/210 测试通过但 check-all exit1；后：最终 259/259、隐私 174→175 文件通过、exit0。
+- **FG-D1（高）**：任务记录无 `accountId`、通知 `canNotify` 只看 connected、outbound 提交点无复核，导致切号下 F06/F11 泄漏/误报。`d82e51f`（6 文件，重生成 OneBot 补丁）：任务持久化 accountId；账号不符时状态/列表隐藏、排队取消、admission/事件/idle 拒绝、通知 claim 前/持久化后/发送前/发送后复核，切号后保持 outcome-unknown；outbound `assertExpectedAccount` 在 enqueue 与每次 `send_msg` 前核 `ctx.selfId()`。前：14 探针 9 PASS/5 FAIL；后：F16+G7=23/23 PASS。边界：真实 WS/模型未跑；身份只靠 `connection.selfId`，非 socket 对象/durable generation；同账号重连/恢复仍可恰好补发一次（F10b）；旧无 accountId 任务 fail-closed 不补发，生产迁移未测。
+- **r3-stage 探针**：`b.agent.id` 把 `ReactLoopAgent` 当 handle，裸 Agent 无 dispose，过期 executed 期望。`310ac8f` 改 `b.id`、走 `handles[1].cancel/dispose`、期望 `[a,b]`、新增只加严断言；不改产品/门禁。前：stage exit1 TypeError 约 2s；后：连续 3 轮 + 集成 + 最终复核均 exit0（每轮两 STAGE_READY/effects83/released83）。
+- **CDE 探针路径**：`R3=resolve(LANE,'..','..')` 在 repo 布局算到 default-workspace 上层。`94c61a1` 从脚本位置向上找含 `upstream/onebot-0.12.1/package`+`artifacts` 的祖先；兼容 lane 与 repo。前：exit1 找不到 upstream，无 scratch；后：集成真实重跑 C 全 PASS、D 仅 D04/D07 FAIL、scratch 清理/残留 0。C03 备注同步。
+- **D04/D07（未修上游，保持 FAIL）**：`dsh-tool-fs` 的 `commitPatch` 顺序提交无回滚，首文件完成后 `fs/observed` 回调取消，内层返回 `cancelled=true` 与 completed/skipped（render 本可告知 `Patch stopped after 1 of 2 operations`）；但 `dsh-tools` 的 `pipeline.ts::dispatchToolBody` 在 signal 已 aborted 时用 `toolAbortedResult(prior)` 替换正常返回，只留 additionalContexts，丢 value/content/meta，统一 `Error: tool call aborted`。首选修复上游保留部分结果或以 typed Partial/OutcomeUnknown 透传；临时可让 apply_patch 抛带 render 的 `HarnessError(PATCH_PARTIAL)`；宿主层不得把未知写成未执行/已回滚。**本验收分支未改 `D:\AI\resources\app\dsh\node_modules` 或任何上游源码，不把建议算修复。**
+
+## 真实宿主 / 离线 / GitHub CI 分开看
+
+- **真实宿主直接**：官方 `stage_cli.py`（真实 DSH runtime，但模型/账号为隔离合成，不是真实 QQ/模型）exit0；C/D 真实 Windows 工具 C 10/10 PASS、D 5 PASS/2 FAIL；E 尝试 BLOCKED。真实宿主不包含 F/G 的实际账号/模型/费用。A/B 的 23/23 是受控宿主，但集成后真实 `stage_cli` 的 guard/撤权/Job kill/cleanup 是其交集旁证。
+- **模拟/离线/受控**：A/B 24 新测试（含桥停止订阅）全过；F 16 个相关探针 + G 7 =23/23；G 全合成 usage/微基准；`check-all` 38 文件 259/259 全离线，仅离线门禁与静态语法，CDE 探针只被语法检查不被 check-all 执行。
+- **GitHub Actions（预检 API 快照，非新 CI）**：#489（测试运行 id `52419975972`，`pull_request`，completed/success）实际 head 是父提交 `9d441a28ace98e575f69d2bafdf111617acea9c4`，不是 `b01d00d`；对 `b01d00d` 的 check-runs `total_count=0`、combined status 0；验收分支全部提交仅本地、未 push/PR，**没有任何直接 CI 结果，待主代理推送后以真实 HEAD 复核**。不得把 #489 或旧 head 成功写成验收分支 CI 绿。
+
+## 未完成、风险与后续优先
+
+1. **最高优先——D04/D07 上游修复**：在固定 DSH 0.3.0-rc.5+ 版本让 cancelled/partial patch 报告可达调用方并加自动化回归（正常未取消 patch 也必须过）；在此之前任何会调用真实 `apply_patch` 的写入都按“结果未知、可能部分应用”处理，不宣称 P1 完整通过、不进生产。
+2. **E CUA**：在可信隔离桌面让同版本 helper 完成 handshake，排查 NATIVE_IO，随后用无害测试窗口重跑 E01–E08；不要触碰生产 helper、不要用模拟补位。
+3. **CI/合并测试流程**：主代理 push 验收测试分支、对 `codex/xiaoman-r3-unified-20261229` 开/更新 PR，核对最终推送 HEAD 的 Windows CI（非父提交）后再决定合并；README/复跑说明固定 Git 2.56.0 或修 MinGit，避免 staging `git apply` exit128 重现。
+4. **P1 剩余真实边界**：真实 QQ/NapCat reverse/forward WS 重连与切号时序、真实配置热重载（B06 仅离线）、旧 socket 迟到 message 帧可能进 `onFrame`（仅代码观察未修）、selfId 账号身份竞态/durable 代际、遗留无 accountId pending 迁移、真实模型/供应商 usage 与迟到计费、24–48h 观测窗口、全模型入口覆盖、CUA 实机均未验。
+5. **范围提醒**：RuntimeContext 仅 QQ `/task` per-Agent slice，`turn=null`，accountGeneration 仅进程内，未覆盖 Life/B站/父子上下文/所有 privileged boundaries；guard 仅阻止新 dispatch，合作取消不能撤销已发生动作。G 全是合成 usage，不是真实费用；G07 仅本机微基准。生产 `XIAOMAN_FEATURES.md` 未改，未部署。
+
+---
+
 # 小满开发交接 · 2026-12-29 07:57 北京时间
 
 ## 接手方式

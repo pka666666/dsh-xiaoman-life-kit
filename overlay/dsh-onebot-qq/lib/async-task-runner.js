@@ -88,12 +88,13 @@ function assistantVisibleText(message) {
 function realDelay(ms) { return new Promise(resolve => { const t = setTimeout(resolve, ms); t.unref?.(); }); }
 
 export class AsyncTaskRunner {
-    constructor({ sendToChat, log, stateFile = '', settings = {}, adminUsers = [], getAdminUsers = () => adminUsers, now = () => Date.now(), newId, launchAgent, canNotify, transitionRuntimeContext, validateEventContext } = {}) {
+    constructor({ sendToChat, log, stateFile = '', settings = {}, adminUsers = [], getAdminUsers = () => adminUsers, getAccountId, now = () => Date.now(), newId, launchAgent, canNotify, transitionRuntimeContext, validateEventContext } = {}) {
         this.sendToChat = sendToChat;
         this.log = log ?? (() => {});
         this.stateFile = stateFile;
         this.cfg = normalizeAsyncTaskSettings(settings);
         this.getAdminUsers = getAdminUsers;
+        this.getAccountId = getAccountId;
         this.now = now;
         this.newId = newId;
         this.launchAgent = launchAgent;
@@ -125,6 +126,20 @@ export class AsyncTaskRunner {
         let admins;
         try { admins = this.getAdminUsers?.(); } catch { return false; }
         return uid !== '' && m[1] === uid && Array.isArray(admins) && admins.map(String).includes(uid);
+    }
+    _currentAccount() {
+        if (typeof this.getAccountId !== 'function') return { enforced: false, id: '' };
+        try {
+            const value = this.getAccountId();
+            return { enforced: true, id: typeof value === 'string' ? value.trim() : String(value ?? '').trim() };
+        } catch {
+            return { enforced: true, id: '' };
+        }
+    }
+    _accountAllows(task) {
+        const current = this._currentAccount();
+        if (!current.enforced) return true;
+        return current.id !== '' && typeof task?.accountId === 'string' && task.accountId !== '' && task.accountId === current.id;
     }
     start() {
         if (this.startPromise) return this.startPromise;
@@ -164,6 +179,7 @@ export class AsyncTaskRunner {
             if (this.tasks.has(id)) continue;
             const task = {
                 id, chatId, ownerId, prompt: item.prompt,
+                ...(typeof item.accountId === 'string' && item.accountId.trim() !== '' ? { accountId: item.accountId.trim().slice(0, 128) } : {}),
                 executionMode: item.executionMode === 'complex' ? 'complex' : 'standard',
                 status: ['queued', 'running', 'completed', 'failed', 'cancelled'].includes(item.status) ? item.status : 'failed',
                 createdAt: Number(item.createdAt) || this.now(), updatedAt: Number(item.updatedAt) || this.now(),
@@ -220,6 +236,7 @@ export class AsyncTaskRunner {
     _plain(task) {
         return {
             id: task.id, chatId: task.chatId, ownerId: task.ownerId, prompt: task.prompt, executionMode: task.executionMode || classifyTaskComplexity(task.prompt), status: task.status,
+            ...(typeof task.accountId === 'string' && task.accountId !== '' ? { accountId: task.accountId } : {}),
             createdAt: task.createdAt, updatedAt: task.updatedAt, notified: task.notified === true,
             delivery: task.delivery || 'none', attempts: task.attempts || 0,
             deliveryState: task.deliveryState ?? 'pending',
@@ -318,9 +335,14 @@ export class AsyncTaskRunner {
             await this._send(chatId, '后台任务排队已满，请稍后再试，或用 /task status 查看进度。');
             return { handled: true, ok: false, error: 'queue-full' };
         }
+        const account = this._currentAccount();
+        if (account.enforced && account.id === '') {
+            this.log('warn', '后台任务拒绝派发：无法确认当前 QQ 账号');
+            return { handled: true, ok: false, error: 'account-unavailable' };
+        }
         const id = this._allocId();
         if (this.tasks.has(id)) return { handled: true, ok: false, error: 'id-collision' };
-        const task = { id, chatId, ownerId: String(userId), prompt, executionMode: classifyTaskComplexity(prompt), status: 'queued', createdAt: this.now(), updatedAt: this.now(), notified: false, delivery: 'none', attempts: 0, turnsStarted: 0, modelSteps: 0, toolCalls: 0, toolResults: 0, toolErrors: 0 };
+        const task = { id, chatId, ownerId: String(userId), prompt, executionMode: classifyTaskComplexity(prompt), status: 'queued', createdAt: this.now(), updatedAt: this.now(), notified: false, delivery: 'none', attempts: 0, turnsStarted: 0, modelSteps: 0, toolCalls: 0, toolResults: 0, toolErrors: 0, ...(account.enforced ? { accountId: account.id } : {}) };
         setDelivery(task, 'pending');
         this.tasks.set(id, task);
         const receipt = '已接单 ' + id + '，后台处理中。完成后结果会发到这里；/task status ' + id + ' 可查看进度。';
@@ -332,7 +354,7 @@ export class AsyncTaskRunner {
         return { handled: true, ok: true, action: 'start', taskId: id, status: task.status, receipt };
     }
     _visibleTasks(chatId) {
-        return [...this.tasks.values()].filter(t => t.chatId === chatId).sort((a, b) => b.createdAt - a.createdAt || (Number(b.id.slice(1)) || 0) - (Number(a.id.slice(1)) || 0));
+        return [...this.tasks.values()].filter(t => t.chatId === chatId && this._accountAllows(t)).sort((a, b) => b.createdAt - a.createdAt || (Number(b.id.slice(1)) || 0) - (Number(a.id.slice(1)) || 0));
     }
     _label(task) {
         if (task.cancelRequested && task.status === 'running') return '取消中';
@@ -357,7 +379,7 @@ export class AsyncTaskRunner {
     async _handleStatus(chatId, id) {
         if (id) {
             const task = this.tasks.get(id);
-            if (!task || task.chatId !== chatId) {
+            if (!task || task.chatId !== chatId || !this._accountAllows(task)) {
                 await this._send(chatId, '没有找到属于本会话的任务 ' + id + '。');
                 return { handled: true, ok: false, error: 'not-found', taskId: id };
             }
@@ -380,7 +402,7 @@ export class AsyncTaskRunner {
             return { handled: true, ok: false, error: 'missing-id' };
         }
         const task = this.tasks.get(id);
-        if (!task || task.chatId !== chatId) {
+        if (!task || task.chatId !== chatId || !this._accountAllows(task)) {
             await this._send(chatId, '没有找到属于本会话的任务 ' + id + '。');
             return { handled: true, ok: false, error: 'not-found', taskId: id };
         }
@@ -413,11 +435,16 @@ export class AsyncTaskRunner {
         for (const task of [...this.tasks.values()].sort((a, b) => a.createdAt - b.createdAt || a.id.localeCompare(b.id))) {
             if (running >= this.cfg.maxConcurrent) break;
             if (task.status !== 'queued') continue;
-            if (!this.isAdminPrivate(task.chatId, task.ownerId)) {
+            const accountAllowed = this._accountAllows(task);
+            if (!this.isAdminPrivate(task.chatId, task.ownerId) || !accountAllowed) {
                 task.status = 'cancelled';
-                task.error = '任务所有者已不再具备管理员权限，派发前已取消。';
+                task.error = accountAllowed ? '任务所有者已不再具备管理员权限，派发前已取消。' : '任务绑定的 QQ 账号已变化，派发前已取消。';
                 task.finishedAt = this.now();
                 task.updatedAt = task.finishedAt;
+                if (!accountAllowed) {
+                    task.authorityLost = true;
+                    setDelivery(task, 'suppressed-policy');
+                }
                 void this._persistNow();
                 continue;
             }
@@ -467,7 +494,8 @@ export class AsyncTaskRunner {
         try {
             if (typeof this.launchAgent !== 'function') throw new Error('后台执行器不可用');
             const launchPromise = Promise.resolve().then(() => {
-                if (this.stopping || task.cancelRequested || !this.isAdminPrivate(task.chatId, task.ownerId)) {
+                if (!this._accountAllows(task)) task.authorityLost = true;
+                if (this.stopping || task.cancelRequested || !this.isAdminPrivate(task.chatId, task.ownerId) || !this._accountAllows(task)) {
                     throw new Error('任务所有者已失去管理员权限或执行通道正在停止，拒绝启动。');
                 }
                 return this.launchAgent(task);
@@ -509,11 +537,13 @@ export class AsyncTaskRunner {
                 throw new Error('后台任务会话已被其他任务占用，拒绝重复绑定。');
             }
             if (task._token !== token || this._terminal(task)) { await dispose(); return; }
-            if (!this.isAdminPrivate(task.chatId, task.ownerId)) {
+            const accountAllowed = this._accountAllows(task);
+            if (!accountAllowed) task.authorityLost = true;
+            if (!this.isAdminPrivate(task.chatId, task.ownerId) || !accountAllowed) {
                 this._transitionContext(task, 'cancelling');
                 try { handle?.cancel?.({ kind: 'user' }); } catch { /* best effort */ }
                 await Promise.race([dispose(), realDelay(2000)]);
-                await this._finalize(task, 'cancelled', { error: '任务创建执行会话期间管理员权限已撤销，未开始执行。' });
+                await this._finalize(task, 'cancelled', { error: accountAllowed ? '任务创建执行会话期间管理员权限已撤销，未开始执行。' : '任务创建执行会话期间 QQ 账号已变化，未开始执行。' });
                 return;
             }
             if (task.cancelRequested || this.stopping) {
@@ -550,6 +580,7 @@ export class AsyncTaskRunner {
                     if (task.cancelRequested) return 'cancelled';
                     if (this._terminal(task)) return 'cancelled';
                     if (!this.isAdminPrivate(task.chatId, task.ownerId)) return 'admin-revoked';
+                    if (!this._accountAllows(task)) return 'account-changed';
                     return '';
                 };
                 let admission = admissionState();
@@ -584,14 +615,17 @@ export class AsyncTaskRunner {
                 if (!this._terminal(task)) await this._finalize(task, 'failed', { error: '宿主停止时任务已中断并释放执行会话。' });
                 return;
             }
-            if (outcome.kind === 'cancelled' || outcome.kind === 'admin-revoked') {
+            if (outcome.kind === 'cancelled' || outcome.kind === 'admin-revoked' || outcome.kind === 'account-changed') {
                 this._transitionContext(task, 'cancelling');
+                if (outcome.kind === 'account-changed') task.authorityLost = true;
                 try { handle.cancel?.({ kind: 'user' }); } catch { /* best effort */ }
                 await Promise.race([dispose(), realDelay(2000)]);
                 if (!this._terminal(task)) {
-                    const error = outcome.kind === 'admin-revoked'
-                        ? '工作区准备期间管理员权限已撤销，后台任务未启动。'
-                        : '后台任务在启动前已取消，未执行任务内容。';
+                    const error = outcome.kind === 'account-changed'
+                        ? '工作区准备期间 QQ 账号已变化，后台任务未启动。'
+                        : outcome.kind === 'admin-revoked'
+                            ? '工作区准备期间管理员权限已撤销，后台任务未启动。'
+                            : '后台任务在启动前已取消，未执行任务内容。';
                     await this._finalize(task, 'cancelled', { error });
                 }
                 return;
@@ -607,7 +641,10 @@ export class AsyncTaskRunner {
                 const stopped = await Promise.race([execution.then(() => true), realDelay(2000).then(() => false)]);
                 await Promise.race([dispose(), realDelay(2000)]);
                 if (!this._terminal(task)) {
-                    const cancelled = task.cancelRequested === true;
+                    // A runner-driven timeout asks the bridge handle to cancel, which
+                    // marks cancelRequested for the dispatch guard. That flag must not
+                    // reclassify a deadline as a user cancellation.
+                    const cancelled = task.cancelRequested === true && task.timeoutRequested !== true;
                     await this._finalize(task, cancelled ? 'cancelled' : 'failed', {
                         error: cancelled
                             ? '已请求取消；执行器未能及时结束，已请求释放会话'
@@ -618,6 +655,12 @@ export class AsyncTaskRunner {
             }
             if (outcome.kind === 'error') throw outcome.error;
             if (this._terminal(task)) return;
+            if (!this._accountAllows(task)) {
+                task.authorityLost = true;
+                this._transitionContext(task, 'cancelling');
+                await this._finalize(task, 'cancelled', { error: '任务执行期间 QQ 账号已变化，结果已拦截。' });
+                return;
+            }
             const reason = task._reason;
             if (this.stopping && task.cancelRequested !== true) {
                 await this._finalize(task, 'failed', { error: '宿主重载或停止时任务尚未完成，已中断；如需继续请重新派发 /task。' });
@@ -636,6 +679,7 @@ export class AsyncTaskRunner {
                 await this._finalize(task, 'completed', { result: result || '任务已完成（模型没有返回可见文本）' });
             }
         } catch (error) {
+            if (!this._accountAllows(task)) task.authorityLost = true;
             if (!this._terminal(task)) await this._finalize(task, 'failed', { error: this._err(error) || '后台执行失败' });
         } finally {
             if (timeoutTimer !== undefined) clearTimeout(timeoutTimer);
@@ -654,7 +698,7 @@ export class AsyncTaskRunner {
         const id = this.bySession.get(String(sessionId));
         if (id === undefined) return;
         const task = this.tasks.get(id);
-        if (!task || task.status !== 'running' || task.cancelRequested || task.authorityLost || this.stopping || !this.isAdminPrivate(task.chatId, task.ownerId)) return;
+        if (!task || task.status !== 'running' || task.cancelRequested || task.authorityLost || this.stopping || !this.isAdminPrivate(task.chatId, task.ownerId) || !this._accountAllows(task)) return;
         const context = task.runtimeContext;
         if (this.validateEventContext) {
             try { if (this.validateEventContext(context, task, String(sessionId)) !== true) return; }
@@ -722,7 +766,7 @@ export class AsyncTaskRunner {
         if (task.notified === true || task.delivery === 'claimed') return false;
         const { chatId, ownerId } = task;
         const authorized = () => task.authorityLost !== true && task.chatId === chatId &&
-            task.ownerId === ownerId && this.isAdminPrivate(chatId, ownerId);
+            task.ownerId === ownerId && this.isAdminPrivate(chatId, ownerId) && this._accountAllows(task);
         const online = () => {
             try { return !this.stopping && (typeof this.canNotify !== 'function' || this.canNotify() === true); }
             catch { return false; }
@@ -743,11 +787,15 @@ export class AsyncTaskRunner {
         // a message_id. A thrown error also cannot rule out partial delivery.
         let confirmed = false;
         try {
-            const ids = await this.sendToChat(chatId, this._notificationText(task), { armFollowup: false });
+            const sendOptions = { armFollowup: false };
+            if (typeof this.getAccountId === 'function' && typeof task.accountId === 'string' && task.accountId !== '')
+                sendOptions.expectedAccountId = task.accountId;
+            const ids = await this.sendToChat(chatId, this._notificationText(task), sendOptions);
             confirmed = Array.isArray(ids) && ids.some(id => typeof id === 'string' && id.trim() !== '');
         } catch {
             this.log('warn', '后台任务 ' + task.id + ' 通知结果未知，不自动重发');
         }
+        if (!this._accountAllows(task)) return finish('outcome-unknown');
         return finish(confirmed ? 'sent-confirmed' : 'outcome-unknown');
     }
     async _finishNotification(task) {

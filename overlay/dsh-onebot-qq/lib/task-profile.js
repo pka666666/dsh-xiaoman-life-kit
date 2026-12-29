@@ -77,12 +77,20 @@ export function createTaskRuntimeGuard({
         catch { return '无法确认后台任务生命周期，已拒绝工具调用。'; }
         if (task?.status !== 'running' || task.cancelRequested === true)
             return '后台任务已结束或正在取消，已拒绝工具调用。';
-        const context = typeof validateRuntimeContext === 'function' ? validateRuntimeContext(runtimeContext, {
-            channel: 'qq', actorId: ownerId, conversationId: chatId, sessionId,
-            accountId: expectedBotId, accountGeneration: expectedAccountGeneration,
-            taskId, lifecycle: 'running',
-        }) : { ok: false, reason: 'validator-unavailable' };
-        if (!context.ok) return '后台任务 RuntimeContext 校验失败（' + context.reason + '），已拒绝工具调用。';
+        // The validator is policy code: if it throws or returns a malformed
+        // decision, deny the dispatch instead of propagating an exception
+        // into DSH's guard loop or the 500ms authority watcher.
+        let context;
+        try {
+            context = typeof validateRuntimeContext === 'function' ? validateRuntimeContext(runtimeContext, {
+                channel: 'qq', actorId: ownerId, conversationId: chatId, sessionId,
+                accountId: expectedBotId, accountGeneration: expectedAccountGeneration,
+                taskId, lifecycle: 'running',
+            }) : { ok: false, reason: 'validator-unavailable' };
+        } catch {
+            return '后台任务权限校验异常，已拒绝工具调用。';
+        }
+        if (context?.ok !== true) return '后台任务 RuntimeContext 校验失败（' + (context?.reason ?? 'invalid-result') + '），已拒绝工具调用。';
         if (!taskId || task.id !== taskId || String(task.ownerId ?? '').trim() !== ownerId ||
             task.chatId !== chatId || !/^\d+$/.test(ownerId) || chatId !== 'private:' + ownerId)
             return '后台任务来源身份不匹配，已拒绝工具调用。';
