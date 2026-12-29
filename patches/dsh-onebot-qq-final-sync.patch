@@ -1,7 +1,7 @@
 ===================================================================
 --- a/lib/bridge.js
 +++ b/lib/bridge.js
-@@ -1082,8 +1082,7 @@ export class ChatBridge {
+@@ -1082,14 +1082,12 @@ export class ChatBridge {
              }) : null;
          if (source && tracker) {
 -            const channel = readQQChannel();
