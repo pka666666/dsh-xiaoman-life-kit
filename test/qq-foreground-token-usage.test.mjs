@@ -154,7 +154,11 @@ test('no usage, incomplete lifecycle and account-scope changes remain explicit u
   })
   journal.onSessionEvent(session, start(1))
   journal.onSessionEvent(session, stepStart(2))
-  journal.onSessionEvent(session, assistantMessage(3, { usage: undefined }))
+  journal.onSessionEvent(session, ev(3, 'assistant/message', {
+    turn: 1, step: 0,
+    message: { source: { provider: 'deepseek', model: 'DeepSeek-V3.2' } },
+    stream: [{ type: 'text', text: 'no usage reported' }],
+  }))
   journal.onSessionEvent(session, stepEnd(4))
   journal.onSessionEvent(session, end(5))
   await journal.flush()
