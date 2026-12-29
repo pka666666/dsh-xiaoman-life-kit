@@ -224,3 +224,42 @@ This design can cover DSH preset tools without registering QQ plugin tools on th
 - Tool guard contract and execution fields: packages/core/tools/README.md and packages/core/tools/src/index.ts / contracts.ts at dsh-v0.3.0-rc.5.
 - Guard semantics: scoped monotonic denial after extensible pre-execute/approval and before dispatch; ToolExecution carries the calling Agent and AbortSignal.
 
+
+
+## 10. R3 snapshot follow-up — 2026-12-29
+
+This addendum supersedes only the affected observations above; the original first-pass audit remains as historical evidence.
+
+### 10.1 Transport/account generation
+
+The first-pass concern P1-QQ-02 remains valid at the full RuntimeContext level: the durable task record still has no versioned cross-plugin account-generation envelope. However, the QQ /task dispatch path now has a narrower in-memory fence:
+
+- `ChatBridge.launchTaskAgent` captures the active `connection.socket` object before awaiting preset resolution.
+- The per-Agent guard compares the current socket object by reference on every DSH tool dispatch, in addition to checking `selfId`.
+- The periodic authority watcher uses the same guard and requests Agent cancellation when the socket reference changes.
+- A same-self_id reverse WebSocket replacement is therefore rejected even if the connection's boolean connected state never transitions through false.
+- This is not a durable numeric accountGeneration, does not yet cover Life/Bilibili/host sessions, and cannot revoke an already-dispatched side effect.
+
+The guard and integration regression are covered by Windows Node 24 CI run `52414436479` (commit `89c5877663a800cb5ee7811fd1a21949f5c74d5a`).
+
+### 10.2 Notification delivery state correction
+
+The old P1-QQ-05 wording described a generic `delivery='failed'` path and is obsolete for the current R3 snapshot. Current `AsyncTaskRunner` uses explicit states:
+
+- `pending`: not attempted;
+- `claimed`: durable claim before transport call;
+- `rejected-definite`: pre-dispatch persistence/online failure, safe to retry;
+- `sent-confirmed`: transport returned a non-empty message ID;
+- `outcome-unknown`: transport returned no verifiable ID or threw after possible partial delivery; do not blindly retry;
+- `suppressed-policy`: owner/admin authority is no longer valid.
+
+This intentionally favors at-most-once notification where transport outcome is ambiguous. The remaining tradeoff is that an unknown outcome can leave the user without a confirmed completion notice; operator-visible recovery is a future improvement, not grounds for blind resend.
+
+### 10.3 Remaining P1 scope
+
+- Introduce a trusted RuntimeContext factory and immutable context envelope shared across Life and QQ; do not persist live handles or AbortSignal.
+- Define a proper account-generation source at the OneBot connection owner and Life/Bilibili account binding boundaries, then adapt it into RuntimeContext. Socket object identity remains a temporary QQ-specific fence.
+- Bind task/turn/execution IDs through Agent events and usage telemetry; ensure late events can only close diagnostics, never mutate a newer task/session.
+- Audit every preset-exposed privileged tool's cooperative cancellation and final side-effect commit point. The DSH dispatch guard cannot undo an already-running tool.
+- Measure whether the synchronous /task receipt send materially delays the task pump under a slow transport before changing ordering; preserve the deterministic acceptance receipt.
+- Complete isolated DSH staging for same-account socket replacement, account rebind, admin hot reload, in-flight tool cancellation and notification reconnect/crash cases.
