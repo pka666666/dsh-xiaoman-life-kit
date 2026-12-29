@@ -328,3 +328,9 @@ PR #15 最新 head `3632a430b121a38e0062d6d01297b0f715a86925` 已通过 Windows 
 - Pinned DSH token-meter source confirms `tokenUsage` is cumulative per Session, with same-turn/step sample replacement and explicit retry-slot reset. A settled delta across `turn/start` → `turn/end` can represent a per-turn aggregate only if Session/account generation is unchanged and all counters remain monotonic. It is not a provider-attempt ledger.
 - `/task` currently reads the final cumulative projection from its isolated task Session after idle. Main QQ `ChatBridge.onSessionEvent()` does not currently retain usage for ordinary foreground turns; this is the remaining QQ coverage gap.
 - Next safe implementation: per-turn baseline/final snapshot delta, fail closed to unknown on missing/reset/decrease/rebind, persist only bounded privacy-safe counters and explicitly label granularity. No QQ production code changed yet. Establish exact npm 0.12.1 source base before editing OneBot release patch.
+
+
+## Latest CI and next gap (2026-12-29)
+
+- Windows Node 24 CI run 593 passed after the failed-stream timing regression and QQ usage source audit: syntax 135 files; patch coverage Life 49 / OneBot 28; privacy scan clean; offline tests **265/265**; exact patch application Life 50 / OneBot 28 files byte-identical after LF normalization.
+- Timing observer tests cover success/failure streams, observer isolation, UUID uniqueness, phase aggregation and invalid values. QQ foreground per-turn usage remains unimplemented; the next slice is a privacy-safe delta journal based on stable same-session cumulative projection snapshots, using the exact published OneBot 0.12.1 source base.
