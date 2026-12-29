@@ -126,3 +126,11 @@ CI #870 分类覆盖回归、#875 Acorn 8.15.0 真实解析专项均 SUCCESS。�
 - #915 完整通过语法、补丁覆盖、隐私扫描、离线测试、Life/QQ pinned 发行补丁应用及逐文件一致性、Acorn AST fixture、发行依赖图审计和 Session handover 测试。
 - #915 AST 仍为 438 nodes / 1105 edges / 666 external / 0 unresolved / 4 dynamic / 3 SCC；分类 11、未分类 427、缺失分类 0；已分类边界违规 0、循环扩张 0。三组历史 SCC 不变，仍未批准。
 - 本次新增两个分类有测试锁定并通过 CI；分类仅是逐模块审查记录，不代表其所有调用者均已完成边界迁移。T01 仍部分完成。
+
+
+## T04/T05 状态写入者与生产接线复核（2026-12-29）
+
+- Life `index.js` 中只观察到一次 `createLifeAgreementKernel` 实例化，并以该实例创建一次 `createOwnerAgreementApplication`；application 通过可信 owner-turn、账号绑定代次和 policy revision 构造上下文，再调用 kernel。Life `long-term-memory` 接收 `ownerAgreement` 与 `ownerAgreementTool`，QQ 侧经 `qq-owner-bridge` 的 `createQQOwnerAgreementGate` 校验当前 QQ 主人轮次后转发；QQ gate 不写约定状态。
+- Kernel 的状态写入封装在私有 `save` 内部：先用现有事务锁读取并校验当前上下文，再以临时文件 `wx` 创建、权限 `0600`、原子 `renameSync` 替换正式文件；`change` 与 `retainOpportunity` 是其两个写入口。约定主体、修订、撤回和候选引用都在同一 kernel 数据行内；撤回/版本变化不会授权外发。
+- 重要缺口：虽然 `createPassiveAgreementRetention` 已实现，但 Life `index.js` 当前未找到其实例化/接线；当前生产接线只确认了 owner agreement 的 status/accept/revise/revoke。故 T05 被动观察→准入→候选保留仍不能按生产已接通处理，模拟测试不能替代生产调用链。
+- 本结论是对当前 overlay 装配入口与 kernel 源码的静态调用链核对；未证明整个上游发行包不存在其它旁路，也未做真实宿主运行态追踪。下一步为 T05 建立显式受信观察端口与生命周期注册/释放，再用 wiring 测试证明唯一装配与无旁路写入；不提前扩展自动浏览、模型调用或发送能力。
