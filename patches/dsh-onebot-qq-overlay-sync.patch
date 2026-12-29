@@ -1103,7 +1103,7 @@ index f19d5c8..5128131 100755
 +        execute: async (args, exec) => {
 +            const sessionId = exec?.agent?.session?.id;
 +            const chatId = typeof sessionId === 'string' ? bridge.chatForSession(sessionId) : undefined;
-+            const match = /^private:(\\d+)$/.exec(typeof chatId === 'string' ? chatId : '');
++            const match = /^private:(\d+)$/.exec(typeof chatId === 'string' ? chatId : '');
 +            if (!match) return { ok: false, reason: 'private-admin-only' };
 +            if (typeof bridge.asyncTasks?.followup !== 'function')
 +                return { ok: false, reason: 'task-followup-unavailable' };
