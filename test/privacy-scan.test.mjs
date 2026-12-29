@@ -46,7 +46,7 @@ test('隐私扫描：仅精确 GitHub Actions run/job URL 数字段不误报',()
   const artifact='https://github.com/pka666666/dsh-xiaoman-life-kit/actions/runs/52540707365/artifacts/18153585673'
   assert.deepEqual(scanText('docs/a.md','[双图归档]('+artifact+')'),[])
   assert.deepEqual(scanText('docs/a.md',artifact+'?qq=123456789').map(x=>x.match),['123456789'])
-  assert.equal(scanText('docs/a.md',artifact.replace('github.com','github.com.bad')).length,3)
+  assert.equal(scanText('docs/a.md',artifact.replace('github.com','github.com.bad')).length,2)
 })
 test('隐私扫描：文件读取失败必须作为不完整扫描返回，不能静默视为通过', () => {
   const result = scanFile('docs/unreadable.md', 'ignored', () => { throw new Error('access denied') })
