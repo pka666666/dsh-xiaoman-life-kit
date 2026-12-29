@@ -54,3 +54,20 @@ test('RuntimeContextV1 rejects malformed or ambiguous identities', () => {
   assert.throws(() => createRuntimeContextV1({ ...base, account: null, conversation: { id: 'private:20002', kind: 'private' } }), /source does not match/)
   assert.throws(() => createRuntimeContextV1({ ...base, account: null, task: { id: 'T1', createdAt: 1000, deadlineAt: 100 } }), /invalid runtime task/)
 })
+
+
+test('RuntimeContext rejects copied and deserialized authority snapshots', () => {
+  const context = fixture()
+  for (const forged of [{ ...context }, JSON.parse(JSON.stringify(context)), Object.freeze({ ...context })]) {
+    assert.equal(validateRuntimeContextV1(forged).reason, 'unknown-context')
+    assert.throws(() => transitionRuntimeContextV1(forged, 'completed'), /invalid runtime context/)
+  }
+  const next = transitionRuntimeContextV1(context, 'cancelling')
+  assert.equal(validateRuntimeContextV1(next).ok, true)
+})
+
+test('RuntimeContext validates the exact session generation', () => {
+  const context = fixture()
+  assert.equal(validateRuntimeContextV1(context, { sessionGeneration: 1 }).ok, true)
+  assert.equal(validateRuntimeContextV1(context, { sessionGeneration: 2 }).reason, 'session-generation-changed')
+})
