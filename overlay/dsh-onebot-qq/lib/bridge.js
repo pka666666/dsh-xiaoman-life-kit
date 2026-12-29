@@ -47,7 +47,7 @@ import { runInjectRound, currentInjectRound, isWriteAction, INTERCEPTED_MESSAGE_
 import { healthReport, exportDiagnostics } from './health.js';
 import { FailureRefRegistry, failureRefSuffix } from './ref.js';
 import { readQQChannel } from '../../../../../shared/qq-bridge-channel.mjs';
-import { resolveSessionAuthority, resolveToolTier, resolveMediaRootCandidates, enqueueTurnIdentity, activateTurnIdentity } from './xiaoman-qq-authority.js';
+import { resolveSessionAuthority, resolveToolTier, resolveMediaRootCandidates, enqueueTurnIdentity, activateTurnIdentity, isConfiguredLifeOwnerChat } from './xiaoman-qq-authority.js';
 import { createRuntimeContextV1, validateRuntimeContextV1, transitionRuntimeContextV1 } from '../../../../../shared/runtime-context.mjs';
 import { applyExplicitCorrectionCancel } from './correction-cancel.js';
 import { GroupAvailability } from './group-availability.js';
@@ -2271,15 +2271,7 @@ export class ChatBridge {
         });
     }
     _isOwnerLifePrivateChat(chatId) {
-        try {
-            const ref = splitChatId(chatId);
-            if (ref.kind !== 'private') return false;
-            // Life private context belongs only to the explicitly configured
-            // owner, never to every account with administrator permissions.
-            const ownerId = String(this.deps.policy?.lifeOwnerQQ ?? '').trim();
-            return /^[1-9]\d{5,15}$/.test(ownerId) && String(ref.target) === ownerId;
-        }
-        catch { return false; }
+        return isConfiguredLifeOwnerChat(chatId, String(this.deps.policy?.lifeOwnerQQ ?? '').trim());
     }
     _isLifeTrackedChat(chatId) {
         if (this._isOwnerLifePrivateChat(chatId)) return true;
