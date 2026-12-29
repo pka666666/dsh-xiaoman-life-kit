@@ -304,25 +304,28 @@ No QQ foreground production code was changed in this audit. The exact published 
 - QQ foreground usage remains an explicit known gap; no live usage or cost data has been collected. Next implementation is the bounded per-turn Session projection delta journal, after recovering the exact OneBot 0.12.1 npm package base.
 
 
-## 15. QQ foreground turn-delta implementation (2026-12-29)
+## 15. QQ foreground exact per-turn usage (2026-12-29)
 
-The OneBot 0.12.1 source base has now been identified more precisely: upstream repository mario841859784/dsh-onebot, release commit 39689ee7f9e418edcdc7688aee18728d4def7358; its package.json declares dsh-onebot-qq@0.12.1. The repository's historical Windows CI run 593 also records successful npm pack-based patch application for the pinned OneBot 0.12.1 package (28 files byte-identical after LF normalization). The next candidate CI must repeat that check after this change; the release commit is not a substitute for the actual npm tarball verification.
+### Corrected DSH API finding
 
-### Implementation slice
+The earlier §14.8 note that a per-turn derivation API was not publicly available was incomplete. The pinned DSH tag dsh-v0.3.0-rc.5 (commit 42235f1263a2e7bd2e07617d27f498dcbb77a261) exports deriveTurnTokenUsage from the documented public subpath @deepseek-ai/dsh-token-meter/client. The package manifest exposes ./client, the client entry re-exports the fold and its types, and the package README documents its exact per-turn contract. This is preferable to differencing cumulative Session projections.
 
-- Added overlay/dsh-onebot-qq/lib/foreground-token-usage.js, a bounded QQ foreground journal, and wired it to the existing ChatBridge session event listener.
-- On turn/start, capture the exact mapped QQ Agent Session's cumulative DSH tokenUsage projection and the current opaque account-generation scope.
-- On turn/end, record a turn aggregate only if that same Session/account scope remains current, the turn emitted a usage-bearing assistant/attempt or assistant/message, both snapshots contain valid nonnegative safe-integer buckets, and no bucket decreased.
-- The record is explicitly turn-aggregate-from-session-projection, not a provider-attempt row. DSH's projection folds attempts/retries into the Session aggregate. The four counters remain disjoint; totalTokens is derived from those four counters only.
-- Cache read/write zeros are labelled projection-normalized: the upstream projection normalizes omitted optional cache buckets to zero, so the record does not claim that the provider explicitly reported zero.
-- Missing usage, missing baseline, missing final projection, counter reset, account-generation change, chat removal during a turn, and overlapping/restarted turn boundaries remain explicit unknown statuses. No prompt-size estimate or guessed zero is written.
-- Journal rows contain only timestamps, random opaque account/session/turn scopes, a bounded status/result enum and numeric counters. No QQ ID, chat/session ID, prompt, reply, tool arguments, model error text, provider/model route or credentials are persisted.
-- Retention is bounded to 2,000 rows and 30 days. The opaque account scope rotates on account-generation change and process restart; daily summaries filter to the current scope rather than combining different accounts. A restart therefore begins a new observation scope and must be recorded as a measurement discontinuity.
-- The implementation is passive: no additional model call, prompt, scheduler, model route, reasoning effort, Life cadence, autonomy, memory or personality behavior is changed.
+The fold consumes the durable lifecycle from turn/start through turn/end. It accounts for attempts, retries and steps; returns exact whole-turn totals; includes cache, reasoning and route aggregates only when every participating attempt supplies the corresponding evidence; and returns undefined when lifecycle or accounting evidence is incomplete or contradictory.
+
+### Implementation
+
+- ChatBridge feeds the already-mapped QQ Session events into the foreground journal. The journal keeps only turn/start, step boundaries, assistant attempt/message usage evidence, retry boundaries and turn/end.
+- The in-memory event buffer is minimized: assistant text, user messages, tool calls/results, tool arguments, message IDs and error details are excluded. Usage objects are projected to the six recognized numeric fields; assistant source is reduced to provider/model strings only.
+- At turn/end, the journal calls the public DSH deriveTurnTokenUsage fold. It records one exact turn aggregate, not one row per provider attempt. Provider/model route names are included only when the DSH fold proves attribution for every attempt.
+- Missing usage, unavailable public API, incomplete lifecycle, oversized turn, account-generation change, chat removal and interrupted turns remain explicit non-reported states. No prompt-size estimate, cumulative-delta fallback or guessed zero is used.
+- Journal rows contain timestamps, random opaque account/session/turn scopes, a bounded status/result enum and validated numeric usage. No QQ ID, chat/session ID, prompt, reply, tool arguments, error text or credentials are persisted.
+- Retention is bounded to 2,000 rows and 30 days. Account scope rotates on account-generation change and process restart; daily summaries filter to the current scope rather than combining different accounts. A restart is a measurement discontinuity.
+- This remains passive: no additional model call, prompt, scheduler, model route, reasoning effort, Life cadence, autonomy, memory or personality behavior changes.
 
 ### Validation status and limits
 
-- Added synthetic unit coverage for exact per-turn deltas, retries/multiple steps represented by the projection, duplicate event sequences, missing usage, missing baseline/final projection, counter reset, account-scope change, bounded retention, shutdown flush and privacy.
-- These tests have been committed to the T02 feature branch but have not yet run in this environment. Windows Node 24 CI and pinned npm patch-apply parity are required before treating the slice as validated.
-- This implementation fills ordinary QQ foreground turn aggregate coverage only. It does not expose exact per-provider-attempt rows, exact provider/model route, provider-internal retries hidden below DSH, or billing cost. The existing QQ /task Session aggregate remains separate; Life Host-call rows remain separate. Do not add these sources together until scope and granularity are reconciled.
-- The journal is a local diagnostic source, not a user-facing billing statement. A 24–48 hour observation window should begin only after the candidate Windows CI and isolated DSH integration checks pass; any process restart or account-generation change must be recorded as a scope boundary.
+- Synthetic tests cover event filtering, exact DSH fold invocation, retries/multiple steps, optional exact route/cache/reasoning fields, missing usage, incomplete lifecycle, account-scope changes, bounded retention, shutdown flush and privacy.
+- Windows Node 24 CI and pinned OneBot 0.12.1 npm patch parity must pass after this refactor. The actual DSH runtime import and real Agent Session event sequence still require an isolated staging check.
+- The DSH fold returns a whole-turn aggregate and a list of contributing routes; it does not return token totals broken down by individual provider/model route. Do not allocate the whole-turn total to every route or sum route labels as if they were per-route usage.
+- The journal is a local diagnostic source, not a user-facing billing statement. It captures provider-reported usage only where the durable event lifecycle proves it; it does not reveal retries hidden inside a provider adapter.
+- The existing QQ /task Session aggregate and Life Host-call journal remain separate sources. Do not add them to QQ foreground totals until their scopes and granularity are reconciled.
