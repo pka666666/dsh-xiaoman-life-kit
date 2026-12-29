@@ -440,6 +440,9 @@ export class ChatBridge {
     async launchTaskAgent(task) {
         const cfg = this.deps.config;
         const expectedBotId = String(this.deps.connection?.selfId ?? cfg.botQQ ?? '');
+        // Bind this task to the authenticated WebSocket instance, not only self_id.
+        // Reverse-mode socket replacement can keep the same bot ID and connected flag.
+        const expectedConnection = this.deps.connection?.socket;
         const origin = Object.freeze({
             id: task.id, ownerId: task.ownerId, chatId: task.chatId, timeoutAt: task.timeoutAt,
         });
@@ -466,8 +469,10 @@ export class ChatBridge {
                 origin,
                 sessionId: boundSessionId,
                 expectedBotId,
+                expectedConnection,
                 getAdminUsers: () => this.deps.policy?.adminUsers ?? [],
                 getCurrentBotId: () => this.deps.connection?.selfId ?? this.deps.config?.botQQ ?? '',
+                getCurrentConnection: () => this.deps.connection?.socket,
                 isStopping: () => this.stopping,
             });
             agentCtx.tools.guard(guard);
