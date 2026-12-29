@@ -67,3 +67,31 @@ test/identity-boundary.test.mjs 覆盖：
 - [ ] 真实电脑控制和文件读写边界测试；未通过前不得部署或放行生产权限。
 
 CI #744 已通过全部离线门禁与两套 npm 发行补丁 parity；OneBot session-rebind 集成探针也通过。当前没有修改 main，没有执行生产部署。CI 通过仍不能替代真实宿主身份矩阵、Windows 文件/桌面控制和旧配置迁移验收。
+
+## 实机报告后的 P0 修复：覆盖完整 DSH 工具执行管线
+
+### 根因
+
+真实 Host 验收发现，原有权限包装仅包裹 OneBot 插件自行注册的 `qq_*` 工具。普通 QQ Agent 同时继承 DSH 原生工具注册表，因此成员可以直接通过 `ctx.tools.execute()` 调用原生 `read`，绕过 OneBot 工具包装。该问题不能靠继续增加 `qq_*` 包装解决。
+
+### 修复
+
+- 在每个 QQ Agent 的 `installChannelScope` 中注册 DSH `agentCtx.tools.guard()`，利用 DSH 原生单调拒绝守卫，在真实工具函数执行前统一检查。
+- 每次调用均从当前 Agent Session 重新解析 QQ 会话映射和权限档位；身份缺失、映射失效、权限解析异常均拒绝。
+- 普通成员只允许 `memberTools` 对应的明确安全工具集合（含当前会话范围内的 QQ 工具和 `ask_user_question`）；未列入白名单的 DSH 原生工具默认拒绝，包括文件读写、补丁、Shell、后台 Job 等。
+- 管理员在每次工具调用时重新检查当前 `adminUsers`；管理员撤权即时生效。守卫只安装在 QQ Agent scope，不改变 Web/Host Agent 的工具权限。
+- 新增 `scripts/verify-qq-tool-guard-host.mjs`，使用真实 DSH `ToolsService` 和 Native Registry 走 `ctx.tools.execute()`，验证成员调用 read/write/edit/patch/shell/job 等工具在执行函数之前被拒绝、管理员调用允许后撤权即时拒绝。
+- 新增离线回归测试，覆盖原生工具默认拒绝、成员安全 QQ 工具仍可用、无身份拒绝和管理员动态撤权。
+
+### 当前代码验证
+
+- Windows Node 24 CI #756：278/278 离线测试通过，隐私扫描与全部门禁通过。
+- OneBot 0.12.1 发行补丁：29/29 文件逐字节一致。
+- Life 2.8.7 发行补丁：50/50 文件逐字节一致。
+- 真实 DSH Host 的原生工具读写执行层复测尚未运行；新增的 DSH ToolsService host probe 也需在本机 DSH node_modules 上运行。此项不能由离线测试替代。
+
+### 剩余高风险待验证项
+
+1. Life 主人主动分享使用 `dm:` 前缀，但当前 Life 私聊上下文识别只接受 `private:` / `group:`；需要通过真实共享通道确认实际 chatId 规范，修复前禁止主人主动分享。
+2. 诊断导出还需对 bot 标识、地址、trace 原文和未覆盖路径字段做真实样本扫描；本轮尚未执行导出，不计 PASS/FAIL。
+3. 真实 Host 上需验证 DSH PTC/程序工具、Native Registry、原生文件/Shell/Job 工具均经过该守卫；若某类工具入口不经过 guard，必须继续在统一执行入口封堵，不能只依赖工具名白名单。
