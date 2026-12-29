@@ -10,7 +10,7 @@ export function resolveSessionAuthority({
   trustedHost = false,
 } = {}) {
   if (typeof sessionId !== 'string' || sessionId === '') return 'none'
-  if (chatId === undefined) return trustedHost === true ? 'admin' : 'none'
+  if (chatId === undefined) return trustedHost === true && currentAdmin === true ? 'admin' : 'none'
   if (!chat || chat.sessionId !== sessionId) return 'none'
   // Only a private QQ conversation can carry QQ administrator authority.
   // Group members remain members even when the sender is an administrator.
