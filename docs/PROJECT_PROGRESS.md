@@ -375,3 +375,12 @@
 - 生产切换由实施者报告，非本轮验收执行/授权；报告中按 `adminUsers` 首项设置 `lifeOwnerQQ` 不能证明该身份是项目主人，需所有者核对并按明确授权决定恢复或保留。不能据此认定生产放行，不能再自动更改配置或发送真实消息。生产原始证据及备份留本地，不在仓库保存实际路径/标识。热重载后 OneBot 不重连作为 T13 缺陷；staging 最终补丁覆盖问题待独立修复。
 
 - [Windows CI #949](https://github.com/pka666666/dsh-xiaoman-life-kit/actions/runs/52567254572)（`4872835ce04166f49609bf0c894b6beacef98419`）SUCCESS：373/373（58 文件）；Life 54、OneBot 36 发行一致；AST 440/1107/666/0/4/2，分类 132/308/0，禁止边和扩张循环为空。独立离线/发行验收通过，已保留 T01 修复。真实 Host/QQ 结论以实际被测版本及原报告环境为限，非本次 CI 证据。
+
+## 2026-12-30 T06 执行结果表达修复、隔离真实 Host 复核与 T11 前置准备（分支 codex/t06-verify-20261230）
+
+- 基线 `c095870`（集成分支 HEAD）。仅修改 `overlay/dsh-onebot-qq/lib/async-task-runner.js` 及其 `patches/dsh-onebot-qq-final-sync.patch` 首段，新增 `test/t06-d04-d07-execution-defect.test.mjs`、`test/t11-complex-task-skill-prep.test.mjs`、`scripts/verify-t06-material-list-host.mjs` 与 `docs/T06_T11_REAL_HOST_VERIFICATION_20261230.md`。未改锁定设计、状态机字段/权限/重试、生产配置或其他会话 worktree，未合并/部署。
+- completed 且 `toolErrors>0`：任务列表、详细状态、通知与已终态取消拒绝统一表达为“执行结束，实际结果待核对（工具调用报错）”，不再出现成功标记；无可见文本用“（无文本输出）”；正常 completed 文案不变。离线 9 项回归通过。
+- 隔离真实 Host（脚本化 LLM，真实 DSH 0.3.0-rc.5 运行时/真实 shell/fs/ffmpeg）：素材清单任务接收→执行→校验→交付通过（3 个 WAV 按 3000/2000/1000ms 排序、非法条目列入无法读取、原件 sha256/mtime 不变、仅 1 条通知、attempts=1）；运行中 `/task status` 即时返回“独立会话执行中，主对话不受影响”，`/task cancel` 后 `cancelled + effectStatus=unknown`，迟到写入未落盘，通知提示结果待核对。既有 task-guard/qq-tool-guard/task-agent 真实宿主探针同时通过。**非真实模型/QQ 验收**，真实聊天/追加/通知失败恢复未端到端。
+- CDE 隔离重跑：C01–C10、D01–D03、D05–D06 PASS；**D04/D07 仍 FAIL**（首文件已提交但上游 `dsh-tools` pipeline 在 aborted 时丢弃 `cancelled/operations/affectedPaths`，`partialPatchTruthful=false`），根因保留交架构/上游；**E01–E08 未重跑，继续 BLOCKED**（仅确认 helper 可启动做参数校验，无连通/窗口/键鼠请求）。
+- T11 前置 4 项离线通过：复杂任务提示与真实 tool view 校验；followup 复用同任务且不改原 prompt；workspace attach 条件与新建不复用旧 workspace；live runtime guard 拒绝旧 session/撤权/换账号代际/换连接/取消/无 agent。Skill 仍只用上游发现机制（只传做法、不携带权限身份），未扩展自动学习，T07 未放行不重构 T11。
+- 本地门禁：`check-all` 60 文件 386/386 通过，`verify-patch-apply --local-archives` 通过（Life 54/OneBot 36）。无新 CI 证据（本机无 gh/API 权限）；详见 [报告](T06_T11_REAL_HOST_VERIFICATION_20261230.md)。

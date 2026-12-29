@@ -250,3 +250,9 @@ CI #870 分类覆盖回归、#875 Acorn 8.15.0 真实解析专项均 SUCCESS。�
 - 生产切换由实施者报告，非本轮验收执行/授权；报告中按 `adminUsers` 首项设置 `lifeOwnerQQ` 不能证明该身份是项目主人，需所有者核对并按明确授权决定恢复或保留。不能据此认定生产放行，不能再自动更改配置或发送真实消息。生产原始证据及备份留本地，不在仓库保存实际路径/标识。热重载后 OneBot 不重连作为 T13 缺陷；staging 最终补丁覆盖问题待独立修复。
 
 - [Windows CI #949](https://github.com/pka666666/dsh-xiaoman-life-kit/actions/runs/52567254572)（`4872835ce04166f49609bf0c894b6beacef98419`）SUCCESS：373/373（58 文件）；Life 54、OneBot 36 发行一致；AST 440/1107/666/0/4/2，分类 132/308/0，禁止边和扩张循环为空。独立离线/发行验收通过，已保留 T01 修复。真实 Host/QQ 结论以实际被测版本及原报告环境为限，非本次 CI 证据。
+
+### T06 结果表达与隔离 Host 复核（2026-12-30，分支 codex/t06-verify-20261230）
+
+- 基线 `c095870`。`async-task-runner.js` 增加 completed+toolErrors 统一“执行结束，实际结果待核对”表达（列表/详单/通知/取消拒绝），持久状态与状态机/权限/重试不变；同步重生成 onebot final-sync 首段，其余段逐字保留。
+- 真实 DSH 0.3.0-rc.5 隔离 Host（脚本化 LLM）：素材清单任务与运行中取消通过；task-guard/qq-tool-guard/task-agent 探针通过；D04/D07 仍因上游 pipeline 丢弃 typed partial 失败；E01–E08 未重跑保持 BLOCKED。真实模型/QQ 未验，不改变 T06/T07/T11 放行状态。
+- T11 前置仅离线验证（followup 复用、workspace 复用边界、live guard、Skill 只传做法不继承身份权限）；未扩展 Skill 系统、未重构 T11。详见 docs/T06_T11_REAL_HOST_VERIFICATION_20261230.md。
