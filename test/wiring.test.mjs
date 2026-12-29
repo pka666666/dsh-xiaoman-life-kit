@@ -60,3 +60,17 @@ test('共享通道单一真源：两份包内只留字节一致的 re-export 垫
     assert.ok(shared.includes(fn), '共享实现缺少: ' + fn)
   }
 })
+
+test('T06 task follow-up uses admin turn trust independently of Life owner-channel binding', () => {
+  const bridge = read('overlay/dsh-onebot-qq/lib/bridge.js')
+  const tools = read('overlay/dsh-onebot-qq/lib/tools.js')
+  assert.match(tools, /bridge\.captureTrustedAdminTurn\(exec\?\.agent\)/)
+  assert.match(bridge, /captureTrustedAdminTurn\(agent\)/)
+  const dispatch = bridge.slice(bridge.indexOf('if (source && tracker) {'), bridge.indexOf('tracker.prepare(source, hostMessage, current);'))
+  assert.ok(dispatch.includes('adminUsers'), 'generic proof must recheck current admin membership')
+  assert.ok(dispatch.includes('accountGeneration'), 'generic proof must recheck transport generation')
+  assert.equal(dispatch.includes('readQQChannel'), false, 'generic task proof must not depend on Life channel')
+  assert.equal(dispatch.includes('_isOwnerLifePrivateChat'), false, 'generic task proof must not require Life owner')
+  const life = bridge.slice(bridge.indexOf('invokeOwnerAgreement(args, agent, channel)'), bridge.indexOf('_isOwnerLifePrivateChat(chatId)'))
+  assert.ok(life.includes('channel.getOwnerId() !== configuredOwner'), 'Life agreement retains its separate owner binding')
+})
