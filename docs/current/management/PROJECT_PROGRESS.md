@@ -53,21 +53,11 @@
 | T15 | 小范围切换与回退 | 未启动 | 没有本基线下获批并完成的真实切换与回退证据 | T14 达标且获得对应执行授权后进行 |
 | T16 | 总体验收与交接 | 未启动 | 全部 S01–S16 与六项目标尚未形成可独立复现的完整证据包 | 最后执行，按实际可放行范围出具验收与维护交接 |
 
-## R3 P1 专项验收看板
+## R3 历史验收证据索引
 
-以下数字来自 [R3 Windows 隔离验收报告](../../archive/2026-12-29/testing/R3_WINDOWS_STAGING_ACCEPTANCE.md)，只对报告所记录的版本、工具和隔离环境有效。
+R3 阶段的 66 项 Windows 隔离验收明细、56 PASS / 2 FAIL / 8 BLOCKED 的统计、测试范围、工具替身和失败证据，统一保存在[历史验收原报告](../../archive/2026-12-29/testing/R3_WINDOWS_STAGING_ACCEPTANCE.md)。该结果只适用于原报告记录的 R3 commit、依赖和隔离环境，不是当前 main 或后续候选版本的测试状态，也不能代替 T01–T16 / S01–S16 验收。
 
-| 组别 | 结果 | 说明 |
-|---|---:|---|
-| A RuntimeContext / 权限 | 12/12 PASS | 受控宿主 |
-| B 生命周期 / 清理 | 11/11 PASS | 受控宿主；真实配置热重载未运行 |
-| C Windows shell / Job | 10/10 PASS | 真实 Windows 工具，合成 LLM/QQ stub |
-| D 文件副作用 | 5 PASS / 2 FAIL | D04、D07：取消后部分写入结果被上游 pipeline 丢失 |
-| E 桌面控制 | 8 BLOCKED | CUA helper 返回 NATIVE_IO，未进行窗口/输入实测 |
-| F 通知 / 账号切换 | 11/11 PASS | 受控 transport，不是真实 QQ WebSocket |
-| G Token / 性能 | 7/7 PASS | 使用合成 usage；不是实盘计费或端到端耗时 |
-
-**总计：66 项，56 PASS / 2 FAIL / 8 BLOCKED / 0 NOT RUN。** PASS 跨越不同证据等级，不能解释为 56 项全部真实宿主端到端通过。完整细节、复现命令和证据目录见专项报告。
+本看板只保留任务状态与下一步映射，不重复收录历史测试明细。引用历史 PASS/FAIL/BLOCKED 时必须回到原报告，不能脱离环境和证据等级单独引用。
 
 ## 当前优先队列
 
