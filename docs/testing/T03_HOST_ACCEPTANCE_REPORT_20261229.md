@@ -3,7 +3,7 @@
 - 验收日期：2026-12-29（Asia/Shanghai），复验窗口约 17:53–18:12
 - 验收分支：`codex/t03-identity-boundary-audit-20261229`
 - 实际验收 HEAD：`2433e5fadaa80219d26822ac80565ab49b0efd5c`（工作树 clean；最后改代码/测试的候选提交 `cb13f0f077ef1ff7f28721cbd75a5f25cd7fc87c`，其后仅文档）
-- 上轮验收 HEAD `9515778…` 的 A5/A6 原生工具越权 FAIL 已在本轮复测；本轮仍有 **2 项 FAIL**，T03 总体仍不通过。
+- 上轮验收提交 `9515778387b0f5083411f8d88a3c4ead681bae12` 的 A5/A6 原生工具越权 FAIL 已在本轮复测；本轮仍有 **2 项 FAIL**，T03 总体仍不通过。
 - 验收性质：只读隔离验收；未改候选代码、未合并 main、未部署生产、未连接真实 QQ/B站/OneBot/NapCat、未读取/写入生产 profile/config/memory/logs，无真实模型调用。候选代码/`codex/t03-identity-boundary-audit-20261229` 仍停在验收前 HEAD；本报告只新增在独立报告分支并同步到开发分支文档。
 
 ## 0. 最终结论
@@ -25,7 +25,7 @@
 | 上游 | 原版 `dsh-dafeiyu-life@2.8.7`、`dsh-onebot-qq@0.12.1`；完整性/哈希与 npm registry 匹配；候选 overlay 安装校验 OneBot 29/29、Life 50/50 |
 | 隔离 profile | `t03-tools-20261229-isolated` 等一次性标签；`HOME/USERPROFILE/TEMP/TMP/TMPDIR/DSH_HOME/DSH_PROFILE_DIR` 全在自建 run 根并启动断言；transport 为本地 loopback/记录 stub，模型为 stub，无真实账号/网络 |
 | 合成身份 | `ADMIN_A`、`ADMIN_B`、`MEMBER_C`、`GROUP_G`（合法合成数字，报告用别名）；`adminUsers=[ADMIN_A,ADMIN_B]`、`lifeOwnerQQ=ADMIN_A`、`memberTools=all`；send 档另建隔离实例 |
-| 外部 CI | 实际 HEAD 的 GitHub Actions run #764（id 52493806204）completed/success，job `check-all (windows-latest)` success；仅离线门禁，不是真实 Host 验收 |
+| 外部 CI | 实际 HEAD 的 GitHub Actions run #764 completed/success，job `check-all (windows-latest)` success；仅离线门禁，不是真实 Host 验收 |
 
 证据等级严格区分：
 
