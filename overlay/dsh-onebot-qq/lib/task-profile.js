@@ -71,18 +71,18 @@ export function createTaskRuntimeGuard({
         const actualSessionId = String(execution?.agent?.session?.id ?? '');
         if (!sessionId || actualSessionId !== String(sessionId))
             return '后台任务执行上下文不匹配，已拒绝工具调用。';
-        const context = typeof validateRuntimeContext === 'function' ? validateRuntimeContext(runtimeContext, {
-            channel: 'qq', actorId: ownerId, conversationId: chatId, sessionId,
-            accountId: expectedBotId, accountGeneration: expectedAccountGeneration,
-            taskId, lifecycle: 'running',
-        }) : { ok: false, reason: 'validator-unavailable' };
-        if (!context.ok) return '后台任务 RuntimeContext 校验失败（' + context.reason + '），已拒绝工具调用。';
         if (execution?.signal?.aborted === true)
             return '后台任务已取消，已拒绝新的工具调用。';
         try { if (typeof isStopping === 'function' && isStopping()) return '宿主正在停止，已拒绝后台任务工具调用。'; }
         catch { return '无法确认后台任务生命周期，已拒绝工具调用。'; }
         if (task?.status !== 'running' || task.cancelRequested === true)
             return '后台任务已结束或正在取消，已拒绝工具调用。';
+        const context = typeof validateRuntimeContext === 'function' ? validateRuntimeContext(runtimeContext, {
+            channel: 'qq', actorId: ownerId, conversationId: chatId, sessionId,
+            accountId: expectedBotId, accountGeneration: expectedAccountGeneration,
+            taskId, lifecycle: 'running',
+        }) : { ok: false, reason: 'validator-unavailable' };
+        if (!context.ok) return '后台任务 RuntimeContext 校验失败（' + context.reason + '），已拒绝工具调用。';
         if (!taskId || task.id !== taskId || String(task.ownerId ?? '').trim() !== ownerId ||
             task.chatId !== chatId || !/^\d+$/.test(ownerId) || chatId !== 'private:' + ownerId)
             return '后台任务来源身份不匹配，已拒绝工具调用。';
