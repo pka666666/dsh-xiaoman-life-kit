@@ -294,3 +294,13 @@ No implementation is claimed yet. The actual installed 0.3.0-rc.5 package tree m
 ## 最终交付入口
 
 完整交接总文档已汇总至 [FINAL_HANDOFF_20261229.md](./FINAL_HANDOFF_20261229.md)。后续 GPT-6.3 应先读取该文档，再按其中的 P1 真实 DSH staging 验收顺序继续；不应重复 R3 已完成的修复或提前改变 Life 自主调度节奏。
+
+
+### 2026-12-29 — Life 模型调用覆盖审计
+
+- 检查 index.js 中 hostText / invokeMemoryPrompt / invokeInteractionPrompt 的真实调用链，以及 autonomous-planner.mjs、life-reflection.mjs 的主要调用点。主 Life Host 路径已集中经过统一 wrapper；自主规划主决策、续接/重选、视频回访/追问与重试、反思初始/追问均走 invokeInteractionPrompt；记忆检索/整理走 invokeMemoryPrompt。
+- 两类 wrapper 已采集 provider usage snapshot、scene/trigger、provider/model、reasoning effort、wrapper duration、admission、账号 scope 和结果状态。无需再造第二套覆盖主 Life 的采集器。
+- 覆盖边界：模型连接自检明确排除常规统计；memeRules 通过 hostText 直接调用，尚未写入 journal；QQ /task 单独使用 Session 累计投影，不能直接与 Host journal 相加。
+- 现有 dailySummary 仅输出总量与宽泛分类，缺少 per-scene/per-route token 归因、队列等待与 Provider 执行分段耗时。durationMs 是 wrapper 总耗时，不等于 Provider 纯耗时。journal 只保留 current + one rotated file，统计代表保留记录覆盖率而非全生命周期账本。
+- 详见 TOKEN_COST_OBSERVABILITY_PLAN.md §13。此次仅源码审计和文档更新，无代码改动、无测试执行、无生产行为调整。
+- 计划审计提交：aa8932307040f08dfd85e69a2b25e55b3d5afafb；交接文档提交：dde72705a94a08bf53d44b04b588cd5662ecccb5。
