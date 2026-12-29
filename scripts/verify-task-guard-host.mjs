@@ -1,5 +1,5 @@
-import { createRuntimeContextV1, validateRuntimeContextV1 } from '../shared/runtime-context.mjs'
 #!/usr/bin/env node
+import { createRuntimeContextV1, validateRuntimeContextV1 } from '../shared/runtime-context.mjs'
 import assert from 'node:assert/strict'
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
