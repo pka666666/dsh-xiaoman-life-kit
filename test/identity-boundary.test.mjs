@@ -17,7 +17,8 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 test('unknown and unbound origins fail closed; only explicit host registration can trust a non-QQ session', () => {
   assert.equal(resolveSessionAuthority({ sessionId: 'web-session' }), 'none')
   assert.equal(resolveSessionAuthority({ sessionId: 'web-session', chatId: undefined, trustedHost: false }), 'none')
-  assert.equal(resolveSessionAuthority({ sessionId: 'web-session', chatId: undefined, trustedHost: true }), 'admin')
+  assert.equal(resolveSessionAuthority({ sessionId: 'web-session', chatId: undefined, trustedHost: true, currentAdmin: false }), 'none')
+  assert.equal(resolveSessionAuthority({ sessionId: 'web-session', chatId: undefined, trustedHost: true, currentAdmin: true }), 'admin')
   assert.equal(resolveSessionAuthority({ sessionId: '', chatId: undefined, trustedHost: true }), 'none')
   assert.equal(resolveSessionAuthority({
     sessionId: 'session-1', chatId: 'private:10001', chat: undefined, currentAdmin: true,
@@ -181,7 +182,7 @@ test('bridge and tool registration use the local identity and target-scope gates
   const tools = fs.readFileSync(path.join(root, 'overlay/dsh-onebot-qq/lib/tools.js'), 'utf8')
   const schema = fs.readFileSync(path.join(root, 'overlay/dsh-onebot-qq/lib/index.js'), 'utf8')
   assert.match(bridge, /resolveSessionAuthority/)
-  assert.match(bridge, /this\.deps\.isTrustedHostSession/)
+  assert.match(bridge, /this\.deps\.resolveTrustedHostUserId/)
   assert.match(bridge, /canEditFiles\(sessionId\)[\s\S]{0,120}currentSessionAuthority/)
   assert.match(bridge, /resolveMediaRootCandidates/)
   assert.match(tools, /authorizeToolInvocation/)
