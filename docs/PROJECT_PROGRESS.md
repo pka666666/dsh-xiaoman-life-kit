@@ -240,3 +240,10 @@
 - 新增的两个模块职责分类及分类回归测试均通过：CI #913、#914 SUCCESS；文档提交候选 CI #915 SUCCESS。完整 Windows Node 24 门禁及 Life 54/54、OneBot 33/33 发行文件逐字节 LF 归一比较通过。
 - AST 438/1105/666/0/4/3；分类 11/438，427 未分类，缺失 0；禁止边 0，循环扩张 0。历史三组循环仍未批准。T01 不关闭，不放行 T07。
 - 下一步：核对上游包动态加载候选和三个 SCC 的真实模块职责，建立状态唯一写入者/注册释放证据；不因 CI 全绿推断架构已经完成。
+
+
+## 2026-12-29 T04/T05 状态写入与接线核对
+
+- 代码核对确认 Life `index.js` 单点装配 `createLifeAgreementKernel` / `createOwnerAgreementApplication`；QQ 通过 `qq-owner-bridge` 的 fail-closed gate 传递可信主人轮次。Kernel 私有 `save` 以事务锁、临时文件 wx、0600 权限及原子 rename 承担约定状态写入；`change` 和 `retainOpportunity` 是写入口。
+- 发现 T05 生产接线缺口：`createPassiveAgreementRetention` 存在于模块中，但 Life `index.js` 未实例化/接入该用例。现有模拟与 kernel 测试不等于生产观察端口已接通。保持只读/无发送约束，不扩展能力。
+- CI #913/#914/#915 均 SUCCESS；当前架构分类 11/438，427 未分类，历史 3 组 SCC 仍未批准。下一步先建立 T05 观察端口及 wiring/lifecycle 证据，补充唯一写入者与无旁路回归，再继续动态依赖和 SCC 审查。实机验证仍暂缓，T01/T05/T07 不放行。
