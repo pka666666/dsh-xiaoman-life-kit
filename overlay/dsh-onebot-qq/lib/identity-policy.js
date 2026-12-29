@@ -14,7 +14,7 @@ export function resolveSessionAuthority({
   if (!chat || chat.sessionId !== sessionId) return 'none'
   // Only a private QQ conversation can carry QQ administrator authority.
   // Group members remain members even when the sender is an administrator.
-  if (!/^private:[1-9]\\d{4,11}$/.test(chatId)) return 'member'
+  if (!/^private:[1-9]\d{4,11}$/.test(chatId)) return 'member'
   // Turn role is frozen at turn/start to prevent mid-turn privilege elevation.
   // Current admin membership is checked again so revocation takes effect immediately.
   if (chat.activeTurnRole === 'admin' && currentAdmin === true) return 'admin'
@@ -46,7 +46,7 @@ export function resolveMediaRootCandidates({ authority, tier, mediaDir, workspac
 /** The Life private-memory owner is a separate identity, never adminUsers[0]. */
 export function resolveLifeOwnerId(configuredOwner, adminUsers) {
   const owner = typeof configuredOwner === 'string' ? configuredOwner.trim() : ''
-  if (!/^[1-9]\d{5,15}$/.test(owner)) return ''
+  if (!/^[1-9]\d{4,11}$/.test(owner)) return ''
   if (!Array.isArray(adminUsers) || !adminUsers.map(String).includes(owner)) return ''
   return owner
 }
