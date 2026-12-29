@@ -369,3 +369,10 @@ No implementation is claimed yet. The actual installed 0.3.0-rc.5 package tree m
 - 移除 `verify-patch-apply.mjs` 临时诊断输出后，Windows Node 24 CI run 586 再次全门禁通过。
 - 语法 135 文件；Life/OneBot 补丁覆盖 49/28；隐私扫描无命中；离线测试 265/265；固定补丁应用后 Life 50 / OneBot 28 文件逐字节 LF 归一一致。
 - 当前耗时统计实现、测试和发行补丁均已验证。仍未覆盖真实 Provider 用量/时延、Provider 内部重试次数、价格匹配、QQ 前台逐回合用量，以及 24–48 小时真实观察。未部署、未合并 main。
+
+
+### 2026-12-29 — QQ 前台 Token 覆盖审计
+
+- 核对 DSH 0.3.0-rc.5 token-meter 源码：`tokenUsage` 是按 Session 累计的四个互斥桶；同一 turn/step 的 stream sample 会被最终 assistant/message 替换，`llm/retry-started` 会关闭替换槽，使重试单独计入。因此 settled projection 是 Session 累计快照，不是单次 Provider attempt。
+- QQ `/task` 已在独立 task Session idle 后读取累计快照；普通 QQ 前台 `ChatBridge.onSessionEvent()` 目前没有记录 token 用量，是覆盖缺口。
+- 安全实现应在 turn/start 取基线、turn/end 取最终快照，仅当 Session ID/账号 generation 未变且各桶单调时记录 per-turn delta；缺失、重置、回退或重绑均记 unknown 并重置基线。需要独立有界隐私安全 journal；先确认 npm 0.12.1 精确源码基线再改 OneBot 补丁。本轮未改 QQ 生产代码。
