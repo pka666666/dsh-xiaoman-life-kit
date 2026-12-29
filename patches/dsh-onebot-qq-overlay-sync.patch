@@ -6,7 +6,7 @@ diff --git a/lib/bridge.js b/lib/bridge.js
  import { healthReport, exportDiagnostics } from './health.js';
  import { FailureRefRegistry, failureRefSuffix } from './ref.js';
  import { readQQChannel } from '../../../../../shared/qq-bridge-channel.mjs';
-+import { resolveSessionAuthority, resolveToolTier, resolveMediaRootCandidates, enqueueTurnIdentity, activateTurnIdentity } from './xiaoman-qq-authority.js';
++import { resolveSessionAuthority, resolveToolTier, resolveMediaRootCandidates, enqueueTurnIdentity, activateTurnIdentity, isConfiguredLifeOwnerChat } from './xiaoman-qq-authority.js';
  import { createRuntimeContextV1, validateRuntimeContextV1, transitionRuntimeContextV1 } from '../../../../../shared/runtime-context.mjs';
  import { applyExplicitCorrectionCancel } from './correction-cancel.js';
  import { GroupAvailability } from './group-availability.js';
@@ -176,19 +176,21 @@ diff --git a/lib/bridge.js b/lib/bridge.js
              // T2 (P1): the turn that armed the queue notice is over — a later
              // running turn notifies again.
              this.queueNoticeChats.delete(chatId);
-@@ -2235,8 +2274,10 @@
-         try {
-             const ref = splitChatId(chatId);
-             if (ref.kind !== 'private') return false;
+@@ -2232,13 +2271,7 @@
+         });
+     }
+     _isOwnerLifePrivateChat(chatId) {
+-        try {
+-            const ref = splitChatId(chatId);
+-            if (ref.kind !== 'private') return false;
 -            const admins = Array.isArray(this.deps.policy.adminUsers) ? this.deps.policy.adminUsers : [];
 -            return admins.map(String).includes(String(ref.target));
-+            // Life private context belongs only to the explicitly configured
-+            // owner, never to every account with administrator permissions.
-+            const ownerId = String(this.deps.policy?.lifeOwnerQQ ?? '').trim();
-+            return /^[1-9]\d{5,15}$/.test(ownerId) && String(ref.target) === ownerId;
-         }
-         catch { return false; }
+-        }
+-        catch { return false; }
++        return isConfiguredLifeOwnerChat(chatId, String(this.deps.policy?.lifeOwnerQQ ?? '').trim());
      }
+     _isLifeTrackedChat(chatId) {
+         if (this._isOwnerLifePrivateChat(chatId)) return true;
 
 ===================================================================
 diff --git a/lib/tools.js b/lib/tools.js
@@ -366,7 +368,7 @@ diff --git a/lib/xiaoman-qq-authority.js b/lib/xiaoman-qq-authority.js
 new file mode 100644
 --- /dev/null
 +++ b/lib/xiaoman-qq-authority.js
-@@ -0,0 +1,183 @@
+@@ -0,0 +1,190 @@
 +/**
 + * Pure local authority resolution for QQ and explicitly registered host sessions.
 + * A missing QQ mapping is never treated as proof that a caller is trusted.
@@ -448,6 +450,13 @@ new file mode 100644
 +}
 +
 +/** The Life private-memory owner is a separate identity, never adminUsers[0]. */
++/** Match only the explicitly configured Life owner, not the wider admin list. */
++export function isConfiguredLifeOwnerChat(chatId, ownerId) {
++  if (typeof chatId !== 'string' || typeof ownerId !== 'string') return false
++  const match = /^private:([1-9]\d{5,15})$/.exec(chatId)
++  return Boolean(match && /^[1-9]\d{5,15}$/.test(ownerId) && match[1] === ownerId)
++}
++
 +export function resolveLifeOwnerId(configuredOwner, adminUsers) {
 +  const owner = typeof configuredOwner === 'string' ? configuredOwner.trim() : ''
 +  if (!/^[1-9]\d{5,15}$/.test(owner)) return ''
