@@ -22,6 +22,7 @@ function fakes({ restricted = false, recall = '【长期记忆】主人喜欢热
   return {
     calls,
     getConfig: () => ({ masterEnabled: true }),
+    getOwnerId: () => '100010001',
     getVoice: ({ query }) => `【核心人设】你是小满。\n【当前情绪】平稳。query=${query}`,
     getLongTermMemory: () => ({ addManual(text, importance, tags) { calls.manuals.push({ text, importance, tags }); return { ok: true, id: 'm' + calls.manuals.length } } }),
     getMemoryRetriever: () => ({ async retrieve(q, scene, opts) { calls.recalls.push({ q, scene, opts }); return { context: recall } } }),
@@ -38,6 +39,21 @@ test('文本清理与稳定事实触发词', () => {
   assert.equal(looksLikeStableOwnerFact('帮我查一下今天的天气'), false)
   assert.equal(looksLikeStableOwnerFact('在吗'), false)
   assert.equal(looksLikeStableOwnerFact('今天天气不错'), false)
+})
+
+test('owner identity is unbound: private-looking chat IDs fail closed', async () => {
+  const d = dir()
+  try {
+    const f = fakes()
+    f.getOwnerId = () => ''
+    const bridge = createQQOwnerBridge({ dataDir: d, ...f })
+    assert.equal(bridge.getPromptContext({ chatId: OWNER_CHAT }), '')
+    assert.equal((await bridge.prepareOwnerTurn({ chatId: OWNER_CHAT, text: '你记得我吗' })).reason, 'not-owner-qq-dm')
+    assert.equal((await bridge.recordOwnerTurn({ chatId: OWNER_CHAT, userText: '请记住这件事', assistantText: '好' })).ok, false)
+    assert.equal(f.calls.manuals.length, 0)
+    assert.equal(f.calls.recalls.length, 0)
+    assert.equal(bridge.status().journalTurns, 0)
+  } finally { cleanup(d) }
 })
 
 test('只接主人私聊：群聊/非 dm 不读不写', async () => {
