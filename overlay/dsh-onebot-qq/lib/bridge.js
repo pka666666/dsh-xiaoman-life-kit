@@ -47,7 +47,7 @@ import { runInjectRound, currentInjectRound, isWriteAction, INTERCEPTED_MESSAGE_
 import { healthReport, exportDiagnostics } from './health.js';
 import { FailureRefRegistry, failureRefSuffix } from './ref.js';
 import { readQQChannel } from '../../../../../shared/qq-bridge-channel.mjs';
-import { resolveSessionAuthority, resolveToolTier, resolveMediaRootCandidates, enqueueTurnIdentity, activateTurnIdentity, isConfiguredLifeOwnerChat } from './xiaoman-qq-authority.js';
+import { resolveSessionAuthority, resolveToolTier, resolveMediaRootCandidates, enqueueTurnIdentity, activateTurnIdentity, isConfiguredLifeOwnerChat, createQqToolExecutionGuard } from './xiaoman-qq-authority.js';
 import { createRuntimeContextV1, validateRuntimeContextV1, transitionRuntimeContextV1 } from '../../../../../shared/runtime-context.mjs';
 import { applyExplicitCorrectionCancel } from './correction-cancel.js';
 import { GroupAvailability } from './group-availability.js';
@@ -2214,6 +2214,14 @@ export class ChatBridge {
      * not) push messages to QQ.
      */
     installChannelScope(agentCtx, chatId) {
+        // T03 P0: guard the complete DSH execution pipeline for this QQ Agent,
+        // not only the qq_* tools registered below. Native tools (read/write/
+        // edit/apply_patch/pwsh/job_*) are denied to members by the same live
+        // identity policy; admins are revalidated on every invocation.
+        agentCtx.tools.guard(createQqToolExecutionGuard({
+            getTier: sessionId => this.memberToolTier(sessionId),
+            getChatId: sessionId => this.chatForSession(sessionId),
+        }));
         // T4 (PR port 提示词文件/记忆文件)：按 chat 类型组装附加设定（dm/group
         // 提示词文件）与记忆文本（只喂私聊），注入平台提示词段。
         agentCtx.systemPrompt.section({
