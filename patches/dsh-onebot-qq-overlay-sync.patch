@@ -191,7 +191,7 @@ diff --git a/lib/tools.js b/lib/tools.js
 - * （Web 等其他通道）不受限；permissions.memberTools === 'all' 时整体放行
 - * （fail-open 只发生在显式配置下）。
 + * 权限分档由 bridge.memberToolTier 从本地身份与当前 adminUsers 实时计算。
-+ * 缺少可信 QQ 映射且没有显式 host registration 的调用方 fail-closed。
++ * 缺少可信 QQ 映射且没有经过认证的 host 用户身份的调用方 fail-closed。
   */
  function toolTier(bridge, exec) {
      return bridge.memberToolTier(exec?.agent?.session?.id);
@@ -397,7 +397,7 @@ diff --git a/lib/tool-scope.js b/lib/tool-scope.js
 new file mode 100644
 --- /dev/null
 +++ b/lib/tool-scope.js
-@@ -0,0 +1,74 @@
+@@ -0,0 +1,77 @@
 +const SEND_TIER_TOOLS = new Set([
 +  'qq_send_text',
 +  'qq_send_segments',
@@ -458,7 +458,10 @@ new file mode 100644
 +
 +  if (toolName === 'qq_group_history') {
 +    const match = /^group:([1-9]\d{4,15})$/.exec(currentChatId)
-+    if (!match || typeof args?.group_id !== 'string' || args.group_id !== match[1]) {
++    if (!match) return denied('普通成员只能读取当前群聊的历史记录')
++    const requestedChatId = args?.chat_id
++    if (requestedChatId !== undefined && requestedChatId !== null &&
++        (typeof requestedChatId !== 'string' || requestedChatId !== currentChatId)) {
 +      return denied('普通成员只能读取当前群聊的历史记录')
 +    }
 +    return { ok: true }
