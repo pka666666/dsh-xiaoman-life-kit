@@ -85,7 +85,6 @@ try {
   const journal = createForegroundTokenUsageJournal({
     filePath,
     getAccountScope: () => scope,
-    deriveTurnUsage: deriveTurnTokenUsage,
     now: () => Date.UTC(2026, 11, 29, 2, 0, 0),
   })
   const seqEvents = [
