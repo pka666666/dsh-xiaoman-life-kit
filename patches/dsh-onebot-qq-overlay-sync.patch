@@ -6,7 +6,7 @@ diff --git a/lib/bridge.js b/lib/bridge.js
  import { healthReport, exportDiagnostics } from './health.js';
  import { FailureRefRegistry, failureRefSuffix } from './ref.js';
  import { readQQChannel } from '../../../../../shared/qq-bridge-channel.mjs';
-+import { resolveSessionAuthority, resolveToolTier, resolveMediaRootCandidates, enqueueTurnIdentity, activateTurnIdentity } from './identity-policy.js';
++import { resolveSessionAuthority, resolveToolTier, resolveMediaRootCandidates, enqueueTurnIdentity, activateTurnIdentity } from './xiaoman-qq-authority.js';
  import { createRuntimeContextV1, validateRuntimeContextV1, transitionRuntimeContextV1 } from '../../../../../shared/runtime-context.mjs';
  import { applyExplicitCorrectionCancel } from './correction-cancel.js';
  import { GroupAvailability } from './group-availability.js';
@@ -194,7 +194,7 @@ diff --git a/lib/tools.js b/lib/tools.js
  import { defineTool } from '@deepseek-ai/dsh-tools';
  import { fileToBase64, isUrl } from './media.js';
  import { splitChatId } from './chat.js';
-+import { authorizeToolInvocation } from './identity-policy.js';
++import { authorizeToolInvocation } from './xiaoman-qq-authority.js';
  // T2 (PR port): 出站清洗单一入口——与 outbound 主路径（sendToChat）共用
  // 同一个 cleanOutboundText，避免主路径与工具两侧各抄一份、规则漂移。
  import { cleanOutboundText } from './outbound.js';
@@ -282,7 +282,7 @@ diff --git a/lib/index.js b/lib/index.js
  import { homedir } from 'node:os';
  import { join } from 'node:path';
  import { readQQChannel } from '../../../../../shared/qq-bridge-channel.mjs';
-+import { resolveLifeOwnerId, redactIdentityConfig } from './identity-policy.js';
++import { resolveLifeOwnerId, redactIdentityConfig } from './xiaoman-qq-authority.js';
  // R1 部署加固：peer 依赖解析失败/关键模块缺失时必须显眼报错并 fail-loud，
  // 不能静默不挂载。静态 import 会在本模块任何代码运行之前就以晦涩的
  // ERR_MODULE_NOT_FOUND 失败（宿主侧表现为插件被静默跳过），因此运行时
@@ -349,10 +349,10 @@ diff --git a/lib/index.js b/lib/index.js
              if (body.length > 1200) return { ok: false, error: 'message-too-long' };
 
 ===================================================================
-diff --git a/lib/identity-policy.js b/lib/identity-policy.js
+diff --git a/lib/xiaoman-qq-authority.js b/lib/xiaoman-qq-authority.js
 new file mode 100644
 --- /dev/null
-+++ b/lib/identity-policy.js
++++ b/lib/xiaoman-qq-authority.js
 @@ -0,0 +1,183 @@
 +/**
 + * Pure local authority resolution for QQ and explicitly registered host sessions.
