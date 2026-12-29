@@ -121,3 +121,36 @@
 4. **Life journal 口径**：`usageStatus:'reported'` 仅表示至少一个计数、`dailySummary.totals` 为已知字段子集和、不按 `invocationId` 去重，属 pinned 上游实现，本专项未改；消费端应继续用严格口径（对照工具/采样器已实现）。
 5. **T14 真实体验配对**：现有判断为合成夹具；真实配对需观察者按第 02 册 §4.1 隐藏方案顺序评估并记录具体例子，当前无真实体验结论。
 6. **独立验收**：本记录为实施者自测；T02 修复与 T14 采样工具仍需独立审查与真实环境补证，不合并、不部署、不放行 T07/T08。
+
+## 7. 本轮补充（安装版 DSH 运行时投影探针、真实 Life 日志只读审计）
+
+- 补充代码提交：`97bbd97`（前台上报识别真实 Host compact stream 回执 + 对应发行补丁段 + 离线测试）、`4513bfb`（Life 只读导出器、旧版日志行显式处理、安装版运行时投影探针及测试）。仍为独立分支/worktree，未合并、未部署、未改模型路由/推理档位/自主生活频率/权限与 T03/T04/T06 逻辑。
+
+### 7.1 安装版 Host 的 tokenUsage 投影语义与事件顺序
+
+- 新增 `scripts/verify-t02-token-projection-host.mjs`，只读加载本机已安装的 DSH Desktop `0.3.0-rc.5` 运行时中的 `@deepseek-ai/dsh-token-meter/lib/types/usage-projection.js`（`tokenUsageProjectionDefinition`，`stateVersion:2`），以真实折叠函数 `apply` + 真实 `stateSchema`/`wire.viewSchema` 驱动合成 Session 事件，并交给本分支 `ForegroundUsageMeter` 观察；不启动/修改生产 profile、不联网、不调用模型。
+- 命令：`node scripts/verify-t02-token-projection-host.mjs D:/AI/resources/app/dsh/node_modules` → **5/5 checks passed**（安装版 `dsh-token-meter 0.3.0-rc.5`）。覆盖并确认：
+  1. compact `assistant/attempt` 流样本被投影计入；同 turn/step 的最终 `assistant/message` 替换临时 attempt；重复同值样本忽略；缺失缓存桶由宿主归一化为 0；
+  2. `llm/retry-started` 仅对相同 turn/step 清空替换槽位，重试尝试独立累加；不同 turn/step 的 retry 事件不清空槽位；
+  3. `assistant/message` 的 `data.usage` 优先于 stream 样本（与宿主 `usageOf` 一致）；
+  4. 仅带 compact stream、无 `data.usage` 的失败 attempt 仍被观测为 `observed-delta`；
+  5. turn/end 时投影尚未更新（迟到/停止投影）保持 `projection-incomplete` 未知，迟到差额进入下一回合基线而不被误归入下一回合。
+- **发现并修复真实形状差异**：安装版 Host 的持久化流是 compact records，usage 记录形状为 `{type:'chunk', chunk:{type:'usage', usage}}`（`lastAssistantStreamChunk` 逐条检查 `record.type==='chunk' && record.chunk.type==='usage'`），而原 `foreground-usage.js` 只识别扁平 `{type:'usage'}`。这会把只带 stream 的失败 attempt 误判为 `usage-not-reported`。已改为同时识别 compact 与扁平两种形状（兼容既有测试/合成载荷），新增离线测试（`t02-foreground-metering-gaps.test.mjs` 9→10 项），并仅替换 `patches/dsh-onebot-qq-final-sync.patch` 中 `lib/foreground-usage.js` 段；未触碰 `bridge.js` 或 T03/T04/T06 段落。
+- 这仍是安装版运行时折叠函数 + 合成事件的受控探针，不是真实 QQ 端到端、真实模型或真实会话回放；真实 Host 的 `session/event` 分发顺序依据安装版 `dsh-session-projection` 源码（`sessionData` 预置监听先折叠、随后 registry/桥监听读取），本次未启动完整桌面会话验证。
+
+### 7.2 真实 Life 调用日志只读审计与实际账单口径
+
+- 只读检查 `D:/AI/xiaoman-data/.dsh/bili-duty/model-invocations/<accountTag>.jsonl`（319,475 字节，1 个当前文件、无 `.old`；未写入、未修改正式数据、未读取正文/记忆/凭据）。聚合结果（不记录账号 tag/原始行）：
+  - 1,130 行，JSON 解析失败 0；时间范围 `2026-12-26T10:13:45.857Z`–`2026-12-29T16:41:29.775Z`；
+  - **旧版格式行 1,128 行**：无 `schemaVersion`/`usageStatus`/`invocationId`，`tokenUsage` 均为字符串 `"not-reported"`，`result` 为 completed 1,116 / failed 12（失败分类 model-error 10、timeout 2）；
+  - **schemaVersion 3 行 2 行**：均为 `usageStatus:'reported'`、`usageSource:'provider'`、completed，五字段完整；观测合计 `uncachedInputTokens 685 / outputTokens 674 / cacheReadTokens 1,024 / cacheWriteTokens 0 / totalTokens 2,383`，无 `totalTokens` 与分量和不一致样本，无重复 `invocationId`；
+  - 全部 1,130 行均无 `reasoningTokens`；`dailySummary` 若按行聚合会把旧行计为未上报且按字段样本和统计，不能直接当完整账单。
+- 新增只读导出器 `scripts/t02-life-journal-export.mjs`：从日志文件名取得 16 位小写 hex `accountTag`（不落明文账号），读取 `.jsonl.old` + `.jsonl`，按字段白名单导出 `life-invocation-journal@1`；拒绝缺失/符号链接/非普通文件/超 2MB/空日志/多账号未指定 tag/损坏行/coverage 不符/accountTag 不一致，错误退出码 2、不静默零记录。真实日志导出仅写入本次工作区临时文件，未提交原始数据到仓库。
+- 对照工具 `adaptLifeRow` 对**精确旧版形状**（无 `usageStatus` 且无 `schemaVersion` 且 `tokenUsage==='not-reported'` 且结果合法）显式映射为 `usage-not-reported` 并记 `legacyFormatRecords`；其他缺少 `usageStatus` 的形状（对象 usage、带 schemaVersion、未知字符串等）仍报 `unknown-usage-status`，不猜测为零或未上报。新增 `test/t02-life-journal-export.test.mjs` 4 项覆盖导出、白名单、旧行映射与错误路径。
+- 以真实导出运行对照工具（仅本机临时输出）：输入 1,130、invalid 0、unique 1,130、duplicate 0、conflict 0、dedupScopeUnknown 0、legacyFormatRecords 1,128、identityMissingRecords 1,128；`statusCounts`: `observed-delta 2` / `usage-not-reported 1,128`；覆盖率 2/1,130（0.18%）；`observedUsage.totals` 为上述 2 个完整回执之和；`targetTotal.status='unknown'`（`coverage-gaps-unknown`），**完整目标总消耗未知**；`cost.value=null`、`cost.status='unknown-not-estimated'`，**真实费用未知**。无价格表/生效时间/账单或发票来源，未用 token 估算金额，也未据此改变任何成本策略。
+- 该真实只读观察修正了 §3.9 仅按 pinned 2.8.7 代码描述的“journal 为 schemaVersion 3”假设：生产目录实际混合旧版行与 v3 行，消费方必须先区分格式与覆盖率；本分支未改 pinned 上游代码与 Life 运行时。
+
+### 7.3 本轮验证与未验证
+
+- 本机 Windows Node v22.23.4：`node scripts/check-all.mjs` **4/4 门禁、66 个测试文件 434/434 通过**（上一轮 65 文件 429；新增 5 项）；`node scripts/verify-patch-apply.mjs --local-archives D:/WB/Temp/2026-12-30-00-11-52/local-archives` 退出码 0（Life 54 / QQ 36 文件逐字节 LF 归一一致）；`verify-patch-coverage.mjs` 通过；安装版投影探针 5/5 通过。AST 校验本地仍缺 `acorn`，由推送后的远端 Windows CI 执行。
+- 未执行：真实 QQ/B 站/模型调用或真实会话回放、真实跨进程账本并发、NTFS ACL 实测、真实费用/账单核对、真实长期体验配对。未向生产账号发送消息、未改生产配置、未读写正式记忆/私人资料；真实费用与真实体验结论仍为未知。
