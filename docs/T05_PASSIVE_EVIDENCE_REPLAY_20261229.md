@@ -27,3 +27,7 @@
 实际接入真实或隔离的完整自主经历前，需要先确定现有可复用视听证据接口与是否有可验证的声学分类来源，再决定是否需要新增模型/本地分析；不得默认额外消耗模型调用。在 T03 实机复验和 T04 QQ 原始消息/Host claim 接线后，接通既有自主浏览、真实情绪兴趣/回忆、版本化候选与现有发送回执 ledger，执行静默期间所有相关出口的检查、改口/撤回/重复消息、次日用户先问或已分享后的自然接话。模拟仅在隔离数据根/受控传输；不得回写正式记忆或外发、不得以代码/CI 代替实际场景。
 
 T06 并行风险隔离：PR #23 的代码 `1300983844e5` [Windows CI #774](https://github.com/pka666666/dsh-xiaoman-life-kit/actions/runs/52508727609) 294/294、全门禁与精确包 parity 已实际核验。D04/D07 仍真实 FAIL，E01–E08 BLOCKED；两条开发分支尚未整合。T03 远端复验分支本轮最后查询仍为 `79296a625bb9`，无新实机报告，未放行。不改 main、不部署。
+
+## Windows CI 复核 / 并行分支交接
+
+[Windows CI #777](https://github.com/pka666666/dsh-xiaoman-life-kit/actions/runs/52509717804) 针对 T05 代码 `1676795de26a` 的 [实际 job 日志](https://github.com/pka666666/dsh-xiaoman-life-kit/actions/runs/52509717804/job/162452126073) 核对：294/294 PASS、全部门禁、Life53/OneBot31 精确 npm parity、原受控 ESM/Session rebind PASS。T04 代码 `c48493838d78` CI #772 290/290；T04 最新证据文档头 `80a857e500ec`。T06 独立代码 `1300983844e5` CI #774 294/294，最新证据文档头 `acfbed1a3426`，文档头 CI #776 SUCCESS。三个 Draft PR #22/#24/#23 尚无合并、不可直接部署；T03 指定复验分支在最后一次读取未变化。各 CI 均是各自分支证据，不是 T05+T06 联合版本的全量验收。
