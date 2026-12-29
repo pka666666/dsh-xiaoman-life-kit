@@ -447,3 +447,13 @@ PR #15 最新 head `3632a430b121a38e0062d6d01297b0f715a86925` 已通过 Windows 
 - T04 仍部分完成：真实 Host inbox/claimed 唯一关联、Steer/合并/重试/重连场景、QQ status/accept/revise/revoke 端到端与即时撤权仍需 Windows 实机复验。不得把 CI 结果写成实机通过。
 - 下一步先核对 PR #22 最新 head 与当前 CI，再准备一份本地 AI 实机复验指令；实机验证未完成前不开放真实约定写入、不部署、不合并 main。
 - T05/T06 仍从旧 T04 merge-base 分叉，继续保持隔离；先完成 T04 真实 Host 验证，再在新集成分支按文件三方合并，重新运行 Windows 全量门禁与 pinned npm parity。
+
+
+## T04–T06 集成候选交接（2026-12-29）
+
+- 当前联合开发基线：`codex/t04-t05-t06-integration-20261229`，Draft PR [#25](https://github.com/pka666666/dsh-xiaoman-life-kit/pull/25)，父基线为最新 T04 branch head `a8f609e798c261a95487fbb8ee7672527254cb44`。PR #25 保持 Draft，未合并。
+- T04：Life 唯一 ownerAgreement application/kernel；QQ owner-private Agent scope 工具；每次执行重新 capture claimed-turn closure，双侧 fail-closed 校验。真实 Host/QQ 仍待实机复验。
+- T05：移植 live/simulation 隔离、可信观察证据准入、最多 16 个版本化候选引用、重复观察幂等和改口/撤回清理。未接真实声学/浏览 provider，不授予发送权。
+- T06：移植中断后 outcome-unknown 和不自动重试策略；执行状态与通知送达分离。D04/D07 真实部分写入根因仍待解决，E01–E08 仍 BLOCKED。
+- Windows Node 24 [CI #821](https://github.com/pka666666/dsh-xiaoman-life-kit/actions/runs/52530754621) SUCCESS：310/310 离线测试；Life 2.8.7 54 文件、OneBot 0.12.1 33 文件 pinned patch apply/parity；agreement/memory/Session rebind runtime probes PASS。
+- 下一步进入 T07 的隔离联合场景准备：先按锁定 S01–S06 编排单段模拟经历，明确每个事实、状态转移、实际动作、未执行动作和禁止结果；模拟/真实数据分开，不能用回放替代跨天真实体验。实机复验暂缓，不部署、不合并 main。
