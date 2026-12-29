@@ -104,6 +104,12 @@ try {
         fs.writeFileSync(upstream, content.replaceAll('\r\n', '\n'), 'utf8')
       }
     }
+    if (pkg.name === 'dsh-dafeiyu-life') {
+      for (const [file, start, end] of [['lib/host-model-call.mjs', 84, 108], ['index.js', 13608, 13624]]) {
+        const lines = fs.readFileSync(path.join(packageRoot, file), 'utf8').replaceAll('\\r\\n', '\\n').split('\\n')
+        console.log('[upstream-source] ' + file + '\\n' + lines.slice(start - 1, end).map((line, i) => (start + i) + ': ' + line).join('\\n'))
+      }
+    }
     const patch = path.join(repo, 'patches', pkg.name + '.patch')
     const apply = file => {
       const args = ['-c', 'core.autocrlf=false', 'apply']
