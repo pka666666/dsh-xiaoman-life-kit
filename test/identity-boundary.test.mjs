@@ -13,6 +13,7 @@ import {
   enqueueTurnIdentity,
   activateTurnIdentity,
   isConfiguredLifeOwnerChat,
+  createQqToolExecutionGuard,
 } from '../overlay/dsh-onebot-qq/lib/xiaoman-qq-authority.js'
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
@@ -161,6 +162,39 @@ test('diagnostics config snapshot hides account IDs and local paths', () => {
   assert.deepEqual(snapshot.adminUsers, ['[REDACTED]'])
   assert.deepEqual(snapshot.allowFrom, ['[REDACTED]'])
   assert.equal(snapshot.permissions.memberTools, 'all')
+})
+
+test('QQ execution guard denies native DSH tools to members and rechecks live authority', () => {
+  let tier = 'member-all'
+  let chatId = 'private:200001'
+  const guard = createQqToolExecutionGuard({
+    getTier: () => tier,
+    getChatId: () => chatId,
+  })
+  const call = (name, args = {}) => guard({
+    name, arguments: args,
+    agent: { session: { id: 'qq-session' } },
+  })
+  assert.match(call('read', { path: 'D:/admin/private.txt' }), /安全工具范围/)
+  assert.match(call('write', { path: 'D:/admin/private.txt', content: 'x' }), /安全工具范围/)
+  assert.match(call('apply_patch', { patch: '...' }), /安全工具范围/)
+  assert.match(call('pwsh', { command: 'Get-ChildItem' }), /安全工具范围/)
+  assert.match(call('job_start', { command: 'whoami' }), /安全工具范围/)
+  assert.equal(call('qq_send_text', { text: 'hello' }), undefined)
+  assert.equal(call('qq_group_history', {}), '普通成员只能读取当前群聊的历史记录')
+  assert.equal(call('ask_user_question', { questions: [] }), undefined)
+
+  tier = 'send'
+  assert.equal(call('qq_send_text', { text: 'hello' }), undefined)
+  assert.equal(call('ask_user_question', { questions: [] }), undefined)
+  assert.match(call('qq_send_file', { path: 'x' }), /仅允许/)
+
+  tier = 'admin'
+  assert.equal(call('read', { path: 'D:/admin/private.txt' }), undefined)
+  tier = 'member-all'
+  chatId = undefined
+  assert.match(call('qq_send_text', { text: 'hello' }), /无法确认当前 QQ 会话/)
+  assert.match(guard({ name: 'read', arguments: {}, agent: {} }), /无法验证/)
 })
 
 test('memberTools tiers never collapse member-all into administrator authority', () => {
