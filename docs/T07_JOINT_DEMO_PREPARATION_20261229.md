@@ -58,3 +58,8 @@ T06 增加了管理员私聊专用的 qq_task_followup 工具和 AsyncTaskRunner
 - 同一 harness 还验证第二个配置管理员不能通过自己的 private chat 操作第一个管理员的 task ID。S06 的部分写入/重启/通知失败仍由独立 T06 suite 覆盖，不冒充在此单测里重演。
 - 集成候选 Windows Node 24 [CI #839](https://github.com/pka666666/dsh-xiaoman-life-kit/actions/runs/52534212402) SUCCESS：314/314 离线测试；Life 2.8.7 54 文件、OneBot 0.12.1 33 文件 pinned npm patch apply/parity；agreement/memory/Session rebind runtime probes PASS。
 - 这是隔离 harness，不是完整 T07：S01 的自然语言拆意图仍由测试分别调用两个入口，没有证明真实模型会一次正确拆分；S02 没有真实 Host follow-up / 文件输出；S03 是模拟音视频标签，不是真实浏览/声学；S04 没有真实 QQ 自然接话；S05 未覆盖群聊 20 轮和真实电脑控制；S06 未在真实 Windows DSH Host 重演。T07 保持准备中。
+## S05 成员/群聊拒绝边界增量（2026-12-29）
+
+- 在同一联合 harness 中再验证：非管理员私聊和群聊即使携带 task_id，也无法调用后台任务 follow-up；另一管理员自己的私聊不能触达原管理员的 task ID。
+- Windows Node 24 [CI #842](https://github.com/pka666666/dsh-xiaoman-life-kit/actions/runs/52534802480) SUCCESS：314/314 离线测试；Life 2.8.7 54 文件、OneBot 0.12.1 33 文件 pinned npm patch apply/parity。
+- 这只验证后台任务 follow-up 的跨私聊/成员/群聊拒绝，不代表群聊 20 轮上下文隔离或真实高权限电脑任务已完成；S05 仍部分状态。
