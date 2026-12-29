@@ -262,3 +262,9 @@ CI #870 分类覆盖回归、#875 Acorn 8.15.0 真实解析专项均 SUCCESS。�
 
 - 新增三个 `behavior-application` 模块并在 `scripts/architecture-boundaries.mjs` 分类：`life-passive-observation-ledger.mjs`（受信本地投影，live/simulation 文件分离、scope/current 读取门、原子写与损坏围栏）、`life-passive-observation-source.mjs`（仅 verified-frame + verified-acoustic 显式构件构造 live 观察，标题/ASR/模型文本不可替代）、`life-passive-agreement-runtime.mjs`（无约定无操作；准入成功后才写投影并调用内核留存候选；无发送/模型/网络）。Life `index.js` 唯一装配，`autonomous-planner.mjs` 仅在真实视觉回执成功后调用；无新循环、无禁止边。
 - 门禁：`check-all` 59 文件 379/379；`verify-patch-apply --local-archives` Life 57 / OneBot 36 一致，运行时探针通过，词法 AST 库存 nodes=443/edges=1110/external=671/dynamic=6/cycles=2，分类 135/308/0；`XIAOMAN_AST_AUDIT=1` 因本机缺 acorn 未运行，待 Windows CI。真实 DSH Host 探针 7/7（新增真实内核/T05 端口用例，临时数据目录、无生产 profile/模型/网络）。live 真实声学来源与 B站自主观察→候选仍未接通，T05 未放行；T04 真实 QQ 端到端 revise/revoke 与进程级热重载仍待验。
+
+### T06 结果表达与隔离 Host 复核（2026-12-30，分支 codex/t06-verify-20261230）
+
+- 基线 `c095870`。`async-task-runner.js` 增加 completed+toolErrors 统一“执行结束，实际结果待核对”表达（列表/详单/通知/取消拒绝），持久状态与状态机/权限/重试不变；同步重生成 onebot final-sync 首段，其余段逐字保留。
+- 真实 DSH 0.3.0-rc.5 隔离 Host（脚本化 LLM）：素材清单任务与运行中取消通过；task-guard/qq-tool-guard/task-agent 探针通过；D04/D07 仍因上游 pipeline 丢弃 typed partial 失败；E01–E08 未重跑保持 BLOCKED。真实模型/QQ 未验，不改变 T06/T07/T11 放行状态。
+- T11 前置仅离线验证（followup 复用、workspace 复用边界、live guard、Skill 只传做法不继承身份权限）；未扩展 Skill 系统、未重构 T11。详见 docs/T06_T11_REAL_HOST_VERIFICATION_20261230.md。

@@ -391,3 +391,12 @@
 - 真实边界：当前 B站读取不产出 `result.passiveAgreementEvidence`，也无真实声学验证器，因此生产 live 路径仍在证据构造处 fail-closed，不产生 live 候选；真实声学来源、结构化视觉主体标签、真实 B站 live 候选、QQ 自然接话/允许的自主分享与发送前复查仍未完成。T05 部分完成、不放行。
 - T04：本机真实 DSH 0.3.0-rc.5 运行时（DSH Node v24.22.3）复跑 `scripts/verify-t04-owner-agreement-host.mjs` 7/7 PASS；新增 `real-kernel-lifecycle` 以真实 T04 内核/应用与真实 T05 端口经真实 Host 工具管道验证 status/accept/revise/revoke、跨重启、候选失效、主会话与 QQ 同内核。生产真实 QQ revise/revoke、真实模型、进程级热重载下同一 Agent 连续会话仍未实机覆盖（热重载连接恢复属会话 06）。
 - 门禁：`node scripts/check-all.mjs` 通过（59 文件，379/379）；`node scripts/verify-patch-apply.mjs --local-archives <pinned>` 通过（Life 57 文件、OneBot 36 文件一致；运行时探针通过；词法库存 nodes=443/edges=1110/cycles=2、分类 135/308/0、边界违规为空）。本地无 acorn，`XIAOMAN_AST_AUDIT=1` 未运行；未推送、未触发远端 Windows CI。详见 `docs/T05_PASSIVE_EVIDENCE_REPLAY_20261229.md` 与 `docs/T04_REAL_HOST_ACCEPTANCE_20261230.md`。
+
+## 2026-12-30 T06 执行结果表达修复、隔离真实 Host 复核与 T11 前置准备（分支 codex/t06-verify-20261230）
+
+- 基线 `c095870`（集成分支 HEAD）。仅修改 `overlay/dsh-onebot-qq/lib/async-task-runner.js` 及其 `patches/dsh-onebot-qq-final-sync.patch` 首段，新增 `test/t06-d04-d07-execution-defect.test.mjs`、`test/t11-complex-task-skill-prep.test.mjs`、`scripts/verify-t06-material-list-host.mjs` 与 `docs/T06_T11_REAL_HOST_VERIFICATION_20261230.md`。未改锁定设计、状态机字段/权限/重试、生产配置或其他会话 worktree，未合并/部署。
+- completed 且 `toolErrors>0`：任务列表、详细状态、通知与已终态取消拒绝统一表达为“执行结束，实际结果待核对（工具调用报错）”，不再出现成功标记；无可见文本用“（无文本输出）”；正常 completed 文案不变。离线 9 项回归通过。
+- 隔离真实 Host（脚本化 LLM，真实 DSH 0.3.0-rc.5 运行时/真实 shell/fs/ffmpeg）：素材清单任务接收→执行→校验→交付通过（3 个 WAV 按 3000/2000/1000ms 排序、非法条目列入无法读取、原件 sha256/mtime 不变、仅 1 条通知、attempts=1）；运行中 `/task status` 即时返回“独立会话执行中，主对话不受影响”，`/task cancel` 后 `cancelled + effectStatus=unknown`，迟到写入未落盘，通知提示结果待核对。既有 task-guard/qq-tool-guard/task-agent 真实宿主探针同时通过。**非真实模型/QQ 验收**，真实聊天/追加/通知失败恢复未端到端。
+- CDE 隔离重跑：C01–C10、D01–D03、D05–D06 PASS；**D04/D07 仍 FAIL**（首文件已提交但上游 `dsh-tools` pipeline 在 aborted 时丢弃 `cancelled/operations/affectedPaths`，`partialPatchTruthful=false`），根因保留交架构/上游；**E01–E08 未重跑，继续 BLOCKED**（仅确认 helper 可启动做参数校验，无连通/窗口/键鼠请求）。
+- T11 前置 4 项离线通过：复杂任务提示与真实 tool view 校验；followup 复用同任务且不改原 prompt；workspace attach 条件与新建不复用旧 workspace；live runtime guard 拒绝旧 session/撤权/换账号代际/换连接/取消/无 agent。Skill 仍只用上游发现机制（只传做法、不携带权限身份），未扩展自动学习，T07 未放行不重构 T11。
+- 本地门禁：`check-all` 60 文件 386/386 通过，`verify-patch-apply --local-archives` 通过（Life 54/OneBot 36）。无新 CI 证据（本机无 gh/API 权限）；详见 [报告](T06_T11_REAL_HOST_VERIFICATION_20261230.md)。
