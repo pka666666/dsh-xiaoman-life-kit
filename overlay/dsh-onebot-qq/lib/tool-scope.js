@@ -58,7 +58,10 @@ export function authorizeToolInvocation({ tier, toolName, args, currentChatId } 
 
   if (toolName === 'qq_group_history') {
     const match = /^group:([1-9]\d{4,15})$/.exec(currentChatId)
-    if (!match || typeof args?.group_id !== 'string' || args.group_id !== match[1]) {
+    if (!match) return denied('普通成员只能读取当前群聊的历史记录')
+    const requestedChatId = args?.chat_id
+    if (requestedChatId !== undefined && requestedChatId !== null &&
+        (typeof requestedChatId !== 'string' || requestedChatId !== currentChatId)) {
       return denied('普通成员只能读取当前群聊的历史记录')
     }
     return { ok: true }
