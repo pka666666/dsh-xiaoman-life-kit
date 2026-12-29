@@ -12,6 +12,9 @@ export function resolveSessionAuthority({
   if (typeof sessionId !== 'string' || sessionId === '') return 'none'
   if (chatId === undefined) return trustedHost === true ? 'admin' : 'none'
   if (!chat || chat.sessionId !== sessionId) return 'none'
+  // Only a private QQ conversation can carry QQ administrator authority.
+  // Group members remain members even when the sender is an administrator.
+  if (!/^private:[1-9]\\d{4,11}$/.test(chatId)) return 'member'
   // Turn role is frozen at turn/start to prevent mid-turn privilege elevation.
   // Current admin membership is checked again so revocation takes effect immediately.
   if (chat.activeTurnRole === 'admin' && currentAdmin === true) return 'admin'
