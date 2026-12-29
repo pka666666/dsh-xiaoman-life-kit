@@ -243,3 +243,10 @@ CI #870 分类覆盖回归、#875 Acorn 8.15.0 真实解析专项均 SUCCESS。�
 - 本地修复范围：`async-task-runner.js` 仅在 `completed` 且 `toolErrors>0` 的通知/状态查询追加核对提示；`done` 状态、结果、恢复、重试、通知送达逻辑和持久化字段不变。同步 `patches/dsh-onebot-qq-final-sync.patch`，pinned 发行应用与 overlay 逐字节 LF 一致（OneBot 36、Life 54）。
 - 证据：新增 `test/t06-d04-d07-execution-defect.test.mjs` 7/7（真实本地 fs + 受控模拟宿主，不是实机）；`node scripts/check-all.mjs` exit 0（58 测试文件、369/369、隐私/补丁/设计锁定通过）；`XIAOMAN_AST_AUDIT=1 node scripts/verify-patch-apply.mjs --local-archives ...` exit 0（AST 440/1107/666/0/4/2、禁边与循环扩张为空、分类 35/未分类 405/缺失 0）。详细见 `docs/T06_EXECUTION_DEFECT_AUDIT_20261230.md`。
 - 未决与下一步：真实 Host 的 D04/D07 仍 FAIL；等待上游保留 typed partial/unknown 并在插件可见事件/结果契约中提供，再由本地实现有界部分证据采集；当前取消后事件早退作为安全围栏保持不动。真实环境、独立审查与阶段验收均未取得新证据。
+
+## T06 验收 P0 修复：执行结束与实际结果分离（2026-12-30，分支 codex/t06-execution-fix-20261230）
+
+- 基线 `c35dc88fb32d55c561ee4af9accfb380b756acf9`；cherry-pick `6bbc9cc7731bdf352ed27a0b2cb668bd2a49c0fc`、`593e275a3d03b529dec21cbf01c09f84693d0b04`；修复提交 `890f96d05c37a893f0e9d0b14f001bea29f12508`。未迁移职责、未删除旧逻辑、未改权限或状态机；`AsyncTaskRunner` 仍是任务状态唯一写入者。
+- 仅改展示/回执文本构建：`async-task-runner.js` 中 `_label`、`_statusDetail`、`_handleCancel` 终态提示、`_notificationText` 在 `completed+toolErrors>0` 时统一输出“执行结束，实际结果待核对（工具调用报错）”（`⚠️`，无 `✅`/无限定“已完成”），保留模型输出并标注“以下模型输出不代表实际验收结果，请先核对实际结果”；`task.status` 持久值仍为 `completed`，`effectStatus`、权限、队列/取消/超时/恢复、`deliveryState` 与持久化 JSON 字段不变；无 `toolErrors` 的正常完成文案不变。同步 `patches/dsh-onebot-qq-final-sync.patch`。
+- 证据：`test/t06-d04-d07-execution-defect.test.mjs` 8/8（离线受控模拟，非实机）；`node scripts/check-all.mjs` exit 0（58 文件、372/372）；`XIAOMAN_AST_AUDIT=1 node scripts/verify-patch-apply.mjs --local-archives ...` exit 0（OneBot 36、Life 54 逐字节一致；AST 440/1107/666/0/4/2；禁边/扩张循环为空；分类 132/未分类 308/缺失 0）。
+- 未验证与残余：真实 Windows DSH Host 未运行，D04/D07 仍 FAIL；离线标签/免责声明不能验证磁盘实际结果，只防止把工具报错回合展示为成功；独立审查、T06 完整验收与 T07 放行均未取得新证据。
