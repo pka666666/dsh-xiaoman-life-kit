@@ -199,3 +199,10 @@ PR #15 最新 head `3632a430b121a38e0062d6d01297b0f715a86925` 已通过 Windows 
 ### 最终文档快照 CI 确认
 
 包含本次工具取消审计、staging 说明和架构路线更新的 PR head `3c8c2f175e3c61ba6673a15e2dd5b2d76d69d22b` 也已通过 Windows Node 24 CI。测试/补丁指标与上一节相同；因此最新 handoff 与代码快照均有 CI 证据。真实 DSH 本机 staging 仍待执行。
+
+
+### PR 16 review and integration
+- Reviewed Windows acceptance report and product diffs; exact head `42f4861ec6c1f0309d7adbb4f3b51b3c5035d834` Windows CI success. Merged into R3 at `cd6a136d9524f3b22e815b309c1af81338619b6b`, not main.
+- Added account fence at forward dispatch, preserved send options for stickers, prohibited account-bound sends from entering unscoped reconnect queue; synchronized release patch and added two regression tests. No real QQ send performed.
+- Two earlier CI runs failed on second same-second memory backup; diagnostic assertion added, subsequent two heads passed. Root cause remains unknown; do not classify as fixed.
+- P1 remains open: D04/D07 partial patch result lost by upstream pipeline; E01–E08 native helper NATIVE_IO; real QQ/provider and remaining RuntimeContext boundaries not accepted. No production deployment.
