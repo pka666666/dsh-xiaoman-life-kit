@@ -143,13 +143,13 @@
 - 增加生产 composition root 静态契约测试，核对真实 `index.js` 的运行时依赖注入及私密读取守门调用。
 - 保持公共导出、工具协议、JSON schema、身份/经历双存储所有权、备份格式和历史迁移兼容。
 - `verify-patch-apply.mjs` 在上游补丁应用和 overlay 对比后执行上述原生 ESM 集成测试；临时解包目录按插件相对路径重建 `shared/` 契约位置，避免测试布局偏离真实安装依赖。每次修改均核对最新 head 对应的 Windows CI。
-- 真实 Windows DSH 宿主验收步骤记录在 [`P0_HOST_RUNTIME_ACCEPTANCE.md`](./P0_HOST_RUNTIME_ACCEPTANCE.md)：必须使用隔离 staging profile，禁用外部自主动作；验证真实 `apply(ctx, config)`、工具注册、写入/召回、Session/账号作用域、重启和清理。
+- 真实 Windows DSH 宿主验收步骤记录在 [`P0_HOST_RUNTIME_ACCEPTANCE.md`](../testing/P0_HOST_RUNTIME_ACCEPTANCE_R3.md)：必须使用隔离 staging profile，禁用外部自主动作；验证真实 `apply(ctx, config)`、工具注册、写入/召回、Session/账号作用域、重启和清理。
 
 退出条件：原生 ESM 插件入口导入、facade/kernel/adapter 集成、生产 composition root 注入契约和关键安全/生命周期测试通过；patch/overlay 一致；最新 head 对应 Windows CI 成功。**真实 DSH 宿主调用 `apply(ctx, config)`、真实 Session/账号绑定及 QQ 会话运行态仍需单独验收**，不能由测试夹具或 CI 代替。
 
 ### P1：Session 与运行时上下文治理
 
-本阶段源码审计见 [`P1_SESSION_RUNTIME_CONTEXT_AUDIT.md`](./P1_SESSION_RUNTIME_CONTEXT_AUDIT.md)，拟议接口契约见 [`RUNTIME_CONTEXT_CONTRACT.md`](./RUNTIME_CONTEXT_CONTRACT.md)。第一版 /task per-Agent 工具 guard 已实现并通过 Windows Node 24 CI；完整 RuntimeContext 与真实 DSH staging 仍未完成。成本测量先行方案见 [`TOKEN_COST_OBSERVABILITY_PLAN.md`](./TOKEN_COST_OBSERVABILITY_PLAN.md)：只记录已有 Provider usage，不调整自主调度节奏。
+本阶段源码审计见 [`P1_SESSION_RUNTIME_CONTEXT_AUDIT.md`](../testing/P1_SESSION_RUNTIME_CONTEXT_AUDIT.md)，拟议接口契约见 [`RUNTIME_CONTEXT_CONTRACT.md`](../contracts/RUNTIME_CONTEXT_CONTRACT_R3.md)。第一版 /task per-Agent 工具 guard 已实现并通过 Windows Node 24 CI；完整 RuntimeContext 与真实 DSH staging 仍未完成。成本测量先行方案见 [`TOKEN_COST_OBSERVABILITY_PLAN.md`](../observability/TOKEN_COST_OBSERVABILITY_PLAN_R3.md)：只记录已有 Provider usage，不调整自主调度节奏。
 
 目标：建立跨 Life、QQ、工具和异步任务共享的可信上下文边界。
 
@@ -159,7 +159,7 @@
 - 统一账号 generation、turn identity、AbortSignal、任务关联 ID 和上下文有效性判断。
 - 检查事件回调、后台任务、延迟 continuation、工具执行和跨插件桥接的上下文传递。
 - 第一版 /task guard 已通过 DSH 0.3.0-rc.5 agent-scoped tools.guard 在每次工具 dispatch 前校验 exact Agent/Session、task lifecycle、owner adminUsers、private owner/chat、bot selfId、取消状态与 deadline；后续已增加 OneBot process-local accountGeneration 与 RuntimeContextV1。下一步在真实宿主验证跨插件代际、in-flight 工具取消和副作用提交点复核。
-- 2026-12-29 补齐第一版传输连接代际绑定：任务创建时捕获 OneBot 当前 socket 对象引用，每次 dispatch 必须仍是同一引用；这覆盖同一 self_id 下 reverse WebSocket 替换但 connectedFlag 不变的情况。新增纯 guard 与 bridge 集成回归，Windows CI/真实 staging 待验。详见 [`P1_TRANSPORT_GENERATION_GUARD_20261229.md`](./P1_TRANSPORT_GENERATION_GUARD_20261229.md)。
+- 2026-12-29 补齐第一版传输连接代际绑定：任务创建时捕获 OneBot 当前 socket 对象引用，每次 dispatch 必须仍是同一引用；这覆盖同一 self_id 下 reverse WebSocket 替换但 connectedFlag 不变的情况。新增纯 guard 与 bridge 集成回归，Windows CI/真实 staging 待验。详见 [`P1_TRANSPORT_GENERATION_GUARD_20261229.md`](../testing/P1_TRANSPORT_GENERATION_GUARD_20261229.md)。
 - 2026-12-29 开始落地 RuntimeContextV1：新增共享不可变上下文工厂/校验器，OneBotConnection 增加 process-local accountGeneration；QQ /task 在 Agent 创建时绑定 actor/channel/conversation/account-generation/Session/task/deadline，并在每次工具 dispatch 校验上下文、当前代际和 socket 引用。install-overlay 与离线 staging 镜像已接入 shared/runtime-context.mjs。仍缺 Life/Bilibili 账号 generation 统一、可靠 turn/message ID、父子执行上下文、在途副作用取消合作性及真实 DSH staging。
 - 核实 /task 独立 Agent 的真实工具面：当前 setup 不调用 QQ registerTools，不能把 memberToolTier 的未知 Session fallback 直接定性为任务 QQ 工具绕过；重点验证 DSH preset 暴露的 shell/文件/桌面能力是否在每次 dispatch 前复核当前 adminUsers。
 - 定义任务通知的 at-most-once / at-least-once 语义，区分发送失败与结果未知，避免完成通知静默丢失或盲目重复。
@@ -320,4 +320,4 @@
 - 新增 TOKEN_COST_OBSERVABILITY_PLAN.md。现有 Life model-invocation-journal 记录 scene/trigger/provider/model/duration/result，但 tokenUsage 明确为 not-reported；model-usage 仅是 task-launch 次数。DSH LLM StreamChunk 已有 provider usage chunk，优先补齐这一观察数据，不改变 scheduler/autonomy cadence。
 - 当前分支包含 R3 修复和 P1 第一版 task Agent guard；提交 15f13b0e 的 Windows Node 24 CI 已通过 150/150 测试及两个上游包 patch/overlay 一致性。P1 仍待真实 DSH staging；任何后续代码改动必须同步更新上游 patch。
 \n\n### R3 移植验收状态（2026-12-29）\n\nR3 的本地修复内容已移植到 PR #13 分支，最终提交 420f49bd063ea3c6c19bb9dbb6330b479c2c0e1c。Windows Node 24 GitHub Actions run the GitHub Actions run for commit 420f49bd SUCCESS：143/143 离线测试、Life 2.8.7 45 文件 patch/overlay 一致、QQ 0.12.1 28 文件 patch/overlay 一致、native ESM memory runtime integration 全部通过。真实宿主 staging 证据仍引用本地 R3 报告；PR 仍为 Draft，未合并 main/未部署。\n\n\n### P1 第一版 guard 状态（2026-12-29）\n\n提交 15f13b0e：150/150 离线测试通过；Life 45 文件、QQ 28 文件 patch/overlay 一致；native ESM memory runtime integration 通过。已完成代码级 dispatch guard，尚未完成真实 DSH staging 和完整 RuntimeContext。
-- 2026-12-29 P1 工具取消补强：按固定 DSH 0.3.0-rc.5 审计 Bash background Job、JobRegistry owner disposal、FS signal forwarding 与 CUA cancel/held-input cleanup。QQ task 在 cancel/timeout/stop/authority revoke 时先 kill 当前 Agent owner 的 running Jobs（不触碰 foreign/unowned/stopping），再取消 Agent；Agent dispose 仍负责最终 await。真实 Windows shell/file provider/CUA 中途取消仍待本机 staging，详见 [`P1_TOOL_CANCELLATION_AUDIT_20261229.md`](./P1_TOOL_CANCELLATION_AUDIT_20261229.md)。
+- 2026-12-29 P1 工具取消补强：按固定 DSH 0.3.0-rc.5 审计 Bash background Job、JobRegistry owner disposal、FS signal forwarding 与 CUA cancel/held-input cleanup。QQ task 在 cancel/timeout/stop/authority revoke 时先 kill 当前 Agent owner 的 running Jobs（不触碰 foreign/unowned/stopping），再取消 Agent；Agent dispose 仍负责最终 await。真实 Windows shell/file provider/CUA 中途取消仍待本机 staging，详见 [`P1_TOOL_CANCELLATION_AUDIT_20261229.md`](../testing/P1_TOOL_CANCELLATION_AUDIT_20261229.md)。

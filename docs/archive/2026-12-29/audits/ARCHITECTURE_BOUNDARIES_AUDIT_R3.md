@@ -155,14 +155,14 @@ CI 使用 Windows runner 和 Node.js 24，执行上述门禁，再运行 `script
 
 ### 阶段 C：记忆应用层/内核层
 
-- 已形成设计契约草案：[`docs/MEMORY_PORT_CONTRACT.md`](./MEMORY_PORT_CONTRACT.md)，明确区分 IdentityMemoryRepository 与 EpisodeRepository，不合并两种持久化数据。
+- 已形成设计契约草案：[`docs/MEMORY_PORT_CONTRACT.md`](../contracts/MEMORY_PORT_CONTRACT_R3.md)，明确区分 IdentityMemoryRepository 与 EpisodeRepository，不合并两种持久化数据。
 - 下一步先把主 Session 工具注册/参数解析从 `long-term-memory.mjs` 拆到适配层；私密读取仍走现有 owner-turn + willingness 授权，再向内核传递受验证的短时 capability。
 - 将情绪驱动回忆、记忆选择、关联激活和使用策略留在应用层；内核只负责数据访问、账号/域/角色/行为者校验及证据投影。
 - 以兼容门面渐进迁移，不直接更改旧数据格式、SQLite schema、衰减常数或配额。
 
 ### 阶段 D：行为应用层/内核层
 
-- 行为契约草案见 [`docs/BEHAVIOR_KERNEL_CONTRACT.md`](./BEHAVIOR_KERNEL_CONTRACT.md)：区分 public-read、private-read、external-write、admin-task 四类动作。
+- 行为契约草案见 [`docs/BEHAVIOR_KERNEL_CONTRACT.md`](../contracts/BEHAVIOR_KERNEL_CONTRACT_R3.md)：区分 public-read、private-read、external-write、admin-task 四类动作。
 - 规划器只产生经验证的类型化行动意图，不直接决定执行权限；模型意图、Life willingness、读预约、一次性写证明和平台回执不能互相替代。
 - 行为内核统一负责身份/账号/会话复核、能力签发、并发、取消、超时、执行器注册、回执与恢复；平台适配器仍负责 API 权限和实际送达核验。
 - 管理员高权限任务是独立 action class，授权规则由内核强制执行；运行中撤权仍需专项验证。
@@ -185,7 +185,7 @@ CI 使用 Windows runner 和 Node.js 24，执行上述门禁，再运行 `script
 - `reflectionEvidence()` 是另一个返回经历正文的接口。此前它允许通过 `visibility`/`subjectUid` 选择 `private-social`，但没有在内核验证 `canReadPrivate()`。调用点审计发现 `index.js` 只请求 `public-event`，而 `personality-evolution.mjs` 确实需要读取主人私密风格证据及好友私密成长证据；本 PR 已将这些调用分别绑定到 `main-session/owner` 与 `bili-dm/friend`，并要求非公开读取显式传入 `domain`、`role`、`actorUid` 后通过 `canReadPrivate()`，同时检查 `sensitivity==='low'`、`privateInsightSafe()` 和当前账号归属。守门器原有 `guardGateway` 继续对输出执行敏感内容过滤。
 - 现有 `conservative-memory-guard.test.mjs` 覆盖了 `activeMemories()` 对旧敏感记录的过滤，但没有明确测试“完整历史检查只能从受保护的管理入口访问”。
 
-后续应把完整历史检查能力明确命名为特权检查接口（例如 `inspectAll`），让普通记忆应用层只依赖受守门的 recall/read 端口，并补充管理路由认证与模型上下文隔离测试。端口草案见 [`docs/MEMORY_PORT_CONTRACT.md`](./MEMORY_PORT_CONTRACT.md)。`reflectionEvidence()` 已完成内核授权收紧；源代码契约测试、人格成长私密作用域测试和 `qq-language-style-growth` 现有回归测试均已通过。
+后续应把完整历史检查能力明确命名为特权检查接口（例如 `inspectAll`），让普通记忆应用层只依赖受守门的 recall/read 端口，并补充管理路由认证与模型上下文隔离测试。端口草案见 [`docs/MEMORY_PORT_CONTRACT.md`](../contracts/MEMORY_PORT_CONTRACT_R3.md)。`reflectionEvidence()` 已完成内核授权收紧；源代码契约测试、人格成长私密作用域测试和 `qq-language-style-growth` 现有回归测试均已通过。
 
 进一步确认的私密读取路径：`accessible()`、`privateInsights()` 和 `privateInsightCandidates()` 在网关内部执行 `canReadPrivate()`，按域、角色、行为者和当前账号过滤。主 Session 的 `dafeiyu_life_recall` 被 `isPrivateSessionRead()` 登记为私密读取工具；`long-term-memory.mjs` 的工具挂载层会调用 `authorizePrivateRead`，再由 `executeMainSessionPrivateRead()` 校验当前主人轮次、读取声明和 `lifeWillingness` 决策。私密视觉回忆与深层视频读取回调位于这条工具链内。`inspectVideoDetails()`、`neuralEvidenceSnapshot()` 等管理读取由本地管理 API 调用，并受宿主管理认证及本机/同源访问限制。
 
