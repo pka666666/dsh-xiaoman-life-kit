@@ -48,7 +48,7 @@ export function resolveMediaRootCandidates({ authority, tier, mediaDir, workspac
 /** The Life private-memory owner is a separate identity, never adminUsers[0]. */
 export function resolveLifeOwnerId(configuredOwner, adminUsers) {
   const owner = typeof configuredOwner === 'string' ? configuredOwner.trim() : ''
-  if (!/^[1-9]\d{4,11}$/.test(owner)) return ''
+  if (!/^[1-9]\d{5,15}$/.test(owner)) return ''
   if (!Array.isArray(adminUsers) || !adminUsers.map(String).includes(owner)) return ''
   return owner
 }
