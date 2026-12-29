@@ -263,3 +263,12 @@ PR #15 最新 head `3632a430b121a38e0062d6d01297b0f715a86925` 已通过 Windows 
 - Existing daily summary has broad category counts and aggregate token totals only. It lacks per-scene/per-route usage summaries and phase-separated scheduler wait vs provider execution. `durationMs` is wrapper duration, not provider-only latency. Retention is bounded (current + one rotated file), so coverage is retained Host-wrapper coverage, not a lifetime/global ledger.
 - Detailed evidence and next passive-only instrumentation slice recorded in `docs/TOKEN_COST_OBSERVABILITY_PLAN.md` section 13. No model route/reasoning/prompt/scheduler/autonomy/memory changes. No runtime code or tests changed in this audit.
 - Plan update commit: `aa8932307040f08dfd85e69a2b25e55b3d5afafb`.
+
+
+## Passive usage-summary implementation (2026-12-29)
+
+- Added bounded per-scene and per-route usage summaries to `overlay/dsh-dafeiyu-life/lib/model-invocation-journal.mjs`, preserving the existing daily-summary top-level contract. Each group includes completed/failed counts, reported/missing usage, per-field samples/totals, and wrapper-duration count/sum/max/fixed histogram.
+- Group cardinality is capped at 12 and keys pass the SAFE identifier check; overflow folds into `other`. Missing values remain null/unknown, observed zero is distinguished by sample count, and aggregate overflow stays null.
+- Added assertions in `test/model-usage-journal.test.mjs` for grouping and duration histogram. Commits: `f768922` initial aggregation, `50a3add` sample counter initialization, `b7141cd` tests, `becadb8` default scene expectation, `ad3d116` overflow safety. Plan documentation commit `137a104`.
+- Validation is NOT complete: GitHub source updates succeeded, but Node tests/Windows CI have not been run in this environment. Do not claim passing tests until CI result is checked. Current duration metric is wrapper duration, not provider-only execution or queue wait. QQ task Session aggregate remains a separate source and must not be added into this Host journal summary.
+- No changes to prompts, model route/reasoning effort, scheduler/admission, Life autonomy cadence, emotions/interests, memory or production deployment.
