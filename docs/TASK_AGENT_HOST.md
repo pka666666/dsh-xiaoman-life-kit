@@ -13,4 +13,4 @@ node scripts/verify-task-agent-host.mjs $temporaryOneBotPackage $dshNodeModules
 本测试覆盖实际创建、RuntimeContextV1 构造、OneBot 账号代际绑定、作用域授权与工具分发。本次在合成策略源和本地模型替身下验证，未连接真实账号或外部服务，不能推断外部工具也支持取消。轮询检查有延迟，不能撤销已经发生的动作。
 
 
-较低层的 DSH 原生 ToolsService 探针另见 `scripts/verify-task-guard-host.mjs`，它通过共享 RuntimeContextV1 工厂创建最小上下文并验证 guard 在原生分发边界拒绝越权调用。两份脚本均需可信的 DSH 0.3.0-rc.5 安装依赖；不要把合成宿主探针当成真实账号验收。
+较低层的 DSH 原生 ToolsService 探针另见 `scripts/verify-task-guard-host.mjs`，它通过共享 RuntimeContextV1 工厂创建最小上下文并验证 guard 在原生分发边界拒绝越权调用。高层探针还会加载 DSH 0.3.0-rc.5 的 `dsh-jobs-local` 与 `dsh-tool-jobs`，创建一个归属 B Agent 的后台 Job，在任务取消时验证只杀掉该 Agent 自己的 running Job，并等待其 producer settle。该测试对应 DSH Bash `run_in_background` 的 JobRegistry 所有权清理路径；它不启动真实 shell 命令。两份脚本均需可信的 DSH 0.3.0-rc.5 安装依赖；不要把合成宿主探针当成真实账号验收。
