@@ -21,7 +21,7 @@ import { ChatTails, buildGreetingPrompt } from './chat-tails.js';
 // T7 (PR port 入站连发合并)：排队+合并独立模块（开关关闭时不实例化）。
 import { InboundScheduler } from './inbound-queue.js';
 import { isSilenceText } from './interim.js';
-import { registerTools, registerOwnerAgreementTool } from './tools.js';
+import { registerTools } from './tools.js';
 import { tryHandleCommand as routeCommand, STEER_ACCEPTED_NOTICE } from './commands.js';
 import { resolveNoticeText } from './notices.js';
 import { relayHostCards as relayCards } from './card-relay.js';
