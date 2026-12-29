@@ -40,7 +40,7 @@ function buildOwnerVoiceStyleCandidates(store, chatId, turn, user, reply) {
   }
   return [...unique.values()].slice(-12)
 }
-export function createQQOwnerBridge({ dataDir, getConfig = () => ({}), refreshConfig, getVoice, getLongTermMemory, getMemoryRetriever, getEpisodeRecall, getMemoryGuard, invokeModel, onMood, onVoiceStyleProposals, recordEpisode, sendOwnerPrivate, getTransport, getOwnerId, describeQqImage: describeQqImageImpl, storeOptions = {}, logger = console, now = () => Date.now() } = {}) {
+export function createQQOwnerBridge({ dataDir, getConfig = () => ({}), refreshConfig, getVoice, getLongTermMemory, getMemoryRetriever, getEpisodeRecall, getMemoryGuard, invokeModel, onMood, onVoiceStyleProposals, recordEpisode, sendOwnerPrivate, getTransport, getOwnerId, describeQqImage: describeQqImageImpl, ownerAgreement, ownerAgreementTool, storeOptions = {}, logger = console, now = () => Date.now() } = {}) {
   if (!dataDir) throw new TypeError('QQ 桥需要 dataDir')
   const policyDir = path.join(dataDir, 'memory-policy')
   const legacy = {
@@ -365,10 +365,27 @@ export function createQQOwnerBridge({ dataDir, getConfig = () => ({}), refreshCo
     try { return await describeQqImageImpl({ ...input, chatId }) }
     catch (error) { stats.errors++; warn('QQ 图片识别失败：' + clean(error?.message || error, 100)); return { ok: false, reason: 'vision-failed' } }
   }
+  // T04: expose only the existing Life-owned agreement application through the
+  // same in-process channel. QQ supplies an exact, live claimed-turn closure;
+  // this bridge never accepts caller-supplied identity or creates another store.
+  function getOwnerAgreementTool() {
+    return typeof ownerAgreement === 'function' && ownerAgreementTool?.name === 'dafeiyu_owner_agreement'
+      ? ownerAgreementTool : null
+  }
+  function applyOwnerAgreement(args, ownerTurn) {
+    const owner = boundOwner()
+    if (!enabled() || closed || typeof ownerAgreement !== 'function' ||
+      typeof ownerTurn !== 'function' || ownerTurn.mode !== 'life' || ownerTurn.channel !== 'qq' ||
+      !ownerTurn.messageId || typeof ownerTurn.request !== 'string' ||
+      !owner || String(ownerTurn.ownerId || '') !== owner || !isOwnerChat('private:' + owner) ||
+      ownerTurn() !== true) return { ok: false, reason: 'owner-agreement-context-unavailable' }
+    try { return ownerAgreement(args, ownerTurn) }
+    catch { return { ok: false, reason: 'owner-agreement-context-unavailable' } }
+  }
   function status() {
     return { installed: !closed, enabled: enabled(), storage: 'sqlite-wal', storeFile: store.file, journalFile: store.file, groupFile: store.file, outboxFile: store.file, journalTurns: store.ownerCount(), groupCount: store.groupCount(), pendingProactive: store.outboxPendingCount(), lastProactiveAt: store.getMetaNumber('outbox.lastSentAt', 0), cachedRecallChars: legacyTurnKey ? (recallByTurn.get(legacyTurnKey) || '').length : 0, ...stats, errors: stats.errors, durable: store.stats() }
   }
-  return { version: 'xiaoman-qq-owner-bridge/3', isOwnerChat, isGroupChat, isSharedChat, lifeContext, groupContext, getPromptContext, getGroupInterestProfile: groupInterestProfile, describeQqImage, prepareOwnerTurn, prepareTurn, recordOwnerTurn, recordGroupTurn, recordTurn, analyzeOwnerTurn, queueProactive, notifyLifeReflection, flushProactive, status, close }
+  return { version: 'xiaoman-qq-owner-bridge/3', isOwnerChat, isGroupChat, isSharedChat, lifeContext, groupContext, getPromptContext, getGroupInterestProfile: groupInterestProfile, describeQqImage, getOwnerAgreementTool, applyOwnerAgreement, prepareOwnerTurn, prepareTurn, recordOwnerTurn, recordGroupTurn, recordTurn, analyzeOwnerTurn, queueProactive, notifyLifeReflection, flushProactive, status, close }
 }
 
 export const __test = { cleanQqText, looksLikeStableOwnerFact, MAX_TURNS, MAX_GROUP_TURNS, MAX_CHARS, verifyMemoryEvidence, validateMood, validateEpisodeSummary, buildOwnerVoiceStyleCandidates, validateOwnerVoiceStyleProposals }
