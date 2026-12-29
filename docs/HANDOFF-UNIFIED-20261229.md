@@ -306,3 +306,11 @@ PR #15 最新 head `3632a430b121a38e0062d6d01297b0f715a86925` 已通过 Windows 
 - Attempted a passive timing extension (invocation IDs, scheduler wait, Host preparation, first stream chunk, stream lifetime). It was reverted before acceptance because regenerating the Life patch from the GitHub `v2.8.7` tag did not apply to the actual pinned npm `dsh-dafeiyu-life@2.8.7` tarball. This confirms those sources are not interchangeable for patch generation.
 - Restored the last known-good overlay, tests and `patches/dsh-dafeiyu-life.patch`. No timing prototype remains in distributable code. No model/personality/memory/autonomy behavior changed.
 - The previous green run validates the prior baseline, not the current restoration commit. Require a fresh Windows CI run. Future patch work must use the exact npm tarball/gitHead used by `verify-patch-apply.mjs`, never assume the GitHub tag is byte-identical.
+
+
+## Phase timing implementation restored and passed implementation CI (2026-12-29)
+
+- Recovered the exact 2.8.7 source base at `f51b0e4be73e8995395e95dfa8e7a5ee6da63a4a` (`package.json` version 2.8.7). Rebuilt the affected Life patch sections against this exact base and fixed the patch generator's synthetic trailing-empty-line issue.
+- Phase timing is back in overlay and release patch: UUID per retained wrapper invocation (not provider-attempt), scheduler admission wait, Host helper preparation, first stream chunk latency, and exposed DSH stream wall duration. Nullable/bounded values only; no prompt/reply content; observer failure is isolated. Stream wall duration is not provider internal compute time.
+- Windows CI run 583 passed: syntax 135 files, patch coverage Life 49 / OneBot 28, privacy scan clean, offline tests **265/265**, exact patch apply Life 50 / OneBot 28 files byte-identical after LF normalization.
+- Temporary diagnostic code in `scripts/verify-patch-apply.mjs` was removed after the successful run. Run clean CI once more on the final head before merge/deploy. No model route, reasoning effort, prompt, scheduler policy, autonomy cadence, memory or persona behavior changed.
