@@ -1,3 +1,4 @@
+===================================================================
 diff --git a/lib/bridge.js b/lib/bridge.js
 --- a/lib/bridge.js
 +++ b/lib/bridge.js
@@ -134,6 +135,7 @@ diff --git a/lib/bridge.js b/lib/bridge.js
          }
          return { roots, isTurnAdmin };
 
+===================================================================
 diff --git a/lib/tools.js b/lib/tools.js
 --- a/lib/tools.js
 +++ b/lib/tools.js
@@ -230,6 +232,7 @@ diff --git a/lib/tools.js b/lib/tools.js
          };
          disposers.push(ctx.tools.register(gated));
 
+===================================================================
 diff --git a/lib/index.js b/lib/index.js
 --- a/lib/index.js
 +++ b/lib/index.js
@@ -312,6 +315,7 @@ diff --git a/lib/index.js b/lib/index.js
              }
          } catch (error) { log('warn', 'life QQ 通道绑定失败: ' + describeError(error)); }
 
+===================================================================
 diff --git a/lib/identity-policy.js b/lib/identity-policy.js
 new file mode 100644
 --- /dev/null
@@ -388,6 +392,7 @@ new file mode 100644
 +  return out
 +}
 
+===================================================================
 diff --git a/lib/tool-scope.js b/lib/tool-scope.js
 new file mode 100644
 --- /dev/null
