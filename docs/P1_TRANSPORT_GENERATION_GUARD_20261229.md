@@ -30,13 +30,12 @@ OneBotConnection 的 reverse 模式允许新连接替换旧 socket。替换期�
 
 ## 验收边界
 
-本轮提交已更新代码、测试和发行 patch，但尚未在 Windows Node 24 执行 `node scripts/check-all.mjs`、`node scripts/verify-patch-apply.mjs`，也未完成真实 DSH staging。GitHub PR CI 是下一道自动验证门禁。
+本轮提交已通过 Windows Node 24 GitHub Actions：124 个文件语法检查、4/4 check-all 门禁、193/193 离线测试、隐私扫描、Life 50 文件与 QQ 28 文件发行 patch/overlay 逐字节一致，以及 native ESM memory runtime integration 均通过。Run：`52414436479`，验证提交：`89c5877663a800cb5ee7811fd1a21949f5c74d5a`。真实 DSH staging 仍 NOT RUN。
 
 这项修复只保证后续工具 dispatch 与旧连接代际隔离。它不能撤销已开始执行的外部副作用；对长时间运行或不可合作工具的中途撤权，仍需在具体副作用提交点执行最后一次授权检查。
 
 ## 下一步
 
-1. 等待 Windows CI 验证 patch 可应用、overlay 与 patch 逐字节一致、离线测试通过。
-2. 若 CI 通过，在隔离 staging 里用真实 DSH 0.3.0-rc.5 AgentRegistry/AgentLoop 验证同账号 socket 替换。
-3. 审计 DSH preset 中 shell、文件和桌面工具的取消合作性及副作用提交点；对不可撤销工具明确结果未知语义。
-4. 再扩展 RuntimeContext，不把 socket 引用检查误当成完整 RuntimeContext。
+1. 已通过 Windows CI；下一步在隔离 staging 里用真实 DSH 0.3.0-rc.5 AgentRegistry/AgentLoop 验证同账号 socket 替换。
+2. 审计 DSH preset 中 shell、文件和桌面工具的取消合作性及副作用提交点；对不可撤销工具明确结果未知语义。
+3. 再扩展 RuntimeContext，不把 socket 引用检查误当成完整 RuntimeContext。
