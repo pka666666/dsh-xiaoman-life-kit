@@ -518,4 +518,18 @@ test('Host timing observer separates preparation, first chunk and stream lifetim
     onTiming:()=>{throw Error('observer failure must be isolated')},
   })
   assert.equal(safe,'still works')
+  const failedTimings=[]
+  async function* failedStream(){
+    await waitTick()
+    yield {type:'usage',usage:{inputTokens:1,outputTokens:1,totalTokens:2}}
+    await waitTick()
+    throw Error('synthetic stream failure')
+  }
+  await assert.rejects(runHostModelText({
+    llm:{stream:()=>failedStream()},selection:{provider:'synthetic',model:'synthetic-model'},
+    prompt:'synthetic failed timing',onTiming:value=>failedTimings.push(value),
+  }),/synthetic stream failure/)
+  assert.equal(failedTimings.length,1,'failed provider streams still produce phase timing')
+  assert.ok(failedTimings[0].providerStreamMs>=0)
+  assert.ok(failedTimings[0].timeToFirstChunkMs>=0)
 })
