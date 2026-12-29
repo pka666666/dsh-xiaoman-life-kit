@@ -9,6 +9,7 @@
  */
 import { markOwnerTransportEvent, markDirectOwnerInput, takeDirectOwnerDispatch, createQQAgreementTurnTracker } from './qq-agreement-owner-turn.js';
 import { registerOwnerAgreementTool } from './tools.js';
+import { registerTaskFollowupTool } from './tools.js';
 import { createUserMessage } from '@deepseek-ai/dsh-llm';
 import { installModelSelection } from '@deepseek-ai/dsh-agent';
 import { SessionId as makeSessionId } from '@deepseek-ai/dsh-session';
@@ -2318,6 +2319,7 @@ export class ChatBridge {
             maxFileBytes: this.deps.config.maxFileBytes,
             promptStyle: this.deps.config.promptStyle ?? 'tag',
         }, (level, message) => this.deps.log(level, message));
+        registerTaskFollowupTool(agentCtx, this);
         // T2-B1: expose ask_user_question to QQ sessions (timed variant, 300s
         // default). The host registers the tool only for preset/Web scopes, and
         // the platform prompt previously banned the call on QQ; now QQ sessions
