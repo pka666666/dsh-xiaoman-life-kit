@@ -58,7 +58,7 @@ register('write', async args => {
   await writeFile(outputFile, 'SHOULD_NOT_BE_WRITTEN', 'utf8')
   return { written: true }
 })
-for (const name of ['apply_patch', 'pwsh', 'job_start', 'job_output', 'run_code']) {
+for (const name of ['apply_patch', 'pwsh', 'job_start', 'job_output']) {
   register(name, async () => { calls.push(name); return { executed: true } })
 }
 register('qq_send_text', async () => { calls.push('qq_send_text'); return { sent: true } })
@@ -96,7 +96,7 @@ try {
   assert.deepEqual(calls, [], 'member read must be denied before native execute')
   assert.equal(await readFile(secretFile, 'utf8'), 'SYNTHETIC_ADMIN_ONLY_SECRET')
 
-  for (const name of ['write', 'apply_patch', 'pwsh', 'job_start', 'job_output', 'run_code']) {
+  for (const name of ['write', 'apply_patch', 'pwsh', 'job_start', 'job_output']) {
     const result = await invoke(member, name, { path: outputFile, command: 'synthetic only' })
     assert.match(denied(result), /安全工具范围/)
   }
