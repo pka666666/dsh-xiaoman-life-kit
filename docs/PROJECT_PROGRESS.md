@@ -357,3 +357,11 @@
 
 - [Windows CI #947](https://github.com/pka666666/dsh-xiaoman-life-kit/actions/runs/52566465413)（`9283e078a79c42898a5f4aadeff8ea6cadb21fe4`）SUCCESS：364/364、57 文件、Life 54 / QQ 36、AST 440 节点/1107 边/0 未解析/4 动态/2 SCC、分类 132/308/0，禁止边及扩张循环为空。
 - T02 独立执行聚合反例：QQ 12 与 Life 12 放入同一输入得到 24，未区分统计粒度；同 sample 的矛盾值 12/22 被先到值 12 掩盖，虽计冲突却仍给确定总数。未知 kind 文档被解析为零记录且无错误。要求区分来源、限定去重域、冲突/未知输入不出确定对照结论。T06 静态确认 `_label` 仍显示已完成、`_notificationText` 仍以成功勾号开头而后才提示工具失败，要求统一区分执行结束和产物验收，保持持久状态和授权不变。
+
+## 2026-12-30 T01 P1 第 3 项：OneBot 配置默认值/键清单统一候选（分支 codex/t01-config-unify-candidate-20261230）
+
+- 基线 `c35dc88fb32d55c561ee4af9accfb380b756acf9`；候选代码提交 `daf7a6f570397d850a4ff8bdf30e4df8ab3b37e5`。独立分支，未合并 main/集成分支，未部署，未改 `scripts/architecture-boundaries.mjs`、T02/T04/T06 代码、Life 存储循环、锁定设计或文案策略。详见 [候选说明](T01_CONFIG_UNIFY_CANDIDATE_20261230.md)。
+- 新增 `overlay/dsh-onebot-qq/lib/onebot-config-schema.js`（无宿主依赖纯常量），`settings-remote.js` 原样重新导出既有常量；`index.js` 的 89 处 Config 默认值与 3 个旧名迁移默认常量改引同一 `SCHEMA_DEFAULTS`。核对确认共享键当前默认值/类型/枚举无漂移；既有历史缺口（`asyncTaskAgentPreset` 未进 `STRING_KEYS`、4 个 PENDING 键不在 index schema、client.js 独立常量副本）按行为保持原则未改，已记录。
+- 同步仅 `patches/dsh-onebot-qq-final-sync.patch`（base/overlay-sync 未动）：OneBot 37 文件、Life 54 文件按 base→overlay-sync→final-sync 应用后与 overlay 逐字节一致。
+- 本机 Windows Node v22.23.4：`node scripts/check-all.mjs` 4/4 门禁通过，语法 177 文件，隐私/补丁覆盖/设计锁定通过，离线测试 58 文件 369/369 PASS（新增 `test/onebot-config-schema.test.mjs` 5 项）；`XIAOMAN_AST_AUDIT=1 verify-patch-apply --local-archives` 通过：AST 441 节点/1109 边/666 外部/0 未解析/4 动态/2 SCC，禁止边与扩张循环为空，分类 132/309/0（新模块未分类，classified 未改）。
+- 未验证：真实 schemastery 解析、DSH Host/configEditor 热生效与设置页保存、真实 QQ；未跑 CI（推送后待复核）。T01 整体、T07/T08 仍不放行。

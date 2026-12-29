@@ -234,3 +234,11 @@ CI #870 分类覆盖回归、#875 Acorn 8.15.0 真实解析专项均 SUCCESS。�
 
 - [Windows CI #947](https://github.com/pka666666/dsh-xiaoman-life-kit/actions/runs/52566465413)（`9283e078a79c42898a5f4aadeff8ea6cadb21fe4`）SUCCESS：364/364、57 文件、Life 54 / QQ 36、AST 440 节点/1107 边/0 未解析/4 动态/2 SCC、分类 132/308/0，禁止边及扩张循环为空。
 - T02 独立执行聚合反例：QQ 12 与 Life 12 放入同一输入得到 24，未区分统计粒度；同 sample 的矛盾值 12/22 被先到值 12 掩盖，虽计冲突却仍给确定总数。未知 kind 文档被解析为零记录且无错误。要求区分来源、限定去重域、冲突/未知输入不出确定对照结论。T06 静态确认 `_label` 仍显示已完成、`_notificationText` 仍以成功勾号开头而后才提示工具失败，要求统一区分执行结束和产物验收，保持持久状态和授权不变。
+
+## T01 2026-12-30 配置默认值/键清单单一来源候选（分支 codex/t01-config-unify-candidate-20261230）
+
+- 基线 `c35dc88fb32d55c561ee4af9accfb380b756acf9`，候选代码提交 `daf7a6f570397d850a4ff8bdf30e4df8ab3b37e5`；详见 `docs/T01_CONFIG_UNIFY_CANDIDATE_20261230.md`。
+- 旧状态：QQ `index.js` Config 的 89 处默认值与 `settings-remote.js` 的 `SCHEMA_DEFAULTS`/键分类/分组/范围各自维护；核对时默认值/类型/枚举未实际漂移，但双份修改风险真实存在，另有 `asyncTaskAgentPreset` 缺 `STRING_KEYS` 登记（默认与分组存在、校验仍拒绝）及 4 个 PENDING 键不在 index schema 的既有缺口。
+- 新状态：新增无宿主依赖 `overlay/dsh-onebot-qq/lib/onebot-config-schema.js` 作为常量元数据唯一来源；`index.js` Config 默认值与旧名迁移默认常量引用 `SCHEMA_DEFAULTS`；`settings-remote.js` 导入并原样重新导出既有 6 个常量，快照/校验/写入/降级逻辑与公开导出不变；`ALL_KEYS` 仍 88 键，未知键拒绝、notices 白名单、旧别名兼容、默认值不变。`asyncTaskAgentPreset`/PENDING/client 副本等改变契约的缺口未在本次修复。
+- 发行同步：仅更新 `patches/dsh-onebot-qq-final-sync.patch`（index.js 段重生成 + 新模块 + settings-remote.js 段）；base/overlay-sync 未动；`verify-patch-apply --local-archives` 证明 OneBot 37 文件、Life 54 文件逐字节一致。`check-all` 369/369；AST 441/1109/666/0/4/2，分类 132/309/0（未改 classified），禁止边/扩张循环为空。
+- 未完成/未验证：真实 schemastery 解析、Host/configEditor 热生效、设置页保存与真实 QQ 未执行；CI 未复核；T01 结构验收仍未关闭。回退：删除新模块并恢复 settings-remote/index 原常量与 final-sync 原段即可回到基线行为。
