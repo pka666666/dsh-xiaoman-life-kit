@@ -304,3 +304,13 @@ No implementation is claimed yet. The actual installed 0.3.0-rc.5 package tree m
 - 现有 dailySummary 仅输出总量与宽泛分类，缺少 per-scene/per-route token 归因、队列等待与 Provider 执行分段耗时。durationMs 是 wrapper 总耗时，不等于 Provider 纯耗时。journal 只保留 current + one rotated file，统计代表保留记录覆盖率而非全生命周期账本。
 - 详见 TOKEN_COST_OBSERVABILITY_PLAN.md §13。此次仅源码审计和文档更新，无代码改动、无测试执行、无生产行为调整。
 - 计划审计提交：aa8932307040f08dfd85e69a2b25e55b3d5afafb；交接文档提交：dde72705a94a08bf53d44b04b588cd5662ecccb5。
+
+
+### 2026-12-29 — 被动 Token 汇总第一批代码实现
+
+- `model-invocation-journal.mjs` 新增有界 `byScene` / `byRoute` 汇总，保留原 dailySummary 顶层字段；每组包含成功/失败、用量报告/缺失、各 Token 字段样本数与合计、wrapperDurationMs count/sum/max/固定区间直方图。
+- 分组 key 经过 SAFE 校验，最多 12 桶，溢出并入 other；未知用量保持 null，样本数用于区分未报告与实际零值，聚合溢出保持 null。
+- `test/model-usage-journal.test.mjs` 增加分组和耗时直方图断言。
+- 提交：`f768922`、`50a3add`、`b7141cd`、`becadb8`、`ad3d116`；方案文档 `137a104`；统一交接 `1d5fc9a`。
+- 尚未在本环境执行 Node 测试或 Windows CI，当前标记为“已实现、未验证”。wrapperDurationMs 包含调度等待与调用后检查，不代表 Provider 纯执行时间。QQ Session 用量仍单独统计。
+- 未调整模型、推理强度、调度、Life 自主节奏、情绪兴趣或记忆策略；未部署生产。
