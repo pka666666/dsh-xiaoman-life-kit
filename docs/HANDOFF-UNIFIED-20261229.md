@@ -472,3 +472,7 @@ PR #15 最新 head `3632a430b121a38e0062d6d01297b0f715a86925` 已通过 Windows 
 - task Agent handle 新增 guarded followup，向原 Agent session 投递最多 500 字补充要求，不创建新任务/新 Agent。QQ 主聊天 Agent 注册 admin-gated qq_task_followup 工具，chatId 从当前 session 映射，不接受模型提供的身份/账号/聊天 ID。
 - 新增测试覆盖有效/无效/多任务歧义/指定 task_id。集成分支最新代码 head aa5b1fd759dc3d1533365c692094544fc02f05a4 的 Windows Node 24 [CI #835](https://github.com/pka666666/dsh-xiaoman-life-kit/actions/runs/52533210519) SUCCESS：312/312；Life 2.8.7 54 文件、OneBot 0.12.1 33 文件 pinned npm patch parity；agreement/memory/Session rebind probes PASS。
 - S02 仍需实机：真实 Host 主聊天模型调用工具、follow-up 进入原 task Agent、排序更新落实到文件、无关聊天不误触发。T06 D04/D07 根因仍未解决；T07 尚未执行。
+
+### S02 最新集成复核
+
+提交 `e0d355cdf0a7ff7fff181d8c6b036f592961840d` 的 [Windows CI #836](https://github.com/pka666666/dsh-xiaoman-life-kit/actions/runs/52533574581) 已通过：312/312 离线测试，Life 54 文件、OneBot 33 文件发行补丁一致。重复工具注册与私聊 ID 正则修复已通过该候选门禁。真实 Host 任务追加、最终文件排序、撤权与自然语言误触发仍待验收；T07 不放行。下一步优先 T05 可信观察接线，不以标题或 ASR 冒充声学证据，不新增默认模型调用。
