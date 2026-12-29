@@ -13,9 +13,10 @@ export function resolveSessionAuthority({
   if (chatId === undefined) return trustedHost === true && currentAdmin === true ? 'admin' : 'none'
   if (!chat || chat.sessionId !== sessionId) return 'none'
   // Only canonical private/group QQ chat IDs are valid mapped contexts.
-  // Group members remain members even when the sender is an administrator.
-  if (/^group:[1-9]\d{4,15}$/.test(chatId)) return 'member'
-  if (!/^private:[1-9]\d{4,11}$/.test(chatId)) return 'none'
+  // A group admin is trusted only when the plugin turn carries that sender's
+  // authenticated QQ ID; host-originated group turns have no such identity.
+  if (!/^private:[1-9]\d{4,11}$/.test(chatId) &&
+      !/^group:[1-9]\d{4,15}$/.test(chatId)) return 'none'
   // Turn role is frozen at turn/start to prevent mid-turn privilege elevation.
   // Current admin membership is checked again so revocation takes effect immediately.
   if (chat.activeTurnRole === 'admin' && currentAdmin === true) return 'admin'
