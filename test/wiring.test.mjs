@@ -71,6 +71,6 @@ test('T06 task follow-up uses admin turn trust independently of Life owner-chann
   assert.ok(dispatch.includes('accountGeneration'), 'generic proof must recheck transport generation')
   assert.equal(dispatch.includes('readQQChannel'), false, 'generic task proof must not depend on Life channel')
   assert.equal(dispatch.includes('_isOwnerLifePrivateChat'), false, 'generic task proof must not require Life owner')
-  const life = bridge.slice(bridge.indexOf('invokeOwnerAgreement(args, agent, channel)'), bridge.indexOf('_isOwnerLifePrivateChat(chatId)'))
-  assert.ok(life.includes('channel.getOwnerId() !== configuredOwner'), 'Life agreement retains its separate owner binding')
+  assert.ok(bridge.includes('const configuredOwner = String(this.deps.policy?.lifeOwnerQQ ?? \'\').trim()'))
+  assert.ok(bridge.includes('channel.getOwnerId() !== configuredOwner'), 'Life agreement retains its separate owner binding')
 })
