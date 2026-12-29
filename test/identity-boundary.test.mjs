@@ -80,6 +80,9 @@ test('diagnostics config snapshot hides account IDs and local paths', () => {
     adminUsers: ['10001', '10002'],
     lifeOwnerQQ: '10001',
     botQQ: '99999',
+    accessToken: 'dummy-access-token-value',
+    apiKey: 'dummy-api-key-value',
+    password: 'dummy-password-value',
     allowFrom: ['20001'],
     groupAllowFrom: ['30001'],
     mediaDir: 'D:/private/media',
@@ -92,10 +95,13 @@ test('diagnostics config snapshot hides account IDs and local paths', () => {
     permissions: { memberTools: 'all' },
   })
   const text = JSON.stringify(snapshot)
-  for (const secret of ['10001', '10002', '99999', '20001', '30001', 'D:/private', '10.0.0.2', 'secret']) {
+  for (const secret of ['10001', '10002', '99999', '20001', '30001', 'D:/private', '10.0.0.2', 'secret', 'dummy-access-token-value', 'dummy-api-key-value', 'dummy-password-value']) {
     assert.equal(text.includes(secret), false, 'diagnostics snapshot leaked ' + secret)
   }
   assert.equal(snapshot.lifeOwnerQQ, '已配置')
+  assert.equal(snapshot.accessToken, '已配置')
+  assert.equal(snapshot.apiKey, '已配置')
+  assert.equal(snapshot.password, '已配置')
   assert.deepEqual(snapshot.adminUsers, ['[REDACTED]'])
   assert.deepEqual(snapshot.allowFrom, ['[REDACTED]'])
   assert.equal(snapshot.permissions.memberTools, 'all')
