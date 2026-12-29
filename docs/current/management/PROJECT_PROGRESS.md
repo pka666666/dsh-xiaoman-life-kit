@@ -74,6 +74,7 @@ R3 阶段的 66 项 Windows 隔离验收明细、56 PASS / 2 FAIL / 8 BLOCKED �
 | 日期 | 更新内容 | 依据 |
 |---|---|---|
 | 2026-12-29 | 建立动态进度总览；按锁定的 T01–T16 映射现有证据，明确 R3 P1 的 FAIL/BLOCKED 项和下一步 | 第 02 册、第 03 册、HANDOFF-UNIFIED-20261229、R3_WINDOWS_STAGING_ACCEPTANCE |
+| 2026-12-29 | 修复文档整理提交导致的 CI 失败：恢复 `overlay/dsh-dafeiyu-life/docs/architecture/` 下 3 个上游说明文档（分发补丁覆盖与离线测试恢复）；隐私扫描排除 YYYYMMDD 日期、标识符片段与毫秒配置值三类 QQ 号误报并补测试 | 分支 `fix/restore-overlay-life-docs`；本地 Node v22.23.4：`node scripts/check-all.mjs`（105/105）与 `node scripts/verify-patch-apply.mjs` 通过；GitHub Actions（Node 24）结果待复核 |
 
 ## 每次更新时的记录要求
 
