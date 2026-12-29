@@ -360,7 +360,7 @@
 
 ## 2026-12-30 T07 测试准备 P1：L0/L1 隔离联合回放夹具与运行器（分支 codex/t07-replay-fixtures-20261230）
 
-- 目标与依据：第 02 册 T07（S01–S06）联合演示准备；把 `docs/PREP_T07_T14_20261230.md` 已审查的 L0/L1 回放方案落成可运行夹具与运行器。基线 `c35dc88fb32d55c561ee4af9accfb380b756acf9`；实现提交 `<待回填>`；详见 `docs/T07_REPLAY_FIXTURES_20261230.md`。
+- 目标与依据：第 02 册 T07（S01–S06）联合演示准备；把 `docs/PREP_T07_T14_20261230.md` 已审查的 L0/L1 回放方案落成可运行夹具与运行器。基线 `c35dc88fb32d55c561ee4af9accfb380b756acf9`；实现提交 `552cb4dddee7b83a93b70a9f75592428c0383393`；详见 `docs/T07_REPLAY_FIXTURES_20261230.md`。
 - 改动范围：仅新增夹具/脚本/测试/文档，不修改运行时、权限、状态机、架构边界、overlay、shared、patches、锁定设计或既有测试；未合并 main/集成分支，未部署。新增 `docs/fixtures/t07/`（README、6 场景、9 模拟观察、1 模拟素材清单、6 期望文件、evidence/.gitkeep）、`scripts/t07-joint-replay.mjs`、`test/t07-replay-fixtures.test.mjs`、`docs/T07_REPLAY_FIXTURES_20261230.md`；更新 `docs/PREP_T07_T14_20261230.md`、本文与迁移台账。
 - 行为保持：运行器只读调用现有 overlay 模块（约定 kernel/application、T05 证据准入与保留、`AsyncTaskRunner`、QQ durable SQLite 存储）与临时目录脚本桩/模拟时钟；输出目录限定系统临时目录；约定模拟文件名 `owner-agreements.simulation.json`，不触碰生产文件名、真实 QQ/B站/模型/profile。
 - 覆盖（证据等级 L1 隔离模拟；S05 含 L0 存储子项）：S01 同句约定/任务双归档与静默持久化；S02 同任务 follow-up 且最新要求覆盖旧顺序（脚本桩，无真实文件）；S03 标题/ASR 拒绝、有效模拟视听留候选且无发送权、重复去重、不匹配与整晚无匹配零候选、live 隔离；S04 跨重启候选、outbox 幂等已分享去重、发前改口使旧证据/旧候选失效且待发项不被领用；S05 两管理员/普通成员/两群/未知身份权限与归属、群 20 轮存储裁剪与跨群/私聊隔离；S06 派发前取消、部分写入后取消、完成但通知未知（含成功对照）、重启 running 恢复，区分 effectStatus 与 deliveryState 且不盲重试。每场景输出输入夹具、运行结果、期望/禁止结果、证据等级、未覆盖/需真实环境项，产物带 `simulationOnly:true` 与未放行声明。
