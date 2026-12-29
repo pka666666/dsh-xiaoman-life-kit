@@ -405,3 +405,10 @@ PR #15 最新 head `3632a430b121a38e0062d6d01297b0f715a86925` 已通过 Windows 
 
 - Windows CI #771 对 `bdb181ec9a1a` 实际日志 289/289 PASS、精确 npm parity、受控约定运行与 Session rebind PASS。后续复核发现撤回素材不能解除独立静默限制，已将静默截止跨撤回/重新接受保留，专项 7/7、实际 npm parity/受控探针再次 PASS，新候选 Windows CI 尚需核验。具体见 T04 专项补充。
 - Windows CI #772 对最新静默修复代码 `c48493838d78` 实际日志 290/290、全门禁与精确 npm parity/受控探针 PASS；Linux 288/290，仅既有平台差异。T04 仍非完整验收通过。
+
+## T06 独立风险隔离（2026-12-29）
+
+- 分支 `codex/t06-uncertain-task-outcome-20261229` / Draft PR #23，基于 T04 文档头 `80a857e500ec`，代码候选 `1300983844e5`，tree parity 已核。第二册允许 T03–T06 隔离准备；不得据此视作前置安全门禁通过。见 [T06 专项](T06_INTERRUPTED_TASK_OUTCOME_20261229.md)。
+- 原任务失败/取消可能发生副作用但缺乏逐操作回执。新增终态 `effectStatus`，启动前未执行任务内容时 not-started，启动后中断/真实恢复 unknown；与通知送达状态分离。禁止盲目重派，提示核对实际结果。权限、生命周期、模型、原通知去重、正常成功逻辑不变。
+- Linux 20/20 专项+既有生命周期/通知/权限回归（四项新回归含真实临时文件受控部分写入）；全量 292/294，仅基线已确认的 Windows 专用失败，语法/覆盖/隐私 PASS；精确 Life52/OneBot31 parity 与原受控探针通过。Windows CI 待核验。
+- **D04/D07 保持真实 FAIL，E01–E08 BLOCKED。** 该 slice 不修复上游部分结果丢失，不猜测完成的文件；真实 Windows 取消矩阵/上游回执修复、T05、T04 QQ 双端、T03 复验及剩余场景保留。未部署，main 未改。

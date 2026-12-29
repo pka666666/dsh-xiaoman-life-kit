@@ -1,0 +1,27 @@
+# T06：中断后的真实副作用状态（风险隔离 slice）
+
+## 范围、事实与风险
+
+对应锁定第 02 册 T06 / S06、第 01 册 §任务以及第 04 册 2.1 行动与回执。基线为 T04 草稿的 `80a857e500ecd259487271a8b7ef3828ce036358`（其中实质代码 `c48493838d78` 的 Windows CI #772 290/290）；书 01/02 指纹不变。独立分支 `codex/t06-uncertain-task-outcome-20261229`，候选代码 `1300983844e5c85f3ac0455969325b9138c6eea8`，已核对远端 tree 一致。PR #23 Draft，不提前放行 T03/T04/T05/T06。
+
+历史真实 Windows D04/D07：`apply_patch` 首文件已写、第二未写，底层部分结果在上游 dsh-tools aborted pipeline 被替换为泛化错误。原任务 runner 只记录 cancelled/failed 与通知送达，实际副作用未知时仍可能出现普通取消提醒，重启错误曾建议重新派发任务。该薄弱点不需要新增模型或改动任务权限即可先做保守风险隔离。
+
+## 实现与接口
+
+- 保留现有 task lifecycle、管理员权限/租约、结果及独立 deliveryState。只在 failed/cancelled 终态追加 `effectStatus: unknown | not-started`；已明确进入启动调用，或者出现实际工具/回合观测，即使取消、失败或启动抛错，也不能据此推断没有文件副作用。
+- 确认未调用任务执行器（排队取消、创建/准备期间取消或失败）才称“任务内容尚未开始执行”。这不承诺宿主准备工作从未产生临时文件。运行中任务恢复默认 unknown；旧未带证据的终态保守 unknown，不重派，不将旧记忆当回执。
+- 通知正文和单任务状态查询明确提示已发起操作可能部分生效，先核对实际结果再补做；未知送达仍依赖既有独立通知门禁，不重跑任务也不自动补发不确定通知。未增加额外模型请求、执行器、工具权限、文件扫描或后台调度；无实际生产操作。
+- 该 slice 只处理用户可见的证据边界，**不是部分结果恢复**。不能从 aborted 猜测哪一个真实文件已写，不能将 unknown 改写为已完成或已回滚；也不解决模型用错误文本生成虚假成功的所有路径。正常成功行为保留，完成依据仍需 T06 实际任务验收。
+
+## 证据
+
+| 命令 | 环境 / 结果 |
+|---|---|
+| `node --test test/qq-task-interrupted-effects.test.mjs test/qq-task-outcome.test.mjs test/acceptance-ab-task-lifecycle.test.mjs` | Linux Node 24，20/20（新增 4 项）；真实临时文件 + 受控 Host，部分写入后取消/异常、未启动、旧 running 恢复不重派、真实通知状态与原 AB 生命周期。不是实际 DSH apply_patch。 |
+| `node scripts/check-all.mjs` | Linux 145 文件语法、patch coverage、privacy scan 通过；292/294，两项 Windows 路径/计划任务既有差异，已在原基线复现，不更改原测试。 |
+| `node scripts/verify-patch-apply.mjs --local-archives <pinned archives>` | Life 2.8.7 52/52，OneBot 0.12.1 31/31 LF 逐字一致，原受控主 Session/Session rebind 探针 PASS。 |
+| Windows CI | PR #23 等待最新结果。 |
+
+## 未完成与回退
+
+T03 独立 Host 复验未取得新证据。D04/D07 仍是真实 FAIL，E01–E08 仍 BLOCKED；待 upstream typed 部分结果/unknown 契约修复，按第 03 册取消矩阵比较磁盘、回执与用户结论。只读素材清单的时长排序、改口、通知失败不重复生成仍需联合 T06 场景。新字段为可选兼容输出，旧 reader 可忽略，旧数据不删除；本轮不部署、不写真实用户文件、不直接或间接修改 main。
