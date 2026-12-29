@@ -5570,53 +5570,69 @@
      log(level: 'info' | 'warn' | 'error' | 'debug', message: string): void;
      /** The only config fields the inbound pipeline reads. The W2-② dedup
 ===================================================================
+===================================================================
 diff --git a/lib/foreground-token-usage.js b/lib/foreground-token-usage.js
 new file mode 100644
 --- /dev/null
 +++ b/lib/foreground-token-usage.js
-@@ -0,0 +1,331 @@
+@@ -0,0 +1,408 @@
 +import { randomUUID } from 'node:crypto'
 +import { mkdir, readFile, rename, writeFile } from 'node:fs/promises'
 +import { dirname } from 'node:path'
 +
-+const COUNTERS = Object.freeze([
-+  'uncachedInputTokens',
-+  'outputTokens',
-+  'cacheReadTokens',
-+  'cacheWriteTokens',
-+])
 +const STATUSES = new Set([
 +  'reported',
 +  'not-reported',
-+  'baseline-unavailable',
-+  'projection-unavailable',
-+  'counter-reset',
++  'deriver-unavailable',
++  'incomplete-lifecycle',
 +  'scope-changed',
++  'turn-too-large',
 +  'interrupted-by-next-turn',
 +])
 +const RESULTS = new Set(['completed', 'failed', 'cancelled', 'blocked', 'unknown'])
 +const DEFAULT_MAX_ROWS = 2000
 +const DEFAULT_RETENTION_DAYS = 30
++const DEFAULT_MAX_EVENTS_PER_TURN = 4000
 +const OPAQUE_ID = /^[a-f0-9-]{16,64}$/i
++const SAFE_ROUTE_PART = /^[A-Za-z0-9._:/+-]{1,64}$/
 +
-+function safeCounters(value) {
-+  if (!value || typeof value !== 'object' || Array.isArray(value)) return null
-+  const result = {}
-+  for (const key of COUNTERS) {
-+    const number = value[key]
-+    if (!Number.isSafeInteger(number) || number < 0) return null
-+    result[key] = number
-+  }
-+  return result
++function safeCount(value) {
++  return Number.isSafeInteger(value) && value >= 0
 +}
 +
-+function totalOf(value) {
-+  let total = 0
-+  for (const key of COUNTERS) {
-+    total += value[key]
-+    if (!Number.isSafeInteger(total)) return null
++function safeRoutes(value) {
++  if (!Array.isArray(value) || value.length === 0 || value.length > 8) return undefined
++  const routes = []
++  const seen = new Set()
++  for (const route of value) {
++    if (!route || typeof route.provider !== 'string' || typeof route.model !== 'string' ||
++        !SAFE_ROUTE_PART.test(route.provider) || !SAFE_ROUTE_PART.test(route.model)) return undefined
++    const key = route.provider + '\0' + route.model
++    if (seen.has(key)) continue
++    seen.add(key)
++    routes.push({ provider: route.provider, model: route.model })
 +  }
-+  return total
++  return routes.length ? routes : undefined
++}
++
++function safeTokenUsage(value) {
++  if (!value || typeof value !== 'object' || Array.isArray(value)) return null
++  const required = ['uncachedInputTokens', 'outputTokens', 'totalTokens']
++  if (!required.every(key => safeCount(value[key]))) return null
++  if (value.totalTokens < value.uncachedInputTokens + value.outputTokens) return null
++  for (const key of ['cacheReadTokens', 'cacheWriteTokens', 'reasoningTokens']) {
++    if (value[key] !== undefined && !safeCount(value[key])) return null
++  }
++  if (value.reasoningTokens !== undefined && value.reasoningTokens > value.outputTokens) return null
++  return {
++    uncachedInputTokens: value.uncachedInputTokens,
++    outputTokens: value.outputTokens,
++    totalTokens: value.totalTokens,
++    ...(value.cacheReadTokens === undefined ? {} : { cacheReadTokens: value.cacheReadTokens }),
++    ...(value.cacheWriteTokens === undefined ? {} : { cacheWriteTokens: value.cacheWriteTokens }),
++    ...(value.reasoningTokens === undefined ? {} : { reasoningTokens: value.reasoningTokens }),
++    ...(safeRoutes(value.routes) === undefined ? {} : { routes: safeRoutes(value.routes) }),
++  }
 +}
 +
 +function normalizeResult(reason) {
@@ -5629,52 +5645,100 @@ new file mode 100644
 +}
 +
 +function cleanRow(row) {
-+  if (!row || typeof row !== 'object' || row.schemaVersion !== 1) return null
-+  if (!Number.isSafeInteger(row.recordedAt) || row.recordedAt < 0 ||
-+      !Number.isSafeInteger(row.startedAt) || row.startedAt < 0) return null
++  if (!row || typeof row !== 'object' || row.schemaVersion !== 2) return null
++  if (!safeCount(row.recordedAt) || !safeCount(row.startedAt)) return null
 +  if (row.accountScope !== null && (typeof row.accountScope !== 'string' || !OPAQUE_ID.test(row.accountScope))) return null
 +  if (!OPAQUE_ID.test(String(row.sessionScope ?? '')) || !OPAQUE_ID.test(String(row.turnScope ?? ''))) return null
 +  if (!STATUSES.has(row.usageStatus) || !RESULTS.has(row.result)) return null
-+  const tokenUsage = row.usageStatus === 'reported' ? safeCounters(row.tokenUsage) : null
++  const tokenUsage = row.usageStatus === 'reported' ? safeTokenUsage(row.tokenUsage) : null
 +  if (row.usageStatus === 'reported' && tokenUsage === null) return null
 +  return {
-+    schemaVersion: 1,
++    schemaVersion: 2,
 +    recordedAt: row.recordedAt,
 +    startedAt: row.startedAt,
 +    accountScope: row.accountScope,
 +    sessionScope: row.sessionScope,
 +    turnScope: row.turnScope,
-+    granularity: 'turn-aggregate-from-session-projection',
-+    usageSource: 'dsh-session-tokenUsage-projection',
-+    cacheBucketSemantics: 'projection-normalized',
++    granularity: 'provider-attempts-aggregated-per-turn',
++    usageSource: 'dsh-token-meter/client:deriveTurnTokenUsage',
 +    usageStatus: row.usageStatus,
 +    result: row.result,
-+    ...(tokenUsage ? { tokenUsage: { ...tokenUsage, totalTokens: totalOf(tokenUsage) } } : {}),
++    ...(tokenUsage ? { tokenUsage } : {}),
 +  }
++}
++
++function usageChunks(stream) {
++  if (!Array.isArray(stream)) return undefined
++  const matches = stream.filter(chunk => chunk?.type === 'usage')
++  return matches.length ? [matches[matches.length - 1]] : undefined
++}
++
++/**
++ * Keep only lifecycle coordinates and provider usage evidence. Assistant text,
++ * tool arguments/results, user content and message IDs never enter this buffer.
++ */
++function projectTurnEvent(event) {
++  if (!event || typeof event.type !== 'string') return null
++  const data = event.data ?? {}
++  if (event.type === 'turn/start' || event.type === 'turn/end')
++    return { type: event.type, data: { turn: data.turn } }
++  if (event.type === 'step/start' || event.type === 'step/end' ||
++      event.type === 'llm/retry' || event.type === 'llm/retry-started')
++    return { type: event.type, data: { turn: data.turn, step: data.step } }
++  if (event.type === 'assistant/attempt') {
++    const stream = usageChunks(data.stream)
++    return {
++      type: event.type,
++      data: { turn: data.turn, step: data.step, ...(stream ? { stream } : {}) },
++    }
++  }
++  if (event.type === 'assistant/message') {
++    const stream = usageChunks(data.stream)
++    const source = data.message?.source ?? {}
++    return {
++      type: event.type,
++      data: {
++        turn: data.turn,
++        step: data.step,
++        ...(data.usage === undefined ? {} : { usage: data.usage }),
++        ...(stream ? { stream } : {}),
++        message: {
++          source: {
++            provider: typeof source.provider === 'string' ? source.provider : '',
++            model: typeof source.model === 'string' ? source.model : '',
++          },
++        },
++      },
++    }
++  }
++  return null
 +}
 +
 +/**
 + * Bounded, privacy-safe QQ foreground usage journal.
 + *
-+ * It deliberately records a per-turn delta of DSH's cumulative Session
-+ * projection, not provider attempts. The projection normalizes absent cache
-+ * buckets to zero, so rows label those buckets as projection-normalized.
++ * The public DSH client fold derives exact whole-turn usage from durable
++ * attempt lifecycle events. This journal never estimates or reconstructs
++ * provider usage from cumulative counters.
 + */
 +export function createForegroundTokenUsageJournal({
 +  filePath = '',
 +  getAccountScope = () => null,
-+  readSessionUsage = () => null,
++  deriveTurnUsage,
 +  now = () => Date.now(),
 +  maxRows = DEFAULT_MAX_ROWS,
 +  retentionDays = DEFAULT_RETENTION_DAYS,
++  maxEventsPerTurn = DEFAULT_MAX_EVENTS_PER_TURN,
 +  log = () => {},
 +} = {}) {
 +  const limit = Number.isSafeInteger(maxRows) ? Math.max(10, Math.min(10000, maxRows)) : DEFAULT_MAX_ROWS
 +  const retentionMs = (Number.isSafeInteger(retentionDays) ? Math.max(1, Math.min(365, retentionDays)) : DEFAULT_RETENTION_DAYS) * 24 * 60 * 60_000
++  const eventLimit = Number.isSafeInteger(maxEventsPerTurn) ? Math.max(100, Math.min(20000, maxEventsPerTurn)) : DEFAULT_MAX_EVENTS_PER_TURN
 +  let rows = []
 +  let loaded = false
 +  let loadPromise
-+  let pendingAppend = Promise.resolve()
++  let workChain = Promise.resolve()
++  let deriverPromise
 +  const active = new Map()
 +  const sessionScopes = new Map()
 +  const lastSeq = new Map()
@@ -5689,12 +5753,14 @@ new file mode 100644
 +    }
 +  }
 +
-+  function readSnapshot(session) {
-+    try {
-+      return safeCounters(readSessionUsage(session))
-+    } catch {
-+      return null
++  async function resolveDeriver() {
++    if (typeof deriveTurnUsage === 'function') return deriveTurnUsage
++    if (!deriverPromise) {
++      deriverPromise = import('@deepseek-ai/dsh-token-meter/client')
++        .then(module => typeof module.deriveTurnTokenUsage === 'function' ? module.deriveTurnTokenUsage : null)
++        .catch(() => null)
 +    }
++    return deriverPromise
 +  }
 +
 +  async function load() {
@@ -5705,7 +5771,7 @@ new file mode 100644
 +        try {
 +          const raw = await readFile(filePath, 'utf8')
 +          const parsed = JSON.parse(raw)
-+          if (parsed?.schemaVersion === 1 && Array.isArray(parsed.rows)) {
++          if (parsed?.schemaVersion === 2 && Array.isArray(parsed.rows)) {
 +            const cutoff = Math.max(0, Number(now()) - retentionMs)
 +            rows = parsed.rows.map(cleanRow).filter(row => row && row.recordedAt >= cutoff).slice(-limit)
 +          }
@@ -5726,7 +5792,7 @@ new file mode 100644
 +    await mkdir(directory, { recursive: true })
 +    const temporary = filePath + '.' + randomUUID() + '.tmp'
 +    try {
-+      await writeFile(temporary, JSON.stringify({ schemaVersion: 1, rows }), { encoding: 'utf8', mode: 0o600 })
++      await writeFile(temporary, JSON.stringify({ schemaVersion: 2, rows }), { encoding: 'utf8', mode: 0o600 })
 +      await rename(temporary, filePath)
 +    } catch {
 +      try {
@@ -5737,10 +5803,12 @@ new file mode 100644
 +    }
 +  }
 +
-+  function append(row) {
-+    const safe = cleanRow(row)
-+    if (!safe || stopped) return Promise.resolve(false)
-+    const operation = pendingAppend.then(async () => {
++  function enqueue(makeRow) {
++    if (stopped) return workChain
++    const operation = workChain.then(async () => {
++      const candidate = await makeRow()
++      const safe = cleanRow(candidate)
++      if (!safe) return false
 +      await load()
 +      rows.push(safe)
 +      const cutoff = Math.max(0, Number(now()) - retentionMs)
@@ -5748,16 +5816,16 @@ new file mode 100644
 +      await persistNow()
 +      return true
 +    })
-+    pendingAppend = operation.catch(() => {
++    workChain = operation.catch(() => {
 +      try { log('warn', 'QQ 前台用量记录写入队列失败') } catch { /* observer isolation */ }
 +      return false
 +    })
-+    return pendingAppend
++    return workChain
 +  }
 +
 +  function makeRow(turn, usageStatus, result, tokenUsage) {
 +    return cleanRow({
-+      schemaVersion: 1,
++      schemaVersion: 2,
 +      recordedAt: Math.max(0, Math.trunc(Number(now()) || 0)),
 +      startedAt: turn.startedAt,
 +      accountScope: turn.accountScope,
@@ -5770,8 +5838,7 @@ new file mode 100644
 +  }
 +
 +  function finishUnknown(turn, status, result = 'unknown') {
-+    const row = makeRow(turn, status, result, null)
-+    if (row) void append(row)
++    enqueue(() => makeRow(turn, status, result, null))
 +  }
 +
 +  function onSessionEvent(session, event) {
@@ -5791,57 +5858,59 @@ new file mode 100644
 +        sessionScope = randomUUID()
 +        sessionScopes.set(sessionId, sessionScope)
 +      }
++      const projected = projectTurnEvent(event)
 +      active.set(sessionId, {
 +        startedAt: Math.max(0, Math.trunc(Number(now()) || 0)),
 +        accountScope: currentScope(),
 +        sessionScope,
 +        turnScope: randomUUID(),
-+        baseline: readSnapshot(session),
++        events: projected ? [projected] : [],
 +        usageSeen: false,
++        tooLarge: false,
 +      })
 +      return true
 +    }
 +
 +    const turn = active.get(sessionId)
 +    if (!turn) return false
++    const projected = projectTurnEvent(event)
++    if (projected) {
++      if (turn.events.length >= eventLimit) turn.tooLarge = true
++      else if (!turn.tooLarge) turn.events.push(projected)
++    }
 +    if (event.type === 'assistant/attempt' || event.type === 'assistant/message') {
 +      const data = event.data ?? {}
-+      if (data.usage !== undefined || (Array.isArray(data.stream) && data.stream.some(chunk => chunk?.type === 'usage')))
-+        turn.usageSeen = true
-+      return true
++      if (data.usage !== undefined || usageChunks(data.stream) !== undefined) turn.usageSeen = true
 +    }
-+    if (event.type !== 'turn/end') return false
++    if (event.type !== 'turn/end') return projected !== null
 +
 +    active.delete(sessionId)
 +    const result = normalizeResult(event.data?.reason)
 +    const endScope = currentScope()
-+    if (!turn.accountScope || !endScope || endScope !== turn.accountScope) {
-+      finishUnknown(turn, 'scope-changed', result)
-+      return true
-+    }
-+    if (!turn.usageSeen) {
-+      finishUnknown(turn, 'not-reported', result)
-+      return true
-+    }
-+    if (!turn.baseline) {
-+      finishUnknown(turn, 'baseline-unavailable', result)
-+      return true
-+    }
-+    const ending = readSnapshot(session)
-+    if (!ending) {
-+      finishUnknown(turn, 'projection-unavailable', result)
-+      return true
-+    }
-+    const delta = {}
-+    for (const key of COUNTERS) {
-+      if (ending[key] < turn.baseline[key]) {
-+        finishUnknown(turn, 'counter-reset', result)
-+        return true
++    enqueue(async () => {
++      let status
++      let tokenUsage
++      if (!turn.accountScope || !endScope || endScope !== turn.accountScope) {
++        status = 'scope-changed'
++      } else if (!turn.usageSeen) {
++        status = 'not-reported'
++      } else if (turn.tooLarge) {
++        status = 'turn-too-large'
++      } else {
++        const derive = await resolveDeriver()
++        if (!derive) {
++          status = 'deriver-unavailable'
++        } else {
++          try {
++            tokenUsage = safeTokenUsage(derive(turn.events))
++          } catch {
++            tokenUsage = null
++          }
++          status = tokenUsage ? 'reported' : 'incomplete-lifecycle'
++        }
 +      }
-+      delta[key] = ending[key] - turn.baseline[key]
-+    }
-+    const row = makeRow(turn, 'reported', result, delta)
-+    if (row) void append(row)
++      return makeRow(turn, status, result, tokenUsage)
++    })
 +    return true
 +  }
 +
@@ -5858,20 +5927,29 @@ new file mode 100644
 +  }
 +
 +  function recent(accountScope = currentScope()) {
-+    return rows.filter(row => row.accountScope === accountScope).map(row => ({ ...row, ...(row.tokenUsage ? { tokenUsage: { ...row.tokenUsage } } : {}) }))
++    return rows.filter(row => row.accountScope === accountScope).map(row => ({
++      ...row,
++      ...(row.tokenUsage ? {
++        tokenUsage: {
++          ...row.tokenUsage,
++          ...(row.tokenUsage.routes ? { routes: row.tokenUsage.routes.map(route => ({ ...route })) } : {}),
++        },
++      } : {}),
++    }))
 +  }
 +
 +  function dailySummary(day = new Date(Number(now()) || Date.now()).toISOString().slice(0, 10), accountScope = currentScope()) {
 +    const selected = rows.filter(row => row.accountScope === accountScope && new Date(row.recordedAt).toISOString().slice(0, 10) === day)
 +    const reported = selected.filter(row => row.usageStatus === 'reported' && row.tokenUsage)
 +    const totals = {}
-+    for (const key of [...COUNTERS, 'totalTokens']) {
++    for (const key of ['uncachedInputTokens', 'outputTokens', 'totalTokens', 'cacheReadTokens', 'cacheWriteTokens', 'reasoningTokens']) {
 +      let sum = 0
-+      let valid = reported.length > 0
-+      for (const row of reported) {
-+        const value = row.tokenUsage[key]
-+        if (!Number.isSafeInteger(value) || value < 0 || !Number.isSafeInteger(sum + value)) { valid = false; break }
-+        sum += value
++      let valid = reported.length > 0 && reported.every(row => safeCount(row.tokenUsage[key]))
++      if (valid) {
++        for (const row of reported) {
++          sum += row.tokenUsage[key]
++          if (!Number.isSafeInteger(sum)) { valid = false; break }
++        }
 +      }
 +      totals[key] = valid ? sum : null
 +    }
@@ -5885,14 +5963,14 @@ new file mode 100644
 +      coverage: selected.length ? reported.length / selected.length : null,
 +      reportedUsageTotals: totals,
 +      statuses,
-+      granularity: 'turn-aggregate-from-session-projection',
-+      cacheBucketSemantics: 'projection-normalized',
++      granularity: 'provider-attempts-aggregated-per-turn',
++      usageSource: 'dsh-token-meter/client:deriveTurnTokenUsage',
 +    }
 +  }
 +
 +  async function flush() {
 +    await load()
-+    await pendingAppend
++    await workChain
 +  }
 +
 +  async function stop() {
