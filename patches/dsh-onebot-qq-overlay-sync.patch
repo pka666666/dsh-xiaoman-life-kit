@@ -6,7 +6,7 @@ diff --git a/lib/bridge.js b/lib/bridge.js
  import { healthReport, exportDiagnostics } from './health.js';
  import { FailureRefRegistry, failureRefSuffix } from './ref.js';
  import { readQQChannel } from '../../../../../shared/qq-bridge-channel.mjs';
-+import { resolveSessionAuthority, resolveToolTier, resolveMediaRootCandidates, enqueueTurnIdentity, activateTurnIdentity, isConfiguredLifeOwnerChat } from './xiaoman-qq-authority.js';
++import { resolveSessionAuthority, resolveToolTier, resolveMediaRootCandidates, enqueueTurnIdentity, activateTurnIdentity, isConfiguredLifeOwnerChat, createQqToolExecutionGuard } from './xiaoman-qq-authority.js';
  import { createRuntimeContextV1, validateRuntimeContextV1, transitionRuntimeContextV1 } from '../../../../../shared/runtime-context.mjs';
  import { applyExplicitCorrectionCancel } from './correction-cancel.js';
  import { GroupAvailability } from './group-availability.js';
@@ -176,7 +176,22 @@ diff --git a/lib/bridge.js b/lib/bridge.js
              // T2 (P1): the turn that armed the queue notice is over — a later
              // running turn notifies again.
              this.queueNoticeChats.delete(chatId);
-@@ -2232,13 +2271,7 @@
+@@ -2175,6 +2214,14 @@
+      * not) push messages to QQ.
+      */
+     installChannelScope(agentCtx, chatId) {
++        // T03 P0: guard the complete DSH execution pipeline for this QQ Agent,
++        // not only the qq_* tools registered below. Native tools (read/write/
++        // edit/apply_patch/pwsh/job_*) are denied to members by the same live
++        // identity policy; admins are revalidated on every invocation.
++        agentCtx.tools.guard(createQqToolExecutionGuard({
++            getTier: sessionId => this.memberToolTier(sessionId),
++            getChatId: sessionId => this.chatForSession(sessionId),
++        }));
+         // T4 (PR port 提示词文件/记忆文件)：按 chat 类型组装附加设定（dm/group
+         // 提示词文件）与记忆文本（只喂私聊），注入平台提示词段。
+         agentCtx.systemPrompt.section({
+@@ -2232,13 +2279,7 @@
          });
      }
      _isOwnerLifePrivateChat(chatId) {
@@ -368,7 +383,7 @@ diff --git a/lib/xiaoman-qq-authority.js b/lib/xiaoman-qq-authority.js
 new file mode 100644
 --- /dev/null
 +++ b/lib/xiaoman-qq-authority.js
-@@ -0,0 +1,190 @@
+@@ -0,0 +1,225 @@
 +/**
 + * Pure local authority resolution for QQ and explicitly registered host sessions.
 + * A missing QQ mapping is never treated as proof that a caller is trusted.
@@ -521,10 +536,12 @@ new file mode 100644
 +  if (tier === 'send' && !SEND_TIER_TOOLS.has(toolName)) {
 +    return denied('当前会话仅允许在本会话发送文本、分段消息或图片')
 +  }
-+  if (tier === 'member-all' && !MEMBER_ALL_TOOLS.has(toolName)) {
++  if (tier === 'member-all' && !MEMBER_ALL_TOOLS.has(toolName) && toolName !== 'ask_user_question') {
 +    return denied('该工具不在普通成员的安全工具范围内')
 +  }
++  if (tier === 'send' && toolName === 'ask_user_question') return { ok: true }
 +  if (tier !== 'send' && tier !== 'member-all') return denied('当前会话没有 QQ 工具权限')
++  if (toolName === 'ask_user_question') return { ok: true }
 +  if (typeof currentChatId !== 'string' || currentChatId === '') {
 +    return denied('无法确认当前 QQ 会话，已拒绝工具调用')
 +  }
@@ -559,3 +576,36 @@ new file mode 100644
 +  all: Object.freeze([...MEMBER_ALL_TOOLS]),
 +  adminOnly: Object.freeze([...ADMIN_ONLY_TOOLS]),
 +})
++
++
++/**
++ * Create a monotonic DSH tools.guard callback for one QQ Agent scope.
++ * The guard is deliberately broader than the qq_* wrappers: every native
++ * DSH tool call made by a member QQ Agent is checked, and unknown tool names
++ * fail closed. Identity and admin membership are re-resolved for every call.
++ */
++export function createQqToolExecutionGuard({ getTier, getChatId } = {}) {
++  if (typeof getTier !== 'function' || typeof getChatId !== 'function') {
++    throw new TypeError('QQ tool execution guard requires live identity resolvers')
++  }
++  return execution => {
++    try {
++      const sessionId = execution?.agent?.session?.id
++      if (typeof sessionId !== 'string' || sessionId === '') {
++        return '无法验证当前 QQ Agent 身份，已拒绝工具调用'
++      }
++      const tier = getTier(sessionId)
++      const currentChatId = getChatId(sessionId)
++      const authorization = authorizeToolInvocation({
++        tier,
++        toolName: execution?.name,
++        args: execution?.arguments,
++        currentChatId,
++      })
++      return authorization.ok ? undefined : authorization.reason
++    }
++    catch {
++      return 'QQ 工具权限校验失败，已拒绝工具调用'
++    }
++  }
++}
