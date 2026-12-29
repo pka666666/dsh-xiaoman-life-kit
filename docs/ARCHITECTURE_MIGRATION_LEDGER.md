@@ -172,3 +172,5 @@ CI #870 分类覆盖回归、#875 Acorn 8.15.0 真实解析专项均 SUCCESS。�
 - T06 5ca5643 / #935 SUCCESS，旧子串匹配和 prepare/收尾期间追加退出；独立复审后追加 claim 范围为当前 Host turn，保持原文、任务编号、当前管理员及账号约束。T03 通知出站动态执行权限增加 canCommit 围栏。真实 Host 未验证；未完成结构验收。
 
 - T04 通道安装与 OneBot transport 订阅归属 shared/qq-bridge-channel.mjs；绑定代次由 OneBot 装配入口提供，旧传输由每次解绑撤销。Life outbox 仍由 durable-store 唯一写入，明确未知回执标为 failed/outcome-unknown，剥离正文并停止自动重试；对崩溃遗留 sending 租约的既有恢复机制未做变更，待审。现有 Agent 已捕获的 schema 仍需独立迁移。
+
+- `cb49c32` / CI #937 SUCCESS：上述传输订阅、回执未知处置及补丁门禁修复已通过完整发行验证；未清除后续明确登记的结构和真实 Host 缺口。
