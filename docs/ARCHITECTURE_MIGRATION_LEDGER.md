@@ -67,7 +67,7 @@ CI #870 分类覆盖回归、#875 Acorn 8.15.0 真实解析专项均 SUCCESS。�
 
 ## T01 AST 结构热点复核（归档 CI #878）
 
-已下载并检查归档 dependency-inventory-ast.json（artifact 18153585673）。这份 #878 报告没有逐条词法/AST differences 字段，不能替代后续 #882/#895 产物；但可用于确定审查热点：
+已下载并检查归档 dependency-inventory-ast.json（CI #878 归档产物）。这份 #878 报告没有逐条词法/AST differences 字段，不能替代后续 #882/#895 产物；但可用于确定审查热点：
 
 - AST 静态图 438 nodes、1105 内部边、666 外部引用、0 未解析静态相对引用、4 动态候选、3 个 SCC。
 - 最高出度：Life index.js 284、QQ bridge.js 43、Life autonomous-planner.mjs 38、owner-dm-agent.mjs 19。入口高出度可能是装配，也可能混入业务决策；不得整文件豁免，需按函数/副作用分段核对。
