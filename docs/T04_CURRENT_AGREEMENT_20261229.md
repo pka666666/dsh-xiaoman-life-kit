@@ -56,6 +56,13 @@
 
 T04 QQ 来源/claim 代码候选 `30e00937029b` 的 Windows CI #781 暴露两处测试层问题：InboundPipeline 临时沙箱漏复制 `qq-agreement-owner-turn.js`；身份边界测试仍保留旧断言，错误禁止当前配置的 Life owner 同时属于 `adminUsers`。修复分别提交为 `ef4070aa46eb` 与 `b337ec9d19ac`。只更新测试依赖与断言，运行时权限逻辑未放宽。
 
-最新 Windows CI #782（run `52518874620`，job `162482924648`）SUCCESS：离线测试、语法、patch coverage、privacy scan、Life/OneBot pinned npm overlay parity 全部通过。前次失败保留为历史证据，不覆盖删除。当前分支 head `b337ec9d19ac1cd0a3db5ed6b3b963e1b3ba3249`。
+最新 Windows CI #782（[run](https://github.com/pka666666/dsh-xiaoman-life-kit/actions/runs/52518874620)，[job log](https://github.com/pka666666/dsh-xiaoman-life-kit/actions/runs/52518874620/job/162482924648)）SUCCESS：离线测试、语法、patch coverage、privacy scan、Life/OneBot pinned npm overlay parity 全部通过。前次失败保留为历史证据，不覆盖删除。当前分支 head `b337ec9d19ac1cd0a3db5ed6b3b963e1b3ba3249`。
 
 **仍未完成：** QQ 的 captureAgreementOwnerTurn 尚未接入统一 T04 ownerAgreement use case，也未注册 QQ 工具；真实 DSH Host inbox/claimed 事件、消息 ID、撤权、重连、热重载尚未实机验证。不得将 Windows CI 通过扩大解释为 T04 完成；不部署、不合并 main。
+
+
+## 增量：主 Session / QQ 幂等事件命名空间（2026-12-29）
+
+`createOwnerAgreementApplication` 根据可信 turn adapter 的 channel 生成事件键：主 Session `main:<messageId>`，QQ `qq:<messageId>`。没有 channel 字段的既有主 Session turn 仍使用 main 命名空间；模型参数不接受 channel、消息 ID 或 scope。新增回归覆盖两个渠道使用相同平台消息 ID 时，第二渠道改口不会被误判为第一次渠道的重复事件。`dsh-dafeiyu-life-overlay-sync.patch` 同步更新新文件 blob SHA 和 hunk 行数。
+
+Windows CI #785 的测试阶段成功，但隐私扫描因 `docs/PROJECT_PROGRESS.md` 裸写 Actions run/job 数字而失败。已将这些数字改为精确 GitHub Actions URL 引用；保留失败证据，最新修订 head `b902932d1c094a5649670b074b85a79d549e9d7b` 等待新 CI。此处不将 #785 描述为代码测试失败，也不将 #782 的旧快照结果套用到新提交。
