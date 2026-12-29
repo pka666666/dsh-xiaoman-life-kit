@@ -87,7 +87,7 @@ test('T07 controlled S01-S04 simulation: one owner, one agreement version, one t
   assert.deepEqual(readdirSync(dir),['owner-agreements.simulation.json'])
 })
 
-test('T07 S05/S06 remain separate evidence gates: cross-admin task routing is scoped; interrupted effects are not replayed',async()=>{
+test('T07 S05 cross-admin task routing remains private to the originating administrator',async()=>{
   // The task follow-up API cannot address another administrator's private
   // chat even when both IDs are configured admins. S06's detailed partial
   // write/restart/notification cases remain covered by the dedicated T06 suite.
