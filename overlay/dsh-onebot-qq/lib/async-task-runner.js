@@ -418,6 +418,42 @@ export class AsyncTaskRunner {
         await this._send(chatId, lines.join('\n'));
         return { handled: true, ok: true, action: 'status', tasks: list.map(t => this._plain(t)) };
     }
+    /** Deliver a bounded follow-up to the one active task in this exact owner-private chat.
+     * The caller is the foreground Agent; no new task/session is created.
+     */
+    async followup({ chatId, userId, taskId = '', instruction } = {}) {
+        const owner = String(userId ?? '').trim();
+        if (!this.isAdminPrivate(chatId, owner))
+            return { ok: false, reason: 'unauthorized' };
+        const text = String(instruction ?? '').trim();
+        if (!text || text.length > 500)
+            return { ok: false, reason: 'invalid-instruction' };
+        const active = this._visibleTasks(chatId).filter(task =>
+            task.status === 'running' && task.cancelRequested !== true &&
+            task.authorityLost !== true && task.ownerId === owner);
+        let task;
+        if (taskId) {
+            task = active.find(item => item.id === String(taskId).toUpperCase());
+            if (!task) return { ok: false, reason: 'task-not-running' };
+        } else {
+            if (active.length === 0) return { ok: false, reason: 'no-active-task' };
+            if (active.length > 1)
+                return { ok: false, reason: 'ambiguous-task', taskIds: active.map(item => item.id) };
+            [task] = active;
+        }
+        if (!this._accountAllows(task)) return { ok: false, reason: 'account-changed' };
+        const handle = this.active.get(task.id)?.handle;
+        if (typeof handle?.followup !== 'function')
+            return { ok: false, reason: 'followup-unavailable' };
+        let accepted = false;
+        try { accepted = await handle.followup(text) === true; }
+        catch { accepted = false; }
+        if (!accepted) return { ok: false, reason: 'followup-rejected' };
+        task.followupCount = Math.min(1000, (Number(task.followupCount) || 0) + 1);
+        task.updatedAt = this.now();
+        await this._persistNow();
+        return { ok: true, taskId: task.id, followupCount: task.followupCount };
+    }
     async _handleCancel(chatId, id) {
         if (!id) {
             await this._send(chatId, '请带任务编号：/task cancel T1');
