@@ -234,3 +234,10 @@ CI #870 分类覆盖回归、#875 Acorn 8.15.0 真实解析专项均 SUCCESS。�
 
 - [Windows CI #947](https://github.com/pka666666/dsh-xiaoman-life-kit/actions/runs/52566465413)（`9283e078a79c42898a5f4aadeff8ea6cadb21fe4`）SUCCESS：364/364、57 文件、Life 54 / QQ 36、AST 440 节点/1107 边/0 未解析/4 动态/2 SCC、分类 132/308/0，禁止边及扩张循环为空。
 - T02 独立执行聚合反例：QQ 12 与 Life 12 放入同一输入得到 24，未区分统计粒度；同 sample 的矛盾值 12/22 被先到值 12 掩盖，虽计冲突却仍给确定总数。未知 kind 文档被解析为零记录且无错误。要求区分来源、限定去重域、冲突/未知输入不出确定对照结论。T06 静态确认 `_label` 仍显示已完成、`_notificationText` 仍以成功勾号开头而后才提示工具失败，要求统一区分执行结束和产物验收，保持持久状态和授权不变。
+
+## T07 测试准备 P1：L0/L1 隔离联合回放夹具（分支 codex/t07-replay-fixtures-20261230）
+
+- 基线 `c35dc88fb32d55c561ee4af9accfb380b756acf9`；实现提交 `<待回填>`。详见 `docs/T07_REPLAY_FIXTURES_20261230.md`。
+- **无迁移、无状态写入者/配置归属变化**：未改 overlay、shared、patches、运行时注册/释放或任何生产路径；未新增模块分类、未删除旧路径、未调整依赖图，AST/分类/发行数字与基线一致。
+- 新增仅为测试资产：`docs/fixtures/t07/`（L1 隔离模拟夹具，`simulationOnly:true`）、`scripts/t07-joint-replay.mjs`（只读调用现有约定 kernel/application、T05 证据用例、`AsyncTaskRunner`、QQ durable 存储，输出只写系统临时目录）、`test/t07-replay-fixtures.test.mjs`（纳入 `check-all` 离线门禁）。
+- 旧路径退出条件：不适用（未迁移任何调用者）。已知缺口不变：T05 `createPassiveAgreementRetention` 仍无生产接线；S06 D04/D07 与 E01–E08 未解决。T07 未放行，本记录不改变任何任务状态。

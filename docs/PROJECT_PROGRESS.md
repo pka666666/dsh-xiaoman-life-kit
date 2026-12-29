@@ -357,3 +357,13 @@
 
 - [Windows CI #947](https://github.com/pka666666/dsh-xiaoman-life-kit/actions/runs/52566465413)（`9283e078a79c42898a5f4aadeff8ea6cadb21fe4`）SUCCESS：364/364、57 文件、Life 54 / QQ 36、AST 440 节点/1107 边/0 未解析/4 动态/2 SCC、分类 132/308/0，禁止边及扩张循环为空。
 - T02 独立执行聚合反例：QQ 12 与 Life 12 放入同一输入得到 24，未区分统计粒度；同 sample 的矛盾值 12/22 被先到值 12 掩盖，虽计冲突却仍给确定总数。未知 kind 文档被解析为零记录且无错误。要求区分来源、限定去重域、冲突/未知输入不出确定对照结论。T06 静态确认 `_label` 仍显示已完成、`_notificationText` 仍以成功勾号开头而后才提示工具失败，要求统一区分执行结束和产物验收，保持持久状态和授权不变。
+
+## 2026-12-30 T07 测试准备 P1：L0/L1 隔离联合回放夹具与运行器（分支 codex/t07-replay-fixtures-20261230）
+
+- 目标与依据：第 02 册 T07（S01–S06）联合演示准备；把 `docs/PREP_T07_T14_20261230.md` 已审查的 L0/L1 回放方案落成可运行夹具与运行器。基线 `c35dc88fb32d55c561ee4af9accfb380b756acf9`；实现提交 `<待回填>`；详见 `docs/T07_REPLAY_FIXTURES_20261230.md`。
+- 改动范围：仅新增夹具/脚本/测试/文档，不修改运行时、权限、状态机、架构边界、overlay、shared、patches、锁定设计或既有测试；未合并 main/集成分支，未部署。新增 `docs/fixtures/t07/`（README、6 场景、9 模拟观察、1 模拟素材清单、6 期望文件、evidence/.gitkeep）、`scripts/t07-joint-replay.mjs`、`test/t07-replay-fixtures.test.mjs`、`docs/T07_REPLAY_FIXTURES_20261230.md`；更新 `docs/PREP_T07_T14_20261230.md`、本文与迁移台账。
+- 行为保持：运行器只读调用现有 overlay 模块（约定 kernel/application、T05 证据准入与保留、`AsyncTaskRunner`、QQ durable SQLite 存储）与临时目录脚本桩/模拟时钟；输出目录限定系统临时目录；约定模拟文件名 `owner-agreements.simulation.json`，不触碰生产文件名、真实 QQ/B站/模型/profile。
+- 覆盖（证据等级 L1 隔离模拟；S05 含 L0 存储子项）：S01 同句约定/任务双归档与静默持久化；S02 同任务 follow-up 且最新要求覆盖旧顺序（脚本桩，无真实文件）；S03 标题/ASR 拒绝、有效模拟视听留候选且无发送权、重复去重、不匹配与整晚无匹配零候选、live 隔离；S04 跨重启候选、outbox 幂等已分享去重、发前改口使旧证据/旧候选失效且待发项不被领用；S05 两管理员/普通成员/两群/未知身份权限与归属、群 20 轮存储裁剪与跨群/私聊隔离；S06 派发前取消、部分写入后取消、完成但通知未知（含成功对照）、重启 running 恢复，区分 effectStatus 与 deliveryState 且不盲重试。每场景输出输入夹具、运行结果、期望/禁止结果、证据等级、未覆盖/需真实环境项，产物带 `simulationOnly:true` 与未放行声明。
+- 实测（Windows Node v22.23.4，离线）：`node scripts/t07-joint-replay.mjs` 6/6 场景 PASS，断言 358/358（expect 325、forbid 33）；`node scripts/check-all.mjs` 4/4 门禁、语法 174 文件、58 文件 368/368 PASS（基线 57 文件 364/364，新增 1 文件 4 项）；`node --test test/t07-replay-fixtures.test.mjs` 4/4 PASS（含 S02/S06 篡改期望负向对照、目录守卫、CLI 冒烟）；`XIAOMAN_AST_AUDIT=1 node scripts/verify-patch-apply.mjs --local-archives <local-archives>` 通过：Life 54 / QQ 36 文件逐字节一致，AST 440 节点/1107 边/0 未解析/4 动态/2 SCC，禁止边与扩张循环为空，分类 132/308/0（与基线一致）。
+- 阻塞/未验证：T05 `createPassiveAgreementRetention` 未在生产 `index.js` 接线（S03/S04 仅隔离模拟）；S06 D04/D07 上游部分写入根因未解决、E01–E08 BLOCKED；S05 群 20 轮仅存储层，真实 Host prompt 与真实电脑任务需 L2/L3/L4；S01/S02/S04 真实模型拆分/工具选择/文件改序/跨天接话需 L2–L4。以上全部未执行，**T07 仍未放行**，不改变任何其他任务状态。
+- 下一步：按授权先补 T05 生产观察端口接线与真实链路，再进入 L2/L3 受控宿主与隔离 Windows 实证，最后 L4 真实环境联合演示。

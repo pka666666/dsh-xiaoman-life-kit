@@ -1,0 +1,10 @@
+{
+  "schema": "t07.replay.observation.v1",
+  "id": "obs-valid-rain",
+  "origin": "isolated-simulation",
+  "simulationOnly": true,
+  "source": "passive-encounter",
+  "visual": { "basis": "simulated-frame", "evidenceId": "frame-sim-s03-03", "subjects": ["空站台"] },
+  "audio": { "basis": "simulated-acoustic", "evidenceId": "audio-sim-s03-03", "sounds": ["雨声"], "musicPresent": false },
+  "note": "改口为雨声后的有效模拟视听证据"
+}

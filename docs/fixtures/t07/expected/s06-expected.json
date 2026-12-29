@@ -1,0 +1,92 @@
+{
+  "schema": "t07.replay.expected.v1",
+  "scenario": "s06",
+  "evidenceLevel": "L1",
+  "simulationOnly": true,
+  "cancelBeforeDispatch": {
+    "runningTaskId": "T1",
+    "queuedTaskId": "T2",
+    "runningStatus": "cancelled",
+    "queuedStatus": "cancelled",
+    "runningEffectStatus": "not-started",
+    "queuedEffectStatus": "not-started",
+    "agentStarts": 0,
+    "noticeMustContain": [
+      "任务内容尚未开始执行"
+    ],
+    "noticeMustExclude": [
+      "可能部分生效",
+      "重新派发",
+      "已回滚"
+    ],
+    "stateFileEffectStatuses": [
+      "not-started",
+      "not-started"
+    ]
+  },
+  "cancelAfterFirstWrite": {
+    "taskId": "T1",
+    "status": "cancelled",
+    "effectStatus": "unknown",
+    "fileAChanged": true,
+    "fileBUnchanged": true,
+    "dispatches": 1,
+    "noticeMustContain": [
+      "可能部分生效",
+      "先核对实际结果",
+      "不能视为已回滚"
+    ],
+    "noticeMustExclude": [
+      "重新派发",
+      "已恢复原状",
+      "成功完成"
+    ],
+    "notifyPendingExtraSends": 0,
+    "restart": {
+      "status": "cancelled",
+      "effectStatus": "unknown",
+      "redispatches": 0,
+      "extraSends": 0
+    }
+  },
+  "completedNotificationFailed": {
+    "taskId": "T1",
+    "status": "completed",
+    "effectStatusAbsent": true,
+    "deliveryState": "outcome-unknown",
+    "delivery": "failed",
+    "notified": true,
+    "sendsTotal": 2,
+    "notifyPendingExtraSends": 0,
+    "restart": {
+      "status": "completed",
+      "deliveryState": "outcome-unknown",
+      "redispatches": 0,
+      "extraSends": 0
+    },
+    "control": {
+      "status": "completed",
+      "deliveryState": "sent-confirmed",
+      "sendsTotal": 2
+    }
+  },
+  "restartRunning": {
+    "restoredStatus": "failed",
+    "effectStatus": "unknown",
+    "dispatches": 0,
+    "sends": 1,
+    "deliveryState": "sent-confirmed",
+    "noticeMustContain": [
+      "实际操作结果待核对",
+      "先核对实际结果",
+      "不能视为已回滚"
+    ],
+    "noticeMustExclude": [
+      "重新派发",
+      "已恢复原状",
+      "成功完成"
+    ],
+    "notifyPendingExtraSends": 0,
+    "partialFileUnchanged": true
+  }
+}

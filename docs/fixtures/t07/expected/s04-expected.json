@@ -1,0 +1,27 @@
+{
+  "schema": "t07.replay.expected.v1",
+  "scenario": "s04",
+  "evidenceLevel": "L1",
+  "simulationOnly": true,
+  "revisionSequence": [1, 2],
+  "rowKeys": ["candidates", "endedBy", "events", "excludeMusic", "id", "quietUntil", "revision", "sound", "status", "subject"],
+  "final": {
+    "revision": 2,
+    "status": "active",
+    "sound": "雨声",
+    "subject": "空站台",
+    "excludeMusic": true,
+    "quietUntilLocal": "2026-12-30T00:00:00",
+    "candidateCount": 1,
+    "candidateObservationId": "obs-valid-rain"
+  },
+  "share": {
+    "sends": 1,
+    "duplicateAttempts": 1,
+    "pendingAtEnd": 1,
+    "sendingAtEnd": 0,
+    "attemptsOnBlockedItem": 0
+  },
+  "storeFiles": ["owner-agreements.simulation.json"],
+  "productionAgreementFileExists": false
+}

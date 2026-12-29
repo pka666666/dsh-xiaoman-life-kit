@@ -1,0 +1,10 @@
+{
+  "schema": "t07.replay.observation.v1",
+  "id": "obs-music-present",
+  "origin": "isolated-simulation",
+  "simulationOnly": true,
+  "source": "passive-encounter",
+  "visual": { "basis": "simulated-frame", "evidenceId": "frame-sim-s03-05", "subjects": ["空站台"] },
+  "audio": { "basis": "simulated-acoustic", "evidenceId": "audio-sim-s03-05", "sounds": ["风声"], "musicPresent": true },
+  "note": "有效证据但检测到配乐，违反“无配乐”条件"
+}
