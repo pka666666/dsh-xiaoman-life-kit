@@ -119,3 +119,7 @@ CI #744 已通过全部离线门禁与两套 npm 发行补丁 parity；OneBot se
 - **精确 npm parity：** 使用两套 pinned npm tarball，`node scripts/verify-patch-apply.mjs --local-archives <dir>` PASS：Life 50/50、OneBot 31/31 逐字节 LF 一致；native ESM memory runtime、Session rebind 1/1 PASS。OneBot 增量同步补丁从真正的 0.12.1 npm 包 + 原 base patch 重建。专项测试使用真实候选模块与模拟周边服务，覆盖非法 sender 入站/FIFO/工具拒绝、ZIP 实际生成与 CRC 检查、嵌套和未知配置 canary、原始与轮转日志原样保留、同秒导出、命令路径泄露和 /stop、断开状态。
 - **未完成：** Windows CI 当前尚未取得结果；真实 DSH Host M09 与诊断 canary 复验尚未执行，原报告 FAIL 不因离线回归抹去。必须以该新候选在临时隔离 profile 中重新验证合法与非法身份矩阵、真实原生工具/PTC 旧回归、/doctor 和实际 ZIP 每个 entry（含轮转与嵌套凭据）、/stop、热重载/断开、Life 主人共享通道。真实桌面 CUA/QQ 外发仍未执行；不得部署、合并 main 或放行 T03。
 - 回退：保留 `c53309f` 的历史证据；如新实现出现问题，应保持受影响的工具/导出关闭并继续修复，不回退到已知越权或泄漏路径。
+
+### Windows CI 复核（代码候选 e1d38f057ed5）
+
+[Windows Node 24 CI #767](https://github.com/pka666666/dsh-xiaoman-life-kit/actions/runs/52504573648) 已完成 SUCCESS。读取实际 job #162434797703 日志确认：282/282 PASS、0 FAIL；全部 check-all 门禁通过；Life 50/50、OneBot 31/31 精确 npm patch parity，native ESM memory runtime 与 Session rebind probe PASS。前一段 Linux 路径失败为目标平台差异，保留原结果，不修改 Windows 用例。现仅待独立隔离真实 Host M09、诊断 ZIP canary 和受影响路径复验；仍不宣称 T03 通过。

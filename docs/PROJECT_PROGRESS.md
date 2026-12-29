@@ -38,7 +38,7 @@
 |---|---|---|---|---|
 | T01 | 目标和边界 | 部分完成（本机安装态已核验；体验对照/场景回放未完成） | 候选修复代码提交 `cb13f0f077ef1ff7f28721cbd75a5f25cd7fc87c`（之后仅有文档/交接更新时需核对 HEAD）；工程差异基线 `0be2e5b972a735ce6443ec6e563a8cbaa9a54d3a`；S01–S16 预期/禁止结果、事实所有权、证据责任与差额责任映射已建立；本机当前安装版本已核验，历史体验对照仍未找到。PR base 不等于体验对照版本 | 保留 DSH 0.3.0-rc.5、Life 2.8.7、OneBot 0.12.1 的只读安装证据；候选未安装，上游包完整性匹配；Life overlay 50 文件 30 同/14 异/6 缺，OneBot 29 文件 21 同/7 异/1 缺。历史完整体验对照未找到；冻结可复现当前对照并回放 S01–S16 后再关闭 T01 |
 | T02 | 基线和计量 | 部分完成 | Life Host 模型调用观测、场景/路由汇总和阶段耗时已有实现与 Windows CI 证据；后台任务有累计用量；QQ 普通前台逐轮计量仍有缺口，真实账单与长期样本不足 | 补 QQ 前台安全计量，固定同 Session/账号代际的计量边界；真实 usage 缺失标未知，不按字符估算 |
-| T03 | 隐私与电脑控制边界 | 待独立复验（历史 2 FAIL，不放行） | 原真实运行层 45/45 PASS、PTC 8/8 PASS、Life 受控 11 PASS；仍有 M09 非法 sender、诊断 ZIP 隐私两个真实 FAIL。本轮候选 `e1d38f057ed5` 已修复两处、同步 /stop 和 connected 残留；Linux 离线 280/282（两项既有 Windows 路径失败在基线复现）；Life50/OneBot31 精确 npm parity PASS | Windows CI + 隔离真实 Host 重跑 M09 和诊断 ZIP canary、原权限回归、/stop/重载，未执行不得判 PASS；仍不部署、不合并 main。见专项审计最新记录 |
+| T03 | 隐私与电脑控制边界 | 待独立复验（历史 2 FAIL，不放行） | 原真实运行层 45/45 PASS、PTC 8/8 PASS、Life 受控 11 PASS；仍有 M09 非法 sender、诊断 ZIP 隐私两个真实 FAIL。本轮候选 `e1d38f057ed5` 已修复两处、同步 /stop 和 connected 残留；Linux 离线 280/282（两项既有 Windows 路径失败在基线复现）；Windows CI #767 282/282；Life50/OneBot31 精确 npm parity PASS | 隔离真实 Host 重跑 M09 和诊断 ZIP canary、原权限回归、/stop/重载，未执行不得判 PASS；仍不部署、不合并 main。见专项审计最新记录 |
 | T04 | 当下状态与约定 | 未启动（新基线验收） | 已有相关记忆、任务和分享机制，但尚无新架构要求的一条跨重启、改口、撤销完整证据 | 选取一条可撤回约定完成端到端验证 |
 | T05 | 一次自主经历与一次接话 | 未启动（新基线验收） | 已有自主生活与主动分享能力记录；缺少按新场景的有匹配、无匹配、仅标题及静默接话联合证据 | 在隔离环境准备三类回放，避免模拟经历写入正式记忆 |
 | T06 | 一次受托任务 | 部分完成 / 局部阻塞 | QQ `/task` slice 的隔离真实宿主和受控验收通过；C01–C10 PASS。D04/D07 文件部分写入报告 FAIL；E01–E08 桌面控制 BLOCKED | 先解决/验证 D04、D07 部分结果保留；排查可信隔离桌面的 CUA helper |
@@ -113,3 +113,7 @@
 - **精确 npm parity：** 使用两套 pinned npm tarball，`node scripts/verify-patch-apply.mjs --local-archives <dir>` PASS：Life 50/50、OneBot 31/31 逐字节 LF 一致；native ESM memory runtime、Session rebind 1/1 PASS。OneBot 增量同步补丁从真正的 0.12.1 npm 包 + 原 base patch 重建。专项测试使用真实候选模块与模拟周边服务，覆盖非法 sender 入站/FIFO/工具拒绝、ZIP 实际生成与 CRC 检查、嵌套和未知配置 canary、原始与轮转日志原样保留、同秒导出、命令路径泄露和 /stop、断开状态。
 - **未完成：** Windows CI 当前尚未取得结果；真实 DSH Host M09 与诊断 canary 复验尚未执行，原报告 FAIL 不因离线回归抹去。必须以该新候选在临时隔离 profile 中重新验证合法与非法身份矩阵、真实原生工具/PTC 旧回归、/doctor 和实际 ZIP 每个 entry（含轮转与嵌套凭据）、/stop、热重载/断开、Life 主人共享通道。真实桌面 CUA/QQ 外发仍未执行；不得部署、合并 main 或放行 T03。
 - 回退：保留 `c53309f` 的历史证据；如新实现出现问题，应保持受影响的工具/导出关闭并继续修复，不回退到已知越权或泄漏路径。
+
+### Windows CI 复核（代码候选 e1d38f057ed5）
+
+[Windows Node 24 CI #767](https://github.com/pka666666/dsh-xiaoman-life-kit/actions/runs/52504573648) 已完成 SUCCESS。读取实际 job #162434797703 日志确认：282/282 PASS、0 FAIL；全部 check-all 门禁通过；Life 50/50、OneBot 31/31 精确 npm patch parity，native ESM memory runtime 与 Session rebind probe PASS。前一段 Linux 路径失败为目标平台差异，保留原结果，不修改 Windows 用例。现仅待独立隔离真实 Host M09、诊断 ZIP canary 和受影响路径复验；仍不宣称 T03 通过。
