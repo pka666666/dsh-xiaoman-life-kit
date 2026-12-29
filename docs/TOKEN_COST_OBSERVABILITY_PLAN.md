@@ -302,3 +302,37 @@ No QQ foreground production code was changed in this audit. The exact published 
 - Results remain: syntax 135 files; patch coverage Life 49 / OneBot 28; privacy scan clean; offline tests **265/265**; pinned patch apply Life 50 / OneBot 28 files byte-identical after LF normalization.
 - The timing tests now cover both successful and failed exposed streams, plus observer isolation, invocation UUID uniqueness, aggregate phase metrics and invalid timing rejection.
 - QQ foreground usage remains an explicit known gap; no live usage or cost data has been collected. Next implementation is the bounded per-turn Session projection delta journal, after recovering the exact OneBot 0.12.1 npm package base.
+
+
+## 15. QQ foreground exact per-turn usage (2026-12-29)
+
+### Corrected DSH API finding
+
+The earlier §14.8 note that a per-turn derivation API was not publicly available was incomplete. The pinned DSH tag dsh-v0.3.0-rc.5 (commit 42235f1263a2e7bd2e07617d27f498dcbb77a261) exports deriveTurnTokenUsage from the documented public subpath @deepseek-ai/dsh-token-meter/client. The package manifest exposes ./client, the client entry re-exports the fold and its types, and the package README documents its exact per-turn contract. This is preferable to differencing cumulative Session projections.
+
+The fold consumes the durable lifecycle from turn/start through turn/end. It accounts for attempts, retries and steps; returns exact whole-turn totals; includes cache, reasoning and route aggregates only when every participating attempt supplies the corresponding evidence; and returns undefined when lifecycle or accounting evidence is incomplete or contradictory.
+
+### Implementation
+
+- ChatBridge feeds the already-mapped QQ Session events into the foreground journal. The journal keeps only turn/start, step boundaries, assistant attempt/message usage evidence, retry boundaries and turn/end.
+- The in-memory event buffer is minimized: assistant text, user messages, tool calls/results, tool arguments, message IDs and error details are excluded. Usage objects are projected to the six recognized numeric fields; assistant source is reduced to provider/model strings only.
+- At turn/end, the journal calls the public DSH deriveTurnTokenUsage fold. It records one exact turn aggregate, not one row per provider attempt. Provider/model route names are included only when the DSH fold proves attribution for every attempt.
+- Missing usage, unavailable public API, incomplete lifecycle, oversized turn, account-generation change, chat removal and interrupted turns remain explicit non-reported states. No prompt-size estimate, cumulative-delta fallback or guessed zero is used.
+- Journal rows contain timestamps, random opaque account/session/turn scopes, a bounded status/result enum and validated numeric usage. No QQ ID, chat/session ID, prompt, reply, tool arguments, error text or credentials are persisted.
+- Retention is bounded to 2,000 rows and 30 days. Account scope rotates on account-generation change and process restart; daily summaries filter to the current scope rather than combining different accounts. A restart is a measurement discontinuity.
+- This remains passive: no additional model call, prompt, scheduler, model route, reasoning effort, Life cadence, autonomy, memory or personality behavior changes.
+
+### Validation status and limits
+
+- Synthetic tests cover event filtering, exact DSH fold invocation, retries/multiple steps, optional exact route/cache/reasoning fields, missing usage, incomplete lifecycle, account-scope changes, bounded retention, shutdown flush and privacy.
+- Windows Node 24 CI run #660 passed after the native-fold refactor: syntax, patch coverage, privacy scan, 269/269 offline tests, Life 50-file parity and OneBot 29-file parity. The CI probe packed the exact published DSH 0.3.0-rc.5 token-meter/llm/util dependencies, loaded the public client from a simulated plugin install path (exercising the helper's default dynamic import), and passed direct native fold, retry stream and QQ journal integration checks. The real DSH host's Agent Session event delivery/order and live account-generation transitions still require an isolated staging check.
+- The DSH fold returns a whole-turn aggregate and a list of contributing routes; it does not return token totals broken down by individual provider/model route. Do not allocate the whole-turn total to every route or sum route labels as if they were per-route usage.
+- The journal is a local diagnostic source, not a user-facing billing statement. It captures provider-reported usage only where the durable event lifecycle proves it; it does not reveal retries hidden inside a provider adapter.
+- The existing QQ /task Session aggregate and Life Host-call journal remain separate sources. Do not add them to QQ foreground totals until their scopes and granularity are reconciled.
+
+
+### 15.1 — 当前 T02 Draft HEAD 的复核（2026-12-29）
+
+- Draft PR #19 当前代码 HEAD `353ff3905707c252d795d600087845236fb8e4fd` 的 Windows Node 24 CI [run](https://github.com/pka666666/dsh-xiaoman-life-kit/actions/runs/52466051329) SUCCESS；实际 [job log](https://github.com/pka666666/dsh-xiaoman-life-kit/actions/runs/52466051329/job/162306203575) 确认离线测试 269/269 PASS、Life 2.8.7 50 文件和 OneBot 0.12.1 29 文件 pinned patch apply/parity 通过，公开 DSH client 动态导入、原生 `deriveTurnTokenUsage()` 及 QQ journal runtime probe 通过。
+- 这比早期 #660 记录更新，不能将早期 CI 号误认为当前 PR HEAD。该结果仍是 Windows CI + npm runtime probe，不是实际 DSH Host Agent Session 事件验收。
+- 真实 Host 事件顺序、账号切换/重连、插件热卸载 flush 和 24–48 小时真实观察仍未完成；PR #19 保持 Draft，不部署、不合并 main。

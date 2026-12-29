@@ -3,7 +3,7 @@
 > **本文件是唯一的滚动进度总览，可以随实际工作灵活更新。**  
 > 产品目标、总体架构和任务验收基线已锁定，见 [锁定记录](xiaoman/设计基线锁定记录.md)。本文件只记录实施事实，不修改任务定义或降低验收标准。
 >
-> 最后核对：2026-12-29（T01 首轮审计更新）  
+> 最后核对：2026-12-29（T01 基线固定；T02 首轮实现待 CI）  
 > 当前开发基线：`codex/xiaoman-r3-unified-20261229`  
 > 进度维护原则：每次实质性工作后更新；状态必须有证据，未知不猜测。
 
@@ -36,8 +36,8 @@
 
 | 任务 | 任务名称 | 当前状态 | 已有证据 / 缺口 | 下一步 |
 |---|---|---|---|---|
-| T01 | 目标和边界 | 进行中 | 已固定候选 HEAD `fa417327ebf17223250f135bd1ac3e688add44de`；新增 `docs/T01_BASELINE_AUDIT_20261229.md`，完成 S01–S16 历史证据初步映射及唯一事实来源清单。对照版本、Windows 隔离环境和逐项场景复现仍未完成；候选 HEAD 暂无直接 CI 记录 | 固定合格对照版本；在 Windows Node 24 隔离环境执行基线门禁与无副作用场景回放，补齐身份矩阵和证据索引 |
-| T02 | 基线和计量 | 部分完成 | Life Host 模型调用观测、场景/路由汇总和阶段耗时已有实现与 Windows CI 证据；QQ 普通前台逐轮计量仍有缺口，真实账单与长期样本不足 | 补 QQ 前台安全计量，区分实测、合成与缺失数据 |
+| T01 | 目标和边界 | 进行中 | 候选 HEAD `fa417327ebf17223250f135bd1ac3e688add44de`；已固定 pre-candidate 代码对照点 `d46a0114ff3eede5141dffe48e288ba6c369e6ca`（后续 18 个提交差异限于 README/文档，运行时代码未改）。新增 `docs/T01_BASELINE_AUDIT_20261229.md`，完成 S01–S16 初步映射。Windows 隔离环境和逐项场景回放仍未完成 | 在 Windows Node 24 隔离环境执行基线门禁与无副作用场景回放，补齐身份矩阵和证据索引 |
+| T02 | 基线和计量 | 进行中 | QQ 前台计量已使用 DSH 0.3.0-rc.5 公开 `deriveTurnTokenUsage()`，最小化回合事件缓冲，不采用累计 delta。Windows CI #660 通过：269/269 离线测试、privacy/patch coverage、Life 50 文件与 OneBot 29 文件 npm patch parity；实际 npm DSH client 默认动态导入、原生 fold、重试事件和 QQ journal 接线探针通过。真实 DSH Host Agent Session 事件链与 24–48 小时观测仍待验证 | 在隔离 DSH profile 验证真实 Session 事件顺序、账号切换/重连和卸载 flush；通过后启动带 scope 断点记录的 24–48 小时观察 |
 | T03 | 隐私与电脑控制边界 | 部分完成 | R3 A 12/12、B 11/11 及 F 11/11 在各自受控范围通过；尚不能代表所有跨渠道、身份变化和真实账号场景均通过 | 对照 S 场景补跨渠道、管理员与非管理员隔离验收 |
 | T04 | 当下状态与约定 | 未启动（新基线验收） | 已有相关记忆、任务和分享机制，但尚无新架构要求的一条跨重启、改口、撤销完整证据 | 选取一条可撤回约定完成端到端验证 |
 | T05 | 一次自主经历与一次接话 | 未启动（新基线验收） | 已有自主生活与主动分享能力记录；缺少按新场景的有匹配、无匹配、仅标题及静默接话联合证据 | 在隔离环境准备三类回放，避免模拟经历写入正式记忆 |
@@ -81,6 +81,8 @@
 
 ## 更新记录
 
+| 2026-12-29 | T02 DSH 原生逐回合折叠已通过 Windows CI #660：269/269 离线测试、Life 50/50 与 OneBot 29/29 npm patch parity，实际 npm client 动态导入/原生 fold/QQ journal runtime probe 通过；仅真实 DSH Host staging 和 24–48h 样本待完成 | CI run #660；`docs/TOKEN_COST_OBSERVABILITY_PLAN.md` §15；Draft PR #19 |
+
 | 2026-12-29 | T01 首轮基线审计：固定候选 HEAD `fa417327ebf17223250f135bd1ac3e688add44de`，新增 `T01_BASELINE_AUDIT_20261229.md`，初步映射 S01–S16；对照版本与 Windows 实测仍待完成 | GitHub branch ref、四册锁定文档、HANDOFF-UNIFIED-20261229、R3_WINDOWS_STAGING_ACCEPTANCE |
 
 | 日期 | 更新内容 | 依据 |
@@ -95,3 +97,6 @@
 - 新发现失败时先记录失败，再记录修复；不能删除历史失败来制造连续通过的假象。
 - 任务依赖或验收定义若需改变，先走项目所有者审查，不在本文件里自行改写锁定计划。
 - 交接双方仍按 README 中的交接规范执行；本表是进度总览，不替代任务级交接记录和专项验收报告。
+
+
+| 2026-12-29 | T02 当前 Draft PR #19 代码 HEAD `353ff3905707c252d795d600087845236fb8e4fd` 的 Windows Node 24 CI [run](https://github.com/pka666666/dsh-xiaoman-life-kit/actions/runs/52466051329) SUCCESS；269/269 离线测试、Life50/OneBot29 pinned patch parity、DSH public client/native fold/QQ journal runtime probe 通过。真实 Host Session 事件和 24–48h 观察仍待完成 | [实际 job log](https://github.com/pka666666/dsh-xiaoman-life-kit/actions/runs/52466051329/job/162306203575)；`docs/TOKEN_COST_OBSERVABILITY_PLAN.md` §15.1 |

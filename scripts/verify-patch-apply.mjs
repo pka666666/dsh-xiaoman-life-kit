@@ -74,6 +74,64 @@ function extractTarGz(archive, destination) {
     fs.writeFileSync(target, body)
   }
 }
+function verifyDshTurnUsageClient() {
+  if (local) {
+    console.log('[dsh-api] 本地离线归档模式跳过公开 client 运行时检查')
+    return
+  }
+  const version = '0.3.0-rc.5'
+  const runtimeRoot = path.join(temp, 'dsh-turn-usage-runtime')
+  const packages = [
+    { name: '@deepseek-ai/dsh-token-meter', directory: 'dsh-token-meter' },
+    { name: '@deepseek-ai/dsh-llm', directory: 'dsh-llm' },
+    { name: '@deepseek-ai/dsh-util-values', directory: 'dsh-util-values' },
+    { name: '@deepseek-ai/dsh-brand', directory: 'dsh-brand' },
+    { name: '@deepseek-ai/dsh-util-crypto', directory: 'dsh-util-crypto' },
+    { name: '@deepseek-ai/dsh-error', directory: 'dsh-error' },
+  ]
+  let tokenMeterRoot
+  for (const pkg of packages) {
+    const packDir = path.join(temp, 'dsh-api-' + pkg.directory)
+    fs.mkdirSync(packDir, { recursive: true })
+    const archive = path.join(packDir, JSON.parse(run(
+      npm, ['pack', pkg.name + '@' + version, '--json', '--pack-destination', packDir], repo,
+    ))[0].filename)
+    const packageRoot = path.join(runtimeRoot, 'node_modules', '@deepseek-ai', pkg.directory)
+    extractTarGz(archive, packageRoot)
+    const manifest = JSON.parse(fs.readFileSync(path.join(packageRoot, 'package.json'), 'utf8'))
+    if (manifest.name !== pkg.name || manifest.version !== version) {
+      throw new Error('Wrong DSH runtime package: ' + pkg.name + '@' + manifest.version)
+    }
+    if (pkg.directory === 'dsh-token-meter') tokenMeterRoot = packageRoot
+  }
+  const tokenManifest = JSON.parse(fs.readFileSync(path.join(tokenMeterRoot, 'package.json'), 'utf8'))
+  const clientExport = tokenManifest.exports?.['./client']
+  const clientTarget = typeof clientExport === 'string' ? clientExport : clientExport?.default
+  if (typeof clientTarget !== 'string' || clientTarget === '') {
+    throw new Error('Pinned DSH token-meter package has no public ./client runtime export')
+  }
+  const clientPath = path.resolve(tokenMeterRoot, clientTarget)
+  if (!clientPath.startsWith(tokenMeterRoot + path.sep) || !fs.existsSync(clientPath)) {
+    throw new Error('Pinned DSH token-meter ./client export target is missing: ' + clientTarget)
+  }
+  const clientSource = fs.readFileSync(clientPath, 'utf8')
+  if (!clientSource.includes('deriveTurnTokenUsage')) {
+    throw new Error('Pinned DSH token-meter ./client export does not expose deriveTurnTokenUsage')
+  }
+  const pluginRoot = path.join(runtimeRoot, 'node_modules', 'dsh-onebot-qq')
+  const pluginLib = path.join(pluginRoot, 'lib')
+  fs.mkdirSync(pluginLib, { recursive: true })
+  fs.writeFileSync(path.join(pluginRoot, 'package.json'), JSON.stringify({ type: 'module' }))
+  const runtimeHelperPath = path.join(pluginLib, 'foreground-token-usage.js')
+  fs.copyFileSync(path.join(repo, 'overlay', 'dsh-onebot-qq', 'lib', 'foreground-token-usage.js'), runtimeHelperPath)
+  const probePath = path.join(runtimeRoot, 'verify-dsh-turn-usage-runtime.mjs')
+  fs.copyFileSync(path.join(repo, 'scripts', 'verify-dsh-turn-usage-runtime.mjs'), probePath)
+  const output = run(process.execPath, [probePath, runtimeHelperPath], runtimeRoot)
+  if (output) console.log(output)
+  console.log('[dsh-api] 通过: ' + packages.map(pkg => pkg.name + '@' + version).join(', ') +
+    '；真实 npm client import、deriveTurnTokenUsage 与 QQ journal 集成通过')
+}
+
 const mismatches = []
 const patchedRoots = new Map()
 const packages = [
@@ -136,6 +194,7 @@ try {
       if (output) console.log(output)
     }
   }
+  if (!local) verifyDshTurnUsageClient()
   if (mismatches.length) throw new Error('patch result differs from overlay:\n' + mismatches.join('\n'))
   const result = run(process.execPath, [
     path.join(repo, 'scripts', 'verify-session-rebind.mjs'),

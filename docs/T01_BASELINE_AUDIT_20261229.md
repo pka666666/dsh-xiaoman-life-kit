@@ -12,7 +12,7 @@
 | 候选 HEAD | fa417327ebf17223250f135bd1ac3e688add44de |
 | HEAD 提交 | docs: align implementation references with current design books |
 | 父提交 | 1596e8f2cd64614aa014ec324c21d5c8e9ec3121 |
-| 对照基线 | 待固定；d06a503 仅为分支与 main 的 merge-base，不直接视为合格体验对照 |
+| 对照基线 | d46a0114ff3eede5141dffe48e288ba6c369e6ca；与候选代码的后续差异仅限 README/文档，作为新架构实施前的运行时代码快照。它不是体验结果，S01–S16 仍需同输入回放 |
 | 目标环境 | Windows x64、Node.js 24、DSH 0.3.0-rc.5；Life 2.8.7、OneBot 0.12.1 精确发行包 |
 | 当前会话可用验证 | GitHub 远端接口；没有本机 Windows、PowerShell、Node 或 DSH staging 执行能力 |
 | 候选 HEAD CI | commit status 与 push workflow 查询均未返回该 SHA 的直接记录 |

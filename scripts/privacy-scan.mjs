@@ -54,6 +54,16 @@ function isDocsPath(rel) {
   return false
 }
 
+function isCompactCalendarDate(value) {
+  if (!/^\d{8}$/.test(value)) return false
+  const year = Number(value.slice(0, 4))
+  const month = Number(value.slice(4, 6))
+  const day = Number(value.slice(6, 8))
+  if (year < 1900 || year > 2200 || month < 1 || month > 12 || day < 1 || day > 31) return false
+  const date = new Date(Date.UTC(year, month - 1, day))
+  return date.getUTCFullYear() === year && date.getUTCMonth() === month - 1 && date.getUTCDate() === day
+}
+
 export function scanText(rel, text) {
   const findings = []
   const docsOnly = isDocsPath(rel)
@@ -67,6 +77,8 @@ export function scanText(rel, text) {
       let m
       while ((m = rule.re.exec(line)) !== null) {
         if (rule.allow && rule.allow(m[1] ?? m[0])) continue
+        // Compact YYYYMMDD dates are not QQ/group identifiers.
+        if (rule.id === 'numeric-qq-in-docs' && isCompactCalendarDate(m[1] ?? m[0])) continue
         // 文档里明确写成占位/示例的片段不报
         if (rule.id === 'numeric-qq-in-docs' && /(?:示例|占位|placeholder|example|fake|虚构|测试)/i.test(line)) continue
         findings.push({ rule: rule.id, description: rule.description, file: rel.replaceAll('\\', '/'), line: i + 1, match: String(m[0]).slice(0, 24) + (String(m[0]).length > 24 ? '…' : '') , length: String(m[0]).length })
