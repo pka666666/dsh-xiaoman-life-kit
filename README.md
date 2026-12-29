@@ -182,6 +182,7 @@ QQ、B 站和主会话中的小满是同一个主体。她可以根据关系和�
 | [动态项目进度](docs/current/management/PROJECT_PROGRESS.md) | T01–T16 当前状态、证据、阻塞和下一步；可持续更新 |
 | [开发须知](docs/current/management/开发须知.md) | 开工核对、任务工作约定和文档生命周期规则 |
 | [文档导航](docs/current/management/文档导航.md) | 按当前有效、历史归档和功能领域查找资料 |
+| [历史证据库](docs/archive/README.md) | 仅供参考；其中任何文件均不得作为当前规范或实现证明 |
 | [设计基线锁定记录](docs/current/design/设计基线锁定记录.md) | 第 01、02 册的锁定状态与内容指纹 |
 | [模块化实施规范](docs/current/design/小满-04-分层架构与模块化改造实施规范.md) | 模块职责、接口、迁移步骤与结构验收 |
 | [安全与隐私规范](docs/current/security/SECURITY.md) | 按锁定设计整理的当前安全要求，不代替代码验收 |
