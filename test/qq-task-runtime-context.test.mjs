@@ -77,3 +77,23 @@ test('task session events stop mutating results immediately after authority loss
   runner.onSessionEvent('session-1', event)
   assert.equal(task.modelSteps, 1)
 })
+
+
+test('event context adapter fails closed for missing authority and exceptions', () => {
+  let mode = 'deny'
+  const runner = new AsyncTaskRunner({
+    adminUsers: ['10001'],
+    validateEventContext: () => {
+      if (mode === 'throw') throw new Error('unavailable')
+      return mode === 'allow'
+    },
+  })
+  const task = { id: 'T1', ownerId: '10001', chatId: 'private:10001', status: 'running' }
+  runner.tasks.set(task.id, task)
+  runner.bySession.set('session-1', task.id)
+  for (const state of ['deny', 'throw', 'allow']) {
+    mode = state
+    runner.onSessionEvent('session-1', { type: 'step/start' })
+    assert.equal(task.modelSteps ?? 0, state === 'allow' ? 1 : 0)
+  }
+})
