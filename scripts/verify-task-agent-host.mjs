@@ -43,7 +43,7 @@ const workspace = {
   detachSession(id) { attached.delete(id) },
 }
 try {
-  for (const name of ['dsh-session-data-persisted','dsh-session-store','dsh-session-projection','dsh-agent','dsh-system-prompt','dsh-tools','dsh-tool-registry-native','dsh-agent-loop']) {
+  for (const name of ['dsh-session-data-persisted','dsh-session-store','dsh-session-projection','dsh-agent','dsh-jobs-local','dsh-system-prompt','dsh-tools','dsh-tool-registry-native','dsh-tool-jobs','dsh-agent-loop']) {
     const mod = await sdk(name)
     const fiber = ctx.plugin(mod.default ?? mod)
     disposers.push(() => fiber.dispose())
@@ -141,6 +141,31 @@ try {
   deps.connection.socket = originalSocket
   deps.connection.selfId = 'bot-02'
   await check(b, /账号身份/)
+
+  const jobs = ctx.get('jobs')
+  assert(jobs && typeof jobs.start === 'function', 'DSH jobs registry must be mounted for background-job cancellation acceptance')
+  const detachProbeController = jobs.attachController('xiaoman-task-host-probe')
+  let backgroundJobAbortObserved = false
+  const backgroundJobId = jobs.start({
+    kind: 'probe', label: 'task-owned background cancellation', owner: b.id,
+    run() {
+      const controller = new AbortController()
+      const done = new Promise(resolve => controller.signal.addEventListener('abort', () => {
+        backgroundJobAbortObserved = true
+        resolve({ status: 'killed', detail: 'task cancellation observed' })
+      }, { once: true }))
+      return { cancel: reason => controller.abort(reason), done }
+    },
+  })
+  assert.equal(jobs.get(backgroundJobId, b.id).status, 'running')
+  await b.cancel({ kind: 'user' })
+  const backgroundJob = await jobs.wait(backgroundJobId, 5000, b.id)
+  assert.equal(backgroundJob.status, 'killed')
+  assert.equal(backgroundJobAbortObserved, true)
+  assert.equal(tasks.get(b).runtimeContext.lifecycle, 'cancelling')
+  await b.dispose()
+  detachProbeController()
+
   assert.equal(ctx.agents.list().length, handles.length)
   assert.deepEqual(executed, [a.id,b.id,b.id])
 } finally {
@@ -156,4 +181,4 @@ try {
     await rm(cwd, {recursive:true, force:true})
   }
 }
-console.log('[task-agent-host] real AgentRegistry, AgentLoop, ChatBridge: 3 agents, 8 calls, 3 allowed tool executions, 5 tool dispatches denied (including account-generation and same-account socket replacement), 2 invalid origins rejected before Agent creation, 1 automatic in-flight policy cancellation with zero commits, cleanup passed')
+console.log('[task-agent-host] real AgentRegistry, AgentLoop, ChatBridge: 3 agents, 8 calls, 3 allowed tool executions, 5 tool dispatches denied, 2 invalid origins rejected before Agent creation, 1 in-flight policy cancellation with zero commits, 1 Agent-owned background job killed and awaited, cleanup passed')
