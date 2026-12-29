@@ -39,7 +39,7 @@
 | T01 | 目标和边界 | 部分完成（本机安装态已核验；体验对照/场景回放未完成） | 候选修复代码提交 `cb13f0f077ef1ff7f28721cbd75a5f25cd7fc87c`（之后仅有文档/交接更新时需核对 HEAD）；工程差异基线 `0be2e5b972a735ce6443ec6e563a8cbaa9a54d3a`；S01–S16 预期/禁止结果、事实所有权、证据责任与差额责任映射已建立；本机当前安装版本已核验，历史体验对照仍未找到。PR base 不等于体验对照版本 | 保留 DSH 0.3.0-rc.5、Life 2.8.7、OneBot 0.12.1 的只读安装证据；候选未安装，上游包完整性匹配；Life overlay 50 文件 30 同/14 异/6 缺，OneBot 29 文件 21 同/7 异/1 缺。历史完整体验对照未找到；冻结可复现当前对照并回放 S01–S16 后再关闭 T01 |
 | T02 | 基线和计量 | 部分完成 | Life Host 模型调用观测、场景/路由汇总和阶段耗时已有实现与 Windows CI 证据；后台任务有累计用量；QQ 普通前台逐轮计量仍有缺口，真实账单与长期样本不足 | 补 QQ 前台安全计量，固定同 Session/账号代际的计量边界；真实 usage 缺失标未知，不按字符估算 |
 | T03 | 隐私与电脑控制边界 | 待独立复验（历史 2 FAIL，不放行） | 原真实运行层 45/45 PASS、PTC 8/8 PASS、Life 受控 11 PASS；仍有 M09 非法 sender、诊断 ZIP 隐私两个真实 FAIL。本轮候选 `e1d38f057ed5` 已修复两处、同步 /stop 和 connected 残留；Linux 离线 280/282（两项既有 Windows 路径失败在基线复现）；Windows CI #767 282/282；Life50/OneBot31 精确 npm parity PASS | 隔离真实 Host 重跑 M09 和诊断 ZIP canary、原权限回归、/stop/重载，未执行不得判 PASS；仍不部署、不合并 main。见专项审计最新记录 |
-| T04 | 当下状态与约定 | 部分完成（主 Session 已接线；QQ 来源/claim 隔离候选） | 当前分支 head `b337ec9d19ac`；新增 QQ 原始来源/Host claim 模块 4/4，Windows CI #782 SUCCESS（测试、语法、隐私、patch coverage、Life/OneBot pinned parity 全通过）；前次 #781 的两项测试夹具失败已修复 | QQ 工具仍未注册、未接通统一约定 use case；需验证真实 Host claim/ID/撤权/重连，并完成任务引用、可用记忆、T13 备份恢复；见 [T04 专项](T04_CURRENT_AGREEMENT_20261229.md) |
+| T04 | 当下状态与约定 | 部分完成（主 Session 已接线；QQ 来源/claim 隔离候选） | 当前分支 head `b902932d1c09`；QQ 原始来源/Host claim 模块 4/4；跨渠道同消息 ID 幂等隔离新增回归；Windows CI #782 曾通过测试与 parity；最新 #785 仅因本进度文档裸写 run/job 数字触发隐私扫描，已改为 URL 引用，待复跑 | QQ 工具仍未注册、未接通统一约定 use case；需验证真实 Host claim/ID/撤权/重连，并完成任务引用、可用记忆、T13 备份恢复；见 [T04 专项](T04_CURRENT_AGREEMENT_20261229.md) |
 | T05 | 一次自主经历与一次接话 | 隔离接口准备 | T04 版本围栏可供候选复查；只读 metadata、标题、Whisper 转写不能证明风声或无配乐，真实视听与候选持久化尚未接入 | 三类标记模拟浏览及真实证据口，留而不发、静默、撤回与跨天去重、QQ 自然接话；不写生产记忆 |
 | T06 | 一次受托任务 | 部分完成 / 局部阻塞 | QQ `/task` slice 的隔离真实宿主和受控验收通过；C01–C10 PASS。D04/D07 文件部分写入报告 FAIL；E01–E08 桌面控制 BLOCKED | 先解决/验证 D04、D07 部分结果保留；排查可信隔离桌面的 CUA helper |
 | T07 | 第一次联合演示 | 未启动 | 尚无覆盖 S01–S06 的完整跨天联合回放 | 等 T02、T05、T06 达到前置条件后联合演示 |
@@ -123,5 +123,13 @@
 
 - 最新 QQ 来源/Host claim 代码提交 `30e00937029b` 的 Windows CI #781 失败于两处测试层回归：InboundPipeline 临时沙箱未复制新增的 `qq-agreement-owner-turn.js`；身份边界测试仍使用旧断言，错误排斥当前 Life owner 同时满足 `adminUsers` 的实时权限复核。没有发现运行时代码测试失败证据。
 - 测试修复提交：`ef4070aa46eb` 为沙箱补齐真实 helper 依赖；`b337ec9d19ac` 将旧否定断言改为验证 configured Life owner chat、当前 admin membership、accountGeneration 与 QQ channel owner 绑定同时成立。未修改运行时授权规则。
-- Windows CI #782（run `52518874620`，job `162482924648`）SUCCESS；`Syntax, patch coverage, privacy scan, offline tests` 与 `Apply pinned upstream patches and compare to overlay` 均成功。此结果仅覆盖当前提交的 CI/发行补丁一致性，不代表真实 Host claim、QQ 约定工具注册或 T04 端到端完成。
+- Windows CI #782（[run](https://github.com/pka666666/dsh-xiaoman-life-kit/actions/runs/52518874620)，[job log](https://github.com/pka666666/dsh-xiaoman-life-kit/actions/runs/52518874620/job/162482924648)）SUCCESS；测试、语法、隐私、patch coverage 与 pinned overlay parity 均成功。此结果仅覆盖当时提交，不代表真实 Host claim、QQ 约定工具注册或 T04 端到端完成。
 - 当前 head：`b337ec9d19ac1cd0a3db5ed6b3b963e1b3ba3249`。PR #22 继续 Draft；不部署、不合并 main。
+
+
+### T04 跨渠道幂等与 CI 文档扫描修复（2026-12-29）
+
+- `life-agreement-application.mjs` 的幂等事件 ID 现在按可信 turn 来源分命名空间：主 Session 为 `main:`，QQ 为 `qq:`；旧主 Session turn 未提供 channel 时保持 `main:` 兼容。模型参数不能指定该字段，来源只来自 Host/QQ tracker。
+- 新增回归：主 Session 与 QQ 使用相同平台消息 ID `42` 时，QQ 后续改口必须作为新事件处理，不得误判成同一消息重放。同步更新 `dsh-dafeiyu-life-overlay-sync.patch` 的新文件 blob 与 hunk 元数据。
+- Windows CI #785 的代码测试阶段通过，但隐私扫描发现进度文档裸写了 Actions run/job 数字。已将这些数字仅保留在精确 GitHub Actions URL 中，并修正 T04 状态/证据记录；这是文档扫描误报触发，不是运行时代码或测试失败。新 head `b902932d1c094a5649670b074b85a79d549e9d7b` 的 CI 结果待复跑。
+- 保留 #781、#785 历史失败记录，不删除失败证据；PR #22 仍 Draft，不部署、不合并 main。
