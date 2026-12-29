@@ -914,7 +914,7 @@ export class ChatBridge {
         // 开关关闭（默认）走既有路径——不构造调度器，行为与上游逐字节等价。
         if (opts.injected !== true && !currentInjectRound()) {
             markOwnerTransportEvent(event, {
-                ownerId: this.deps.policy?.lifeOwnerQQ, botId: this.deps.connection?.selfId,
+                ownerId: this.deps.policy?.adminUsers?.map(String).includes(String(event.user_id)) ? String(event.user_id) : '', botId: this.deps.connection?.selfId,
                 generation: this.deps.connection?.accountGeneration,
             });
         }
@@ -950,7 +950,7 @@ export class ChatBridge {
                 // No source ticket for injected, synthetic, quoted or expanded messages.
                 if (injected === false && !currentInjectRound()) {
                     markDirectOwnerInput(inbound, event, {
-                        ownerId: this.deps.policy?.lifeOwnerQQ, botId: this.deps.connection?.selfId,
+                        ownerId: this.deps.policy?.adminUsers?.map(String).includes(String(event.user_id)) ? String(event.user_id) : '', botId: this.deps.connection?.selfId,
                         generation: this.deps.connection?.accountGeneration,
                     });
                 }
@@ -1078,18 +1078,18 @@ export class ChatBridge {
         tracker?.clear();
         const source = !isBystander && !options?.queued && !currentInjectRound() &&
             chat.agent.status === 'idle' ? takeDirectOwnerDispatch(options?.message, text, {
-                chatId, ownerId: this.deps.policy?.lifeOwnerQQ, botId: this.deps.connection?.selfId,
+                chatId, ownerId: chatId.slice('private:'.length), botId: this.deps.connection?.selfId,
                 generation: this.deps.connection?.accountGeneration,
             }) : null;
         if (source && tracker) {
             const channel = readQQChannel();
             const current = () => !this.stopping && this.chats.get(chatId) === chat &&
-                this._isOwnerLifePrivateChat(chatId) &&
+                chatId === 'private:' + source.owner &&
                 this.deps.policy?.adminUsers?.map(String).includes(source.owner) === true &&
                 this.deps.connection?.connected === true &&
                 normalizeQqUserId(this.deps.connection?.selfId) === source.bot &&
                 this.deps.connection?.accountGeneration === source.generation &&
-                readQQChannel() === channel && channel?.getOwnerId() === source.owner;
+                (!this._isOwnerLifePrivateChat(chatId) || (readQQChannel() === channel && channel?.getOwnerId() === source.owner));
             tracker.prepare(source, hostMessage, current);
         }
         try { chat.agent.followup(hostMessage); }
@@ -2277,7 +2277,7 @@ export class ChatBridge {
     installChannelScope(agentCtx, chatId) {
         // Prepare the source/claim binding, without mounting an agreement tool.
         // If the host does not supply an exact ID/claim, capture remains null.
-        if (this._isOwnerLifePrivateChat(chatId)) {
+        if (chatId.startsWith('private:')) {
             const tracker = createQQAgreementTurnTracker();
             (this._agreementTurnTrackers ??= new WeakMap()).set(agentCtx, tracker);
             agentCtx.on('agent/inbox/inserted', payload => { tracker.inserted(payload); });
@@ -2285,7 +2285,7 @@ export class ChatBridge {
             // Only this owner-private Agent may receive the Life-owned tool.
             // The execution path captures a fresh claimed-turn proof; registration
             // itself conveys no authority and does not create local agreement state.
-            registerOwnerAgreementTool(agentCtx, this, this._lifeOwnerBridge());
+            if (this._isOwnerLifePrivateChat(chatId)) registerOwnerAgreementTool(agentCtx, this, this._lifeOwnerBridge());
         }
 
         // T03 P0: guard the complete DSH execution pipeline for this QQ Agent,
