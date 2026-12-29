@@ -15,7 +15,8 @@ export function createOwnerAgreementApplication({kernel,getBinding,now=Date.now}
           binding.policyRevision===b.policyRevision&&agreementScope(b)===scope)
       }
       if(!current())return denied()
-      const context={scope,isCurrent:current,eventId:'main:'+ownerTurn.messageId,request:ownerTurn.request}
+      const channel=ownerTurn.channel==='qq'?'qq:':'main:'
+      const context={scope,isCurrent:current,eventId:channel+ownerTurn.messageId,request:ownerTurn.request}
       if(!args||Object.keys(args).some(k=>!['action','expectedRevision','subject','sound','music','quietChange','evidence'].includes(k)))return {ok:false,reason:'invalid-agreement-change'}
       // Some hosts materialize omitted optional strings as empty. Normalize
       // only those defaults; never infer a boolean clear from an absent flag.
