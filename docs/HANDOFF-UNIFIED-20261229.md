@@ -376,32 +376,34 @@ PR #15 最新 head `3632a430b121a38e0062d6d01297b0f715a86925` 已通过 Windows 
 - 实施分支：`codex/t02-qq-foreground-usage-20261229`
 - 目标开发分支：`codex/xiaoman-r3-unified-20261229`
 - Draft PR：#19 — [feat(T02): measure QQ foreground turn usage](https://github.com/pka666666/dsh-xiaoman-life-kit/pull/19)
-- 当前 PR head：`6f897644ad609ebe1a42c5b8efa480e41f61cb0c`
-- Windows Node 24 CI run：#618；当前状态以 GitHub Actions 实时记录为准。
+- PR 保持 Draft，不合入；最新 HEAD 以 GitHub branch ref 实时查询为准。
 
-### 已实施内容
+### 当前实现
 
 - 新增 `overlay/dsh-onebot-qq/lib/foreground-token-usage.js`：有界、30 天保留、最多 2,000 行的 QQ 前台用量记录器。
-- 在 `ChatBridge` 已有 session/event 通道中记录 turn/start 与 turn/end 的 DSH Session 累计投影差值；只处理已映射的 QQ Agent Session。
-- 只在同 Session、同账号代际、usage-bearing event 存在、起止快照完整且各桶单调不减时记录数值。其他情况明确保留未知状态。
-- 缓存桶语义标记为 projection-normalized；该投影把缺失的可选 cache 桶归一为 0，不宣称是 provider 显式报零。
-- 记录粒度明确为 turn aggregate，不是 provider attempt。未记录提示词、回复、工具参数、QQ/chat/session ID、账号 ID、provider/model route 或错误正文。
-- 新增 `test/qq-foreground-token-usage.test.mjs`，覆盖 delta、重试/多 step 聚合、无 usage、缺失快照、计数回退、账号代际变化、重复事件、保留上限、停止 flush 和隐私。
-- 更新 `docs/TOKEN_COST_OBSERVABILITY_PLAN.md` §15 与 `docs/PROJECT_PROGRESS.md`。
+- 使用 DSH 公开 `@deepseek-ai/dsh-token-meter/client` 的 `deriveTurnTokenUsage()`，不再采用 Session 累计投影 delta。
+- ChatBridge 只把已映射 QQ Agent Session 的 turn/step 边界、assistant attempt/message usage、retry 边界传入计量器；用户/助手文本、工具调用/结果、工具参数、消息 ID、错误正文均在进入缓冲前剔除。
+- usage stream 按 DSH 的真实 compact record 形状读取：`{ type: 'chunk', chunk: { type: 'usage', usage } }`；不能按扁平 `{type:'usage'}` 处理。
+- turn/end 调用 DSH 原生 fold，记录一个精确回合聚合值。缓存、推理和 provider/model 路由只在 fold 能证明完整时保存。路由是回合涉及的路由列表，不是每路 token 分摊。
+- 缺失 usage、deriver 不可用、生命周期不完整、回合事件过大、账号代际改变、聊天移除和中断回合均保持明确未知状态；没有估算或累计 delta fallback。
+- 持久化只含时间、随机 opaque scope、状态枚举和经过验证的数值；账号 scope 在账号代际变化或宿主进程重启时轮换，观察样本必须标记断点。
+- 新增 `test/qq-foreground-token-usage.test.mjs`；新增 `scripts/verify-dsh-turn-usage-runtime.mjs`，在 Windows CI 临时 runtime 中加载实际 npm 包并验证 DSH fold 与 QQ journal 接线。
 
-### 上游发行基线
+### 上游版本与 CI
 
-- OneBot 0.12.1 上游 release commit：`mario841859784/dsh-onebot@39689ee7f9e418edcdc7688aee18728d4def7358`，其 package.json 声明版本 0.12.1。
-- 历史 Windows CI #593 曾通过 npm pack 对 pinned OneBot 0.12.1 做 28 文件 patch parity；本次仍必须由 PR #19 的 Windows CI 再次验证实际 npm tarball，不以 GitHub commit 替代 npm 包。
+- OneBot 0.12.1 上游 release commit：`mario841859784/dsh-onebot@39689ee7f9e418edcdc7688aee18728d4def7358`；实际 npm tarball 由 patch parity 检查验证。
+- DSH tag：`dsh-v0.3.0-rc.5`，commit `42235f1263a2e7bd2e07617d27f498dcbb77a261`；`@deepseek-ai/dsh-token-meter/client` 是公开入口。
+- Windows CI #640 已通过语法、patch coverage、privacy scan、269/269 离线测试、Life 50 文件和 OneBot 29 文件 patch parity，并确认 token-meter npm 包导出声明。
+- CI #648 增加了实际 npm runtime import 和原生 turn-fold probe；第一轮发现测试沙箱缺少 dsh-util-crypto，已将该依赖加入临时 runtime 包集合，等待新一轮结果。
+- 任何离线 CI 通过都不代表真实 DSH 宿主 staging 已通过。
 
 ### 尚未放行
 
-- PR #19 的 Windows Node 24 CI 正在运行；在 syntax、offline tests、privacy scan 和实际 npm patch-apply 全部通过前，不把实现标为已验证。
-- 仍需隔离 DSH staging 验证真实前台 Agent Session 是否暴露投影、turn/end 时序是否已稳定、账号切换/重连时是否 fail closed。
-- 该实现不能提供 provider/model 精确路由、provider 内部不可见重试或账单成本。不能将 Life Host journal、QQ foreground turn aggregate、QQ /task Session aggregate 直接相加。
-- 当前账号 scope 在宿主进程重启时轮换；跨重启的观察数据会成为不同 scope。24–48 小时观察期间若发生重启，必须标记样本断点，不能无说明地拼接。
+- 必须先通过最新 Windows CI 的实际 npm runtime probe。
+- 仍需在隔离 DSH profile 验证真实 Agent Session 事件顺序、compact usage stream、账号切换/重连和插件热卸载时的 flush/unknown 行为。
+- 该实现只提供整轮聚合，不提供 provider 内部不可见重试或逐 provider/model token 分摊；不能把 Life Host journal、QQ foreground turn aggregate、QQ /task Session aggregate直接相加。
+- 24–48 小时真实观察必须在 CI 与隔离宿主验收之后开始；进程重启或账号代际变化要单独标记样本边界。
 - 不修改第 01、02 册，不调整模型、推理、Life 自主节律、人格、情绪、兴趣或记忆行为；不部署、不合入 main。
-
 
 ### T02 技术路线修正（2026-12-29）
 
