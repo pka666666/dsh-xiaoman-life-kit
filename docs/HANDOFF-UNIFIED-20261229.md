@@ -98,3 +98,19 @@
 ## QQ 任务事件接收授权
 
 事件入口已检查当前管理员、取消、撤权、停止状态。生产 Bridge 额外注入共享 RuntimeContext 验证器，检查可信签发、当前账号及 transport generation、独立 Session 与 task 绑定；验证异常或拒绝均不写入任务事件数据。独立 runner 测试适配器保留可选注入。上一批提交 `381b8ad` 的 CI 成功；本批代码、发行补丁及新增回归尚待 CI。事件过滤不代表完整费用观测，撤权后迟到 usage 应在独立诊断路径归档，不能恢复业务授权。真实宿主 staging 未运行。
+
+
+## P1 RuntimeContext 与工具取消最新状态（2026-12-29，覆盖此前较早 CI 计数）
+
+- RuntimeContextV1 现在使用进程内 WeakSet 记录可信签发对象；复制、JSON 反序列化或手工冻结对象不再通过 live validator。合法 lifecycle transition 会撤销旧快照的 live 验证资格，避免旧 running 快照分叉出不同终态。
+- QQ `/task` 的 dispatch guard 和 Session event ingestion 都使用共享 validator。事件入口重新验证当前 adminUsers、当前 bot account、当前 OneBot accountGeneration、独立 Session generation、task ID、lifecycle 和可信签发；验证异常/拒绝时不更新任务统计、输出或 usage。
+- 任务生命周期通过共享 transition helper 更新：user cancel、timeout、stop、live authority revoke -> cancelling -> terminal。取消检查优先于 stale lifecycle 错误，拒绝新的工具 dispatch。
+- DSH 0.3.0-rc.5 的 run_in_background 使用 Agent-owned JobRegistry；小满现在在 user cancel/timeout/stop/authority revoke 时先只 kill 当前 Agent owner 的 running jobs，排除 foreign/unowned/stopping jobs，再取消 Agent。Agent dispose 的 JobRegistry owner cleanup 仍负责最终 await。
+- 更新 DSH host probe：加载 dsh-jobs-local 与 dsh-tool-jobs，为 Agent 创建合成后台 Job，验证取消信号到达且 Job wait 到 killed；不执行真实 shell 命令。FS/CUA/Bash 的固定版本源代码审计见 `docs/P1_TOOL_CANCELLATION_AUDIT_20261229.md`。
+- QQ 私聊来源在 Agent 创建前校验 ownerId/chatId 一致；不匹配或群聊不创建 Agent。
+
+### 最新 Windows Node 24 CI
+
+PR #15 最新 head `3632a430b121a38e0062d6d01297b0f715a86925` 已通过 Windows Node 24 CI：128 个 JS/MJS 文件语法检查；4/4 check-all 门禁；210/210 离线测试（34 个测试文件，0 failed / 0 skipped）；隐私扫描；Life 2.8.7 发行补丁应用及 50 个文件逐字节 LF 归一一致；OneBot 0.12.1 主补丁 + overlay-sync 应用及 28 个文件逐字节 LF 归一一致；native ESM memory runtime integration 与 cross-session rebind integration 通过。
+
+真实 Windows DSH 0.3.0-rc.5 staging 仍未执行。CI 没有启动真实 DSH Desktop、没有使用生产账号，也没有验证 Windows shell 进程树/真实文件 provider/CUA 设备的中途取消。下一步由本机运行 `python scripts/staging/stage_cli.py`，需要可信原版 npm 解包目录和 DSH_RUNTIME_DIR；执行步骤见 `scripts/staging/README.md`。
