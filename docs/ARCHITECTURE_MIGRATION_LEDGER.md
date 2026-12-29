@@ -156,3 +156,10 @@ CI #870 分类覆盖回归、#875 Acorn 8.15.0 真实解析专项均 SUCCESS。�
 
 - CI #920 对 overlay 代码提交的离线 329 项测试全部通过；CI #921 对 final-sync patch 的发行覆盖检查失败，原因是新增 unified-diff hunk header 声明 13/13，实际内容为 12/14。属于补丁元数据计数错误，不是运行时测试失败。
 - 已将 hunk header 修正为 `@@ -85,12 +85,14 @@`。后续必须由新 CI 重新验证补丁覆盖、真实 pinned npm 包应用和 overlay 一致性；在新 CI 完成前仍不得视为发行闭环通过。
+
+
+### QQ UI seed 修复的发行验证
+
+- CI #924（提交 `4004751`）已完整 SUCCESS：Windows Node 24、语法/补丁覆盖/隐私扫描/离线测试、pinned npm 发行补丁应用、OneBot/Life overlay 对比、Acorn AST 发行依赖审计均通过。说明新增 final-sync hunk 在 pinned 发行包上可应用且 overlay 一致；该 CI 对应的是优先取 default export 的中间版本。
+- 随后将导出选择进一步收紧为“先接受完整 named-export surface，否则接受完整 default-export surface，否则 fallback”，避免 default 属性存在但不完整时遮蔽完整命名导出。相应 overlay、final-sync patch 与 wiring 断言已同步；CI #925–#928 正在/排队验证此最终候选。
+- 因此 #924 是发行补丁闭环的有效前序证据，但不能替代最终 named/default 优先级版本的最新 CI。真实宿主 seed 缺项运行态仍未实测。
