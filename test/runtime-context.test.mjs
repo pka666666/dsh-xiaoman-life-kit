@@ -71,3 +71,15 @@ test('RuntimeContext validates the exact session generation', () => {
   assert.equal(validateRuntimeContextV1(context, { sessionGeneration: 1 }).ok, true)
   assert.equal(validateRuntimeContextV1(context, { sessionGeneration: 2 }).reason, 'session-generation-changed')
 })
+
+
+test('superseded runtime snapshots cannot authorize or fork lifecycle', () => {
+  const running = fixture()
+  const cancelling = transitionRuntimeContextV1(running, 'cancelling')
+  assert.equal(running.lifecycle, 'running')
+  assert.equal(validateRuntimeContextV1(running).ok, false)
+  assert.throws(() => transitionRuntimeContextV1(running, 'completed'), /invalid runtime context/)
+  const cancelled = transitionRuntimeContextV1(cancelling, 'cancelled')
+  assert.equal(validateRuntimeContextV1(cancelling).ok, false)
+  assert.equal(validateRuntimeContextV1(cancelled, { lifecycle: 'cancelled' }).ok, true)
+})
