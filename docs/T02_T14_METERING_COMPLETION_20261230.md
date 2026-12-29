@@ -1,11 +1,11 @@
 # T02 计量完善与 T14 采样工具专项交付记录（2026-12-30）
 
 - 分支：`codex/t02-t14-metering-20261230`（独立 git worktree，独立分支；不合并 `main` / 集成分支，不部署、不发布生产版本）
-- 基线：`af80668404c67f81f59e717563f6fe300ce4f9ae`（候选 `codex/t02-metering-20261230`，未整合）
+- 基线：候选 `af80668404c67f81f59e717563f6fe300ce4f9ae`（`codex/t02-metering-20261230`，已过独立审查但未整合）；已变基到集成分支最新 `c09587029e49a6ba87ed43ce483984eca30e0e14`（`codex/t04-t05-t06-integration-20261229`），以下为变基后提交
 - 代码/夹具/测试提交：
-  - `3fcd618`（T02 对照工具修复：分组、去重范围、冲突、未知文档、已观测与完整目标区分）
-  - `6b17d39`（T02 QQ 前台脱敏有界跨重启账本 + 计量接线 + 补丁对应段更新）
-  - `9824b17`（T02/T14 固定体验/性能采样器、对照工具、投影顺序测试、账本导出脚本）
+  - `8d47454`（T02 对照工具修复：分组、去重范围、冲突、未知文档、已观测与完整目标区分）
+  - `90a4d33`（T02 QQ 前台脱敏有界跨重启账本 + 计量接线 + 补丁对应段更新）
+  - `2b32d10`（T02/T14 固定体验/性能采样器、对照工具、投影顺序测试、账本导出脚本）
 - 文档提交：本文件所属提交（分支最终 SHA 见 `git log -1` 与交付汇报；本文件无法内嵌自身提交哈希）
 - 关联：集成分支 `codex/t04-t05-t06-integration-20261229`，原 Draft PR #25；本分支 Draft PR：<https://github.com/pka666666/dsh-xiaoman-life-kit/pull/30>（未合并）
 - 证据等级：**受控离线模拟 / 单元测试 / 固定夹具 / 本机 Windows 门禁**。未运行真实 Host、真实 QQ/Life 插件、真实 B 站、真实模型、真实供应商账单或真实跨进程锁竞争；未对真实 `.dsh` 数据采样或写入。费用一律未知，不估算、不虚构。
@@ -56,7 +56,7 @@
   - 失败隔离：持久化/目录/轮转/链接异常全部吞掉，不改变回合记录、回复、权限或执行次数；内存快照仍独立有界 512 条。
   - 提供 `retainedRows(scope)` / `retainedSummary(scope)` 只读接口（按账号 tag + 可选 generation 过滤，聚合未知不估算），不并入 `/doctor usage`（避免把同账号其它私聊的活动聚合泄露到某个私聊）；`/doctor usage` 原有“本私聊 + 本次连接代际”语义与出站复核保持不变。
 - 新增 `scripts/t02-qq-foreground-export.mjs`：只读导出保留账本为脱敏 `qq-foreground-usage@1` 快照，供 `scripts/t02-metering-compare.mjs` 对照；空账本/未知账号/非法参数/链接目录报错（退出码 2），不输出零记录。
-- 发行补丁仅更新 `patches/dsh-onebot-qq-final-sync.patch` 中 `lib/bridge.js` 与 `lib/foreground-usage.js` 两个补丁段，未整份覆盖、未改其他专项段落；`verify-patch-apply` 本机确认 Life 54 / QQ 36 文件逐字节一致。
+- 变基后从最新集成分支基线与 overlay 重新生成 `patches/dsh-onebot-qq-final-sync.patch`：T02 语义变更仅限 `lib/bridge.js` 与 `lib/foreground-usage.js` 两段，其他专项补丁语义保持不变（另将 `lib/client.js` 段头规范为标准 `diff --git`）；`verify-patch-apply` 本机确认 Life 54 / QQ 36 文件逐字节一致。
 - **未验证**：真实跨进程/多实例同时追加与轮转竞争、Windows NTFS ACL 与 `0o600/0o700` 等效性、真实 Host 上账本长期轮转规模；当前无跨进程锁，竞争场景可能丢失诊断行（不影响业务），需在真实环境评审后再决定是否引入锁。
 
 ### 9. Life 用量日志与实际账单口径调查
@@ -100,7 +100,7 @@
 
 | 检查 | 命令 | 结果 |
 |---|---|---|
-| 全部离线门禁 | `node scripts/check-all.mjs` | 4/4 通过（语法、补丁覆盖、隐私扫描、设计锁定）；**64 个测试文件，418 tests / 418 pass / 0 fail**。 |
+| 全部离线门禁 | `node scripts/check-all.mjs` | 4/4 通过（语法、补丁覆盖、隐私扫描、设计锁定）；**65 个测试文件，429 tests / 429 pass / 0 fail**（变基到最新集成分支后）。 |
 | 发行补丁应用校验 | `node scripts/verify-patch-apply.mjs --local-archives D:/WB/Temp/2026-12-30-00-11-52/local-archives` | 退出码 0：`dsh-dafeiyu-life@2.8.7` 54 文件、`dsh-onebot-qq@0.12.1` 36 文件逐字节 LF 归一一致。 |
 | AST 发行校验 | `XIAOMAN_AST_AUDIT=1 node scripts/verify-patch-apply.mjs --local-archives …` | 本工作树未安装 `scripts/ast-audit/node_modules/acorn`（被 `.gitignore` 忽略），本地未运行；由远端 Windows CI 安装 acorn 后执行。overlay 未新增文件，未改分类与边界规则。 |
 | 隐私扫描 | 随 `check-all` | 通过；新增文件未含真实账号/本地用户路径/凭据。 |
