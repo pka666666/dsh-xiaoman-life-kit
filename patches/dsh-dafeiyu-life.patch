@@ -778,7 +778,7 @@
 ===================================================================
 --- a/lib/host-model-call.mjs
 +++ b/lib/host-model-call.mjs
-@@ -89,85 +89,118 @@
+@@ -89,85 +89,110 @@
    return { run, abort, activeCount:()=>active.size }
  }
  
@@ -815,9 +815,7 @@
 +  return Object.values(usage).some(n => n !== null) ? usage : null
 +}
 +
-+export async function runHostModelText({ llm, selection, custom, prompt, maxChars = 4500, timeoutMs = 120_000, images = [], signal, attachmentStore = null, debugObserver = null, onUsage = null, onTiming = null }) {
-+  const invocationStartedAt=Date.now()
-+  let streamStartedAt=null,firstChunkAt=null,streamFinishedAt=null
++export async function runHostModelText({ llm, selection, custom, prompt, maxChars = 4500, timeoutMs = 120_000, images = [], signal, attachmentStore = null, debugObserver = null, onUsage = null }) {
 +  let usage = null
    try {
 -    // Critical: NO tools or tool history. This is not an agent turn and cannot
@@ -893,9 +891,7 @@
 +      controller.signal.throwIfAborted()
 +      submitted=true
 +      debug('request',{route,promptHash,reasoningEffort:route.reasoningEffort??null,effortOmitted:!Object.hasOwn(route,'reasoningEffort'),messages:[{role:'user',content:[{type:'text',text},...imageBlocks.map(x=>({type:'image',mimeType:x.mimeType||x.attachment?.mediaType||'',binaryOmitted:true}))]}],tools:[]})
-+      streamStartedAt=Date.now()
 +      for await (const chunk of llm.stream(request)) {
-+        if(firstChunkAt===null)firstChunkAt=Date.now()
 +        // As in DSH StreamAssembler, usage chunks are snapshots, not deltas.
 +        if (chunk?.type === 'usage' && typeof onUsage === 'function') {
 +          try { usage = usageSnapshot(chunk.usage) ?? usage } catch { /* optional telemetry */ }
@@ -935,10 +931,6 @@
 +      throw e
 +    } finally {
 +      if(submitted)debug('response',{route,promptHash,rawText:answer,rawBlockText:blockText,returnedText:returned,finishKind:finish?.kind||null,failed:failure,aborted:controller.signal.aborted})
-+      if(streamStartedAt!==null){
-+        streamFinishedAt=Date.now()
-+        try{Promise.resolve(onTiming?.({hostPreparationMs:Math.max(0,streamStartedAt-invocationStartedAt),providerStreamMs:Math.max(0,streamFinishedAt-streamStartedAt),timeToFirstChunkMs:firstChunkAt===null?null:Math.max(0,firstChunkAt-streamStartedAt)})).catch(()=>{})}catch{}
-+      }
 +      clearTimeout(timeout)
 +      signal?.removeEventListener('abort', abort)
      }
@@ -2332,13 +2324,11 @@
   * The retained rows are not a complete provider billing ledger.
   * All failures in telemetry are swallowed: diagnostics never break a model call.
   */
-@@ -9,6 +9,22 @@
+@@ -9,6 +9,20 @@
  import {dayKey} from './state.mjs'
  import {withRuntimeLogLock} from './runtime-log-retention.mjs'
  
 +const fields=['inputTokens','cacheReadTokens','cacheWriteTokens','outputTokens','totalTokens']
-+const phaseTimingFields=['schedulerWaitMs','hostPreparationMs','timeToFirstChunkMs','providerStreamMs']
-+const safeDuration=v=>Number.isSafeInteger(v)&&v>=0&&v<=1_800_000?v:null
 +const counters=()=>Object.fromEntries(fields.map(field=>[field,null]))
 +const count=v=>Number.isSafeInteger(v)&&v>=0?v:null
 +function safeUsage(raw){
@@ -2370,7 +2360,7 @@
      return {current,previous}
    }
 -  function record({scene='unknown',provider='',model='',durationMs=0,error=null,at=now(),trigger='host',expectedScope,reasoningEffort,purpose,admitted}={}){
-+  function record({scene='unknown',provider='',model='',durationMs=0,error=null,at=now(),trigger='host',expectedScope,reasoningEffort,purpose,admitted,tokenUsage,invocationId,schedulerWaitMs,hostPreparationMs,timeToFirstChunkMs,providerStreamMs}={}){
++  function record({scene='unknown',provider='',model='',durationMs=0,error=null,at=now(),trigger='host',expectedScope,reasoningEffort,purpose,admitted,tokenUsage}={}){
      try{return withRuntimeLogLock(dataDir,()=>{
 -      if(expectedScope!==undefined&&String(expectedScope)!==String(getAccountTag()||''))return false
 -      const files=paths()
@@ -2381,24 +2371,23 @@
        if(!files)return false
        const date=new Date(at)
        if(!Number.isFinite(date.getTime()))return false
-@@ -56,7 +71,10 @@
+@@ -56,7 +71,9 @@
          trigger:SAFE.test(trigger)?trigger:'host',provider:SAFE.test(provider)?provider:'unavailable',
          model:SAFE.test(model)?model:'unavailable',durationMs:Number.isFinite(ms)?Math.max(0,Math.min(1_800_000,Math.floor(ms))):0,
          result:error?'failed':'completed',errorKind:error?failureCategory(error):'',
 -        tokenUsage:'not-reported',coverage:'host-model-call'}
-+        invocationId:typeof invocationId==='string'&&/^[a-f0-9-]{36}$/i.test(invocationId)?invocationId:randomUUID(),
-+        schemaVersion:3,...Object.fromEntries(phaseTimingFields.map(key=>[key,safeDuration(({schedulerWaitMs,hostPreparationMs,timeToFirstChunkMs,providerStreamMs})[key])])),tokenUsage:usage??'not-reported',
++        schemaVersion:2,tokenUsage:usage??'not-reported',
 +        usageStatus:usage?'reported':error?'unavailable-before-finish':'not-reported',
 +        usageSource:usage?'provider':null,coverage:'host-model-call'}
        if(['social-decision','expression-review'].includes(purpose))row.purpose=purpose
        if(typeof admitted==='boolean')row.admitted=admitted
        if(reasoningEffort===null)row.reasoningEffort=null
-@@ -93,15 +110,55 @@
+@@ -93,15 +110,54 @@
    function recent(limit=40){
      try{return (readRows()||[]).slice(-Math.max(1,Math.min(MAX_READ,Math.floor(Number(limit)||40))))}catch{return []}
    }
 +  function summarizeRows(rows){
-+    const out={total:0,completed:0,failed:0,phaseTimings:Object.fromEntries(phaseTimingFields.map(key=>[key,{samples:0,totalMs:0,maxMs:0}])),usage:{reported:0,missing:0,samples:Object.fromEntries(fields.map(key=>[key,0])),totals:counters()},
++    const out={total:0,completed:0,failed:0,usage:{reported:0,missing:0,samples:Object.fromEntries(fields.map(key=>[key,0])),totals:counters()},
 +      wrapperDurationMs:{count:0,sum:0,max:0,histogram:{'lt1s':0,'1to5s':0,'5to15s':0,'15to60s':0,'gte60s':0}}}
 +    for(const row of rows){
 +      out.total++
@@ -2413,7 +2402,6 @@
 +        const bucket=ms<1000?'lt1s':ms<5000?'1to5s':ms<15000?'5to15s':ms<60000?'15to60s':'gte60s'
 +        timing.histogram[bucket]++
 +      }
-+      for(const key of phaseTimingFields){const value=safeDuration(row[key]);if(value===null)continue;const timing=out.phaseTimings[key];timing.samples++;timing.totalMs=count(timing.totalMs+value);timing.maxMs=Math.max(timing.maxMs,value)}
 +      const usage=safeUsage(row.tokenUsage)
 +      if(!usage){out.usage.missing++;continue}
 +      out.usage.reported++
@@ -5292,17 +5280,17 @@
    const hostSelection = () => ctx.get('agentDefaultModel')?.currentSelection?.() ?? null
    const rawModelDebug=createModelRawDebug({dataDir:stateDir,enabled:/-dev(?:\.|$)/.test(loadedPluginVersion),logger:{warn:msg=>log(msg)}})
 -  const hostText = (llm, prompt, custom, maxChars, timeoutMs, {cancelOnPause=false,standalone=false,resolvedRoute=false,debugScene='host-text',effortSource='resolved-route'}={}) => {
-+  const hostText = (llm, prompt, custom, maxChars, timeoutMs, {cancelOnPause=false,standalone=false,resolvedRoute=false,onUsage,onTiming,debugScene='host-text',effortSource='resolved-route'}={}) => {
++  const hostText = (llm, prompt, custom, maxChars, timeoutMs, {cancelOnPause=false,standalone=false,resolvedRoute=false,onUsage,debugScene='host-text',effortSource='resolved-route'}={}) => {
      if(!standalone&&!platformReady())throw Error(platformMessage())
      if(cancelOnPause&&cfg.masterEnabled!==true)throw Error('大肥鱼已暂停，不启动后台模型调用')
      const debugObserver=rawModelDebug.observer({scene:debugScene,effortSource,accountScope:trustedLifeAccountTag()})
      const invoke=signal=>runHostModelText({
 -      debugObserver,llm, prompt, selection:resolvedRoute?{}:hostSelection(), custom:resolvedRoute?custom:withDefaultModelEffort(cfg,custom), maxChars, timeoutMs, signal,
-+      debugObserver,onUsage,onTiming,llm, prompt, selection:resolvedRoute?{}:hostSelection(), custom:resolvedRoute?custom:withDefaultModelEffort(cfg,custom), maxChars, timeoutMs, signal,
++      debugObserver,onUsage,llm, prompt, selection:resolvedRoute?{}:hostSelection(), custom:resolvedRoute?custom:withDefaultModelEffort(cfg,custom), maxChars, timeoutMs, signal,
      })
      return instanceWork.run(()=>cancelOnPause?pauseableHostModels.run(invoke):invoke(),'宿主模型调用')
    }
-@@ -5207,28 +5256,36 @@
+@@ -5207,28 +5256,35 @@
      }
      return false
    }
@@ -5312,9 +5300,8 @@
      const standalone=localMemoryReady()&&!platformReady()
      const route=consolidation&&!standalone?'reflection':'memory'
 -    let attemptedRoute
-+    let attemptedRoute, tokenUsage = null, phaseTimings={}
++    let attemptedRoute, tokenUsage = null
 +    const onUsage = usage => { tokenUsage = usage }
-+    const onTiming = timing => Object.assign(phaseTimings,timing)
      // Standalone memory is intentionally available in memory-foundation mode.
      // It must be pinned to that exact host generation, but must not depend on
      // the platform-only automaticSession scope (which is unavailable offline).
@@ -5364,7 +5351,7 @@
 +    const onUsage = usage => { tokenUsage = usage }
      try{const output=await lifeResourceScheduler.run({lane,resources:{model:1},waitMs:lane==='social'?15_000:25_000},
 -      ()=>{if(!automaticSession.current()||accountBinding.generation()!==epoch||trustedLifeAccountTag()!==expectedScope)throw sessionIntegrationPaused();return invokeInteractionPromptRaw(promptText,maxChars,{...options,onRoute:route=>{attemptedRoute=route}})})
-+      ()=>{phaseTimings.schedulerWaitMs=Date.now()-schedulerRequestedAt;if(!automaticSession.current()||accountBinding.generation()!==epoch||trustedLifeAccountTag()!==expectedScope)throw sessionIntegrationPaused();return invokeInteractionPromptRaw(promptText,maxChars,{...options,onUsage,onTiming,onRoute:route=>{attemptedRoute=route}})})
++      ()=>{if(!automaticSession.current()||accountBinding.generation()!==epoch||trustedLifeAccountTag()!==expectedScope)throw sessionIntegrationPaused();return invokeInteractionPromptRaw(promptText,maxChars,{...options,onUsage,onRoute:route=>{attemptedRoute=route}})})
        // Provider work already started: discard a stale response, without treating it as an unstarted/refundable admission.
        if(!automaticSession.current()||accountBinding.generation()!==epoch||trustedLifeAccountTag()!==expectedScope)throw Error('life-model-result-scope-changed')
 -      modelInvocationJournal.record({scene:route==='videoSummary'?'video-summary':route,trigger,expectedScope,durationMs:Date.now()-start,purpose:options.decisionPurpose,admitted:Boolean(attemptedRoute),
@@ -5676,7 +5663,7 @@
  }
 +
 +// single-source persona reload 2026-12-27T13:25:50.1011736+08:00
-@@ -5148,16 +5197,28 @@
+@@ -5148,16 +5197,27 @@
    }
    let memeRulesUpdateNextAt = 0
  
@@ -5696,9 +5683,8 @@
 +    if (native) {
 +      const custom = configuredTaskModelRoute(cfg,'memeRules')
 +      const expectedScope=trustedLifeAccountTag(),epoch=accountBinding.generation(),started=Date.now()
-+      let attemptedRoute,tokenUsage=null,phaseTimings={}
++      let attemptedRoute,tokenUsage=null
 +      const onUsage=usage=>{tokenUsage=usage}
-+      const onTiming=timing=>Object.assign(phaseTimings,timing)
 +      recordModelTask(stateDir,'memeRules')
 +      try{
 +        attemptedRoute=resolveHostModelRoute(hostSelection(),withDefaultModelEffort(cfg,custom))
