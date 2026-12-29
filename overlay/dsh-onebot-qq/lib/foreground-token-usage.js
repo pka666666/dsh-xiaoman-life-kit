@@ -19,6 +19,7 @@ const STATUSES = new Set([
 ])
 const RESULTS = new Set(['completed', 'failed', 'cancelled', 'blocked', 'unknown'])
 const DEFAULT_MAX_ROWS = 2000
+const DEFAULT_RETENTION_DAYS = 30
 const OPAQUE_ID = /^[a-f0-9-]{16,64}$/i
 
 function safeCounters(value) {
@@ -88,9 +89,11 @@ export function createForegroundTokenUsageJournal({
   readSessionUsage = () => null,
   now = () => Date.now(),
   maxRows = DEFAULT_MAX_ROWS,
+  retentionDays = DEFAULT_RETENTION_DAYS,
   log = () => {},
 } = {}) {
   const limit = Number.isSafeInteger(maxRows) ? Math.max(10, Math.min(10000, maxRows)) : DEFAULT_MAX_ROWS
+  const retentionMs = (Number.isSafeInteger(retentionDays) ? Math.max(1, Math.min(365, retentionDays)) : DEFAULT_RETENTION_DAYS) * 24 * 60 * 60_000
   let rows = []
   let loaded = false
   let loadPromise
@@ -125,8 +128,10 @@ export function createForegroundTokenUsageJournal({
         try {
           const raw = await readFile(filePath, 'utf8')
           const parsed = JSON.parse(raw)
-          if (parsed?.schemaVersion === 1 && Array.isArray(parsed.rows))
-            rows = parsed.rows.map(cleanRow).filter(Boolean).slice(-limit)
+          if (parsed?.schemaVersion === 1 && Array.isArray(parsed.rows)) {
+            const cutoff = Math.max(0, Number(now()) - retentionMs)
+            rows = parsed.rows.map(cleanRow).filter(row => row && row.recordedAt >= cutoff).slice(-limit)
+          }
         } catch (error) {
           if (error?.code !== 'ENOENT') {
             try { log('warn', 'QQ 前台用量记录读取失败，旧记录未参与汇总') } catch { /* observer isolation */ }
@@ -161,7 +166,8 @@ export function createForegroundTokenUsageJournal({
     const operation = pendingAppend.then(async () => {
       await load()
       rows.push(safe)
-      if (rows.length > limit) rows = rows.slice(-limit)
+      const cutoff = Math.max(0, Number(now()) - retentionMs)
+      rows = rows.filter(row => row.recordedAt >= cutoff).slice(-limit)
       await persistNow()
       return true
     })
@@ -274,12 +280,12 @@ export function createForegroundTokenUsageJournal({
     lastSeq.delete(id)
   }
 
-  function recent() {
-    return rows.map(row => ({ ...row, ...(row.tokenUsage ? { tokenUsage: { ...row.tokenUsage } } : {}) }))
+  function recent(accountScope = currentScope()) {
+    return rows.filter(row => row.accountScope === accountScope).map(row => ({ ...row, ...(row.tokenUsage ? { tokenUsage: { ...row.tokenUsage } } : {}) }))
   }
 
-  function dailySummary(day = new Date(Number(now()) || Date.now()).toISOString().slice(0, 10)) {
-    const selected = rows.filter(row => new Date(row.recordedAt).toISOString().slice(0, 10) === day)
+  function dailySummary(day = new Date(Number(now()) || Date.now()).toISOString().slice(0, 10), accountScope = currentScope()) {
+    const selected = rows.filter(row => row.accountScope === accountScope && new Date(row.recordedAt).toISOString().slice(0, 10) === day)
     const reported = selected.filter(row => row.usageStatus === 'reported' && row.tokenUsage)
     const totals = {}
     for (const key of [...COUNTERS, 'totalTokens']) {
