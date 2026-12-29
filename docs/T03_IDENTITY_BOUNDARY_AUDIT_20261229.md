@@ -96,3 +96,14 @@ CI #744 已通过全部离线门禁与两套 npm 发行补丁 parity；OneBot se
 1. Life 主人主动分享使用 `dm:` 前缀，但当前 Life 私聊上下文识别只接受 `private:` / `group:`；需要通过真实共享通道确认实际 chatId 规范，修复前禁止主人主动分享。
 2. 诊断导出还需对 bot 标识、地址、trace 原文和未覆盖路径字段做真实样本扫描；本轮尚未执行导出，不计 PASS/FAIL。
 3. 真实 Host 上需验证 DSH PTC/程序工具、Native Registry、原生文件/Shell/Job 工具均经过该守卫；若某类工具入口不经过 guard，必须继续在统一执行入口封堵，不能只依赖工具名白名单。
+
+## 2026-12-29 真实验收复验结果（覆盖上方旧“待验证”状态）
+
+实际复验 HEAD：`2433e5fadaa80219d26822ac80565ab49b0efd5c`（代码候选 `cb13f0f…`）；完整逐项报告见 `docs/testing/T03_HOST_ACCEPTANCE_REPORT_20261229.md`。**T03 结论仍为 FAIL，不放行。**
+
+- **已修复并真实复测 PASS：** 上轮 A5/A6 原生 `read` 越权已关闭；真实 DSH runtime 进程内原生工具执行层 45/45 PASS：成员 read/write/edit/apply_patch/pwsh/后台 Job/read_image 全拒且无副作用；成员安全 QQ 工具、作用域问答、当前群历史可用；ADMIN_A/B 文件/Shell 等放行且实时撤权生效。真实 PTC `run_code` 8/8 PASS：成员直接 `run_code`、worker 内 raw-fs 写与嵌套 tools.write 全被拒且无输出/副作用；管理员可执行；运行中撤权后嵌套 tools.read 被同一 live guard 拒。
+- **Life 主人隔离/主动分享：** 受控集成 11 项 PASS（真实候选模块+真实 SQLite+本地 loopback），包含 ADMIN_A 可用、ADMIN_B/MEMBER_C 拒绝、空/非法/不在名单/撤权/旧配置降级 fail-closed；主人主动分享经真实 outbox→共享通道→`private:ADMIN_A` 本地 stub 成功送达，负向无发送。
+- **仍 FAIL（阻塞）：** ①合法群聊里 senderId 为非法格式串时被冻结为 `member/member-all`，实际可调用 `ask_user_question`、`qq_group_history`；未提权为管理员或跨会话，但违反非法身份 fail-closed。根因在 `inbound.js`/`bridge.js`/`xiaoman-qq-authority.js` 未统一验证群回合 senderId 格式。②真实诊断导出 ZIP 泄露合成 bot/账号 ID、host:port、`config-snapshot.json` 嵌套 sttArgs 凭据与本地路径、`qq-trace`/`qq-actions` 账号、`qq-inbox` 普通私聊正文；只做了合成数据的一次导出，确认后停止导出。未发现主人私有记忆标记。
+- **低风险卫生残留：** `/stop` 清 roles 后 pendingTurnUserIds 惰性清；旧卸载对象 `connected` getter 暂为 true（无授权/发送）。
+- 基线：`check-all.mjs` 278/278、patch parity Life50/OneBot29、stage_cli、GitHub Actions #764 通过；均为离线/共享基线，不能抵消上述两项 FAIL。真实完整 Desktop/QQ/CUA 仍未验。修复上述两项并复跑真实 Host/导出 canary 后再申请独立审查；修复前不合并 main、不部署。
+

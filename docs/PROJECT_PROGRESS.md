@@ -3,8 +3,8 @@
 > **本文件是唯一的滚动进度总览，可以随实际工作灵活更新。**  
 > 产品目标、总体架构和任务验收基线已锁定，见 [锁定记录](xiaoman/设计基线锁定记录.md)。本文件只记录实施事实，不修改任务定义或降低验收标准。
 >
-> 最后核对：2026-12-29（T01 场景契约与证据责任映射更新）  
-> 当前开发基线：`codex/t03-identity-boundary-audit-20261229`  
+> 最后核对：2026-12-29（T03 真实 Host 复验失败，2 项阻塞）
+> 当前开发基线：`codex/t03-identity-boundary-audit-20261229`
 > 进度维护原则：每次实质性工作后更新；状态必须有证据，未知不猜测。
 
 ## 状态定义
@@ -38,7 +38,7 @@
 |---|---|---|---|---|
 | T01 | 目标和边界 | 部分完成（本机安装态已核验；体验对照/场景回放未完成） | 候选修复代码提交 `cb13f0f077ef1ff7f28721cbd75a5f25cd7fc87c`（之后仅有文档/交接更新时需核对 HEAD）；工程差异基线 `0be2e5b972a735ce6443ec6e563a8cbaa9a54d3a`；S01–S16 预期/禁止结果、事实所有权、证据责任与差额责任映射已建立；本机当前安装版本已核验，历史体验对照仍未找到。PR base 不等于体验对照版本 | 保留 DSH 0.3.0-rc.5、Life 2.8.7、OneBot 0.12.1 的只读安装证据；候选未安装，上游包完整性匹配；Life overlay 50 文件 30 同/14 异/6 缺，OneBot 29 文件 21 同/7 异/1 缺。历史完整体验对照未找到；冻结可复现当前对照并回放 S01–S16 后再关闭 T01 |
 | T02 | 基线和计量 | 部分完成 | Life Host 模型调用观测、场景/路由汇总和阶段耗时已有实现与 Windows CI 证据；后台任务有累计用量；QQ 普通前台逐轮计量仍有缺口，真实账单与长期样本不足 | 补 QQ 前台安全计量，固定同 Session/账号代际的计量边界；真实 usage 缺失标未知，不按字符估算 |
-| T03 | 隐私与电脑控制边界 | 部分完成 | 实机报告 37 项：0 PASS、2 FAIL（A5/A6，真实 `ctx.tools.execute` 原生 read 绕过）、0 BLOCKED、35 NOT RUN；触发停止条件后已清理 staging。已在 QQ Agent scope 安装 DSH `ctx.tools.guard()`，覆盖原生工具执行管线；成员未知工具默认拒绝，管理员每次调用实时复核。Life 主动分享 `dm:` 已修为规范 `private:`。CI #761 278/278、CI #760 补丁 parity Life 50/50、OneBot 29/29。真实 Host 原生 read/write/edit/apply_patch/pwsh/job_*、PTC、Life 分享送达、诊断导出、身份矩阵和电脑控制仍待复测 | 先用真实 DSH Host 重跑 A5/A6 原生工具执行层探测，确认成员不能再读取管理员工作区；再按原 37 项清单继续，重点验证 PTC、Life 主人分享、诊断导出、身份矩阵、管理员变化和 Windows 文件/桌面控制；详见 T03 专项报告 |
+| T03 | 隐私与电脑控制边界 | 阻塞（复验 FAIL，不放行） | 复验 HEAD `2433e5f…`：真实 runtime 进程内原生工具执行层 45/45 PASS（A5/A6 上轮越权已修复；成员原生 read/write/edit/apply_patch/pwsh/job/read_image 拒且无副作用；管理员 A/B 放行与实时撤权通过），真实 PTC `run_code` 8/8 PASS；受控 Life 主人隔离与主动分享 `private:` 11 项 PASS；原 37 项口径 35 PASS/2 FAIL。仍 FAIL：①合法群聊中非法格式 senderId 被判 member-all（可问答/群历史），未提权/跨会话但违反 fail-closed；②真实诊断导出 ZIP 泄露合成 bot/账号/host:port、config 内嵌 token/apiKey/password/URL 与本地路径、trace/actions 账号 ID、qq-inbox 普通私聊正文。基线 check-all 278/278、patch parity、stage_cli、CI #764 均过（离线）。真实 Desktop GUI/真实 QQ/CUA 未验 | 修 M09：入站/authority 校验 senderId 格式非法→none，补真实入站→工具回归；修诊断：安全白名单/嵌套脱敏/不打包原始私聊正文，重跑导出 canary；顺手清 `/stop` pendingTurnUserIds 惰性残留与旧 getter。详见 `docs/testing/T03_HOST_ACCEPTANCE_REPORT_20261229.md` |
 | T04 | 当下状态与约定 | 未启动（新基线验收） | 已有相关记忆、任务和分享机制，但尚无新架构要求的一条跨重启、改口、撤销完整证据 | 选取一条可撤回约定完成端到端验证 |
 | T05 | 一次自主经历与一次接话 | 未启动（新基线验收） | 已有自主生活与主动分享能力记录；缺少按新场景的有匹配、无匹配、仅标题及静默接话联合证据 | 在隔离环境准备三类回放，避免模拟经历写入正式记忆 |
 | T06 | 一次受托任务 | 部分完成 / 局部阻塞 | QQ `/task` slice 的隔离真实宿主和受控验收通过；C01–C10 PASS。D04/D07 文件部分写入报告 FAIL；E01–E08 桌面控制 BLOCKED | 先解决/验证 D04、D07 部分结果保留；排查可信隔离桌面的 CUA helper |
@@ -85,6 +85,7 @@
 
 | 日期 | 更新内容 | 依据 |
 |---|---|---|
+| 2026-12-29 | T03 复验（HEAD `2433e5f…`，代码候选 `cb13f0f…`）：真实 runtime 进程内原生工具 45/45 PASS（A5/A6 已修）、真实 PTC `run_code` 8/8 PASS、Life 主人隔离与主动分享受控集成 11 项 PASS；check-all 278/278、patch parity、stage_cli、CI #764 过（离线）。**仍 2 FAIL**：非法 senderId 在合法群聊获 member-all；真实诊断 ZIP 泄露合成账号/host/内嵌凭据/本地路径/普通私聊正文。T03 阻塞不放行，生产未部署。 | `docs/testing/T03_HOST_ACCEPTANCE_REPORT_20261229.md`、本地复验 artifacts、GitHub Actions #764 |
 | 2026-12-29 | T01 本机安装态核验：生产 DSH 0.3.0-rc.5、Life 2.8.7、OneBot 0.12.1；候选未安装；npm 完整性匹配；Life 50 文件 30 同/14 异/6 缺、OneBot 29 文件 21 同/7 异/1 缺。未找到完整历史体验对照；T01 继续部分完成 | `docs/T01_BASELINE_AUDIT_20261229.md`、本地报告提交 `266452e` |
 | 2026-12-29 | 建立动态进度总览；按锁定的 T01–T16 映射现有证据，明确 R3 P1 的 FAIL/BLOCKED 项和下一步 | 第 02 册、第 03 册、HANDOFF-UNIFIED-20261229、R3_WINDOWS_STAGING_ACCEPTANCE |
 | 2026-12-29 | T03 身份边界审查进入实现阶段：新增 fail-closed Session authority、成员工具目标范围、Life 主人独立绑定和诊断脱敏；Windows CI #744、277/277 离线测试与 Life 50/50、OneBot 29/29 patch parity 通过；真实宿主验收未执行，不计为完成 | `docs/T03_IDENTITY_BOUNDARY_AUDIT_20261229.md`；开发分支 `codex/t03-identity-boundary-audit-20261229` |
