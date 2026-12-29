@@ -103,7 +103,7 @@ function projectTurnEvent(event) {
   if (!event || typeof event.type !== 'string') return null
   const data = event.data ?? {}
   if (event.type === 'turn/start' || event.type === 'turn/end')
-    return { type: event.type, data: { turn: data.turn, ...(event.type === 'turn/end' ? { reason: data.reason } : {}) } }
+    return { type: event.type, data: { turn: data.turn } }
   if (event.type === 'step/start' || event.type === 'step/end' ||
       event.type === 'llm/retry' || event.type === 'llm/retry-started')
     return { type: event.type, data: { turn: data.turn, step: data.step } }
