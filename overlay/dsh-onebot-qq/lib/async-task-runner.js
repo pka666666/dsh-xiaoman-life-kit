@@ -51,9 +51,22 @@ function effectNotice(task) {
 // A completed turn only proves the agent stopped. A tool that reported an
 // error may still have committed a partial write (DSH can replace an aborted
 // apply_patch result with a generic error); never present that as clean success.
+// Persisted task.status stays 'completed'; only display strings are neutral.
+const COMPLETED_TOOL_ERROR_LABEL = '执行结束，实际结果待核对（工具调用报错）';
+function completedToolError(task) {
+    return task?.status === 'completed' && Number(task.toolErrors) > 0;
+}
 function completedCaveat(task) {
-    if (task.status !== 'completed' || !(Number(task.toolErrors) > 0)) return '';
-    return '注意：本次任务执行期间有工具调用报错，相关操作可能未完成或只部分生效；请先核对实际结果，不要仅凭任务文本认定全部成功。';
+    if (!completedToolError(task)) return '';
+    return '执行结束，实际结果待核对（工具调用报错）：本次任务执行期间有工具调用报错，相关操作可能未完成或只部分生效，请先核对实际结果，不要仅凭任务文本认定成功。';
+}
+function modelOutputNotice(task) {
+    if (!completedToolError(task)) return '';
+    return '以下模型输出不代表实际验收结果，请先核对实际结果：';
+}
+function resultForDisplay(task, max) {
+    const raw = completedToolError(task) && task.result === '任务已完成（模型没有返回可见文本）' ? '' : task.result;
+    return truncate(raw || '（无文本输出）', max);
 }
 
 export const ASYNC_TASK_DEFAULTS = Object.freeze({
@@ -390,6 +403,7 @@ export class AsyncTaskRunner {
     }
     _label(task) {
         if (task.cancelRequested && task.status === 'running') return '取消中';
+        if (completedToolError(task)) return '⚠️ ' + COMPLETED_TOOL_ERROR_LABEL;
         return ({ queued: '排队中', running: '运行中', completed: '已完成', failed: '失败', cancelled: '已取消' })[task.status] || task.status;
     }
     _statusDetail(task) {
@@ -402,7 +416,11 @@ export class AsyncTaskRunner {
         lines.push('执行观测：回合 ' + (task.turnsStarted || 0) + ' · 模型步骤 ' + (task.modelSteps || 0) + ' · 工具调用 ' + (task.toolCalls || 0) + '（结果 ' + (task.toolResults || 0) + '，错误 ' + (task.toolErrors || 0) + '）');
         lines.push('最近一次请求提示词 Token：' + (Number.isSafeInteger(task.promptTokensStart) ? task.promptTokensStart : '不可用') + ' → ' + (Number.isSafeInteger(task.promptTokensEnd) ? task.promptTokensEnd : '不可用') + '（供应商上报）');
         lines.push(task.tokenUsage ? '供应商上报用量：输入 ' + task.tokenUsage.uncachedInputTokens + ' · 输出 ' + task.tokenUsage.outputTokens + ' · 缓存读 ' + task.tokenUsage.cacheReadTokens + ' · 缓存写 ' + task.tokenUsage.cacheWriteTokens + ' · 合计 ' + task.tokenUsage.totalTokens + ' Token（仅含有用量回执的尝试）' : '供应商累计用量：未上报');
-        if (task.status === 'completed') lines.push('结果：' + truncate(task.result || '（无文本输出）', 300));
+        if (task.status === 'completed' && completedToolError(task)) {
+            lines.push(modelOutputNotice(task));
+            lines.push(resultForDisplay(task, 300));
+        }
+        else if (task.status === 'completed') lines.push('结果：' + resultForDisplay(task, 300));
         else if (task.status === 'failed') lines.push('原因：' + truncate(task.error || '未知错误', 300));
         else if (task.status === 'queued') lines.push('正在等待空闲的后台执行位。');
         else if (task.status === 'running') lines.push(task.cancelRequested ? '已请求取消，等待当前工具步骤安全停下。' : '独立会话执行中，主对话不受影响。');
@@ -486,7 +504,8 @@ export class AsyncTaskRunner {
             return { handled: true, ok: false, error: 'not-found', taskId: id };
         }
         if (this._terminal(task)) {
-            await this._send(chatId, '任务 ' + id + ' 已经是' + this._label(task) + '状态，无需取消。');
+            if (completedToolError(task)) await this._send(chatId, '任务 ' + id + ' 已是' + COMPLETED_TOOL_ERROR_LABEL + '，无需取消。');
+            else await this._send(chatId, '任务 ' + id + ' 已经是' + this._label(task) + '状态，无需取消。');
             return { handled: true, ok: false, error: 'already-terminal', taskId: id, status: task.status };
         }
         if (task.status === 'queued') {
@@ -848,8 +867,12 @@ export class AsyncTaskRunner {
     _notificationText(task) {
         const duration = seconds((task.finishedAt ?? this.now()) - (task.startedAt ?? task.createdAt));
         if (task.status === 'completed') {
-            const caveat = completedCaveat(task);
-            return '✅ 后台任务 [' + task.id + '] 已完成（耗时 ' + duration + '）\n\n' + truncate(task.result || '（无文本输出）', this.cfg.maxResultChars) + (caveat ? '\n' + caveat : '');
+            if (completedToolError(task)) {
+                return '⚠️ 后台任务 [' + task.id + '] ' + COMPLETED_TOOL_ERROR_LABEL + ' · 耗时 ' + duration + '\n\n' +
+                    completedCaveat(task) + '\n' + modelOutputNotice(task) + '\n' +
+                    resultForDisplay(task, this.cfg.maxResultChars);
+            }
+            return '✅ 后台任务 [' + task.id + '] 已完成（耗时 ' + duration + '）\n\n' + resultForDisplay(task, this.cfg.maxResultChars);
         }
         const effects = effectNotice(task);
         const suffix = effects ? '\n' + effects : '';

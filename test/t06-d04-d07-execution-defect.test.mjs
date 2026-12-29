@@ -419,17 +419,30 @@ test('T06 D07 completed turn after a tool error adds a verification caveat witho
         assert.equal(h.records.length, 1, 'receipt caution must not trigger an automatic retry')
         const notes = h.sent.filter(item => item.text.includes('[' + task.id + ']'))
         assert.equal(notes.length, 1)
-        assert.match(notes[0].text, /^✅ 后台任务/)
+        // No success tick / unqualified success wording may appear anywhere.
+        assert.match(notes[0].text, /^⚠️ 后台任务 /)
+        assert.match(notes[0].text, /执行结束，实际结果待核对（工具调用报错）/)
         assert.match(notes[0].text, /两个文件都已经修改好了。/)
         assert.match(notes[0].text, /工具调用报错/)
+        assert.match(notes[0].text, /以下模型输出不代表实际验收结果/)
         assert.match(notes[0].text, /请先核对实际结果/)
-        assert.doesNotMatch(notes[0].text, /尚未开始执行|已回滚/)
+        assert.doesNotMatch(notes[0].text, /✅|已完成|尚未开始执行|已回滚/)
 
         const status = await h.command('/task status ' + task.id)
         assert.equal(status.task.status, 'completed')
         assert.equal(status.task.toolErrors, 1)
-        assert.match(h.sent.at(-1).text, /工具调用报错/)
+        assert.equal(h.sent.at(-1).text.includes('[' + task.id + ']'), true)
+        assert.match(h.sent.at(-1).text, /执行结束，实际结果待核对（工具调用报错）/)
+        assert.match(h.sent.at(-1).text, /以下模型输出不代表实际验收结果/)
+        assert.match(h.sent.at(-1).text, /两个文件都已经修改好了。/)
         assert.match(h.sent.at(-1).text, /请先核对实际结果/)
+        assert.doesNotMatch(h.sent.at(-1).text, /✅|已完成/)
+
+        const list = await h.command('/task status')
+        assert.equal(list.ok, true)
+        const listText = h.sent.at(-1).text
+        assert.match(listText, new RegExp(task.id + ' · ⚠️ 执行结束，实际结果待核对（工具调用报错）'))
+        assert.doesNotMatch(listText, /✅|已完成/)
 
         const saved = (await stateOf(file)).tasks.find(item => item.id === task.id)
         assert.equal(saved.status, 'completed')
@@ -438,6 +451,48 @@ test('T06 D07 completed turn after a tool error adds a verification caveat witho
         const sentBefore = h.sent.length
         await h.runner.notifyPending()
         assert.equal(h.sent.length, sentBefore)
+    } finally {
+        rec?.idle.resolve({ kind: 'cancelled' })
+        await h.stop()
+    }
+})
+
+test('T06 D07 normal completed task without toolErrors keeps the original success wording across notification, status and list', async t => {
+    const dir = await mkdtemp(join(tmpdir(), 'xiaoman-t06-d07-normal-'))
+    t.after(() => rm(dir, { recursive: true, force: true }))
+    const h = createHarness(ChatBridge, { timeoutMs: 60_000 })
+    let rec
+    try {
+        await h.runner.start()
+        const accepted = await h.command('/task 汇总正常完成结果')
+        const task = h.task(accepted.taskId)
+        await waitFor(() => h.records.length === 1 && h.records[0].started, { label: 'task agent started' })
+        rec = h.records[0]
+        h.emitTaskEvent(rec, { seq: 1, type: 'turn/start', data: { turn: 1 } })
+        h.emitTaskEvent(rec, { seq: 2, type: 'tool/call', data: { callId: 'read-normal', name: 'read_file' } })
+        h.emitTaskEvent(rec, { seq: 3, type: 'tool/result', data: { message: { source: { kind: 'tool' }, isError: false } } })
+        h.emitTaskEvent(rec, { seq: 4, type: 'assistant/message', data: { message: { content: [{ type: 'text', text: '正常完成的结果文本。' }] } } })
+        h.emitTaskEvent(rec, { seq: 5, type: 'turn/end', data: { reason: { kind: 'completed' } } })
+        rec.idle.resolve({ kind: 'completed' })
+        await settle(task._done)
+
+        assert.equal(task.status, 'completed')
+        assert.equal(task.toolErrors, 0)
+        const notes = h.sent.filter(item => item.text.includes('[' + task.id + ']'))
+        assert.equal(notes.length, 1)
+        assert.match(notes[0].text, /^✅ 后台任务 \[/ )
+        assert.match(notes[0].text, /已完成（耗时 /)
+        assert.match(notes[0].text, /正常完成的结果文本。/)
+        assert.doesNotMatch(notes[0].text, /待核对|工具调用报错|不代表实际验收结果/)
+
+        await h.command('/task status ' + task.id)
+        assert.match(h.sent.at(-1).text, new RegExp('\\[' + task.id + '\\] 已完成 · 耗时 '))
+        assert.match(h.sent.at(-1).text, /结果：正常完成的结果文本。/)
+        assert.doesNotMatch(h.sent.at(-1).text, /待核对|工具调用报错|不代表实际验收结果/)
+
+        await h.command('/task status')
+        assert.match(h.sent.at(-1).text, new RegExp(task.id + ' · 已完成 · '))
+        assert.doesNotMatch(h.sent.at(-1).text, /待核对|工具调用报错|不代表实际验收结果/)
     } finally {
         rec?.idle.resolve({ kind: 'cancelled' })
         await h.stop()
