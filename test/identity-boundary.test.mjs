@@ -180,6 +180,7 @@ test('QQ execution guard denies native DSH tools to members and rechecks live au
   assert.match(call('apply_patch', { patch: '...' }), /安全工具范围/)
   assert.match(call('pwsh', { command: 'Get-ChildItem' }), /安全工具范围/)
   assert.match(call('job_start', { command: 'whoami' }), /安全工具范围/)
+  assert.match(call('run_code', { code: 'await read({ path: \'D:/admin/private.txt\' })' }), /安全工具范围/)
   assert.equal(call('qq_send_text', { text: 'hello' }), undefined)
   assert.equal(call('qq_group_history', {}), '普通成员只能读取当前群聊的历史记录')
   assert.equal(call('ask_user_question', { questions: [] }), undefined)
