@@ -463,6 +463,7 @@ export class InboundPipeline {
             restricted,
             body: content,
             promptStyle: style,
+            plain: inbound.media.length === 0 && inbound.replyId === undefined && inbound.forwardId === undefined,
         };
         // T2 (P1): the busy-turn policy seam runs AFTER every gate above (dedup /
         // self / policy / mention / command / rate-limit) and only around the
@@ -472,6 +473,9 @@ export class InboundPipeline {
         // messages always queue so the full media pipeline runs for their own
         // turn). Seam absent = pre-T2 behavior (straight dispatch).
         const plain = inbound.media.length === 0 && inbound.replyId === undefined && inbound.forwardId === undefined;
+        // Mint the exact private-admin source before the busy-turn seam so both
+        // queued and steered paths can bind the same raw message to the Host turn.
+        markDirectOwnerDispatch(inbound, message, final);
         // 群聊接话活跃期：被直接叫到（@ / 引用机器人 / 唤醒词 / 戳一戳伪消息）先
         // 预置窗口，这样机器人还在想怎么回时群友紧接着补的那句也进候选；机器人
         // 真正发出消息后由出站侧（bridge.noteBotMessageSent）再滑动续期。
@@ -491,7 +495,6 @@ export class InboundPipeline {
             && await this.ctx.interceptBusyTurn(chatId, final, role, nickname, plain, message)) {
             return;
         }
-        markDirectOwnerDispatch(inbound, message, final);
         await this.ctx.dispatchFollowup(chatId, final, role, nickname, 
         // 群聊 @ 表情回执：仅普通回合路径贴（命令/静音/限频/问答/忙回合/
         // 旁观路径都已在上方 return，天然不贴）；消息缺 id 时不贴。
