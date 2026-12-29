@@ -376,7 +376,7 @@ new file mode 100644
 +  const redactList = value => Array.isArray(value) && value.length > 0 ? ['[REDACTED]'] : []
 +  const redactConfigured = value => typeof value === 'string' && value !== '' ? '已配置' : '未配置'
 +  for (const key of ['adminUsers', 'allowFrom', 'groupAllowFrom']) out[key] = redactList(config?.[key])
-+  for (const key of ['botQQ', 'lifeOwnerQQ', 'ownerQQ', 'ownerId', 'ownerUid', 'dmOwnerUid']) {
++  for (const key of ['botQQ', 'selfId', 'lifeOwnerQQ', 'ownerQQ', 'ownerId', 'ownerUid', 'dmOwnerUid', 'accessToken', 'consoleToken', 'apiToken', 'apiKey', 'apiSecret', 'clientSecret', 'password', 'passwd', 'token', 'secret']) {
 +    if (key in out) out[key] = redactConfigured(config?.[key])
 +  }
 +  for (const key of ['mediaDir', 'workspacePath', 'groupWorkspacePath', 'url', 'host']) {
