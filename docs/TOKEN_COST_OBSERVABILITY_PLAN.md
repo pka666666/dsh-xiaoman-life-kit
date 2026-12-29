@@ -228,3 +228,11 @@ Validation status: source edits and test assertions committed, but this environm
 - Prototype-sensitive keys (`__proto__`, `constructor`, `toString`, etc.) are folded into `other` rather than being used as ordinary object properties. Added regression coverage for overflow cardinality and a prototype-sensitive scene name.
 - Commits: `a862863`, `38046d1`, `01e4d4b`, `9811ec7`, `b16d73a`. All changes are source/test only and remain passive.
 - Validation: the previous Windows run was 260/261; the latest commits have no associated Actions run yet. These fixes are therefore **not CI-verified**. The 12-bucket/prototype hardening was identified by code review after the first correction and must be included in the next Windows run.
+
+
+### 14.2 — Meme-rule model call coverage (2026-12-29)
+
+- The audit's small coverage exception is now instrumented: `invokeMemeRulesUpdatePrompt()` records its exact resolved Host route, provider usage snapshot, wrapper duration, result/error, admission marker and trusted account scope into the existing journal. It does not create a second telemetry store or an extra model call.
+- `dailySummary()` exposes an explicit `memeRules` count and its existing `byScene` / `byRoute` groups carry token totals. The legacy broad `professional` counter still includes this scene for backward compatibility; `memeRules` is an overlapping diagnostic subcategory, not an additive total.
+- Added a regression test for the explicit category and route/scene token attribution. Commits: `e3b73de`, `0052172`, `5cfe203`.
+- The current Windows CI run `52435731535` was started before this additional memeRules slice; the latest PR head `5cfe203` has no Actions run yet. This newest slice remains unverified until a new Windows run completes.
