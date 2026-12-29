@@ -12,7 +12,7 @@ import {
   authorizeToolInvocation,
   enqueueTurnIdentity,
   activateTurnIdentity,
-} from '../overlay/dsh-onebot-qq/lib/identity-policy.js'
+} from '../overlay/dsh-onebot-qq/lib/xiaoman-qq-authority.js'
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 
