@@ -728,3 +728,20 @@ test('F11c 旧账号已持久化待通知任务在新账号恢复时不补发', 
   assert.equal(disk.notified, true)
   assert.equal(task.accountId, ACCOUNT_A)
 })
+
+
+test('account-bound forward dispatch refuses a changed account', async () => {
+  const transport = new FakeOneBotTransport(ACCOUNT_B)
+  const outbound = createOutbound(transport)
+  await assert.rejects(outbound.dispatchForward(CHAT, [], { expectedAccountId: ACCOUNT_A }), /account changed/)
+  assert.equal(transport.calls.length, 0)
+})
+
+test('account-bound offline sends never enter unscoped replay queue', async () => {
+  const transport = new FakeOneBotTransport(ACCOUNT_A)
+  const outbound = createOutbound(transport)
+  transport.connected = false
+  await assert.rejects(outbound.sendToChat(CHAT, 'synthetic result', { expectedAccountId: ACCOUNT_A, queuable: true }))
+  assert.equal(outbound.pendingSends.size, 0)
+  assert.equal(transport.calls.length, 0)
+})
