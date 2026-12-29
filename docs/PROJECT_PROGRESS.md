@@ -330,3 +330,8 @@
 - Windows CI #944：362/362 离线测试通过；隐私扫描将纯数字短提交哈希误报为 QQ 号，发行验证尚未运行。改为完整哈希，不修改隐私扫描规则，重新触发 CI。
 
 - [Windows CI #945](https://github.com/pka666666/dsh-xiaoman-life-kit/actions/runs/52559148943)（`2884cb86901a75773c2c24ae346ae5b39dead0df`）SUCCESS：4/4 门禁、57 文件 362/362 测试、Life 54 / QQ 36 overlay 与 pinned 发行一致；AST 440 节点、1107 边、666 外部、0 未解析、4 动态、2 SCC，禁止边和扩张循环均为 0；分类 35，未分类 405，无缺失分类。QQ prompt 循环迁移独立离线与发行验收通过；T01 整体结构及真实 Host 验收仍待完成。
+
+## 2026-12-30 T01 架构审计续作（分支 codex/t01-arch-audit-20261230）
+
+- 基线 `d30d185`（集成分支 `codex/t04-t05-t06-integration-20261229`）。独立分支完成：模块分类新增 97（OneBot 39、Life 58），累计 132/440、未分类 308、缺失 0；`test/architecture-boundaries.test.mjs` 增至 15 项（新增层名白名单/代表模块断言与两组历史 SCC 保留断言），`node scripts/check-all.mjs` 364/364 通过。
+- 新增 `docs/T01_ARCHITECTURE_AUDIT_20261230.md`：持久化状态写入者清单、配置来源/消费位置清单、运行时资源注册/释放及旧路径清单、两组剩余 Life 循环依赖根因与拆分候选。仅静态证据，未实施存储重构，未改运行时/发行补丁/设计文档；真实 Host 与独立审查未执行，T01 仍不关闭。

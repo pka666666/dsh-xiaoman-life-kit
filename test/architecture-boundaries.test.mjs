@@ -70,3 +70,30 @@ test('T01 resolved prompt cycle cannot re-enter the legacy allowance',()=>{
  assert.ok(architectureRegressions({edges:[],cycles:[pair]}).expandedCycles.some(([a,b])=>a===pair[0]&&b===pair[1]))
  assert.throws(()=>enforceReleaseGraph({nodes:Object.keys(classified),edges:[],cycles:[pair],dynamic:[],unresolved:[]}),/AST release dependency regression/)
 })
+
+test('T01 2026-12-30 batch uses only existing layer names and records reviewed modules',()=>{
+ const allowed=new Set(['infra','channel','bridge-protocol','runtime-contract','runtime-identity','runtime-config','privacy-policy','memory-kernel','behavior-kernel','behavior-application','observability'])
+ for(const [node,layer] of Object.entries(classified)) assert.ok(allowed.has(layer),`${node}: unknown layer ${layer}`)
+ for(const [node,layer] of Object.entries({
+  'dsh-onebot-qq/lib/async-task-runner.js':'behavior-application',
+  'dsh-onebot-qq/lib/task-workspace.js':'infra',
+  'dsh-onebot-qq/lib/trace.js':'observability',
+  'dsh-onebot-qq/lib/napcat-api.js':'runtime-config',
+  'dsh-onebot-qq/lib/t2i/index.js':'channel',
+  'dsh-dafeiyu-life/lib/durable-file-lock.mjs':'infra',
+  'dsh-dafeiyu-life/lib/life-action-protocol.mjs':'behavior-kernel',
+  'dsh-dafeiyu-life/lib/interaction-privacy.mjs':'privacy-policy',
+  'dsh-dafeiyu-life/lib/recall-request.mjs':'runtime-contract',
+  'dsh-dafeiyu-life/lib/life-willingness-scope.mjs':'runtime-identity',
+  'dsh-dafeiyu-life/lib/state.mjs':'runtime-config',
+  'dsh-dafeiyu-life/lib/dm-delta.mjs':'channel',
+ })) assert.equal(classified[node],layer,node)
+})
+
+test('T01 remaining Life storage cycles stay registered as unapproved legacy cycles',()=>{
+ const a=['dsh-dafeiyu-life/lib/cold-state-snapshot.mjs','dsh-dafeiyu-life/lib/portable-disaster-queue.mjs','dsh-dafeiyu-life/lib/storage-migration-queue.mjs']
+ const b=['dsh-dafeiyu-life/lib/storage-location.mjs','dsh-dafeiyu-life/lib/storage-vision-cache-access.mjs']
+ assert.ok(legacyCycles.some(g=>JSON.stringify(g)===JSON.stringify(a)))
+ assert.ok(legacyCycles.some(g=>JSON.stringify(g)===JSON.stringify(b)))
+ assert.deepEqual(architectureRegressions({edges:[],cycles:legacyCycles}),{forbidden:[],expandedCycles:[]})
+})
