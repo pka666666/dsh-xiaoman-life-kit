@@ -75,13 +75,19 @@ test('S03/S04 isolated simulation: qualified candidate may be retained, quiet ne
 test('T05 evidence provenance: simulated records cannot be read as live; revoked authority and wrong source fail closed',t=>{
   const f=setup(t)
   f.observations.set('wind',observed('wind'))
-  const live=createPassiveAgreementEvidence({kernel:f.kernel,readObservation:f.readObservation})
-  assert.equal(live(f.context,f.input('wind')).reason,'observation-not-eligible')
+  const liveKernel=f.makeKernel('live')
+  const liveAccept=liveKernel.change({...f.context,eventId:'live-accept',request:'空站台只有风声无配乐'},
+    {action:'accept',expectedRevision:0,subject:'空站台',sound:'风声',excludeMusic:true,evidence:'空站台只有风声无配乐'})
+  assert.equal(liveAccept.ok,true)
+  const live=createPassiveAgreementEvidence({kernel:liveKernel,readObservation:f.readObservation})
+  const liveInput={agreementId:liveAccept.id,revision:1,observationId:'wind'}
+  assert.equal(live(f.context,liveInput).reason,'observation-not-eligible')
   f.observations.set('wind',{...observed('wind'),origin:'live'})
-  assert.equal(live(f.context,f.input('wind')).reason,'observation-scope-mismatch')
+  assert.equal(live(f.context,liveInput).reason,'observation-scope-mismatch')
+  assert.throws(()=>createPassiveAgreementEvidence({kernel:f.kernel,readObservation:f.readObservation,mode:'live'}),/mode mismatch/)
   f.observations.set('search',{...observed('search'),source:'search'})
   assert.equal(f.assess(f.context,f.input('search')).reason,'observation-not-eligible')
-  const noAdapter=createPassiveAgreementEvidence({kernel:f.kernel})
+  const noAdapter=createPassiveAgreementEvidence({kernel:f.kernel,mode:'isolated-simulation'})
   assert.equal(noAdapter(f.context,f.input('wind')).reason,'observation-adapter-unavailable')
   f.invalidate()
   const before=f.reads()
