@@ -5,7 +5,7 @@
  * @module dsh-onebot/prompt
  */
 import { readFileSync } from 'node:fs';
-import { expandHome } from './prompt-setup.js';
+import { expandHome } from './prompt-paths.js';
 import { describeError } from './errors.js';
 /** T4 (PR port 记忆文件)：单个记忆文件的截断上限（字符）。 */
 export const MEMORY_FILE_MAX_CHARS = 8000;

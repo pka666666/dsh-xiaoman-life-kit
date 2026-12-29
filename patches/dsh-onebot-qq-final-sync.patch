@@ -672,3 +672,73 @@ index 0000000..a4bc4e2
 +        return {samples:rows.length, observed:observed.length, unknown:rows.length-observed.length, totals, cost:null};
 +    }
 +}
+diff --git a/lib/prompt-paths.js b/lib/prompt-paths.js
+new file mode 100644
+index 0000000..be98b8c
+--- /dev/null
++++ b/lib/prompt-paths.js
+@@ -0,0 +1,19 @@
++/**
++ * 提示词与记忆文件路径的 `~/` 展开（唯一实现）。
++ *
++ * 从 prompt-setup.js 抽出的独立职责：prompt.js 读取记忆文件、prompt-setup.js
++ * 读取附加提示词文件都需要把开头的 `~/`（或裸 `~`）展开为用户主目录。
++ * 两者都需要该能力，但不应彼此导入形成循环依赖，因此集中在本模块；
++ * prompt-setup.js 继续 re-export expandHome 以保留原有导出接口。
++ * @module dsh-onebot/prompt-paths
++ */
++import { homedir } from 'node:os';
++import { join } from 'node:path';
++/** Expand a leading `~/` (or a bare `~`) to the user's home directory. */
++export function expandHome(file) {
++    if (file === '~')
++        return homedir();
++    if (file.startsWith('~/'))
++        return join(homedir(), file.slice(2));
++    return file;
++}
+diff --git a/lib/prompt-setup.js b/lib/prompt-setup.js
+index dea790a..7bdad31 100644
+--- a/lib/prompt-setup.js
++++ b/lib/prompt-setup.js
+@@ -14,23 +14,17 @@
+  * @module dsh-onebot/prompt-setup
+  */
+ import { readFileSync, statSync } from 'node:fs';
+-import { homedir } from 'node:os';
+-import { join } from 'node:path';
++import { expandHome } from './prompt-paths.js';
+ import { readMemoryFiles } from './prompt.js';
+ import { describeError } from './errors.js';
++// expandHome 的唯一实现已抽到 prompt-paths.js（切断与 prompt.js 的循环依赖）；
++// 这里保留原导出路径以兼容既有导入者。
++export { expandHome };
+ /** Strip the per-line leading/trailing whitespace of a prompt file (templates
+  * are often indented inside config/YAML blocks), then trim the whole text. */
+ export function stripPromptIndent(raw) {
+     return raw.split('\n').map(line => line.trim()).join('\n').trim();
+ }
+-/** Expand a leading `~/` (or a bare `~`) to the user's home directory. */
+-export function expandHome(file) {
+-    if (file === '~')
+-        return homedir();
+-    if (file.startsWith('~/'))
+-        return join(homedir(), file.slice(2));
+-    return file;
+-}
+ export class PromptLoader {
+     log;
+     fileCache = new Map();
+diff --git a/lib/prompt.js b/lib/prompt.js
+index ab91695..9364456 100644
+--- a/lib/prompt.js
++++ b/lib/prompt.js
+@@ -5,7 +5,7 @@
+  * @module dsh-onebot/prompt
+  */
+ import { readFileSync } from 'node:fs';
+-import { expandHome } from './prompt-setup.js';
++import { expandHome } from './prompt-paths.js';
+ import { describeError } from './errors.js';
+ /** T4 (PR port 记忆文件)：单个记忆文件的截断上限（字符）。 */
+ export const MEMORY_FILE_MAX_CHARS = 8000;

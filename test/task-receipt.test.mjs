@@ -13,12 +13,12 @@ const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'
 const ONE = path.join(repoRoot, 'overlay', 'dsh-onebot-qq', 'lib')
 const read = rel => fs.readFileSync(path.join(ONE, rel), 'utf8')
 
-/** overlay 的 prompt.js 只依赖 node:fs 与同目录 prompt-setup/errors；给两个桩后即可直接导入真实源码。 */
+/** overlay 的 prompt.js 只依赖 node:fs、同目录 prompt-paths.js 与 errors.js；给 errors 桩后即可直接导入真实源码。 */
 async function loadPrompt() {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'xiaoman-kit-prompt-'))
   try {
     fs.copyFileSync(path.join(ONE, 'prompt.js'), path.join(dir, 'prompt.js'))
-    fs.writeFileSync(path.join(dir, 'prompt-setup.js'), 'export const expandHome = p => String(p ?? \'\')\n')
+    fs.copyFileSync(path.join(ONE, 'prompt-paths.js'), path.join(dir, 'prompt-paths.js'))
     fs.writeFileSync(path.join(dir, 'errors.js'), 'export const describeError = e => String(e?.message ?? e)\n')
     return await import(pathToFileURL(path.join(dir, 'prompt.js')).href)
   } finally {
