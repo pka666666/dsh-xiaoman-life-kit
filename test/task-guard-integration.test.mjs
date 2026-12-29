@@ -84,6 +84,7 @@ for (const change of ['revoke', 'bot-change', 'idle-before-poll', 'allowed']) {
       assert.equal(writes, ['revoke', 'bot-change'].includes(change) ? 0 : 1)
       assert.equal(cancellations, change === 'allowed' ? 0 : 1)
       assert.equal(Boolean(f.task.authorityLost), change !== 'allowed')
+      assert.equal(f.task.runtimeContext.lifecycle, change === 'allowed' ? 'running' : 'cancelling')
     } finally {
       await handle.dispose()
       t.mock.timers.reset()
@@ -95,6 +96,8 @@ test('launchTaskAgent registers a live guard for the originating session, admin 
   const f = fixture()
   const handle = await f.launch()
   try {
+    const bridgeSource = readFileSync(url, 'utf8')
+    assert.match(bridgeSource, /transitionRuntimeContext: transitionRuntimeContextV1/)
     assert.equal(f.guards.length, 1)
     const dispatch = (agent = handle.agent) => f.guards[0]({ agent, signal: new AbortController().signal })
     assert.equal(dispatch(), undefined)
