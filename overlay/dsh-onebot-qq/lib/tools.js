@@ -533,3 +533,44 @@ export function registerOwnerAgreementTool(ctx, bridge, channel) {
     });
     return ctx.tools.register(tool);
 }
+/** Register an admin-private continuation tool for the existing task session.
+ * It never creates a task or accepts a caller-selected chat/account identity.
+ */
+export function registerTaskFollowupTool(ctx, bridge) {
+    const tool = defineTool({
+        name: 'qq_task_followup',
+        description: '当管理员明确补充、修改或排序当前正在运行的后台任务时使用。只作用于当前私聊中的一个运行任务，不创建新任务、不取消任务、不代替普通聊天。instruction 应忠实表达本轮明确提出的变更，不添加推测；若当前有多个运行任务，必须传入管理员已知的 task_id。',
+        parameters: {
+            instruction: { type: 'string', required: true, description: '当前明确提出的任务补充要求，最多 500 字' },
+            task_id: { type: 'string', description: '可选任务编号；当前私聊只有一个运行任务时可省略' },
+        },
+        output: {
+            schema: { type: 'json' },
+            render: (_args, value) => [{ type: 'text', text: JSON.stringify(value) }],
+        },
+        isConcurrencySafe: () => false,
+        execute: async (args, exec) => {
+            const sessionId = exec?.agent?.session?.id;
+            const chatId = typeof sessionId === 'string' ? bridge.chatForSession(sessionId) : undefined;
+            const match = /^private:(\\d+)$/.exec(typeof chatId === 'string' ? chatId : '');
+            if (!match) return { ok: false, reason: 'private-admin-only' };
+            if (typeof bridge.asyncTasks?.followup !== 'function')
+                return { ok: false, reason: 'task-followup-unavailable' };
+            return bridge.asyncTasks.followup({
+                chatId, userId: match[1], taskId: args.task_id, instruction: args.instruction,
+            });
+        },
+    });
+    const gated = {
+        ...tool,
+        execute: async (args, exec) => {
+            const tier = toolTier(bridge, exec);
+            const sessionId = exec?.agent?.session?.id;
+            const currentChatId = typeof sessionId === 'string' ? bridge.chatForSession(sessionId) : undefined;
+            const authorization = authorizeToolInvocation({ tier, toolName: tool.name, args, currentChatId });
+            if (!authorization.ok) throw new Error(authorization.reason);
+            return tool.execute(args, exec);
+        },
+    };
+    return ctx.tools.register(gated);
+}
