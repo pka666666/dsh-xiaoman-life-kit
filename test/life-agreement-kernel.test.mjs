@@ -61,13 +61,26 @@ test('duplicate original event and stale candidate cannot resurrect revoked agre
   assert.equal(f.apply(revise,f.turn('changed','改成雨声')).revision,2)
   assert.equal(f.apply(revoke,f.turn('removed','不要再留了')).revision,3)
   f.restart()
-  assert.deepEqual(f.k.current(f.context).agreement,{id:first.id,revision:3,status:'revoked',endedBy:'owner-revoked'})
+  assert.deepEqual(f.k.current(f.context).agreement,{id:first.id,revision:3,status:'revoked',quietUntil:new Date(2026,11,30,0,0,0).getTime(),endedBy:'owner-revoked'})
   const retry=f.apply(accept,one)
   assert.equal(retry.status,'revoked');assert.equal(retry.currentRevision,3)
   assert.equal(f.apply({...revise,expectedRevision:3},f.turn('later','改成雨声')).reason,'agreement-state-conflict')
   assert.equal(f.apply({...accept,expectedRevision:0},f.turn('new','碰到合适的空站台、只有风声无配乐素材帮我留一个，不用特意搜索，今晚别推视频了')).reason,'agreement-version-conflict')
   assert.equal(f.k.checkOpportunity(f.context,{id:first.id,revision:2,observationId:'old',source:'passive-encounter',verified:true,matched:true}).reason,'agreement-not-current')
   assert.equal(readFileSync(f.file,'utf8').includes('雨声'),false)
+})
+
+test('revoking material does not remove a separate tonight-no-video constraint',t=>{
+  const f=fixture(t)
+  const first=f.apply(accept,f.turn('original',initial))
+  assert.equal(first.ok,true)
+  assert.equal(f.apply({...revoke,expectedRevision:1},f.turn('removed','不要再留了')).revision,2)
+  const quiet=f.k.current(f.context).agreement.quietUntil
+  assert.equal(quiet,new Date(2026,11,30,0,0,0).getTime())
+  const {quietChange,...again}=accept
+  const fresh=f.apply({...again,expectedRevision:2},f.turn('fresh',initial))
+  assert.equal(fresh.ok,true)
+  assert.equal(f.k.current(f.context).agreement.quietUntil,quiet)
 })
 
 test('S05: missing, revoked, aborted and changed owner turn cannot read or write; model scope is rejected',t=>{

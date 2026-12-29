@@ -29,13 +29,13 @@ export function agreementScope({accountTag, characterId, ownerUid, ownerQQ}={}) 
 const validRow = r => exactKeys(r,['id','revision','status','subject','sound','excludeMusic','quietUntil','endedBy','events']) &&
   idPattern.test(r.id||'') && integer(r.revision) && r.revision>0 &&
   ['active','revoked'].includes(r.status) && integer(r.quietUntil) &&
-  (r.status==='active' ? text(r.subject,100)&&text(r.sound,100)&&typeof r.excludeMusic==='boolean'&&r.endedBy==='' : r.subject===''&&r.sound===''&&r.excludeMusic===false&&r.quietUntil===0&&r.endedBy==='owner-revoked') &&
+  (r.status==='active' ? text(r.subject,100)&&text(r.sound,100)&&typeof r.excludeMusic==='boolean'&&r.endedBy==='' : r.subject===''&&r.sound===''&&r.excludeMusic===false&&r.endedBy==='owner-revoked') &&
   Array.isArray(r.events) && r.events.length>0 && r.events.length<=MAX_EVENTS &&
   r.events.every((e,i)=>exactKeys(e,['key','proposal','revision'])&&hex.test(e.key||'')&&hex.test(e.proposal||'')&&e.revision===i+1) &&
   new Set(r.events.map(e=>e.key)).size===r.events.length &&
   r.events.at(-1).revision===r.revision
-const publicRow = r => r ? {id:r.id,revision:r.revision,status:r.status,
-  ...(r.status==='active'?{subject:r.subject,sound:r.sound,excludeMusic:r.excludeMusic,trigger:'passive-encounter',quietUntil:r.quietUntil}:{}),
+const publicRow = r => r ? {id:r.id,revision:r.revision,status:r.status,quietUntil:r.quietUntil,
+  ...(r.status==='active'?{subject:r.subject,sound:r.sound,excludeMusic:r.excludeMusic,trigger:'passive-encounter'}:{}),
   ...(r.endedBy?{endedBy:r.endedBy}:{})} : null
 
 /** Share the existing plan transaction lock and local path validator.
@@ -113,7 +113,8 @@ export function createLifeAgreementKernel({dataDir,withLock,validateDataPath,now
         subject:action==='revoke'?'':subject??row.subject,
         sound:action==='revoke'?'':sound??row.sound,
         excludeMusic:action==='revoke'?false:excludeMusic??row.excludeMusic,
-        quietUntil:action==='revoke'?0:quietUntil??(action==='accept'?0:row.quietUntil),
+        // Revoking the material request is not an instruction to resume videos.
+        quietUntil:quietUntil??row?.quietUntil??0,
         endedBy:action==='revoke'?'owner-revoked':'',
         events:[...(row?.events||[]),{key,proposal:signature,revision}]}
       if(!validRow(next))return deny('invalid-agreement-change')

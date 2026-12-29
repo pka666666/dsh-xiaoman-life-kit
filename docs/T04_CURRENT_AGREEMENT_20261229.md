@@ -32,3 +32,9 @@
 2. T04 续接 QQ 真实原始纯文本消息与确切 Host claim，排除合成轮次、引用、转发、迟到、撤权、换号；在主 Session/QQ 共用约定，不自建第二份人格/长记忆/约定。
 3. 验证用户改口前后的同标识、当前任务引用读取与可用记忆关联。候选保留、已分享/未知回执、安静不推、QQ 自然接话归 T05，不可提前跳过。
 4. T13 核验该新文件完整备份/恢复与旧版回退；当前没有将其加入历史记忆备份恢复白名单，避免旧快照复活撤销。独立恢复方案未经验证前禁止部署。本候选仅在临时 profile 回放。
+
+### Windows CI 与静默边界补充
+
+[Windows CI #771](https://github.com/pka666666/dsh-xiaoman-life-kit/actions/runs/52507438538) 对 `bdb181ec9a1ab9b8ce0146310ccf3ac5597e4913` 完成 SUCCESS。实际 [job 日志](https://github.com/pka666666/dsh-xiaoman-life-kit/actions/runs/52507438538/job/162444412967) 核对 289/289、全部门禁及 Life52/OneBot31 parity、受控 agreement runtime 与 session rebind PASS。此 CI 是补充下一项静默边界修复之前的快照。
+
+后续代码补齐“撤回素材不等于解除今晚不推视频”这一边界，撤回后保留独立静默截止直到自然到期；重新接受同槽新约定也不自动解除。专项新增 1 项，7/7 PASS；实际 pinned npm parity 及受控 Host 探针再次 PASS。新候选需再次等待 Windows CI。静默尚未接入实际发送链，仍不能承诺外发已屏蔽。
