@@ -38,7 +38,7 @@ for (const pkg of packages) {
       let actualOld = 0, actualNew = 0
       for (let j = i + 1; j < entry.lines.length; j++) {
         const line = entry.lines[j]
-        if (line.startsWith('@@ ') || line === '===================================================================' || line.startsWith('--- a/') || line === '--- /dev/null') break
+        if (line.startsWith('diff --git ') || line.startsWith('@@ ') || line === '===================================================================' || line.startsWith('--- a/') || line === '--- /dev/null') break
         if (line.startsWith('\\')) continue
         if (line.startsWith(' ')) { actualOld++; actualNew++ }
         else if (line.startsWith('+')) actualNew++

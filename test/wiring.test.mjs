@@ -22,7 +22,7 @@ test('life 主入口：导入并安装 Symbol 通道，不再挂 globalThis.__xi
 
 test('onebot 入口与 bridge：走 Symbol 通道 + 本地纠正取消，不写字符串全局', () => {
   const index = read('overlay/dsh-onebot-qq/lib/index.js')
-  assert.match(index, /import \{ readQQChannel \} from '\.\.\/\.\.\/\.\.\/\.\.\/\.\.\/shared\/qq-bridge-channel\.mjs'/)
+  assert.match(index, /import \{ subscribeOwnerTransport \} from '\.\.\/\.\.\/\.\.\/\.\.\/\.\.\/shared\/qq-bridge-channel\.mjs'/)
   assert.match(index, /bindOwnerTransport\(\{ ownerId: lifeOwnerQQ, sendOwnerPrivate: qqSendOwnerPrivate \}\)/)
   assert.match(index, /releaseLifeChannel\?\.\(\)/)
   assert.equal(index.includes('__xiaomanQQTransport'), false)

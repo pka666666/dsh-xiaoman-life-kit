@@ -170,3 +170,5 @@ CI #870 分类覆盖回归、#875 Acorn 8.15.0 真实解析专项均 SUCCESS。�
 - SCC 实际边（CI #933）：cold-state-snapshot→storage-migration-queue（assertMigrationStartupSafe）；portable-disaster-queue→storage-migration-queue（readMigrationJob）、→cold-state-snapshot（5 个恢复入口）；storage-migration-queue→portable-disaster-queue（offlineReservationLock、readPortableDisasterJob）；storage-location↔storage-vision-cache-access（probeVisionCacheAccess / validateLocalDataPath）；prompt-setup↔prompt（readMemoryFiles / expandHome）。后续应拆出无反向依赖的职责，必须在 pinned 发行验证。
 - T04 Life 装配修复 98661c9 / #934 SUCCESS，唯一约定 schema 来自 life-agreement-application，注册失败及 dispose 释放桥和 timer。OneBot 重载绑定及既有 Agent schema 失效仍待处理。
 - T06 5ca5643 / #935 SUCCESS，旧子串匹配和 prepare/收尾期间追加退出；独立复审后追加 claim 范围为当前 Host turn，保持原文、任务编号、当前管理员及账号约束。T03 通知出站动态执行权限增加 canCommit 围栏。真实 Host 未验证；未完成结构验收。
+
+- T04 通道安装与 OneBot transport 订阅归属 shared/qq-bridge-channel.mjs；绑定代次由 OneBot 装配入口提供，旧传输由每次解绑撤销。Life outbox 仍由 durable-store 唯一写入，明确未知回执标为 failed/outcome-unknown，剥离正文并停止自动重试；对崩溃遗留 sending 租约的既有恢复机制未做变更，待审。现有 Agent 已捕获的 schema 仍需独立迁移。

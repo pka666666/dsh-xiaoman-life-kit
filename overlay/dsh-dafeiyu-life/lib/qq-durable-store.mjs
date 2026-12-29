@@ -269,7 +269,13 @@ export function openQqDurableStore({ dir, file = 'qq-bridge.sqlite', legacy = {}
     })
   }
   /** 发送失败：退回 pending 并设置指数退避（基数 retryMs，封顶 OUTBOX_MAX_RETRY_MS）。 */
-  function failOutbox(id, { at, error = '' } = {}) {
+  function failOutbox(id, { at, error = '', uncertain = false } = {}) {
+    // Quarantine ambiguous receipts without retaining the private body.
+    if (uncertain) return tx(() => {
+      const result = db.prepare("UPDATE outbox SET state = 'failed', text = '', lease_until = 0, error = 'outcome-unknown' WHERE id = ? AND state = 'sending'").run(String(id))
+      db.prepare("DELETE FROM outbox WHERE state = 'failed' AND id NOT IN (SELECT id FROM outbox WHERE state = 'failed' ORDER BY last_attempt_at DESC, rowid DESC LIMIT ?)").run(OUTBOX_SEEN_LIMIT)
+      return result.changes === 1
+    })
     const t = Number.isFinite(at) ? at : now()
     return tx(() => {
       const row = db.prepare('SELECT * FROM outbox WHERE id = ?').get(String(id))

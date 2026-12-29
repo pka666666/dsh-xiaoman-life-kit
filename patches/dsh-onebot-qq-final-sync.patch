@@ -263,3 +263,60 @@ index 28ef9c0..1f43b2d 100644
          }
          catch (error) {
              hostPrimitives = null; // 旧宿主无 seed 表：走回落 shim
+diff --git a/lib/index.js b/lib/index.js
+index bce3247..90195e7 100644
+--- a/lib/index.js
++++ b/lib/index.js
+@@ -12,7 +12,7 @@ import { createPokeHandler } from './poke.js';
+ import { setFaceStyle } from './cq.js';
+ import { homedir } from 'node:os';
+ import { join } from 'node:path';
+-import { readQQChannel } from '../../../../../shared/qq-bridge-channel.mjs';
++import { subscribeOwnerTransport } from '../../../../../shared/qq-bridge-channel.mjs';
+ import { resolveLifeOwnerId, redactIdentityConfig } from './xiaoman-qq-authority.js';
+ // R1 部署加固：peer 依赖解析失败/关键模块缺失时必须显眼报错并 fail-loud，
+ // 不能静默不挂载。静态 import 会在本模块任何代码运行之前就以晦涩的
+@@ -810,26 +810,36 @@ export function apply(ctx, config) {
+         // QQ 平台说明与 qq_* 工具现按会话 agent 注入（见 ChatBridge.installChannelScope）
+         // 小满 life 自主分享出口：只允许发往已配置的管理员（主人）QQ 私聊，不接受群聊或任意用户目标。
+         const lifeOwnerQQ = policy.lifeOwnerQQ;
++        let transportGeneration = 0;
+         const qqSendOwnerPrivate = async ({ text } = {}) => {
+             if (!lifeOwnerQQ) return { ok: false, error: 'life-owner-not-configured' };
+             const body = String(text ?? '').trim();
+             if (!body) return { ok: false, error: 'empty-message' };
+             if (body.length > 1200) return { ok: false, error: 'message-too-long' };
+             try {
+-                await bridge.sendToChat('private:' + lifeOwnerQQ, body, { proactive: true });
+-                return { ok: true };
++                const expectedAccountId = String(connection.selfId ?? '').trim();
++                const generation = transportGeneration;
++                const canCommit = () => generation === transportGeneration && !bridge.stopping && expectedAccountId !== '' &&
++                    String(connection.selfId ?? '').trim() === expectedAccountId &&
++                    resolveLifeOwnerId(policy.lifeOwnerQQ, policy.adminUsers) === lifeOwnerQQ;
++                if (!canCommit()) return { ok: false, error: 'owner-binding-unavailable' };
++                const ids = await bridge.sendToChat('private:' + lifeOwnerQQ, body, { proactive: true, expectedAccountId, canCommit });
++                return canCommit() && Array.isArray(ids) && ids.some(id => typeof id === 'string' && id.trim())
++                    ? { ok: true } : { ok: false, error: 'outcome-unknown', uncertain: true };
+             }
+-            catch (error) { return { ok: false, error: describeError(error) }; }
++            catch { return { ok: false, error: 'outcome-unknown', uncertain: true }; }
+         };
+         // 小满 life 自主分享出口：只绑定到已配置的主人文 QQ 私聊；通道是 Symbol 键、非字符串全局。
+         let releaseLifeChannel = null;
+         try {
+-            const lifeChannel = readQQChannel();
+-            if (lifeChannel && /^[1-9]\d{5,15}$/.test(lifeOwnerQQ)) {
+-                releaseLifeChannel = lifeChannel.bindOwnerTransport({ ownerId: lifeOwnerQQ, sendOwnerPrivate: qqSendOwnerPrivate });
+-            }
++            releaseLifeChannel = subscribeOwnerTransport(lifeChannel => {
++                if (!/^[1-9]\d{5,15}$/.test(lifeOwnerQQ)) return;
++                const detach = lifeChannel.bindOwnerTransport({ ownerId: lifeOwnerQQ, sendOwnerPrivate: qqSendOwnerPrivate });
++                return () => { transportGeneration++; detach(); };
++            });
+         } catch (error) { log('warn', 'life QQ 通道绑定失败: ' + describeError(error)); }
+         return async () => {
++            transportGeneration++;
+             try { releaseLifeChannel?.(); } catch { /* ignore */ }
+             await injectChannel?.stop();
+             await bridge.stop();
