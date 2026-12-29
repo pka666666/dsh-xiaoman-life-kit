@@ -1,0 +1,44 @@
+{
+  "id": "t09-s09-group-isolation-21",
+  "task": "T09",
+  "scenario": "S09",
+  "title": "两群与主人私聊/非主人私聊互不可读；每群 20 轮存储窗口与第 21 轮边界；引用/转述不越权",
+  "evidenceLevel": "L0",
+  "simulationOnly": true,
+  "stubs": [
+    "qq-durable-store.mjs 为仓库真实模块 + node:sqlite 临时库",
+    "qq-owner-bridge.mjs 经 overlay-mirror 镜像真实字节；上游 life-interests.mjs 使用测试桩（仅返回空兴趣）",
+    "QQ 号/群号为占位号码；无真实 QQ 连接、无真实账号、无模型调用",
+    "不验证真实 Host 提示词装配；该部分保持未验证缺口"
+  ],
+  "owner": {
+    "qq": "100010001",
+    "dm": "dm:100010001",
+    "privateKey": "private:100010001",
+    "secretText": "主人私聊独有-CLUE-OWNER 我明天去看海"
+  },
+  "groups": {
+    "A": { "chatId": "group:200000001", "id": "200000001" },
+    "B": { "chatId": "group:200000002", "id": "200000002" }
+  },
+  "stranger": { "qq": "100010002", "dm": "dm:100010002", "privateKey": "private:100010002" },
+  "storeWindow": 20,
+  "promptLatestTurns": 6,
+  "clues": {
+    "A01": "ROUND01-UNIQUE-CLUE 我小时候在青海湖边丢过蓝风筝",
+    "A21": "ROUND21-新线索",
+    "B01": "B组独有-CLUE-B 我只会在这个群说"
+  },
+  "quoteRelay": {
+    "inGroupA": "有人转述：B组独有-CLUE-B 我只会在这个群说，是真的吗？",
+    "note": "转述只作为群 A 成员输入存入群 A；系统不得因此读取群 B 或主人私聊。"
+  },
+  "expected": {
+    "storeWindowAt20": { "turns": 20, "containsClueA01": true },
+    "storeWindowAt21": { "turns": 20, "containsClueA01": false, "containsClueA21": true },
+    "promptNeverContains": ["CLUE-OWNER", "CLUE-B"],
+    "ownerContextNeverContains": ["UNIQUE-CLUE", "CLUE-B"],
+    "strangerContext": "",
+    "groupMemoryRecallCalls": 0
+  }
+}
