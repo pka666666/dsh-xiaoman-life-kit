@@ -357,3 +357,19 @@
 
 - [Windows CI #947](https://github.com/pka666666/dsh-xiaoman-life-kit/actions/runs/52566465413)（`9283e078a79c42898a5f4aadeff8ea6cadb21fe4`）SUCCESS：364/364、57 文件、Life 54 / QQ 36、AST 440 节点/1107 边/0 未解析/4 动态/2 SCC、分类 132/308/0，禁止边及扩张循环为空。
 - T02 独立执行聚合反例：QQ 12 与 Life 12 放入同一输入得到 24，未区分统计粒度；同 sample 的矛盾值 12/22 被先到值 12 掩盖，虽计冲突却仍给确定总数。未知 kind 文档被解析为零记录且无错误。要求区分来源、限定去重域、冲突/未知输入不出确定对照结论。T06 静态确认 `_label` 仍显示已完成、`_notificationText` 仍以成功勾号开头而后才提示工具失败，要求统一区分执行结束和产物验收，保持持久状态和授权不变。
+
+## 2026-12-29 T04 QQ 约定工具生命周期与 Life 重载修复
+
+- 从集成分支 `codex/t04-t05-t06-integration-20261229`（`67b6864`）新建独立分支 `codex/t04-qq-agreement-life-reload-20261229`；未修改 `shared/qq-bridge-channel.mjs`、OneBot `index.js`、Life 持久 outbox、锁定四册、main 或集成分支。
+- ChatBridge 新增按 Agent scope 的约定工具注册句柄与对账：在 scope 安装、主人私聊入站、每次 dispatch、user/message 与 turn/start 重新读取当前 Life 通道及其 schema。通道或 schema 变化时先调用 Host 精确 disposer 卸下旧注册，再以当前 `channel.getOwnerAgreementTool()` 原对象重新注册（不复制 schema）；旧注册尚未刷新时执行 fail-closed（当前通道或 live schema 不等于注册快照即拒绝）。
+- 约定轮次证明在 dispatch 时绑定当时的 Life 通道与 schema 快照，仅作用于被动约定 capture；通用管理员任务 capture 不复用该门。stop 与 chat 移除释放对应工具注册并清除句柄表。仅配置的主人私聊且 Life 通道 ownerId 等于配置 owner 才注册；群聊、其他管理员、其他主人通道不注册且调用被拒。
+- 本地证据：`node scripts/check-all.mjs` 通过（语法、补丁覆盖、隐私扫描、设计锁定、361/361 测试、57 个测试文件）；新增 `test/t04-owner-agreement-lifecycle.test.mjs` 9 项覆盖 Life 先/后启动、重载、同通道 schema 变更、旧凭据跨重载失效、撤权/换 owner、群/非主人拒绝、任务凭据独立、stop/chat 移除释放。`XIAOMAN_AST_AUDIT=1 node scripts/verify-patch-apply.mjs --local-archives ...` 两 pinned 包 overlay 逐字节一致，agreement/memory/rebind 运行时探针通过；AST 439/1106/666/0/4/3、分类 23/416 与基线 `67b6864` 相同。
+- 剩余：真实 DSH Host 实机未运行（本机无宿主 node_modules），未实机验证真实 `tools/change`、agent scope 释放及真实 QQ 端到端；通道安装本身不向 OneBot 发事件，空闲 Agent 的工具表要等下一轮/入站边界才刷新，期间旧工具一律 fail-closed。未触发 GitHub CI，待推送后由远端验证。
+
+- 2026-12-30：T04 真实 DSH 宿主验收通过（6/6）。用本机已装 DSH 0.3.0-rc.5 运行时与 DSH 自带 Node 24.22.3，在独立进程加载真实 Cordis/SystemPrompt/ToolsService/原生注册表/dsh-scope 与由三层补丁生成的 onebot 包，验证 Life 先/后启动、重载换 schema、同轮重载、旧凭据/旧工具 fail-closed、管理员撤权卸载、群/非主人/他人 owner 拒绝、任务凭据独立、真实 scope dispose 与 bridge.stop 释放；既有三个真实宿主探针同时通过，生产 profile 未修改。另加固：撤权在绑定处即卸载、scope 释放清理 tracker/工具注册；重生成 onebot final-sync 补丁。本地 check-all 361/361、AST 无增量。剩余：真实 QQ 端到端与真实模型需部署后另行验收；详见 docs/T04_REAL_HOST_ACCEPTANCE_20261230.md。
+
+### 2026-12-30 独立审查与整合说明
+
+- 核对独立分支 `ffa59ef661033e61be8a9b5ea5101e395fa29c78` 的三提交、工具注册/释放、live channel/schema 检查及管理员任务凭据独立性。候选报告包含真实 DSH runtime 独立探针 6/6（Life 应用结果为桩，非完整真实 Life 持久化），另有冷重启后生产 QQ status/accept 和真实落账的实施者记录；本轮未亲自重跑真实环境。冷重启后的真实 QQ 成功不单独证明热重载期间同一 Agent 无中断复用；真实端到端 revise/revoke、跨重启保留、受影响全链路仍待证。T04 生命周期候选代码进入集成，T04 整体及 T07 尚不放行。
+- 以最新集成版本为基准只采用 T04 三个业务模块的发行补丁段，保留已通过 CI 的其他段及 T01 prompt-paths/分类工作，不用旧分支整包覆盖。完整 Windows CI 待证。
+- 生产切换由实施者报告，非本轮验收执行/授权；报告中按 `adminUsers` 首项设置 `lifeOwnerQQ` 不能证明该身份是项目主人，需所有者核对并按明确授权决定恢复或保留。不能据此认定生产放行，不能再自动更改配置或发送真实消息。生产原始证据及备份留本地，不在仓库保存实际路径/标识。热重载后 OneBot 不重连作为 T13 缺陷；staging 最终补丁覆盖问题待独立修复。

@@ -234,3 +234,17 @@ CI #870 分类覆盖回归、#875 Acorn 8.15.0 真实解析专项均 SUCCESS。�
 
 - [Windows CI #947](https://github.com/pka666666/dsh-xiaoman-life-kit/actions/runs/52566465413)（`9283e078a79c42898a5f4aadeff8ea6cadb21fe4`）SUCCESS：364/364、57 文件、Life 54 / QQ 36、AST 440 节点/1107 边/0 未解析/4 动态/2 SCC、分类 132/308/0，禁止边及扩张循环为空。
 - T02 独立执行聚合反例：QQ 12 与 Life 12 放入同一输入得到 24，未区分统计粒度；同 sample 的矛盾值 12/22 被先到值 12 掩盖，虽计冲突却仍给确定总数。未知 kind 文档被解析为零记录且无错误。要求区分来源、限定去重域、冲突/未知输入不出确定对照结论。T06 静态确认 `_label` 仍显示已完成、`_notificationText` 仍以成功勾号开头而后才提示工具失败，要求统一区分执行结束和产物验收，保持持久状态和授权不变。
+
+### T04 QQ 约定工具生命周期（2026-12-29）
+
+- 基线 `67b6864` 的独立分支 `codex/t04-qq-agreement-life-reload-20261229`：ChatBridge 维护每 Agent scope 的约定工具注册句柄，在 scope 安装与每个新入站/dispatch/user-message/turn-start 重新对账当前 Life 通道和 schema；Host 无更新 API，故先精确 dispose 再以同一 schema 来源重新 register。stop/chat 移除释放注册。
+- qq-agreement-owner-turn 的 turn 凭据增加仅限被动约定的 Life 通道+schema 快照门；管理员任务 proof 不复用该门。旧通道/旧 schema/撤权/换 owner 下旧工具与旧凭据 fail-closed；仅主人私聊且通道 owner 匹配时注册。
+- 更新 `patches/dsh-onebot-qq-final-sync.patch`（bridge.js/tools.js/qq-agreement-owner-turn.js，并保留既有 client.js 同步块）。本地全量门禁与 pinned 包补丁重放一致；AST 无新增节点/边/循环。真实 Host 未实机验证。
+
+- 2026-12-30 T04 实机：在已安装 DSH 0.3.0-rc.5 运行时（DSH Node 24）上以真实工具注册表/作用域执行 6 项 T04 生命周期用例全部通过，并同时跑通既有 qq-tool-guard/task-guard/task-agent 真实宿主探针；生产 profile 未动。补充加固为撤权即卸载、scope 释放清理 tracker 与注册；onebot final-sync 补丁重生成。本地 361/361，AST 与基线一致。真实 QQ 端到端保留为后续部署验收。
+
+### 2026-12-30 独立审查与整合说明
+
+- 核对独立分支 `ffa59ef661033e61be8a9b5ea5101e395fa29c78` 的三提交、工具注册/释放、live channel/schema 检查及管理员任务凭据独立性。候选报告包含真实 DSH runtime 独立探针 6/6（Life 应用结果为桩，非完整真实 Life 持久化），另有冷重启后生产 QQ status/accept 和真实落账的实施者记录；本轮未亲自重跑真实环境。冷重启后的真实 QQ 成功不单独证明热重载期间同一 Agent 无中断复用；真实端到端 revise/revoke、跨重启保留、受影响全链路仍待证。T04 生命周期候选代码进入集成，T04 整体及 T07 尚不放行。
+- 以最新集成版本为基准只采用 T04 三个业务模块的发行补丁段，保留已通过 CI 的其他段及 T01 prompt-paths/分类工作，不用旧分支整包覆盖。完整 Windows CI 待证。
+- 生产切换由实施者报告，非本轮验收执行/授权；报告中按 `adminUsers` 首项设置 `lifeOwnerQQ` 不能证明该身份是项目主人，需所有者核对并按明确授权决定恢复或保留。不能据此认定生产放行，不能再自动更改配置或发送真实消息。生产原始证据及备份留本地，不在仓库保存实际路径/标识。热重载后 OneBot 不重连作为 T13 缺陷；staging 最终补丁覆盖问题待独立修复。

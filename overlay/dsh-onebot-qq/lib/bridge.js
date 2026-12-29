@@ -174,6 +174,9 @@ export class ChatBridge {
     pluginCommit;
     stopping = false;
     _qqIngressFence = createQQIngressFence();
+    /** T04: per-Agent owner-agreement tool registrations, always reconciled
+     * against the current Life channel and its current schema. */
+    _ownerAgreementTools;
     foregroundUsage = new ForegroundUsageMeter({read: ({agent,session}) => {
         const projections = agent.ctx?.sessionProjections ?? this.deps.ctx?.sessionProjections ??
             agent.ctx?.get?.('sessionProjections') ?? this.deps.ctx?.get?.('sessionProjections');
@@ -216,6 +219,7 @@ export class ChatBridge {
             onChatRemoved: chat => {
                 this.foregroundUsage?.forget(chat.chatId);
                 if (chat.chatId.startsWith('private:')) this._qqIngressFence?.forget(chat.chatId.slice(8));
+                this._disposeOwnerAgreementTool(chat.agent?.ctx);
                 this.stopTyping(chat);
                 // W1/T5: forget the chat's injected round (and its trace mapping).
                 this.deps.config.inject?.clearChat(chat.chatId);
@@ -696,6 +700,7 @@ export class ChatBridge {
         this.stopping = true;
         this.foregroundUsage?.dispose();
         this._qqIngressFence?.clear();
+        this._disposeAllOwnerAgreementTools();
         if (this.sessionEventOff !== undefined) {
             this.sessionEventOff();
             this.sessionEventOff = undefined;
@@ -911,6 +916,7 @@ export class ChatBridge {
                 });
                 const agent = this.chats.get('private:' + uid)?.agent;
                 this._agreementTurnTrackers?.get(agent?.ctx)?.clear();
+                if (agent !== undefined) this.syncOwnerAgreementTool(agent.ctx, 'private:' + uid);
             }
             try {
                 if (this._maybeCancelByCorrection(event))
@@ -1040,6 +1046,9 @@ export class ChatBridge {
         const final = this.prefixTurn(chatId, text);
         const fallback = this.chats.get(chatId)?.lastNickname ?? '';
         const chat = await this.ensureChat(chatId, nickname ?? fallback);
+        // T04: reconcile the owner-private agreement tool with the current Life
+        // channel/schema before a new message can start a new model turn.
+        if (chatId.startsWith('private:')) this.syncOwnerAgreementTool(chat.agent.ctx, chatId);
         if (nickname !== undefined && nickname !== '')
             chat.lastNickname = nickname;
         // 是否需要先回一句由主模型根据上下文自行决定：它若决定先说一声，
@@ -1098,13 +1107,23 @@ export class ChatBridge {
                 generation: this.deps.connection?.accountGeneration,
             }) : null;
         if (source && tracker) {
+            const lifeBinding = this._ownerAgreementBinding();
             const current = () => isDirectSourceCurrent(source) && !this.stopping && this.chats.get(chatId) === chat &&
                 chatId === 'private:' + source.owner &&
                 this.deps.policy?.adminUsers?.map(String).includes(source.owner) === true &&
                 this.deps.connection?.connected === true &&
                 normalizeQqUserId(this.deps.connection?.selfId) === source.bot &&
                 this.deps.connection?.accountGeneration === source.generation;
-            tracker.prepare(source, hostMessage, current);
+            tracker.prepare(source, hostMessage, current, {
+                // The passive-agreement proof is bound to the exact Life channel
+                // and schema present at dispatch; a Life reload invalidates it.
+                // The generic task proof (forTask capture) ignores this gate.
+                lifeCurrent: () => {
+                    const live = this._ownerAgreementBinding();
+                    return lifeBinding !== null && live !== null &&
+                        live.channel === lifeBinding.channel && live.spec === lifeBinding.spec;
+                },
+            });
         }
         try { chat.agent.followup(hostMessage); }
         catch (error) { tracker?.clear(); throw error; }
@@ -2072,6 +2091,10 @@ export class ChatBridge {
         if (event.type === 'user/message') {
             // 小满 life 共享通道：仅主人私聊，记录本轮主人原文并预取 life 记忆；群聊不进入。
             this._lifeTrackUser(chatId, event);
+            // T04: a host/web message in the owner session is also a new turn
+            // boundary; refresh the Life-owned tool from the current channel.
+            if (typeof chatId === 'string' && chatId.startsWith('private:'))
+                this.syncOwnerAgreementTool(chat.agent.ctx, chatId);
             // T2-B2: a user-question-reply user message (this bridge's settled
             // answer, or a Web-side answer) means the outstanding batch is settled —
             // drop it so later plain text stops being intercepted as answers.
@@ -2085,6 +2108,9 @@ export class ChatBridge {
             // 本机补丁：把本轮绑定到之前签发的首泡票据，并清理上一轮的中间态。
             this.streamReply?.onTurnStart(chatId, session.id, event);
             this._lifeActivateTurn(chatId);
+            // T04: re-read the live Life channel/schema for the new turn.
+            if (typeof chatId === 'string' && chatId.startsWith('private:'))
+                this.syncOwnerAgreementTool(chat.agent.ctx, chatId);
             // B8: a new turn begins — prune the previous turn's recalled-id
             // residue (see InterimTracker.onTurnStart for the safety analysis).
             this.interim.onTurnStart(chat);
@@ -2326,10 +2352,19 @@ export class ChatBridge {
             (this._agreementTurnTrackers ??= new WeakMap()).set(agentCtx, tracker);
             agentCtx.on('agent/inbox/inserted', payload => { tracker.inserted(payload); });
             agentCtx.on('agent/inbox/claimed', payload => { tracker.claim(payload); });
+            // Releasing the Agent scope (or a bridge reload that disposes it)
+            // must also drop its turn proof and agreement-tool registration.
+            if (typeof agentCtx.effect === 'function') {
+                agentCtx.effect(() => () => {
+                    tracker.clear();
+                    this._disposeOwnerAgreementTool(agentCtx);
+                });
+            }
             // Only this owner-private Agent may receive the Life-owned tool.
-            // The execution path captures a fresh claimed-turn proof; registration
-            // itself conveys no authority and does not create local agreement state.
-            if (this._isOwnerLifePrivateChat(chatId)) registerOwnerAgreementTool(agentCtx, this, this._lifeOwnerBridge());
+            // Registration itself conveys no authority and does not create local
+            // agreement state; reconcile against the current Life channel now
+            // and again on each new inbound/turn boundary.
+            if (this._isOwnerLifePrivateChat(chatId)) this.syncOwnerAgreementTool(agentCtx, chatId);
         }
 
         // T03 P0: guard the complete DSH execution pipeline for this QQ Agent,
@@ -2385,6 +2420,88 @@ export class ChatBridge {
         }
         catch { return null; }
     }
+    /** T04: the current Life channel and its live agreement schema, never copied. */
+    _ownerAgreementBinding() {
+        try {
+            const channel = this._lifeOwnerBridge();
+            if (!channel || typeof channel.getOwnerAgreementTool !== 'function') return null;
+            const configuredOwner = String(this.deps.policy?.lifeOwnerQQ ?? '').trim();
+            const admins = Array.isArray(this.deps.policy?.adminUsers)
+                ? this.deps.policy.adminUsers.map(String) : [];
+            // Revocation (or a foreign-owner channel) removes the tool at the
+            // next reconcile and never yields a usable binding.
+            if (!configuredOwner || admins.includes(configuredOwner) !== true ||
+                typeof channel.getOwnerId !== 'function' || channel.getOwnerId() !== configuredOwner) return null;
+            const spec = channel.getOwnerAgreementTool();
+            if (!spec || spec.name !== 'dafeiyu_owner_agreement' ||
+                typeof spec.description !== 'string' || !spec.parameters) return null;
+            return { channel, spec };
+        }
+        catch { return null; }
+    }
+    /** T04: reconcile one owner-private Agent's agreement tool with the current
+     * Life channel/schema. The old exact registration is disposed before a new
+     * one is mounted (the Host forbids same-scope duplicates and has no update
+     * API), so a reloaded Life or changed schema never leaves the old
+     * description executable on the new channel. Failures fail closed.
+     */
+    syncOwnerAgreementTool(agentCtx, chatId) {
+        if (this.stopping === true) {
+            if (this._ownerAgreementTools?.has(agentCtx)) this._disposeOwnerAgreementTool(agentCtx);
+            return null;
+        }
+        const ownerChat = this._isOwnerLifePrivateChat(chatId);
+        const existing = this._ownerAgreementTools?.get(agentCtx);
+        if (!ownerChat) {
+            if (existing !== undefined) this._disposeOwnerAgreementTool(agentCtx);
+            return null;
+        }
+        if (!agentCtx || typeof agentCtx !== 'object') return null;
+        try {
+            if (existing !== undefined && existing.chatId !== chatId) {
+                this._disposeOwnerAgreementTool(agentCtx);
+            }
+            const binding = this._ownerAgreementBinding();
+            const configuredOwner = String(this.deps.policy?.lifeOwnerQQ ?? '').trim();
+            const owned = binding !== null && typeof binding.channel.getOwnerId === 'function' &&
+                binding.channel.getOwnerId() === configuredOwner;
+            const current = this._ownerAgreementTools?.get(agentCtx);
+            if (!owned) {
+                if (current !== undefined) this._disposeOwnerAgreementTool(agentCtx);
+                return null;
+            }
+            if (current !== undefined && current.channel === binding.channel && current.spec === binding.spec) {
+                return current.dispose;
+            }
+            if (current !== undefined) this._disposeOwnerAgreementTool(agentCtx);
+            const dispose = registerOwnerAgreementTool(agentCtx, this, binding.channel, binding.spec);
+            if (typeof dispose !== 'function') return null;
+            (this._ownerAgreementTools ??= new Map()).set(agentCtx, {
+                chatId, channel: binding.channel, spec: binding.spec, dispose,
+            });
+            return dispose;
+        }
+        catch (error) {
+            try { this.deps.log('debug', 'owner agreement tool sync failed: ' + describeError(error)); }
+            catch { /* logging must not escape */ }
+            return null;
+        }
+    }
+    _disposeOwnerAgreementTool(agentCtx) {
+        const tools = this._ownerAgreementTools;
+        if (tools === undefined || agentCtx === undefined || agentCtx === null) return;
+        const entry = tools.get(agentCtx);
+        if (entry === undefined) return;
+        tools.delete(agentCtx);
+        try { entry.dispose?.(); }
+        catch { /* the host scope may already be disposed */ }
+    }
+    _disposeAllOwnerAgreementTools() {
+        const tools = this._ownerAgreementTools;
+        if (tools === undefined) return;
+        for (const agentCtx of [...tools.keys()]) this._disposeOwnerAgreementTool(agentCtx);
+        tools.clear();
+    }
     _maybeCancelByCorrection(event) {
         return applyExplicitCorrectionCancel({
             event,
@@ -2409,11 +2526,22 @@ export class ChatBridge {
     captureAgreementOwnerTurn(agent) {
         return this._captureCurrentTurn(agent, false);
     }
-    invokeOwnerAgreement(args, agent, channel) {
+    invokeOwnerAgreement(args, agent, channel, spec) {
         try {
+            const current = this._lifeOwnerBridge();
+            // A registered tool is bound to the exact Life channel/schema it was
+            // built from. After a Life reload the old tool must fail closed, not
+            // apply its stale description or cached schema to the new Life.
             if (!agent || agent.status !== 'running' || !channel ||
-                this._lifeOwnerBridge() !== channel) {
+                current !== channel) {
                 return { ok: false, reason: 'owner-agreement-context-unavailable' };
+            }
+            if (spec !== undefined) {
+                const liveSpec = typeof channel.getOwnerAgreementTool === 'function'
+                    ? channel.getOwnerAgreementTool() : null;
+                if (liveSpec !== spec) {
+                    return { ok: false, reason: 'owner-agreement-context-unavailable' };
+                }
             }
             const chatId = this.chatForSession(String(agent.session?.id ?? ''));
             const configuredOwner = String(this.deps.policy?.lifeOwnerQQ ?? '').trim();
@@ -2423,6 +2551,11 @@ export class ChatBridge {
             }
             const ownerTurn = this.captureAgreementOwnerTurn(agent);
             if (!ownerTurn || ownerTurn() !== true) {
+                return { ok: false, reason: 'owner-agreement-context-unavailable' };
+            }
+            // Final live boundary re-check: the turn proof is bound to the Life
+            // generation captured at dispatch, so a reload mid-turn rejects it.
+            if (this._lifeOwnerBridge() !== channel || ownerTurn() !== true) {
                 return { ok: false, reason: 'owner-agreement-context-unavailable' };
             }
             return channel.applyOwnerAgreement(args, ownerTurn);
