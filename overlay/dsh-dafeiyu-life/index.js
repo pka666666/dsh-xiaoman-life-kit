@@ -5202,8 +5202,19 @@ ${persona ? '你在这个场景下的角色人格与表达方式（真实性和�
     const native = hostModel()
     if (native) {
       const custom = configuredTaskModelRoute(cfg,'memeRules')
+      const expectedScope=trustedLifeAccountTag(),epoch=accountBinding.generation(),started=Date.now()
+      let attemptedRoute,tokenUsage=null
+      const onUsage=usage=>{tokenUsage=usage}
       recordModelTask(stateDir,'memeRules')
-      return hostText(native, promptText, custom, 120_000, 90_000,{debugScene:'memeRules'})
+      try{
+        attemptedRoute=resolveHostModelRoute(hostSelection(),withDefaultModelEffort(cfg,custom))
+        const output=await hostText(native,promptText,attemptedRoute,120_000,90_000,{debugScene:'memeRules',resolvedRoute:true,onUsage})
+        if(accountBinding.generation()===epoch)modelInvocationJournal.record({tokenUsage,scene:'memeRules',trigger:'meme-rules-update',expectedScope,durationMs:Date.now()-started,admitted:Boolean(attemptedRoute),provider:attemptedRoute.provider,model:attemptedRoute.model,reasoningEffort:attemptedRoute.reasoningEffort??null})
+        return output
+      }catch(error){
+        if(accountBinding.generation()===epoch)modelInvocationJournal.record({tokenUsage,scene:'memeRules',trigger:'meme-rules-update',expectedScope,durationMs:Date.now()-started,admitted:Boolean(attemptedRoute),provider:attemptedRoute?.provider||'',model:attemptedRoute?.model||'',reasoningEffort:attemptedRoute?attemptedRoute.reasoningEffort??null:undefined,error})
+        throw error
+      }
     }
     throw hostUnavailable()
   }
