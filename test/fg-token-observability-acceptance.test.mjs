@@ -107,7 +107,7 @@ test('G01/G02 每次合成模型调用记一条，disjoint usage 逐字段保留
     assert.equal(rows[0].usageStatus, 'reported')
     assert.equal(rows[0].usageSource, 'provider')
     assert.equal(rows[0].coverage, 'host-model-call')
-    assert.equal(rows[0].schemaVersion, 2)
+    assert.equal(rows[0].schemaVersion, 3)
     assert.deepEqual(rows[1].tokenUsage, { inputTokens: 4, cacheReadTokens: 2, cacheWriteTokens: 1, outputTokens: 3, totalTokens: 10 })
     assert.equal(rows[2].tokenUsage.totalTokens, 9)
     assert.ok(rows.every(row => row.result === 'completed'))
