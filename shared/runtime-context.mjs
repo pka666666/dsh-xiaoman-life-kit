@@ -17,9 +17,11 @@ const TRANSITIONS = Object.freeze({
 const nonEmpty = value => typeof value === 'string' && value.trim() !== ''
 const finiteTime = value => Number.isSafeInteger(value) && value >= 0
 const freeze = value => Object.freeze(value)
+// Only snapshots issued by this runtime instance can carry live authority.
+const issuedContexts = new WeakSet()
 
 function copyAndFreeze(context) {
-  return freeze({
+  const snapshot = freeze({
     version: 1,
     contextId: context.contextId,
     traceId: context.traceId,
@@ -34,6 +36,8 @@ function copyAndFreeze(context) {
     }),
     lifecycle: context.lifecycle,
   })
+  issuedContexts.add(snapshot)
+  return snapshot
 }
 
 /**
@@ -71,7 +75,7 @@ export function createRuntimeContextV1(input = {}) {
 
 /** Validate a context without mutating it or consulting model/user-controlled data. */
 export function validateRuntimeContextV1(context, expected = {}) {
-  if (!context || typeof context !== 'object' || context.version !== 1 ||
+  if (!context || typeof context !== 'object' || context.version !== 1 || !issuedContexts.has(context) ||
       !nonEmpty(context.contextId) || !nonEmpty(context.traceId) ||
       !context.actor || !nonEmpty(context.actor.id) || !ACTOR_SOURCES.has(context.actor.source) ||
       !CHANNELS.has(context.channel) || !context.conversation || !nonEmpty(context.conversation.id) ||
@@ -90,6 +94,7 @@ export function validateRuntimeContextV1(context, expected = {}) {
   if (expected.actorId !== undefined && context.actor.id !== String(expected.actorId)) return { ok: false, reason: 'actor-mismatch' }
   if (expected.conversationId !== undefined && context.conversation.id !== String(expected.conversationId)) return { ok: false, reason: 'conversation-mismatch' }
   if (expected.sessionId !== undefined && context.session.id !== String(expected.sessionId)) return { ok: false, reason: 'session-mismatch' }
+  if (expected.sessionGeneration !== undefined && context.session.generation !== expected.sessionGeneration) return { ok: false, reason: 'session-generation-changed' }
   if (expected.accountId !== undefined && context.account?.id !== String(expected.accountId)) return { ok: false, reason: 'account-mismatch' }
   if (expected.accountGeneration !== undefined && context.account?.generation !== expected.accountGeneration) return { ok: false, reason: 'account-generation-changed' }
   if (expected.taskId !== undefined && context.task?.id !== String(expected.taskId)) return { ok: false, reason: 'task-mismatch' }
