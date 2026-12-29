@@ -52,7 +52,7 @@ test/identity-boundary.test.mjs 覆盖：
 
 本报告记录的是实现和已完成的受控验证，不代表 T03 整体验收已经通过。
 
-- [x] Windows Node 24 CI #692：语法、补丁覆盖、隐私扫描、全量离线测试通过（275/275）。
+- [x] Windows Node 24 CI #702：语法、补丁覆盖、隐私扫描、全量离线测试通过（275/275）。
 - [x] OneBot 0.12.1 npm 补丁应用后与 overlay 逐文件一致（29/29 文件）。
 - [x] Life 2.8.7 npm 补丁应用后与 overlay 逐文件一致（50/50 文件）；原生 ESM memory runtime 集成探针通过。
 - [ ] 真实 DSH Host 隔离 profile：QQ 私聊、群聊、Web/Host Session 身份矩阵。
@@ -60,4 +60,4 @@ test/identity-boundary.test.mjs 覆盖：
 - [ ] 验证旧配置未设置 lifeOwnerQQ 时的迁移提示与主人私有记忆安全降级。
 - [ ] 真实电脑控制和文件读写边界测试；未通过前不得部署或放行生产权限。
 
-CI #692 已通过全部离线门禁与两套 npm 发行补丁 parity；OneBot session-rebind 集成探针也通过。当前没有修改 main，没有执行生产部署。CI 通过仍不能替代真实宿主身份矩阵、Windows 文件/桌面控制和旧配置迁移验收。
+CI #702 已通过全部离线门禁与两套 npm 发行补丁 parity；OneBot session-rebind 集成探针也通过。当前没有修改 main，没有执行生产部署。CI 通过仍不能替代真实宿主身份矩阵、Windows 文件/桌面控制和旧配置迁移验收。
