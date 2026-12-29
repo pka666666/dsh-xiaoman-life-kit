@@ -3,7 +3,7 @@
 // Otherwise unpack the exact npm versions targeted by the overlays,
 // apply the distributable patches, then compare every resulting file to overlay/.
 import fs from 'node:fs'
-import { scanDependencies } from './dependency-inventory.mjs'
+import { scanDependencies, findCycles } from './dependency-inventory.mjs'
 import os from 'node:os'
 import path from 'node:path'
 import { spawnSync } from 'node:child_process'
@@ -138,6 +138,8 @@ try {
     }
   }
   const inventory = scanDependencies([...patchedRoots, ['shared', path.join(temp, 'shared')]])
+  inventory.cycles = findCycles(inventory)
+  console.log('[dependency-cycles] ' + JSON.stringify(inventory.cycles))
   const report = path.join(repo, 'dependency-inventory.json')
   fs.writeFileSync(report, JSON.stringify(inventory, null, 2) + '\n')
   console.log('[dependency-inventory] ' + JSON.stringify(Object.fromEntries(['nodes','edges','unresolved','external','dynamic'].map(k => [k, inventory[k].length]))))
