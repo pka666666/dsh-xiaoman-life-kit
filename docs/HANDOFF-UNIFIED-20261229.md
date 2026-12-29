@@ -33,3 +33,22 @@
 - 新增 `docs/P1_TRANSPORT_GENERATION_GUARD_20261229.md`；更新架构路线中的 P1 状态。
 - 修正 `TOKEN_COST_OBSERVABILITY_PLAN.md` 过时描述：Life Host usage chunk、schemaVersion 2 账号分区 journal 与相应离线测试已存在；仍缺 provider 内部重试拆分、QQ foreground 完整覆盖、稳定 attempt/call correlation、完整价格表和观测窗口。
 - 增量 Draft PR #15 已建立，Windows Node 24 CI 对提交 `4a43408` 验收成功：124 个文件语法检查、4/4 门禁、195/195 离线测试、隐私扫描、Life 50 文件与 QQ 28 文件 patch/overlay 逐字节一致、native ESM memory runtime integration 全部通过。真实 DSH staging 尚未执行。
+
+
+## RuntimeContextV1 首轮实现（2026-12-29）
+
+- 新增 `shared/runtime-context.mjs`：可信工厂、深冻结的 V1 上下文、actor-source/channel/conversation 一致性检查、身份预期校验及合法 lifecycle transition。
+- `OneBotConnection.accountGeneration` 进程内单调递增：forward socket bind、reverse attach/replacement、当前 socket close、stop 时递增；旧 socket 的迟到 close 不会污染新代际。
+- QQ `/task` 在 `launchTaskAgent` 捕获 bot ID、socket 对象、accountGeneration（均在异步 preset resolve 前），构造 QQ-private RuntimeContext，绑定准确 Agent Session、task ID、创建时间和 deadline。
+- Agent 工具 guard 每次 dispatch 校验 RuntimeContext、当前 accountGeneration、socket 引用、self_id、adminUsers、task lifecycle、Agent Session、取消和 deadline。
+- AsyncTaskRunner 的 Session event ingestion 只接收匹配当前内存 RuntimeContext 的事件；task terminalization 更新上下文 lifecycle snapshot。RuntimeContext 不作为重启后的授权依据，running task 仍不 replay。
+- `install-overlay.mjs` 安装 `shared/runtime-context.mjs`；`verify-patch-apply.mjs` 的临时 OneBot 包目录已调整为真实 DSH 层级，以便相对路径能正确解析 `<DSH_HOME>/shared/`。
+- 新增纯 RuntimeContext 测试、真实 OneBotConnection socket generation 测试、bridge/guard 集成测试；OneBot 改动通过 `dsh-onebot-qq-overlay-sync.patch` 增量交付，原始上游版本基线未改变。
+
+### 仍待验证/实现
+
+- 目前只有 QQ OneBot transport generation，进程重启后计数从新实例重新开始；尚不是 Life/Bilibili 共用的 durable accountGeneration。
+- `/task` 尚未传入经过验证的入站 message/turn ID，RuntimeContext.turn 暂为 null。
+- 尚未把 RuntimeContext 推广到 Life 主 Session、Bilibili 登录绑定、子 Agent/continuation、模型 usage 与所有外部副作用入口。
+- 工具 guard 只阻止新的 dispatch；已经开始的 shell/文件/桌面副作用仍依赖具体工具合作取消和最终提交点复核。
+- GitHub Windows CI 必须以包含最新 overlay-sync patch 的最终提交通过；随后仍需在隔离 Windows DSH 0.3.0-rc.5 staging 执行真实 AgentRegistry/AgentLoop 测试。CI 不等于 staging。
