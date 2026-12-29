@@ -45,3 +45,8 @@ Windows Node 24 [CI #821](https://github.com/pka666666/dsh-xiaoman-life-kit/acti
 - 新增 follow-up 回归：有效 follow-up 命中唯一任务、普通用户拒绝、超长指令拒绝、任务完成后拒绝、多任务无 task_id 时拒绝歧义、明确 task_id 时仅投递到指定任务。
 - 集成候选 Windows Node 24 [CI #835](https://github.com/pka666666/dsh-xiaoman-life-kit/actions/runs/52533210519) SUCCESS：312/312 离线测试；Life 2.8.7 54 文件、OneBot 0.12.1 33 文件 pinned npm patch apply/parity；agreement/memory/Session rebind runtime probes PASS。
 - S02 仍未实机通过：尚未证明真实 Host 主聊天模型会在合适语境调用该工具、任务 Agent 能正确采用“短的放前面”并生成正确文件、普通闲聊不会误触发 follow-up。T06 D04/D07 部分写入根因仍未解决；E01–E08 仍 BLOCKED。
+## T07 联合模拟回放增量（2026-12-29）
+
+- 新增 test/t07-joint-simulation.test.mjs：将 Life ownerAgreement application、T05 模拟 evidence/retention 和 T06 AsyncTaskRunner.followup 放在同一临时 owner/account 场景中；验证原任务收到 follow-up、不产生第二任务、跨管理员私聊不能操作他人 task ID，次日修订使旧候选失效。
+- Windows Node 24 [CI #839](https://github.com/pka666666/dsh-xiaoman-life-kit/actions/runs/52534212402) SUCCESS：314/314 离线测试；Life 2.8.7 54 文件、OneBot 0.12.1 33 文件 pinned npm patch apply/parity。该回放是 simulation harness，不证明真实 Host 主模型调用 follow-up、真实 Agent 采用改序或真实 Windows 文件副作用恢复。
+- D04/D07 的真实部分写入根因仍未解决；E01–E08 仍 BLOCKED。
