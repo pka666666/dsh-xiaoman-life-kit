@@ -639,9 +639,12 @@ export class AsyncTaskRunner {
         const task = this.tasks.get(id);
         if (!task || task.status !== 'running') return;
         const context = task.runtimeContext;
-        if (!context || context.version !== 1 || context.channel !== 'qq' || context.lifecycle !== 'running' ||
+        // Production bridge tasks carry RuntimeContextV1. Keep the runner's
+        // isolated unit/adapter contract usable without that optional envelope;
+        // bySession still supplies the exact Session correlation in that case.
+        if (context && (context.version !== 1 || context.channel !== 'qq' || context.lifecycle !== 'running' ||
             context.actor?.id !== String(task.ownerId) || context.conversation?.id !== task.chatId ||
-            context.session?.id !== String(sessionId) || context.task?.id !== task.id) return;
+            context.session?.id !== String(sessionId) || context.task?.id !== task.id)) return;
         // Session event seq is the host's durable event identity. Ignore duplicate
         // callbacks when it is present; older/test adapters without seq still work.
         if (Number.isSafeInteger(event?.seq) && event.seq >= 0) {
