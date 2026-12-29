@@ -215,3 +215,12 @@ CI #870 分类覆盖回归、#875 Acorn 8.15.0 真实解析专项均 SUCCESS。�
 - Windows CI #944：362/362 离线测试通过；隐私扫描将纯数字短提交哈希误报为 QQ 号，发行验证尚未运行。改为完整哈希，不修改隐私扫描规则，重新触发 CI。
 
 - [Windows CI #945](https://github.com/pka666666/dsh-xiaoman-life-kit/actions/runs/52559148943)（`2884cb86901a75773c2c24ae346ae5b39dead0df`）SUCCESS：4/4 门禁、57 文件 362/362 测试、Life 54 / QQ 36 overlay 与 pinned 发行一致；AST 440 节点、1107 边、666 外部、0 未解析、4 动态、2 SCC，禁止边和扩张循环均为 0；分类 35，未分类 405，无缺失分类。QQ prompt 循环迁移独立离线与发行验收通过；T01 整体结构及真实 Host 验收仍待完成。
+
+## T06 D04/D07 执行缺陷专项审计（2026-12-30）
+
+- 基线 `d30d185679c58243110dc1a0e48c91e1ac89925a`，候选提交 `6bbc9cc7731bdf352ed27a0b2cb668bd2a49c0fc`；独立分支 `codex/t06-execution-defect-20261230`，不改锁定设计、T02/T04 模块、`bridge.js`、`tools.js`、`task-profile.js` 或分类表。
+- 调用链与状态写入者核对：`ChatBridge.launchTaskAgent` 创建宿主 Agent/工作区/执行 guard；`AsyncTaskRunner` 仍是任务状态、取消、恢复与 `effectStatus` 的唯一写入者；`onSessionEvent` 仅接收会话事件计数与 `turn/end`，不持有工具结果业务值；回执发送与通知 `deliveryState` 保持原有独立路径。本轮未迁移职责、未删除旧逻辑、未改变权限或任务状态机。
+- 上游边界确认：真实 Windows 证据中 D04/D07 根因仍在 DSH 0.3.0-rc.5 `dsh-tools` aborted pipeline 丢弃 `apply_patch` 内层部分结果；本地执行层不能从外层 `ABORTED`/`value=null` 推断或恢复 `operations`/`affectedPaths`，也没有真实 Host 可重跑。D04/D07 实机状态保持 FAIL，不因离线模拟转为通过。
+- 本地修复范围：`async-task-runner.js` 仅在 `completed` 且 `toolErrors>0` 的通知/状态查询追加核对提示；`done` 状态、结果、恢复、重试、通知送达逻辑和持久化字段不变。同步 `patches/dsh-onebot-qq-final-sync.patch`，pinned 发行应用与 overlay 逐字节 LF 一致（OneBot 36、Life 54）。
+- 证据：新增 `test/t06-d04-d07-execution-defect.test.mjs` 7/7（真实本地 fs + 受控模拟宿主，不是实机）；`node scripts/check-all.mjs` exit 0（58 测试文件、369/369、隐私/补丁/设计锁定通过）；`XIAOMAN_AST_AUDIT=1 node scripts/verify-patch-apply.mjs --local-archives ...` exit 0（AST 440/1107/666/0/4/2、禁边与循环扩张为空、分类 35/未分类 405/缺失 0）。详细见 `docs/T06_EXECUTION_DEFECT_AUDIT_20261230.md`。
+- 未决与下一步：真实 Host 的 D04/D07 仍 FAIL；等待上游保留 typed partial/unknown 并在插件可见事件/结果契约中提供，再由本地实现有界部分证据采集；当前取消后事件早退作为安全围栏保持不动。真实环境、独立审查与阶段验收均未取得新证据。
