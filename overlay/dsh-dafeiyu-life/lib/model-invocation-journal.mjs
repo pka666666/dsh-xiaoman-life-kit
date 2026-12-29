@@ -151,7 +151,8 @@ export function createModelInvocationJournal({dataDir,getAccountTag,now=Date.now
         const valid=typeof key==='string'&&(SAFE.test(key)||/^[A-Za-z0-9._-]{1,72}\/[A-Za-z0-9._-]{1,72}$/.test(key))
         const safe=valid&&!['__proto__','prototype','constructor','toString','valueOf','hasOwnProperty'].includes(key)?key:'other'
         const keys=Object.keys(map)
-        const target=Object.hasOwn(map,safe)?safe:safe==='other'||keys.length<11?safe:'other'
+        const normalKeys=keys.filter(key=>key!=='other').length
+        const target=Object.hasOwn(map,safe)?safe:safe==='other'||normalKeys<11?safe:'other'
         ;(map[target]??=[]).push(row)
       }
       for(const row of today){
