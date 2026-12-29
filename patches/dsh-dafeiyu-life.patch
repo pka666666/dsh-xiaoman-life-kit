@@ -5644,7 +5644,7 @@
          videoHeadlessCallsNotCovered:false,daily:modelInvocationJournal.dailySummary(),entries:modelInvocationJournal.recent(40)})
      }
      if (req.method === 'GET' && path === '/api/bili-duty/model-usage') {
-@@ -13616,7 +13786,62 @@
+@@ -13616,7 +13786,61 @@
    // Normal activation has registered the main business entrypoints and cleanup.
    // Reuse the bounded shutdown: release only our lease after registered work
    // settles. Partial activation/maintenance and failed or timed-out stops retain it.
