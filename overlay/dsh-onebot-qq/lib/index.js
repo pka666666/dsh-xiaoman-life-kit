@@ -13,7 +13,7 @@ import { setFaceStyle } from './cq.js';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { readQQChannel } from '../../../../../shared/qq-bridge-channel.mjs';
-import { resolveLifeOwnerId } from './identity-policy.js';
+import { resolveLifeOwnerId, redactIdentityConfig } from './identity-policy.js';
 // R1 部署加固：peer 依赖解析失败/关键模块缺失时必须显眼报错并 fail-loud，
 // 不能静默不挂载。静态 import 会在本模块任何代码运行之前就以晦涩的
 // ERR_MODULE_NOT_FOUND 失败（宿主侧表现为插件被静默跳过），因此运行时
@@ -762,7 +762,7 @@ export function apply(ctx, config) {
         policy,
         // W1/T5 health: the config snapshot is redacted at the source — secrets
         // (token/password/apikey…) never leave this closure in the clear.
-        configSnapshot: () => redactSnapshot(config),
+        configSnapshot: () => redactSnapshot(redactIdentityConfig(config)),
         log,
     });
     // W3/T4 (P3): connection faults mint QQ-CONN-… references through the
