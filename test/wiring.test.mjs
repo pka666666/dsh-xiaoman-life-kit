@@ -103,3 +103,28 @@ test('T04 owner agreement AbortSignal reaches the Life gate without being droppe
   assert.match(owner,/apply: \(args, ownerTurn, options\) => ownerAgreement\(args, ownerTurn, options\)/)
   assert.match(gate,/apply\(args, ownerTurn, \{signal\}\)/)
 })
+
+test('T06 busy-turn task proof is minted before routing and survives queue/steer turn boundaries',()=>{
+  const inbound=read('overlay/dsh-onebot-qq/lib/inbound.js')
+  const bridge=read('overlay/dsh-onebot-qq/lib/bridge.js')
+  const tracker=read('overlay/dsh-onebot-qq/lib/qq-agreement-owner-turn.js')
+  const mark=inbound.indexOf('markDirectOwnerDispatch(inbound, message, final)')
+  const busy=inbound.indexOf('interceptBusyTurn({')
+  assert.ok(mark>=0 && busy>mark)
+  assert.match(inbound,/plain: inbound\.media\.length === 0/)
+  assert.match(bridge,/takeDirectAdminDispatch\(options\.message, text/)
+  assert.match(bridge,/tracker\.prepareSteer\(source, hostMessage, current, chat\.turnSequence\)/)
+  assert.match(bridge,/\.endTurn\(\)/)
+  assert.match(tracker,/taskDispatched/)
+  assert.match(tracker,/export function takeDirectAdminDispatch/)
+  assert.match(tracker,/function prepareSteer/)
+  assert.match(tracker,/function endTurn/)
+})
+
+test('T06 follow-up tool uses the exact trusted source message and no model-authored instruction field',()=>{
+  const tools=read('overlay/dsh-onebot-qq/lib/tools.js')
+  assert.match(tools,/当前经过验证的 QQ 私聊原文/)
+  assert.doesNotMatch(tools,/instruction: \{ type: 'string', required: true/)
+  assert.match(tools,/instruction: request/)
+  assert.match(tools,/把\|将\|对\|给\|任务/)
+})
