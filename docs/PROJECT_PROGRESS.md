@@ -255,3 +255,10 @@
 - T01 继续审查 AST 动态候选：QQ `client.js` 的宿主 UI seed 是固定模块 ID，fallback 为本地 `fallbackUi`。原 gate 仅检查 Switch，却无条件映射另外六个组件，存在部分导出/版本错配时不 fallback 的缺口。
 - 已改为七个 UI primitive 全部满足函数契约才启用宿主组件；否则整组回退本地 shim。同步更新发行 final-sync patch，并增加 wiring 回归测试。CI #920/#921 待验证，尚未把补丁应用成功写成事实。
 - 动态候选剩余 Life hostdeps/selfcheck、QQ gif-sheet；三组 SCC 仍未批准。T01 继续部分完成。
+
+
+## T01 QQ UI seed 修复发行验证更新
+
+- CI #924 SUCCESS，完整通过 Windows Node 24 离线门禁、pinned npm 补丁应用、Life/OneBot overlay 一致性和 AST 发行依赖审计；它验证了 host UI 完整组件 surface 检查的发行补丁闭环。
+- 随后将导出解析调整为先检查完整 named export，再检查完整 default export，避免不完整 default 属性遮蔽完整命名导出；overlay、final-sync patch、wiring 测试均已同步。#925–#928 正在/排队验证该最终版本，尚不提前宣告最终候选通过。
+- 本次仅修正宿主设置 UI seed 的动态依赖兼容性；T05 观察接线、剩余动态候选、三组 SCC 和大部分未分类模块仍未完成。
