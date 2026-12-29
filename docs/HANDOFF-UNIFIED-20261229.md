@@ -238,3 +238,12 @@ PR #15 最新 head `3632a430b121a38e0062d6d01297b0f715a86925` 已通过 Windows 
 - Existing `test/fg-token-observability-acceptance.test.mjs` covers synthetic Host usage, QQ runner usage after failure/cancel, missing usage, late event rejection after admin/account generation change, and journal scope. It uses a controlled fake task handle, not a real DSH token-meter projection/Agent Session.
 - Remaining validation gap: add a deterministic source-faithful DSH projection test plus bridge Session-isolation test; prove retry sample replacement/addition, multiple-turn aggregation, unknown optional cache buckets, absent projection returns null, and no cross-Session usage contamination. No production code change warranted until tests reveal a defect.
 - Plan update commit: `669f4135387c57d599f98d834935e59c7af51929`. This is code audit and plan correction, not live DSH staging acceptance.
+
+
+## DSH usage precision follow-up (2026-12-29)
+
+- Further audited pinned DSH 0.3.0-rc.5 source: tokenUsageProjectionDefinition is a Session-wide aggregate with per-turn/step sample replacement and retry-slot clearing. Its bucketsFrom() explicitly converts absent optional cache-read/cache-write buckets to zero, so the projection cannot distinguish omitted from explicitly reported zero.
+- This differs materially from deriveTurnTokenUsage(events): the latter is a strict complete-Turn fold that rejects missing/incomplete lifecycle/usage, validates totals and contradictions, and only includes optional cache/reasoning sums when every attempt reports them.
+- Correct terminology: QQ /task currently persists a Session aggregate from its dedicated Agent Session; it is NOT an exact per-provider-attempt ledger and does not currently call the exact Turn fold. Do not overstate the quality of its cache bucket attribution. Keep exact per-attempt cost unknown until the exact fold is integrated or independently proven.
+- Safe next step: verify whether the installed DSH build exports deriveTurnTokenUsage through a public package entrypoint and whether a complete Turn-local durable event slice is available to the QQ bridge without private APIs. If not, keep existing Session aggregate but label it accurately; no speculative production change.
+- Plan correction commit: 5dfd2efbeb933006f89e0c3617ad4841ae83785d. No runtime code changed; no tests or Windows staging claimed.
