@@ -22,7 +22,7 @@ export function scanDependencies(roots) {
       const spec=m[1]
       if (!spec.startsWith('.')) {external.push({from,spec});continue}
       const target=path.resolve(path.dirname(file),spec)
-      const candidates=[target,...['.js','.mjs','.cjs','/index.js','/index.mjs','/index.cjs'].map(s=>target+s)]
+      const candidates=[target,...['.js','.mjs','.cjs'].map(s=>target+s),...['index.js','index.mjs','index.cjs'].map(s=>path.join(target,s))]
       const hit=candidates.find(p=>files.has(p))
       if(hit) edges.push({from,to:files.get(hit),spec})
       else unresolved.push({from,spec})
