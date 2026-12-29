@@ -818,7 +818,7 @@ export function apply(ctx, config) {
             if (!body) return { ok: false, error: 'empty-message' };
             if (body.length > 1200) return { ok: false, error: 'message-too-long' };
             try {
-                await bridge.sendToChat('dm:' + lifeOwnerQQ, body, { proactive: true });
+                await bridge.sendToChat('private:' + lifeOwnerQQ, body, { proactive: true });
                 return { ok: true };
             }
             catch (error) { return { ok: false, error: describeError(error) }; }
