@@ -1,0 +1,6 @@
+{
+  "version": 1,
+  "suffixes": [".patch", "-overlay-sync.patch", "-final-sync.patch"],
+  "required": [".patch"],
+  "packages": ["dsh-dafeiyu-life", "dsh-onebot-qq"]
+}

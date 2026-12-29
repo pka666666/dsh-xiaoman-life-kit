@@ -82,6 +82,15 @@ export function formatBackupStamp(date) {
   return `${date.getFullYear()}-${p(date.getMonth() + 1)}-${p(date.getDate())}_${p(date.getHours())}${p(date.getMinutes())}${p(date.getSeconds())}`
 }
 
+/** 同秒重名后缀按数值排序，避免 "-9" 在字典序里排到 "-10" 之后。 */
+function compareBackupNames(a, b) {
+  const ma = /^(\d{4}-\d{2}-\d{2}_\d{6})(?:-(\d+))?$/.exec(a)
+  const mb = /^(\d{4}-\d{2}-\d{2}_\d{6})(?:-(\d+))?$/.exec(b)
+  if (!ma || !mb) return a.localeCompare(b)
+  if (ma[1] !== mb[1]) return ma[1] < mb[1] ? -1 : 1
+  return Number(ma[2] || 1) - Number(mb[2] || 1)
+}
+
 export function localDay(date = new Date()) {
   const p = n => String(n).padStart(2, '0')
   return `${date.getFullYear()}-${p(date.getMonth() + 1)}-${p(date.getDate())}`
@@ -141,6 +150,27 @@ export function pruneMemoryBackups({ destination, keepDays, now = new Date(), lo
   return removed
 }
 
+/** 回收异常中断遗留的旧暂存目录；活跃备份的暂存目录新鲜，不会被误删。 */
+export function pruneStaleBackupStaging({ destination, maxAgeMs = STALE_LOCK_MS, now = Date.now(), log = () => {} } = {}) {
+  if (!destination) return []
+  let entries
+  try { entries = fs.readdirSync(destination, { withFileTypes: true }) } catch { return [] }
+  const removed = []
+  for (const entry of entries) {
+    if (!entry.isDirectory() || !entry.name.startsWith('.staging-')) continue
+    const target = path.join(destination, entry.name)
+    let st
+    try { st = fs.statSync(target) } catch { continue }
+    if (now - st.mtimeMs <= maxAgeMs) continue
+    try {
+      fs.rmSync(target, { recursive: true, force: true })
+      removed.push(entry.name)
+      log(`[memory-backup] 已清理异常中断遗留的暂存目录: ${entry.name}`)
+    } catch (error) { log(`[memory-backup] 清理暂存目录失败 ${entry.name}: ${error?.message || error}`) }
+  }
+  return removed
+}
+
 /**
  * 执行一次完整备份。
  * @param {{config:object, now?:Date, log?:(s:string)=>void, dryRun?:boolean}} opts
@@ -169,10 +199,9 @@ export async function runBackup({ config: rawConfig, now = new Date(), log = () 
     const stamp = formatBackupStamp(now)
     let name = stamp; let n = 1
     while (fs.existsSync(path.join(destination, name))) { n++; name = `${stamp}-${n}` }
-    const finalDir = path.join(destination, name)
-    const stagingDir = path.join(destination, `.staging-${name}-${process.pid}`)
-    if (dryRun) return { ok: true, dryRun: true, backupDir: finalDir, sources: config.sources.map(s => ({ ...s })) }
-    fs.mkdirSync(stagingDir, { recursive: true })
+    if (dryRun) return { ok: true, dryRun: true, backupDir: path.join(destination, name), sources: config.sources.map(s => ({ ...s })) }
+    // mkdtemp 保证本次暂存目录是全新空目录，绝不复用上次崩溃留下的 .staging-* 内容。
+    const stagingDir = fs.mkdtempSync(path.join(destination, `.staging-${name}-${process.pid}-`))
     stagingCreated = stagingDir
     const filesRoot = path.join(stagingDir, 'files')
     const files = [], skipped = [], errors = []
@@ -228,9 +257,12 @@ export async function runBackup({ config: rawConfig, now = new Date(), log = () 
       return { ok: false, reason: 'no-files-backed-up', skipped, errors, backupDir: null }
     }
     const finishedAt = new Date()
+    // 撰写清单前再次核对正式目录名（持锁期间外部仍可能手工创建同名目录）。
+    let finalName = name, finalDir = path.join(destination, finalName), suffix = n
+    while (fs.existsSync(finalDir)) { suffix++; finalName = `${stamp}-${suffix}`; finalDir = path.join(destination, finalName) }
     const manifest = {
       format: 'xiaoman-memory-backup', version: MEMORY_BACKUP_VERSION,
-      name, createdAt: finishedAt.toISOString(), localTime: formatBackupStamp(finishedAt), host: os.hostname(),
+      name: finalName, createdAt: finishedAt.toISOString(), localTime: formatBackupStamp(finishedAt), host: os.hostname(),
       config: { time: config.time, keepDays: config.keepDays, sources: config.sources.map(s => ({ path: s.path, as: s.as, exclude: s.exclude })) },
       totals: { files: files.length, bytes: totalBytes, sqliteSnapshots: files.filter(f => f.method === 'sqlite-backup').length, skipped: skipped.length, errors: errors.length },
       status: errors.length ? 'completed_with_errors' : 'ok',
@@ -242,10 +274,11 @@ export async function runBackup({ config: rawConfig, now = new Date(), log = () 
     fs.renameSync(stagingDir, finalDir)
     stagingCreated = null
     const pruned = pruneMemoryBackups({ destination, keepDays: config.keepDays, now: finishedAt, log })
-    log(`[memory-backup] ${name} -> ${finalDir} files=${files.length} bytes=${totalBytes} sqlite=${manifest.totals.sqliteSnapshots} skipped=${skipped.length} errors=${errors.length} duration=${manifest.durationMs}ms`)
+    const cleanedStaging = pruneStaleBackupStaging({ destination, now: finishedAt.getTime(), log })
+    log(`[memory-backup] ${finalName} -> ${finalDir} files=${files.length} bytes=${totalBytes} sqlite=${manifest.totals.sqliteSnapshots} skipped=${skipped.length} errors=${errors.length} duration=${manifest.durationMs}ms`)
     for (const item of skipped) log(`[memory-backup] 跳过 ${item.as}: ${item.reason}`)
     for (const item of errors) log(`[memory-backup] 错误 ${item.source || item.as}: ${item.error}`)
-    return { ok: true, backupDir: finalDir, manifest, pruned, exitCode: errors.length ? 1 : 0 }
+    return { ok: true, backupDir: finalDir, manifest, pruned, cleanedStaging, exitCode: errors.length ? 1 : 0 }
   } catch (error) {
     log(`[memory-backup] 备份失败: ${error?.stack || error}`)
     return { ok: false, reason: 'exception', error: String(error?.message || error), exitCode: 2 }
@@ -262,7 +295,7 @@ export async function runBackup({ config: rawConfig, now = new Date(), log = () 
 export function latestBackupSummary({ destination } = {}) {
   if (!destination || !fs.existsSync(destination)) return null
   let dirs
-  try { dirs = fs.readdirSync(destination, { withFileTypes: true }).filter(e => e.isDirectory() && BACKUP_DIR_RE.test(e.name)).map(e => e.name).sort() } catch { return null }
+  try { dirs = fs.readdirSync(destination, { withFileTypes: true }).filter(e => e.isDirectory() && BACKUP_DIR_RE.test(e.name)).map(e => e.name).sort(compareBackupNames) } catch { return null }
   const latest = dirs.at(-1)
   if (!latest) return null
   try { const m = JSON.parse(fs.readFileSync(path.join(destination, latest, 'manifest.json'), 'utf8')); return { name: latest, createdAt: m.createdAt, status: m.status, totals: m.totals, backupDir: path.join(destination, latest) } } catch { return { name: latest, manifestError: true } }

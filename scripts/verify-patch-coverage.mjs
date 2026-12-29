@@ -1,11 +1,13 @@
 #!/usr/bin/env node
-// Verify that every overlay file is represented in the base release patch or its
-// incremental overlay-sync patch. Duplicate paths across layers are intentional.
+// Verify that every overlay file is represented in the canonical ordered patch chain.
+// Duplicate paths across layers are intentional.
 import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { assertKnownPatchFiles, orderedPatchFiles } from './patch-order.mjs'
 
 const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
+assertKnownPatchFiles()
 const packages = [
   { dir: 'dsh-dafeiyu-life', unchanged: ['lib/life-private-policy.mjs'] },
   { dir: 'dsh-onebot-qq', unchanged: [] },
@@ -17,11 +19,7 @@ const walk = dir => fs.readdirSync(dir, { withFileTypes: true }).flatMap(entry =
 let failed = false
 for (const pkg of packages) {
   const overlayRoot = path.join(repo, 'overlay', pkg.dir)
-  const patchFiles = [
-    path.join(repo, 'patches', pkg.dir + '.patch'),
-    path.join(repo, 'patches', pkg.dir + '-overlay-sync.patch'),
-    path.join(repo, 'patches', pkg.dir + '-final-sync.patch'),
-  ].filter(file => fs.existsSync(file))
+  const patchFiles = orderedPatchFiles(pkg.dir)
   const overlayFiles = walk(overlayRoot).map(file => path.relative(overlayRoot, file).split(path.sep).join('/')).sort()
   const patchEntries = patchFiles.map(file => {
     const lines = fs.readFileSync(file, 'utf8').split(/\r?\n/)

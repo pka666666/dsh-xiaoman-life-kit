@@ -438,6 +438,113 @@ index 67eb2f9..258a5ce 100644
              return channel.applyOwnerAgreement(args, ownerTurn);
          } catch {
              return { ok: false, reason: 'owner-agreement-context-unavailable' };
+diff --git a/lib/index.js b/lib/index.js
+index bce3247..5d1f0cc 100644
+--- a/lib/index.js
++++ b/lib/index.js
+@@ -12,7 +12,7 @@ import { createPokeHandler } from './poke.js';
+ import { setFaceStyle } from './cq.js';
+ import { homedir } from 'node:os';
+ import { join } from 'node:path';
+-import { readQQChannel } from '../../../../../shared/qq-bridge-channel.mjs';
++import { subscribeOwnerTransport } from '../../../../../shared/qq-bridge-channel.mjs';
+ import { resolveLifeOwnerId, redactIdentityConfig } from './xiaoman-qq-authority.js';
+ // R1 部署加固：peer 依赖解析失败/关键模块缺失时必须显眼报错并 fail-loud，
+ // 不能静默不挂载。静态 import 会在本模块任何代码运行之前就以晦涩的
+@@ -810,26 +810,49 @@ export function apply(ctx, config) {
+         // QQ 平台说明与 qq_* 工具现按会话 agent 注入（见 ChatBridge.installChannelScope）
+         // 小满 life 自主分享出口：只允许发往已配置的管理员（主人）QQ 私聊，不接受群聊或任意用户目标。
+         const lifeOwnerQQ = policy.lifeOwnerQQ;
++        let transportGeneration = 0;
+         const qqSendOwnerPrivate = async ({ text } = {}) => {
+             if (!lifeOwnerQQ) return { ok: false, error: 'life-owner-not-configured' };
+             const body = String(text ?? '').trim();
+             if (!body) return { ok: false, error: 'empty-message' };
+             if (body.length > 1200) return { ok: false, error: 'message-too-long' };
+             try {
+-                await bridge.sendToChat('private:' + lifeOwnerQQ, body, { proactive: true });
+-                return { ok: true };
++                const expectedAccountId = String(connection.selfId ?? '').trim();
++                const generation = transportGeneration;
++                const canCommit = () => generation === transportGeneration && !bridge.stopping && expectedAccountId !== '' &&
++                    String(connection.selfId ?? '').trim() === expectedAccountId &&
++                    resolveLifeOwnerId(policy.lifeOwnerQQ, policy.adminUsers) === lifeOwnerQQ;
++                if (!canCommit()) return { ok: false, error: 'owner-binding-unavailable' };
++                const ids = await bridge.sendToChat('private:' + lifeOwnerQQ, body, { proactive: true, expectedAccountId, canCommit });
++                return canCommit() && Array.isArray(ids) && ids.some(id => typeof id === 'string' && id.trim())
++                    ? { ok: true } : { ok: false, error: 'outcome-unknown', uncertain: true };
+             }
+-            catch (error) { return { ok: false, error: describeError(error) }; }
++            catch { return { ok: false, error: 'outcome-unknown', uncertain: true }; }
+         };
+         // 小满 life 自主分享出口：只绑定到已配置的主人文 QQ 私聊；通道是 Symbol 键、非字符串全局。
+         let releaseLifeChannel = null;
+         try {
+-            const lifeChannel = readQQChannel();
+-            if (lifeChannel && /^[1-9]\d{5,15}$/.test(lifeOwnerQQ)) {
+-                releaseLifeChannel = lifeChannel.bindOwnerTransport({ ownerId: lifeOwnerQQ, sendOwnerPrivate: qqSendOwnerPrivate });
+-            }
++            releaseLifeChannel = subscribeOwnerTransport(lifeChannel => {
++                if (!/^[1-9]\d{5,15}$/.test(lifeOwnerQQ)) return;
++                const detach = lifeChannel.bindOwnerTransport({ ownerId: lifeOwnerQQ, sendOwnerPrivate: qqSendOwnerPrivate });
++                return () => { transportGeneration++; detach(); };
++            });
+         } catch (error) { log('warn', 'life QQ 通道绑定失败: ' + describeError(error)); }
++        // T13: a live instance can be left disconnected with no dial/retry timer
++        // after a host hot reload or an external server close. Only this effect's
++        // own connection is inspected and re-armed; disposal clears the timer
++        // before stopping the transport, so an unloaded instance never revives.
++        const livenessTimer = setInterval(() => {
++            if (bridge.stopping || !connection.orphaned)
++                return;
++            log('warn', 'OneBot transport disconnected with no pending reconnect; re-arming current instance');
++            try { connection.start(); }
++            catch (error) { log('error', 'OneBot transport re-arm failed: ' + describeError(error)); }
++        }, 15_000);
++        livenessTimer.unref?.();
+         return async () => {
++            clearInterval(livenessTimer);
++            transportGeneration++;
+             try { releaseLifeChannel?.(); } catch { /* ignore */ }
+             await injectChannel?.stop();
+             await bridge.stop();
+diff --git a/lib/connection.js b/lib/connection.js
+index 63ea8cf..df7cb72 100644
+--- a/lib/connection.js
++++ b/lib/connection.js
+@@ -133,6 +133,14 @@ export class OneBotConnection {
+     get connected() {
+         return !this.stopping && this.connectedFlag;
+     }
++    /** T13: disconnected with no socket/server and no pending dial or retry timer.
++     *  A live fiber whose server/socket closed outside stop() can reach this state;
++     *  only the owning effect may re-arm start() for this instance. */
++    get orphaned() {
++        return !this.stopping && this.socket === undefined && this.server === undefined
++            && this.reconnectTimer === undefined && this.reconnectPromise === undefined
++            && this.reverseRetryTimer === undefined && this.selfHealTimer === undefined;
++    }
+     /** The reverse server's bound address (for tests / diagnostics), if any. */
+     address() {
+         const address = this.server?.address();
+@@ -345,6 +353,8 @@ export class OneBotConnection {
+             this.startHeartbeat();
+         });
+         server.on('listening', () => {
++            if (this.server !== server)
++                return; // stale server: a newer bind owns the state
+             const address = server.address();
+             const shown = typeof address === 'object' && address !== null ? address.address + ':' + address.port : String(address);
+             if (this.reverseRetryAttempts > 0) {
+@@ -356,6 +366,8 @@ export class OneBotConnection {
+             this.log('info', 'reverse WS server listening on ws://' + shown + ' (path /ws or /)');
+         });
+         server.on('close', () => {
++            if (this.server !== server)
++                return; // stale server: never clear a newer instance's ownership
+             this.server = undefined;
+             this.reverseRetryAttempts = 0;
+         });
 diff --git a/lib/tools.js b/lib/tools.js
 index a1040f1..0309360 100644
 --- a/lib/tools.js
@@ -701,63 +808,6 @@ index 28ef9c0..1f43b2d 100644
          }
          catch (error) {
              hostPrimitives = null; // 旧宿主无 seed 表：走回落 shim
-diff --git a/lib/index.js b/lib/index.js
-index bce3247..90195e7 100644
---- a/lib/index.js
-+++ b/lib/index.js
-@@ -12,7 +12,7 @@ import { createPokeHandler } from './poke.js';
- import { setFaceStyle } from './cq.js';
- import { homedir } from 'node:os';
- import { join } from 'node:path';
--import { readQQChannel } from '../../../../../shared/qq-bridge-channel.mjs';
-+import { subscribeOwnerTransport } from '../../../../../shared/qq-bridge-channel.mjs';
- import { resolveLifeOwnerId, redactIdentityConfig } from './xiaoman-qq-authority.js';
- // R1 部署加固：peer 依赖解析失败/关键模块缺失时必须显眼报错并 fail-loud，
- // 不能静默不挂载。静态 import 会在本模块任何代码运行之前就以晦涩的
-@@ -810,26 +810,36 @@ export function apply(ctx, config) {
-         // QQ 平台说明与 qq_* 工具现按会话 agent 注入（见 ChatBridge.installChannelScope）
-         // 小满 life 自主分享出口：只允许发往已配置的管理员（主人）QQ 私聊，不接受群聊或任意用户目标。
-         const lifeOwnerQQ = policy.lifeOwnerQQ;
-+        let transportGeneration = 0;
-         const qqSendOwnerPrivate = async ({ text } = {}) => {
-             if (!lifeOwnerQQ) return { ok: false, error: 'life-owner-not-configured' };
-             const body = String(text ?? '').trim();
-             if (!body) return { ok: false, error: 'empty-message' };
-             if (body.length > 1200) return { ok: false, error: 'message-too-long' };
-             try {
--                await bridge.sendToChat('private:' + lifeOwnerQQ, body, { proactive: true });
--                return { ok: true };
-+                const expectedAccountId = String(connection.selfId ?? '').trim();
-+                const generation = transportGeneration;
-+                const canCommit = () => generation === transportGeneration && !bridge.stopping && expectedAccountId !== '' &&
-+                    String(connection.selfId ?? '').trim() === expectedAccountId &&
-+                    resolveLifeOwnerId(policy.lifeOwnerQQ, policy.adminUsers) === lifeOwnerQQ;
-+                if (!canCommit()) return { ok: false, error: 'owner-binding-unavailable' };
-+                const ids = await bridge.sendToChat('private:' + lifeOwnerQQ, body, { proactive: true, expectedAccountId, canCommit });
-+                return canCommit() && Array.isArray(ids) && ids.some(id => typeof id === 'string' && id.trim())
-+                    ? { ok: true } : { ok: false, error: 'outcome-unknown', uncertain: true };
-             }
--            catch (error) { return { ok: false, error: describeError(error) }; }
-+            catch { return { ok: false, error: 'outcome-unknown', uncertain: true }; }
-         };
-         // 小满 life 自主分享出口：只绑定到已配置的主人文 QQ 私聊；通道是 Symbol 键、非字符串全局。
-         let releaseLifeChannel = null;
-         try {
--            const lifeChannel = readQQChannel();
--            if (lifeChannel && /^[1-9]\d{5,15}$/.test(lifeOwnerQQ)) {
--                releaseLifeChannel = lifeChannel.bindOwnerTransport({ ownerId: lifeOwnerQQ, sendOwnerPrivate: qqSendOwnerPrivate });
--            }
-+            releaseLifeChannel = subscribeOwnerTransport(lifeChannel => {
-+                if (!/^[1-9]\d{5,15}$/.test(lifeOwnerQQ)) return;
-+                const detach = lifeChannel.bindOwnerTransport({ ownerId: lifeOwnerQQ, sendOwnerPrivate: qqSendOwnerPrivate });
-+                return () => { transportGeneration++; detach(); };
-+            });
-         } catch (error) { log('warn', 'life QQ 通道绑定失败: ' + describeError(error)); }
-         return async () => {
-+            transportGeneration++;
-             try { releaseLifeChannel?.(); } catch { /* ignore */ }
-             await injectChannel?.stop();
-             await bridge.stop();
 diff --git a/lib/commands.js b/lib/commands.js
 index d872d44..51672ee 100644
 --- a/lib/commands.js
