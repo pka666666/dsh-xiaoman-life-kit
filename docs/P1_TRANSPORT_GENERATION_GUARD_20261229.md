@@ -30,7 +30,7 @@ OneBotConnection 的 reverse 模式允许新连接替换旧 socket。替换期�
 
 ## 验收边界
 
-本轮提交已通过 Windows Node 24 GitHub Actions：124 个文件语法检查、4/4 check-all 门禁、195/195 离线测试、隐私扫描、Life 50 文件与 QQ 28 文件发行 patch/overlay 逐字节一致，以及 native ESM memory runtime integration 均通过。CI 已通过，验证提交：`89c5877663a800cb5ee7811fd1a21949f5c74d5a`。真实 DSH staging 仍 NOT RUN。
+本轮提交已通过 Windows Node 24 GitHub Actions：124 个文件语法检查、4/4 check-all 门禁、195/195 离线测试、隐私扫描、Life 50 文件与 QQ 28 文件发行 patch/overlay 逐字节一致，以及 native ESM memory runtime integration 均通过。CI 已通过，验证提交：`4a4340814fcb5ac4c141cdb705d4b42b70868ef1`。真实 DSH staging 仍 NOT RUN。
 
 这项修复只保证后续工具 dispatch 与旧连接代际隔离。它不能撤销已开始执行的外部副作用；对长时间运行或不可合作工具的中途撤权，仍需在具体副作用提交点执行最后一次授权检查。
 
