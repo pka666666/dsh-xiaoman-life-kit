@@ -48,3 +48,8 @@
 ## T01 Windows 依赖解析修复
 
 CI #865（5633c6e）324/325：CommonJS 目录索引解析失败。提交 `7cd32bc5ae5e206dafcb4db45cda1396485a1086` 改用 path.join 构造目录候选，复用现有失败回归。[CI #866](https://github.com/pka666666/dsh-xiaoman-life-kit/actions/runs/52539933384) 查询时运行中，独立审查未执行。词法扫描仍有多行导入、注释、动态表达式及跨包解析缺口；待评估 AST 解析及固定开发依赖接入。T01 不放行，实机暂缓。
+
+
+## T01 AST 审计准备（2026-12-29）
+
+CI #866 已通过全部 Windows Node 24 门禁及发行一致性。分类覆盖报告及专项测试候选 9d16b1d，CI #870 尚运行。下一步采用可注入解析器的独立 AST 审计，优先评估 Acorn，保留无 npm 依赖的 check-all；不修改业务、运行时依赖、发行补丁及设计。原调用链 verify-patch-apply → scanDependencies → architectureRegressions 保留；AST 先作并行证据，不自动批准新发现循环或替代原门禁。测试多行导入、注释/字符串误报、动态表达式、解析失败；解析失败不得静默降级。回退点 9d16b1d。独立审查未执行。
