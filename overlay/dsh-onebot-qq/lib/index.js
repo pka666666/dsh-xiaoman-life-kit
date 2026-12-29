@@ -827,7 +827,7 @@ export function apply(ctx, config) {
         let releaseLifeChannel = null;
         try {
             const lifeChannel = readQQChannel();
-            if (lifeChannel && /^[1-9]\d{4,11}$/.test(lifeOwnerQQ)) {
+            if (lifeChannel && /^[1-9]\d{5,15}$/.test(lifeOwnerQQ)) {
                 releaseLifeChannel = lifeChannel.bindOwnerTransport({ ownerId: lifeOwnerQQ, sendOwnerPrivate: qqSendOwnerPrivate });
             }
         } catch (error) { log('warn', 'life QQ 通道绑定失败: ' + describeError(error)); }
