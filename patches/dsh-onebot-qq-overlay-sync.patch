@@ -383,7 +383,7 @@ diff --git a/lib/xiaoman-qq-authority.js b/lib/xiaoman-qq-authority.js
 new file mode 100644
 --- /dev/null
 +++ b/lib/xiaoman-qq-authority.js
-@@ -0,0 +1,225 @@
+@@ -0,0 +1,226 @@
 +/**
 + * Pure local authority resolution for QQ and explicitly registered host sessions.
 + * A missing QQ mapping is never treated as proof that a caller is trusted.
@@ -501,6 +501,7 @@ new file mode 100644
 +  'qq_send_text',
 +  'qq_send_segments',
 +  'qq_send_image',
++  'ask_user_question',
 +])
 +const MEMBER_ALL_TOOLS = new Set([
 +  ...SEND_TIER_TOOLS,
