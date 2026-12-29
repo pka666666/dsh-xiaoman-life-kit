@@ -1,0 +1,23 @@
+// Narrow, explicitly classified boundaries from design book 04 §1.2.
+// Unclassified legacy modules remain pending review; never infer their layer by name.
+export const classified = Object.freeze({
+ 'dsh-dafeiyu-life/lib/identity-memory-store.mjs':'memory-kernel',
+ 'dsh-dafeiyu-life/lib/life-agreement-kernel.mjs':'behavior-kernel',
+ 'dsh-dafeiyu-life/lib/life-agreement-application.mjs':'behavior-application',
+ 'dsh-onebot-qq/lib/bridge.js':'channel',
+ 'dsh-onebot-qq/lib/inbound.js':'channel',
+ 'dsh-onebot-qq/lib/outbound.js':'channel',
+ 'dsh-dafeiyu-life/lib/autonomous-planner.mjs':'behavior-application',
+})
+export function boundaryViolations(graph, layers=classified) {
+ return graph.edges.filter(({from,to})=>{
+   const a=layers[from], b=layers[to]
+   return (a==='memory-kernel' && ['channel','behavior-application','behavior-kernel'].includes(b))
+     || (a==='behavior-kernel' && ['channel','memory-kernel','behavior-application'].includes(b))
+ })
+}
+export function addedCyclePairs(before,after) {
+ const pairs=groups=>new Set(groups.flatMap(g=>g.flatMap((a,i)=>g.slice(i).map(b=>JSON.stringify([a,b].sort())))))
+ const old=pairs(before)
+ return [...pairs(after)].filter(p=>!old.has(p)).map(p=>JSON.parse(p))
+}
