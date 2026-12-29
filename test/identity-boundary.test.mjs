@@ -21,10 +21,10 @@ test('unknown and unbound origins fail closed; only explicit host registration c
   assert.equal(resolveSessionAuthority({ sessionId: 'web-session', chatId: undefined, trustedHost: true, currentAdmin: true }), 'admin')
   assert.equal(resolveSessionAuthority({ sessionId: '', chatId: undefined, trustedHost: true }), 'none')
   assert.equal(resolveSessionAuthority({
-    sessionId: 'session-1', chatId: 'private:10001', chat: undefined, currentAdmin: true,
+    sessionId: 'session-1', chatId: 'private:100001', chat: undefined, currentAdmin: true,
   }), 'none')
   assert.equal(resolveSessionAuthority({
-    sessionId: 'session-1', chatId: 'private:10001',
+    sessionId: 'session-1', chatId: 'private:100001',
     chat: { sessionId: 'different-session', activeTurnRole: 'admin' }, currentAdmin: true,
   }), 'none')
   assert.equal(resolveSessionAuthority({
@@ -34,7 +34,7 @@ test('unknown and unbound origins fail closed; only explicit host registration c
 })
 
 test('all configured admins retain private-DM authority; group and stale roles fail closed', () => {
-  const admins = new Set(['10001', '10002'])
+  const admins = new Set(['100001', '100002'])
   for (const userId of admins) {
     assert.equal(resolveSessionAuthority({
       sessionId: 'session-' + userId,
@@ -69,13 +69,13 @@ test('all configured admins retain private-DM authority; group and stale roles f
   }), 'member', 'adding an admin mid-turn does not elevate the group turn')
   assert.equal(resolveSessionAuthority({
     sessionId: 'session-revoked',
-    chatId: 'private:10001',
+    chatId: 'private:100001',
     chat: { sessionId: 'session-revoked', activeTurnRole: 'admin' },
     currentAdmin: false,
   }), 'member', 'removing an admin takes effect during the current turn')
   assert.equal(resolveSessionAuthority({
     sessionId: 'session-promoted',
-    chatId: 'private:10002',
+    chatId: 'private:100002',
     chat: { sessionId: 'session-promoted', activeTurnRole: 'member' },
     currentAdmin: true,
   }), 'member', 'adding an admin does not elevate a turn already in progress')
@@ -93,8 +93,8 @@ test('Life private-memory owner is explicit and must also be an administrator', 
 
 test('diagnostics config snapshot hides account IDs and local paths', () => {
   const snapshot = redactIdentityConfig({
-    adminUsers: ['10001', '10002'],
-    lifeOwnerQQ: '10001',
+    adminUsers: ['100001', '100002'],
+    lifeOwnerQQ: '100001',
     botQQ: '99999',
     accessToken: 'dummy-access-token-value',
     apiKey: 'dummy-api-key-value',
@@ -111,7 +111,7 @@ test('diagnostics config snapshot hides account IDs and local paths', () => {
     permissions: { memberTools: 'all' },
   })
   const text = JSON.stringify(snapshot)
-  for (const secret of ['10001', '10002', '99999', '20001', '30001', 'D:/private', '10.0.0.2', 'secret', 'dummy-access-token-value', 'dummy-api-key-value', 'dummy-password-value']) {
+  for (const secret of ['100001', '100002', '99999', '20001', '30001', 'D:/private', '10.0.0.2', 'secret', 'dummy-access-token-value', 'dummy-api-key-value', 'dummy-password-value']) {
     assert.equal(text.includes(secret), false, 'diagnostics snapshot leaked ' + secret)
   }
   assert.equal(snapshot.lifeOwnerQQ, '已配置')
