@@ -569,7 +569,6 @@ index 0800757..f64fb00 100644
      if(!previewOnly)body.confirm='APPLY_LIFE_SETTINGS_V2';
      return request('/life-agent/settings-v2',body);
    };
-
 diff --git a/index.js b/index.js
 --- a/index.js
 +++ b/index.js
@@ -581,7 +580,6 @@ diff --git a/index.js b/index.js
        // 本机补丁 2026-12-28：QQ 群聊/主人私聊图片识别，复用 Life 宿主视觉模型（与社交图片识别同一 hostModel/runHostModelText 通道；受 incomingImageRecognitionEnabled 开关约束）。
        describeQqImage:async(input={})=>{
          try{
-
 diff --git a/lib/qq-owner-bridge.mjs b/lib/qq-owner-bridge.mjs
 --- a/lib/qq-owner-bridge.mjs
 +++ b/lib/qq-owner-bridge.mjs
