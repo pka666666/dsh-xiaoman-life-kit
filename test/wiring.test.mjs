@@ -66,7 +66,7 @@ test('T06 task follow-up uses admin turn trust independently of Life owner-chann
   const tools = read('overlay/dsh-onebot-qq/lib/tools.js')
   assert.match(tools, /bridge\.captureTrustedAdminTurn\(exec\?\.agent\)/)
   assert.match(bridge, /captureTrustedAdminTurn\(agent\)/)
-  const dispatch = bridge.slice(bridge.indexOf('if (source && tracker) {'), bridge.indexOf('tracker.prepare(source, hostMessage, current);'))
+  const dispatch = bridge.slice(bridge.indexOf('if (source && tracker) {'), bridge.indexOf('tracker.prepare(source, hostMessage, current'))
   assert.ok(dispatch.includes('adminUsers'), 'generic proof must recheck current admin membership')
   assert.ok(dispatch.includes('accountGeneration'), 'generic proof must recheck transport generation')
   assert.equal(dispatch.includes('readQQChannel'), false, 'generic task proof must not depend on Life channel')

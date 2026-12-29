@@ -109,12 +109,14 @@ export function takeDirectOwnerDispatch(message,rendered,{chatId,ownerId,botId,g
 export function createQQAgreementTurnTracker(){
   let pending=null,active=null
   function clear(){pending=null;active=null}
-  function prepare(source,message,isCurrent){
+  // lifeCurrent is optional and only gates the passive-agreement proof; the
+  // generic admin task proof above must stay independent of the Life channel.
+  function prepare(source,message,isCurrent,{lifeCurrent}={}){
     clear()
     const id=hostId(message),text=hostText(message)
     if(!source||!id||message?.role!=='user'||message.source?.kind!=='plugin:dsh-onebot'||text===null||
       typeof isCurrent!=='function'||!currentProof(isCurrent))return false
-    pending={source,id,text,isCurrent}
+    pending={source,id,text,isCurrent,lifeCurrent:typeof lifeCurrent==='function'?lifeCurrent:null}
     return true
   }
   function claim(payload){
@@ -137,7 +139,8 @@ export function createQQAgreementTurnTracker(){
   }
   function capture({forTask=false}={}){
     const record=active
-    const current=()=>active===record&&currentProof(record?.isCurrent)
+    const base=()=>active===record&&currentProof(record?.isCurrent)
+    const current=forTask?base:()=>base()&&(typeof record?.lifeCurrent!=='function'||currentProof(record.lifeCurrent))
     if(!record||!current())return null
     // It is not a capability by its string fields. The live closure must
     // still hold at the application transaction boundary.

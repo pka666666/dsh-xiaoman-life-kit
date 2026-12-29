@@ -95,3 +95,10 @@ Windows CI #785 的测试阶段成功，但隐私扫描因 `docs/PROJECT_PROGRES
 - 真实 Host inbox inserted/claimed 事件的消息 ID 绑定仍需实机确认，特别是 steer、连发合并、重试、消息重放、Agent 切换和 QQ 账号重连。
 - 真实 QQ ownerAgreement status/accept/revise/revoke 端到端行为、权限撤销即时生效和 Life/QQ 双渠道版本一致性仍待实机验收。
 - 不将离线测试或 npm parity 当成实机验收；PR #22 保持 Draft，不部署、不合并 main。
+
+## 增量：已有 Agent 在 Life 后启动/重载后的约定工具生命周期（2026-12-29）
+
+- 问题：`installChannelScope` 仅在 Agent 创建时一次性读取 `_lifeOwnerBridge()` 并注册工具；若 Agent 先于 Life 创建则工具永不注册，Life 重载后旧 Agent 仍捕获旧 channel/schema，工具调用只能得到 context-unavailable 或存在旧描述被误用风险；disposer 也被丢弃，stop/chat 移除无显式释放。
+- 修复：ChatBridge 维护每 Agent scope 的约定工具句柄；`syncOwnerAgreementTool` 在 scope 安装、主人私聊入站、dispatch、user/message、turn/start 重新读取当前 Life 通道与 `channel.getOwnerAgreementTool()`。同 scope 重名会抛错且 Host 无更新 API，因此通道或 schema 变化时先调用精确 disposer 再重新注册；无有效绑定或被撤权时卸下工具。`registerOwnerAgreementTool` 绑定通道+schema 快照并返回 disposer；`invokeOwnerAgreement` 核对当前通道与 live schema、owner 绑定、Agent 状态和轮次凭据，任一变化 fail-closed。
+- 轮次凭据：tracker `prepare` 可选接收 `lifeCurrent`，只在被动约定 capture（`forTask=false`）时校验 Life 通道+schema 与 dispatch 时快照一致；管理员任务 capture（`forTask=true`）保持独立，不依赖 Life。旧轮次凭据跨 Life 重载/停用/撤权失效；新一轮 dispatch 重新获取当前通道。群聊、非主人私聊、其他管理员不注册也无法调用；通道 ownerId 必须等于配置的 Life owner。
+- 验证：新增 `test/t04-owner-agreement-lifecycle.test.mjs` 9 项（真实 bridge/tools/turn tracker + 模拟 Host 注册表与真实共享通道/Life gate）；`check-all` 361/361（57 文件），pinned 包补丁重放与 AST 门禁通过且相对基线无结构增量。真实 DSH Host 的 tools/change、scope dispose 和真实 QQ 端到端仍未实机验证；工具表刷新发生在下一轮/入站边界，刷新前旧工具一律 fail-closed。未改 shared 通道、OneBot index.js 或 Life 持久 outbox。

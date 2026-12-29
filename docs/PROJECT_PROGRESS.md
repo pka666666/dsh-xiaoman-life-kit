@@ -296,3 +296,11 @@
 - 71f5aa8 / [CI #941](https://github.com/pka666666/dsh-xiaoman-life-kit/actions/runs/52555476907) SUCCESS，完整 pinned 发行及强制 AST 门禁通过，439 模块、1106 内部边、666 外部引用、4 动态候选、3 历史 SCC，23 已分类/416 待审。后续隐私复核发现仅以账号代际过滤聚合可能暴露其他私聊的活动量，故 QQ /doctor usage 再按调用者本人私聊筛选，账号级聚合保留仅供本地内部观测。新增跨会话反例，相关测试 11/11，九文件补丁重放一致，待新 CI。真实费用和真实 Host 接入仍待证。
 
 - 7e2c4d3 / [CI #942](https://github.com/pka666666/dsh-xiaoman-life-kit/actions/runs/52555806795) SUCCESS：Windows Node24 352/352，完整 pinned 包发行、AST 门禁均通过。跨私聊计量筛选已具备发行证据；T02/T06 仍需独立审查和真实 Host 验收。本次保留后续 T01 交付验收额度，未开放 T07/T08。
+
+## 2026-12-29 T04 QQ 约定工具生命周期与 Life 重载修复
+
+- 从集成分支 `codex/t04-t05-t06-integration-20261229`（`67b6864`）新建独立分支 `codex/t04-qq-agreement-life-reload-20261229`；未修改 `shared/qq-bridge-channel.mjs`、OneBot `index.js`、Life 持久 outbox、锁定四册、main 或集成分支。
+- ChatBridge 新增按 Agent scope 的约定工具注册句柄与对账：在 scope 安装、主人私聊入站、每次 dispatch、user/message 与 turn/start 重新读取当前 Life 通道及其 schema。通道或 schema 变化时先调用 Host 精确 disposer 卸下旧注册，再以当前 `channel.getOwnerAgreementTool()` 原对象重新注册（不复制 schema）；旧注册尚未刷新时执行 fail-closed（当前通道或 live schema 不等于注册快照即拒绝）。
+- 约定轮次证明在 dispatch 时绑定当时的 Life 通道与 schema 快照，仅作用于被动约定 capture；通用管理员任务 capture 不复用该门。stop 与 chat 移除释放对应工具注册并清除句柄表。仅配置的主人私聊且 Life 通道 ownerId 等于配置 owner 才注册；群聊、其他管理员、其他主人通道不注册且调用被拒。
+- 本地证据：`node scripts/check-all.mjs` 通过（语法、补丁覆盖、隐私扫描、设计锁定、361/361 测试、57 个测试文件）；新增 `test/t04-owner-agreement-lifecycle.test.mjs` 9 项覆盖 Life 先/后启动、重载、同通道 schema 变更、旧凭据跨重载失效、撤权/换 owner、群/非主人拒绝、任务凭据独立、stop/chat 移除释放。`XIAOMAN_AST_AUDIT=1 node scripts/verify-patch-apply.mjs --local-archives ...` 两 pinned 包 overlay 逐字节一致，agreement/memory/rebind 运行时探针通过；AST 439/1106/666/0/4/3、分类 23/416 与基线 `67b6864` 相同。
+- 剩余：真实 DSH Host 实机未运行（本机无宿主 node_modules），未实机验证真实 `tools/change`、agent scope 释放及真实 QQ 端到端；通道安装本身不向 OneBot 发事件，空闲 Agent 的工具表要等下一轮/入站边界才刷新，期间旧工具一律 fail-closed。未触发 GitHub CI，待推送后由远端验证。

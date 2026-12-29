@@ -183,3 +183,9 @@ CI #870 分类覆盖回归、#875 Acorn 8.15.0 真实解析专项均 SUCCESS。�
 - 71f5aa8 / #941 SUCCESS：T02/T06 完整发行候选得到 CI 验证。进一步收紧计量查询到本私聊，保留无标识内部样本；跨私聊反例本地通过，待新 CI。结构验收与真实费用采样尚未关闭。
 
 - 7e2c4d3 / #942 SUCCESS，352/352；计量私聊查询隔离通过发行验证。记录保留真实 Host、计费和结构独立验收缺口。
+
+### T04 QQ 约定工具生命周期（2026-12-29）
+
+- 基线 `67b6864` 的独立分支 `codex/t04-qq-agreement-life-reload-20261229`：ChatBridge 维护每 Agent scope 的约定工具注册句柄，在 scope 安装与每个新入站/dispatch/user-message/turn-start 重新对账当前 Life 通道和 schema；Host 无更新 API，故先精确 dispose 再以同一 schema 来源重新 register。stop/chat 移除释放注册。
+- qq-agreement-owner-turn 的 turn 凭据增加仅限被动约定的 Life 通道+schema 快照门；管理员任务 proof 不复用该门。旧通道/旧 schema/撤权/换 owner 下旧工具与旧凭据 fail-closed；仅主人私聊且通道 owner 匹配时注册。
+- 更新 `patches/dsh-onebot-qq-final-sync.patch`（bridge.js/tools.js/qq-agreement-owner-turn.js，并保留既有 client.js 同步块）。本地全量门禁与 pinned 包补丁重放一致；AST 无新增节点/边/循环。真实 Host 未实机验证。
