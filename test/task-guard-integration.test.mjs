@@ -37,9 +37,22 @@ const ChatBridge = await loadBridge()
 
 function fixture(mode) {
   const guards = []
+  const jobKills = []
   let disposed = 0, created = 0
+  const jobs = {
+    list(owner) { return [
+      { id: 'owned-job', owner, status: 'running' },
+      { id: 'foreign-job', owner: 'other-session', status: 'running' },
+      { id: 'unowned-job', status: 'running' },
+      { id: 'stopping-job', owner, status: 'stopping' },
+    ] },
+    kill(id, owner, reason) { jobKills.push({ id, owner, reason }); return 'requested' },
+  }
   const deps = {
-    config: {}, policy: { adminUsers: ['10001'] }, connection: { selfId: 'bot-01', socket: { id: 'socket-1' }, accountGeneration: 7 }, log() {},
+    config: {}, policy: { adminUsers: ['10001'] },
+    connection: { selfId: 'bot-01', socket: { id: 'socket-1' }, accountGeneration: 7 },
+    ctx: { get(name) { return name === 'jobs' ? jobs : undefined } },
+    log() {},
     agents: {
       async create({ sessionId, setup }) {
         created++
@@ -55,7 +68,7 @@ function fixture(mode) {
     deps, stopping: false, registry: { effectiveCwd: () => process.cwd(), modelWiring: () => ({}) }
   })
   const task = { id: 'T1', ownerId: '10001', chatId: 'private:10001', prompt: 'offline',
-    status: 'running', timeoutAt: Date.now() + 60000 }
+    status: 'running', createdAt: Date.now(), timeoutAt: Date.now() + 60000 }
   return { task, deps, guards, launch: () => bridge.launchTaskAgent(task), disposed: () => disposed, created: () => created, jobKills: () => jobKills }
 }
 
@@ -150,6 +163,16 @@ test('same QQ account on a replacement WebSocket cannot continue the old task', 
     f.deps.connection.socket = { id: 'socket-2' }
     assert.match(dispatch(), /连接代际/)
   } finally { await handle.dispose() }
+})
+
+test('explicit task cancellation kills only running jobs owned by its exact Agent', async () => {
+  const f = fixture()
+  const handle = await f.launch()
+  await handle.cancel({ kind: 'user' })
+  assert.equal(f.task.cancelRequested, true)
+  assert.equal(f.task.runtimeContext.lifecycle, 'cancelling')
+  assert.deepEqual(f.jobKills(), [{ id: 'owned-job', owner: handle.agent.id, reason: 'task cancellation' }])
+  await handle.dispose()
 })
 
 test('explicit task cancellation kills only running jobs owned by its exact Agent', async () => {
