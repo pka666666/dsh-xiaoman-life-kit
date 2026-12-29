@@ -250,3 +250,10 @@ CI #870 分类覆盖回归、#875 Acorn 8.15.0 真实解析专项均 SUCCESS。�
 - 生产切换由实施者报告，非本轮验收执行/授权；报告中按 `adminUsers` 首项设置 `lifeOwnerQQ` 不能证明该身份是项目主人，需所有者核对并按明确授权决定恢复或保留。不能据此认定生产放行，不能再自动更改配置或发送真实消息。生产原始证据及备份留本地，不在仓库保存实际路径/标识。热重载后 OneBot 不重连作为 T13 缺陷；staging 最终补丁覆盖问题待独立修复。
 
 - [Windows CI #949](https://github.com/pka666666/dsh-xiaoman-life-kit/actions/runs/52567254572)（`4872835ce04166f49609bf0c894b6beacef98419`）SUCCESS：373/373（58 文件）；Life 54、OneBot 36 发行一致；AST 440/1107/666/0/4/2，分类 132/308/0，禁止边和扩张循环为空。独立离线/发行验收通过，已保留 T01 修复。真实 Host/QQ 结论以实际被测版本及原报告环境为限，非本次 CI 证据。
+
+## T01 2026-12-30 收口：分类补全、清单与门禁（分支 codex/t01-arch-t13-config-20261230）
+
+- 基线 `c09587029e49a6ba87ed43ae483984eca30e0e14`，独立分支/worktree；前置 cherry-pick p2 第三批（`7ee7ddd`）后叠加，未合并/部署，未改运行时/overlay/发行补丁/锁定设计/配置默认值。
+- 分类：最后 38 个模块录入 `scripts/architecture-boundaries.mjs`，新增具名层 `assembly`/`ui`/`tooling`（`layerNames` 14 层），覆盖 440/440；`boundaryViolations` 增加三层入边规则，`enforceReleaseGraph` 未分类即失败。分类只作覆盖证据，不作验收。
+- 架构台账新增：`scripts/architecture-manifests/` 的 mixed/state/config/resources/legacy/cycles 6 份机器清单与 `scripts/architecture-gates.mjs`（接入 verify-patch-apply AST 门禁）。登记 18 个混合职责模块拆分候选、53 个状态域（33 多写/13 未解决）、15 配置源（12 重复）、45 资源（5 未闭环）、4 动态加载 + 14 遗留路径、2 组 SCC 具体拆分边界（planned-not-implemented，未实施）。
+- 验证：check-all 4/4、58 文件 379/379；pinned 重放 Life 54/OneBot 36 逐字节一致；AST 440/1107/666/0/4/2，禁止边/扩张循环为空，未分类 0，清单统计通过，SCC 2 组仍登记。仅静态/离线，真实 Host/QQ/B站/模型未跑；CI 待推送。报告见 `docs/T01_ARCHITECTURE_MANIFEST_20261230.md`、`docs/T13_CONFIG_GOVERNANCE_AUDIT_20261230.md`。

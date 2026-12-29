@@ -1,6 +1,13 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { boundaryViolations, addedCyclePairs, classified } from '../scripts/architecture-boundaries.mjs'
+import {
+  boundaryViolations, addedCyclePairs, classified, layerNames,
+  architectureRegressions, legacyCycles, classificationCoverage, enforceReleaseGraph,
+} from '../scripts/architecture-boundaries.mjs'
+import {
+  loadArchitectureManifests, validateArchitectureManifests, assertArchitectureManifests,
+} from '../scripts/architecture-gates.mjs'
+
 test('classified kernel cannot import channel; application can import kernel',()=>{
  const layers={memory:'memory-kernel',qq:'channel',app:'behavior-application'}
  const bad={from:'memory',to:'qq'}
@@ -12,7 +19,6 @@ test('cycle expansion detects newly mutually reachable modules',()=>{
 })
 
 // T01: exercise both kernel boundaries and the actual regression gate.
-import { architectureRegressions, legacyCycles, classificationCoverage } from '../scripts/architecture-boundaries.mjs'
 test('behavior kernel cannot depend on channel, memory kernel or behavior application',()=>{
  const layers={kernel:'behavior-kernel',qq:'channel',memory:'memory-kernel',app:'behavior-application',other:'behavior-kernel'}
  const edges=['qq','memory','app','other'].map(to=>({from:'kernel',to}))
@@ -45,7 +51,6 @@ test('T01 passive evidence use case and QQ owner gate have explicit layer record
  assert.equal(classified['dsh-dafeiyu-life/lib/qq-owner-agreement-gate.mjs'],'channel')
 })
 
-import { enforceReleaseGraph } from '../scripts/architecture-boundaries.mjs'
 test('AST release gate fails on missing contracts, unknown loads, cycles and bridge bypass',()=>{
  const nodes=Object.keys(classified)
  const site={from:'dsh-onebot-qq/lib/client.js',kind:'require',line:88,operand:'HOST_PRIMITIVES_ID'}
@@ -56,6 +61,11 @@ test('AST release gate fails on missing contracts, unknown loads, cycles and bri
   {unresolved:[{from:'a',spec:'./missing'}]}, {cycles:[['x','y']]},
   {edges:[{from:'dsh-dafeiyu-life/lib/life-agreement-kernel.mjs',to:'shared/qq-bridge-channel.mjs',line:9}]}
  ]) assert.throws(()=>enforceReleaseGraph({...base,...change}),/AST release dependency regression/)
+})
+
+test('AST release gate rejects any unclassified graph node',()=>{
+ const nodes=[...Object.keys(classified),'dsh-dafeiyu-life/lib/unreviewed-probe.mjs']
+ assert.throws(()=>enforceReleaseGraph({nodes,edges:[],dynamic:[],unresolved:[],cycles:legacyCycles}),/AST release dependency regression/)
 })
 
 test('channel must not bypass memory application; shared stays independent',()=>{
@@ -72,7 +82,7 @@ test('T01 resolved prompt cycle cannot re-enter the legacy allowance',()=>{
 })
 
 test('T01 2026-12-30 batch uses only existing layer names and records reviewed modules',()=>{
- const allowed=new Set(['infra','channel','bridge-protocol','runtime-contract','runtime-identity','runtime-config','privacy-policy','memory-kernel','behavior-kernel','behavior-application','observability'])
+ const allowed=new Set(layerNames)
  for(const [node,layer] of Object.entries(classified)) assert.ok(allowed.has(layer),`${node}: unknown layer ${layer}`)
  for(const [node,layer] of Object.entries({
   'dsh-onebot-qq/lib/async-task-runner.js':'behavior-application',
@@ -90,10 +100,162 @@ test('T01 2026-12-30 batch uses only existing layer names and records reviewed m
  })) assert.equal(classified[node],layer,node)
 })
 
+test('T01 2026-12-30 batch3 records representative Life owners',()=>{
+ const allowed=new Set(layerNames)
+ for(const [node,layer] of Object.entries(classified)) assert.ok(allowed.has(layer),`${node}: unknown layer ${layer}`)
+ for(const [node,layer] of Object.entries({
+  'dsh-dafeiyu-life/lib/account-binding.mjs':'runtime-identity',
+  'dsh-dafeiyu-life/lib/management-host-auth.mjs':'runtime-identity',
+  'dsh-dafeiyu-life/lib/owner-identity.mjs':'runtime-identity',
+  'dsh-dafeiyu-life/lib/episodic-authority.mjs':'memory-kernel',
+  'dsh-dafeiyu-life/lib/episodic-cutover.mjs':'memory-kernel',
+  'dsh-dafeiyu-life/lib/life-memory-details.mjs':'memory-kernel',
+  'dsh-dafeiyu-life/lib/video-memory-observation-groups.mjs':'memory-kernel',
+  'dsh-dafeiyu-life/lib/conservative-memory-guard.mjs':'memory-kernel',
+  'dsh-dafeiyu-life/lib/life-plan-store.mjs':'behavior-kernel',
+  'dsh-dafeiyu-life/lib/owner-todos.mjs':'behavior-kernel',
+  'dsh-dafeiyu-life/lib/life-willingness-admission.mjs':'behavior-kernel',
+  'dsh-dafeiyu-life/lib/social-handoff-fence.mjs':'behavior-kernel',
+  'dsh-dafeiyu-life/lib/friend-directory.mjs':'runtime-config',
+  'dsh-dafeiyu-life/lib/session-integration-policy.mjs':'runtime-config',
+  'dsh-dafeiyu-life/lib/legacy-video-report-retirement.mjs':'runtime-config',
+  'dsh-dafeiyu-life/lib/life-action-memory.mjs':'runtime-contract',
+  'dsh-dafeiyu-life/lib/video-evidence-bundle.mjs':'runtime-contract',
+  'dsh-dafeiyu-life/lib/social-decision-ownership.mjs':'runtime-contract',
+  'dsh-dafeiyu-life/lib/social-policy-gate.mjs':'privacy-policy',
+  'dsh-dafeiyu-life/lib/video-scene-cues.mjs':'privacy-policy',
+  'dsh-dafeiyu-life/lib/dm.mjs':'channel',
+  'dsh-dafeiyu-life/lib/incoming-image-vision.mjs':'channel',
+  'dsh-dafeiyu-life/lib/qq-owner-bridge.mjs':'channel',
+  'dsh-dafeiyu-life/lib/main-session-bridge.mjs':'channel',
+  'dsh-dafeiyu-life/lib/dm-autoreply.mjs':'behavior-application',
+  'dsh-dafeiyu-life/lib/comment-interact.mjs':'behavior-application',
+  'dsh-dafeiyu-life/lib/memory-retriever.mjs':'behavior-application',
+  'dsh-dafeiyu-life/lib/interaction-scheduler.mjs':'behavior-application',
+  'dsh-dafeiyu-life/lib/life-decision-trace.mjs':'observability',
+  'dsh-dafeiyu-life/lib/runtime-log-retention.mjs':'observability',
+  'dsh-dafeiyu-life/lib/storage-cleanup-queue.mjs':'infra',
+  'dsh-dafeiyu-life/lib/life-planner-atomic.mjs':'infra',
+  'dsh-dafeiyu-life/lib/qq-durable-store.mjs':'infra',
+ })) assert.equal(classified[node],layer,node)
+})
+
+test('T01 final batch classifies assembly, UI, tooling and remaining mixed modules explicitly',()=>{
+ for(const [node,layer] of Object.entries({
+  'dsh-dafeiyu-life/index.js':'assembly',
+  'dsh-onebot-qq/lib/index.js':'assembly',
+  'dsh-dafeiyu-life/lib/long-term-memory.mjs':'behavior-application',
+  'dsh-dafeiyu-life/lib/life-memory-gateway.mjs':'behavior-application',
+  'dsh-dafeiyu-life/lib/life-willingness.mjs':'behavior-application',
+  'dsh-dafeiyu-life/lib/data-backup.mjs':'infra',
+  'dsh-dafeiyu-life/lib/cold-state-snapshot.mjs':'infra',
+  'dsh-dafeiyu-life/lib/portable-disaster-queue.mjs':'infra',
+  'dsh-dafeiyu-life/lib/storage-migration-queue.mjs':'infra',
+  'dsh-dafeiyu-life/lib/storage-location.mjs':'infra',
+  'dsh-dafeiyu-life/lib/storage-vision-cache-access.mjs':'infra',
+  'dsh-dafeiyu-life/lib/outbound-test-journal.mjs':'infra',
+  'dsh-dafeiyu-life/lib/social-send-transaction.mjs':'channel',
+  'dsh-onebot-qq/lib/registry.js':'channel',
+  'dsh-dafeiyu-life/client.js':'ui',
+  'dsh-dafeiyu-life/lib/management-console.js':'ui',
+  'dsh-dafeiyu-life/lib/migration-wait.js':'ui',
+  'dsh-onebot-qq/lib/client.js':'ui',
+  'dsh-dafeiyu-life/lib/development-social-workbench.mjs':'tooling',
+  'dsh-dafeiyu-life/lib/life-experience-demo.mjs':'tooling',
+  'dsh-onebot-qq/lib/replay.js':'tooling',
+  'dsh-dafeiyu-life/selfcheck.mjs':'tooling',
+  'dsh-dafeiyu-life/scripts/check-context-budget.mjs':'tooling',
+  'dsh-dafeiyu-life/scripts/check-life-architecture.mjs':'tooling',
+  'dsh-dafeiyu-life/scripts/check-video-tool-contract.mjs':'tooling',
+  'dsh-dafeiyu-life/scripts/check-vision-cache-access.mjs':'tooling',
+  'dsh-dafeiyu-life/scripts/migrate-bili-duty-after-exit.mjs':'tooling',
+  'dsh-dafeiyu-life/scripts/prepare-embedding-runtime.mjs':'tooling',
+  'dsh-dafeiyu-life/scripts/resolve-bili-duty-storage.mjs':'tooling',
+  'dsh-dafeiyu-life/scripts/test-python.mjs':'tooling',
+  'dsh-dafeiyu-life/tools/cold-maintenance.mjs':'tooling',
+  'dsh-dafeiyu-life/tools/dev13-social-simulator.mjs':'tooling',
+  'dsh-dafeiyu-life/tools/dev4-life-events-offline-review.mjs':'tooling',
+  'dsh-dafeiyu-life/tools/dev4-life-planner-offline-recovery.mjs':'tooling',
+  'dsh-dafeiyu-life/tools/life-willingness-offline-recovery.mjs':'tooling',
+  'dsh-dafeiyu-life/tools/migrate-memory.mjs':'tooling',
+  'dsh-dafeiyu-life/tools/portable-backup-rescue.mjs':'tooling',
+  'dsh-dafeiyu-life/tools/probe-memory-migration.mjs':'tooling',
+ })) assert.equal(classified[node],layer,node)
+})
+
+test('T01 assembly, UI and tooling layers reject production inbound edges but allow assembly/tooling pairs',()=>{
+ const layers={app:'behavior-application',infra:'infra',tool:'tooling',ui:'ui',asm:'assembly'}
+ const bad=[
+  {from:'app',to:'tool'},{from:'app',to:'ui'},{from:'app',to:'asm'},
+  {from:'infra',to:'asm'},
+ ]
+ const good=[
+  {from:'tool',to:'tool'},{from:'asm',to:'tool'},{from:'tool',to:'asm'},{from:'ui',to:'ui'},
+ ]
+ assert.deepEqual(boundaryViolations({edges:[...bad,...good]},layers),bad)
+})
+
 test('T01 remaining Life storage cycles stay registered as unapproved legacy cycles',()=>{
  const a=['dsh-dafeiyu-life/lib/cold-state-snapshot.mjs','dsh-dafeiyu-life/lib/portable-disaster-queue.mjs','dsh-dafeiyu-life/lib/storage-migration-queue.mjs']
  const b=['dsh-dafeiyu-life/lib/storage-location.mjs','dsh-dafeiyu-life/lib/storage-vision-cache-access.mjs']
  assert.ok(legacyCycles.some(g=>JSON.stringify(g)===JSON.stringify(a)))
  assert.ok(legacyCycles.some(g=>JSON.stringify(g)===JSON.stringify(b)))
  assert.deepEqual(architectureRegressions({edges:[],cycles:legacyCycles}),{forbidden:[],expandedCycles:[]})
+})
+
+test('T01 manifest inventories pass structural validation and report coverage statistics',()=>{
+ const manifests=loadArchitectureManifests()
+ assert.deepEqual(Object.keys(manifests).sort(),['config','cycles','legacy','mixed','resources','state'])
+ const result=validateArchitectureManifests({classified,legacyCycles,manifests})
+ assert.deepEqual(result.errors,[])
+ assert.equal(result.ok,true)
+ assert.deepEqual(result.stats,{
+  classified:Object.keys(classified).length,
+  mixed:18,states:53,multiWriterStates:33,configSources:15,duplicateConfigSources:12,
+  resources:45,unresolvedResources:5,legacyPaths:14,dynamicLoads:4,cycleBoundaries:2,
+ })
+ const dynamic=manifests.legacy.dynamicLoads.map(({from,kind,operand})=>({from,kind,operand}))
+ assert.deepEqual(validateArchitectureManifests({classified,legacyCycles,manifests,dynamic}).errors,[])
+ assert.equal(assertArchitectureManifests({classified,legacyCycles,manifests}).ok,true)
+})
+
+test('T01 manifest validation rejects ownership, config, resource, legacy and cycle drift',()=>{
+ const base=loadArchitectureManifests()
+ const errorsAfter=mutate=>{
+  const copy=structuredClone(base)
+  mutate(copy)
+  return validateArchitectureManifests({classified,legacyCycles,manifests:copy})
+ }
+ const has=(result,pattern,message)=>{
+  assert.equal(result.ok,false,message)
+  assert.ok(result.errors.some(error=>pattern.test(error)),`${message}: ${JSON.stringify(result.errors)}`)
+ }
+ has(errorsAfter(m=>{m.state.states[0].paths=[]}),/paths missing/,'state paths cleared')
+ has(errorsAfter(m=>{m.state.states[0].readerModules=[]}),/readerModules: missing module list/,'state readers cleared')
+ has(errorsAfter(m=>{m.state.states[0].writerModules=[]}),/writerModules: missing module list/,'state writers cleared')
+ has(errorsAfter(m=>{m.state.states.find(s=>s.status==='single-owner').writerModules.push('dsh-dafeiyu-life/index.js')}),/single-owner requires exactly one writer/,'single owner extra writer')
+ has(errorsAfter(m=>{const s=m.state.states.find(x=>x.status==='locked-multi-module');s.mechanism='shared queue serializes writers; each module duplicates validation'}),/locked-multi-module must document lock/,'locked state loses lock docs')
+ has(errorsAfter(m=>{m.config.sources[0].consumers=[]}),/consumers: missing module list/,'config consumers cleared')
+ has(errorsAfter(m=>{m.config.sources[0].duplicateSources=false}),/knownDuplicateIds does not match duplicateSources entries/,'duplicate flag drift')
+ has(errorsAfter(m=>{m.config.knownDuplicateIds.push('unknown-config-domain')}),/knownDuplicateIds does not match duplicateSources entries/,'duplicate id drift')
+ has(errorsAfter(m=>{delete m.config.requiredDomains['life-decision-quota']}),/required domain life-decision-quota missing/,'required domain removed')
+ has(errorsAfter(m=>{m.config.requiredDomains['memory-limits']=['unknown-config-domain']}),/required domain memory-limits references unknown/,'required domain unknown id')
+ has(errorsAfter(m=>{m.resources.unresolvedResourceIds.push('life.shared-instance')}),/unresolvedResourceIds does not match non-paired entries/,'resource unresolved drift')
+ has(errorsAfter(m=>{m.resources.resources[0].registration=''}),/registration missing/,'resource registration cleared')
+ has(errorsAfter(m=>{m.mixed.modules[0].splitCandidates=[]}),/splitCandidates required/,'mixed split candidates cleared')
+ has(errorsAfter(m=>{m.legacy.legacyPaths[0].exitCondition=''}),/exitCondition missing/,'legacy exit condition cleared')
+ has(errorsAfter(m=>{m.cycles.cycles[0].removedEdges.push({from:'dsh-dafeiyu-life/lib/cold-state-snapshot.mjs',to:'dsh-dafeiyu-life/lib/storage-location.mjs',symbols:['x']})}),/removed edge not in currentEdges/,'removed edge outside current edges')
+ has(errorsAfter(m=>{m.cycles.cycles[0].newModules[0].name='dsh-dafeiyu-life/lib/durable-file-lock.mjs'}),/planned module already present/,'planned module already exists')
+ has(errorsAfter(m=>{m.cycles.cycles[0].members.pop()}),/manifest cycles differ from current legacy cycles/,'cycle membership drift')
+ const dynamicError=(()=>{
+  const copy=structuredClone(base)
+  copy.legacy.dynamicLoads[0].operand='newExpression'
+  return validateArchitectureManifests({classified,legacyCycles,manifests:copy,dynamic:base.legacy.dynamicLoads})
+ })()
+ has(dynamicError,/dynamicLoads differ from AST dynamic sites/,'dynamic load drift')
+ assert.throws(()=>{
+  const copy=structuredClone(base)
+  copy.state.states[0].paths=[]
+  assertArchitectureManifests({classified,legacyCycles,manifests:copy})
+ },/architecture manifest regression/)
 })

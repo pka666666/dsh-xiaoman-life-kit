@@ -375,3 +375,12 @@
 - 生产切换由实施者报告，非本轮验收执行/授权；报告中按 `adminUsers` 首项设置 `lifeOwnerQQ` 不能证明该身份是项目主人，需所有者核对并按明确授权决定恢复或保留。不能据此认定生产放行，不能再自动更改配置或发送真实消息。生产原始证据及备份留本地，不在仓库保存实际路径/标识。热重载后 OneBot 不重连作为 T13 缺陷；staging 最终补丁覆盖问题待独立修复。
 
 - [Windows CI #949](https://github.com/pka666666/dsh-xiaoman-life-kit/actions/runs/52567254572)（`4872835ce04166f49609bf0c894b6beacef98419`）SUCCESS：373/373（58 文件）；Life 54、OneBot 36 发行一致；AST 440/1107/666/0/4/2，分类 132/308/0，禁止边和扩张循环为空。独立离线/发行验收通过，已保留 T01 修复。真实 Host/QQ 结论以实际被测版本及原报告环境为限，非本次 CI 证据。
+
+## 2026-12-30 T01 收口：全量分类、机械清单与 AST 清单门禁（分支 codex/t01-arch-t13-config-20261230）
+
+- 基线 `c09587029e49a6ba87ed43ae483984eca30e0e14`；独立 worktree/分支，未合并、未部署、未改运行时/overlay/发行补丁/锁定设计/配置默认值。前置无提交 cherry-pick 自 `codex/t01-arch-audit-p2-20261230@7ee7ddd`（第三批 270 分类与深化报告）后叠加本会话成果。
+- 第四批 38 个模块分类完成（新增具名层 `assembly`/`ui`/`tooling`），累计 440/440、未分类 0、缺失 0；混合大模块按当前主要职责归层并在 `mixed-responsibilities.json` 登记 18 项拆分候选。**440/440 只是覆盖证据，不构成架构验收。**
+- 新增 `scripts/architecture-manifests/` 6 份清单与 `scripts/architecture-gates.mjs`，接入 `verify-patch-apply.mjs` AST 分支；`enforceReleaseGraph` 未分类即失败，`boundaryViolations` 增加 assembly/ui/tooling 规则。清单统计：混合 18、状态 53（多写 33、未解决 13）、配置 15（重复 12）、资源 45（未闭环 5）、遗留 14、动态 4、循环拆分边界 2（仅方案）。
+- 主要未解决：`life.config` 多写、`bili_credential` 含 Python 旁路直写、`autonomous-planner` 锁内双模块写且校验重复、`episodic` 切换、9 项离线覆盖；Life 决策额度默认 24 vs 200、QQ schema 多份副本、social-grants 双持久化；5 项资源释放未闭环；两组 Life SCC 仅为拆分方案。
+- 本机离线验证：`node scripts/check-all.mjs` 4/4、58 文件 379/379 通过；`XIAOMAN_AST_AUDIT=1 verify-patch-apply --local-archives ...` Life 54 / OneBot 36 逐字节一致，AST 440/1107/666/0/4/2，regressions 0/0，分类 440/0/0，清单门禁通过，SCC 2 组保留。全部为静态/离线证据，未跑真实 Host/QQ/B站/模型；CI 链接待推送后补充。
+- 报告：`docs/T01_ARCHITECTURE_MANIFEST_20261230.md`、`docs/T13_CONFIG_GOVERNANCE_AUDIT_20261230.md`。

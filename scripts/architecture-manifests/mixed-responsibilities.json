@@ -1,0 +1,185 @@
+{
+  "schemaVersion": 1,
+  "purpose": "Mixed-responsibility modules and split candidates. Primary layer matches scripts/architecture-boundaries.mjs; presence here means the file is NOT approved as a single-responsibility module.",
+  "modules": [
+    {
+      "id": "dsh-dafeiyu-life/index.js",
+      "primaryLayer": "assembly",
+      "responsibilities": ["host assembly and lifecycle effects", "config schema and DEFAULTS composition", "HTTP management routes", "tool registration handlers", "periodic planner/reflection/social timers", "business branches embedded in entry (todo/agreement/willingness/receipt handling)"],
+      "splitCandidates": [
+        "keep only construct/register/dispose in index.js; move tool handler bodies to behavior-application use cases",
+        "move config schema/default mirrors to runtime-config single source; entry only reads resolved cfg",
+        "register timers/child processes/routes through a small lifecycle registry so each has a paired disposer"
+      ],
+      "status": "open"
+    },
+    {
+      "id": "dsh-onebot-qq/lib/index.js",
+      "primaryLayer": "assembly",
+      "responsibilities": ["cordis plugin mount", "zod Config schema", "deprecated config normalization", "component construction and lifecycle effect", "Life transport channel subscription"],
+      "splitCandidates": [
+        "extract Config schema/default metadata to one runtime-config module shared with settings-remote/client",
+        "keep apply() as wiring only; move policy branches to chat/bridge/tools adapters"
+      ],
+      "status": "open"
+    },
+    {
+      "id": "dsh-onebot-qq/lib/registry.js",
+      "primaryLayer": "channel",
+      "responsibilities": ["chat session map persistence", "retired/switchable session migration", "session.jsonl recovery", "agent model selection and workspace attach"],
+      "splitCandidates": [
+        "extract session persistence/recovery store behind a narrow storage port",
+        "move model-selection policy to a runtime-config/channel policy module"
+      ],
+      "status": "open"
+    },
+    {
+      "id": "dsh-dafeiyu-life/lib/long-term-memory.mjs",
+      "primaryLayer": "behavior-application",
+      "responsibilities": ["memory tool/context composition", "identity-memory kernel delegation", "owner agreement/todo/willingness interaction", "main-session work command assembly"],
+      "splitCandidates": [
+        "move owner-agreement/todo/willingness orchestration into their existing application use cases",
+        "keep only memory-facing read/write facade delegating to memory kernel ports"
+      ],
+      "status": "open"
+    },
+    {
+      "id": "dsh-dafeiyu-life/lib/life-memory-gateway.mjs",
+      "primaryLayer": "behavior-application",
+      "responsibilities": ["episodic fading store access via authority port", "episode decay/recall orchestration", "social memory and video observation projection", "deep-detail staging and archive append"],
+      "splitCandidates": [
+        "separate episode storage adapter from recall/decay application service",
+        "remove channel-content dependency (bili-content-ref) from memory core before any memory-kernel classification"
+      ],
+      "status": "open"
+    },
+    {
+      "id": "dsh-dafeiyu-life/lib/life-willingness.mjs",
+      "primaryLayer": "behavior-application",
+      "responsibilities": ["willingness decision", "read-only execution orchestration", "comment/DM reply preparation", "direct locked read/modify/write of autonomous-planner.json"],
+      "splitCandidates": [
+        "replace direct planner ledger write with autonomous-planner locked reserve port",
+        "keep willingness policy pure; move reply preparation to social interaction use case"
+      ],
+      "status": "open"
+    },
+    {
+      "id": "dsh-dafeiyu-life/lib/data-backup.mjs",
+      "primaryLayer": "infra",
+      "responsibilities": ["backup manifest and archive creation", "backup verification/restore preview", "memory diff and portable recovery planning", "direct imports of memory modules for snapshot inspection"],
+      "splitCandidates": [
+        "split read-only inspection from restore execution",
+        "restore execution should call cold-state/account-binding owners instead of writing their state files"
+      ],
+      "status": "open"
+    },
+    {
+      "id": "dsh-dafeiyu-life/lib/cold-state-snapshot.mjs",
+      "primaryLayer": "infra",
+      "responsibilities": ["full cold snapshot copy/restore", "portable disaster restore and memory rollback", "direct rewrite of config/account/credential files", "startup migration fence check"],
+      "splitCandidates": [
+        "split snapshot capture from restore orchestration and rollback",
+        "offline writes to config/identity/credential must go through owner ports or be registered as explicit offline overrides",
+        "consume startup fence from storage-startup-fence instead of storage-migration-queue"
+      ],
+      "status": "open"
+    },
+    {
+      "id": "dsh-dafeiyu-life/lib/portable-disaster-queue.mjs",
+      "primaryLayer": "infra",
+      "responsibilities": ["portable disaster job file ownership", "reservation/lock and status page", "restore orchestrator calling cold-state-snapshot"],
+      "splitCandidates": [
+        "move job path/lock/read-only parsers to storage-maintenance-jobs",
+        "keep queue state machine and orchestration in this module; inject restore ports explicitly"
+      ],
+      "status": "open"
+    },
+    {
+      "id": "dsh-dafeiyu-life/lib/storage-migration-queue.mjs",
+      "primaryLayer": "infra",
+      "responsibilities": ["migration job/cancel file ownership", "startup safety assertion", "cleanup/portable mutual exclusion", "detached worker execution and large-data migration"],
+      "splitCandidates": [
+        "move readMigrationJob/readMigrationCancellation and startup fence to read-only modules",
+        "keep queue/worker execution and cancellation write ownership here"
+      ],
+      "status": "open"
+    },
+    {
+      "id": "dsh-dafeiyu-life/lib/storage-location.mjs",
+      "primaryLayer": "infra",
+      "responsibilities": ["local path validation and pointer location status", "root relocation offline migration", "vision cache permission probe call"],
+      "splitCandidates": [
+        "extract storagePathEntry/validateLocalDataPath to storage-path-policy",
+        "keep location pointer/migration as consumer; re-export path helpers for existing callers"
+      ],
+      "status": "open"
+    },
+    {
+      "id": "dsh-dafeiyu-life/lib/social-send-transaction.mjs",
+      "primaryLayer": "channel",
+      "responsibilities": ["legacy social send cross-process write barrier/state machine", "lookup of platform send failure facts from dm-send-receipt"],
+      "splitCandidates": [
+        "separate platform receipt mapping from durable transaction state owner",
+        "if transaction semantics become behavior-kernel, depend on a receipt contract instead of channel module"
+      ],
+      "status": "open"
+    },
+    {
+      "id": "dsh-dafeiyu-life/lib/outbound-test-journal.mjs",
+      "primaryLayer": "infra",
+      "responsibilities": ["no-platform-write test-mode guard and marker", "private simulated session records", "reuses production cursor/FIFO implementations in test scope"],
+      "splitCandidates": [
+        "split test marker/guard from journal session simulation",
+        "keep production-imported guard surface minimal and free of simulation assumptions"
+      ],
+      "status": "open"
+    },
+    {
+      "id": "dsh-dafeiyu-life/lib/state.mjs",
+      "primaryLayer": "runtime-config",
+      "responsibilities": ["data home bootstrap and vendored file deployment", "config JSON read/write helpers", "charter upgrade ledger"],
+      "splitCandidates": [
+        "separate config store atomic IO from data-home file installation",
+        "make config writes use one lock/transaction owner instead of direct helper export"
+      ],
+      "status": "open"
+    },
+    {
+      "id": "dsh-dafeiyu-life/lib/friend-relationships.mjs",
+      "primaryLayer": "behavior-application",
+      "responsibilities": ["relationship growth policy", "direct persistent ledger write of friend-relationship-observations.json"],
+      "splitCandidates": [
+        "inject relationship ledger storage port owned by a single state module"
+      ],
+      "status": "open"
+    },
+    {
+      "id": "dsh-dafeiyu-life/lib/comment-meme-rules.mjs",
+      "primaryLayer": "runtime-config",
+      "responsibilities": ["owner-editable rule validation", "direct read/write of comment-meme-rules.json"],
+      "splitCandidates": [
+        "keep rule schema/validation pure; store owner handles file IO"
+      ],
+      "status": "open"
+    },
+    {
+      "id": "dsh-dafeiyu-life/lib/autonomous-planner.mjs",
+      "primaryLayer": "behavior-application",
+      "responsibilities": ["planner decision loop", "autonomous-planner.json lock/ledger ownership and quota accounting", "model call reservation/refund"],
+      "splitCandidates": [
+        "separate planner use-case orchestration from durable quota ledger adapter",
+        "expose the ledger reserve/refund port for life-willingness and remove duplicate row logic"
+      ],
+      "status": "open"
+    },
+    {
+      "id": "dsh-dafeiyu-life/lib/life-memory-coordinator.mjs",
+      "primaryLayer": "behavior-application",
+      "responsibilities": ["memory event coordination", "direct event-outbox.json persistence"],
+      "splitCandidates": [
+        "move outbox persistence to a single owner/port while coordinator keeps ordering and retry policy"
+      ],
+      "status": "open"
+    }
+  ]
+}
