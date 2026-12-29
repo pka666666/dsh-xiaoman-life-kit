@@ -50,11 +50,23 @@ test('all configured admins retain private-DM authority; group and stale roles f
     currentAdmin: false,
   }), 'member')
   assert.equal(resolveSessionAuthority({
-    sessionId: 'session-group',
+    sessionId: 'session-group-member',
     chatId: 'group:30001',
-    chat: { sessionId: 'session-group', activeTurnRole: 'admin' },
+    chat: { sessionId: 'session-group-member', activeTurnRole: 'admin' },
     currentAdmin: false,
-  }), 'member', 'group contexts never inherit private-DM admin authority')
+  }), 'member', 'group members never inherit admin authority from the group ID')
+  assert.equal(resolveSessionAuthority({
+    sessionId: 'session-group-admin',
+    chatId: 'group:30001',
+    chat: { sessionId: 'session-group-admin', activeTurnRole: 'admin' },
+    currentAdmin: true,
+  }), 'admin', 'an authenticated group sender in adminUsers retains admin authority')
+  assert.equal(resolveSessionAuthority({
+    sessionId: 'session-group-midturn',
+    chatId: 'group:30001',
+    chat: { sessionId: 'session-group-midturn', activeTurnRole: 'member' },
+    currentAdmin: true,
+  }), 'member', 'adding an admin mid-turn does not elevate the group turn')
   assert.equal(resolveSessionAuthority({
     sessionId: 'session-revoked',
     chatId: 'private:10001',
@@ -196,6 +208,8 @@ test('bridge and tool registration use the local identity and target-scope gates
   const schema = fs.readFileSync(path.join(root, 'overlay/dsh-onebot-qq/lib/index.js'), 'utf8')
   assert.match(bridge, /resolveSessionAuthority/)
   assert.match(bridge, /this\.deps\.resolveTrustedHostUserId/)
+  assert.match(bridge, /pendingTurnUserIds/)
+  assert.match(bridge, /activeTurnUserId/)
   assert.match(bridge, /canEditFiles\(sessionId\)[\s\S]{0,120}currentSessionAuthority/)
   assert.match(bridge, /resolveMediaRootCandidates/)
   assert.match(tools, /authorizeToolInvocation/)
