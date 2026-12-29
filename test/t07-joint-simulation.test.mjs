@@ -101,6 +101,6 @@ test('T07 S05 cross-admin task routing remains private to the originating admini
   const task=await runner.handleCommand({chatId:'private:'+owner,userId:owner,text:'/task scoped'})
   await waitFor(()=>runner.active.has(task.taskId))
   const cross=await runner.followup({chatId:'private:'+otherAdmin,userId:otherAdmin,taskId:task.taskId,instruction:'not mine'})
-  assert.deepEqual(cross,{ok:false,reason:'no-active-task'})
+  assert.deepEqual(cross,{ok:false,reason:'task-not-running'})
   hold.resolve();await runner.tasks.get(task.taskId)._done;await runner.stop()
 })
