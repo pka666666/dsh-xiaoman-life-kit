@@ -5331,7 +5331,7 @@ ${persona ? '你在这个场景下的角色人格与表达方式（真实性和�
       if(accountBinding.generation()===epoch)modelInvocationJournal.record({tokenUsage,scene:route==='videoSummary'?'video-summary':route,trigger,expectedScope,durationMs:Date.now()-start,...phaseTimings,purpose:options.decisionPurpose,admitted:Boolean(attemptedRoute),
         provider:attemptedRoute?.provider||'',model:attemptedRoute?.model||'',reasoningEffort:attemptedRoute?attemptedRoute.reasoningEffort??null:undefined})
       return output
-    }catch(error){if(accountBinding.generation()===epoch)modelInvocationJournal.record({tokenUsage,scene:route==='videoSummary'?'video-summary':route,trigger,expectedScope,durationMs:Date.now()-start,purpose:options.decisionPurpose,admitted:Boolean(attemptedRoute),provider:attemptedRoute?.provider||'',model:attemptedRoute?.model||'',reasoningEffort:attemptedRoute?attemptedRoute.reasoningEffort??null:undefined,error});throw error}
+    }catch(error){if(accountBinding.generation()===epoch)modelInvocationJournal.record({tokenUsage,scene:route==='videoSummary'?'video-summary':route,trigger,expectedScope,durationMs:Date.now()-start,...phaseTimings,purpose:options.decisionPurpose,admitted:Boolean(attemptedRoute),provider:attemptedRoute?.provider||'',model:attemptedRoute?.model||'',reasoningEffort:attemptedRoute?attemptedRoute.reasoningEffort??null:undefined,error});throw error}
   }
   async function invokeInteractionPromptRaw(promptText, maxChars = 450, { requireMasterEnabled = true, modelRoute = 'interaction', onUsage, onTiming, onRoute = ()=>{} } = {}) {
     refreshCfg()
