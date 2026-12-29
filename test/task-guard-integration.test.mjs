@@ -44,7 +44,7 @@ function fixture(mode) {
       async create({ sessionId, setup }) {
         created++
         const tools = mode === 'no-guard' ? {} : { guard: fn => guards.push(fn) }
-        const agent = { session: mode === 'no-session' ? {} : { id: sessionId } }
+        const agent = { id: sessionId, session: mode === 'no-session' ? {} : { id: sessionId }, cancel() {} }
         if (mode !== 'skip-setup') await setup({ tools }, agent)
         if (mode === 'swapped') agent.session = { id: 'other' }
         return { agent, dispose() { disposed++ } }
@@ -56,7 +56,7 @@ function fixture(mode) {
   })
   const task = { id: 'T1', ownerId: '10001', chatId: 'private:10001', prompt: 'offline',
     status: 'running', timeoutAt: Date.now() + 60000 }
-  return { task, deps, guards, launch: () => bridge.launchTaskAgent(task), disposed: () => disposed, created: () => created }
+  return { task, deps, guards, launch: () => bridge.launchTaskAgent(task), disposed: () => disposed, created: () => created, jobKills: () => jobKills }
 }
 
 for (const change of ['revoke', 'bot-change', 'idle-before-poll', 'allowed']) {
@@ -85,6 +85,8 @@ for (const change of ['revoke', 'bot-change', 'idle-before-poll', 'allowed']) {
       assert.equal(cancellations, change === 'allowed' ? 0 : 1)
       assert.equal(Boolean(f.task.authorityLost), change !== 'allowed')
       assert.equal(f.task.runtimeContext.lifecycle, change === 'allowed' ? 'running' : 'cancelling')
+      assert.equal(f.jobKills().length, change === 'allowed' ? 0 : 1)
+      if (change !== 'allowed') assert.equal(f.jobKills()[0].id, 'owned-job')
     } finally {
       await handle.dispose()
       t.mock.timers.reset()
@@ -148,6 +150,16 @@ test('same QQ account on a replacement WebSocket cannot continue the old task', 
     f.deps.connection.socket = { id: 'socket-2' }
     assert.match(dispatch(), /连接代际/)
   } finally { await handle.dispose() }
+})
+
+test('explicit task cancellation kills only running jobs owned by its exact Agent', async () => {
+  const f = fixture()
+  const handle = await f.launch()
+  await handle.cancel({ kind: 'user' })
+  assert.equal(f.task.cancelRequested, true)
+  assert.equal(f.task.runtimeContext.lifecycle, 'cancelling')
+  assert.deepEqual(f.jobKills(), [{ id: 'owned-job', owner: handle.agent.id, reason: 'task cancellation' }])
+  await handle.dispose()
 })
 
 test('invalid QQ task origins are rejected before creating an Agent', async () => {
