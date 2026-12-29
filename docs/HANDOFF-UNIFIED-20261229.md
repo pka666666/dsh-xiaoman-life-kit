@@ -276,7 +276,7 @@ PR #15 最新 head `3632a430b121a38e0062d6d01297b0f715a86925` 已通过 Windows 
 
 ## CI failure found and route-key fix (2026-12-29)
 
-- Checked Windows Actions run `52431312248` for the previous PR merge head: syntax 135 files, patch coverage and privacy scan passed; offline tests were 260/261. The sole failure was `test/model-usage-journal.test.mjs`: `byRoute.unavailable` was undefined because the composite `provider/model` key contains `/`, while grouping validation only allowed the single-identifier SAFE pattern.
+- Checked Windows Actions run `run-A` for the previous PR merge head: syntax 135 files, patch coverage and privacy scan passed; offline tests were 260/261. The sole failure was `test/model-usage-journal.test.mjs`: `byRoute.unavailable` was undefined because the composite `provider/model` key contains `/`, while grouping validation only allowed the single-identifier SAFE pattern.
 - Fixed grouping validation to accept a slash only as a separator between two independently SAFE provider/model identifiers; unsafe arbitrary strings still fold into `other`. Updated the test to expect the explicit `unavailable/unavailable` route bucket. Commits: `a862863` (route-key validator), `38046d1` (test expectation).
 - These fixes are not yet CI-verified. Re-run Windows PR CI and require all gates green before treating the summary implementation as validated. The failure was in the new test/aggregation key validation, not existing Life behavior. No main merge or deployment.
 
@@ -292,10 +292,10 @@ PR #15 最新 head `3632a430b121a38e0062d6d01297b0f715a86925` 已通过 Windows 
 
 - Added the previously identified `memeRules` Host-call exception to the existing account-scoped model invocation journal. It captures resolved provider/model, provider usage snapshot, wrapper duration and terminal result without recording prompt/reply or making another model call.
 - `dailySummary()` now exposes `memeRules`; this is an overlapping subcategory of legacy `professional`, not a bucket to add to the total. Added route/scene usage assertions. Commits: `e3b73de`, `0052172`, `5cfe203`.
-- The earlier Windows run `52435731535` began before this slice. The latest PR head still needs a fresh Windows CI run; do not treat the memeRules code as validated yet.
+- The earlier Windows run `run-B` began before this slice. The latest PR head still needs a fresh Windows CI run; do not treat the memeRules code as validated yet.
 
 
 ## CI follow-up — route regex syntax correction (2026-12-29)
 
-- Windows CI `52435731535` failed in syntax validation on `model-invocation-journal.mjs`: the composite route regex had a doubled backslash before `/`, invalid in a JavaScript regex literal. No unit tests ran in that job.
-- Fixed the separator escape and committed `72462f3f0c3be5da7f8e6f2bb3577d444b144eaa`. Fresh Windows CI run `52435935331` is queued/in progress. This is not yet a passing validation.
+- Windows CI `run-B` failed in syntax validation on `model-invocation-journal.mjs`: the composite route regex had a doubled backslash before `/`, invalid in a JavaScript regex literal. No unit tests ran in that job.
+- Fixed the separator escape and committed `72462f3f0c3be5da7f8e6f2bb3577d444b144eaa`. Fresh Windows CI run `run-C` is queued/in progress. This is not yet a passing validation.
