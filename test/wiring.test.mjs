@@ -80,6 +80,8 @@ test('QQ settings panel accepts host primitives only as a complete compatible su
   const client = read('overlay/dsh-onebot-qq/lib/client.js')
   const required = ['Switch', 'Checkbox', 'Tag', 'Button', 'SegmentedControl', 'SegmentedTabs', 'Input']
   assert.match(client, /requiredPrimitiveNames\.every\(function \(name\)/)
+  assert.match(client, /hasCompletePrimitiveSurface\(primitiveModule\) \? primitiveModule/)
+  assert.match(client, /hasCompletePrimitiveSurface\(primitiveModule != null \? primitiveModule\.default : null\)/)
   for (const name of required) {
     assert.ok(client.includes('"'+name+'"'), 'host primitive contract missing: '+name)
     assert.ok(client.includes(name+': hostPrimitives.'+name), 'host UI mapping missing: '+name)
