@@ -47,7 +47,7 @@ import { runInjectRound, currentInjectRound, isWriteAction, INTERCEPTED_MESSAGE_
 import { healthReport, exportDiagnostics } from './health.js';
 import { FailureRefRegistry, failureRefSuffix } from './ref.js';
 import { readQQChannel } from '../../../../../shared/qq-bridge-channel.mjs';
-import { createRuntimeContextV1, validateRuntimeContextV1 } from '../../../../../shared/runtime-context.mjs';
+import { createRuntimeContextV1, validateRuntimeContextV1, transitionRuntimeContextV1 } from '../../../../../shared/runtime-context.mjs';
 import { applyExplicitCorrectionCancel } from './correction-cancel.js';
 import { GroupAvailability } from './group-availability.js';
 import { GroupSendRecovery } from './group-send-recovery.js';
@@ -304,6 +304,7 @@ export class ChatBridge {
             getAdminUsers: () => this.deps.policy?.adminUsers ?? [],
             launchAgent: task => this.launchTaskAgent(task),
             canNotify: () => deps.connection.connected === true,
+            transitionRuntimeContext: transitionRuntimeContextV1,
         });
         this.inbound = new InboundPipeline({
             call: (action, params) => this.guardedConnectionCall(action, params),
@@ -532,6 +533,8 @@ export class ChatBridge {
             stopWatching();
             task.authorityLost = true;
             task.cancelRequested = true;
+            try { task.runtimeContext = transitionRuntimeContextV1(task.runtimeContext, 'cancelling'); }
+            catch { delete task.runtimeContext; }
             try {
                 Promise.resolve(agent.cancel({ kind: 'user' })).catch(() => this.deps.log('warn', '任务撤权取消失败'));
             } catch { this.deps.log('warn', '任务撤权取消失败'); }
