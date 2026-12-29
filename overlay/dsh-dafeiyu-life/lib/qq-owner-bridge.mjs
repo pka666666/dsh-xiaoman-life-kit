@@ -72,8 +72,10 @@ export function createQQOwnerBridge({ dataDir, getConfig = () => ({}), refreshCo
     const m = /^(?:dm|private):([1-9]\d{5,15})$/.exec(chatId)
     if (!m) return false
     const owner = boundOwner()
-    // 绑定了主人 QQ 后只认这一个私聊；未绑定（如离线单测）才退回格式判断。
-    return owner ? m[1] === owner : true
+    // Owner identity must come from the explicitly bound OneBot transport.
+    // A syntactically valid private chat ID is not proof of ownership.
+    if (!owner) return false
+    return m[1] === owner
   }
   const isGroupChat = chatId => typeof chatId === 'string' && /^group:[1-9]\d{4,15}$/.test(chatId)
   const isSharedChat = chatId => isOwnerChat(chatId) || isGroupChat(chatId)

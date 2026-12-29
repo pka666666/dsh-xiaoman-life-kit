@@ -1,0 +1,1033 @@
+===================================================================
+diff --git a/lib/bridge.js b/lib/bridge.js
+index 4587c32..5f34765 100755
+--- a/lib/bridge.js
++++ b/lib/bridge.js
+@@ -47,6 +47,7 @@ import { runInjectRound, currentInjectRound, isWriteAction, INTERCEPTED_MESSAGE_
+ import { healthReport, exportDiagnostics } from './health.js';
+ import { FailureRefRegistry, failureRefSuffix } from './ref.js';
+ import { readQQChannel } from '../../../../../shared/qq-bridge-channel.mjs';
++import { resolveSessionAuthority, resolveToolTier, resolveMediaRootCandidates, enqueueTurnIdentity, activateTurnIdentity, isConfiguredLifeOwnerChat, createQqToolExecutionGuard, normalizeQqUserId } from './xiaoman-qq-authority.js';
+ import { createRuntimeContextV1, validateRuntimeContextV1, transitionRuntimeContextV1 } from '../../../../../shared/runtime-context.mjs';
+ import { applyExplicitCorrectionCancel } from './correction-cancel.js';
+ import { GroupAvailability } from './group-availability.js';
+@@ -708,59 +709,94 @@ export class ChatBridge {
+     chatForSession(sessionId) {
+         return this.bySession.get(sessionId);
+     }
+-    /** Whether a caller backing an agent session may perform file edits. QQ chats
+-     * require the currently running turn's initiator to be an admin (role frozen
+-     * from the dispatch queue at turn/start); non-QQ sessions (Web and other
+-     * channels) are trusted by default (A1 scoping). Unknown states fail closed
+-     * as member. */
+-    canEditFiles(sessionId) {
++    /**
++     * Resolve authority from a live local identity source. QQ turns use the
++     * role frozen at turn/start but re-check adminUsers on every tool call so
++     * revocation is immediate and mid-turn additions cannot elevate a member.
++     * Non-QQ sessions are denied unless a trusted host adapter explicitly
++     * registers them through deps.isTrustedHostSession.
++     */
++    currentSessionAuthority(sessionId) {
++        if (typeof sessionId !== 'string' || sessionId === '')
++            return 'none';
+         const chatId = this.bySession.get(sessionId);
+-        if (chatId === undefined)
+-            return true;
+-        return this.chats.get(chatId)?.activeTurnRole === 'admin';
++        const chat = chatId !== undefined ? this.chats.get(chatId) : undefined;
++        const admins = Array.isArray(this.deps.policy?.adminUsers) ? this.deps.policy.adminUsers.map(String) : [];
++        let currentAdmin = false;
++        let trustedHost = false;
++        if (chatId !== undefined) {
++            try {
++                const ref = splitChatId(chatId);
++                let initiatorId = chat.activeTurnUserId;
++                if ((initiatorId === undefined || initiatorId === null || initiatorId === '') && ref.kind === 'private') {
++                    // For a host-originated private turn, hostTurnRole derives the
++                    // role from the private chat owner; group host turns remain member.
++                    initiatorId = ref.target;
++                }
++                const validInitiator = normalizeQqUserId(initiatorId) !== null;
++                const matchesPrivateOwner = ref.kind !== 'private' || String(initiatorId) === String(ref.target);
++                currentAdmin = validInitiator && matchesPrivateOwner && admins.includes(initiatorId);
++            }
++            catch {
++                currentAdmin = false;
++            }
++        }
++        else if (typeof this.deps.resolveTrustedHostUserId === 'function') {
++            // A host-session trust marker alone is insufficient. The adapter
++            // must resolve the authenticated user and that user must be in
++            // adminUsers before host/web session authority can be elevated.
++            try {
++                const userId = this.deps.resolveTrustedHostUserId(sessionId);
++                trustedHost = typeof userId === 'string' && normalizeQqUserId(userId) !== null;
++                currentAdmin = trustedHost && admins.includes(userId);
++            }
++            catch {
++                trustedHost = false;
++                currentAdmin = false;
++            }
++        }
++        return resolveSessionAuthority({ sessionId, chatId, chat, currentAdmin, trustedHost });
++    }
++    /** Whether the current session may perform file edits. Unknown origins fail closed. */
++    canEditFiles(sessionId) {
++        return this.currentSessionAuthority(sessionId) === 'admin';
+     }
+     /**
+-     * 权限分档 A2（工具硬防线）：one tool-call's permission tier. Reuses the
+-     * M1-A2 turn-level role (frozen at turn/start, fail-closed member); a caller
+-     * with no QQ session mapping (Web/other channels) is outside the tier
+-     * semantics and gets 'all' (A1 scoping); admin turns always get 'all'.
+-     * Member turns get the configured permissions.memberTools tier, absent
+-     * config fails closed to 'none' (members blocked).
++     * Per-tool-call tier. "all" in memberTools means all safe tools within the
++     * current conversation, never admin-only account APIs or cross-chat access.
+      */
+     memberToolTier(sessionId) {
+-        const configured = this.deps.config.permissions?.memberTools ?? 'none';
+-        if (configured === 'all')
+-            return 'all';
+-        const chatId = sessionId !== undefined ? this.bySession.get(sessionId) : undefined;
+-        if (sessionId === undefined || chatId === undefined)
+-            return 'all';
+-        return this.chats.get(chatId)?.activeTurnRole === 'admin' ? 'all' : configured;
++        const authority = this.currentSessionAuthority(sessionId);
++        return resolveToolTier(authority, this.deps.config.permissions?.memberTools ?? 'none');
+     }
+     /**
+-     * Outbound media fence roots for one agent session's current turn (M1-A3b):
+-     * the plugin media dir always, plus the chat's workspace directory when the
+-     * turn may actually send media — admin turns always (#59: member turns with
+-     * permissions.memberTools 'send'/'all' get it too, so a workspace gallery is
+-     * reachable exactly when the send tools are). The role reuses the M1-A2
+-     * turn-level semantics (canEditFiles: frozen at turn/start, fail-closed
+-     * member); a session with no known chat stays mediaDir-only — the media gate
+-     * itself fails closed. Roots are realpath-normalized here; the MediaStore
+-     * fence re-checks containment (the double check is harmless).
++     * Media roots are identity-scoped: admins and explicitly trusted host
++     * sessions may use the workspace; members may use only the plugin media
++     * directory; unknown callers receive no file roots.
+      */
+     async mediaSendRoots(sessionId) {
+-        const isTurnAdmin = sessionId !== undefined && this.canEditFiles(sessionId);
+-        const chatId = sessionId !== undefined ? this.bySession.get(sessionId) : undefined;
+-        const candidates = [this.deps.config.mediaDir];
+-        if (chatId !== undefined && (isTurnAdmin || this.memberToolTier(sessionId) !== 'none')) {
+-            candidates.push(this.effectiveCwd(chatId));
++        const authority = this.currentSessionAuthority(sessionId);
++        const tier = resolveToolTier(authority, this.deps.config.permissions?.memberTools ?? 'none');
++        const isTurnAdmin = authority === 'admin';
++        const chatId = typeof sessionId === 'string' ? this.bySession.get(sessionId) : undefined;
++        const mediaDir = this.deps.config.mediaDir;
++        let workspace;
++        if (isTurnAdmin && chatId !== undefined) {
++            try {
++                workspace = this.effectiveCwd(chatId);
++            }
++            catch {
++                // A missing workspace contributes no additional media root.
++            }
+         }
++        const candidates = resolveMediaRootCandidates({ authority, tier, mediaDir, workspace });
+         const roots = [];
+         for (const root of candidates) {
+             try {
+                 roots.push(await realpath(root));
+             }
+             catch {
+-                roots.push(root); // missing root: kept as-is; the fence skips it (cannot contain anything)
++                roots.push(root);
+             }
+         }
+         return { roots, isTurnAdmin };
+@@ -937,6 +973,11 @@ export class ChatBridge {
+      * not). It is not read here: it rides the call for plugins that take over
+      * dispatch (wrapping this method), so they need not parse the text. */
+     async dispatchFollowup(chatId, text, role, nickname, options) {
++        if (options?.message !== undefined) {
++            const userId = normalizeQqUserId(options.message?.senderId);
++            if (userId === null || typeof chatId !== 'string' || (chatId.startsWith('private:') && chatId !== 'private:' + userId))
++                return false;
++        }
+         // 禁言/离群硬暂停；解禁/回群后只放行带真实 @ 的入站，旁观与主动插话继续等。
+         if (typeof chatId === 'string' && chatId.startsWith('group:')) {
+             const gate = this.groupAvailability?.admitInbound(chatId, { explicitAt: options?.message?.explicitAt === true, now: Date.now() }) ?? { allow: true };
+@@ -968,10 +1009,9 @@ export class ChatBridge {
+         // M3-D2a: a dispatched user turn starts a fresh interim cycle (the
+         // inbound residue reset already cleared the loop fields directly).
+         this.interim.onNewUserTurn(chat);
+-        // Queue this turn's initiator role; the host's turn/start freezes it as
+-        // the running turn's role (M1-A2). Push and followup happen synchronously,
+-        // so the role cannot interleave with another dispatch.
+-        chat.pendingTurnRoles.push(role);
++        // Queue role and authenticated QQ sender together. Group adminUsers
++        // members retain authority without treating the group ID as a sender.
++        enqueueTurnIdentity(chat, chatId, role, options?.message?.senderId);
+         // T4 (PR port 上下文尾巴)：记一条用户消息进尾巴（开关开启时）。问候回合
+         // 的合成首轮用 recordTail:false 不记（否则问候会顶掉真正的尾巴）。
+         if (options?.recordTail !== false && options?.bystander !== true && this.deps.config.chatTailsEnabled === true) {
+@@ -1893,9 +1933,8 @@ export class ChatBridge {
+     async buildHealthReport() {
+         return healthReport(this.healthDeps());
+     }
+-    /** /healthcheck export: pack the redacted diagnostics archive. T4 (P3): the
+-     * file name carries the trigger reference — the explicit command argument,
+-     * or the most recent recorded fault reference when omitted. */
++    /** /healthcheck export: a safe aggregate-only archive; the reference is
++     * checked against recent local records, never copied into the ZIP name. */
+     async exportDiagnosticsPackage(triggerRef) {
+         const deps = this.healthDeps();
+         return exportDiagnostics({ ...deps, triggerRef: triggerRef ?? this.failureRefs.recent(1)[0]?.ref });
+@@ -1953,7 +1992,9 @@ export class ChatBridge {
+             // (M1-A2): turns the plugin did not dispatch (host/web input) find an
+             // empty queue and fall back to the initiator-based判定（T1 PR port：
+             // 私聊查管理员名单，群聊 fail-closed member）。
+-            chat.activeTurnRole = chat.pendingTurnRoles.shift() ?? this.hostTurnRole(chatId);
++            // Freeze role and sender identity together at turn/start.
++            // Host/Web group turns have no verified sender and remain members.
++            activateTurnIdentity(chat, this.hostTurnRole(chatId));
+             chat.lastActivityAt = Date.now();
+             chat.busy = true;
+             // T3 (P2): arm the deferred silent-wait window for this turn（每次模型
+@@ -2048,6 +2089,8 @@ export class ChatBridge {
+             this._lifeFinishTurn(chatId);
+             chat.lastActivityAt = Date.now();
+             chat.busy = false;
++            chat.activeTurnRole = 'member';
++            chat.activeTurnUserId = null;
+             // T2 (P1): the turn that armed the queue notice is over — a later
+             // running turn notifies again.
+             this.queueNoticeChats.delete(chatId);
+@@ -2175,6 +2218,14 @@ export class ChatBridge {
+      * not) push messages to QQ.
+      */
+     installChannelScope(agentCtx, chatId) {
++        // T03 P0: guard the complete DSH execution pipeline for this QQ Agent,
++        // not only the qq_* tools registered below. Native tools (read/write/
++        // edit/apply_patch/pwsh/job_*) are denied to members by the same live
++        // identity policy; admins are revalidated on every invocation.
++        agentCtx.tools.guard(createQqToolExecutionGuard({
++            getTier: sessionId => this.memberToolTier(sessionId),
++            getChatId: sessionId => this.chatForSession(sessionId),
++        }));
+         // T4 (PR port 提示词文件/记忆文件)：按 chat 类型组装附加设定（dm/group
+         // 提示词文件）与记忆文本（只喂私聊），注入平台提示词段。
+         agentCtx.systemPrompt.section({
+@@ -2232,13 +2283,7 @@ export class ChatBridge {
+         });
+     }
+     _isOwnerLifePrivateChat(chatId) {
+-        try {
+-            const ref = splitChatId(chatId);
+-            if (ref.kind !== 'private') return false;
+-            const admins = Array.isArray(this.deps.policy.adminUsers) ? this.deps.policy.adminUsers : [];
+-            return admins.map(String).includes(String(ref.target));
+-        }
+-        catch { return false; }
++        return isConfiguredLifeOwnerChat(chatId, String(this.deps.policy?.lifeOwnerQQ ?? '').trim());
+     }
+     _isLifeTrackedChat(chatId) {
+         if (this._isOwnerLifePrivateChat(chatId)) return true;
+===================================================================
+diff --git a/lib/commands.js b/lib/commands.js
+index c6b534d..d872d44 100755
+--- a/lib/commands.js
++++ b/lib/commands.js
+@@ -2,7 +2,7 @@ import { SessionId as makeSessionId } from '@deepseek-ai/dsh-session';
+ import { execFileSync } from 'node:child_process';
+ import { readFileSync } from 'node:fs';
+ import { readFile, readdir, realpath, stat } from 'node:fs/promises';
+-import { dirname, join } from 'node:path';
++import { basename, dirname, join } from 'node:path';
+ import { fileURLToPath } from 'node:url';
+ import { buildPlainDirectHeader, buildPlainGroupHeader, parsePlainEnvelope, RESTRICTED_PREFIX, splitChatId, wrapPlainMessage, wrapUserMessage, } from './chat.js';
+ import { fileToBase64 } from './media.js';
+@@ -190,6 +190,7 @@ async function handleStopCommand(ctx, chatId) {
+     const droppedQueued = chat?.pendingTurnRoles?.length ?? 0;
+     if (chat !== undefined && chat.pendingTurnRoles !== undefined) {
+         chat.pendingTurnRoles.length = 0;
++        if (Array.isArray(chat.pendingTurnUserIds)) chat.pendingTurnUserIds.length = 0;
+     }
+     if (droppedQueued > 0) {
+         ctx.log('info', '/stop 清掉排队消息 ' + droppedQueued + ' 条，角色队列已同步清空: ' + chatId);
+@@ -607,7 +608,7 @@ async function handleHealthcheckCommand(ctx, chatId, arg) {
+     if (exportMatch !== null) {
+         const triggerRef = exportMatch[2];
+         if (triggerRef !== undefined && !isFailureRef(triggerRef)) {
+-            await ctx.sendToChat(chatId, '⚠️ 参考号格式不正确：' + triggerRef + '\n用法：/doctor（体检摘要）或 /doctor export [参考号]（导出脱敏诊断包；参考号形如 MF-xxx / QQ-CONN-xxx，省略时自动使用最近一次故障的参考号）。');
++            await ctx.sendToChat(chatId, '⚠️ 参考号格式不正确' + '\n用法：/doctor（体检摘要）或 /doctor export [参考号]（导出脱敏诊断包；参考号形如 MF-xxx / QQ-CONN-xxx，仅检查是否匹配近期本地故障记录，省略时使用最近故障）。');
+             return;
+         }
+         if (ctx.exportDiagnostics === undefined) {
+@@ -616,10 +617,11 @@ async function handleHealthcheckCommand(ctx, chatId, arg) {
+         }
+         try {
+             const archive = await ctx.exportDiagnostics(triggerRef);
+-            await ctx.sendToChat(chatId, '📦 诊断包已导出（token/accessToken 已强制脱敏）：\n' + archive);
++            await ctx.sendToChat(chatId, '📦 安全诊断摘要已导出到本地媒体目录：\n' + basename(archive));
+         }
+         catch (error) {
+-            await ctx.sendToChat(chatId, '⚠️ 诊断包导出失败：' + describeError(error));
++            ctx.log('warn', '诊断包导出失败');
++            await ctx.sendToChat(chatId, '⚠️ 诊断包导出失败，请在本地检查媒体目录。');
+         }
+         return;
+     }
+@@ -640,7 +642,8 @@ async function handleHealthcheckCommand(ctx, chatId, arg) {
+         await ctx.sendToChat(chatId, await ctx.healthReport());
+     }
+     catch (error) {
+-        await ctx.sendToChat(chatId, '⚠️ 体检失败：' + describeError(error));
++        ctx.log('warn', '体检失败');
++        await ctx.sendToChat(chatId, '⚠️ 体检失败，请在本地检查。');
+     }
+ }
+ /** T3-board /doctor test: one-shot end-to-end self-test — push a marker
+===================================================================
+diff --git a/lib/connection.js b/lib/connection.js
+index 9b4c86a..63ea8cf 100755
+--- a/lib/connection.js
++++ b/lib/connection.js
+@@ -131,7 +131,7 @@ export class OneBotConnection {
+     }
+     /** Whether the transport currently has a live socket. */
+     get connected() {
+-        return this.connectedFlag;
++        return !this.stopping && this.connectedFlag;
+     }
+     /** The reverse server's bound address (for tests / diagnostics), if any. */
+     address() {
+@@ -178,6 +178,7 @@ export class OneBotConnection {
+     /** Stop the transport: close sockets, cancel reconnects, fail pending calls. */
+     async stop() {
+         this.stopping = true;
++        this.setConnected(false);
+         // Cancel a pending reconnect dial: a stale timer firing into the next
+         // start() would open a second (ghost) connection.
+         if (this.reconnectTimer !== undefined) {
+===================================================================
+diff --git a/lib/health.js b/lib/health.js
+index 0990332..4c0b9e0 100755
+--- a/lib/health.js
++++ b/lib/health.js
+@@ -1,19 +1,8 @@
+ /**
+- * Healthcheck + diagnostics export (W1/T5): `/healthcheck` renders a
+- * snapshot summary of the bridge's live state — connection state, transport
+- * retry/self-heal counters, dedup window and write-gate counters, the trace/
+- * inbox/audit file sizes, and the most recent ok:false trace events — and
+- * `exportDiagnostics` packs the observability artifacts (trace jsonl +
+- * rotations, inbox jsonl + rotations, actions audit log, a redacted config
+- * snapshot and the health report itself) into
+- * mediaDir/qq-diagnostics-<ts>.zip (stored entries, no external dependency).
+- *
+- * Secret discipline: the config snapshot redacts secret-looking keys
+- * (token/secret/password/apikey) to 已配置/未配置 BEFORE it ever leaves the
+- * caller, and every packed text artifact is additionally scrubbed for the
+- * caller-provided secret values and for access_token/Authorization-style
+- * patterns, so the archive can be shared without leaking credentials. The
+- * packer asserts the final bytes contain no provided secret (fail-closed).
++ * Healthcheck and export: only bounded counters, fixed enum labels, artifact
++ * sizes and an explicit configuration projection are shareable. Raw logs
++ * and fault details stay local. The original dependency-free ZIP writer is
++ * reused; account identifiers and endpoint/path/credential data are omitted.
+  *
+  * MIT attribution: the "health snapshot + redacted diagnostics bundle"
+  * concept is aligned with dsh-qq-onebot-bridge (MIT License, Copyright (c)
+@@ -23,6 +12,8 @@
+  * @module dsh-onebot/health
+  */
+ import { readFile, stat, writeFile } from 'node:fs/promises';
++import { randomUUID } from 'node:crypto';
++import { redactIdentityConfig } from './xiaoman-qq-authority.js';
+ import { existsSync } from 'node:fs';
+ import { join } from 'node:path';
+ import { ACTION_AUDIT_FILE } from './outbound.js';
+@@ -30,29 +21,9 @@ import { INBOX_FILE, inboxRotatedFile } from './record.js';
+ import { TRACE_FILE, traceRotatedFile } from './trace.js';
+ /** How many recent ok:false events the report lists. */
+ export const HEALTH_RECENT_FAILURES = 5;
+-/** Redact a config snapshot: secret-looking keys become 已配置/未配置, nested
+- * objects are walked. Returns a new object (never mutates the input). */
++/** Compatibility entrypoint: use the same positive projection as export. */
+ export function redactSnapshot(config) {
+-    const out = {};
+-    for (const [key, value] of Object.entries(config)) {
+-        if (isSecretKey(key)) {
+-            out[key] = typeof value === 'string' && value !== '' ? '已配置' : '未配置';
+-            continue;
+-        }
+-        if (Array.isArray(value)) {
+-            out[key] = value.map(item => (typeof item === 'object' && item !== null ? redactSnapshot(item) : item));
+-            continue;
+-        }
+-        if (typeof value === 'object' && value !== null) {
+-            out[key] = redactSnapshot(value);
+-            continue;
+-        }
+-        out[key] = value;
+-    }
+-    return out;
+-}
+-function isSecretKey(key) {
+-    return /token|secret|password|passwd|api[-_]?key|authorization/i.test(key);
++    return redactIdentityConfig(config);
+ }
+ /** The secret scrub applied to every packed text artifact. */
+ export function scrubSecrets(text, secrets) {
+@@ -74,28 +45,28 @@ export function formatBytes(size) {
+         return (size / 1024).toFixed(1) + 'KiB';
+     return (size / (1024 * 1024)).toFixed(2) + 'MiB';
+ }
+-/** Render the healthcheck summary (plain text, one ▍ block). */
++/** All dynamic fields here are typed counters or fixed enum labels.
++ * No account IDs, endpoints, path, arbitrary fault detail or message text.
++ * The same safe view serves the chat report and the export.
++ */
++const safeCount = value => Number.isSafeInteger(value) && value >= 0 ? value : '未知';
++const safeBool = value => value === true ? '是' : value === false ? '否' : '未知';
+ export async function healthReport(deps) {
+-    const lines = [];
+-    lines.push('▍dsh-onebot 体检');
+-    const conn = deps.connection.connected ? '已连接' : '未连接';
+-    lines.push('连接：' + conn + '（mode=' + deps.transport.mode + ' ' + deps.transport.host + ':' + deps.transport.port + '，selfId=' + (deps.connection.selfId !== '' ? deps.connection.selfId : '未学习') + '）');
+-    const retry = deps.retryState;
+-    lines.push('重试/自愈：reverse 接管重试 ' + (retry.reverseRetryAttempts ?? '未知') + ' 次 · forward 重连 ' + (retry.reconnectAttempts ?? '未知') + ' 次 · 自愈中 ' + (retry.selfHealing === undefined ? '未知' : retry.selfHealing ? '是' : '否'));
+-    lines.push('去重窗口：' + deps.dedup.entries + ' 条在窗（dedupWindowSeconds=' + deps.dedup.windowSeconds + '）');
+-    lines.push('写闸门：本分钟 ' + deps.writeGate.minuteUsed + '/' + deps.writeGate.minuteLimit + ' · 今日 ' + deps.writeGate.dayUsed + '/' + deps.writeGate.dayLimit);
+-    lines.push('录制：' + (deps.recorder?.enabled ? '开启（redact=' + (deps.recorder.redact ? 'on' : 'off') + '，已写 ' + deps.recorder.written + ' 行）' : '关闭'));
+-    lines.push('注入：' + (deps.inject?.enabled ? '开启（dryRun=' + (deps.inject.dryRun ? 'on' : 'off') + '，已消费 ' + deps.inject.consumed + ' 行、拦截出站 ' + deps.inject.intercepted + ' 次、跳过历史 ' + deps.inject.skippedHistory + ' 条）' : '关闭'));
+-    // #61: the trace sink's live counters; absent sink = trace off (the sink is
+-    // not constructed when traceEnabled=false). Both states stay visible so the
+-    // report never goes quiet about tracing.
++    const mode = ['forward', 'reverse'].includes(deps.transport?.mode) ? deps.transport.mode : '未知';
++    const lines = [
++        '▍dsh-onebot 体检（安全摘要）',
++        '连接：' + safeBool(deps.connection?.connected) + '（mode=' + mode + '）',
++        '重试/自愈：reverse 接管重试 ' + safeCount(deps.retryState?.reverseRetryAttempts) + ' 次 · forward 重连 ' + safeCount(deps.retryState?.reconnectAttempts) + ' 次 · 自愈中 ' + safeBool(deps.retryState?.selfHealing),
++        '去重窗口：' + safeCount(deps.dedup?.entries) + ' 条在窗（dedupWindowSeconds=' + safeCount(deps.dedup?.windowSeconds) + '）',
++        '写闸门：本分钟 ' + safeCount(deps.writeGate?.minuteUsed) + '/' + safeCount(deps.writeGate?.minuteLimit) + ' · 今日 ' + safeCount(deps.writeGate?.dayUsed) + '/' + safeCount(deps.writeGate?.dayLimit),
++        '录制：' + (deps.recorder?.enabled === true ? '开启（redact=' + safeBool(deps.recorder.redact) + '，已写 ' + safeCount(deps.recorder.written) + ' 行）' : '关闭'),
++        '注入：' + (deps.inject?.enabled === true ? '开启（dryRun=' + safeBool(deps.inject.dryRun) + '，已消费 ' + safeCount(deps.inject.consumed) + ' 行、拦截出站 ' + safeCount(deps.inject.intercepted) + ' 次、跳过历史 ' + safeCount(deps.inject.skippedHistory) + ' 条）' : '关闭'),
++    ];
+     const traceStats = deps.trace?.getStats();
+-    if (traceStats === undefined) {
+-        lines.push('追踪：关闭（traceEnabled=false 时不构造 sink、不落盘）');
+-    }
+-    else {
+-        lines.push('追踪：开启（written=' + traceStats.written + ' · writeFailures=' + traceStats.writeFailures + ' · dropped=' + traceStats.dropped + ' · suppressed=' + traceStats.suppressed + ' · rotated=' + traceStats.rotated + '）');
+-    }
++    lines.push(traceStats === undefined
++        ? '追踪：关闭'
++        : '追踪：开启（written=' + safeCount(traceStats.written) + ' · writeFailures=' + safeCount(traceStats.writeFailures) + ' · dropped=' + safeCount(traceStats.dropped) + ' · suppressed=' + safeCount(traceStats.suppressed) + ' · rotated=' + safeCount(traceStats.rotated) + '）');
++    // stat only: never load raw inbox, trace or audit text into the report.
+     const files = [];
+     for (const [name, rotated] of [[TRACE_FILE, traceRotatedFile], [INBOX_FILE, inboxRotatedFile]]) {
+         const size = await fileSize(join(deps.mediaDir, name));
+@@ -104,31 +75,12 @@ export async function healthReport(deps) {
+     const auditSize = await fileSize(join(deps.mediaDir, ACTION_AUDIT_FILE));
+     files.push(ACTION_AUDIT_FILE + ' ' + (auditSize === undefined ? '无' : formatBytes(auditSize)));
+     lines.push('文件：' + files.join(' · '));
+-    const recent = await recentFailures(join(deps.mediaDir, TRACE_FILE), deps.recentFailures ?? HEALTH_RECENT_FAILURES);
+-    if (recent.length === 0) {
+-        lines.push('最近 ok:false 事件：无（或 trace 未开启）');
+-    }
+-    else {
+-        lines.push('最近 ok:false 事件（' + recent.length + ' 条）：');
+-        for (const event of recent) {
+-            const ref = traceEventRef(event);
+-            lines.push('  ' + new Date(event.ts).toISOString() + ' [' + event.stage + '] ' + (event.reason ?? '') + ' (' + event.traceId + ')' + (ref !== undefined ? '（参考号 ' + ref + '）' : ''));
+-        }
+-    }
+-    // W3/T4 (P3): the recent fault references + the trace-file lookup guidance.
+-    const refs = deps.failureRefs?.() ?? [];
+-    if (refs.length === 0) {
+-        lines.push('最近故障参考号：无（参考号仅在故障事件生成，正常流量零发号）');
+-    }
+-    else {
+-        lines.push('最近故障参考号（' + refs.length + ' 条）——在 ' + TRACE_FILE + ' 中 grep 任一参考号即可定位该次故障的全部决策事件：');
+-        for (const record of refs) {
+-            lines.push('  ' + new Date(record.ts).toISOString() + ' ' + record.ref + ' [' + record.stage + ']' + (record.traceId !== undefined ? ' trace=' + record.traceId : '') + ' ' + record.detail);
+-        }
+-    }
+-    if (deps.triggerRef !== undefined && deps.triggerRef !== '') {
+-        lines.push('本次导出参考号：' + deps.triggerRef);
++    const refs = deps.failureRefs?.();
++    lines.push('近期故障参考数：' + (Array.isArray(refs) ? refs.length : '未知'));
++    if (typeof deps.triggerRef === 'string' && deps.triggerRef !== '') {
++        lines.push('指定参考号是否匹配本地近期记录：' + safeBool(Array.isArray(refs) && refs.some(record => record?.ref === deps.triggerRef)));
+     }
++    lines.push('原始追踪、审计和入站记录仅保留在本地，不随诊断摘要导出。');
+     return lines.join('\n');
+ }
+ function rotatedSuffixInfo(dir, rotated) {
+@@ -149,11 +101,6 @@ async function fileSize(file) {
+         return undefined;
+     }
+ }
+-/** The fault reference carried by a trace event's data (W3/T4), when present
+- * and well-formed; undefined otherwise (old events and non-fault events). */
+-function traceEventRef(event) {
+-    return typeof event.data?.ref === 'string' && event.data.ref !== '' ? event.data.ref : undefined;
+-}
+ /** The most recent ok:false trace events (file order, newest last). */
+ export async function recentFailures(file, count) {
+     if (count <= 0 || !existsSync(file))
+@@ -181,48 +128,25 @@ export async function recentFailures(file, count) {
+     }
+     return out.slice(-count);
+ }
+-/** Export the diagnostics archive; returns the archive path. */
++/** Export only the fixed safe report and a positive config projection.
++ * Never copy raw/rotated logs (even if recorder redaction is enabled).
++ * Re-project at the archive boundary so direct callers cannot bypass it.
++ */
+ export async function exportDiagnostics(deps) {
+     const reportText = await healthReport(deps);
+-    const entries = [];
+-    entries.push({ name: 'health-report.txt', data: Buffer.from(scrubSecrets(reportText, deps.secrets ?? []), 'utf8') });
+-    entries.push({ name: 'config-snapshot.json', data: Buffer.from(scrubSecrets(JSON.stringify(deps.configSnapshot, null, 2), deps.secrets ?? []), 'utf8') });
+-    for (const name of artifactNames()) {
+-        const file = join(deps.mediaDir, name);
+-        if (!existsSync(file))
+-            continue;
+-        try {
+-            const raw = await readFile(file, 'utf8');
+-            entries.push({ name, data: Buffer.from(scrubSecrets(raw, deps.secrets ?? []), 'utf8') });
+-        }
+-        catch (error) {
+-            deps.log('warn', '诊断包读取 ' + name + ' 失败，已跳过: ' + (error instanceof Error ? error.message : String(error)));
+-        }
+-    }
++    const snapshot = redactIdentityConfig(deps.configSnapshot);
++    const entries = [
++        { name: 'health-report.txt', data: Buffer.from(reportText, 'utf8') },
++        { name: 'config-snapshot.json', data: Buffer.from(JSON.stringify(snapshot, null, 2), 'utf8') },
++    ];
+     const zip = buildZip(entries);
+-    // Fail-closed: the archive must not contain any provided secret.
+-    for (const secret of deps.secrets ?? []) {
+-        if (secret !== '' && zip.includes(Buffer.from(secret, 'utf8'))) {
+-            throw new Error('诊断包脱敏失败：归档中仍含明文密钥，已放弃导出');
+-        }
+-    }
+     const stamp = new Date().toISOString().replace(/[-:]/g, '').replace('T', '-').slice(0, 15);
+-    // W3/T4 (P3): the file name carries the trigger reference (sanitized — the
+-    // command layer validates the format, this layer strips defensively) so the
+-    // archive is bound to the fault being investigated. No reference = the
+-    // 0.8.1-compatible name.
+-    const refStamp = (deps.triggerRef ?? '').replace(/[^A-Za-z0-9-]/g, '');
+-    const archive = join(deps.mediaDir, 'qq-diagnostics-' + stamp + (refStamp !== '' ? '-' + refStamp : '') + '.zip');
+-    await writeFile(archive, zip);
++    // Caller-supplied reference numbers may themselves contain private data;
++    // use a fresh opaque filename instead, and never overwrite an earlier ZIP.
++    const archive = join(deps.mediaDir, 'qq-diagnostics-' + stamp + '-' + randomUUID() + '.zip');
++    await writeFile(archive, zip, { flag: 'wx', mode: 0o600 });
+     return archive;
+ }
+-function artifactNames() {
+-    const names = [TRACE_FILE, INBOX_FILE, ACTION_AUDIT_FILE];
+-    for (let i = 1; i <= 2; i++) {
+-        names.push(traceRotatedFile(i), inboxRotatedFile(i));
+-    }
+-    return names;
+-}
+ // ── minimal ZIP writer (stored entries, no external dependency) ────────────
+ /** CRC-32 (IEEE 0xEDB88320, as required by the ZIP APPENDIX format). */
+ export function crc32(buf) {
+===================================================================
+diff --git a/lib/inbound.js b/lib/inbound.js
+index 7b92565..8a7c405 100755
+--- a/lib/inbound.js
++++ b/lib/inbound.js
+@@ -24,6 +24,7 @@ import { currentTrace, TRACE_REASONS } from './trace.js';
+ import { buildFollowupNote, isFollowupCandidate } from './group-followup.js';
+ // 群聊话题回溯/图片观察注记（本机补丁 2026-12-28）。
+ import { formatImageObservations } from './group-topic.js';
++import { normalizeQqUserId } from './xiaoman-qq-authority.js';
+ /**
+  * Reduce one raw OneBot 11 event to the neutral inbound shape, or null when
+  * the event is not a processable chat message (notice/recall, meta, unknown
+@@ -35,8 +36,8 @@ export function normalizeOneBot11(event) {
+     const messageType = event.message_type;
+     if (messageType !== 'private' && messageType !== 'group')
+         return null;
+-    const userId = String(event.user_id ?? '');
+-    if (userId === '')
++    const userId = normalizeQqUserId(event.user_id);
++    if (userId === null)
+         return null;
+     const kind = messageType === 'private' ? 'private' : 'group';
+     const groupId = kind === 'group' ? String(event.group_id ?? '') : '';
+@@ -101,6 +102,10 @@ export class InboundPipeline {
+         return this.seenMessages.size;
+     }
+     async processInbound(inbound) {
++        // Directly supplied normalized events must pass the same identity gate
++        // before commands, dedup, history buffers or any transport action.
++        if (normalizeQqUserId(inbound?.userId) !== inbound?.userId || typeof inbound?.userId !== 'string')
++            return;
+         if (this.duplicated(inbound))
+             return;
+         const { kind, userId, groupId, chatId } = inbound;
+===================================================================
+diff --git a/lib/index.js b/lib/index.js
+index 1e608f7..bce3247 100755
+--- a/lib/index.js
++++ b/lib/index.js
+@@ -13,6 +13,7 @@ import { setFaceStyle } from './cq.js';
+ import { homedir } from 'node:os';
+ import { join } from 'node:path';
+ import { readQQChannel } from '../../../../../shared/qq-bridge-channel.mjs';
++import { resolveLifeOwnerId, redactIdentityConfig } from './xiaoman-qq-authority.js';
+ // R1 部署加固：peer 依赖解析失败/关键模块缺失时必须显眼报错并 fail-loud，
+ // 不能静默不挂载。静态 import 会在本模块任何代码运行之前就以晦涩的
+ // ERR_MODULE_NOT_FOUND 失败（宿主侧表现为插件被静默跳过），因此运行时
+@@ -29,7 +30,6 @@ let Transcriber;
+ let TraceSink;
+ let InboundRecorder;
+ let InjectChannel;
+-let redactSnapshot;
+ let describeError;
+ let configureSendSegments;
+ let configureNapcatApi;
+@@ -46,7 +46,6 @@ try {
+     ({ TraceSink } = await import('./trace.js'));
+     ({ InboundRecorder } = await import('./record.js'));
+     ({ InjectChannel } = await import('./inject.js'));
+-    ({ redactSnapshot } = await import('./health.js'));
+     ({ describeError } = await import('./errors.js'));
+     ({ configureSendSegments } = await import('./tools.js'));
+     ({ configureNapcatApi, DEFAULT_NAPCAT_API_ALLOW } = await import('./napcat-api.js'));
+@@ -194,7 +193,9 @@ export const Config = z.object({
+     groupAllowFrom: z.array(z.string()).default([])
+         .description('groupPolicy=allowlist 时允许的群号'),
+     adminUsers: z.array(z.string()).default([])
+-        .description('管理员 QQ 号（也可用环境变量 ONEBOT_ALLOWED_USERS 逗号分隔指定）'),
++        .description('管理员 QQ 号（所有列出的管理员都可使用高权限；也可用环境变量 ONEBOT_ALLOWED_USERS 追加。主人私有记忆身份单独配置 lifeOwnerQQ，其他管理员不会自动获得主人私密记忆）'),
++    lifeOwnerQQ: z.string().default('')
++        .description('小满 Life 私有记忆绑定的主人 QQ 号；必须同时存在于 adminUsers（或 ONEBOT_ALLOWED_USERS）中。留空或不匹配时不绑定 QQ 私有记忆通道，按 fail-closed 处理；不影响其他管理员的高权限能力。'),
+     allowAllUsers: z.boolean().default(false)
+         .description('放行所有用户（仅开发用；也可用 ONEBOT_ALLOW_ALL_USERS=true）'),
+     ignoreSelf: z.boolean().default(true)
+@@ -315,7 +316,7 @@ export const Config = z.object({
+         .description('权限分档：群聊会话的 agent 预设 id（粗档）——设置后群聊优先使用它，私聊仍用 agentPreset；留空 = 群私同源'),
+     permissions: z.object({
+         memberTools: z.union([z.const('none'), z.const('send'), z.const('all')]).default('none')
+-            .description('成员档位（非管理员）的工具权限：none=成员回合禁用全部 qq_* 工具（默认，插件硬拦截）；send=仅放行发往当前会话的内容类工具（qq_send_text / qq_send_segments / qq_send_image，发图可用会话工作区图库）；all=不限'),
++            .description('成员档位（非管理员）的工具权限：none=禁用全部 qq_* 工具（默认）；send=仅允许向当前会话发送文本/分段消息/图片；all=允许安全媒体工具及读取当前群历史，但仍限制在当前会话，成员媒体仅可读插件媒体目录；NapCat API、合并转发、跨会话读写和会话工作区仅管理员可用。'),
+     }),
+     workspacePath: z.string().default('')
+         .description('QQ 会话的工作区目录（写入会话 cwd，并自动归入该工作区，不存在则创建）；留空时使用宿主进程工作目录并在启动时告警提醒（宿主未提供可编程查询的默认工作区），单聊 /workspace 覆盖优先且已持久化到会话映射文件，重启/恢复失败均不丢失'),
+@@ -415,8 +416,10 @@ function resolvePolicy(config) {
+         .map(v => v.trim())
+         .filter(v => v !== '');
+     const adminUsers = [...new Set([...config.adminUsers, ...envAdmins])];
++    const lifeOwnerQQ = resolveLifeOwnerId(config.lifeOwnerQQ, adminUsers);
+     return {
+         dmPolicy: config.dmPolicy,
++        lifeOwnerQQ,
+         groupPolicy: config.groupPolicy,
+         allowFrom: config.allowFrom,
+         groupAllowFrom: config.groupAllowFrom,
+@@ -471,6 +474,9 @@ export function apply(ctx, config) {
+         else
+             console.log(prefix + message);
+     };
++    if (!policy.lifeOwnerQQ) {
++        log('warn', 'Life QQ 私有记忆通道未绑定：请单独配置 lifeOwnerQQ，且该 QQ 必须属于 adminUsers；管理员名单顺序不会再决定主人身份。');
++    }
+     // T3 方案 B: the host exposes no queryable default workspace —
+     // WorkspaceRegistry has no default getter and the session controller's
+     // defaultCwd is assembly-internal — so the unconfigured fallback stays the
+@@ -754,7 +760,7 @@ export function apply(ctx, config) {
+         policy,
+         // W1/T5 health: the config snapshot is redacted at the source — secrets
+         // (token/password/apikey…) never leave this closure in the clear.
+-        configSnapshot: () => redactSnapshot(config),
++        configSnapshot: () => redactIdentityConfig(config),
+         log,
+     });
+     // W3/T4 (P3): connection faults mint QQ-CONN-… references through the
+@@ -803,13 +809,14 @@ export function apply(ctx, config) {
+         console.log('[dsh-onebot] mounted' + mountDetails);
+         // QQ 平台说明与 qq_* 工具现按会话 agent 注入（见 ChatBridge.installChannelScope）
+         // 小满 life 自主分享出口：只允许发往已配置的管理员（主人）QQ 私聊，不接受群聊或任意用户目标。
+-        const lifeOwnerQQ = String(policy.adminUsers[0] ?? '');
++        const lifeOwnerQQ = policy.lifeOwnerQQ;
+         const qqSendOwnerPrivate = async ({ text } = {}) => {
++            if (!lifeOwnerQQ) return { ok: false, error: 'life-owner-not-configured' };
+             const body = String(text ?? '').trim();
+             if (!body) return { ok: false, error: 'empty-message' };
+             if (body.length > 1200) return { ok: false, error: 'message-too-long' };
+             try {
+-                await bridge.sendToChat('dm:' + lifeOwnerQQ, body, { proactive: true });
++                await bridge.sendToChat('private:' + lifeOwnerQQ, body, { proactive: true });
+                 return { ok: true };
+             }
+             catch (error) { return { ok: false, error: describeError(error) }; }
+===================================================================
+diff --git a/lib/tools.js b/lib/tools.js
+index f19d5c8..5128131 100755
+--- a/lib/tools.js
++++ b/lib/tools.js
+@@ -1,13 +1,14 @@
+ /**
+  * Model-facing tools for the OneBot channel: media sends, merged forwards,
+  * the NapCat API proxy (configurable allowlist + fixed denylist, see
+- * napcat-api.ts), and group history. Tools infer the target
+- * chat from the calling agent's session; an explicit chat_id overrides.
++ * napcat-api.ts), and group history. Admin tools may target other chats;
++ * member tools are confined to the current conversation by a local scope gate.
+  * @module dsh-onebot/tools
+  */
+ import { defineTool } from '@deepseek-ai/dsh-tools';
+ import { fileToBase64, isUrl } from './media.js';
+ import { splitChatId } from './chat.js';
++import { authorizeToolInvocation } from './xiaoman-qq-authority.js';
+ // T2 (PR port): 出站清洗单一入口——与 outbound 主路径（sendToChat）共用
+ // 同一个 cleanOutboundText，避免主路径与工具两侧各抄一份、规则漂移。
+ import { cleanOutboundText } from './outbound.js';
+@@ -40,11 +41,9 @@ function resolveChat(bridge, exec, chatIdArg) {
+     throw new Error('无法确定目标会话：请传 chat_id（格式 private:<qq> 或 group:<群号>）');
+ }
+ /**
+- * Outbound media fence roots for the calling session's current turn
+- * (M1-A3b): the plugin media dir always, plus the chat workspace on admin
+- * turns and on member turns whose memberTools tier allows send tools (#59).
+- * An unknown caller session degrades to mediaDir-only inside the
+- * bridge — fail-closed.
++ * Outbound media fence roots for the calling session's current turn:
++ * members receive only the plugin media directory; admins may also use their
++ * current chat workspace. Unknown callers receive no roots.
+  */
+ async function mediaRoots(bridge, exec) {
+     const gate = await bridge.mediaSendRoots(exec.agent?.session.id);
+@@ -61,7 +60,7 @@ async function fencedMediaFile(path, maxBytes, allowedRoots) {
+     }
+     catch (error) {
+         if (error instanceof Error && error.message.startsWith('path not allowed or does not exist')) {
+-            throw new Error('本地路径不在允许的媒体目录内（管理员回合可另读会话工作区；成员回合需 permissions.memberTools 为 send/all），或文件不存在：' + path);
++            throw new Error('本地路径不在允许的媒体目录内（成员仅可读插件媒体目录；管理员回合可另读会话工作区），或文件不存在：' + path);
+         }
+         throw error;
+     }
+@@ -90,24 +89,12 @@ function wait(ms) {
+     return ms > 0 ? new Promise(resolve => setTimeout(resolve, ms)) : Promise.resolve();
+ }
+ /**
+- * 权限分档 A2（硬防线）：成员档位回合（非管理员）默认禁用全部 qq_* 工具。
+- * 判定在 bridge.memberToolTier：发言人角色复用 M1-A2 的 turn-level 语义
+- * （dispatchFollowup 把 role 压入 pendingTurnRoles，turn/start 冻结到
+- * activeTurnRole，未知状态 fail-closed member）；无 QQ 会话映射的调用方
+- * （Web 等其他通道）不受限；permissions.memberTools === 'all' 时整体放行
+- * （fail-open 只发生在显式配置下）。
++ * 权限分档由 bridge.memberToolTier 从本地身份与当前 adminUsers 实时计算。
++ * 缺少可信 QQ 映射且没有经过认证的 host 用户身份的调用方 fail-closed。
+  */
+ function toolTier(bridge, exec) {
+     return bridge.memberToolTier(exec?.agent?.session?.id);
+ }
+-/**
+- * memberTools='send' 档放行的工具白名单（#59）：只放行「往当前会话发内容」
+- * 的工具，让成员回合也能分条、发图（含会话工作区图库）。qq_send_forward
+- * （合并转发可借机器人发出显示名/内容均可自定的卡片，有伪造聊天记录风险）、
+- * qq_send_file / qq_send_voice / qq_send_video（携带任意本地文件出站）、
+- * qq_napcat_api、qq_group_history 仍仅管理员回合可用。
+- */
+-const SEND_TIER_TOOLS = new Set(['qq_send_text', 'qq_send_segments', 'qq_send_image']);
+ /**
+  * Validate a qq_send_forward `{ id }` node: the same decimal message_id rule
+  * as inbound quote ids (numericReplyId: optional minus, digits, safe
+@@ -142,12 +129,16 @@ export function registerTools(ctx, bridge, connection, limits, log) {
+             ...tool,
+             execute: async (args, exec) => {
+                 const tier = toolTier(bridge, exec);
+-                if (tier === 'all' || (tier === 'send' && SEND_TIER_TOOLS.has(tool.name))) {
+-                    return execute(args, exec);
+-                }
+-                throw new Error(tier === 'send'
+-                    ? `当前发言人为成员档位（memberTools=send）：${tool.name} 不在放行清单（仅 qq_send_text / qq_send_segments / qq_send_image），其余 qq_* 工具仅管理员回合可用`
+-                    : '当前发言人为成员档位，无工具权限：qq_* 工具仅管理员回合可用');
++                const sessionId = exec?.agent?.session?.id;
++                const currentChatId = typeof sessionId === 'string' ? bridge.chatForSession(sessionId) : undefined;
++                const authorization = authorizeToolInvocation({
++                    tier,
++                    toolName: tool.name,
++                    args,
++                    currentChatId,
++                });
++                if (authorization.ok) return execute(args, exec);
++                throw new Error(authorization.reason);
+             },
+         };
+         disposers.push(ctx.tools.register(gated));
+===================================================================
+diff --git a/lib/xiaoman-qq-authority.js b/lib/xiaoman-qq-authority.js
+new file mode 100644
+index 0000000..bc78f43
+--- /dev/null
++++ b/lib/xiaoman-qq-authority.js
+@@ -0,0 +1,259 @@
++/**
++ * Pure local authority resolution for QQ and explicitly registered host sessions.
++ * A missing QQ mapping is never treated as proof that a caller is trusted.
++ */
++/** Canonical QQ user identity; reject coercible objects and unsafe JS numbers. */
++export function normalizeQqUserId(value) {
++  if (typeof value === 'number' && !Number.isSafeInteger(value)) return null
++  if (typeof value !== 'number' && typeof value !== 'string') return null
++  const id = String(value)
++  return /^[1-9]\d{5,15}$/.test(id) ? id : null
++}
++
++/**
++ * Keep the authenticated initiator ID aligned with the existing role FIFO.
++ * Upstream /stop clears pendingTurnRoles; a subsequent enqueue drops orphan IDs.
++ */
++export function enqueueTurnIdentity(chat, chatId, role, senderId) {
++  if (!Array.isArray(chat.pendingTurnRoles)) chat.pendingTurnRoles = []
++  if (!Array.isArray(chat.pendingTurnUserIds)) chat.pendingTurnUserIds = []
++  if (chat.pendingTurnRoles.length === 0) chat.pendingTurnUserIds.length = 0
++  const split = typeof chatId === 'string' ? chatId.indexOf(':') : -1
++  const kind = split > 0 ? chatId.slice(0, split) : 'private'
++  const target = split > 0 ? chatId.slice(split + 1) : String(chatId ?? '')
++  const rawId = senderId === undefined ? (kind === 'private' ? target : null) : senderId
++  const userId = normalizeQqUserId(rawId)
++  // A supplied malformed identity is not the same as a synthetic group turn
++  // with no sender. Preserve that distinction even after replacing the ID.
++  const malformed = senderId !== undefined && (userId === null ||
++    (kind === 'private' && userId !== target))
++  chat.pendingTurnUserIds.push(userId)
++  chat.pendingTurnRoles.push(malformed ? 'none' : role)
++}
++
++export function activateTurnIdentity(chat, hostRole) {
++  const role = chat.pendingTurnRoles.shift()
++  const userId = chat.pendingTurnUserIds?.shift() ?? null
++  if (role !== undefined) {
++    chat.activeTurnRole = role
++    chat.activeTurnUserId = userId
++  }
++  else {
++    if (chat.pendingTurnUserIds) chat.pendingTurnUserIds.length = 0
++    chat.activeTurnRole = hostRole
++    chat.activeTurnUserId = null
++  }
++  return { role: chat.activeTurnRole, userId: chat.activeTurnUserId }
++}
++
++export function resolveSessionAuthority({
++  sessionId,
++  chatId,
++  chat,
++  currentAdmin = false,
++  trustedHost = false,
++} = {}) {
++  if (typeof sessionId !== 'string' || sessionId === '') return 'none'
++  if (chatId === undefined) return trustedHost === true && currentAdmin === true ? 'admin' : 'none'
++  if (!chat || chat.sessionId !== sessionId) return 'none'
++  // Only canonical private/group QQ chat IDs are valid mapped contexts.
++  // A group admin is trusted only when the plugin turn carries that sender's
++  // authenticated QQ ID; host-originated group turns have no such identity.
++  if (!/^private:[1-9]\d{5,15}$/.test(chatId) &&
++      !/^group:[1-9]\d{4,15}$/.test(chatId)) return 'none'
++  // Turn role is frozen at turn/start to prevent mid-turn privilege elevation.
++  // Current admin membership is checked again so revocation takes effect immediately.
++  if (chat.activeTurnRole === 'none') return 'none'
++  const initiatorId = chat.activeTurnUserId
++  if (initiatorId !== undefined && initiatorId !== null) {
++    const id = normalizeQqUserId(initiatorId)
++    if (id === null || (chatId.startsWith('private:') && chatId !== 'private:' + id)) return 'none'
++  }
++  if (chat.activeTurnRole === 'admin' && currentAdmin === true) return 'admin'
++  return 'member'
++}
++
++export function resolveToolTier(authority, memberTools) {
++  if (authority === 'admin') return 'admin'
++  if (authority !== 'member') return 'none'
++  if (memberTools === 'all') return 'member-all'
++  if (memberTools === 'send') return 'send'
++  return 'none'
++}
++
++/** Return only roots permitted by the resolved local authority. */
++export function resolveMediaRootCandidates({ authority, tier, mediaDir, workspace } = {}) {
++  const roots = []
++  if (authority === 'admin') {
++    if (typeof mediaDir === 'string' && mediaDir.trim() !== '') roots.push(mediaDir)
++    if (typeof workspace === 'string' && workspace.trim() !== '') roots.push(workspace)
++    return roots
++  }
++  if (tier === 'send' || tier === 'member-all') {
++    if (typeof mediaDir === 'string' && mediaDir.trim() !== '') roots.push(mediaDir)
++  }
++  return roots
++}
++
++/** The Life private-memory owner is a separate identity, never adminUsers[0]. */
++/** Match only the explicitly configured Life owner, not the wider admin list. */
++export function isConfiguredLifeOwnerChat(chatId, ownerId) {
++  if (typeof chatId !== 'string' || typeof ownerId !== 'string') return false
++  const match = /^private:([1-9]\d{5,15})$/.exec(chatId)
++  return Boolean(match && /^[1-9]\d{5,15}$/.test(ownerId) && match[1] === ownerId)
++}
++
++export function resolveLifeOwnerId(configuredOwner, adminUsers) {
++  const owner = typeof configuredOwner === 'string' ? configuredOwner.trim() : ''
++  if (!/^[1-9]\d{5,15}$/.test(owner)) return ''
++  if (!Array.isArray(adminUsers) || !adminUsers.map(String).includes(owner)) return ''
++  return owner
++}
++
++/**
++ * Diagnostics are a positive projection, not a copy with guessed secret keys.
++ * No user-controlled free text, object keys, path, identifier, or URL is retained.
++ */
++export function redactIdentityConfig(config) {
++  const out = {}
++  const configured = value => typeof value === 'string' && value !== '' && value !== '未配置' ? '已配置' : '未配置'
++  for (const key of ['adminUsers', 'allowFrom', 'groupAllowFrom', 'napcatApiFileRoots', 'fileRefRoots']) {
++    if (key in (config ?? {})) out[key] = Array.isArray(config[key]) && config[key].length > 0 ? ['[REDACTED]'] : []
++  }
++  for (const key of ['botQQ', 'selfId', 'lifeOwnerQQ', 'ownerQQ', 'ownerId', 'ownerUid', 'dmOwnerUid',
++    'accessToken', 'consoleToken', 'apiToken', 'apiKey', 'apiSecret', 'clientSecret', 'password', 'passwd', 'token', 'secret',
++    'mediaDir', 'workspacePath', 'groupWorkspacePath', 'url', 'host']) {
++    if (key in (config ?? {})) out[key] = configured(config[key])
++  }
++  for (const key of ['requireMention', 'pokeEnabled', 'replyCountsAsMention', 'atAllCountsAsMention',
++    'ignoreSelf', 'actionAuditEnabled', 'traceEnabled', 'recordInbound', 'inboxRedact', 'injectEnabled', 'injectDryRun']) {
++    if (typeof config?.[key] === 'boolean') out[key] = config[key]
++  }
++  const enumFields = {
++    mode: ['forward', 'reverse'],
++    memberTools: ['none', 'send', 'all'],
++    promptStyle: ['tag', 'plain'],
++    logLevel: ['debug', 'info', 'warn', 'error'],
++  }
++  for (const [key, allowed] of Object.entries(enumFields)) {
++    if (allowed.includes(config?.[key])) out[key] = config[key]
++  }
++  if (enumFields.memberTools.includes(config?.permissions?.memberTools)) {
++    out.permissions = { memberTools: config.permissions.memberTools }
++  }
++  return out
++}
++
++const SEND_TIER_TOOLS = new Set([
++  'qq_send_text',
++  'qq_send_segments',
++  'qq_send_image',
++  'ask_user_question',
++])
++const MEMBER_ALL_TOOLS = new Set([
++  ...SEND_TIER_TOOLS,
++  'qq_send_voice',
++  'qq_send_video',
++  'qq_send_file',
++  'qq_group_history',
++])
++const ADMIN_ONLY_TOOLS = new Set([
++  'qq_send_forward',
++  'qq_napcat_api',
++])
++const MEMBER_SEND_TOOLS = new Set([
++  ...SEND_TIER_TOOLS,
++  'qq_send_voice',
++  'qq_send_video',
++  'qq_send_file',
++])
++
++function denied(reason) {
++  return { ok: false, reason }
++}
++
++/**
++ * Member tools are confined to the conversation that supplied the current turn.
++ * Admin-only account APIs and cross-context forwarding never become member tools,
++ * even when memberTools is configured as "all".
++ */
++export function authorizeToolInvocation({ tier, toolName, args, currentChatId } = {}) {
++  if (tier === 'admin') return { ok: true }
++  if (tier === 'none') return denied('当前会话没有 QQ 工具权限')
++  if (ADMIN_ONLY_TOOLS.has(toolName)) return denied('该工具仅管理员可用')
++  if (tier === 'send' && !SEND_TIER_TOOLS.has(toolName)) {
++    return denied('当前会话仅允许在本会话发送文本、分段消息或图片')
++  }
++  if (tier === 'member-all' && !MEMBER_ALL_TOOLS.has(toolName) && toolName !== 'ask_user_question') {
++    return denied('该工具不在普通成员的安全工具范围内')
++  }
++  if (tier === 'send' && toolName === 'ask_user_question') return { ok: true }
++  if (tier !== 'send' && tier !== 'member-all') return denied('当前会话没有 QQ 工具权限')
++  if (toolName === 'ask_user_question') return { ok: true }
++  if (typeof currentChatId !== 'string' || currentChatId === '') {
++    return denied('无法确认当前 QQ 会话，已拒绝工具调用')
++  }
++
++  if (MEMBER_SEND_TOOLS.has(toolName)) {
++    const requested = args?.chat_id
++    if (requested !== undefined && requested !== null) {
++      if (typeof requested !== 'string') return denied('普通成员不能指定其他 QQ 会话')
++      if (requested !== '' && requested !== currentChatId) {
++        return denied('普通成员只能向发起当前回合的 QQ 会话发送内容')
++      }
++    }
++    return { ok: true }
++  }
++
++  if (toolName === 'qq_group_history') {
++    const match = /^group:([1-9]\d{4,15})$/.exec(currentChatId)
++    if (!match) return denied('普通成员只能读取当前群聊的历史记录')
++    const requestedChatId = args?.chat_id
++    if (requestedChatId !== undefined && requestedChatId !== null &&
++        (typeof requestedChatId !== 'string' || requestedChatId !== currentChatId)) {
++      return denied('普通成员只能读取当前群聊的历史记录')
++    }
++    return { ok: true }
++  }
++
++  return denied('该工具不在普通成员的安全工具范围内')
++}
++
++export const memberToolNames = Object.freeze({
++  send: Object.freeze([...SEND_TIER_TOOLS]),
++  all: Object.freeze([...MEMBER_ALL_TOOLS]),
++  adminOnly: Object.freeze([...ADMIN_ONLY_TOOLS]),
++})
++
++
++/**
++ * Create a monotonic DSH tools.guard callback for one QQ Agent scope.
++ * The guard is deliberately broader than the qq_* wrappers: every native
++ * DSH tool call made by a member QQ Agent is checked, and unknown tool names
++ * fail closed. Identity and admin membership are re-resolved for every call.
++ */
++export function createQqToolExecutionGuard({ getTier, getChatId } = {}) {
++  if (typeof getTier !== 'function' || typeof getChatId !== 'function') {
++    throw new TypeError('QQ tool execution guard requires live identity resolvers')
++  }
++  return execution => {
++    try {
++      const sessionId = execution?.agent?.session?.id
++      if (typeof sessionId !== 'string' || sessionId === '') {
++        return '无法验证当前 QQ Agent 身份，已拒绝工具调用'
++      }
++      const tier = getTier(sessionId)
++      const currentChatId = getChatId(sessionId)
++      const authorization = authorizeToolInvocation({
++        tier,
++        toolName: execution?.name,
++        args: execution?.arguments,
++        currentChatId,
++      })
++      return authorization.ok ? undefined : authorization.reason
++    }
++    catch {
++      return 'QQ 工具权限校验失败，已拒绝工具调用'
++    }
++  }
++}

@@ -767,7 +767,7 @@ test('真实 InboundPipeline：OneBot 私聊消息完成规范化和派发，命
       wakeNamesAdmin: [], wakeNamesMember: [], rateLimitPerMinute: 1,
       promptStyle: 'tag', restrictedMemberPrefix: false,
     },
-    policy: { adminUsers: ['10001'] },
+    policy: { adminUsers: ['100001'] },
     selfId: () => '999',
     log: () => {},
     sweepIdleChats: async () => {},
@@ -783,10 +783,10 @@ test('真实 InboundPipeline：OneBot 私聊消息完成规范化和派发，命
   }
   const pipeline = new InboundPipeline(ctx)
   const first = normalizeOneBot11({
-    message_type: 'private', user_id: '10001', message: [],
+    message_type: 'private', user_id: '100001', message: [],
     raw_message: '你好，小满', message_id: 101, sender: { nickname: '测试用户' },
   })
-  assert.equal(first.chatId, 'private:10001')
+  assert.equal(first.chatId, 'private:100001')
   assert.equal(first.text, '你好，小满')
   await pipeline.processInbound(first)
   assert.equal(dispatched.length, 1)
@@ -794,7 +794,7 @@ test('真实 InboundPipeline：OneBot 私聊消息完成规范化和派发，命
   assert.equal(chat.dispatchTimes.length, 1, '普通消息占用一个限频额度')
 
   const command = normalizeOneBot11({
-    message_type: 'private', user_id: '10001', message: [],
+    message_type: 'private', user_id: '100001', message: [],
     raw_message: '/help', message_id: 102, sender: { nickname: '测试用户' },
   })
   await pipeline.processInbound(command)
@@ -813,7 +813,7 @@ test('真实 InboundPipeline：OneBot 私聊消息完成规范化和派发，命
   }
   const groupPipeline = new InboundPipeline(groupCtx)
   const followup = normalizeOneBot11({
-    message_type: 'group', group_id: '20001', user_id: '10001', message: [],
+    message_type: 'group', group_id: '20001', user_id: '100001', message: [],
     raw_message: '刚才你说的方案我还有个问题', message_id: 201,
     sender: { nickname: '测试用户' },
   })
@@ -822,6 +822,17 @@ test('真实 InboundPipeline：OneBot 私聊消息完成规范化和派发，命
   assert.match(groupDispatched[0][1], /群聊活跃期/)
   assert.equal(groupDispatched[0][4].message.activeFollowup, true)
   assert.equal(groupDispatched[0][4].message.mentioned, false)
+  // M09: malformed identity never gets a command, group buffer or turn slot.
+  const before = groupDispatched.length
+  for (const user_id of ['bad-sender', ' 100001', {}, ['100001'], false, null, 100001.25]) {
+    assert.equal(normalizeOneBot11({
+      message_type: 'group', group_id: '20001', user_id, raw_message: '/doctor export',
+    }), null)
+    await groupPipeline.processInbound({ ...followup, userId: user_id, text: '/doctor export' })
+  }
+  assert.equal(groupDispatched.length, before)
+  assert.deepEqual(commands, ['你好，小满', '/help', '刚才你说的方案我还有个问题'])
+
 })
 
 test('D 禁言/解禁/被踢/回群/120/110 有界退避：仅目标为 bot 的群 notice、恢复后等真实 @、私聊不受影响', () => {

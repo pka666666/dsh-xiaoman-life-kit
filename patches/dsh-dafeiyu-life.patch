@@ -5723,7 +5723,7 @@
 ===================================================================
 --- /dev/null
 +++ b/lib/qq-owner-bridge.mjs
-@@ -0,0 +1,372 @@
+@@ -0,0 +1,374 @@
 +// 小满 · QQ ↔ life 共享通道（主人私聊深度共享；群聊仅同群隔离记忆，绝不读取主人私密）
 +//
 +// v3：持久层迁移到 SQLite WAL（qq-durable-store.mjs），语义提炼要求原文证据（qq-extraction-guard.mjs），
@@ -5798,8 +5798,10 @@
 +    const m = /^(?:dm|private):([1-9]\d{5,15})$/.exec(chatId)
 +    if (!m) return false
 +    const owner = boundOwner()
-+    // 绑定了主人 QQ 后只认这一个私聊；未绑定（如离线单测）才退回格式判断。
-+    return owner ? m[1] === owner : true
++    // Owner identity must come from the explicitly bound OneBot transport.
++    // A syntactically valid private chat ID is not proof of ownership.
++    if (!owner) return false
++    return m[1] === owner
 +  }
 +  const isGroupChat = chatId => typeof chatId === 'string' && /^group:[1-9]\d{4,15}$/.test(chatId)
 +  const isSharedChat = chatId => isOwnerChat(chatId) || isGroupChat(chatId)
@@ -6096,6 +6098,7 @@
 +}
 +
 +export const __test = { cleanQqText, looksLikeStableOwnerFact, MAX_TURNS, MAX_GROUP_TURNS, MAX_CHARS, verifyMemoryEvidence, validateMood, validateEpisodeSummary, buildOwnerVoiceStyleCandidates, validateOwnerVoiceStyleProposals }
+
 ===================================================================
 --- /dev/null
 +++ b/lib/life-quota-policy.mjs

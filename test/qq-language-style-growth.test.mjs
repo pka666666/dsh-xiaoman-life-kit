@@ -203,7 +203,7 @@ test('QQ 主人回合经真实语义提炼与经历落库后，第三次重复�
   const bridgeSandbox=await createQQOwnerBridgeSandbox()
   const {createQQOwnerBridge}=bridgeSandbox.module
   const bridge=createQQOwnerBridge({
-    dataDir:dir,getConfig:()=>({masterEnabled:true,qqOwnerShareEnabled:true}),getOwnerId:()=>'',
+    dataDir:dir,getConfig:()=>({masterEnabled:true,qqOwnerShareEnabled:true}),getOwnerId:()=>'123456',
     now:()=>Date.parse('2026-12-28T12:00:00Z'),
     invokeModel:async prompt=>{
       calls++;lastPrompt=prompt

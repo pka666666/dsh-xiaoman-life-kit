@@ -24,6 +24,7 @@ import { currentTrace, TRACE_REASONS } from './trace.js';
 import { buildFollowupNote, isFollowupCandidate } from './group-followup.js';
 // 群聊话题回溯/图片观察注记（本机补丁 2026-12-28）。
 import { formatImageObservations } from './group-topic.js';
+import { normalizeQqUserId } from './xiaoman-qq-authority.js';
 /**
  * Reduce one raw OneBot 11 event to the neutral inbound shape, or null when
  * the event is not a processable chat message (notice/recall, meta, unknown
@@ -35,8 +36,8 @@ export function normalizeOneBot11(event) {
     const messageType = event.message_type;
     if (messageType !== 'private' && messageType !== 'group')
         return null;
-    const userId = String(event.user_id ?? '');
-    if (userId === '')
+    const userId = normalizeQqUserId(event.user_id);
+    if (userId === null)
         return null;
     const kind = messageType === 'private' ? 'private' : 'group';
     const groupId = kind === 'group' ? String(event.group_id ?? '') : '';
@@ -101,6 +102,10 @@ export class InboundPipeline {
         return this.seenMessages.size;
     }
     async processInbound(inbound) {
+        // Directly supplied normalized events must pass the same identity gate
+        // before commands, dedup, history buffers or any transport action.
+        if (normalizeQqUserId(inbound?.userId) !== inbound?.userId || typeof inbound?.userId !== 'string')
+            return;
         if (this.duplicated(inbound))
             return;
         const { kind, userId, groupId, chatId } = inbound;

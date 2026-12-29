@@ -131,7 +131,7 @@ export class OneBotConnection {
     }
     /** Whether the transport currently has a live socket. */
     get connected() {
-        return this.connectedFlag;
+        return !this.stopping && this.connectedFlag;
     }
     /** The reverse server's bound address (for tests / diagnostics), if any. */
     address() {
@@ -178,6 +178,7 @@ export class OneBotConnection {
     /** Stop the transport: close sockets, cancel reconnects, fail pending calls. */
     async stop() {
         this.stopping = true;
+        this.setConnected(false);
         // Cancel a pending reconnect dial: a stale timer firing into the next
         // start() would open a second (ghost) connection.
         if (this.reconnectTimer !== undefined) {

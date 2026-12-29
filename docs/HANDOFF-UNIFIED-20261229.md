@@ -365,3 +365,40 @@ PR #15 最新 head `3632a430b121a38e0062d6d01297b0f715a86925` 已通过 Windows 
 - 下一步先在可运行 Windows Node 24 的隔离工作区确认候选 SHA、精确上游 npm tarball、DSH 版本和 profile；固定合格对照版本；执行无副作用基线回放。
 - 随后按锁定依赖推进 T02 普通 QQ 前台 Token 计量与 T03 身份/隐私矩阵。不得把 Life 周期性自主生活改成事件驱动，不降低模型或推理，不削弱记忆。
 - D04/D07、E01–E08 继续隔离在其专项范围内；不阻断无关只读清单与文档/观测工作。
+
+## T03 身份与隐私边界审查（2026-12-29，进行中）
+
+- 新分支：`codex/t03-identity-boundary-audit-20261229`，基于锁定开发基线 `codex/xiaoman-r3-unified-20261229`；未修改 main。
+- 新增 `docs/T03_IDENTITY_BOUNDARY_AUDIT_20261229.md`，记录本轮范围、实现、测试和未完成项。
+- 新增 QQ Session authority resolver：只信任仍映射到同一 Session ID 的会话；QQ 管理员权限要求当前回合的已验证发言人属于 adminUsers：私聊按目标 QQ 确认，群聊把 OneBot senderId 与角色一起按 FIFO 冻结到 turn/start；群 ID 不作为发言人身份。每次工具调用重新检查当前 adminUsers，回合中途新增管理员不升权。 Life 私聊上下文另外只认显式 lifeOwnerQQ，不因其他管理员拥有高权限而开放主人记忆。
+- 非 QQ Session 默认无高权限。若未来宿主提供身份解析，必须返回经过认证的用户 ID 且该 ID 当前属于 adminUsers；单纯 trusted-session 布尔标志不足以授权。
+- 新增成员工具目标范围：send/all 都不能跨会话；群历史仅当前群；NapCat API 和合并转发管理员专用；成员媒体仅插件媒体目录，未知身份没有媒体根目录。
+- 新增 lifeOwnerQQ 独立配置，不再以 adminUsers[0] 推断主人；必须同时是合法 QQ ID 且存在于 adminUsers。未绑定时 Life QQ 私有记忆通道 fail-closed。旧配置迁移影响需在隔离环境验证。
+- 新增诊断配置脱敏，覆盖管理员/白名单 QQ、主人 QQ、机器人 QQ、连接地址、媒体与工作区路径。
+- 新增 `test/identity-boundary.test.mjs`，覆盖身份、管理员变更、已验证群管理员、成员工具范围、媒体根目录、主人绑定和诊断脱敏。
+- Windows CI #744 已通过：语法、patch coverage、privacy scan、277/277 离线测试；Life 2.8.7 50/50 与 OneBot 0.12.1 29/29 npm patch parity 通过，session-rebind 集成探针通过。身份与工具范围策略统一放在 xiaoman-qq-authority.js，避免覆盖上游已有的 tool-scope.js。
+- 重要：真实 DSH Host staging、QQ/群/Web 身份矩阵、管理员变化/账号切换、旧配置迁移及 Windows 文件/桌面控制验收尚未完成。不得部署、不得合并 main，也不得将 T03 标为已完成。
+- 下一步：按 `docs/testing/T03_IDENTITY_HOST_STAGING.md` 在隔离 DSH profile 验证真实 QQ 私聊/群/Web 身份矩阵、管理员增删、账号切换/重连、lifeOwnerQQ 旧配置迁移及文件/桌面控制边界。
+
+
+## 2026-12-29 M09 与诊断导出修复（待独立复验）
+
+- **范围：T03 / S05。** 接手基线 `c53309f4ede46a41ce351e40feb722245c05695c`，候选代码提交 `e1d38f057ed59eec27025ce80af718f039184a2b`（远端 Git tree 与本机测试树完全一致）。修复的是实机报告的两项 FAIL，未改变 01/02 锁定基线。
+- M09：`normalizeQqUserId` 统一原有 QQ 用户 ID 格式；真实 OneBot 规范化、直接 normalized 入站、dispatch、FIFO 和 authority 层拒绝非法/非标 sender。非法显式 sender 不等同于无 sender 的既有群宿主/旁观回合，不获得成员工具档；既有合法成员、管理员与中途撤权路径保留。
+- 诊断：将 pinned OneBot 0.12.1 的实际 `health.js` 纳入 overlay，复用原 ZIP writer。导出只含 `health-report.txt`（固定标签、状态、计数和文件大小）与 `config-snapshot.json`（明确白名单，配置状态/枚举/布尔值）。不读取或打包原始/轮转 trace、actions、inbox；不含账号、主机地址、凭据、路径、自由文本、完整原配置或故障详情。指定参考号仅匹配本地近期记录，不进入 ZIP 文件名/内容；同秒文件不覆盖。正常 /doctor 摘要也采用相同隐私边界，命令反馈只给文件名和固定错误提示，原始文件仍由原模块本地管理。诊断细节减少是出于安全边界的有意取舍，不是删除本地诊断能力。
+- 一并修复低风险卫生残留：/stop 同时清 role 与 sender FIFO；connection.stop 将 connected 状态明确置 false。新增对应测试。不修改人格、记忆、自主生活、模型路由或 Token 策略。
+- **离线 Linux Node v24.24.0：** `node scripts/check-all.mjs` 141 文件语法、发行补丁覆盖、隐私扫描均通过；282 个测试中 280 PASS / 2 FAIL，失败均为既有 Windows 绝对路径/计划任务 wrapper 用例（test/memory-backup、test/plugin-memory-backup），原始 `c53309f` 工作树独立复跑同两项失败（9/11 PASS）。不能把 Linux 全量写成通过；目标 Windows CI 必须独立完成。
+- **精确 npm parity：** 使用两套 pinned npm tarball，`node scripts/verify-patch-apply.mjs --local-archives <dir>` PASS：Life 50/50、OneBot 31/31 逐字节 LF 一致；native ESM memory runtime、Session rebind 1/1 PASS。OneBot 增量同步补丁从真正的 0.12.1 npm 包 + 原 base patch 重建。专项测试使用真实候选模块与模拟周边服务，覆盖非法 sender 入站/FIFO/工具拒绝、ZIP 实际生成与 CRC 检查、嵌套和未知配置 canary、原始与轮转日志原样保留、同秒导出、命令路径泄露和 /stop、断开状态。
+- **未完成：** Windows CI 当前尚未取得结果；真实 DSH Host M09 与诊断 canary 复验尚未执行，原报告 FAIL 不因离线回归抹去。必须以该新候选在临时隔离 profile 中重新验证合法与非法身份矩阵、真实原生工具/PTC 旧回归、/doctor 和实际 ZIP 每个 entry（含轮转与嵌套凭据）、/stop、热重载/断开、Life 主人共享通道。真实桌面 CUA/QQ 外发仍未执行；不得部署、合并 main 或放行 T03。
+- 回退：保留 `c53309f` 的历史证据；如新实现出现问题，应保持受影响的工具/导出关闭并继续修复，不回退到已知越权或泄漏路径。
+
+### Windows CI 复核（代码候选 e1d38f057ed5）
+
+Windows Node 24 CI #767 已完成 SUCCESS。读取实际 job 日志确认：282/282 PASS、0 FAIL；全部 check-all 门禁通过；Life 50/50、OneBot 31/31 精确 npm patch parity，native ESM memory runtime 与 Session rebind probe PASS。前一段 Linux 路径失败为目标平台差异，保留原结果，不修改 Windows 用例。现仅待独立隔离真实 Host M09、诊断 ZIP canary 和受影响路径复验；仍不宣称 T03 通过。后续 R3 独立复验结果见下段及 `docs/testing/T03_HOST_ACCEPTANCE_REPORT_20261229.md`。
+
+### 2026-12-29 T03 R3 独立实机复验（后续追加）
+
+- 被测源码候选 `e1d38f057ed59eec27025ce80af718f039184a2b`（HEAD `79296a625bb95ca91abc5b3e1293e3ed44fbc25a` 内容，后两提交仅文档）；独立 Windows staging，合成身份/本地 stub transport，未碰生产、未改候选代码、未部署/未合并 main。
+- **本轮复验 PASS（0 FAIL / 0 BLOCKED）**：M09 非法 senderId 在真实入站、FIFO/turn 与真实工具 execute 均被拒；真实 runtime 身份/权限/生命周期 core 28/28 PASS；原生工具 45/45 PASS、真实 PTC `run_code` 8/8 PASS；诊断 ZIP 实导仅两个安全条目、账号/地址/凭据/路径/普通私聊正文/私有记忆 0 命中且保留排障字段；Life 主人隔离与主动分享 11/11 PASS；`/stop` 双队列同步清空、卸载/断开状态清理通过。
+- 基线：`stage_cli.py` exit0（overlay 81/81、两次 STAGE_READY false→true、effects=released=83、errors=[]）；离线测试 282/282 pass。初始候选 `check-all` exit1 仅文档 privacy-scan numeric-qq 误报 6 处，本验收提交改为文字标签并重跑通过；以新 HEAD CI 为准。
+- **NOT RUN 边界：** 真实完整 Desktop GUI/完整 profile、真实 QQ/NapCat/模型外发、真实 CUA/窗口截图、persistent-in-memory PTC、真实账号导出长期隐私。T03 可提交项目所有者审查；不等同生产部署许可。完整证据见专项报告。

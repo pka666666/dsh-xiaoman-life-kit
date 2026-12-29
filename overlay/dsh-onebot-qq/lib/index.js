@@ -13,6 +13,7 @@ import { setFaceStyle } from './cq.js';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { readQQChannel } from '../../../../../shared/qq-bridge-channel.mjs';
+import { resolveLifeOwnerId, redactIdentityConfig } from './xiaoman-qq-authority.js';
 // R1 部署加固：peer 依赖解析失败/关键模块缺失时必须显眼报错并 fail-loud，
 // 不能静默不挂载。静态 import 会在本模块任何代码运行之前就以晦涩的
 // ERR_MODULE_NOT_FOUND 失败（宿主侧表现为插件被静默跳过），因此运行时
@@ -29,7 +30,6 @@ let Transcriber;
 let TraceSink;
 let InboundRecorder;
 let InjectChannel;
-let redactSnapshot;
 let describeError;
 let configureSendSegments;
 let configureNapcatApi;
@@ -46,7 +46,6 @@ try {
     ({ TraceSink } = await import('./trace.js'));
     ({ InboundRecorder } = await import('./record.js'));
     ({ InjectChannel } = await import('./inject.js'));
-    ({ redactSnapshot } = await import('./health.js'));
     ({ describeError } = await import('./errors.js'));
     ({ configureSendSegments } = await import('./tools.js'));
     ({ configureNapcatApi, DEFAULT_NAPCAT_API_ALLOW } = await import('./napcat-api.js'));
@@ -194,7 +193,9 @@ export const Config = z.object({
     groupAllowFrom: z.array(z.string()).default([])
         .description('groupPolicy=allowlist 时允许的群号'),
     adminUsers: z.array(z.string()).default([])
-        .description('管理员 QQ 号（也可用环境变量 ONEBOT_ALLOWED_USERS 逗号分隔指定）'),
+        .description('管理员 QQ 号（所有列出的管理员都可使用高权限；也可用环境变量 ONEBOT_ALLOWED_USERS 追加。主人私有记忆身份单独配置 lifeOwnerQQ，其他管理员不会自动获得主人私密记忆）'),
+    lifeOwnerQQ: z.string().default('')
+        .description('小满 Life 私有记忆绑定的主人 QQ 号；必须同时存在于 adminUsers（或 ONEBOT_ALLOWED_USERS）中。留空或不匹配时不绑定 QQ 私有记忆通道，按 fail-closed 处理；不影响其他管理员的高权限能力。'),
     allowAllUsers: z.boolean().default(false)
         .description('放行所有用户（仅开发用；也可用 ONEBOT_ALLOW_ALL_USERS=true）'),
     ignoreSelf: z.boolean().default(true)
@@ -315,7 +316,7 @@ export const Config = z.object({
         .description('权限分档：群聊会话的 agent 预设 id（粗档）——设置后群聊优先使用它，私聊仍用 agentPreset；留空 = 群私同源'),
     permissions: z.object({
         memberTools: z.union([z.const('none'), z.const('send'), z.const('all')]).default('none')
-            .description('成员档位（非管理员）的工具权限：none=成员回合禁用全部 qq_* 工具（默认，插件硬拦截）；send=仅放行发往当前会话的内容类工具（qq_send_text / qq_send_segments / qq_send_image，发图可用会话工作区图库）；all=不限'),
+            .description('成员档位（非管理员）的工具权限：none=禁用全部 qq_* 工具（默认）；send=仅允许向当前会话发送文本/分段消息/图片；all=允许安全媒体工具及读取当前群历史，但仍限制在当前会话，成员媒体仅可读插件媒体目录；NapCat API、合并转发、跨会话读写和会话工作区仅管理员可用。'),
     }),
     workspacePath: z.string().default('')
         .description('QQ 会话的工作区目录（写入会话 cwd，并自动归入该工作区，不存在则创建）；留空时使用宿主进程工作目录并在启动时告警提醒（宿主未提供可编程查询的默认工作区），单聊 /workspace 覆盖优先且已持久化到会话映射文件，重启/恢复失败均不丢失'),
@@ -415,8 +416,10 @@ function resolvePolicy(config) {
         .map(v => v.trim())
         .filter(v => v !== '');
     const adminUsers = [...new Set([...config.adminUsers, ...envAdmins])];
+    const lifeOwnerQQ = resolveLifeOwnerId(config.lifeOwnerQQ, adminUsers);
     return {
         dmPolicy: config.dmPolicy,
+        lifeOwnerQQ,
         groupPolicy: config.groupPolicy,
         allowFrom: config.allowFrom,
         groupAllowFrom: config.groupAllowFrom,
@@ -471,6 +474,9 @@ export function apply(ctx, config) {
         else
             console.log(prefix + message);
     };
+    if (!policy.lifeOwnerQQ) {
+        log('warn', 'Life QQ 私有记忆通道未绑定：请单独配置 lifeOwnerQQ，且该 QQ 必须属于 adminUsers；管理员名单顺序不会再决定主人身份。');
+    }
     // T3 方案 B: the host exposes no queryable default workspace —
     // WorkspaceRegistry has no default getter and the session controller's
     // defaultCwd is assembly-internal — so the unconfigured fallback stays the
@@ -754,7 +760,7 @@ export function apply(ctx, config) {
         policy,
         // W1/T5 health: the config snapshot is redacted at the source — secrets
         // (token/password/apikey…) never leave this closure in the clear.
-        configSnapshot: () => redactSnapshot(config),
+        configSnapshot: () => redactIdentityConfig(config),
         log,
     });
     // W3/T4 (P3): connection faults mint QQ-CONN-… references through the
@@ -803,13 +809,14 @@ export function apply(ctx, config) {
         console.log('[dsh-onebot] mounted' + mountDetails);
         // QQ 平台说明与 qq_* 工具现按会话 agent 注入（见 ChatBridge.installChannelScope）
         // 小满 life 自主分享出口：只允许发往已配置的管理员（主人）QQ 私聊，不接受群聊或任意用户目标。
-        const lifeOwnerQQ = String(policy.adminUsers[0] ?? '');
+        const lifeOwnerQQ = policy.lifeOwnerQQ;
         const qqSendOwnerPrivate = async ({ text } = {}) => {
+            if (!lifeOwnerQQ) return { ok: false, error: 'life-owner-not-configured' };
             const body = String(text ?? '').trim();
             if (!body) return { ok: false, error: 'empty-message' };
             if (body.length > 1200) return { ok: false, error: 'message-too-long' };
             try {
-                await bridge.sendToChat('dm:' + lifeOwnerQQ, body, { proactive: true });
+                await bridge.sendToChat('private:' + lifeOwnerQQ, body, { proactive: true });
                 return { ok: true };
             }
             catch (error) { return { ok: false, error: describeError(error) }; }

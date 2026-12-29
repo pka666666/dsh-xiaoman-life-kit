@@ -47,6 +47,7 @@ import { runInjectRound, currentInjectRound, isWriteAction, INTERCEPTED_MESSAGE_
 import { healthReport, exportDiagnostics } from './health.js';
 import { FailureRefRegistry, failureRefSuffix } from './ref.js';
 import { readQQChannel } from '../../../../../shared/qq-bridge-channel.mjs';
+import { resolveSessionAuthority, resolveToolTier, resolveMediaRootCandidates, enqueueTurnIdentity, activateTurnIdentity, isConfiguredLifeOwnerChat, createQqToolExecutionGuard, normalizeQqUserId } from './xiaoman-qq-authority.js';
 import { createRuntimeContextV1, validateRuntimeContextV1, transitionRuntimeContextV1 } from '../../../../../shared/runtime-context.mjs';
 import { applyExplicitCorrectionCancel } from './correction-cancel.js';
 import { GroupAvailability } from './group-availability.js';
@@ -708,59 +709,94 @@ export class ChatBridge {
     chatForSession(sessionId) {
         return this.bySession.get(sessionId);
     }
-    /** Whether a caller backing an agent session may perform file edits. QQ chats
-     * require the currently running turn's initiator to be an admin (role frozen
-     * from the dispatch queue at turn/start); non-QQ sessions (Web and other
-     * channels) are trusted by default (A1 scoping). Unknown states fail closed
-     * as member. */
-    canEditFiles(sessionId) {
+    /**
+     * Resolve authority from a live local identity source. QQ turns use the
+     * role frozen at turn/start but re-check adminUsers on every tool call so
+     * revocation is immediate and mid-turn additions cannot elevate a member.
+     * Non-QQ sessions are denied unless a trusted host adapter explicitly
+     * registers them through deps.isTrustedHostSession.
+     */
+    currentSessionAuthority(sessionId) {
+        if (typeof sessionId !== 'string' || sessionId === '')
+            return 'none';
         const chatId = this.bySession.get(sessionId);
-        if (chatId === undefined)
-            return true;
-        return this.chats.get(chatId)?.activeTurnRole === 'admin';
+        const chat = chatId !== undefined ? this.chats.get(chatId) : undefined;
+        const admins = Array.isArray(this.deps.policy?.adminUsers) ? this.deps.policy.adminUsers.map(String) : [];
+        let currentAdmin = false;
+        let trustedHost = false;
+        if (chatId !== undefined) {
+            try {
+                const ref = splitChatId(chatId);
+                let initiatorId = chat.activeTurnUserId;
+                if ((initiatorId === undefined || initiatorId === null || initiatorId === '') && ref.kind === 'private') {
+                    // For a host-originated private turn, hostTurnRole derives the
+                    // role from the private chat owner; group host turns remain member.
+                    initiatorId = ref.target;
+                }
+                const validInitiator = normalizeQqUserId(initiatorId) !== null;
+                const matchesPrivateOwner = ref.kind !== 'private' || String(initiatorId) === String(ref.target);
+                currentAdmin = validInitiator && matchesPrivateOwner && admins.includes(initiatorId);
+            }
+            catch {
+                currentAdmin = false;
+            }
+        }
+        else if (typeof this.deps.resolveTrustedHostUserId === 'function') {
+            // A host-session trust marker alone is insufficient. The adapter
+            // must resolve the authenticated user and that user must be in
+            // adminUsers before host/web session authority can be elevated.
+            try {
+                const userId = this.deps.resolveTrustedHostUserId(sessionId);
+                trustedHost = typeof userId === 'string' && normalizeQqUserId(userId) !== null;
+                currentAdmin = trustedHost && admins.includes(userId);
+            }
+            catch {
+                trustedHost = false;
+                currentAdmin = false;
+            }
+        }
+        return resolveSessionAuthority({ sessionId, chatId, chat, currentAdmin, trustedHost });
+    }
+    /** Whether the current session may perform file edits. Unknown origins fail closed. */
+    canEditFiles(sessionId) {
+        return this.currentSessionAuthority(sessionId) === 'admin';
     }
     /**
-     * 权限分档 A2（工具硬防线）：one tool-call's permission tier. Reuses the
-     * M1-A2 turn-level role (frozen at turn/start, fail-closed member); a caller
-     * with no QQ session mapping (Web/other channels) is outside the tier
-     * semantics and gets 'all' (A1 scoping); admin turns always get 'all'.
-     * Member turns get the configured permissions.memberTools tier, absent
-     * config fails closed to 'none' (members blocked).
+     * Per-tool-call tier. "all" in memberTools means all safe tools within the
+     * current conversation, never admin-only account APIs or cross-chat access.
      */
     memberToolTier(sessionId) {
-        const configured = this.deps.config.permissions?.memberTools ?? 'none';
-        if (configured === 'all')
-            return 'all';
-        const chatId = sessionId !== undefined ? this.bySession.get(sessionId) : undefined;
-        if (sessionId === undefined || chatId === undefined)
-            return 'all';
-        return this.chats.get(chatId)?.activeTurnRole === 'admin' ? 'all' : configured;
+        const authority = this.currentSessionAuthority(sessionId);
+        return resolveToolTier(authority, this.deps.config.permissions?.memberTools ?? 'none');
     }
     /**
-     * Outbound media fence roots for one agent session's current turn (M1-A3b):
-     * the plugin media dir always, plus the chat's workspace directory when the
-     * turn may actually send media — admin turns always (#59: member turns with
-     * permissions.memberTools 'send'/'all' get it too, so a workspace gallery is
-     * reachable exactly when the send tools are). The role reuses the M1-A2
-     * turn-level semantics (canEditFiles: frozen at turn/start, fail-closed
-     * member); a session with no known chat stays mediaDir-only — the media gate
-     * itself fails closed. Roots are realpath-normalized here; the MediaStore
-     * fence re-checks containment (the double check is harmless).
+     * Media roots are identity-scoped: admins and explicitly trusted host
+     * sessions may use the workspace; members may use only the plugin media
+     * directory; unknown callers receive no file roots.
      */
     async mediaSendRoots(sessionId) {
-        const isTurnAdmin = sessionId !== undefined && this.canEditFiles(sessionId);
-        const chatId = sessionId !== undefined ? this.bySession.get(sessionId) : undefined;
-        const candidates = [this.deps.config.mediaDir];
-        if (chatId !== undefined && (isTurnAdmin || this.memberToolTier(sessionId) !== 'none')) {
-            candidates.push(this.effectiveCwd(chatId));
+        const authority = this.currentSessionAuthority(sessionId);
+        const tier = resolveToolTier(authority, this.deps.config.permissions?.memberTools ?? 'none');
+        const isTurnAdmin = authority === 'admin';
+        const chatId = typeof sessionId === 'string' ? this.bySession.get(sessionId) : undefined;
+        const mediaDir = this.deps.config.mediaDir;
+        let workspace;
+        if (isTurnAdmin && chatId !== undefined) {
+            try {
+                workspace = this.effectiveCwd(chatId);
+            }
+            catch {
+                // A missing workspace contributes no additional media root.
+            }
         }
+        const candidates = resolveMediaRootCandidates({ authority, tier, mediaDir, workspace });
         const roots = [];
         for (const root of candidates) {
             try {
                 roots.push(await realpath(root));
             }
             catch {
-                roots.push(root); // missing root: kept as-is; the fence skips it (cannot contain anything)
+                roots.push(root);
             }
         }
         return { roots, isTurnAdmin };
@@ -937,6 +973,11 @@ export class ChatBridge {
      * not). It is not read here: it rides the call for plugins that take over
      * dispatch (wrapping this method), so they need not parse the text. */
     async dispatchFollowup(chatId, text, role, nickname, options) {
+        if (options?.message !== undefined) {
+            const userId = normalizeQqUserId(options.message?.senderId);
+            if (userId === null || typeof chatId !== 'string' || (chatId.startsWith('private:') && chatId !== 'private:' + userId))
+                return false;
+        }
         // 禁言/离群硬暂停；解禁/回群后只放行带真实 @ 的入站，旁观与主动插话继续等。
         if (typeof chatId === 'string' && chatId.startsWith('group:')) {
             const gate = this.groupAvailability?.admitInbound(chatId, { explicitAt: options?.message?.explicitAt === true, now: Date.now() }) ?? { allow: true };
@@ -968,10 +1009,9 @@ export class ChatBridge {
         // M3-D2a: a dispatched user turn starts a fresh interim cycle (the
         // inbound residue reset already cleared the loop fields directly).
         this.interim.onNewUserTurn(chat);
-        // Queue this turn's initiator role; the host's turn/start freezes it as
-        // the running turn's role (M1-A2). Push and followup happen synchronously,
-        // so the role cannot interleave with another dispatch.
-        chat.pendingTurnRoles.push(role);
+        // Queue role and authenticated QQ sender together. Group adminUsers
+        // members retain authority without treating the group ID as a sender.
+        enqueueTurnIdentity(chat, chatId, role, options?.message?.senderId);
         // T4 (PR port 上下文尾巴)：记一条用户消息进尾巴（开关开启时）。问候回合
         // 的合成首轮用 recordTail:false 不记（否则问候会顶掉真正的尾巴）。
         if (options?.recordTail !== false && options?.bystander !== true && this.deps.config.chatTailsEnabled === true) {
@@ -1893,9 +1933,8 @@ export class ChatBridge {
     async buildHealthReport() {
         return healthReport(this.healthDeps());
     }
-    /** /healthcheck export: pack the redacted diagnostics archive. T4 (P3): the
-     * file name carries the trigger reference — the explicit command argument,
-     * or the most recent recorded fault reference when omitted. */
+    /** /healthcheck export: a safe aggregate-only archive; the reference is
+     * checked against recent local records, never copied into the ZIP name. */
     async exportDiagnosticsPackage(triggerRef) {
         const deps = this.healthDeps();
         return exportDiagnostics({ ...deps, triggerRef: triggerRef ?? this.failureRefs.recent(1)[0]?.ref });
@@ -1953,7 +1992,9 @@ export class ChatBridge {
             // (M1-A2): turns the plugin did not dispatch (host/web input) find an
             // empty queue and fall back to the initiator-based判定（T1 PR port：
             // 私聊查管理员名单，群聊 fail-closed member）。
-            chat.activeTurnRole = chat.pendingTurnRoles.shift() ?? this.hostTurnRole(chatId);
+            // Freeze role and sender identity together at turn/start.
+            // Host/Web group turns have no verified sender and remain members.
+            activateTurnIdentity(chat, this.hostTurnRole(chatId));
             chat.lastActivityAt = Date.now();
             chat.busy = true;
             // T3 (P2): arm the deferred silent-wait window for this turn（每次模型
@@ -2048,6 +2089,8 @@ export class ChatBridge {
             this._lifeFinishTurn(chatId);
             chat.lastActivityAt = Date.now();
             chat.busy = false;
+            chat.activeTurnRole = 'member';
+            chat.activeTurnUserId = null;
             // T2 (P1): the turn that armed the queue notice is over — a later
             // running turn notifies again.
             this.queueNoticeChats.delete(chatId);
@@ -2175,6 +2218,14 @@ export class ChatBridge {
      * not) push messages to QQ.
      */
     installChannelScope(agentCtx, chatId) {
+        // T03 P0: guard the complete DSH execution pipeline for this QQ Agent,
+        // not only the qq_* tools registered below. Native tools (read/write/
+        // edit/apply_patch/pwsh/job_*) are denied to members by the same live
+        // identity policy; admins are revalidated on every invocation.
+        agentCtx.tools.guard(createQqToolExecutionGuard({
+            getTier: sessionId => this.memberToolTier(sessionId),
+            getChatId: sessionId => this.chatForSession(sessionId),
+        }));
         // T4 (PR port 提示词文件/记忆文件)：按 chat 类型组装附加设定（dm/group
         // 提示词文件）与记忆文本（只喂私聊），注入平台提示词段。
         agentCtx.systemPrompt.section({
@@ -2232,13 +2283,7 @@ export class ChatBridge {
         });
     }
     _isOwnerLifePrivateChat(chatId) {
-        try {
-            const ref = splitChatId(chatId);
-            if (ref.kind !== 'private') return false;
-            const admins = Array.isArray(this.deps.policy.adminUsers) ? this.deps.policy.adminUsers : [];
-            return admins.map(String).includes(String(ref.target));
-        }
-        catch { return false; }
+        return isConfiguredLifeOwnerChat(chatId, String(this.deps.policy?.lifeOwnerQQ ?? '').trim());
     }
     _isLifeTrackedChat(chatId) {
         if (this._isOwnerLifePrivateChat(chatId)) return true;

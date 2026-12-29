@@ -13,6 +13,7 @@ export async function loadInboundPipelineSandbox() {
   fs.writeFileSync(path.join(dir, 'package.json'), '{"type":"module"}')
   fs.copyFileSync(path.join(lib, 'inbound.js'), path.join(dir, 'inbound.js'))
   fs.copyFileSync(path.join(lib, 'group-followup.js'), path.join(dir, 'group-followup.js'))
+  fs.copyFileSync(path.join(lib, 'xiaoman-qq-authority.js'), path.join(dir, 'xiaoman-qq-authority.js'))
 
   const modules = {
     'media.js': 'export const extForInboundName = () => ".bin"\n',

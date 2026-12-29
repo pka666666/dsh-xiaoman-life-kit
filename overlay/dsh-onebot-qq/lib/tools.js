@@ -1,13 +1,14 @@
 /**
  * Model-facing tools for the OneBot channel: media sends, merged forwards,
  * the NapCat API proxy (configurable allowlist + fixed denylist, see
- * napcat-api.ts), and group history. Tools infer the target
- * chat from the calling agent's session; an explicit chat_id overrides.
+ * napcat-api.ts), and group history. Admin tools may target other chats;
+ * member tools are confined to the current conversation by a local scope gate.
  * @module dsh-onebot/tools
  */
 import { defineTool } from '@deepseek-ai/dsh-tools';
 import { fileToBase64, isUrl } from './media.js';
 import { splitChatId } from './chat.js';
+import { authorizeToolInvocation } from './xiaoman-qq-authority.js';
 // T2 (PR port): 出站清洗单一入口——与 outbound 主路径（sendToChat）共用
 // 同一个 cleanOutboundText，避免主路径与工具两侧各抄一份、规则漂移。
 import { cleanOutboundText } from './outbound.js';
@@ -40,11 +41,9 @@ function resolveChat(bridge, exec, chatIdArg) {
     throw new Error('无法确定目标会话：请传 chat_id（格式 private:<qq> 或 group:<群号>）');
 }
 /**
- * Outbound media fence roots for the calling session's current turn
- * (M1-A3b): the plugin media dir always, plus the chat workspace on admin
- * turns and on member turns whose memberTools tier allows send tools (#59).
- * An unknown caller session degrades to mediaDir-only inside the
- * bridge — fail-closed.
+ * Outbound media fence roots for the calling session's current turn:
+ * members receive only the plugin media directory; admins may also use their
+ * current chat workspace. Unknown callers receive no roots.
  */
 async function mediaRoots(bridge, exec) {
     const gate = await bridge.mediaSendRoots(exec.agent?.session.id);
@@ -61,7 +60,7 @@ async function fencedMediaFile(path, maxBytes, allowedRoots) {
     }
     catch (error) {
         if (error instanceof Error && error.message.startsWith('path not allowed or does not exist')) {
-            throw new Error('本地路径不在允许的媒体目录内（管理员回合可另读会话工作区；成员回合需 permissions.memberTools 为 send/all），或文件不存在：' + path);
+            throw new Error('本地路径不在允许的媒体目录内（成员仅可读插件媒体目录；管理员回合可另读会话工作区），或文件不存在：' + path);
         }
         throw error;
     }
@@ -90,24 +89,12 @@ function wait(ms) {
     return ms > 0 ? new Promise(resolve => setTimeout(resolve, ms)) : Promise.resolve();
 }
 /**
- * 权限分档 A2（硬防线）：成员档位回合（非管理员）默认禁用全部 qq_* 工具。
- * 判定在 bridge.memberToolTier：发言人角色复用 M1-A2 的 turn-level 语义
- * （dispatchFollowup 把 role 压入 pendingTurnRoles，turn/start 冻结到
- * activeTurnRole，未知状态 fail-closed member）；无 QQ 会话映射的调用方
- * （Web 等其他通道）不受限；permissions.memberTools === 'all' 时整体放行
- * （fail-open 只发生在显式配置下）。
+ * 权限分档由 bridge.memberToolTier 从本地身份与当前 adminUsers 实时计算。
+ * 缺少可信 QQ 映射且没有经过认证的 host 用户身份的调用方 fail-closed。
  */
 function toolTier(bridge, exec) {
     return bridge.memberToolTier(exec?.agent?.session?.id);
 }
-/**
- * memberTools='send' 档放行的工具白名单（#59）：只放行「往当前会话发内容」
- * 的工具，让成员回合也能分条、发图（含会话工作区图库）。qq_send_forward
- * （合并转发可借机器人发出显示名/内容均可自定的卡片，有伪造聊天记录风险）、
- * qq_send_file / qq_send_voice / qq_send_video（携带任意本地文件出站）、
- * qq_napcat_api、qq_group_history 仍仅管理员回合可用。
- */
-const SEND_TIER_TOOLS = new Set(['qq_send_text', 'qq_send_segments', 'qq_send_image']);
 /**
  * Validate a qq_send_forward `{ id }` node: the same decimal message_id rule
  * as inbound quote ids (numericReplyId: optional minus, digits, safe
@@ -142,12 +129,16 @@ export function registerTools(ctx, bridge, connection, limits, log) {
             ...tool,
             execute: async (args, exec) => {
                 const tier = toolTier(bridge, exec);
-                if (tier === 'all' || (tier === 'send' && SEND_TIER_TOOLS.has(tool.name))) {
-                    return execute(args, exec);
-                }
-                throw new Error(tier === 'send'
-                    ? `当前发言人为成员档位（memberTools=send）：${tool.name} 不在放行清单（仅 qq_send_text / qq_send_segments / qq_send_image），其余 qq_* 工具仅管理员回合可用`
-                    : '当前发言人为成员档位，无工具权限：qq_* 工具仅管理员回合可用');
+                const sessionId = exec?.agent?.session?.id;
+                const currentChatId = typeof sessionId === 'string' ? bridge.chatForSession(sessionId) : undefined;
+                const authorization = authorizeToolInvocation({
+                    tier,
+                    toolName: tool.name,
+                    args,
+                    currentChatId,
+                });
+                if (authorization.ok) return execute(args, exec);
+                throw new Error(authorization.reason);
             },
         };
         disposers.push(ctx.tools.register(gated));
