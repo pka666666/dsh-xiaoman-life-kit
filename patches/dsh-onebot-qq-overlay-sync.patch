@@ -47,7 +47,7 @@ diff --git a/lib/bridge.js b/lib/bridge.js
 +                    // role from the private chat owner; group host turns remain member.
 +                    initiatorId = ref.target;
 +                }
-+                const validInitiator = typeof initiatorId === 'string' && /^[1-9]\d{4,11}$/.test(initiatorId);
++                const validInitiator = typeof initiatorId === 'string' && /^[1-9]\d{5,15}$/.test(initiatorId);
 +                const matchesPrivateOwner = ref.kind !== 'private' || String(initiatorId) === String(ref.target);
 +                currentAdmin = validInitiator && matchesPrivateOwner && admins.includes(initiatorId);
 +            }
@@ -431,7 +431,7 @@ new file mode 100644
 +/** The Life private-memory owner is a separate identity, never adminUsers[0]. */
 +export function resolveLifeOwnerId(configuredOwner, adminUsers) {
 +  const owner = typeof configuredOwner === 'string' ? configuredOwner.trim() : ''
-+  if (!/^[1-9]\d{4,11}$/.test(owner)) return ''
++  if (!/^[1-9]\d{5,15}$/.test(owner)) return ''
 +  if (!Array.isArray(adminUsers) || !adminUsers.map(String).includes(owner)) return ''
 +  return owner
 +}
