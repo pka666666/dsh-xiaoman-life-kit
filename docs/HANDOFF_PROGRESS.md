@@ -376,3 +376,10 @@ No implementation is claimed yet. The actual installed 0.3.0-rc.5 package tree m
 - 核对 DSH 0.3.0-rc.5 token-meter 源码：`tokenUsage` 是按 Session 累计的四个互斥桶；同一 turn/step 的 stream sample 会被最终 assistant/message 替换，`llm/retry-started` 会关闭替换槽，使重试单独计入。因此 settled projection 是 Session 累计快照，不是单次 Provider attempt。
 - QQ `/task` 已在独立 task Session idle 后读取累计快照；普通 QQ 前台 `ChatBridge.onSessionEvent()` 目前没有记录 token 用量，是覆盖缺口。
 - 安全实现应在 turn/start 取基线、turn/end 取最终快照，仅当 Session ID/账号 generation 未变且各桶单调时记录 per-turn delta；缺失、重置、回退或重绑均记 unknown 并重置基线。需要独立有界隐私安全 journal；先确认 npm 0.12.1 精确源码基线再改 OneBot 补丁。本轮未改 QQ 生产代码。
+
+
+### 2026-12-29 — 最新 CI run 593 全门禁通过
+
+- 新增失败流耗时采集回归与 QQ projection 来源审计后，Windows Node 24 CI run 593 通过：语法 135 文件；Life/OneBot 补丁覆盖 49/28；隐私扫描无命中；离线测试 265/265；固定补丁应用后 Life 50 / OneBot 28 文件逐字节 LF 归一一致。
+- 耗时 observer 已覆盖成功/失败流、observer 隔离、UUID 唯一、分段聚合与非法值拒绝。
+- QQ 前台逐回合用量仍是明确缺口；下一步是基于同一 Session 的累计 projection 起止快照构建隐私安全 delta journal，先确认 npm 0.12.1 精确上游包基线。
