@@ -21,3 +21,13 @@ export function addedCyclePairs(before,after) {
  const old=pairs(before)
  return [...pairs(after)].filter(p=>!old.has(p)).map(p=>JSON.parse(p))
 }
+
+ // Observed in Windows CI #856, not an approval of legacy cycles.
+export const legacyCycles = Object.freeze([
+ ['dsh-dafeiyu-life/lib/cold-state-snapshot.mjs','dsh-dafeiyu-life/lib/portable-disaster-queue.mjs','dsh-dafeiyu-life/lib/storage-migration-queue.mjs'],
+ ['dsh-dafeiyu-life/lib/storage-location.mjs','dsh-dafeiyu-life/lib/storage-vision-cache-access.mjs'],
+ ['dsh-onebot-qq/lib/prompt-setup.js','dsh-onebot-qq/lib/prompt.js'],
+].map(Object.freeze))
+export function architectureRegressions(graph) {
+ return { forbidden: boundaryViolations(graph), expandedCycles: addedCyclePairs(legacyCycles, graph.cycles) }
+}
