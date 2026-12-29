@@ -176,6 +176,11 @@
 
 ### T07 隔离联合 harness（2026-12-29）
 
-- 新增 test/t07-joint-simulation.test.mjs，将 S01–S04 的约定版本、模拟候选、静默跨日、同一任务 follow-up 放进同一 owner/account 临时环境；S05 增加第二管理员不能跨私聊触达他人 task ID 的检查。S06 仍由独立 T06 部分写入/重启 suite 覆盖。
+- 新增 test/t07-joint-simulation.test.mjs，将 S01–S04 的约定版本、模拟候选、静默跨日、同一任务 follow-up 放进同一 owner/account 临时环境；S05 增加第二管理员、普通成员和群聊不能跨私聊/群聊触达他人 task ID 的检查。S06 仍由独立 T06 部分写入/重启 suite 覆盖。
 - Windows Node 24 [CI #839](https://github.com/pka666666/dsh-xiaoman-life-kit/actions/runs/52534212402) SUCCESS：314/314 离线测试，Life 54 文件、OneBot 33 文件 pinned npm parity。
 - T07 仍未完成：自然语言拆意图、真实 Host follow-up/排序输出、真实浏览音视频、QQ 跨天自然接话、群聊 20 轮和真实 Windows 副作用恢复尚未联合验证。
+### S05 成员/群聊拒绝增量（2026-12-29）
+
+- T07 harness 进一步验证：非管理员私聊、群聊和另一管理员的私聊都不能将 follow-up 投递到原管理员的活动任务。
+- Windows Node 24 [CI #842](https://github.com/pka666666/dsh-xiaoman-life-kit/actions/runs/52534802480) SUCCESS：314/314 PASS；Life 54 文件、OneBot 33 文件 pinned npm parity。
+- 这不替代群聊 20 轮上下文隔离、真实电脑控制和跨群隐私实机演示。
