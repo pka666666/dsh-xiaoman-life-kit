@@ -16,7 +16,7 @@ const EXPECTED_OVERLAY = {
     'lib/group-availability.js', 'lib/group-followup.js', 'lib/group-send-recovery.js', 'lib/group-sticker.js', 'lib/group-topic.js', 'lib/group-vision.js',
     'lib/inbound.js', 'lib/inbound-queue.js', 'lib/index.js', 'lib/interim.js', 'lib/outbound.js', 'lib/prompt.js',
     'lib/qq-bridge-channel.mjs', 'lib/reload-doctor.js', 'lib/settings-remote.js', 'lib/stream-first-reply.js',
-    'lib/tools.js', 'lib/trace.js', 'lib/identity-policy.js', 'lib/tool-scope.js', 'lib/types/bridge.d.ts', 'lib/types/inbound.d.ts',
+    'lib/tools.js', 'lib/trace.js', 'lib/identity-policy.js', 'lib/types/bridge.d.ts', 'lib/types/inbound.d.ts',
   ],
   'dsh-dafeiyu-life': [
     'index.js', 'lib/autonomous-planner.mjs', 'lib/conservative-memory-guard.mjs', 'lib/data-backup.mjs', 'lib/emotional-state.mjs',
