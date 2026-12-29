@@ -1,0 +1,58 @@
+===================================================================
+--- a/lib/bridge.js
++++ b/lib/bridge.js
+@@ -1082,8 +1082,7 @@ export class ChatBridge {
+             }) : null;
+         if (source && tracker) {
+-            const channel = readQQChannel();
+             const current = () => !this.stopping && this.chats.get(chatId) === chat &&
+                 chatId === 'private:' + source.owner &&
+                 this.deps.policy?.adminUsers?.map(String).includes(source.owner) === true &&
+                 this.deps.connection?.connected === true &&
+                 normalizeQqUserId(this.deps.connection?.selfId) === source.bot &&
+-                this.deps.connection?.accountGeneration === source.generation &&
+-                (!this._isOwnerLifePrivateChat(chatId) || (readQQChannel() === channel && channel?.getOwnerId() === source.owner));
++                this.deps.connection?.accountGeneration === source.generation;
+             tracker.prepare(source, hostMessage, current);
+         }
+@@ -2353,11 +2351,16 @@ export class ChatBridge {
+             log: (level, message) => this.deps.log(level, message),
+         });
+     }
+-    captureAgreementOwnerTurn(agent) {
++    captureTrustedAdminTurn(agent) {
+         if (!agent || agent.status !== 'running') return null;
+         const captured = this._agreementTurnTrackers?.get(agent.ctx)?.capture();
+         return captured?.() === true ? Object.assign(() => agent.status === 'running' && captured() === true, captured) : null;
+     }
++    // Compatibility name for the Life-only application path. Life ownership is
++    // checked separately by invokeOwnerAgreement; this proof is admin/turn trust only.
++    captureAgreementOwnerTurn(agent) {
++        return this.captureTrustedAdminTurn(agent);
++    }
+     invokeOwnerAgreement(args, agent, channel) {
+         try {
+             if (!agent || agent.status !== 'running' || !channel ||
+@@ -2365,7 +2368,9 @@ export class ChatBridge {
+                 return { ok: false, reason: 'owner-agreement-context-unavailable' };
+             }
+             const chatId = this.chatForSession(String(agent.session?.id ?? ''));
+-            if (!this._isOwnerLifePrivateChat(chatId)) {
++            const configuredOwner = String(this.deps.policy?.lifeOwnerQQ ?? '').trim();
++            if (!this._isOwnerLifePrivateChat(chatId) || typeof channel.getOwnerId !== 'function' ||
++                channel.getOwnerId() !== configuredOwner) {
+                 return { ok: false, reason: 'owner-agreement-context-unavailable' };
+             }
+             const ownerTurn = this.captureAgreementOwnerTurn(agent);
+===================================================================
+--- a/lib/tools.js
++++ b/lib/tools.js
+@@ -529,7 +529,7 @@ export function registerTaskFollowupTool(ctx, bridge) {
+             const sessionId = exec?.agent?.session?.id;
+             const chatId = typeof sessionId === 'string' ? bridge.chatForSession(sessionId) : undefined;
+             const match = /^private:(\d+)$/.exec(typeof chatId === 'string' ? chatId : '');
+-            const proof = bridge.captureAgreementOwnerTurn(exec?.agent); if (!match || !proof || proof.ownerId !== match[1] || proof() !== true || typeof args.instruction !== 'string' || !args.instruction.trim() || !proof.request.includes(args.instruction.trim())) return { ok: false, reason: 'trusted-current-admin-request-required' };
++            const proof = bridge.captureTrustedAdminTurn(exec?.agent); if (!match || !proof || proof.ownerId !== match[1] || proof() !== true || typeof args.instruction !== 'string' || !args.instruction.trim() || !proof.request.includes(args.instruction.trim())) return { ok: false, reason: 'trusted-current-admin-request-required' };
+             if (typeof bridge.asyncTasks?.followup !== 'function')
+                 return { ok: false, reason: 'task-followup-unavailable' };
+             return bridge.asyncTasks.followup({
