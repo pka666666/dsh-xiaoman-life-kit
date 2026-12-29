@@ -4,6 +4,10 @@
   "evidence": "controlled-simulation",
   "note": "受控离线模拟夹具：不调用模型、不发网络；不是真实 Host、真实供应商或真实账单数据。",
   "variant": "candidate",
+  "exportScope": {
+    "source": "qq-foreground",
+    "generation": 1
+  },
   "rows": [
     {
       "sample": 1,
@@ -19,7 +23,8 @@
         "totalTokens": 162
       },
       "cost": null,
-      "costStatus": "price-and-route-unverified"
+      "costStatus": "price-and-route-unverified",
+      "generation": 1
     },
     {
       "sample": 2,
@@ -35,7 +40,8 @@
         "totalTokens": 13
       },
       "cost": null,
-      "costStatus": "price-and-route-unverified"
+      "costStatus": "price-and-route-unverified",
+      "generation": 1
     },
     {
       "sample": 3,
@@ -45,7 +51,8 @@
       "durationMs": 1,
       "usage": null,
       "cost": null,
-      "costStatus": "price-and-route-unverified"
+      "costStatus": "price-and-route-unverified",
+      "generation": 1
     },
     {
       "sample": 4,
@@ -61,7 +68,8 @@
         "totalTokens": 78
       },
       "cost": null,
-      "costStatus": "price-and-route-unverified"
+      "costStatus": "price-and-route-unverified",
+      "generation": 1
     },
     {
       "sample": 5,
@@ -71,7 +79,8 @@
       "durationMs": 1,
       "usage": null,
       "cost": null,
-      "costStatus": "price-and-route-unverified"
+      "costStatus": "price-and-route-unverified",
+      "generation": 1
     },
     {
       "sample": 6,
@@ -81,7 +90,8 @@
       "durationMs": 1,
       "usage": null,
       "cost": null,
-      "costStatus": "price-and-route-unverified"
+      "costStatus": "price-and-route-unverified",
+      "generation": 1
     },
     {
       "sample": 7,
@@ -97,7 +107,8 @@
         "totalTokens": 43
       },
       "cost": null,
-      "costStatus": "price-and-route-unverified"
+      "costStatus": "price-and-route-unverified",
+      "generation": 1
     },
     {
       "sample": 8,
@@ -107,7 +118,8 @@
       "durationMs": 1,
       "usage": null,
       "cost": null,
-      "costStatus": "price-and-route-unverified"
+      "costStatus": "price-and-route-unverified",
+      "generation": 1
     },
     {
       "sample": 9,
@@ -117,7 +129,8 @@
       "durationMs": 1,
       "usage": null,
       "cost": null,
-      "costStatus": "price-and-route-unverified"
+      "costStatus": "price-and-route-unverified",
+      "generation": 1
     },
     {
       "sample": 10,
@@ -127,7 +140,8 @@
       "durationMs": 1,
       "usage": null,
       "cost": null,
-      "costStatus": "price-and-route-unverified"
+      "costStatus": "price-and-route-unverified",
+      "generation": 1
     },
     {
       "sample": 11,
@@ -137,7 +151,8 @@
       "durationMs": 1,
       "usage": null,
       "cost": null,
-      "costStatus": "price-and-route-unverified"
+      "costStatus": "price-and-route-unverified",
+      "generation": 1
     },
     {
       "sample": 12,
@@ -147,7 +162,8 @@
       "durationMs": 1,
       "usage": null,
       "cost": null,
-      "costStatus": "price-and-route-unverified"
+      "costStatus": "price-and-route-unverified",
+      "generation": 1
     },
     {
       "sample": 13,
@@ -163,7 +179,8 @@
         "totalTokens": 18
       },
       "cost": null,
-      "costStatus": "price-and-route-unverified"
+      "costStatus": "price-and-route-unverified",
+      "generation": 1
     },
     {
       "sample": 14,
@@ -179,7 +196,8 @@
         "totalTokens": 21
       },
       "cost": null,
-      "costStatus": "price-and-route-unverified"
+      "costStatus": "price-and-route-unverified",
+      "generation": 1
     },
     {
       "sample": 15,
@@ -195,7 +213,8 @@
         "totalTokens": 12
       },
       "cost": null,
-      "costStatus": "price-and-route-unverified"
+      "costStatus": "price-and-route-unverified",
+      "generation": 1
     }
   ]
 }
