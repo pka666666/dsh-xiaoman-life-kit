@@ -38,3 +38,9 @@ test('T01 reviewed use-case and channel tool adapter have explicit layer records
  assert.equal(classified['dsh-dafeiyu-life/lib/owner-dm-agent.mjs'],'behavior-application')
  assert.equal(classified['dsh-onebot-qq/lib/tools.js'],'channel')
 })
+
+
+test('T01 passive evidence use case and QQ owner gate have explicit layer records',()=>{
+ assert.equal(classified['dsh-dafeiyu-life/lib/life-passive-agreement-evidence.mjs'],'behavior-application')
+ assert.equal(classified['dsh-dafeiyu-life/lib/qq-owner-agreement-gate.mjs'],'channel')
+})
