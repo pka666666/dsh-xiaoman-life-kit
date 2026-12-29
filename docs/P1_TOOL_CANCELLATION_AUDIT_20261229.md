@@ -59,3 +59,8 @@ ChatBridge.cancelOwnedJobs(agent, reason) 通过 DSH ctx.get('jobs') 读取当�
 运行 python scripts/staging/stage_cli.py，该流程现在会先执行 DSH Agent/ToolsService guard 探针、Agent-owned background Job cancellation probe，再执行两次独立 CLI 进程的隔离验收。必须使用可信的原版上游 npm 解包目录与 DSH 0.3.0-rc.5 runtime。CI patch-apply 和离线测试通过不等于该 staging 通过。
 
 生产未部署；不允许为通过测试而关闭 guard、扩大 adminUsers 或把未知副作用结果伪装成成功。
+
+
+## Windows CI 证据（2026-12-29）
+
+实现与宿主探针代码所在 PR head 的 Windows Node 24 CI 已通过：128 个 JS/MJS 文件语法检查；4/4 check-all 门禁；210/210 离线测试、34 个测试文件、0 failed / 0 skipped；隐私扫描；Life 2.8.7 50 文件与 OneBot 0.12.1 28 文件发行补丁/overlay 精确一致；native ESM memory runtime integration 与 cross-session rebind integration 通过。CI 没有执行 scripts/staging/stage_cli.py，因此不代表真实 Windows shell、文件 provider 或 CUA 设备已通过取消验收。
