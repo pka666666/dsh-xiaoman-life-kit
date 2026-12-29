@@ -189,3 +189,5 @@ CI #870 分类覆盖回归、#875 Acorn 8.15.0 真实解析专项均 SUCCESS。�
 - 基线 `67b6864` 的独立分支 `codex/t04-qq-agreement-life-reload-20261229`：ChatBridge 维护每 Agent scope 的约定工具注册句柄，在 scope 安装与每个新入站/dispatch/user-message/turn-start 重新对账当前 Life 通道和 schema；Host 无更新 API，故先精确 dispose 再以同一 schema 来源重新 register。stop/chat 移除释放注册。
 - qq-agreement-owner-turn 的 turn 凭据增加仅限被动约定的 Life 通道+schema 快照门；管理员任务 proof 不复用该门。旧通道/旧 schema/撤权/换 owner 下旧工具与旧凭据 fail-closed；仅主人私聊且通道 owner 匹配时注册。
 - 更新 `patches/dsh-onebot-qq-final-sync.patch`（bridge.js/tools.js/qq-agreement-owner-turn.js，并保留既有 client.js 同步块）。本地全量门禁与 pinned 包补丁重放一致；AST 无新增节点/边/循环。真实 Host 未实机验证。
+
+- 2026-12-30 T04 实机：在已安装 DSH 0.3.0-rc.5 运行时（DSH Node 24）上以真实工具注册表/作用域执行 6 项 T04 生命周期用例全部通过，并同时跑通既有 qq-tool-guard/task-guard/task-agent 真实宿主探针；生产 profile 未动。补充加固为撤权即卸载、scope 释放清理 tracker 与注册；onebot final-sync 补丁重生成。本地 361/361，AST 与基线一致。真实 QQ 端到端保留为后续部署验收。

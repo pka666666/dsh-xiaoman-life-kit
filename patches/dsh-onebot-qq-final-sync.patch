@@ -61,7 +61,7 @@ index ce63126..36bb95b 100644
                  sendOptions.expectedAccountId = task.accountId;
              const ids = await this.sendToChat(chatId, this._notificationText(task), sendOptions);
 diff --git a/lib/bridge.js b/lib/bridge.js
-index 67eb2f9..f052bf2 100644
+index 67eb2f9..258a5ce 100644
 --- a/lib/bridge.js
 +++ b/lib/bridge.js
 @@ -7,7 +7,7 @@
@@ -270,9 +270,18 @@ index 67eb2f9..f052bf2 100644
              // B8: a new turn begins — prune the previous turn's recalled-id
              // residue (see InterimTracker.onTurnStart for the safety analysis).
              this.interim.onTurnStart(chat);
-@@ -2283,9 +2353,10 @@ export class ChatBridge {
+@@ -2282,10 +2352,19 @@ export class ChatBridge {
+             (this._agreementTurnTrackers ??= new WeakMap()).set(agentCtx, tracker);
              agentCtx.on('agent/inbox/inserted', payload => { tracker.inserted(payload); });
              agentCtx.on('agent/inbox/claimed', payload => { tracker.claim(payload); });
++            // Releasing the Agent scope (or a bridge reload that disposes it)
++            // must also drop its turn proof and agreement-tool registration.
++            if (typeof agentCtx.effect === 'function') {
++                agentCtx.effect(() => () => {
++                    tracker.clear();
++                    this._disposeOwnerAgreementTool(agentCtx);
++                });
++            }
              // Only this owner-private Agent may receive the Life-owned tool.
 -            // The execution path captures a fresh claimed-turn proof; registration
 -            // itself conveys no authority and does not create local agreement state.
@@ -284,7 +293,7 @@ index 67eb2f9..f052bf2 100644
          }
  
          // T03 P0: guard the complete DSH execution pipeline for this QQ Agent,
-@@ -2341,6 +2412,81 @@ export class ChatBridge {
+@@ -2341,6 +2420,88 @@ export class ChatBridge {
          }
          catch { return null; }
      }
@@ -293,6 +302,13 @@ index 67eb2f9..f052bf2 100644
 +        try {
 +            const channel = this._lifeOwnerBridge();
 +            if (!channel || typeof channel.getOwnerAgreementTool !== 'function') return null;
++            const configuredOwner = String(this.deps.policy?.lifeOwnerQQ ?? '').trim();
++            const admins = Array.isArray(this.deps.policy?.adminUsers)
++                ? this.deps.policy.adminUsers.map(String) : [];
++            // Revocation (or a foreign-owner channel) removes the tool at the
++            // next reconcile and never yields a usable binding.
++            if (!configuredOwner || admins.includes(configuredOwner) !== true ||
++                typeof channel.getOwnerId !== 'function' || channel.getOwnerId() !== configuredOwner) return null;
 +            const spec = channel.getOwnerAgreementTool();
 +            if (!spec || spec.name !== 'dafeiyu_owner_agreement' ||
 +                typeof spec.description !== 'string' || !spec.parameters) return null;
@@ -366,7 +382,7 @@ index 67eb2f9..f052bf2 100644
      _maybeCancelByCorrection(event) {
          return applyExplicitCorrectionCancel({
              event,
-@@ -2353,25 +2499,50 @@ export class ChatBridge {
+@@ -2353,25 +2514,50 @@ export class ChatBridge {
              log: (level, message) => this.deps.log(level, message),
          });
      }

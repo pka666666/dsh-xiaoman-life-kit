@@ -2352,6 +2352,14 @@ export class ChatBridge {
             (this._agreementTurnTrackers ??= new WeakMap()).set(agentCtx, tracker);
             agentCtx.on('agent/inbox/inserted', payload => { tracker.inserted(payload); });
             agentCtx.on('agent/inbox/claimed', payload => { tracker.claim(payload); });
+            // Releasing the Agent scope (or a bridge reload that disposes it)
+            // must also drop its turn proof and agreement-tool registration.
+            if (typeof agentCtx.effect === 'function') {
+                agentCtx.effect(() => () => {
+                    tracker.clear();
+                    this._disposeOwnerAgreementTool(agentCtx);
+                });
+            }
             // Only this owner-private Agent may receive the Life-owned tool.
             // Registration itself conveys no authority and does not create local
             // agreement state; reconcile against the current Life channel now
@@ -2417,6 +2425,13 @@ export class ChatBridge {
         try {
             const channel = this._lifeOwnerBridge();
             if (!channel || typeof channel.getOwnerAgreementTool !== 'function') return null;
+            const configuredOwner = String(this.deps.policy?.lifeOwnerQQ ?? '').trim();
+            const admins = Array.isArray(this.deps.policy?.adminUsers)
+                ? this.deps.policy.adminUsers.map(String) : [];
+            // Revocation (or a foreign-owner channel) removes the tool at the
+            // next reconcile and never yields a usable binding.
+            if (!configuredOwner || admins.includes(configuredOwner) !== true ||
+                typeof channel.getOwnerId !== 'function' || channel.getOwnerId() !== configuredOwner) return null;
             const spec = channel.getOwnerAgreementTool();
             if (!spec || spec.name !== 'dafeiyu_owner_agreement' ||
                 typeof spec.description !== 'string' || !spec.parameters) return null;
