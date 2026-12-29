@@ -85,25 +85,34 @@ export function createQQAgreementTurnTracker(){
     const id=hostId(message),text=hostText(message)
     if(!source||!id||message?.role!=='user'||message.source?.kind!=='plugin:dsh-onebot'||text===null||
       typeof isCurrent!=='function'||!currentProof(isCurrent))return false
-    pending={source,id,text,isCurrent}
+    pending={source,id,text,isCurrent,observedTurn:undefined}
     return true
   }
   function claim(payload){
-    // A replay of the exact same claim is harmless; a different claim clears it.
+    // Host may emit unrelated same-turn claims (e.g. next-step bookkeeping).
+    // They are not evidence that the prepared platform message was replaced.
     const message=payload?.message,turn=payload?.turn
     const current=active??pending
-    const matches=current&&Number.isSafeInteger(turn)&&turn>0&&message?.role==='user'&&
-      message.source?.kind==='plugin:dsh-onebot'&&hostId(message)===current.id&&
-      hostText(message)===current.text&&currentProof(current.isCurrent)
-    if(active&&matches&&active.turn===turn)return true
-    if(!pending||!matches){clear();return false}
-    active={...pending,turn};pending=null
+    if(!current||!Number.isSafeInteger(turn)||turn<=0)return false
+    const matches=message?.role==='user'&&message.source?.kind==='plugin:dsh-onebot'&&
+      hostId(message)===current.id&&hostText(message)===current.text&&currentProof(current.isCurrent)
+    if(active){
+      if(active.turn===turn&&matches)return true
+      if(active.turn!==turn)clear()
+      return false
+    }
+    if(pending.observedTurn!==undefined&&pending.observedTurn!==turn){clear();return false}
+    pending.observedTurn=turn
+    if(!matches)return false
+    active={...pending,turn};delete active.observedTurn;pending=null
     return true
   }
   function inserted(payload){
     const message=payload?.message??payload
-    if(pending&&hostId(message)===pending.id&&hostText(message)===pending.text&&
-      message?.role==='user'&&message.source?.kind==='plugin:dsh-onebot')return
+    // Only a new producer-owned QQ user message invalidates a pending claim.
+    // Internal host/assistant/next-step insertions are not user supersession.
+    if(message?.role!=='user'||message.source?.kind!=='plugin:dsh-onebot')return
+    if(pending&&hostId(message)===pending.id&&hostText(message)===pending.text)return
     clear()
   }
   function capture(){
