@@ -58,7 +58,7 @@
 
 ### 4. 跨插件 Symbol 通道（唯一共享实现，替代 `globalThis` 字符串桥）
 
-唯一实现在 **`<DSH_HOME>/shared/qq-bridge-channel.mjs`**（仓库 [`shared/qq-bridge-channel.mjs`](shared/qq-bridge-channel.mjs)）；两个插件包内 `lib/qq-bridge-channel.mjs` 只是内容相同的 re-export 兼容垫片，生产代码（onebot 的 `bridge.js`/`index.js`/`group-vision.js`、life 的 `index.js`/`lib/qq-owner-bridge.mjs`）直接 import 共享文件。它用同一个 `Symbol.for('dsh.xiaoman.qqBridge.channel.v2')` 挂冻结对象，不出现在 `Object.keys` / JSON 里；暴露 `attachBridge / bindOwnerTransport / getOwnerId / sendOwnerPrivate / getPromptContext / prepareTurn / recordTurn / getGroupInterestProfile / describeQqImage` 白名单方法。onebot 侧把发送出口绑定到管理员 QQ（`bindOwnerTransport`），life 只认这一条绑定，卸载时只释放自己那一份。绑定后 life 只接受 `dm:<ownerQQ>` / `private:<ownerQQ>` 两种私聊键（dsh-onebot 传的是后者）。`scripts/install-overlay.mjs` 会同时把共享文件写到 `<DSH_HOME>/shared/`；手动覆盖 overlay 时必须一并复制，否则插件加载报 `ERR_MODULE_NOT_FOUND`。
+唯一实现在 **`<DSH_HOME>/shared/qq-bridge-channel.mjs`**（仓库 [`shared/qq-bridge-channel.mjs`](shared/qq-bridge-channel.mjs)）；两个插件包内 `lib/qq-bridge-channel.mjs` 只是内容相同的 re-export 兼容垫片，生产代码（onebot 的 `bridge.js`/`index.js`/`group-vision.js`、life 的 `index.js`/`lib/qq-owner-bridge.mjs`）直接 import 共享文件。它用同一个 `Symbol.for('dsh.xiaoman.qqBridge.channel.v2')` 挂冻结对象，不出现在 `Object.keys` / JSON 里；暴露 `attachBridge / bindOwnerTransport / getOwnerId / sendOwnerPrivate / getPromptContext / prepareTurn / recordTurn / getGroupInterestProfile / describeQqImage` 白名单方法。onebot 侧把发送出口绑定到管理员 QQ（`bindOwnerTransport`），life 只认这一条绑定，卸载时只释放自己那一份。绑定后 life 只接受 `dm:<ownerQQ>` / `private:<ownerQQ>` 两种私聊键（dsh-onebot 传的是后者）。`scripts/install-overlay.mjs` 会同时把共享模块写到 `<DSH_HOME>/shared/`；手动覆盖 overlay 时必须一并复制，否则插件加载报 `ERR_MODULE_NOT_FOUND`。
 
 ### 5. 主人显式纠正取消
 
