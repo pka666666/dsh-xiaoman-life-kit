@@ -330,3 +330,11 @@ No implementation is claimed yet. The actual installed 0.3.0-rc.5 package tree m
 - 对 `__proto__`、`constructor`、`toString` 等原型敏感 key 不作为普通对象属性，统一折叠到 `other`，避免摘要生成异常。
 - 新增 20 组数据的边界回归测试，验证 byRoute/byScene 均不超过 12 桶且溢出数量正确。
 - 提交：`01e4d4b`、`9811ec7`、`b16d73a`。最新 head 尚无 GitHub Actions run，修复未验证；必须等待 Windows Node 24 CI 后再标记通过。
+
+
+### 2026-12-29 — memeRules 模型调用纳入被动用量统计
+
+- 将 `invokeMemeRulesUpdatePrompt()` 纳入现有 account-scoped journal，记录解析后的 provider/model、provider usage、wrapper duration、结果/失败与 admission 标记；不增加模型调用，不记录 prompt/reply，不新建第二套账本。
+- `dailySummary()` 新增 `memeRules` 明确计数，byScene/byRoute 同时归因 Token。为兼容旧口径，`professional` 仍包含该类调用，因此 `memeRules` 是其重叠子类，不能与 professional 相加。
+- 新增独立测试覆盖 memeRules 分类及路由/场景 Token 归因。提交：`e3b73de`、`0052172`、`5cfe203`。
+- 先前 Windows CI `52435731535` 启动时尚未包含本批代码；最新 PR head 还没有新 run，仍待 Windows CI 验证。
