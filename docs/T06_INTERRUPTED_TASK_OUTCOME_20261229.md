@@ -29,3 +29,10 @@ T03 独立 Host 复验未取得新证据。D04/D07 仍是真实 FAIL，E01–E08
 ## Windows CI 复核
 
 [Windows CI #774](https://github.com/pka666666/dsh-xiaoman-life-kit/actions/runs/52508727609) 对代码候选 `1300983844e5` 的 [实际 job 日志](https://github.com/pka666666/dsh-xiaoman-life-kit/actions/runs/52508727609/job/162448747564) 核对：294/294 PASS，所有 check-all 门禁、Life52/OneBot31 精确 npm parity、原受控主 Session 与 Session rebind 通过；仅继承文档更新的后续 [CI #775](https://github.com/pka666666/dsh-xiaoman-life-kit/actions/runs/52509003203) 状态 SUCCESS。真实 D04/D07 和 E 组结论不变。
+
+
+## T04–T06 集成候选复核（2026-12-29）
+
+T06 的 async-task-runner、回归测试与本报告已移植到 Draft PR [#25](https://github.com/pka666666/dsh-xiaoman-life-kit/pull/25)，基底为最新 T04 ownerAgreement 接线。保留 T04 最新 OneBot bridge/tools 和 owner agreement patch，没有复制旧 T06 分支中的过时 OneBot patch。
+
+Windows Node 24 [CI #821](https://github.com/pka666666/dsh-xiaoman-life-kit/actions/runs/52530754621) SUCCESS：310/310 离线测试；Life 2.8.7 54 文件、OneBot 0.12.1 33 文件 pinned patch apply/parity；agreement/memory/Session rebind runtime probes PASS。此结果只证明当前候选离线/发行一致性；D04/D07 文件部分写入真实根因仍未解决，E01–E08 桌面控制仍 BLOCKED。未知副作用不自动重试，不等于已经完成实际恢复。
