@@ -497,7 +497,7 @@ export function registerOwnerAgreementTool(ctx, bridge, channel) {
     const spec = channel?.getOwnerAgreementTool?.();
     const raw = buildOwnerAgreementTool({
         spec,
-        invoke: (args, agent) => bridge.invokeOwnerAgreement(args, agent, channel),
+        invoke: (args, agent, options) => bridge.invokeOwnerAgreement(args, agent, channel, options),
     });
     if (!raw) return null;
     const tool = defineTool({
