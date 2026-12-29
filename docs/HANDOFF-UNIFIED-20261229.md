@@ -394,4 +394,11 @@ PR #15 最新 head `3632a430b121a38e0062d6d01297b0f715a86925` 已通过 Windows 
 
 ### Windows CI 复核（代码候选 e1d38f057ed5）
 
-[Windows Node 24 CI #767](https://github.com/pka666666/dsh-xiaoman-life-kit/actions/runs/52504573648) 已完成 SUCCESS。读取实际 job #162434797703 日志确认：282/282 PASS、0 FAIL；全部 check-all 门禁通过；Life 50/50、OneBot 31/31 精确 npm patch parity，native ESM memory runtime 与 Session rebind probe PASS。前一段 Linux 路径失败为目标平台差异，保留原结果，不修改 Windows 用例。现仅待独立隔离真实 Host M09、诊断 ZIP canary 和受影响路径复验；仍不宣称 T03 通过。
+[Windows Node 24 CI #767](https://github.com/pka666666/dsh-xiaoman-life-kit/actions/runs/52504573648) 已完成 SUCCESS。读取[实际 job 日志](https://github.com/pka666666/dsh-xiaoman-life-kit/actions/runs/52504573648/job/162434797703)确认：282/282 PASS、0 FAIL；全部 check-all 门禁通过；Life 50/50、OneBot 31/31 精确 npm patch parity，native ESM memory runtime 与 Session rebind probe PASS。前一段 Linux 路径失败为目标平台差异，保留原结果，不修改 Windows 用例。现仅待独立隔离真实 Host M09、诊断 ZIP canary 和受影响路径复验；仍不宣称 T03 通过。
+
+## T04 独立隔离推进（2026-12-29）
+
+- **候选分支** `codex/t04-current-state-agreements-20261229`，PR #22 Draft，基线 `79296a625bb9`；T03 Host 独立复验并行且保留其自身分支。候选 `b0fbec2cefae`，详细记录见 [T04 专项](T04_CURRENT_AGREEMENT_20261229.md)。
+- 实际新增一条有条件的被动素材约定内核和主 Session 当轮自选工具；原待办执行器、记忆、人格、自主生活频率、模型、推理及高权限规则不变。一次改口保留未修改条件，撤销后旧候选/旧事件无法恢复。无额外模型调用、无外部动作。
+- 回归：6/6 模块；pinned Life 52/52、OneBot 31/31 及受控主 Session/真实上游事务锁探针通过。全量初次发现继承报告 CI 号误报及旧接线断言，修正后语法/覆盖/隐私通过，Linux 287/289（两项既有 Windows 路径用例），Windows CI 待核验。
+- 仍缺 QQ 可信原始纯文本/Host claim 绑定、记忆与任务引用、T05 模拟/实测机会留存与全链静默、实际双端模型验收、T13 备份/恢复。T04 部分完成；T05 仅接口准备。不要把标题/字幕/Whisper 当作音频证据，不提前开放 QQ 写约定、发送或其他生产路径。
