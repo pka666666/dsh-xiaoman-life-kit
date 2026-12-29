@@ -50,3 +50,12 @@
 新增内部 captureAgreementOwnerTurn 预备入口。**真实宿主是否在 createUserMessage 时提供可用 ID、作用域事件次序、正常/中断/热重载下是否准确未验证**；不能把受控 tracker 测试称作真实 claim。当前不把该视图接进跨插件公共通道，也不注册 QQ 约定工具，不允许它修改 T04 约定。下一步独立核验实际 Host 事件/撤权/重连、接通已有主 Session 同一约定 use case，而非另存第二份。也需确认字符串格式和合并输入在真实运行占比，再考虑允许哪些可证明的来源。
 
 开发自检：4/4 新增来源/claim 模块回归通过；修改模块语法、patch coverage 与隐私扫描通过。补丁生成带入一行上游未改的尾部空格上下文，源代码 diff check 通过。Windows 全量、npm 实际 parity、真实 Host、双渠道验收延后。原 #772 290/290 仍仅属于先前候选。T05 PR #24 同步新增版本化候选持久留存（独立开发分支，未与本增量整合）。
+
+
+## 增量：Windows CI 测试夹具修复（2026-12-29）
+
+T04 QQ 来源/claim 代码候选 `30e00937029b` 的 Windows CI #781 暴露两处测试层问题：InboundPipeline 临时沙箱漏复制 `qq-agreement-owner-turn.js`；身份边界测试仍保留旧断言，错误禁止当前配置的 Life owner 同时属于 `adminUsers`。修复分别提交为 `ef4070aa46eb` 与 `b337ec9d19ac`。只更新测试依赖与断言，运行时权限逻辑未放宽。
+
+最新 Windows CI #782（run `52518874620`，job `162482924648`）SUCCESS：离线测试、语法、patch coverage、privacy scan、Life/OneBot pinned npm overlay parity 全部通过。前次失败保留为历史证据，不覆盖删除。当前分支 head `b337ec9d19ac1cd0a3db5ed6b3b963e1b3ba3249`。
+
+**仍未完成：** QQ 的 captureAgreementOwnerTurn 尚未接入统一 T04 ownerAgreement use case，也未注册 QQ 工具；真实 DSH Host inbox/claimed 事件、消息 ID、撤权、重连、热重载尚未实机验证。不得将 Windows CI 通过扩大解释为 T04 完成；不部署、不合并 main。
