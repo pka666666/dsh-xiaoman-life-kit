@@ -529,7 +529,7 @@ export function registerTaskFollowupTool(ctx, bridge) {
             const sessionId = exec?.agent?.session?.id;
             const chatId = typeof sessionId === 'string' ? bridge.chatForSession(sessionId) : undefined;
             const match = /^private:(\d+)$/.exec(typeof chatId === 'string' ? chatId : '');
-            if (!match) return { ok: false, reason: 'private-admin-only' };
+            const proof = bridge.captureAgreementOwnerTurn(exec?.agent); if (!match || !proof || proof.ownerId !== match[1] || proof() !== true || typeof args.instruction !== 'string' || !args.instruction.trim() || !proof.request.includes(args.instruction.trim())) return { ok: false, reason: 'trusted-current-admin-request-required' };
             if (typeof bridge.asyncTasks?.followup !== 'function')
                 return { ok: false, reason: 'task-followup-unavailable' };
             return bridge.asyncTasks.followup({
