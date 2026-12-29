@@ -365,3 +365,16 @@ PR #15 最新 head `3632a430b121a38e0062d6d01297b0f715a86925` 已通过 Windows 
 - 下一步先在可运行 Windows Node 24 的隔离工作区确认候选 SHA、精确上游 npm tarball、DSH 版本和 profile；固定合格对照版本；执行无副作用基线回放。
 - 随后按锁定依赖推进 T02 普通 QQ 前台 Token 计量与 T03 身份/隐私矩阵。不得把 Life 周期性自主生活改成事件驱动，不降低模型或推理，不削弱记忆。
 - D04/D07、E01–E08 继续隔离在其专项范围内；不阻断无关只读清单与文档/观测工作。
+
+## T03 身份与隐私边界审查（2026-12-29，进行中）
+
+- 新分支：`codex/t03-identity-boundary-audit-20261229`，基于锁定开发基线 `codex/xiaoman-r3-unified-20261229`；未修改 main。
+- 新增 `docs/T03_IDENTITY_BOUNDARY_AUDIT_20261229.md`，记录本轮范围、实现、测试和未完成项。
+- 新增 QQ Session authority resolver：只信任仍映射到同一 Session ID 的会话；QQ 管理员权限限于 private DM，群聊管理员不继承私聊高权限；每次工具调用重新检查当前 adminUsers，撤权即时生效、回合中途新增管理员不升权。
+- 非 QQ Session 默认无高权限。若未来宿主提供身份解析，必须返回经过认证的用户 ID 且该 ID 当前属于 adminUsers；单纯 trusted-session 布尔标志不足以授权。
+- 新增成员工具目标范围：send/all 都不能跨会话；群历史仅当前群；NapCat API 和合并转发管理员专用；成员媒体仅插件媒体目录，未知身份没有媒体根目录。
+- 新增 lifeOwnerQQ 独立配置，不再以 adminUsers[0] 推断主人；必须同时是合法 QQ ID 且存在于 adminUsers。未绑定时 Life QQ 私有记忆通道 fail-closed。旧配置迁移影响需在隔离环境验证。
+- 新增诊断配置脱敏，覆盖管理员/白名单 QQ、主人 QQ、机器人 QQ、连接地址、媒体与工作区路径。
+- 新增 `test/identity-boundary.test.mjs`，覆盖身份、管理员变更、成员工具范围、媒体根目录、主人绑定和诊断脱敏。
+- 重要：实现和测试文件已提交到分支，但 Windows CI、OneBot 0.12.1 与 Life 2.8.7 npm patch parity、真实 DSH Host staging 尚未完成。不得部署、不得合并 main，也不得将 T03 标为已完成。
+- 下一步：同步最终 identity-policy/index/bridge 变更到发行补丁，创建 Draft PR 触发 Windows CI；按 CI 失败修复后再安排真实 DSH profile 身份矩阵。
