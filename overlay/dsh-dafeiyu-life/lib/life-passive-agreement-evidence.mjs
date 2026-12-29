@@ -5,11 +5,13 @@
  * Simulation and live evidence remain explicitly separate. The existing
  * vision/ASR implementation is NOT an acoustic (wind/rain/music) verifier.
  */
+import {issuePassiveAgreementAdmission} from './passive-agreement-admission.mjs'
 const deny=reason=>({ok:false,reason})
 const ref=value=>typeof value==='string'&&/^[A-Za-z0-9:_-]{1,120}$/.test(value)
 const labels=value=>Array.isArray(value)&&value.length<=12&&value.every(x=>typeof x==='string'&&x.length>0&&x.length<=100)
 export function createPassiveAgreementEvidence({kernel,readObservation,mode='live'}={}){
   if(!['live','isolated-simulation'].includes(mode)||typeof kernel?.current!=='function'||typeof kernel?.checkOpportunity!=='function')throw TypeError('passive agreement dependencies missing')
+  if(kernel.mode!==mode)throw TypeError('passive agreement kernel mode mismatch')
   const simulated=mode==='isolated-simulation'
   return function assess(context,{agreementId,revision,observationId}={}){
     if(typeof readObservation!=='function')return deny('observation-adapter-unavailable')
@@ -35,8 +37,8 @@ export function createPassiveAgreementEvidence({kernel,readObservation,mode='liv
         agreement.excludeMusic&&audio.musicPresent!==false)return deny('observation-no-match')
       const admission=kernel.checkOpportunity(context,{id:agreementId,revision,observationId,source:'passive-encounter',verified:true,matched:true})
       if(!admission.ok)return admission
-      return {...admission,origin:mode,simulationOnly:simulated,
-        visualEvidenceId:visual.evidenceId,audioEvidenceId:audio.evidenceId}
+      return issuePassiveAgreementAdmission({...admission,origin:mode,simulationOnly:simulated,
+        visualEvidenceId:visual.evidenceId,audioEvidenceId:audio.evidenceId})
     }catch{return deny('observation-evidence-unavailable')}
   }
 }
