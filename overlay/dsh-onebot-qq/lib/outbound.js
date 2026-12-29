@@ -475,7 +475,7 @@ export class OutboundPipeline {
                 return [];
             }
             if (!this.ctx.connected()) {
-                if (options.queuable === true) {
+                if (options.queuable === true && !options.expectedAccountId) {
                     // pipeline-hooks.md #23: the park used to be silent.
                     this.ctx.log('debug', '连接断开，回复已排队等待重连补发: ' + chatId);
                     this.ctx.trace?.(chatId, { stage: 'queue', ok: true, reason: TRACE_REASONS.outboundQueued });
@@ -597,7 +597,7 @@ export class OutboundPipeline {
                 try {
                     const file = await this.ctx.stickerFile?.(chatId, stickerId);
                     if (typeof file === 'string' && file !== '') {
-                        const stickerMsgId = await this.sendMsg(chatId, [{ type: 'image', data: { file } }], {});
+                        const stickerMsgId = await this.sendMsg(chatId, [{ type: 'image', data: { file } }], options);
                         if (stickerMsgId !== undefined)
                             ids.push(stickerMsgId);
                     }
@@ -914,6 +914,7 @@ export class OutboundPipeline {
     /** Route built node segments to send_forward_msg (group) or
      * send_private_forward_msg (private). Shared by both forward paths. */
     async dispatchForward(chatId, messages, options) {
+        this.assertExpectedAccount(options);
         const ref = splitChatId(chatId);
         if (ref.kind === 'group' && this.groupOutboundPaused(chatId))
             throw new OneBotActionError('群聊处于禁言/离群退避或等待显式 @，已暂停发送');
