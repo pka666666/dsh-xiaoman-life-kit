@@ -134,3 +134,9 @@ CI #870 分类覆盖回归、#875 Acorn 8.15.0 真实解析专项均 SUCCESS。�
 - Kernel 的状态写入封装在私有 `save` 内部：先用现有事务锁读取并校验当前上下文，再以临时文件 `wx` 创建、权限 `0600`、原子 `renameSync` 替换正式文件；`change` 与 `retainOpportunity` 是其两个写入口。约定主体、修订、撤回和候选引用都在同一 kernel 数据行内；撤回/版本变化不会授权外发。
 - 重要缺口：虽然 `createPassiveAgreementRetention` 已实现，但 Life `index.js` 当前未找到其实例化/接线；当前生产接线只确认了 owner agreement 的 status/accept/revise/revoke。故 T05 被动观察→准入→候选保留仍不能按生产已接通处理，模拟测试不能替代生产调用链。
 - 本结论是对当前 overlay 装配入口与 kernel 源码的静态调用链核对；未证明整个上游发行包不存在其它旁路，也未做真实宿主运行态追踪。下一步为 T05 建立显式受信观察端口与生命周期注册/释放，再用 wiring 测试证明唯一装配与无旁路写入；不提前扩展自动浏览、模型调用或发送能力。
+
+
+
+### T05 观察适配器缺口补充
+
+对 Life `index.js` 全文检索 `readObservation`、`passive-encounter`、`createPassiveAgreementRetention`、`visualEvidenceId` 与 `audioEvidenceId`，未找到生产适配器或接线。现有视频阅读路径产生的是平台视频视觉/文本观察回执，不能推定其提供了本模块要求的 `verified-acoustic` 声音标签；更不能把字幕/标题关键词匹配伪装成声学验证。T05 需要独立的受信、范围受限的声学观察端口，明确来源/时间/账号代次/当前性，并能 fail-closed；在该端口和真实证据源存在前，保持 retention 未接通，不增加假适配器。
