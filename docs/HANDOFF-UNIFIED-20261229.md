@@ -401,3 +401,13 @@ PR #15 最新 head `3632a430b121a38e0062d6d01297b0f715a86925` 已通过 Windows 
 - 该实现不能提供 provider/model 精确路由、provider 内部不可见重试或账单成本。不能将 Life Host journal、QQ foreground turn aggregate、QQ /task Session aggregate 直接相加。
 - 当前账号 scope 在宿主进程重启时轮换；跨重启的观察数据会成为不同 scope。24–48 小时观察期间若发生重启，必须标记样本断点，不能无说明地拼接。
 - 不修改第 01、02 册，不调整模型、推理、Life 自主节律、人格、情绪、兴趣或记忆行为；不部署、不合入 main。
+
+
+### T02 技术路线修正（2026-12-29）
+
+- 原先提交的 Session 累计投影 delta 仅作为探索性方案，已在 Draft PR 合并前被更精确的 DSH 原生方案替换；不得把旧 delta 设计当作当前实现。
+- DSH tag `dsh-v0.3.0-rc.5`（commit `42235f1263a2e7bd2e07617d27f498dcbb77a261`）的 `@deepseek-ai/dsh-token-meter/client` 是公开导出；client entry re-export `deriveTurnTokenUsage()`，包 README 明确记录完整 turn 生命周期折叠契约。
+- 当前实现缓存最小化的 turn-local 事件：turn/step 边界、assistant attempt/message 的 usage-only 数据、retry 边界和 turn/end。用户/助手文本、工具调用与结果、错误正文和消息 ID 不进入事件缓冲。
+- turn/end 调用 DSH 原生折叠；输出是每回合精确聚合值，可选缓存/推理/路由字段仅在全部 attempt 有证据时出现。没有累计 delta fallback，也不估算缺失用量。
+- 路由返回的是该回合涉及的 provider/model 列表，不是按 route 拆分的 token 金额；不得把整轮总量重复分配给每条 route。
+- 新实现需要重新运行 Windows Node 24 CI 与 OneBot 0.12.1 npm patch parity；之后还必须在隔离 DSH staging 验证运行时模块解析和真实 Agent Session 事件完整性。CI 离线通过不代表真实宿主集成通过。
