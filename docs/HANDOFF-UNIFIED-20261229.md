@@ -379,3 +379,15 @@ PR #15 最新 head `3632a430b121a38e0062d6d01297b0f715a86925` 已通过 Windows 
 - Windows CI #744 已通过：语法、patch coverage、privacy scan、277/277 离线测试；Life 2.8.7 50/50 与 OneBot 0.12.1 29/29 npm patch parity 通过，session-rebind 集成探针通过。身份与工具范围策略统一放在 xiaoman-qq-authority.js，避免覆盖上游已有的 tool-scope.js。
 - 重要：真实 DSH Host staging、QQ/群/Web 身份矩阵、管理员变化/账号切换、旧配置迁移及 Windows 文件/桌面控制验收尚未完成。不得部署、不得合并 main，也不得将 T03 标为已完成。
 - 下一步：按 `docs/testing/T03_IDENTITY_HOST_STAGING.md` 在隔离 DSH profile 验证真实 QQ 私聊/群/Web 身份矩阵、管理员增删、账号切换/重连、lifeOwnerQQ 旧配置迁移及文件/桌面控制边界。
+
+
+## 2026-12-29 M09 与诊断导出修复（待独立复验）
+
+- **范围：T03 / S05。** 接手基线 `c53309f4ede46a41ce351e40feb722245c05695c`，候选代码提交 `e1d38f057ed59eec27025ce80af718f039184a2b`（远端 Git tree 与本机测试树完全一致）。修复的是实机报告的两项 FAIL，未改变 01/02 锁定基线。
+- M09：`normalizeQqUserId` 统一原有 QQ 用户 ID 格式；真实 OneBot 规范化、直接 normalized 入站、dispatch、FIFO 和 authority 层拒绝非法/非标 sender。非法显式 sender 不等同于无 sender 的既有群宿主/旁观回合，不获得成员工具档；既有合法成员、管理员与中途撤权路径保留。
+- 诊断：将 pinned OneBot 0.12.1 的实际 `health.js` 纳入 overlay，复用原 ZIP writer。导出只含 `health-report.txt`（固定标签、状态、计数和文件大小）与 `config-snapshot.json`（明确白名单，配置状态/枚举/布尔值）。不读取或打包原始/轮转 trace、actions、inbox；不含账号、主机地址、凭据、路径、自由文本、完整原配置或故障详情。指定参考号仅匹配本地近期记录，不进入 ZIP 文件名/内容；同秒文件不覆盖。正常 /doctor 摘要也采用相同隐私边界，命令反馈只给文件名和固定错误提示，原始文件仍由原模块本地管理。诊断细节减少是出于安全边界的有意取舍，不是删除本地诊断能力。
+- 一并修复低风险卫生残留：/stop 同时清 role 与 sender FIFO；connection.stop 将 connected 状态明确置 false。新增对应测试。不修改人格、记忆、自主生活、模型路由或 Token 策略。
+- **离线 Linux Node v24.24.0：** `node scripts/check-all.mjs` 141 文件语法、发行补丁覆盖、隐私扫描均通过；282 个测试中 280 PASS / 2 FAIL，失败均为既有 Windows 绝对路径/计划任务 wrapper 用例（test/memory-backup、test/plugin-memory-backup），原始 `c53309f` 工作树独立复跑同两项失败（9/11 PASS）。不能把 Linux 全量写成通过；目标 Windows CI 必须独立完成。
+- **精确 npm parity：** 使用两套 pinned npm tarball，`node scripts/verify-patch-apply.mjs --local-archives <dir>` PASS：Life 50/50、OneBot 31/31 逐字节 LF 一致；native ESM memory runtime、Session rebind 1/1 PASS。OneBot 增量同步补丁从真正的 0.12.1 npm 包 + 原 base patch 重建。专项测试使用真实候选模块与模拟周边服务，覆盖非法 sender 入站/FIFO/工具拒绝、ZIP 实际生成与 CRC 检查、嵌套和未知配置 canary、原始与轮转日志原样保留、同秒导出、命令路径泄露和 /stop、断开状态。
+- **未完成：** Windows CI 当前尚未取得结果；真实 DSH Host M09 与诊断 canary 复验尚未执行，原报告 FAIL 不因离线回归抹去。必须以该新候选在临时隔离 profile 中重新验证合法与非法身份矩阵、真实原生工具/PTC 旧回归、/doctor 和实际 ZIP 每个 entry（含轮转与嵌套凭据）、/stop、热重载/断开、Life 主人共享通道。真实桌面 CUA/QQ 外发仍未执行；不得部署、合并 main 或放行 T03。
+- 回退：保留 `c53309f` 的历史证据；如新实现出现问题，应保持受影响的工具/导出关闭并继续修复，不回退到已知越权或泄漏路径。
