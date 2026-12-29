@@ -60,3 +60,14 @@ test('隐私扫描：链接工作区的 .git 指针文件属于仓库元数据�
     assert.deepEqual(files, ['README.md', 'docs/note.md'])
   } finally { rmSync(dir, { recursive: true, force: true }) }
 })
+
+test('隐私扫描：链接 worktree 的 .git 指针文件按仓库元数据跳过', () => {
+  const dir = mkdtempSync(path.join(tmpdir(), 'dsh-privacy-walk-'))
+  try {
+    mkdirSync(path.join(dir, 'src'))
+    writeFileSync(path.join(dir, '.git'), 'gitdir: ../../repo/.git/worktrees/example\n')
+    writeFileSync(path.join(dir, 'src', 'a.js'), 'export const ok = 1\n')
+    const found = walk(dir).map(file => path.relative(dir, file).replaceAll('\\', '/'))
+    assert.deepEqual(found, ['src/a.js'])
+  } finally { rmSync(dir, { recursive: true, force: true }) }
+})
