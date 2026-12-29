@@ -86,6 +86,7 @@ function verifyDshTurnUsageClient() {
     { name: '@deepseek-ai/dsh-llm', directory: 'dsh-llm' },
     { name: '@deepseek-ai/dsh-util-values', directory: 'dsh-util-values' },
     { name: '@deepseek-ai/dsh-brand', directory: 'dsh-brand' },
+    { name: '@deepseek-ai/dsh-util-crypto', directory: 'dsh-util-crypto' },
   ]
   let tokenMeterRoot
   for (const pkg of packages) {
