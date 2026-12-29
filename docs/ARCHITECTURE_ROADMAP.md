@@ -160,6 +160,7 @@
 - 检查事件回调、后台任务、延迟 continuation、工具执行和跨插件桥接的上下文传递。
 - 第一版 /task guard 已通过 DSH 0.3.0-rc.5 agent-scoped tools.guard 在每次工具 dispatch 前校验 exact Agent/Session、task lifecycle、owner adminUsers、private owner/chat、bot selfId、取消状态与 deadline；下一步在真实宿主验证并补齐 account generation 和在途工具取消。
 - 2026-12-29 补齐第一版传输连接代际绑定：任务创建时捕获 OneBot 当前 socket 对象引用，每次 dispatch 必须仍是同一引用；这覆盖同一 self_id 下 reverse WebSocket 替换但 connectedFlag 不变的情况。新增纯 guard 与 bridge 集成回归，Windows CI/真实 staging 待验。详见 [`P1_TRANSPORT_GENERATION_GUARD_20261229.md`](./P1_TRANSPORT_GENERATION_GUARD_20261229.md)。
+- 2026-12-29 开始落地 RuntimeContextV1：新增共享不可变上下文工厂/校验器，OneBotConnection 增加 process-local accountGeneration；QQ /task 在 Agent 创建时绑定 actor/channel/conversation/account-generation/Session/task/deadline，并在每次工具 dispatch 校验上下文、当前代际和 socket 引用。install-overlay 与离线 staging 镜像已接入 shared/runtime-context.mjs。仍缺 Life/Bilibili 账号 generation 统一、可靠 turn/message ID、父子执行上下文、在途副作用取消合作性及真实 DSH staging。
 - 核实 /task 独立 Agent 的真实工具面：当前 setup 不调用 QQ registerTools，不能把 memberToolTier 的未知 Session fallback 直接定性为任务 QQ 工具绕过；重点验证 DSH preset 暴露的 shell/文件/桌面能力是否在每次 dispatch 前复核当前 adminUsers。
 - 定义任务通知的 at-most-once / at-least-once 语义，区分发送失败与结果未知，避免完成通知静默丢失或盲目重复。
 - 补充 stale turn、Session 切换、账号切换、并发、运行中撤权、迟到事件和插件关闭测试。
