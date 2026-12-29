@@ -38,3 +38,5 @@
 [Windows CI #771](https://github.com/pka666666/dsh-xiaoman-life-kit/actions/runs/52507438538) 对 `bdb181ec9a1ab9b8ce0146310ccf3ac5597e4913` 完成 SUCCESS。实际 [job 日志](https://github.com/pka666666/dsh-xiaoman-life-kit/actions/runs/52507438538/job/162444412967) 核对 289/289、全部门禁及 Life52/OneBot31 parity、受控 agreement runtime 与 session rebind PASS。此 CI 是补充下一项静默边界修复之前的快照。
 
 后续代码补齐“撤回素材不等于解除今晚不推视频”这一边界，撤回后保留独立静默截止直到自然到期；重新接受同槽新约定也不自动解除。专项新增 1 项，7/7 PASS；实际 pinned npm parity 及受控 Host 探针再次 PASS。新候选需再次等待 Windows CI。静默尚未接入实际发送链，仍不能承诺外发已屏蔽。
+
+[Windows CI #772](https://github.com/pka666666/dsh-xiaoman-life-kit/actions/runs/52507961138) 对最新代码 `c48493838d78969abe45444caaf9696fa6b7ae93` SUCCESS。实际 [job 日志](https://github.com/pka666666/dsh-xiaoman-life-kit/actions/runs/52507961138/job/162446158996) 290/290、全部门禁、Life52/OneBot31 parity、受控约定及 Session rebind PASS。Linux 同一代码 288/290，仅前述两项目标平台差异。T04 仍是部分完成，不以 CI 代替真实双端、T03 实机、T05 及 T13。
