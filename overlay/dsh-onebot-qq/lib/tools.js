@@ -515,10 +515,9 @@ export function registerOwnerAgreementTool(ctx, bridge, channel) {
 export function registerTaskFollowupTool(ctx, bridge) {
     const tool = defineTool({
         name: 'qq_task_followup',
-        description: '当管理员明确补充、修改或排序当前正在运行的后台任务时使用。只作用于当前私聊中的一个运行任务，不创建新任务、不取消任务、不代替普通聊天。instruction 逐字复制本轮完整原文，含否定和限制。仅使用原文明确指定的 task_id，多任务未指定时请先询问。',
+        description: '当管理员明确补充、修改或排序当前正在运行的后台任务时使用。当前经过验证的 QQ 私聊原文会由宿主安全绑定并自动作为补充要求；不要自行改写、摘录或提供 instruction。只作用于当前私聊中的一个运行任务，不创建新任务、不取消任务。只有原文明示指定目标任务时才填写 task_id；否则留空，多个活动任务会安全拒绝歧义。',
         parameters: {
-            instruction: { type: 'string', required: true, description: '本轮完整原文，最多 500 字' },
-            task_id: { type: 'string', description: '可选，必须是本轮原文唯一指定的任务编号' },
+            task_id: { type: 'string', description: '可选，必须与原文中明确的目标任务编号一致' },
         },
         output: {
             schema: { type: 'json' },
@@ -532,16 +531,16 @@ export function registerTaskFollowupTool(ctx, bridge) {
             const proof = bridge.captureTrustedAdminTurn(exec?.agent);
             const request = typeof proof?.request === 'string' ? proof.request.trim() : '';
             if (!match || !proof || proof.ownerId !== match[1] || proof() !== true ||
-                !request || request.length > 500 || typeof args?.instruction !== 'string' ||
-                request !== args.instruction.trim())
+                !request || request.length > 500 || args?.instruction !== undefined)
                 return { ok: false, reason: 'trusted-current-admin-request-required' };
-            // Never let a model choose a different active task, or omit an
-            // explicit ID and silently fall back to the only running task.
-            const ids = new Set([...request.matchAll(/(?<![a-z0-9_])T\d+(?![a-z0-9_])/gi)]
-                .map(m => m[0].toUpperCase()));
+            // The instruction is never model-authored: it is the exact raw
+            // message bound to the live admin proof. Recognize a task ID only
+            // in an explicit target construction, not an incidental mention.
+            const ids = new Set([...request.matchAll(/(?:把|将|对|给|任务(?:编号)?|task(?:\s*id)?)\s*[:：#]?\s*(T\d+)(?=$|[\s，,。:：;；!?！？]|[\u4e00-\u9fff])/gi)]
+                .map(m => m[1].toUpperCase()));
             const [taskId = ''] = ids;
             if (ids.size > 1 || (args.task_id !== undefined &&
-                (typeof args.task_id !== 'string' || args.task_id.trim().toUpperCase() !== taskId)))
+                (typeof args.task_id !== 'string' || !taskId || args.task_id.trim().toUpperCase() !== taskId)))
                 return { ok: false, reason: 'task-id-mismatch' };
             if (typeof bridge.asyncTasks?.followup !== 'function')
                 return { ok: false, reason: 'task-followup-unavailable' };
