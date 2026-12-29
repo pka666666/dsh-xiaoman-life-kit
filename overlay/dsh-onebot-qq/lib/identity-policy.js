@@ -2,6 +2,39 @@
  * Pure local authority resolution for QQ and explicitly registered host sessions.
  * A missing QQ mapping is never treated as proof that a caller is trusted.
  */
+/**
+ * Keep the authenticated initiator ID aligned with the existing role FIFO.
+ * Upstream /stop clears pendingTurnRoles; a subsequent enqueue drops orphan IDs.
+ */
+export function enqueueTurnIdentity(chat, chatId, role, senderId) {
+  if (!Array.isArray(chat.pendingTurnRoles)) chat.pendingTurnRoles = []
+  if (!Array.isArray(chat.pendingTurnUserIds)) chat.pendingTurnUserIds = []
+  if (chat.pendingTurnRoles.length === 0) chat.pendingTurnUserIds.length = 0
+  const split = typeof chatId === 'string' ? chatId.indexOf(':') : -1
+  const kind = split > 0 ? chatId.slice(0, split) : 'private'
+  const target = split > 0 ? chatId.slice(split + 1) : String(chatId ?? '')
+  const rawId = senderId ?? (kind === 'private' ? target : null)
+  const userId = typeof rawId === 'number' ? String(rawId)
+    : typeof rawId === 'string' ? rawId : null
+  chat.pendingTurnUserIds.push(userId)
+  chat.pendingTurnRoles.push(role)
+}
+
+export function activateTurnIdentity(chat, hostRole) {
+  const role = chat.pendingTurnRoles.shift()
+  const userId = chat.pendingTurnUserIds?.shift() ?? null
+  if (role !== undefined) {
+    chat.activeTurnRole = role
+    chat.activeTurnUserId = userId
+  }
+  else {
+    if (chat.pendingTurnUserIds) chat.pendingTurnUserIds.length = 0
+    chat.activeTurnRole = hostRole
+    chat.activeTurnUserId = null
+  }
+  return { role: chat.activeTurnRole, userId: chat.activeTurnUserId }
+}
+
 export function resolveSessionAuthority({
   sessionId,
   chatId,
