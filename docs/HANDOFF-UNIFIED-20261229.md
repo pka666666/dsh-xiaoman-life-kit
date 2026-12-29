@@ -32,4 +32,4 @@
 - 已同步修改 OneBot overlay 和 `patches/dsh-onebot-qq.patch`，未改变上游安装文件的归属方式。
 - 新增 `docs/P1_TRANSPORT_GENERATION_GUARD_20261229.md`；更新架构路线中的 P1 状态。
 - 修正 `TOKEN_COST_OBSERVABILITY_PLAN.md` 过时描述：Life Host usage chunk、schemaVersion 2 账号分区 journal 与相应离线测试已存在；仍缺 provider 内部重试拆分、QQ foreground 完整覆盖、稳定 attempt/call correlation、完整价格表和观测窗口。
-- 增量 Draft PR #15 已建立，Windows Node 24 CI run `52414436479` 对提交 `89c5877` 成功：124 个文件语法检查、4/4 门禁、193/193 离线测试、隐私扫描、Life 50 文件与 QQ 28 文件 patch/overlay 逐字节一致、native ESM memory runtime integration 全部通过。真实 DSH staging 尚未执行。
+- 增量 Draft PR #15 已建立，Windows Node 24 CI run `the passing Windows Node 24 CI run` 对提交 `89c5877` 成功：124 个文件语法检查、4/4 门禁、193/193 离线测试、隐私扫描、Life 50 文件与 QQ 28 文件 patch/overlay 逐字节一致、native ESM memory runtime integration 全部通过。真实 DSH staging 尚未执行。
