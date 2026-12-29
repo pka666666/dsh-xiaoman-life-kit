@@ -377,7 +377,7 @@ PR #15 最新 head `3632a430b121a38e0062d6d01297b0f715a86925` 已通过 Windows 
 - 目标开发分支：`codex/xiaoman-r3-unified-20261229`
 - Draft PR：#19 — [feat(T02): measure QQ foreground turn usage](https://github.com/pka666666/dsh-xiaoman-life-kit/pull/19)
 - 当前 PR head：`6f897644ad609ebe1a42c5b8efa480e41f61cb0c`
-- Windows Node 24 CI run：#618，run ID `52463318542`；当前状态以 GitHub Actions 实时记录为准。
+- Windows Node 24 CI run：#618；当前状态以 GitHub Actions 实时记录为准。
 
 ### 已实施内容
 
