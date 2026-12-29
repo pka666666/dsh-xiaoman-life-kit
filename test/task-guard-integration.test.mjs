@@ -96,7 +96,7 @@ test('launchTaskAgent registers a live guard for the originating session, admin 
   const f = fixture()
   const handle = await f.launch()
   try {
-    const bridgeSource = readFileSync(url, 'utf8')
+    const bridgeSource = readFileSync(new URL('../overlay/dsh-onebot-qq/lib/bridge.js', import.meta.url), 'utf8')
     assert.match(bridgeSource, /transitionRuntimeContext: transitionRuntimeContextV1/)
     assert.equal(f.guards.length, 1)
     const dispatch = (agent = handle.agent) => f.guards[0]({ agent, signal: new AbortController().signal })
