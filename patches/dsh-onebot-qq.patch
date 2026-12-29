@@ -1,7 +1,7 @@
 ===================================================================
 --- /dev/null
 +++ b/lib/async-task-runner.js
-@@ -0,0 +1,879 @@
+@@ -0,0 +1,915 @@
 +/**
 + * Explicit owner-private background tasks (`/task ...`).
 + *
@@ -421,6 +421,42 @@
 +        for (const t of list) lines.push(t.id + ' · ' + this._label(t) + ' · ' + seconds((t.finishedAt ?? this.now()) - (t.startedAt ?? t.createdAt)) + ' · ' + oneLine(t.prompt, 36));
 +        await this._send(chatId, lines.join('\n'));
 +        return { handled: true, ok: true, action: 'status', tasks: list.map(t => this._plain(t)) };
++    }
++    /** Deliver a bounded follow-up to the one active task in this exact owner-private chat.
++     * The caller is the foreground Agent; no new task/session is created.
++     */
++    async followup({ chatId, userId, taskId = '', instruction } = {}) {
++        const owner = String(userId ?? '').trim();
++        if (!this.isAdminPrivate(chatId, owner))
++            return { ok: false, reason: 'unauthorized' };
++        const text = String(instruction ?? '').trim();
++        if (!text || text.length > 500)
++            return { ok: false, reason: 'invalid-instruction' };
++        const active = this._visibleTasks(chatId).filter(task =>
++            task.status === 'running' && task.cancelRequested !== true &&
++            task.authorityLost !== true && task.ownerId === owner);
++        let task;
++        if (taskId) {
++            task = active.find(item => item.id === String(taskId).toUpperCase());
++            if (!task) return { ok: false, reason: 'task-not-running' };
++        } else {
++            if (active.length === 0) return { ok: false, reason: 'no-active-task' };
++            if (active.length > 1)
++                return { ok: false, reason: 'ambiguous-task', taskIds: active.map(item => item.id) };
++            [task] = active;
++        }
++        if (!this._accountAllows(task)) return { ok: false, reason: 'account-changed' };
++        const handle = this.active.get(task.id)?.handle;
++        if (typeof handle?.followup !== 'function')
++            return { ok: false, reason: 'followup-unavailable' };
++        let accepted = false;
++        try { accepted = await handle.followup(text) === true; }
++        catch { accepted = false; }
++        if (!accepted) return { ok: false, reason: 'followup-rejected' };
++        task.followupCount = Math.min(1000, (Number(task.followupCount) || 0) + 1);
++        task.updatedAt = this.now();
++        await this._persistNow();
++        return { ok: true, taskId: task.id, followupCount: task.followupCount };
 +    }
 +    async _handleCancel(chatId, id) {
 +        if (!id) {
@@ -1132,7 +1168,7 @@
          };
          this.registry.mappingLoaded = this.ready().then(async () => {
              await this.registry.loadRetired();
-@@ -301,12 +443,231 @@
+@@ -301,12 +443,241 @@
              // T3 (P2): restore deferred-delivery tracking（未完结条目在该会话的
              // 下一次 turn/end 兑现；损坏行降级跳过）。
              await this.deferred.loadPersisted();
@@ -1315,6 +1351,16 @@
 +                policyTimer = setInterval(checkAuthority, 500);
 +                policyTimer.unref?.();
 +                agent.followup(createUserMessage({ content: [{ type: 'text', text: prompt }], source: { kind: 'plugin:dsh-onebot' } }));
++            },
++            followup: async instruction => {
++                const text = String(instruction ?? '').trim();
++                if (disposed || !checkAuthority() || task.status !== 'running' || task.cancelRequested || !text || text.length > 500)
++                    return false;
++                await Promise.resolve(agent.followup(createUserMessage({
++                    content: [{ type: 'text', text: '主人对当前后台任务的补充要求。请在当前任务内处理，不要新建任务，不要扩大操作范围；若与任务无关，不要改变任务目标。\n\n' + text }],
++                    source: { kind: 'plugin:dsh-onebot' },
++                })));
++                return true;
 +            },
 +            cancel: cause => {
 +                if (task.status === 'running') {
