@@ -727,7 +727,15 @@ export class ChatBridge {
         if (chatId !== undefined) {
             try {
                 const ref = splitChatId(chatId);
-                currentAdmin = ref.kind === 'private' && admins.includes(String(ref.target));
+                let initiatorId = chat.activeTurnUserId;
+                if ((initiatorId === undefined || initiatorId === null || initiatorId === '') && ref.kind === 'private') {
+                    // For a host-originated private turn, hostTurnRole derives the
+                    // role from the private chat owner; group host turns remain member.
+                    initiatorId = ref.target;
+                }
+                const validInitiator = typeof initiatorId === 'string' && /^[1-9]\d{4,11}$/.test(initiatorId);
+                const matchesPrivateOwner = ref.kind !== 'private' || String(initiatorId) === String(ref.target);
+                currentAdmin = validInitiator && matchesPrivateOwner && admins.includes(initiatorId);
             }
             catch {
                 currentAdmin = false;
@@ -996,9 +1004,18 @@ export class ChatBridge {
         // M3-D2a: a dispatched user turn starts a fresh interim cycle (the
         // inbound residue reset already cleared the loop fields directly).
         this.interim.onNewUserTurn(chat);
-        // Queue this turn's initiator role; the host's turn/start freezes it as
-        // the running turn's role (M1-A2). Push and followup happen synchronously,
-        // so the role cannot interleave with another dispatch.
+        // Queue both the turn role and the authenticated QQ sender ID. The
+        // host's turn/start freezes them together; this lets every adminUsers
+        // member retain admin authority in a group without trusting the group ID.
+        // /stop clears pendingTurnRoles in the upstream command path, so discard
+        // any orphaned sender IDs before adding the next role/user pair.
+        chat.pendingTurnUserIds ??= [];
+        if (chat.pendingTurnRoles.length === 0) chat.pendingTurnUserIds.length = 0;
+        const chatRef = splitChatId(chatId);
+        const rawInitiatorId = options?.message?.senderId ?? (chatRef.kind === 'private' ? chatRef.target : null);
+        const initiatorId = typeof rawInitiatorId === 'number' ? String(rawInitiatorId)
+            : typeof rawInitiatorId === 'string' ? rawInitiatorId : null;
+        chat.pendingTurnUserIds.push(initiatorId);
         chat.pendingTurnRoles.push(role);
         // T4 (PR port 上下文尾巴)：记一条用户消息进尾巴（开关开启时）。问候回合
         // 的合成首轮用 recordTail:false 不记（否则问候会顶掉真正的尾巴）。
@@ -1981,7 +1998,19 @@ export class ChatBridge {
             // (M1-A2): turns the plugin did not dispatch (host/web input) find an
             // empty queue and fall back to the initiator-based判定（T1 PR port：
             // 私聊查管理员名单，群聊 fail-closed member）。
-            chat.activeTurnRole = chat.pendingTurnRoles.shift() ?? this.hostTurnRole(chatId);
+            const queuedRole = chat.pendingTurnRoles.shift();
+            const queuedUserId = chat.pendingTurnUserIds?.shift() ?? null;
+            if (queuedRole !== undefined) {
+                chat.activeTurnRole = queuedRole;
+                chat.activeTurnUserId = queuedUserId;
+            }
+            else {
+                // Host/Web input has no verified QQ sender identity. The private
+                // chat target may still be checked by hostTurnRole; group stays member.
+                if (chat.pendingTurnUserIds) chat.pendingTurnUserIds.length = 0;
+                chat.activeTurnRole = this.hostTurnRole(chatId);
+                chat.activeTurnUserId = null;
+            }
             chat.lastActivityAt = Date.now();
             chat.busy = true;
             // T3 (P2): arm the deferred silent-wait window for this turn（每次模型
@@ -2076,6 +2105,8 @@ export class ChatBridge {
             this._lifeFinishTurn(chatId);
             chat.lastActivityAt = Date.now();
             chat.busy = false;
+            chat.activeTurnRole = 'member';
+            chat.activeTurnUserId = null;
             // T2 (P1): the turn that armed the queue notice is over — a later
             // running turn notifies again.
             this.queueNoticeChats.delete(chatId);
