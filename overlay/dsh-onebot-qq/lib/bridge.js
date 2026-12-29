@@ -1088,8 +1088,7 @@ export class ChatBridge {
                 this.deps.policy?.adminUsers?.map(String).includes(source.owner) === true &&
                 this.deps.connection?.connected === true &&
                 normalizeQqUserId(this.deps.connection?.selfId) === source.bot &&
-                this.deps.connection?.accountGeneration === source.generation &&
-                (!this._isOwnerLifePrivateChat(chatId) || (readQQChannel() === channel && channel?.getOwnerId() === source.owner));
+                this.deps.connection?.accountGeneration === source.generation;
             tracker.prepare(source, hostMessage, current);
         }
         try { chat.agent.followup(hostMessage); }
@@ -2365,7 +2364,9 @@ export class ChatBridge {
                 return { ok: false, reason: 'owner-agreement-context-unavailable' };
             }
             const chatId = this.chatForSession(String(agent.session?.id ?? ''));
-            if (!this._isOwnerLifePrivateChat(chatId)) {
+            const configuredOwner = String(this.deps.policy?.lifeOwnerQQ ?? '').trim();
+            if (!this._isOwnerLifePrivateChat(chatId) || typeof channel.getOwnerId !== 'function' ||
+                channel.getOwnerId() !== configuredOwner) {
                 return { ok: false, reason: 'owner-agreement-context-unavailable' };
             }
             const ownerTurn = this.captureAgreementOwnerTurn(agent);
