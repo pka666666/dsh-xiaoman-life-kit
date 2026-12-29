@@ -10,7 +10,7 @@ assert.equal(typeof helperPath, 'string')
 const { createForegroundTokenUsageJournal } = await import(pathToFileURL(helperPath).href)
 assert.equal(typeof deriveTurnTokenUsage, 'function')
 
-const source = { kind: 'assistant', provider: 'deepseek', model: 'DeepSeek-V3.2' }
+const source = { kind: 'model', provider: 'deepseek', model: 'DeepSeek-V3.2' }
 const usage = {
   inputTokens: 12,
   outputTokens: 5,
