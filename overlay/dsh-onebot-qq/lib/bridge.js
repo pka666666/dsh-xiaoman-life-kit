@@ -298,7 +298,6 @@ export class ChatBridge {
         this.foregroundTokenUsage = createForegroundTokenUsageJournal({
             filePath: cfg.mediaDir ? join(cfg.mediaDir, 'qq-foreground-token-usage.json') : '',
             getAccountScope: () => this.currentForegroundUsageScope(),
-            readSessionUsage: session => this.readForegroundSessionUsage(session),
             log: (level, message) => this.deps.log(level, message),
         });
         this.inbound = new InboundPipeline({
@@ -397,23 +396,6 @@ export class ChatBridge {
             this.foregroundUsageScope = randomBytes(16).toString('hex');
         }
         return this.foregroundUsageScope;
-    }
-    /** Read only the exact foreground Agent Session's DSH cumulative usage projection. */
-    readForegroundSessionUsage(session) {
-        if (!session || typeof session.id !== 'string') return null;
-        const chatId = this.bySession.get(session.id);
-        const chat = chatId !== undefined ? this.chats.get(chatId) : undefined;
-        const agent = chat?.agent;
-        let sessionProjections;
-        try {
-            sessionProjections = agent?.ctx?.sessionProjections ??
-                this.deps.ctx?.sessionProjections ??
-                agent?.ctx?.get?.('sessionProjections') ??
-                this.deps.ctx?.get?.('sessionProjections');
-        } catch { return null; }
-        try {
-            return sessionProjections?.getProjections?.(session)?.values?.tokenUsage ?? null;
-        } catch { return null; }
     }
     /** Build the explicit `/task` runner with the bridge's live policy and transport scope. */
     createAsyncTaskRunner() {
