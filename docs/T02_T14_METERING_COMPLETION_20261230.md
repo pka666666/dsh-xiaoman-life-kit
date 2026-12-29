@@ -102,7 +102,7 @@
 |---|---|---|
 | 全部离线门禁 | `node scripts/check-all.mjs` | 4/4 通过（语法、补丁覆盖、隐私扫描、设计锁定）；**65 个测试文件，429 tests / 429 pass / 0 fail**（变基到最新集成分支后）。 |
 | 发行补丁应用校验 | `node scripts/verify-patch-apply.mjs --local-archives D:/WB/Temp/2026-12-30-00-11-52/local-archives` | 退出码 0：`dsh-dafeiyu-life@2.8.7` 54 文件、`dsh-onebot-qq@0.12.1` 36 文件逐字节 LF 归一一致。 |
-| AST 发行校验 | `XIAOMAN_AST_AUDIT=1 node scripts/verify-patch-apply.mjs --local-archives …` | 本工作树未安装 `scripts/ast-audit/node_modules/acorn`（被 `.gitignore` 忽略），本地未运行；由远端 Windows CI 安装 acorn 后执行。overlay 未新增文件，未改分类与边界规则。 |
+| AST 发行校验 | `XIAOMAN_AST_AUDIT=1 node scripts/verify-patch-apply.mjs --local-archives …` | 本工作树未安装 `scripts/ast-audit/node_modules/acorn`（被 `.gitignore` 忽略），本地未运行；远端 Windows CI 安装 acorn 后执行并通过（见 §5）。overlay 未新增文件，未改分类与边界规则。 |
 | 隐私扫描 | 随 `check-all` | 通过；新增文件未含真实账号/本地用户路径/凭据。 |
 | 固定夹具复现 | `test/t14-experience-sampler.test.mjs`、`test/t02-metering-compare.test.mjs` | 通过。 |
 
@@ -111,7 +111,7 @@
 ## 5. CI
 
 - Draft PR #30：<https://github.com/pka666666/dsh-xiaoman-life-kit/pull/30>
-- 本分支推送后 GitHub Actions（`ci.yml` 仅在 `push: main` 或 `pull_request` 触发）随 Draft PR 创建运行；CI 运行链接与结果以 PR 页面/交付汇报为准（若本机文档提交后触发新一轮，以最新 head 运行为准）。CI 未完成前不得视为通过。
+- GitHub Actions（`ci.yml` 仅在 `push: main` 或 `pull_request` 触发）在 `windows-latest` / Node 24 上全流程成功：<https://github.com/pka666666/dsh-xiaoman-life-kit/actions/runs/52578587087>（提交 `f9fb6c1`，变基并更新文档后；`check-all`、pinned 发行补丁应用与 overlay 逐字节一致、Acorn 真实 AST 审计与依赖图检查均通过）。若后续仅文档提交触发新一轮，以 PR 页面最新 head 运行为准。
 
 ## 6. 未解决问题与后续建议
 
