@@ -5575,11 +5575,12 @@
 ===================================================================
 ===================================================================
 ===================================================================
+===================================================================
 diff --git a/lib/foreground-token-usage.js b/lib/foreground-token-usage.js
 new file mode 100644
 --- /dev/null
 +++ b/lib/foreground-token-usage.js
-@@ -0,0 +1,444 @@
+@@ -0,0 +1,448 @@
 +import { randomUUID } from 'node:crypto'
 +import { mkdir, readFile, rename, writeFile } from 'node:fs/promises'
 +import { dirname } from 'node:path'
@@ -5686,6 +5687,10 @@ new file mode 100644
 +    if (value[key] !== undefined) projected[key] = value[key]
 +  }
 +  return projected
++}
++
++function hasUsageChunk(stream) {
++  return Array.isArray(stream) && stream.some(record => record?.type === 'chunk' && record.chunk?.type === 'usage')
 +}
 +
 +function usageChunks(stream) {
@@ -5920,7 +5925,7 @@ new file mode 100644
 +    }
 +    if (event.type === 'assistant/attempt' || event.type === 'assistant/message') {
 +      const data = event.data ?? {}
-+      if (data.usage !== undefined || usageChunks(data.stream) !== undefined) turn.usageSeen = true
++      if (data.usage !== undefined || hasUsageChunk(data.stream)) turn.usageSeen = true
 +    }
 +    if (event.type !== 'turn/end') return projected !== null
 +
