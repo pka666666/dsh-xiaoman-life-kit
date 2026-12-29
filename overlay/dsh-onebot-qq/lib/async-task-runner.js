@@ -110,6 +110,7 @@ export class AsyncTaskRunner {
     }
     _transitionContext(task, nextLifecycle) {
         if (!task?.runtimeContext) return;
+        if (task.runtimeContext.lifecycle === nextLifecycle) return;
         try {
             if (typeof this.transitionRuntimeContext !== 'function') throw new Error('RuntimeContext transition adapter unavailable');
             task.runtimeContext = this.transitionRuntimeContext(task.runtimeContext, nextLifecycle);
@@ -508,7 +509,8 @@ export class AsyncTaskRunner {
             }
             if (task._token !== token || this._terminal(task)) { await dispose(); return; }
             if (!this.isAdminPrivate(task.chatId, task.ownerId)) {
-                try { handle?.cancel?.({ kind: 'user' }); } catch { /* best effort */ }
+                this._transitionContext(task, 'cancelling');
+                try { handle?.cancel?.({ kind: 'user' }); catch { /* best effort */ }
                 await Promise.race([dispose(), realDelay(2000)]);
                 await this._finalize(task, 'cancelled', { error: '任务创建执行会话期间管理员权限已撤销，未开始执行。' });
                 return;
@@ -575,13 +577,15 @@ export class AsyncTaskRunner {
             })().catch(error => ({ kind: 'error', error }));
             const outcome = await Promise.race([execution, deadline, stoppedSignal]);
             if (outcome.kind === 'stopped') {
-                try { handle.cancel?.({ kind: 'user' }); } catch { /* best effort */ }
+                this._transitionContext(task, 'cancelling');
+                try { handle.cancel?.({ kind: 'user' }); catch { /* best effort */ }
                 await Promise.race([dispose(), realDelay(2000)]);
                 if (!this._terminal(task)) await this._finalize(task, 'failed', { error: '宿主停止时任务已中断并释放执行会话。' });
                 return;
             }
             if (outcome.kind === 'cancelled' || outcome.kind === 'admin-revoked') {
-                try { handle.cancel?.({ kind: 'user' }); } catch { /* best effort */ }
+                this._transitionContext(task, 'cancelling');
+                try { handle.cancel?.({ kind: 'user' }); catch { /* best effort */ }
                 await Promise.race([dispose(), realDelay(2000)]);
                 if (!this._terminal(task)) {
                     const error = outcome.kind === 'admin-revoked'
