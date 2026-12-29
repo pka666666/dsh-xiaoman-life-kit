@@ -140,3 +140,12 @@ CI #870 分类覆盖回归、#875 Acorn 8.15.0 真实解析专项均 SUCCESS。�
 ### T05 观察适配器缺口补充
 
 对 Life `index.js` 全文检索 `readObservation`、`passive-encounter`、`createPassiveAgreementRetention`、`visualEvidenceId` 与 `audioEvidenceId`，未找到生产适配器或接线。现有视频阅读路径产生的是平台视频视觉/文本观察回执，不能推定其提供了本模块要求的 `verified-acoustic` 声音标签；更不能把字幕/标题关键词匹配伪装成声学验证。T05 需要独立的受信、范围受限的声学观察端口，明确来源/时间/账号代次/当前性，并能 fail-closed；在该端口和真实证据源存在前，保持 retention 未接通，不增加假适配器。
+
+
+
+## T01 动态宿主依赖契约与 QQ UI 回退缺陷（2026-12-29）
+
+- 复核 AST 动态候选 `dsh-onebot-qq/lib/client.js`：模块 ID 固定为 `@deepseek-ai/dsh-client-ui-primitives`，由宿主前端 static seed 提供；加载异常时使用本文件 `fallbackUi(React)`。模块成功加载后映射的组件并非只有 Switch，而是 Switch、Checkbox、Tag、Button、SegmentedControl、SegmentedTabs、Input 七项。
+- 发现此前只用 `typeof primitiveModule.Switch === 'function'` 判定整个模块可用；部分/版本不兼容 seed 即使提供 Switch，也可能令其它组件值为 undefined，设置页渲染失败且不会触发 fallback。
+- 已修正为先解析 default export，再要求七个组件均为函数；完整契约才接受，否则统一回落本地 shim。补充 wiring 回归测试锁定组件名单、映射及 fallback。改动同步进入 `dsh-onebot-qq-final-sync.patch`，待发行包应用与 overlay 对比 CI 证实。
+- 这确认并关闭的是一个宿主 UI 动态依赖的局部 fallback 缺陷，不代表所有动态候选已审完；Life `hostdeps.mjs`、`selfcheck.mjs`、QQ `gif-sheet.js` 仍待逐项确认。未做真实旧宿主/部分 seed 运行态验证。
