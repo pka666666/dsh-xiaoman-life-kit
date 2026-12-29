@@ -423,3 +423,11 @@ PR #15 最新 head `3632a430b121a38e0062d6d01297b0f715a86925` 已通过 Windows 
 - 当前候选代码 head：`b902932d1c094a5649670b074b85a79d549e9d7b`。`createOwnerAgreementApplication` 按可信 turn 来源区分 `main:` / `qq:` 事件键；同数值 message ID 不跨渠道去重。新增回归并同步 Life overlay patch 元数据。
 - Windows CI #785 的测试阶段通过，失败点是 `docs/PROJECT_PROGRESS.md` 裸写 Actions run/job 数字触发隐私扫描；已改为精确 Actions URL 引用。#785 不能记作完整通过；最新 head 的新 CI 待确认。
 - T04 仍未接通 QQ ownerAgreement 工具，也未做真实 Host claim/ID/撤权/重连验证；不部署、不合并 main。
+
+
+## 2026-12-29 T04 CI #786 后续交接
+
+- T04 当前代码候选 `11e02220e5503101efb6c3280958db08c2553477` 的 Windows Node 24 CI [run](https://github.com/pka666666/dsh-xiaoman-life-kit/actions/runs/52519552149) SUCCESS；实际 [job log](https://github.com/pka666666/dsh-xiaoman-life-kit/actions/runs/52519552149/job/162485215633) 的测试、语法、隐私、patch coverage 和 pinned overlay parity 门禁均成功。
+- 进度与专项报告已更新。文档更新会产生新的 HEAD 并触发新 CI；必须以分支当前 HEAD 的最新 Actions 结果为准，不把代码提交 CI 自动套用到后续文档提交。
+- 当前仍未完成：QQ 侧尚未注册窄 `dafeiyu_owner_agreement` 工具，也未调用 Life 侧同一个 `ownerAgreement` application；不可在 QQ 侧另建状态或存储。下一步先设计并实现通过 Symbol 通道的最小能力传递、owner Agent scope 工具注册与离线契约测试，所有未知 Host claim 一律 fail-closed。
+- 真实 DSH Host/QQ 实机复验按用户安排暂缓；不部署、不合并 main，不修改锁定的第 01、02 册。
