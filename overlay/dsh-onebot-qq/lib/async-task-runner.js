@@ -442,7 +442,12 @@ export class AsyncTaskRunner {
             [task] = active;
         }
         if (!this._accountAllows(task)) return { ok: false, reason: 'account-changed' };
-        const handle = this.active.get(task.id)?.handle;
+        const entry = this.active.get(task.id);
+        // The handle is visible early for cancellation and late for cleanup.
+        // Only the interval between successful start and idle accepts input.
+        if (this.stopping || task.timeoutRequested || entry?.acceptingFollowup !== true)
+            return { ok: false, reason: 'followup-unavailable' };
+        const handle = entry.handle;
         if (typeof handle?.followup !== 'function')
             return { ok: false, reason: 'followup-unavailable' };
         let accepted = false;
@@ -622,7 +627,8 @@ export class AsyncTaskRunner {
                 registeredSession = task.sessionId = sid;
                 this.bySession.set(sid, task.id);
             }
-            this.active.set(task.id, { handle });
+            const entry = { handle, acceptingFollowup: false };
+            this.active.set(task.id, entry);
             this.log('info', '后台任务 ' + task.id + ' 开始执行' + (sid ? ' (session ' + sid + ')' : ''));
             const readPromptTokens = async () => {
                 if (typeof handle.readPromptTokens !== 'function') return null;
@@ -655,7 +661,9 @@ export class AsyncTaskRunner {
                 // that the host or a tool performed no operation.
                 task._executionDispatched = true;
                 await handle.start();
-                await handle.whenIdle();
+                entry.acceptingFollowup = true;
+                try { await handle.whenIdle(); }
+                finally { entry.acceptingFollowup = false; }
                 task.promptTokensEnd = await readPromptTokens();
                 if (task._usageReported && typeof handle.readTokenUsage === 'function') {
                     try {

@@ -1,7 +1,64 @@
 ===================================================================
+--- a/lib/async-task-runner.js
++++ b/lib/async-task-runner.js
+@@ -442,7 +442,12 @@ export class AsyncTaskRunner {
+             [task] = active;
+         }
+         if (!this._accountAllows(task)) return { ok: false, reason: 'account-changed' };
+-        const handle = this.active.get(task.id)?.handle;
++        const entry = this.active.get(task.id);
++        // The handle is visible early for cancellation and late for cleanup.
++        // Only the interval between successful start and idle accepts input.
++        if (this.stopping || task.timeoutRequested || entry?.acceptingFollowup !== true)
++            return { ok: false, reason: 'followup-unavailable' };
++        const handle = entry.handle;
+         if (typeof handle?.followup !== 'function')
+             return { ok: false, reason: 'followup-unavailable' };
+         let accepted = false;
+@@ -622,7 +627,8 @@ export class AsyncTaskRunner {
+                 registeredSession = task.sessionId = sid;
+                 this.bySession.set(sid, task.id);
+             }
+-            this.active.set(task.id, { handle });
++            const entry = { handle, acceptingFollowup: false };
++            this.active.set(task.id, entry);
+             this.log('info', '后台任务 ' + task.id + ' 开始执行' + (sid ? ' (session ' + sid + ')' : ''));
+             const readPromptTokens = async () => {
+                 if (typeof handle.readPromptTokens !== 'function') return null;
+@@ -655,7 +661,9 @@ export class AsyncTaskRunner {
+                 // that the host or a tool performed no operation.
+                 task._executionDispatched = true;
+                 await handle.start();
+-                await handle.whenIdle();
++                entry.acceptingFollowup = true;
++                try { await handle.whenIdle(); }
++                finally { entry.acceptingFollowup = false; }
+                 task.promptTokensEnd = await readPromptTokens();
+                 if (task._usageReported && typeof handle.readTokenUsage === 'function') {
+                     try {
+===================================================================
 --- a/lib/bridge.js
 +++ b/lib/bridge.js
-@@ -1082,12 +1082,10 @@ export class ChatBridge {
+@@ -887,12 +887,12 @@ export class ChatBridge {
+     async handleInbound(event, opts = {}) {
+         // 小满：主人发来显式纠正/撤回口令（不对/等等/别回/我说错了…）时，取消正在生成的回合并吞掉这条口令。
+         if (opts.injected !== true) {
+-            // Even an intercepted correction/new incoming owner message revokes
+-            // the previous in-flight source view before any new dispatch.
++            // Invalidate the old claimed turn before correction/queue handling,
++            // including private admins who have no Life owner binding.
+             const uid = normalizeQqUserId(event?.user_id);
+-            if (uid && event?.message_type === 'private' &&
+-                normalizeQqUserId(event?.self_id) === normalizeQqUserId(this.deps.connection?.selfId) &&
+-                this._isOwnerLifePrivateChat('private:' + uid)) {
++            const bot = normalizeQqUserId(this.deps.connection?.selfId);
++            if (uid && bot && event?.post_type === 'message' && event.message_type === 'private' &&
++                normalizeQqUserId(event.self_id) === bot) {
+                 const agent = this.chats.get('private:' + uid)?.agent;
+                 this._agreementTurnTrackers?.get(agent?.ctx)?.clear();
+             }
+@@ -1082,14 +1082,12 @@ export class ChatBridge {
+                 generation: this.deps.connection?.accountGeneration,
              }) : null;
          if (source && tracker) {
 -            const channel = readQQChannel();
@@ -15,6 +72,7 @@
 +                this.deps.connection?.accountGeneration === source.generation;
              tracker.prepare(source, hostMessage, current);
          }
+         try { chat.agent.followup(hostMessage); }
 @@ -2353,11 +2351,16 @@ export class ChatBridge {
              log: (level, message) => this.deps.log(level, message),
          });
@@ -47,16 +105,47 @@
 ===================================================================
 --- a/lib/tools.js
 +++ b/lib/tools.js
-@@ -529,7 +529,7 @@ export function registerTaskFollowupTool(ctx, bridge) {
+@@ -515,10 +515,10 @@ export function registerOwnerAgreementTool(ctx, bridge, channel) {
+ export function registerTaskFollowupTool(ctx, bridge) {
+     const tool = defineTool({
+         name: 'qq_task_followup',
+-        description: '当管理员明确补充、修改或排序当前正在运行的后台任务时使用。只作用于当前私聊中的一个运行任务，不创建新任务、不取消任务、不代替普通聊天。instruction 应忠实表达本轮明确提出的变更，不添加推测；若当前有多个运行任务，必须传入管理员已知的 task_id。',
++        description: '当管理员明确补充、修改或排序当前正在运行的后台任务时使用。只作用于当前私聊中的一个运行任务，不创建新任务、不取消任务、不代替普通聊天。instruction 逐字复制本轮完整原文，含否定和限制。仅使用原文明确指定的 task_id，多任务未指定时请先询问。',
+         parameters: {
+-            instruction: { type: 'string', required: true, description: '当前明确提出的任务补充要求，最多 500 字' },
+-            task_id: { type: 'string', description: '可选任务编号；当前私聊只有一个运行任务时可省略' },
++            instruction: { type: 'string', required: true, description: '本轮完整原文，最多 500 字' },
++            task_id: { type: 'string', description: '可选，必须是本轮原文唯一指定的任务编号' },
+         },
+         output: {
+             schema: { type: 'json' },
+@@ -529,11 +529,24 @@ export function registerTaskFollowupTool(ctx, bridge) {
              const sessionId = exec?.agent?.session?.id;
              const chatId = typeof sessionId === 'string' ? bridge.chatForSession(sessionId) : undefined;
              const match = /^private:(\d+)$/.exec(typeof chatId === 'string' ? chatId : '');
 -            const proof = bridge.captureAgreementOwnerTurn(exec?.agent); if (!match || !proof || proof.ownerId !== match[1] || proof() !== true || typeof args.instruction !== 'string' || !args.instruction.trim() || !proof.request.includes(args.instruction.trim())) return { ok: false, reason: 'trusted-current-admin-request-required' };
-+            const proof = bridge.captureTrustedAdminTurn(exec?.agent); if (!match || !proof || proof.ownerId !== match[1] || proof() !== true || typeof args.instruction !== 'string' || !args.instruction.trim() || !proof.request.includes(args.instruction.trim())) return { ok: false, reason: 'trusted-current-admin-request-required' };
++            const proof = bridge.captureTrustedAdminTurn(exec?.agent);
++            const request = typeof proof?.request === 'string' ? proof.request.trim() : '';
++            if (!match || !proof || proof.ownerId !== match[1] || proof() !== true ||
++                !request || request.length > 500 || typeof args?.instruction !== 'string' ||
++                request !== args.instruction.trim())
++                return { ok: false, reason: 'trusted-current-admin-request-required' };
++            // Never let a model choose a different active task, or omit an
++            // explicit ID and silently fall back to the only running task.
++            const ids = new Set([...request.matchAll(/(?<![a-z0-9_])T\d+(?![a-z0-9_])/gi)]
++                .map(m => m[0].toUpperCase()));
++            const [taskId = ''] = ids;
++            if (ids.size > 1 || (args.task_id !== undefined &&
++                (typeof args.task_id !== 'string' || args.task_id.trim().toUpperCase() !== taskId)))
++                return { ok: false, reason: 'task-id-mismatch' };
              if (typeof bridge.asyncTasks?.followup !== 'function')
                  return { ok: false, reason: 'task-followup-unavailable' };
              return bridge.asyncTasks.followup({
-
+-                chatId, userId: match[1], taskId: args.task_id, instruction: args.instruction,
++                chatId, userId: match[1], taskId, instruction: request,
+             });
+         },
+     });
 ===================================================================
 --- a/lib/client.js
 +++ b/lib/client.js

@@ -887,12 +887,12 @@ export class ChatBridge {
     async handleInbound(event, opts = {}) {
         // 小满：主人发来显式纠正/撤回口令（不对/等等/别回/我说错了…）时，取消正在生成的回合并吞掉这条口令。
         if (opts.injected !== true) {
-            // Even an intercepted correction/new incoming owner message revokes
-            // the previous in-flight source view before any new dispatch.
+            // Invalidate the old claimed turn before correction/queue handling,
+            // including private admins who have no Life owner binding.
             const uid = normalizeQqUserId(event?.user_id);
-            if (uid && event?.message_type === 'private' &&
-                normalizeQqUserId(event?.self_id) === normalizeQqUserId(this.deps.connection?.selfId) &&
-                this._isOwnerLifePrivateChat('private:' + uid)) {
+            const bot = normalizeQqUserId(this.deps.connection?.selfId);
+            if (uid && bot && event?.post_type === 'message' && event.message_type === 'private' &&
+                normalizeQqUserId(event.self_id) === bot) {
                 const agent = this.chats.get('private:' + uid)?.agent;
                 this._agreementTurnTrackers?.get(agent?.ctx)?.clear();
             }

@@ -332,7 +332,7 @@ test('bridge and tool registration use the local identity and target-scope gates
   assert.match(bridge, /captureTrustedAdminTurn\(agent\)/, 'generic admin task trust is separate from Life ownership')
   assert.match(tools, /captureTrustedAdminTurn\(exec\?\.agent\)/, 'task follow-up consumes the generic admin proof')
   assert.match(tools, /proof\.ownerId !== match\[1\]/)
-  assert.match(tools, /proof\.request\.includes\(args\.instruction\.trim\(\)\)/)
+  assert.match(tools, /request !== args\.instruction\.trim\(\)/)
   assert.match(bridge, /this\.deps\.connection\?\.accountGeneration === source\.generation/)
   assert.match(bridge, /canEditFiles\(sessionId\)[\s\S]{0,120}currentSessionAuthority/)
   assert.match(bridge, /resolveMediaRootCandidates/)

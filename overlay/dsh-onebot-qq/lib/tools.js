@@ -515,10 +515,10 @@ export function registerOwnerAgreementTool(ctx, bridge, channel) {
 export function registerTaskFollowupTool(ctx, bridge) {
     const tool = defineTool({
         name: 'qq_task_followup',
-        description: '当管理员明确补充、修改或排序当前正在运行的后台任务时使用。只作用于当前私聊中的一个运行任务，不创建新任务、不取消任务、不代替普通聊天。instruction 应忠实表达本轮明确提出的变更，不添加推测；若当前有多个运行任务，必须传入管理员已知的 task_id。',
+        description: '当管理员明确补充、修改或排序当前正在运行的后台任务时使用。只作用于当前私聊中的一个运行任务，不创建新任务、不取消任务、不代替普通聊天。instruction 逐字复制本轮完整原文，含否定和限制。仅使用原文明确指定的 task_id，多任务未指定时请先询问。',
         parameters: {
-            instruction: { type: 'string', required: true, description: '当前明确提出的任务补充要求，最多 500 字' },
-            task_id: { type: 'string', description: '可选任务编号；当前私聊只有一个运行任务时可省略' },
+            instruction: { type: 'string', required: true, description: '本轮完整原文，最多 500 字' },
+            task_id: { type: 'string', description: '可选，必须是本轮原文唯一指定的任务编号' },
         },
         output: {
             schema: { type: 'json' },
@@ -529,11 +529,24 @@ export function registerTaskFollowupTool(ctx, bridge) {
             const sessionId = exec?.agent?.session?.id;
             const chatId = typeof sessionId === 'string' ? bridge.chatForSession(sessionId) : undefined;
             const match = /^private:(\d+)$/.exec(typeof chatId === 'string' ? chatId : '');
-            const proof = bridge.captureTrustedAdminTurn(exec?.agent); if (!match || !proof || proof.ownerId !== match[1] || proof() !== true || typeof args.instruction !== 'string' || !args.instruction.trim() || !proof.request.includes(args.instruction.trim())) return { ok: false, reason: 'trusted-current-admin-request-required' };
+            const proof = bridge.captureTrustedAdminTurn(exec?.agent);
+            const request = typeof proof?.request === 'string' ? proof.request.trim() : '';
+            if (!match || !proof || proof.ownerId !== match[1] || proof() !== true ||
+                !request || request.length > 500 || typeof args?.instruction !== 'string' ||
+                request !== args.instruction.trim())
+                return { ok: false, reason: 'trusted-current-admin-request-required' };
+            // Never let a model choose a different active task, or omit an
+            // explicit ID and silently fall back to the only running task.
+            const ids = new Set([...request.matchAll(/(?<![a-z0-9_])T\d+(?![a-z0-9_])/gi)]
+                .map(m => m[0].toUpperCase()));
+            const [taskId = ''] = ids;
+            if (ids.size > 1 || (args.task_id !== undefined &&
+                (typeof args.task_id !== 'string' || args.task_id.trim().toUpperCase() !== taskId)))
+                return { ok: false, reason: 'task-id-mismatch' };
             if (typeof bridge.asyncTasks?.followup !== 'function')
                 return { ok: false, reason: 'task-followup-unavailable' };
             return bridge.asyncTasks.followup({
-                chatId, userId: match[1], taskId: args.task_id, instruction: args.instruction,
+                chatId, userId: match[1], taskId, instruction: request,
             });
         },
     });
