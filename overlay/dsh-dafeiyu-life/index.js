@@ -136,7 +136,7 @@ import { checkOwnerContact } from './lib/owner-contact-policy.mjs'
 import { listRecommendationCandidates } from './lib/video-recommendations.mjs'
 import { intakeAiReadProposals } from './lib/social-todo-intake.mjs'
 import {listChosenOwnerTodos,updateChosenOwnerTodo} from './lib/owner-todos.mjs'
-import { createOwnerTodoEngine, WRITE_TODO_TYPES, READ_TODO_TYPES } from './lib/owner-todos.mjs'
+import { createOwnerTodoEngine, createTodoTransaction, WRITE_TODO_TYPES, READ_TODO_TYPES } from './lib/owner-todos.mjs'
 import { createAutonomousPlanner, rankAcceptedTodos } from './lib/autonomous-planner.mjs'
 import {normalizeAsrMirrors,installAsrPythonPackages,ASR_INSTALL_TIMEOUT_EXIT_CODE,ASR_HTTP_TIMEOUT_SECONDS} from './lib/asr-install.mjs'
 import {readNpmLatest} from './lib/npm-update-source.mjs'
@@ -279,6 +279,8 @@ import { createMainSessionCompactor, resolveMainSessionCompactionServices, mainS
 import { createMainSessionSource } from './lib/main-session-source.mjs'
 import {createMainSessionRecovery} from './lib/main-session-recovery.mjs'
 import { createLongTermMemory } from './lib/long-term-memory.mjs'
+import { createLifeAgreementKernel } from './lib/life-agreement-kernel.mjs'
+import { createOwnerAgreementApplication } from './lib/life-agreement-application.mjs'
 import { createHostSessionIntegration,createAutomaticSessionScope,sessionIntegrationPaused } from './lib/session-integration-policy.mjs'
 import { createMemoryRetriever,publicVisualAssociationContext,offerDeliveredLifeAssociation } from './lib/memory-retriever.mjs'
 import {createEmbeddingRuntimeManager} from './lib/embedding-runtime-manager.mjs'
@@ -297,7 +299,7 @@ import { createLifeMemoryGateway, relationshipMemoryHalfLifeDays } from './lib/l
 import { createConservativeMemoryGuard } from './lib/conservative-memory-guard.mjs'
 import { readSharedPersona } from './lib/shared-persona.mjs'
 import { createQQOwnerBridge } from './lib/qq-owner-bridge.mjs'
-import { createQQChannel, installQQChannel } from '../../../../shared/qq-bridge-channel.mjs'
+import { createQQChannel, installQQChannel, readQQChannel } from '../../../../shared/qq-bridge-channel.mjs'
 import {interestNeuralEvidence} from './lib/life-interests.mjs'
 import { memoryGardenSnapshot } from './lib/memory-garden-view.mjs'
 import { memoryNeuralProjection, neuralProjectionKey, revalidateOwnerExperienceCorpus, createNeuralActivationTracker, projectNeuralActivation } from './lib/memory-neural-projection.mjs'
@@ -7180,8 +7182,20 @@ ${persona ? '你在这个场景下的角色人格与表达方式（真实性和�
       return rankOwnerExperienceRecall({index:embeddingIndex,query,limit,recall,isCurrent:current,isEmbeddingEnabled,
         getCorpus:ids=>current()?ownerExperienceCandidates({scope:accountTag,ids,withReceipt}).filter(row=>!kind||row.memoryKind===kind):[]})
     }
+  // T04 uses the existing local plan transaction lock, but a separate current
+  // agreement type: passive encounters must never enter executable ownerTodos.
+  const agreementKernel=createLifeAgreementKernel({dataDir:stateDir,
+    withLock:createTodoTransaction({dataDir:stateDir}).withLock,validateDataPath:validateLocalDataPath})
+  const ownerAgreement=createOwnerAgreementApplication({kernel:agreementKernel,getBinding:()=>{
+    refreshCfg()
+    if(cfg.masterEnabled!==true||!platformReady()||!integrationAvailable()||
+      sessionIntegration.getCapabilities()?.autonomous!==true)return {}
+    return {accountTag:trustedLifeAccountTag(),generation:accountBinding.generation(),
+      policyRevision:getSessionIntegration().revision,characterId:accountBinding.characterId(),
+      ownerUid:String(cfg.dmOwnerUid||''),ownerQQ:readQQChannel()?.getOwnerId()||''}
+  }})
   longTermMemory = createLongTermMemory({
-    createUserMessage,
+    createUserMessage,ownerAgreement,
     getRecentObservations:currentRecentObservations,
     getObservationFrame:currentObservationFrame,
     getAttachmentService:name=>ctx.get(name),

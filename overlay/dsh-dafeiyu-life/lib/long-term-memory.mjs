@@ -12,6 +12,7 @@ import {autonomousLifeSessionIntegration,readSessionIntegration} from './session
 import {boundedJson} from './context-budget.mjs'
 import { createSessionMessageBurstController, messageBurstInstruction } from './message-burst.mjs'
 import { createMainSessionMemoryToolAdapter } from './main-session-memory-tools.mjs'
+import { ownerAgreementTool } from './life-agreement-application.mjs'
 /**
  * DaFeiYu integrated long-term memory.
  *
@@ -144,7 +145,7 @@ function eventMemory(e){
   return null
 }
 
-export function createLongTermMemory({dataDir,dshHome,agents={},getConfig,defineTool,getSessionIntegration=autonomousLifeSessionIntegration,getSessionCapabilities=null,authorizePrivateRead=null,getIdentityPrompt=()=>'',getRetriever=()=>null,getExperienceRecall=()=>[],getSelfExperienceRecall=null,bindEpisodeRecall=null,writeSelfExperience=null,getVideoDetailRecall=()=>({ok:false,reason:'memory-not-ready'}),getVideoAssociationRecall=async()=>[],captureRecallObservation:readRecallObservation=()=>null,observeEpisodeRecall=()=>{},onOwnerRecallQuote=()=>false,getRecentObservations=null,getObservationFrame=null,getAttachmentService=null,getTodoTaskAllowed=()=>true,getTodoEngine=()=>null,runTodo=async()=>({ok:false,error:'待办执行器尚未就绪'}),createUserMessage=null,onOwnerMemorySaved=async()=>{},onOwnerMessage=async()=>{},onOwnerEmotion=null,logger=console}){
+export function createLongTermMemory({dataDir,dshHome,agents={},getConfig,defineTool,getSessionIntegration=autonomousLifeSessionIntegration,getSessionCapabilities=null,authorizePrivateRead=null,getIdentityPrompt=()=>'',getRetriever=()=>null,getExperienceRecall=()=>[],getSelfExperienceRecall=null,bindEpisodeRecall=null,writeSelfExperience=null,getVideoDetailRecall=()=>({ok:false,reason:'memory-not-ready'}),getVideoAssociationRecall=async()=>[],captureRecallObservation:readRecallObservation=()=>null,observeEpisodeRecall=()=>{},onOwnerRecallQuote=()=>false,getRecentObservations=null,getObservationFrame=null,getAttachmentService=null,getTodoTaskAllowed=()=>true,getTodoEngine=()=>null,runTodo=async()=>({ok:false,error:'待办执行器尚未就绪'}),createUserMessage=null,onOwnerMemorySaved=async()=>{},onOwnerMessage=async()=>{},onOwnerEmotion=null,ownerAgreement=null,logger=console}){
   // Each capture belongs to one operation. Host providers may reuse their
   // object across bindings, including while a retriever is awaiting I/O.
   const captureRecallObservation=()=>{
@@ -594,6 +595,16 @@ export function createLongTermMemory({dataDir,dshHome,agents={},getConfig,define
         const off=agent.ctx.tools?.register?.(share);if(typeof off==='function')disposers.push(off)
       }
     }catch(e){logger.warn?.('观察附件工具挂载失败：'+String(e?.message||e).slice(0,100))}
+    // T04: only the bound main-session Agent receives the narrow current
+    // agreement tool; no automatic retrieval, memory write or external action.
+    if(roleEnabled&&autonomousLifeMode&&typeof ownerAgreement==='function')try{
+      const spec=defineTool({...ownerAgreementTool,output:MAIN_SESSION_OUTPUT,async execute(args,exec){
+        const ownerTurn=capturePrivateRead()
+        if(exec?.agent!==agent||!ownerTurn?.()||exec?.signal?.aborted)return {ok:false,reason:'owner-turn-required'}
+        return ownerAgreement(args,ownerTurn,{signal:exec.signal})
+      }})
+      const off=agent.ctx.tools?.register?.(spec);if(typeof off==='function')disposers.push(off)
+    }catch(e){logger.warn?.('主 Session 当前约定工具挂载失败：'+String(e?.message||e).slice(0,100))}
     if(roleEnabled&&autonomousLifeMode)try{const off=mountPrompt('context',{name:'dafeiyu-owner-todos',order:890,text:()=>{try{return isCurrentSelfSession()?'【自主待办】可自主调用 dafeiyu_todo_list 查看真实待办，也可选择不查看、延期或拒绝。写入与外发仍需原有授权。':''}catch{return ''}}});if(typeof off==='function')disposers.push(off)}catch(e){logger.warn?.('主 Session 待办上下文挂载失败：'+String(e?.message||e))}
     // The mounted main identity already contains current reviewed growth/style.
     // Never mount an independent second growth system prompt here.
@@ -685,7 +696,7 @@ export function createLongTermMemory({dataDir,dshHome,agents={},getConfig,define
         owner.recallContinuation=null;return result?.ok===true
       }
       return Object.assign(current,{request:owner.text,writeRequest:owner.rawWriteRequest,previousDmRequest:owner.previousDmRequest,
-        mode:owner.mode,workTaskId:owner.workTaskId,workEvidence:()=>current()&&owner.mode==='work'?owner.workEvidence.slice(-8):[],recordWorkEvidence,
+        mode:owner.mode,messageId:owner.messageId,workTaskId:owner.workTaskId,workEvidence:()=>current()&&owner.mode==='work'?owner.workEvidence.slice(-8):[],recordWorkEvidence,
         grantObservationPhase,consumeObservationPhase,grantRecallContinuation,consumeRecallContinuation,advanceRecallContinuation,
         rememberDmClarification:()=>{
           if(!current()||owner.privateReadClosed||owner.privateReadInFlight)return

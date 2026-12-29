@@ -57,7 +57,7 @@ const makeAgent = id => {
   return { id, ctx, eventHandlers, tools, prompts, session: { messages: [] } }
 }
 
-const createRuntime = ({ dataDir, agents, getSessionId, getRevision, authorizePrivateRead, captureRecallObservation, getRetriever }) => {
+const createRuntime = ({ dataDir, agents, getSessionId, getRevision, authorizePrivateRead, captureRecallObservation, getRetriever, ownerAgreement }) => {
   fs.mkdirSync(dataDir, { recursive: true })
   return createLongTermMemory({
     dataDir,
@@ -67,7 +67,7 @@ const createRuntime = ({ dataDir, agents, getSessionId, getRevision, authorizePr
     getSessionCapabilities: () => ({ persona: true, automaticMemory: true }),
     authorizePrivateRead,
     captureRecallObservation,
-    getRetriever,
+    getRetriever, ownerAgreement,
     defineTool: spec => spec,
     logger: { warn() {}, info() {} },
   })
@@ -378,6 +378,66 @@ try {
   } finally {
     legacyMemory.stop()
   }
+
+  // T04: real patched main-session registration, genuine claimed owner turn,
+  // upstream transaction lock and path validator, then handover/reopen.
+  // The Host event source is controlled here; this is not real DSH/QQ evidence.
+  const loadLib = name => import(pathToFileURL(path.join(packageRoot,'lib',name)).href)
+  const {createLifeAgreementKernel,AGREEMENT_FILE}=await loadLib('life-agreement-kernel.mjs')
+  const {createOwnerAgreementApplication}=await loadLib('life-agreement-application.mjs')
+  const {createTodoTransaction}=await loadLib('life-plan-store.mjs')
+  const {validateLocalDataPath}=await loadLib('storage-location.mjs')
+  const agreementDir=path.join(root,'agreement')
+  const a=makeAgent('session-agreement-a'), b=makeAgent('session-agreement-b')
+  let agreementSession=a.id, agreementRev=1, accountEpoch=1
+  const buildAgreementKernel=()=>createLifeAgreementKernel({dataDir:agreementDir,
+    withLock:createTodoTransaction({dataDir:agreementDir}).withLock,validateDataPath:validateLocalDataPath})
+  let kernel=buildAgreementKernel()
+  const runAgreement=createOwnerAgreementApplication({kernel:{change:(...args)=>kernel.change(...args),current:(...args)=>kernel.current(...args)},
+    getBinding:()=>({accountTag:'aaaaaaaaaaaaaaaa',characterId:'test-character',ownerUid:'123456',ownerQQ:'789012',generation:accountEpoch,policyRevision:agreementRev})})
+  const agreementMemory=createRuntime({dataDir:agreementDir,agents:new Map([[a.id,a],[b.id,b]]),
+    getSessionId:()=>agreementSession,getRevision:()=>agreementRev,ownerAgreement:runAgreement,
+    captureRecallObservation:()=>({accountTag:'aaaaaaaaaaaaaaaa',epoch:accountEpoch})})
+  const ownerMessage=(agent,id,content,turn,source)=>{
+    const message={id,role:'user',content,...(source?{source}:{})}
+    dispatch(agent,'agent/inbox/inserted',{message})
+    dispatch(agent,'agent/inbox/claimed',{turn,message})
+  }
+  try{
+    agreementMemory.start()
+    const spec=a.tools.get('dafeiyu_owner_agreement')
+    assert.ok(spec);assert.equal(b.tools.has(spec.name),false)
+    const req='碰到合适的空站台只有风声无配乐素材帮我留一个，不用搜索'
+    const args={action:'accept',expectedRevision:0,subject:'空站台',sound:'风声',music:'exclude',evidence:req}
+    const exec=agent=>({agent,signal:new AbortController().signal})
+    assert.equal((await spec.execute(args,exec(a))).ok,false)
+    ownerMessage(a,'synthetic',req,1,{kind:'plugin:dsh-onebot'})
+    assert.equal((await spec.execute(args,exec(a))).ok,false)
+    assert.equal(fs.existsSync(path.join(agreementDir,AGREEMENT_FILE)),false)
+    ownerMessage(a,'valid',req,2)
+    assert.equal((await spec.execute(args,exec(b))).ok,false)
+    const accepted=await spec.execute(args,exec(a))
+    assert.equal(accepted.ok,true,JSON.stringify(accepted))
+    assert.equal(fs.existsSync(path.join(agreementDir, 'owner-todos.json')),false)
+    assert.equal(fs.existsSync(path.join(agreementDir, '.owner-todos-write.lock')),false)
+    kernel=buildAgreementKernel()
+    agreementSession=b.id;agreementRev++;agreementMemory.refreshSessionMount()
+    assert.equal(a.tools.has(spec.name),false)
+    assert.equal((await spec.execute({action:'status'},exec(a))).ok,false)
+    const current=b.tools.get(spec.name)
+    ownerMessage(b,'correct','改成雨声',3)
+    const state=await current.execute({action:'status'},exec(b))
+    assert.equal(state.agreement.id,accepted.id)
+    assert.equal(state.agreement.sound,'风声')
+    const changed=await current.execute({action:'revise',expectedRevision:1,sound:'雨声',evidence:'改成雨声'},exec(b))
+    assert.equal(changed.revision,2)
+    accountEpoch++
+    assert.equal((await current.execute({action:'status'},exec(b))).ok,false)
+    ownerMessage(b,'revoke','撤回这个约定',4)
+    assert.equal((await current.execute({action:'revoke',expectedRevision:2,evidence:'撤回这个约定'},exec(b))).revision,3)
+    assert.equal((await current.execute({action:'status'},exec(b))).agreement.status,'revoked')
+  }finally{agreementMemory.stop()}
+  console.log('[agreement-runtime] controlled main-session registration, real plan lock, restart, revision, revocation, identity handover passed')
 
   // A malformed existing identity store must fail closed without being replaced.
   const damagedAgent = makeAgent('session-damaged')
