@@ -79,6 +79,13 @@ export function resolveMediaRootCandidates({ authority, tier, mediaDir, workspac
 }
 
 /** The Life private-memory owner is a separate identity, never adminUsers[0]. */
+/** Match only the explicitly configured Life owner, not the wider admin list. */
+export function isConfiguredLifeOwnerChat(chatId, ownerId) {
+  if (typeof chatId !== 'string' || typeof ownerId !== 'string') return false
+  const match = /^private:([1-9]\d{5,15})$/.exec(chatId)
+  return Boolean(match && /^[1-9]\d{5,15}$/.test(ownerId) && match[1] === ownerId)
+}
+
 export function resolveLifeOwnerId(configuredOwner, adminUsers) {
   const owner = typeof configuredOwner === 'string' ? configuredOwner.trim() : ''
   if (!/^[1-9]\d{5,15}$/.test(owner)) return ''
