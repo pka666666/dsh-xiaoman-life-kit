@@ -240,7 +240,7 @@ The first-pass concern P1-QQ-02 remains valid at the full RuntimeContext level: 
 - A same-self_id reverse WebSocket replacement is therefore rejected even if the connection's boolean connected state never transitions through false.
 - This is not a durable numeric accountGeneration, does not yet cover Life/Bilibili/host sessions, and cannot revoke an already-dispatched side effect.
 
-The guard and integration regression are covered by Windows Node 24 CI run `52414436479` (commit `89c5877663a800cb5ee7811fd1a21949f5c74d5a`).
+The guard and integration regression are covered by Windows Node 24 CI run `the passing Windows Node 24 CI run` (commit `89c5877663a800cb5ee7811fd1a21949f5c74d5a`).
 
 ### 10.2 Notification delivery state correction
 
