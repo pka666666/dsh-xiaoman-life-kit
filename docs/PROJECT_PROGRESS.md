@@ -215,3 +215,9 @@
 - 已确认 qq-durable-store.mjs:117 只是 `legacy import (once)` 注释造成词法动态候选误报。AST 动态候选 4 条：hostdeps.mjs:88、selfcheck.mjs:63、QQ client.js:88、gif-sheet.js:20；QQ client.js 的常量模块 ID 是宿主 static seed UI primitives，并有 fallback shim；其余动态依赖仍待逐个查明。fonts.js:278 仅词法候选，尚未复核。
 - 3 组历史 SCC 未变化且无扩张，但均未批准；分类仍 7/438，431 未分类。CI 绿灯不等于 T01 架构验收通过。
 - T06 代码发行闭环已证实，真实宿主撤权、Life channel 故障时任务追加、实际 OneBot transport 场景仍待实机验证。PR #25 仍 Draft，main 与生产环境未动。
+
+## 2026-12-29 CI #906：发行一致性恢复与 AST 差异基线
+
+- 修复 QQ final-sync patch 使用非标准文件分隔头导致的发行补丁比较失败：改为标准 `diff --git` + index 文件头。Windows CI #906（提交 `d830e24`）全流程成功：语法/隐私/离线测试、Life 与 QQ 补丁应用逐字节一致、Acorn fixture、AST 发行图提取和回归检查均通过。
+- 最新 AST 图 438/1105/666/0/4/3（nodes/edges/external/unresolved/dynamic/SCC）；词法图 438/1104/667/0/6。差异已输出并登记：AST 补出 cold-maintenance→cold-state-snapshot 与两个 node:fs 引用；词法对 portable-disaster-queue 中 node:fs、worker_threads 重复计数，并误计 node:sqlite。词法另报 qq-durable-store:117 与 t2i/fonts:278 两个动态候选，AST 未报，必须源码复核后才能关闭。
+- 三组历史 SCC 仍未批准；分类仍 7/438，431 个模块未分类。T01 未完成，不得将空边界规则命中或无新增循环写成结构验收通过。继续审查差异、动态加载契约、循环依赖职责、状态唯一写入者及配置唯一来源。实机验证仍按原安排暂缓。
