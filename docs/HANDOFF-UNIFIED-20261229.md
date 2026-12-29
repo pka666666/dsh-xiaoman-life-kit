@@ -457,3 +457,11 @@ PR #15 最新 head `3632a430b121a38e0062d6d01297b0f715a86925` 已通过 Windows 
 - T06：移植中断后 outcome-unknown 和不自动重试策略；执行状态与通知送达分离。D04/D07 真实部分写入根因仍待解决，E01–E08 仍 BLOCKED。
 - Windows Node 24 [CI #821](https://github.com/pka666666/dsh-xiaoman-life-kit/actions/runs/52530754621) SUCCESS：310/310 离线测试；Life 2.8.7 54 文件、OneBot 0.12.1 33 文件 pinned patch apply/parity；agreement/memory/Session rebind runtime probes PASS。
 - 下一步进入 T07 的隔离联合场景准备：先按锁定 S01–S06 编排单段模拟经历，明确每个事实、状态转移、实际动作、未执行动作和禁止结果；模拟/真实数据分开，不能用回放替代跨天真实体验。实机复验暂缓，不部署、不合并 main。
+
+
+## T07 联合演示准备交接（2026-12-29）
+
+- 已新增 [T07_JOINT_DEMO_PREPARATION_20261229.md](T07_JOINT_DEMO_PREPARATION_20261229.md)，逐项列出锁定 S01–S06 的操作顺序、必留证据、禁止结果和当前 readiness。
+- T07 仍未执行。T04–T06 集成候选 Windows CI #821 的 310/310 离线测试和 pinned npm parity 不是联合演示证据。
+- 当前主要缺口：S01 同一自然输入拆分约定与即时任务；S02 正在执行的任务接收自然语言 follow-up 并更新排序；S03/S04 真实观察或明确模拟经历接入现有 QQ 自然接话；S05 两管理员与普通成员跨群隔离联合演示；S06 真实 Windows Host 部分写入/通知失败/重启核对。
+- 按锁定任务依赖，T07 前置 T02/T05/T06 仍未全部达到真实场景结束条件。实机复验暂缓时只准备隔离数据与脚本，不提前宣称 T07 通过，不进入 T08。
