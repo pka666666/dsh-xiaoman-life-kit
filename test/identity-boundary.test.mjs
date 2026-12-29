@@ -1,0 +1,152 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import fs from 'node:fs'
+import path from 'node:path'
+import { fileURLToPath } from 'node:url'
+import {
+  resolveSessionAuthority,
+  resolveToolTier,
+  resolveMediaRootCandidates,
+} from '../overlay/dsh-onebot-qq/lib/identity-policy.js'
+import { authorizeToolInvocation } from '../overlay/dsh-onebot-qq/lib/tool-scope.js'
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
+
+test('unknown and unbound origins fail closed; only explicit host registration can trust a non-QQ session', () => {
+  assert.equal(resolveSessionAuthority({ sessionId: 'web-session' }), 'none')
+  assert.equal(resolveSessionAuthority({ sessionId: 'web-session', chatId: undefined, trustedHost: false }), 'none')
+  assert.equal(resolveSessionAuthority({ sessionId: 'web-session', chatId: undefined, trustedHost: true }), 'admin')
+  assert.equal(resolveSessionAuthority({ sessionId: '', chatId: undefined, trustedHost: true }), 'none')
+  assert.equal(resolveSessionAuthority({
+    sessionId: 'session-1', chatId: 'private:10001', chat: undefined, currentAdmin: true,
+  }), 'none')
+  assert.equal(resolveSessionAuthority({
+    sessionId: 'session-1', chatId: 'private:10001',
+    chat: { sessionId: 'different-session', activeTurnRole: 'admin' }, currentAdmin: true,
+  }), 'none')
+})
+
+test('all configured admins retain private-DM authority; group and stale roles fail closed', () => {
+  const admins = new Set(['10001', '10002'])
+  for (const userId of admins) {
+    assert.equal(resolveSessionAuthority({
+      sessionId: 'session-' + userId,
+      chatId: 'private:' + userId,
+      chat: { sessionId: 'session-' + userId, activeTurnRole: 'admin' },
+      currentAdmin: admins.has(userId),
+    }), 'admin')
+  }
+  assert.equal(resolveSessionAuthority({
+    sessionId: 'session-member',
+    chatId: 'private:20001',
+    chat: { sessionId: 'session-member', activeTurnRole: 'member' },
+    currentAdmin: false,
+  }), 'member')
+  assert.equal(resolveSessionAuthority({
+    sessionId: 'session-group',
+    chatId: 'group:30001',
+    chat: { sessionId: 'session-group', activeTurnRole: 'admin' },
+    currentAdmin: false,
+  }), 'member', 'group contexts never inherit private-DM admin authority')
+  assert.equal(resolveSessionAuthority({
+    sessionId: 'session-revoked',
+    chatId: 'private:10001',
+    chat: { sessionId: 'session-revoked', activeTurnRole: 'admin' },
+    currentAdmin: false,
+  }), 'member', 'removing an admin takes effect during the current turn')
+  assert.equal(resolveSessionAuthority({
+    sessionId: 'session-promoted',
+    chatId: 'private:10002',
+    chat: { sessionId: 'session-promoted', activeTurnRole: 'member' },
+    currentAdmin: true,
+  }), 'member', 'adding an admin does not elevate a turn already in progress')
+})
+
+test('memberTools tiers never collapse member-all into administrator authority', () => {
+  assert.equal(resolveToolTier('admin', 'none'), 'admin')
+  assert.equal(resolveToolTier('member', 'none'), 'none')
+  assert.equal(resolveToolTier('member', 'send'), 'send')
+  assert.equal(resolveToolTier('member', 'all'), 'member-all')
+  assert.equal(resolveToolTier('none', 'all'), 'none')
+})
+
+test('member send tier can only send to the originating conversation', () => {
+  const currentChatId = 'private:20001'
+  assert.equal(authorizeToolInvocation({
+    tier: 'send', toolName: 'qq_send_text', args: { text: 'hello' }, currentChatId,
+  }).ok, true)
+  assert.equal(authorizeToolInvocation({
+    tier: 'send', toolName: 'qq_send_image', args: { chat_id: currentChatId, sources: ['image.png'] }, currentChatId,
+  }).ok, true)
+  assert.equal(authorizeToolInvocation({
+    tier: 'send', toolName: 'qq_send_text', args: { chat_id: 'group:30001', text: 'leak' }, currentChatId,
+  }).ok, false)
+  assert.equal(authorizeToolInvocation({
+    tier: 'send', toolName: 'qq_send_text', args: { chat_id: 30001, text: 'invalid target type' }, currentChatId,
+  }).ok, false)
+  assert.equal(authorizeToolInvocation({
+    tier: 'send', toolName: 'qq_send_file', args: { chat_id: currentChatId, path: 'private.txt' }, currentChatId,
+  }).ok, false)
+})
+
+test('member-all is current-chat scoped and never grants NapCat API or forwarding', () => {
+  const currentChatId = 'group:30001'
+  assert.equal(authorizeToolInvocation({
+    tier: 'member-all', toolName: 'qq_send_file', args: { chat_id: currentChatId, path: 'media.png' }, currentChatId,
+  }).ok, true)
+  assert.equal(authorizeToolInvocation({
+    tier: 'member-all', toolName: 'qq_group_history', args: { group_id: '30001' }, currentChatId,
+  }).ok, true)
+  assert.equal(authorizeToolInvocation({
+    tier: 'member-all', toolName: 'qq_group_history', args: { group_id: '40001' }, currentChatId,
+  }).ok, false)
+  assert.equal(authorizeToolInvocation({
+    tier: 'member-all', toolName: 'qq_group_history', args: { group_id: '30001' }, currentChatId: 'private:20001',
+  }).ok, false)
+  assert.equal(authorizeToolInvocation({
+    tier: 'member-all', toolName: 'qq_napcat_api', args: { action: 'get_friend_list' }, currentChatId,
+  }).ok, false)
+  assert.equal(authorizeToolInvocation({
+    tier: 'member-all', toolName: 'qq_send_forward', args: { chat_id: currentChatId }, currentChatId,
+  }).ok, false)
+  assert.equal(authorizeToolInvocation({
+    tier: 'none', toolName: 'qq_send_text', args: { text: 'hello' }, currentChatId,
+  }).ok, false)
+  assert.equal(authorizeToolInvocation({
+    tier: 'admin', toolName: 'qq_napcat_api', args: { action: 'get_friend_list' }, currentChatId,
+  }).ok, true)
+  assert.equal(authorizeToolInvocation({
+    tier: 'admin', toolName: 'qq_send_text', args: { chat_id: 'private:99999', text: 'admin target' }, currentChatId,
+  }).ok, true)
+})
+
+test('media roots are role-scoped: members get plugin media only, admins get their workspace, unknown callers get none', () => {
+  assert.deepEqual(resolveMediaRootCandidates({
+    authority: 'admin', tier: 'admin', mediaDir: 'D:/media', workspace: 'D:/work/admin',
+  }), ['D:/media', 'D:/work/admin'])
+  assert.deepEqual(resolveMediaRootCandidates({
+    authority: 'admin', tier: 'admin', mediaDir: 'D:/media',
+  }), ['D:/media'], 'trusted host sessions have no QQ chat workspace')
+  assert.deepEqual(resolveMediaRootCandidates({
+    authority: 'member', tier: 'member-all', mediaDir: 'D:/media', workspace: 'D:/work/group',
+  }), ['D:/media'])
+  assert.deepEqual(resolveMediaRootCandidates({
+    authority: 'member', tier: 'send', mediaDir: 'D:/media', workspace: 'D:/work/group',
+  }), ['D:/media'])
+  assert.deepEqual(resolveMediaRootCandidates({
+    authority: 'none', tier: 'none', mediaDir: 'D:/media', workspace: 'D:/work',
+  }), [])
+})
+
+test('bridge and tool registration use the local identity and target-scope gates', () => {
+  const bridge = fs.readFileSync(path.join(root, 'overlay/dsh-onebot-qq/lib/bridge.js'), 'utf8')
+  const tools = fs.readFileSync(path.join(root, 'overlay/dsh-onebot-qq/lib/tools.js'), 'utf8')
+  const schema = fs.readFileSync(path.join(root, 'overlay/dsh-onebot-qq/lib/index.js'), 'utf8')
+  assert.match(bridge, /resolveSessionAuthority/)
+  assert.match(bridge, /this\.deps\.isTrustedHostSession/)
+  assert.match(bridge, /canEditFiles\(sessionId\)[\s\S]{0,120}currentSessionAuthority/)
+  assert.match(bridge, /resolveMediaRootCandidates/)
+  assert.match(tools, /authorizeToolInvocation/)
+  assert.match(tools, /currentChatId/)
+  assert.match(schema, /成员媒体仅可读插件媒体目录/)
+})
