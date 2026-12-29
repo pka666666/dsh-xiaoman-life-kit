@@ -426,7 +426,7 @@ export function createAutonomousPlanner({automaticSession=createAutomaticSession
   getLifeIntentionCues=()=>[],getPrivateLifeAffinity=()=>[],getLifeIntentions=()=>[],getActiveLifeIntentionReservations=()=>getLifeIntentions(),getLifeAccountTag=legacyNoAccountProvider,getLifeAccountGeneration=()=>0,isLocalOwnerMode=()=>false,getLocalOwnerScope=()=>'',isLocalOwnerSessionCurrent=()=>false,getAcceptedActionReservations=()=>getTodos(500),beginLifeExploration=()=>({ok:false}),beginLifeVideoExploration=()=>({ok:false}),beginInspectedOpportunity=()=>({ok:false}),beginCompletedVideoTodo=()=>({ok:false}),recordExplorationCueFailure=()=>null,completeLifeExploration=()=>({ok:false}),failLifeExploration=()=>({ok:false}),inspectLifeCreatorSpace=()=>({ok:false}),failLifeCreatorRead=()=>({ok:false}),pauseLifeExploration=()=>({ok:false}),abandonLifeExploration=()=>({ok:false}),executeLifeSearch=async()=>({ok:false}),executeCreatorSpace=async()=>({ok:false}),
   canLifeSearchPublicTopic=()=>false,publicTopicAvailable=()=>false,executeLifePublicTopicSearch=async()=>({ok:false}),beginLifePublicTopic=()=>({ok:false}),refineLifePublicTopic=()=>({ok:false}),
   executeVideoDiscussion=async()=>({ok:false}),inspectLifeVideoDiscussion=()=>({ok:false}),
-  executeLifeVideoObservation=async()=>({ok:false}),recordLifeVideoVisual=()=>({ok:false}),recordLifeVideoFocus=()=>({ok:false}),recordLifeVideoPartial=()=>({ok:false}),recordLifeVideoSpeechReceipt=()=>({ok:false}),
+  executeLifeVideoObservation=async()=>({ok:false}),recordLifeVideoVisual=()=>({ok:false}),recordLifeVideoFocus=()=>({ok:false}),recordLifeVideoPartial=()=>({ok:false}),recordLifeVideoSpeechReceipt=()=>({ok:false}),recordLifePassiveObservation=()=>null,
   recordLifeVideoSelection=null,
   withLifeVisualObservationLease=async(_scope,fn)=>fn(),
   hasVerifiedLifeVideoVisual=()=>false,canLifeObserveVideo=()=>false,
@@ -662,6 +662,10 @@ export function createAutonomousPlanner({automaticSession=createAutomaticSession
     if(visual){
       const receipt=recordLifeVideoVisual(next.id,visual,scope)
       if(receipt?.ok!==true)trace('video-observation-not-recorded')
+      // T05: only an already verified visual read may reach the passive
+      // observation port; the port and builder fail closed without a trusted
+      // acoustic artifact and never send, search or call a model.
+      try{recordLifePassiveObservation?.(result?.result?.data,visual,scope,()=>getLifeAccountTag()===scope)}catch{}
     }
     try{offerLifeWake({kind:'exploration-ready',platform:'life',
       sourceKey:next.id+':verified-video'})}catch{trace('video-followup-wake-unavailable')}
@@ -1436,6 +1440,9 @@ export function createAutonomousPlanner({automaticSession=createAutomaticSession
             'visual-read-receipt-unavailable'
           return {ok:false,reason:code}
         }
+        // T05 passive-encounter port: fires only after the real verified
+        // visual receipt; no recipient, outbox, model or extra read is derived.
+        try{recordLifePassiveObservation?.(result,{...proof,observationId},scope,()=>sameAccount()&&automaticSession.current())}catch{}
         // Only the current, private in-memory Life continuation receives this
         // bounded visual answer. Durable experience stores provenance, not raw
         // model output, JPEG or other untrusted media.

@@ -74,3 +74,10 @@
 - 生产切换由实施者报告，非本轮验收执行/授权；报告中按 `adminUsers` 首项设置 `lifeOwnerQQ` 不能证明该身份是项目主人，需所有者核对并按明确授权决定恢复或保留。不能据此认定生产放行，不能再自动更改配置或发送真实消息。生产原始证据及备份留本地，不在仓库保存实际路径/标识。热重载后 OneBot 不重连作为 T13 缺陷；staging 最终补丁覆盖问题待独立修复。
 
 - [Windows CI #949](https://github.com/pka666666/dsh-xiaoman-life-kit/actions/runs/52567254572)（`4872835ce04166f49609bf0c894b6beacef98419`）SUCCESS：373/373（58 文件）；Life 54、OneBot 36 发行一致；AST 440/1107/666/0/4/2，分类 132/308/0，禁止边和扩张循环为空。独立离线/发行验收通过，已保留 T01 修复。真实 Host/QQ 结论以实际被测版本及原报告环境为限，非本次 CI 证据。
+
+## 8. 2026-12-30 集成分支复跑：真实 T04 内核 + 真实 T05 端口
+
+- 分支 `codex/t04-t05-acceptance-20261230`（基线 `c095870`）；独立 worktree。未改生产 profile、未发真实 QQ/模型、未联网。
+- 用 pinned 归档重建三层补丁后的 OneBot 包，配合真实 DSH 0.3.0-rc.5 Cordis/Tools/原生 registry/dsh-scope 与 DSH Node v24.22.3 运行 `scripts/verify-t04-owner-agreement-host.mjs`：7/7 PASS。原 6 项继续通过（Agent 先于 Life、Life 重载换 schema、同轮重载、撤权/他人 owner/缺 schema、scope dispose、bridge.stop）；新增 `real-kernel-lifecycle`：真实 `createLifeAgreementKernel` + `createOwnerAgreementApplication` + T05 ledger/runtime，经真实 Host 工具管道执行 status→accept→revise→revoke；验证 `owner-agreements.json` 落盘与权限、跨 Life 重启保留 revision、改口/撤回后旧候选引用失效、旧观察不能复活、主会话轮次与 QQ 工具经同一 scope/内核/文件看到同一版本。同步验证 T05 端口：夹具 live 证据匹配当前约定后保留候选但不含发送权；不匹配/无约定不写盘；撤回后不产生新候选。
+- 对应覆盖：T04-1（工具层四动作与 status）、T04-2（跨重启）、T04-3（旧候选/旧观察不复活）、T04-4（Life 先/后启动、新通道实例重载；DSH 进程级真实热重载仍属会话 06/T13，本轮未改运行中生产实例）、T04-5（旧 schema/旧凭据/旧工具失效，见原用例 2/3）、T04-6（主会话与 QQ 共用同一内核）。
+- 未覆盖：生产真实 QQ 对话中的 revise/revoke（上一轮仅 status/accept 实机记录）；真实模型选择；真实 B站观看触发 live 候选；真实 DSH 进程热重载下同一 Agent 连续会话（会话 06 负责连接恢复，本会话仅验证代码层旧凭据失效）。以上仍未完成，不能把本次真实 Host 探针等同生产端到端验收。

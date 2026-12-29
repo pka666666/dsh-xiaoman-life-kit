@@ -384,3 +384,10 @@
 - 同期既有真实 Host 探针在同一候选包上通过：`verify-task-agent-host.mjs`、`verify-t04-owner-agreement-host.mjs` 6/6、`verify-qq-tool-guard-host.mjs`、`verify-task-guard-host.mjs`。
 - 离线与发行门禁：`node scripts/check-all.mjs` 4/4 门禁、59 个测试文件 375/375 通过；`verify-patch-apply.mjs --local-archives` 通过（Life 2.8.7 54 文件、OneBot 0.12.1 36 文件逐字节一致；agreement/memory runtime、Session rebind 1/1）。T01 独立验收列出的 `PromptLoader` 历史风险经复现已修复。
 - NOT RUN（不放行）：真实桌面 GUI/CUA、真实 QQ 外发与 WS 入站端到端、真实模型、persistent-in-memory PTC、真实账号导出、`/doctor usage` 经 outbound 实测、真实 Life owner bridge 同进程联合探针、`stage_cli.py`；CI 结果待推送后由远端给出。
+
+## 2026-12-30 T04 剩余验收复跑与 T05 受信观察端口接线（分支 `codex/t04-t05-acceptance-20261230`，基线 `c095870`）
+
+- T05 开发：新增 `life-passive-observation-ledger.mjs`（scope 绑定、live/simulation 分文件、只存证据引用与受限标签、原子写、损坏/过期/越界 fail-closed）、`life-passive-observation-source.mjs`（只接受同次只读结果显式挂载的 verified-frame + verified-acoustic 构件；标题/字幕/ASR/模型文本不参与；缺声学构件即拒绝）、`life-passive-agreement-runtime.mjs`（无生效约定静默无操作；经现有 passive evidence 准入后才写本地投影并调用内核 `retainOpportunity`；无发送/模型/记忆写入）。唯一装配在 Life `index.js` 与 `autonomous-planner.mjs` 两处已验证视觉读取成功后；返回 `mayRetain`/`retained`，无 `maySend`。
+- 真实边界：当前 B站读取不产出 `result.passiveAgreementEvidence`，也无真实声学验证器，因此生产 live 路径仍在证据构造处 fail-closed，不产生 live 候选；真实声学来源、结构化视觉主体标签、真实 B站 live 候选、QQ 自然接话/允许的自主分享与发送前复查仍未完成。T05 部分完成、不放行。
+- T04：本机真实 DSH 0.3.0-rc.5 运行时（DSH Node v24.22.3）复跑 `scripts/verify-t04-owner-agreement-host.mjs` 7/7 PASS；新增 `real-kernel-lifecycle` 以真实 T04 内核/应用与真实 T05 端口经真实 Host 工具管道验证 status/accept/revise/revoke、跨重启、候选失效、主会话与 QQ 同内核。生产真实 QQ revise/revoke、真实模型、进程级热重载下同一 Agent 连续会话仍未实机覆盖（热重载连接恢复属会话 06）。
+- 门禁：`node scripts/check-all.mjs` 通过（59 文件，379/379）；`node scripts/verify-patch-apply.mjs --local-archives <pinned>` 通过（Life 57 文件、OneBot 36 文件一致；运行时探针通过；词法库存 nodes=443/edges=1110/cycles=2、分类 135/308/0、边界违规为空）。本地无 acorn，`XIAOMAN_AST_AUDIT=1` 未运行；未推送、未触发远端 Windows CI。详见 `docs/T05_PASSIVE_EVIDENCE_REPLAY_20261229.md` 与 `docs/T04_REAL_HOST_ACCEPTANCE_20261230.md`。

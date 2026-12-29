@@ -1,0 +1,54 @@
+/** Single T05 passive-encounter bridge between trusted verified observations
+ * and the existing T04 agreement kernel. It has no model call, memory write,
+ * sender, search or scheduling. Admission is still owned by the existing
+ * passive evidence module; candidate references are still owned by the kernel.
+ * The observation ledger is only written after admission matches the current
+ * agreement version, so title/ASR-only or unmatched material is not stored.
+ */
+import {createPassiveAgreementEvidence} from './life-passive-agreement-evidence.mjs'
+
+const deny = reason => ({ok:false, reason})
+const hex = /^[a-f0-9]{64}$/
+const MODES = ['live', 'isolated-simulation']
+
+export function createPassiveAgreementRuntime({kernel, ledger, mode='live'}={}) {
+  if (!MODES.includes(mode) || typeof kernel?.current !== 'function' ||
+      typeof kernel?.checkOpportunity !== 'function' || typeof kernel?.retainOpportunity !== 'function' ||
+      typeof ledger?.record !== 'function' || typeof ledger?.read !== 'function' || ledger.mode !== mode) {
+    throw TypeError('passive agreement runtime dependencies missing')
+  }
+  // Synchronous single-call context: admission reads the pending observation
+  // for this call, or falls back to the stored projection. No global cache.
+  let pending = null
+  const readObservation = (id, {scope, isCurrent}={}) => {
+    if (pending && id === pending.id && scope === pending.scope &&
+        typeof isCurrent === 'function' && isCurrent() === true) return pending
+    return ledger.read(id, {scope, isCurrent})
+  }
+  const assess = createPassiveAgreementEvidence({kernel, readObservation, mode})
+  function observe(context, observation) {
+    try {
+      if (!context || typeof context.isCurrent !== 'function' || context.isCurrent() !== true ||
+          !hex.test(context.scope || '')) return deny('owner-context-unavailable')
+      if (!observation || observation.scope !== context.scope ||
+          typeof observation.id !== 'string' || observation.origin !== mode ||
+          observation.simulationOnly !== (mode === 'isolated-simulation')) {
+        return deny('observation-scope-mismatch')
+      }
+      const current = kernel.current(context)
+      if (current?.ok !== true) return deny('agreement-unavailable')
+      if (current.agreement?.status !== 'active') return {ok:true, retained:false, reason:'no-active-agreement'}
+      pending = observation
+      const admission = assess(context, {
+        agreementId:current.agreement.id, revision:current.agreement.revision, observationId:observation.id,
+      })
+      pending = null
+      if (admission.ok !== true) return admission
+      const stored = ledger.record(observation)
+      if (stored?.ok !== true) return stored
+      return kernel.retainOpportunity(context, admission)
+    } catch { return deny('passive-observation-unavailable') }
+    finally { pending = null }
+  }
+  return Object.freeze({mode, observe})
+}

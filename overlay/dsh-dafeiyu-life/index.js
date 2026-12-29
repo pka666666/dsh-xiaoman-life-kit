@@ -279,8 +279,11 @@ import { createMainSessionCompactor, resolveMainSessionCompactionServices, mainS
 import { createMainSessionSource } from './lib/main-session-source.mjs'
 import {createMainSessionRecovery} from './lib/main-session-recovery.mjs'
 import { createLongTermMemory } from './lib/long-term-memory.mjs'
-import { createLifeAgreementKernel } from './lib/life-agreement-kernel.mjs'
+import { agreementScope, createLifeAgreementKernel } from './lib/life-agreement-kernel.mjs'
 import { createOwnerAgreementApplication, ownerAgreementTool } from './lib/life-agreement-application.mjs'
+import { createPassiveObservationLedger } from './lib/life-passive-observation-ledger.mjs'
+import { createPassiveAgreementRuntime } from './lib/life-passive-agreement-runtime.mjs'
+import { buildLivePassiveObservation } from './lib/life-passive-observation-source.mjs'
 import { createHostSessionIntegration,createAutomaticSessionScope,sessionIntegrationPaused } from './lib/session-integration-policy.mjs'
 import { createMemoryRetriever,publicVisualAssociationContext,offerDeliveredLifeAssociation } from './lib/memory-retriever.mjs'
 import {createEmbeddingRuntimeManager} from './lib/embedding-runtime-manager.mjs'
@@ -7186,14 +7189,34 @@ ${persona ? '你在这个场景下的角色人格与表达方式（真实性和�
   // agreement type: passive encounters must never enter executable ownerTodos.
   const agreementKernel=createLifeAgreementKernel({dataDir:stateDir,
     withLock:createTodoTransaction({dataDir:stateDir}).withLock,validateDataPath:validateLocalDataPath})
-  const ownerAgreement=createOwnerAgreementApplication({kernel:agreementKernel,getBinding:()=>{
+  const ownerAgreementBinding=()=>{
     refreshCfg()
     if(cfg.masterEnabled!==true||!platformReady()||!integrationAvailable()||
       sessionIntegration.getCapabilities()?.autonomous!==true)return {}
     return {accountTag:trustedLifeAccountTag(),generation:accountBinding.generation(),
       policyRevision:getSessionIntegration().revision,characterId:accountBinding.characterId(),
       ownerUid:String(cfg.dmOwnerUid||''),ownerQQ:readQQChannel()?.getOwnerId()||''}
-  }})
+  }
+  const ownerAgreement=createOwnerAgreementApplication({kernel:agreementKernel,getBinding:ownerAgreementBinding})
+  // T05: trusted passive observations are projected locally, then admitted by
+  // the existing evidence module and retained only against the current T04
+  // agreement. The live builder requires explicit verified visual + acoustic
+  // artifacts; without a real acoustic source it stays fail-closed and yields
+  // no candidate, message, memory write or model call.
+  const passiveObservationLedger=createPassiveObservationLedger({dataDir:stateDir,
+    withLock:createTodoTransaction({dataDir:stateDir}).withLock,validateDataPath:validateLocalDataPath})
+  const passiveAgreementRuntime=createPassiveAgreementRuntime({kernel:agreementKernel,ledger:passiveObservationLedger})
+  const recordLifePassiveObservation=(result,proof,scope,isCurrent)=>{
+    try{
+      if(typeof isCurrent!=='function'||isCurrent()!==true)return {ok:false,reason:'life-read-scope-changed'}
+      const currentScope=agreementScope(ownerAgreementBinding())
+      if(!scope||currentScope!==scope)return {ok:false,reason:'agreement-scope-unavailable'}
+      const built=buildLivePassiveObservation({scope:currentScope,result,proof,evidence:result?.passiveAgreementEvidence})
+      if(built.ok!==true)return built
+      return passiveAgreementRuntime.observe({scope:currentScope,
+        isCurrent:()=>isCurrent()===true&&agreementScope(ownerAgreementBinding())===currentScope},built.observation)
+    }catch{return {ok:false,reason:'passive-observation-unavailable'}}
+  }
   longTermMemory = createLongTermMemory({
     createUserMessage,ownerAgreement,
     getRecentObservations:currentRecentObservations,
@@ -8740,6 +8763,7 @@ ${persona ? '你在这个场景下的角色人格与表达方式（真实性和�
     },
     recordLifeVideoSelection:markLifeEpisodeSelected,
     recordLifeVideoVisual:(id,proof,tag)=>lifeOpportunities.recordVideoVisual(id,proof,tag),
+    recordLifePassiveObservation,
     recordLifeVideoFocus:(id,proof,tag)=>lifeOpportunities.recordVideoFocus(id,proof,tag),
     recordLifeVideoPartial:(id,proof,tag)=>lifeOpportunities.recordVideoPartial(id,proof,tag),
     recordLifeVideoSpeechReceipt:(id,proof,tag)=>lifeOpportunities.recordVideoSpeechReceipt(id,proof,tag),
