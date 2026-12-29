@@ -626,6 +626,16 @@ export class ChatBridge {
                 policyTimer.unref?.();
                 agent.followup(createUserMessage({ content: [{ type: 'text', text: prompt }], source: { kind: 'plugin:dsh-onebot' } }));
             },
+            followup: async instruction => {
+                const text = String(instruction ?? '').trim();
+                if (disposed || !checkAuthority() || task.status !== 'running' || task.cancelRequested || !text || text.length > 500)
+                    return false;
+                await Promise.resolve(agent.followup(createUserMessage({
+                    content: [{ type: 'text', text: '主人对当前后台任务的补充要求。请在当前任务内处理，不要新建任务，不要扩大操作范围；若与任务无关，不要改变任务目标。\n\n' + text }],
+                    source: { kind: 'plugin:dsh-onebot' },
+                })));
+                return true;
+            },
             cancel: cause => {
                 if (task.status === 'running') {
                     task.cancelRequested = true;
