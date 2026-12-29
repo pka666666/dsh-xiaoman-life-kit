@@ -545,6 +545,10 @@ export function registerTaskFollowupTool(ctx, bridge) {
                 return { ok: false, reason: 'task-id-mismatch' };
             if (typeof bridge.asyncTasks?.followup !== 'function')
                 return { ok: false, reason: 'task-followup-unavailable' };
+            // Claim synchronously before dispatch. A lost acknowledgement
+            // must never turn a second tool call into a duplicate instruction.
+            if (!proof() || proof.claimTaskFollowup?.() !== true)
+                return { ok: false, reason: 'task-followup-claim-unavailable' };
             return bridge.asyncTasks.followup({
                 chatId, userId: match[1], taskId, instruction: request,
             });

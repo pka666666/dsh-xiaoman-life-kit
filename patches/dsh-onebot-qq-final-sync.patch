@@ -1,7 +1,22 @@
-===================================================================
+diff --git a/lib/async-task-runner.js b/lib/async-task-runner.js
+index ce63126..36bb95b 100644
 --- a/lib/async-task-runner.js
 +++ b/lib/async-task-runner.js
-@@ -442,7 +442,12 @@ export class AsyncTaskRunner {
+@@ -304,7 +304,12 @@ export class AsyncTaskRunner {
+     async flush() { await this.startPromise; await this.writeChain; }
+     async _send(chatId, text) {
+         try {
+-            const ids = await this.sendToChat(chatId, text, { armFollowup: false });
++            const account = this._currentAccount();
++            const ownerId = /^private:(\d+)$/.exec(chatId)?.[1];
++            const canCommit = () => !this.stopping && this.isAdminPrivate(chatId, ownerId) &&
++                this._accountAllows({ accountId: account.id });
++            if (!canCommit()) return false;
++            const ids = await this.sendToChat(chatId, text, { armFollowup: false, canCommit });
+             return Array.isArray(ids) ? ids.length > 0 : ids !== undefined && ids !== null && ids !== false;
+         } catch (error) {
+             this.log('warn', '后台任务通知发送失败: ' + this._err(error));
+@@ -442,7 +447,12 @@ export class AsyncTaskRunner {
              [task] = active;
          }
          if (!this._accountAllows(task)) return { ok: false, reason: 'account-changed' };
@@ -15,7 +30,7 @@
          if (typeof handle?.followup !== 'function')
              return { ok: false, reason: 'followup-unavailable' };
          let accepted = false;
-@@ -622,7 +627,8 @@ export class AsyncTaskRunner {
+@@ -622,7 +632,8 @@ export class AsyncTaskRunner {
                  registeredSession = task.sessionId = sid;
                  this.bySession.set(sid, task.id);
              }
@@ -25,7 +40,7 @@
              this.log('info', '后台任务 ' + task.id + ' 开始执行' + (sid ? ' (session ' + sid + ')' : ''));
              const readPromptTokens = async () => {
                  if (typeof handle.readPromptTokens !== 'function') return null;
-@@ -655,7 +661,9 @@ export class AsyncTaskRunner {
+@@ -655,7 +666,9 @@ export class AsyncTaskRunner {
                  // that the host or a tool performed no operation.
                  task._executionDispatched = true;
                  await handle.start();
@@ -36,9 +51,28 @@
                  task.promptTokensEnd = await readPromptTokens();
                  if (task._usageReported && typeof handle.readTokenUsage === 'function') {
                      try {
-===================================================================
+@@ -854,7 +867,7 @@ export class AsyncTaskRunner {
+         // a message_id. A thrown error also cannot rule out partial delivery.
+         let confirmed = false;
+         try {
+-            const sendOptions = { armFollowup: false };
++            const sendOptions = { armFollowup: false, canCommit: () => authorized() && online() };
+             if (typeof this.getAccountId === 'function' && typeof task.accountId === 'string' && task.accountId !== '')
+                 sendOptions.expectedAccountId = task.accountId;
+             const ids = await this.sendToChat(chatId, this._notificationText(task), sendOptions);
+diff --git a/lib/bridge.js b/lib/bridge.js
+index 67eb2f9..e37851b 100644
 --- a/lib/bridge.js
 +++ b/lib/bridge.js
+@@ -632,7 +632,7 @@ export class ChatBridge {
+                 if (disposed || !checkAuthority() || task.status !== 'running' || task.cancelRequested || !text || text.length > 500)
+                     return false;
+                 await Promise.resolve(agent.followup(createUserMessage({
+-                    content: [{ type: 'text', text: '主人对当前后台任务的补充要求。请在当前任务内处理，不要新建任务，不要扩大操作范围；若与任务无关，不要改变任务目标。\n\n' + text }],
++                    content: [{ type: 'text', text: '当前任务委托人的补充要求。请在当前任务内处理，不要新建任务，不要扩大操作范围；若与任务无关，不要改变任务目标。\n\n' + text }],
+                     source: { kind: 'plugin:dsh-onebot' },
+                 })));
+                 return true;
 @@ -887,12 +887,12 @@ export class ChatBridge {
      async handleInbound(event, opts = {}) {
          // 小满：主人发来显式纠正/撤回口令（不对/等等/别回/我说错了…）时，取消正在生成的回合并吞掉这条口令。
@@ -73,25 +107,28 @@
              tracker.prepare(source, hostMessage, current);
          }
          try { chat.agent.followup(hostMessage); }
-@@ -2353,11 +2351,16 @@ export class ChatBridge {
+@@ -2353,11 +2351,18 @@ export class ChatBridge {
              log: (level, message) => this.deps.log(level, message),
          });
      }
 -    captureAgreementOwnerTurn(agent) {
-+    captureTrustedAdminTurn(agent) {
++    _captureCurrentTurn(agent, forTask) {
          if (!agent || agent.status !== 'running') return null;
-         const captured = this._agreementTurnTrackers?.get(agent.ctx)?.capture();
+-        const captured = this._agreementTurnTrackers?.get(agent.ctx)?.capture();
++        const captured = this._agreementTurnTrackers?.get(agent.ctx)?.capture({ forTask });
          return captured?.() === true ? Object.assign(() => agent.status === 'running' && captured() === true, captured) : null;
      }
-+    // Compatibility name for the Life-only application path. Life ownership is
-+    // checked separately by invokeOwnerAgreement; this proof is admin/turn trust only.
++    captureTrustedAdminTurn(agent) {
++        return this._captureCurrentTurn(agent, true);
++    }
++    // Life ownership is checked separately by invokeOwnerAgreement.
 +    captureAgreementOwnerTurn(agent) {
-+        return this.captureTrustedAdminTurn(agent);
++        return this._captureCurrentTurn(agent, false);
 +    }
      invokeOwnerAgreement(args, agent, channel) {
          try {
              if (!agent || agent.status !== 'running' || !channel ||
-@@ -2365,7 +2368,9 @@ export class ChatBridge {
+@@ -2365,7 +2370,9 @@ export class ChatBridge {
                  return { ok: false, reason: 'owner-agreement-context-unavailable' };
              }
              const chatId = this.chatForSession(String(agent.session?.id ?? ''));
@@ -102,7 +139,8 @@
                  return { ok: false, reason: 'owner-agreement-context-unavailable' };
              }
              const ownerTurn = this.captureAgreementOwnerTurn(agent);
-===================================================================
+diff --git a/lib/tools.js b/lib/tools.js
+index a1040f1..4bc5483 100644
 --- a/lib/tools.js
 +++ b/lib/tools.js
 @@ -515,10 +515,10 @@ export function registerOwnerAgreementTool(ctx, bridge, channel) {
@@ -119,7 +157,7 @@
          },
          output: {
              schema: { type: 'json' },
-@@ -529,11 +529,24 @@ export function registerTaskFollowupTool(ctx, bridge) {
+@@ -529,11 +529,28 @@ export function registerTaskFollowupTool(ctx, bridge) {
              const sessionId = exec?.agent?.session?.id;
              const chatId = typeof sessionId === 'string' ? bridge.chatForSession(sessionId) : undefined;
              const match = /^private:(\d+)$/.exec(typeof chatId === 'string' ? chatId : '');
@@ -140,12 +178,65 @@
 +                return { ok: false, reason: 'task-id-mismatch' };
              if (typeof bridge.asyncTasks?.followup !== 'function')
                  return { ok: false, reason: 'task-followup-unavailable' };
++            // Claim synchronously before dispatch. A lost acknowledgement
++            // must never turn a second tool call into a duplicate instruction.
++            if (!proof() || proof.claimTaskFollowup?.() !== true)
++                return { ok: false, reason: 'task-followup-claim-unavailable' };
              return bridge.asyncTasks.followup({
 -                chatId, userId: match[1], taskId: args.task_id, instruction: args.instruction,
 +                chatId, userId: match[1], taskId, instruction: request,
              });
          },
      });
+diff --git a/lib/qq-agreement-owner-turn.js b/lib/qq-agreement-owner-turn.js
+index 4146139..82ae961 100644
+--- a/lib/qq-agreement-owner-turn.js
++++ b/lib/qq-agreement-owner-turn.js
+@@ -106,13 +106,20 @@ export function createQQAgreementTurnTracker(){
+       message?.role==='user'&&message.source?.kind==='plugin:dsh-onebot')return
+     clear()
+   }
+-  function capture(){
++  function capture({forTask=false}={}){
+     const record=active
+     const current=()=>active===record&&currentProof(record?.isCurrent)
+     if(!record||!current())return null
+     // It is not a capability by its string fields. The live closure must
+     // still hold at the application transaction boundary.
+-    return Object.assign(current,{mode:'life',channel:'qq',messageId:record.source.mid,
++    // All captures of the same Host claim share one task admission.
++    // Do not clear Life's independent agreement proof or reset on lost ACK.
++    if(forTask)current.claimTaskFollowup=()=>{
++      if(!current()||record.taskClaimed)return false
++      record.taskClaimed=true
++      return true
++    }
++    return Object.assign(current,{mode:forTask?'task':'life',channel:'qq',messageId:record.source.mid,
+       hostMessageId:record.id,ownerId:record.source.owner,botId:record.source.bot,request:record.source.request})
+   }
+   return Object.freeze({prepare,claim,inserted,clear,capture})
+diff --git a/lib/outbound.js b/lib/outbound.js
+index 28ef9c0..1f43b2d 100644
+--- a/lib/outbound.js
++++ b/lib/outbound.js
+@@ -445,6 +445,8 @@ export class OutboundPipeline {
+     /** Optional origin-account fence for account-bound system notifications.
+      * Only callers that supply expectedAccountId opt in; other sends are unchanged. */
+     assertExpectedAccount(options) {
++        if (options?.canCommit !== undefined && options.canCommit() !== true)
++            throw new OneBotActionError('Outbound authority changed; send cancelled');
+         const expected = options?.expectedAccountId;
+         if (expected === undefined || expected === null || expected === '')
+             return;
+@@ -475,7 +477,7 @@ export class OutboundPipeline {
+                 return [];
+             }
+             if (!this.ctx.connected()) {
+-                if (options.queuable === true && !options.expectedAccountId) {
++                if (options.queuable === true && !options.expectedAccountId && options.canCommit === undefined) {
+                     // pipeline-hooks.md #23: the park used to be silent.
+                     this.ctx.log('debug', '连接断开，回复已排队等待重连补发: ' + chatId);
+                     this.ctx.trace?.(chatId, { stage: 'queue', ok: true, reason: TRACE_REASONS.outboundQueued });
 ===================================================================
 --- a/lib/client.js
 +++ b/lib/client.js

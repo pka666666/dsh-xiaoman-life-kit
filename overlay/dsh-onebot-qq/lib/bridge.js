@@ -632,7 +632,7 @@ export class ChatBridge {
                 if (disposed || !checkAuthority() || task.status !== 'running' || task.cancelRequested || !text || text.length > 500)
                     return false;
                 await Promise.resolve(agent.followup(createUserMessage({
-                    content: [{ type: 'text', text: '主人对当前后台任务的补充要求。请在当前任务内处理，不要新建任务，不要扩大操作范围；若与任务无关，不要改变任务目标。\n\n' + text }],
+                    content: [{ type: 'text', text: '当前任务委托人的补充要求。请在当前任务内处理，不要新建任务，不要扩大操作范围；若与任务无关，不要改变任务目标。\n\n' + text }],
                     source: { kind: 'plugin:dsh-onebot' },
                 })));
                 return true;
@@ -2351,15 +2351,17 @@ export class ChatBridge {
             log: (level, message) => this.deps.log(level, message),
         });
     }
-    captureTrustedAdminTurn(agent) {
+    _captureCurrentTurn(agent, forTask) {
         if (!agent || agent.status !== 'running') return null;
-        const captured = this._agreementTurnTrackers?.get(agent.ctx)?.capture();
+        const captured = this._agreementTurnTrackers?.get(agent.ctx)?.capture({ forTask });
         return captured?.() === true ? Object.assign(() => agent.status === 'running' && captured() === true, captured) : null;
     }
-    // Compatibility name for the Life-only application path. Life ownership is
-    // checked separately by invokeOwnerAgreement; this proof is admin/turn trust only.
+    captureTrustedAdminTurn(agent) {
+        return this._captureCurrentTurn(agent, true);
+    }
+    // Life ownership is checked separately by invokeOwnerAgreement.
     captureAgreementOwnerTurn(agent) {
-        return this.captureTrustedAdminTurn(agent);
+        return this._captureCurrentTurn(agent, false);
     }
     invokeOwnerAgreement(args, agent, channel) {
         try {

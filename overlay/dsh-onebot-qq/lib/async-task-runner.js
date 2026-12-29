@@ -304,7 +304,12 @@ export class AsyncTaskRunner {
     async flush() { await this.startPromise; await this.writeChain; }
     async _send(chatId, text) {
         try {
-            const ids = await this.sendToChat(chatId, text, { armFollowup: false });
+            const account = this._currentAccount();
+            const ownerId = /^private:(\d+)$/.exec(chatId)?.[1];
+            const canCommit = () => !this.stopping && this.isAdminPrivate(chatId, ownerId) &&
+                this._accountAllows({ accountId: account.id });
+            if (!canCommit()) return false;
+            const ids = await this.sendToChat(chatId, text, { armFollowup: false, canCommit });
             return Array.isArray(ids) ? ids.length > 0 : ids !== undefined && ids !== null && ids !== false;
         } catch (error) {
             this.log('warn', '后台任务通知发送失败: ' + this._err(error));
@@ -862,7 +867,7 @@ export class AsyncTaskRunner {
         // a message_id. A thrown error also cannot rule out partial delivery.
         let confirmed = false;
         try {
-            const sendOptions = { armFollowup: false };
+            const sendOptions = { armFollowup: false, canCommit: () => authorized() && online() };
             if (typeof this.getAccountId === 'function' && typeof task.accountId === 'string' && task.accountId !== '')
                 sendOptions.expectedAccountId = task.accountId;
             const ids = await this.sendToChat(chatId, this._notificationText(task), sendOptions);

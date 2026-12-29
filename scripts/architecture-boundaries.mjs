@@ -27,7 +27,9 @@ export const classified = Object.freeze({
 export function boundaryViolations(graph, layers=classified) {
  return graph.edges.filter(({from,to})=>{
    const a=layers[from], b=layers[to]
-   return (['behavior-kernel','memory-kernel'].includes(a) && b==='bridge-protocol')
+   return (from.startsWith('shared/') && !to.startsWith('shared/'))
+     || (a==='channel' && b==='memory-kernel')
+     || (['behavior-kernel','memory-kernel'].includes(a) && b==='bridge-protocol')
      || (a==='memory-kernel' && ['channel','behavior-application','behavior-kernel'].includes(b))
      || (a==='behavior-kernel' && ['channel','memory-kernel','behavior-application'].includes(b))
  })
@@ -60,14 +62,14 @@ export function classificationCoverage(nodes, layers=classified) {
 
 // Observed sites, not approvals. Permit removal but no additional computed loads.
 const observedLoads = [
- ['dsh-dafeiyu-life/lib/hostdeps.mjs','import'],
- ['dsh-dafeiyu-life/selfcheck.mjs','import'],
- ['dsh-onebot-qq/lib/client.js','require'],
- ['dsh-onebot-qq/lib/gif-sheet.js','require'],
+ ['dsh-dafeiyu-life/lib/hostdeps.mjs','import','url'],
+ ['dsh-dafeiyu-life/selfcheck.mjs','import','TemplateLiteral'],
+ ['dsh-onebot-qq/lib/client.js','require','HOST_PRIMITIVES_ID'],
+ ['dsh-onebot-qq/lib/gif-sheet.js','require','name'],
 ]
 export function enforceReleaseGraph(graph) {
  const remaining = new Set(observedLoads.map(pair=>JSON.stringify(pair)))
- const unexpectedLoads = graph.dynamic.filter(({from,kind})=>!remaining.delete(JSON.stringify([from,kind])))
+ const unexpectedLoads = graph.dynamic.filter(({from,kind,operand})=>!remaining.delete(JSON.stringify([from,kind,operand])))
  const {missingClassified} = classificationCoverage(graph.nodes)
  const failures = {...architectureRegressions(graph), unresolved:graph.unresolved, missingClassified, unexpectedLoads}
  if (Object.values(failures).some(items=>items.length))

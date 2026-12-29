@@ -119,3 +119,13 @@ test('T06 no task injection before preparation/start or during post-idle meterin
   assert.equal(disposed,1)
   assert.equal(runner.active.size,0)
 })
+
+test('T06 a trusted turn admits one followup even under concurrent replay', async () => {
+  const f = foreground('请把T12放在前面')
+  const proof = f.bridge.captureAgreementOwnerTurn(f.agent)
+  const results = await Promise.all([f.run(),f.run()])
+  assert.equal(results.filter(x=>x.ok).length,1)
+  assert.equal(f.calls.length,1)
+  assert.equal(proof(),true)
+  assert.equal((await f.run()).ok,false)
+})

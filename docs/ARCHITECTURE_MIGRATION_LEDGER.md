@@ -163,3 +163,10 @@ CI #870 分类覆盖回归、#875 Acorn 8.15.0 真实解析专项均 SUCCESS。�
 - CI #924（提交 `4004751`）已完整 SUCCESS：Windows Node 24、语法/补丁覆盖/隐私扫描/离线测试、pinned npm 发行补丁应用、OneBot/Life overlay 对比、Acorn AST 发行依赖审计均通过。说明新增 final-sync hunk 在 pinned 发行包上可应用且 overlay 一致；该 CI 对应的是优先取 default export 的中间版本。
 - 随后将导出选择进一步收紧为“先接受完整 named-export surface，否则接受完整 default-export surface，否则 fallback”，避免 default 属性存在但不完整时遮蔽完整命名导出。相应 overlay、final-sync patch 与 wiring 断言已同步；CI #925–#928 正在/排队验证此最终候选。
 - 因此 #924 是发行补丁闭环的有效前序证据，但不能替代最终 named/default 优先级版本的最新 CI。真实宿主 seed 缺项运行态仍未实测。
+
+### 2026-12-29 结构门禁及生命周期纠偏
+
+- AST 门禁及引用位置：042fcc2 / #933 SUCCESS；分类 22/438。独立审查提出 channel→memory-kernel、shared→具体插件及动态 operand 替换漏检，新增回归并拦截。当前仅为已分类范围和已知动态加载位置的基线保护，未认可历史循环。
+- SCC 实际边（CI #933）：cold-state-snapshot→storage-migration-queue（assertMigrationStartupSafe）；portable-disaster-queue→storage-migration-queue（readMigrationJob）、→cold-state-snapshot（5 个恢复入口）；storage-migration-queue→portable-disaster-queue（offlineReservationLock、readPortableDisasterJob）；storage-location↔storage-vision-cache-access（probeVisionCacheAccess / validateLocalDataPath）；prompt-setup↔prompt（readMemoryFiles / expandHome）。后续应拆出无反向依赖的职责，必须在 pinned 发行验证。
+- T04 Life 装配修复 98661c9 / #934 SUCCESS，唯一约定 schema 来自 life-agreement-application，注册失败及 dispose 释放桥和 timer。OneBot 重载绑定及既有 Agent schema 失效仍待处理。
+- T06 5ca5643 / #935 SUCCESS，旧子串匹配和 prepare/收尾期间追加退出；独立复审后追加 claim 范围为当前 Host turn，保持原文、任务编号、当前管理员及账号约束。T03 通知出站动态执行权限增加 canCommit 围栏。真实 Host 未验证；未完成结构验收。

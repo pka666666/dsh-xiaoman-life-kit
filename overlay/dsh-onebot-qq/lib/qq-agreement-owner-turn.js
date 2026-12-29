@@ -106,13 +106,20 @@ export function createQQAgreementTurnTracker(){
       message?.role==='user'&&message.source?.kind==='plugin:dsh-onebot')return
     clear()
   }
-  function capture(){
+  function capture({forTask=false}={}){
     const record=active
     const current=()=>active===record&&currentProof(record?.isCurrent)
     if(!record||!current())return null
     // It is not a capability by its string fields. The live closure must
     // still hold at the application transaction boundary.
-    return Object.assign(current,{mode:'life',channel:'qq',messageId:record.source.mid,
+    // All captures of the same Host claim share one task admission.
+    // Do not clear Life's independent agreement proof or reset on lost ACK.
+    if(forTask)current.claimTaskFollowup=()=>{
+      if(!current()||record.taskClaimed)return false
+      record.taskClaimed=true
+      return true
+    }
+    return Object.assign(current,{mode:forTask?'task':'life',channel:'qq',messageId:record.source.mid,
       hostMessageId:record.id,ownerId:record.source.owner,botId:record.source.bot,request:record.source.request})
   }
   return Object.freeze({prepare,claim,inserted,clear,capture})

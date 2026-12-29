@@ -48,12 +48,18 @@ test('T01 passive evidence use case and QQ owner gate have explicit layer record
 import { enforceReleaseGraph } from '../scripts/architecture-boundaries.mjs'
 test('AST release gate fails on missing contracts, unknown loads, cycles and bridge bypass',()=>{
  const nodes=Object.keys(classified)
- const site={from:'dsh-onebot-qq/lib/client.js',kind:'require',line:88}
+ const site={from:'dsh-onebot-qq/lib/client.js',kind:'require',line:88,operand:'HOST_PRIMITIVES_ID'}
  const base={nodes,edges:[],dynamic:[site],unresolved:[],cycles:legacyCycles}
  enforceReleaseGraph(base)
  for(const change of [
-  {nodes:nodes.slice(1)}, {dynamic:[site,site]}, {dynamic:[{...site,kind:'import'}]},
+  {nodes:nodes.slice(1)}, {dynamic:[site,site]}, {dynamic:[{...site,operand:'newUserInput'}]}, {dynamic:[{...site,kind:'import'}]},
   {unresolved:[{from:'a',spec:'./missing'}]}, {cycles:[['x','y']]},
   {edges:[{from:'dsh-dafeiyu-life/lib/life-agreement-kernel.mjs',to:'shared/qq-bridge-channel.mjs',line:9}]}
  ]) assert.throws(()=>enforceReleaseGraph({...base,...change}),/AST release dependency regression/)
+})
+
+test('channel must not bypass memory application; shared stays independent',()=>{
+ const edges=[{from:'dsh-onebot-qq/lib/bridge.js',to:'dsh-dafeiyu-life/lib/identity-memory-store.mjs'},
+ {from:'shared/runtime-context.mjs',to:'dsh-onebot-qq/lib/bridge.js'}]
+ assert.deepEqual(boundaryViolations({edges}),edges)
 })
