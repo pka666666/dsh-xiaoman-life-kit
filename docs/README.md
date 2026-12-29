@@ -71,3 +71,8 @@
 | [Life dev.53](../overlay/dsh-dafeiyu-life/docs/architecture/2.7.1-dev53-semantic-recall-comment-health.md) | 语义回忆、评论审批与可观测性 |
 | [Life dev.70](../overlay/dsh-dafeiyu-life/docs/architecture/2.7.1-dev70-dynamic-verification-and-visible-life-quotas.md) | 动态评论核验和额度边界 |
 | [Life dev.73](../overlay/dsh-dafeiyu-life/docs/architecture/2.7.1-dev73-life-pace-and-decision-clarity.md) | 生活来源、考虑节奏与意愿回执 |
+
+## 动态架构治理
+
+- [架构迁移台账](ARCHITECTURE_MIGRATION_LEDGER.md)：职责迁移、旧路径退出、结构证据与待核查项。
+- [项目工作约定 §8](PROJECT_WORK_RULES.md#8-架构治理与独立验收所有者批准2026-12-29)：独立审查、双重验收与门禁要求。

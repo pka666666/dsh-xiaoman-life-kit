@@ -20,6 +20,7 @@ for (const pkg of packages) {
   const patchFiles = [
     path.join(repo, 'patches', pkg.dir + '.patch'),
     path.join(repo, 'patches', pkg.dir + '-overlay-sync.patch'),
+    path.join(repo, 'patches', pkg.dir + '-final-sync.patch'),
   ].filter(file => fs.existsSync(file))
   const overlayFiles = walk(overlayRoot).map(file => path.relative(overlayRoot, file).split(path.sep).join('/')).sort()
   const patchEntries = patchFiles.map(file => {
@@ -37,7 +38,7 @@ for (const pkg of packages) {
       let actualOld = 0, actualNew = 0
       for (let j = i + 1; j < entry.lines.length; j++) {
         const line = entry.lines[j]
-        if (line.startsWith('@@ ') || line === '===================================================================' || line.startsWith('--- a/') || line === '--- /dev/null') break
+        if (line.startsWith('diff --git ') || line.startsWith('@@ ') || line === '===================================================================' || line.startsWith('--- a/') || line === '--- /dev/null') break
         if (line.startsWith('\\')) continue
         if (line.startsWith(' ')) { actualOld++; actualNew++ }
         else if (line.startsWith('+')) actualNew++

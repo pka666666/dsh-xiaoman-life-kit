@@ -86,9 +86,14 @@ window.__ModuleLoader__.load({
         var hostPrimitives = null;
         try {
             var primitiveModule = require(HOST_PRIMITIVES_ID);
-            hostPrimitives = primitiveModule != null && typeof primitiveModule.Switch === "function"
-                ? primitiveModule
-                : primitiveModule != null && primitiveModule.default != null && typeof primitiveModule.default.Switch === "function"
+            var requiredPrimitiveNames = ["Switch", "Checkbox", "Tag", "Button", "SegmentedControl", "SegmentedTabs", "Input"];
+            var hasCompletePrimitiveSurface = function (candidate) {
+                return candidate != null && requiredPrimitiveNames.every(function (name) {
+                    return typeof candidate[name] === "function";
+                });
+            };
+            hostPrimitives = hasCompletePrimitiveSurface(primitiveModule) ? primitiveModule
+                : hasCompletePrimitiveSurface(primitiveModule != null ? primitiveModule.default : null)
                     ? primitiveModule.default
                     : null;
         }

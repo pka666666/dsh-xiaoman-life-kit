@@ -1,6 +1,6 @@
 ===================================================================
 diff --git a/index.js b/index.js
-index d4f2bec..c87fa10 100644
+index d4f2bec..d96c755 100644
 --- a/index.js
 +++ b/index.js
 @@ -136,7 +136,7 @@ import { checkOwnerContact } from './lib/owner-contact-policy.mjs'
@@ -17,7 +17,7 @@ index d4f2bec..c87fa10 100644
  import {createMainSessionRecovery} from './lib/main-session-recovery.mjs'
  import { createLongTermMemory } from './lib/long-term-memory.mjs'
 +import { createLifeAgreementKernel } from './lib/life-agreement-kernel.mjs'
-+import { createOwnerAgreementApplication } from './lib/life-agreement-application.mjs'
++import { createOwnerAgreementApplication, ownerAgreementTool } from './lib/life-agreement-application.mjs'
  import { createHostSessionIntegration,createAutomaticSessionScope,sessionIntegrationPaused } from './lib/session-integration-policy.mjs'
  import { createMemoryRetriever,publicVisualAssociationContext,offerDeliveredLifeAssociation } from './lib/memory-retriever.mjs'
  import {createEmbeddingRuntimeManager} from './lib/embedding-runtime-manager.mjs'
@@ -52,7 +52,7 @@ index d4f2bec..c87fa10 100644
      getRecentObservations:currentRecentObservations,
      getObservationFrame:currentObservationFrame,
      getAttachmentService:name=>ctx.get(name),
-@@ -13814,6 +13814,7 @@
+@@ -13800,6 +13814,7 @@ logger:{warn:m=>log('社交意图：'+m)}
        onVoiceStyleProposals:(proposals,candidates)=>personalityEvolution?.applyVoiceStyleProposals(proposals,candidates)||{ok:false,added:0,skipped:'personality-growth-unavailable'},
        recordEpisode:async(event)=>{const tag=trustedLifeAccountTag();return lifeMemoryCoordinator.recordEvents([tag?{...event,accountTag:tag}:event],{reflect:true})},
        getTransport:()=>qqChannel,getOwnerId:()=>qqChannel.getOwnerId(),
@@ -60,6 +60,36 @@ index d4f2bec..c87fa10 100644
        // 本机补丁 2026-12-28：QQ 群聊/主人私聊图片识别，复用 Life 宿主视觉模型（与社交图片识别同一 hostModel/runHostModelText 通道；受 incomingImageRecognitionEnabled 开关约束）。
        describeQqImage:async(input={})=>{
          try{
+@@ -13826,11 +13841,24 @@ logger:{warn:m=>log('社交意图：'+m)}
+       },
+       logger:{warn:m=>log('⚠️ '+m)},now:Date.now,
+     })
+-    qqChannel.attachBridge(qqOwnerBridge)
+-    const uninstallQQChannel=installQQChannel(qqChannel)
+-    const qqOutboxTimer=setInterval(()=>{void qqOwnerBridge?.flushProactive?.().catch(()=>{})},60_000);qqOutboxTimer.unref?.()
+-    ctx.effect(()=>()=>clearInterval(qqOutboxTimer),'bili-duty: QQ 主人主动分享待发队列')
+-    ctx.effect(()=>()=>{try{uninstallQQChannel()}catch{}try{qqOwnerBridge?.close?.()}catch{}}, 'bili-duty: QQ 主人私聊共享通道')
++    const bridge=qqOwnerBridge
++    let detach, uninstall, timer, released=false
++    const release=()=>{
++      if(released)return
++      released=true
++      if(qqOwnerBridge===bridge)qqOwnerBridge=null
++      try{if(timer!==undefined)clearInterval(timer)}catch{}
++      try{uninstall?.()}catch{}
++      try{detach?.()}catch{}
++      try{bridge.close()}catch{}
++    }
++    try{
++      detach=qqChannel.attachBridge(bridge)
++      timer=setInterval(()=>{if(!released)void bridge.flushProactive?.().catch(()=>{})},60_000)
++      timer.unref?.()
++      ctx.effect(()=>release,'bili-duty: QQ 主人私聊共享通道与待发队列')
++      if(!released)uninstall=installQQChannel(qqChannel)
++    }catch(error){release();throw error}
+   }catch(error){log('⚠️ QQ 主人私聊共享通道未挂上：'+String(error?.message||error).slice(0,120))}
+   // 小满·梗百科 B站自学：把 life 已配置的模型路由借给梗百科做候选提炼；只返回文本，不授予发送/文件/终端能力。
+   try{
 
 ===================================================================
 diff --git a/lib/autonomous-planner.mjs b/lib/autonomous-planner.mjs
@@ -268,12 +298,12 @@ index 0000000..f2c7614
 ===================================================================
 diff --git a/lib/life-agreement-kernel.mjs b/lib/life-agreement-kernel.mjs
 new file mode 100644
-index 0000000..edda4b7
 --- /dev/null
 +++ b/lib/life-agreement-kernel.mjs
-@@ -0,0 +1,138 @@
+@@ -0,0 +1,183 @@
 +/** Canonical current owner agreement, distinct from executable todos and memories.
 + * One passive material agreement per trusted owner/account scope in T04.
++ * Candidate references are bounded to the current agreement revision.
 + * No search, scheduling, recall, delivery, or authorization side effects.
 + */
 +import {createHash, randomUUID} from 'node:crypto'
@@ -282,7 +312,9 @@ index 0000000..edda4b7
 +import {privateLabelSafe} from './life-private-policy.mjs'
 +
 +export const AGREEMENT_FILE = 'owner-agreements.json'
-+const MAX_BYTES = 256_000, MAX_SCOPES = 32, MAX_EVENTS = 256
++const MAX_BYTES = 256_000, MAX_SCOPES = 32, MAX_EVENTS = 256, MAX_CANDIDATES = 16
++const SIMULATION_FILE = 'owner-agreements.simulation.json'
++const reference = v => typeof v==='string' && /^[A-Za-z0-9:_-]{1,120}$/.test(v)
 +const hash = value => createHash('sha256').update(JSON.stringify(value)).digest('hex')
 +const hex = /^[a-f0-9]{64}$/
 +const idPattern = /^agreement-[a-f0-9-]{36}$/
@@ -300,7 +332,13 @@ index 0000000..edda4b7
 +      !/^[1-9]\d{0,18}$/.test(ownerUid||'') || !/^[1-9]\d{5,15}$/.test(ownerQQ||'')) return ''
 +  return hash(['owner-agreement-v1',accountTag,characterId,ownerUid,ownerQQ])
 +}
-+const validRow = r => exactKeys(r,['id','revision','status','subject','sound','excludeMusic','quietUntil','endedBy','events']) &&
++const validCandidate = (c,mode) => exactKeys(c,['observationId','visualEvidenceId','audioEvidenceId','origin','simulationOnly','retainedAt']) &&
++  reference(c.observationId)&&reference(c.visualEvidenceId)&&reference(c.audioEvidenceId)&&
++  c.origin===mode&&c.simulationOnly===(mode==='isolated-simulation')&&integer(c.retainedAt)
++const validRow = (r,mode) => exactKeys(r,['id','revision','status','subject','sound','excludeMusic','quietUntil','endedBy','events','candidates']) &&
++  (r.candidates===undefined || Array.isArray(r.candidates)&&r.candidates.length<=MAX_CANDIDATES&&
++    (r.status==='active'||r.candidates.length===0)&&r.candidates.every(c=>validCandidate(c,mode))&&
++    new Set(r.candidates.map(c=>c.observationId)).size===r.candidates.length) &&
 +  idPattern.test(r.id||'') && integer(r.revision) && r.revision>0 &&
 +  ['active','revoked'].includes(r.status) && integer(r.quietUntil) &&
 +  (r.status==='active' ? text(r.subject,100)&&text(r.sound,100)&&typeof r.excludeMusic==='boolean'&&r.endedBy==='' : r.subject===''&&r.sound===''&&r.excludeMusic===false&&r.endedBy==='owner-revoked') &&
@@ -316,9 +354,11 @@ index 0000000..edda4b7
 + * Caller supplies the real Life storage adapters; there is no alternate store.
 + * Recheck identity inside the lock, immediately before a write and on return.
 + */
-+export function createLifeAgreementKernel({dataDir,withLock,validateDataPath,now=Date.now}={}) {
++export function createLifeAgreementKernel({dataDir,withLock,validateDataPath,now=Date.now,mode='live'}={}) {
 +  if(typeof withLock!=='function'||typeof validateDataPath!=='function')throw TypeError('agreement storage unavailable')
-+  const file=join(dataDir,AGREEMENT_FILE)
++  if(!['live','isolated-simulation'].includes(mode))throw TypeError('agreement mode invalid')
++  // A simulation never even opens the production agreement filename.
++  const file=join(dataDir,mode==='live'?AGREEMENT_FILE:SIMULATION_FILE)
 +  function load(){
 +    validateDataPath(dataDir,{allowMissing:true})
 +    let st
@@ -326,7 +366,7 @@ index 0000000..edda4b7
 +    if(!st.isFile()||st.isSymbolicLink()||st.size>MAX_BYTES)throw Error('agreement storage unsafe')
 +    const d=JSON.parse(readFileSync(file,'utf8'))
 +    if(!exactKeys(d,['version','scopes'])||d.version!==1||!d.scopes||typeof d.scopes!=='object'||Array.isArray(d.scopes)||
-+      Object.keys(d.scopes).length>MAX_SCOPES||Object.entries(d.scopes).some(([k,r])=>!hex.test(k)||!validRow(r)))throw Error('agreement storage invalid')
++      Object.keys(d.scopes).length>MAX_SCOPES||Object.entries(d.scopes).some(([k,r])=>!hex.test(k)||!validRow(r,mode)))throw Error('agreement storage invalid')
 +    return d
 +  }
 +  function save(d,current){
@@ -391,14 +431,14 @@ index 0000000..edda4b7
 +        quietUntil:quietUntil??row?.quietUntil??0,
 +        endedBy:action==='revoke'?'owner-revoked':'',
 +        events:[...(row?.events||[]),{key,proposal:signature,revision}]}
-+      if(!validRow(next))return deny('invalid-agreement-change')
++      if(!validRow(next,mode))return deny('invalid-agreement-change')
 +      d.scopes[context.scope]=next
 +      if(!save(d,isCurrent))return deny('owner-context-changed')
 +      return {ok:true,id:next.id,revision,status:next.status}
 +    })
 +  }
 +  /** T05 may retain a candidate reference only after verified passive observation.
-+   * This is not an authorization to send, and stores no candidate or experience.
++   * This check is read-only, is not authorization to send, and stores no experience.
 +   * Stale versions and unverified/title-only observations must not proceed.
 +   */
 +  function checkOpportunity(context,{id,revision,observationId,source,verified,matched}={}){
@@ -408,7 +448,41 @@ index 0000000..edda4b7
 +      return {ok:true,agreementId:id,revision,observationId,mayRetain:true,quiet:now()<row.quietUntil}
 +    })
 +  }
-+  return Object.freeze({current,change,checkOpportunity})
++  /** Internal, trusted evidence-adapter entry only. Not a model/tool API.
++   * Recheck the exact version in the transaction that persists the reference.
++   * No text, media, sender authority or transport receipts enter this record.
++   */
++  function retainOpportunity(context,admission){
++    if(!exactKeys(admission,['ok','agreementId','revision','observationId','mayRetain','quiet','origin','simulationOnly','visualEvidenceId','audioEvidenceId'])||
++      admission.ok!==true||admission.mayRetain!==true||admission.origin!==mode||
++      admission.simulationOnly!==(mode==='isolated-simulation'))return deny('candidate-admission-invalid')
++    const {agreementId,revision,observationId,visualEvidenceId,audioEvidenceId,origin,simulationOnly}=admission
++    const candidate={observationId,visualEvidenceId,audioEvidenceId,origin,simulationOnly,retainedAt:now()}
++    if(!validCandidate(candidate,mode))return deny('candidate-admission-invalid')
++    return checked(context,(d,row,isCurrent)=>{
++      if(!row||row.status!=='active'||row.id!==agreementId||row.revision!==revision)return deny('agreement-not-current')
++      const candidates=row.candidates||[],prior=candidates.find(c=>c.observationId===observationId)
++      if(prior){
++        if(prior.visualEvidenceId!==visualEvidenceId||prior.audioEvidenceId!==audioEvidenceId)return deny('candidate-evidence-conflict')
++        return {ok:true,duplicate:true,candidate:{...prior},agreementId,revision,quiet:now()<row.quietUntil}
++      }
++      if(candidates.length>=MAX_CANDIDATES)return deny('candidate-capacity-reached')
++      row.candidates=[...candidates,candidate]
++      if(!save(d,isCurrent))return deny('owner-context-changed')
++      return {ok:true,retained:true,candidate:{...candidate},agreementId,revision,quiet:now()<row.quietUntil}
++    })
++  }
++  /** Current-version, explicitly scoped read for later recall/use cases.
++   * Changing/revoking the agreement discards candidate references with the
++   * previous row; the underlying observed experience is not owned here.
++   */
++  function currentCandidates(context,{agreementId,revision}={}){
++    return checked(context,(_d,row)=>{
++      if(!row||row.status!=='active'||row.id!==agreementId||row.revision!==revision)return deny('agreement-not-current')
++      return {ok:true,agreementId,revision,quiet:now()<row.quietUntil,candidates:(row.candidates||[]).map(c=>({...c}))}
++    })
++  }
++  return Object.freeze({current,change,checkOpportunity,retainOpportunity,currentCandidates})
 +}
 ===================================================================
 diff --git a/lib/life-experience-readiness.mjs b/lib/life-experience-readiness.mjs
@@ -601,4 +675,64 @@ new file mode 100644
 +      return apply(args, ownerTurn);
 +    } catch { return denied(); }
 +  };
++}
+===================================================================
+diff --git a/lib/life-passive-agreement-evidence.mjs b/lib/life-passive-agreement-evidence.mjs
+new file mode 100644
+--- /dev/null
++++ b/lib/life-passive-agreement-evidence.mjs
+@@ -0,0 +1,54 @@
++/** T05 evidence admission. No browsing, model invocation, memory write,
++ * candidate persistence, or transport. Only an already observed reference
++ * from the trusted, scoped observation adapter can enter the agreement check.
++ *
++ * Simulation and live evidence remain explicitly separate. The existing
++ * vision/ASR implementation is NOT an acoustic (wind/rain/music) verifier.
++ */
++const deny=reason=>({ok:false,reason})
++const ref=value=>typeof value==='string'&&/^[A-Za-z0-9:_-]{1,120}$/.test(value)
++const labels=value=>Array.isArray(value)&&value.length<=12&&value.every(x=>typeof x==='string'&&x.length>0&&x.length<=100)
++export function createPassiveAgreementEvidence({kernel,readObservation,mode='live'}={}){
++  if(!['live','isolated-simulation'].includes(mode)||typeof kernel?.current!=='function'||typeof kernel?.checkOpportunity!=='function')throw TypeError('passive agreement dependencies missing')
++  const simulated=mode==='isolated-simulation'
++  return function assess(context,{agreementId,revision,observationId}={}){
++    if(typeof readObservation!=='function')return deny('observation-adapter-unavailable')
++    if(!ref(agreementId)||!Number.isSafeInteger(revision)||revision<1||!ref(observationId))return deny('invalid-agreement-reference')
++    try{
++      const current=kernel.current(context),agreement=current?.agreement
++      if(current?.ok!==true||agreement?.status!=='active'||agreement.id!==agreementId||agreement.revision!==revision)return deny('agreement-not-current')
++      // No search fallbacks; this dependency is a read-only local evidence
++      // projection, not a model or arbitrary network tool.
++      const o=readObservation(observationId,{scope:context.scope,isCurrent:context.isCurrent})
++      if(!o||o.id!==observationId||o.origin!==mode||o.source!=='passive-encounter')return deny('observation-not-eligible')
++      if(simulated&&o.simulationOnly!==true||!simulated&&o.simulationOnly!==false)return deny('observation-scope-mismatch')
++      const {visual,audio}=o
++      const visualBasis=simulated?'simulated-frame':'verified-frame'
++      const audioBasis=simulated?'simulated-acoustic':'verified-acoustic'
++      if(visual?.basis!==visualBasis||!ref(visual.evidenceId)||!labels(visual.subjects)||
++        audio?.basis!==audioBasis||!ref(audio.evidenceId)||!labels(audio.sounds)||
++        ![true,false,null].includes(audio.musicPresent))return deny('observation-evidence-incomplete')
++      // The first slice uses evidence labels supplied by the observation
++      // adapter, not title/description/ASR keyword matching. General semantic
++      // normalization is not inferred or added as a model call here.
++      if(!visual.subjects.includes(agreement.subject)||!audio.sounds.includes(agreement.sound)||
++        agreement.excludeMusic&&audio.musicPresent!==false)return deny('observation-no-match')
++      const admission=kernel.checkOpportunity(context,{id:agreementId,revision,observationId,source:'passive-encounter',verified:true,matched:true})
++      if(!admission.ok)return admission
++      return {...admission,origin:mode,simulationOnly:simulated,
++        visualEvidenceId:visual.evidenceId,audioEvidenceId:audio.evidenceId}
++    }catch{return deny('observation-evidence-unavailable')}
++  }
++}
++
++/** Explicit retention use case. Admission by itself remains read-only.
++ * The kernel owns storage and the final revision/identity check. No sender.
++ */
++export function createPassiveAgreementRetention(deps){
++  const assess=createPassiveAgreementEvidence(deps)
++  if(typeof deps?.kernel?.retainOpportunity!=='function')throw TypeError('candidate storage unavailable')
++  return (context,input)=>{
++    const result=assess(context,input)
++    return result.ok?deps.kernel.retainOpportunity(context,result):result
++  }
 +}

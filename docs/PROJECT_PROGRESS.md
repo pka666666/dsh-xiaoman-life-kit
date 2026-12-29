@@ -3,8 +3,8 @@
 > **本文件是唯一的滚动进度总览，可以随实际工作灵活更新。**  
 > 产品目标、总体架构和任务验收基线已锁定，见 [锁定记录](xiaoman/设计基线锁定记录.md)。本文件只记录实施事实，不修改任务定义或降低验收标准。
 >
-> 最后核对：2026-12-29（T03 仍待独立 Host 复验；T04 当前代码候选 Windows CI 已通过）
-> 当前开发基线：`codex/t04-current-state-agreements-20261229`（T03 独立复验分支不改）
+> 最后核对：2026-12-29（T03/T04 真实 Host 复验仍待安排；T04–T06 隔离集成候选 Windows CI 已通过）
+> 当前开发基线：`codex/t04-t05-t06-integration-20261229`（Draft PR #25；T03 独立复验分支不改）
 > 进度维护原则：每次实质性工作后更新；状态必须有证据，未知不猜测。
 
 ## 状态定义
@@ -39,10 +39,10 @@
 | T01 | 目标和边界 | 部分完成（本机安装态已核验；体验对照/场景回放未完成） | 候选修复代码提交 `cb13f0f077ef1ff7f28721cbd75a5f25cd7fc87c`（之后仅有文档/交接更新时需核对 HEAD）；工程差异基线 `0be2e5b972a735ce6443ec6e563a8cbaa9a54d3a`；S01–S16 预期/禁止结果、事实所有权、证据责任与差额责任映射已建立；本机当前安装版本已核验，历史体验对照仍未找到。PR base 不等于体验对照版本 | 保留 DSH 0.3.0-rc.5、Life 2.8.7、OneBot 0.12.1 的只读安装证据；候选未安装，上游包完整性匹配；Life overlay 50 文件 30 同/14 异/6 缺，OneBot 29 文件 21 同/7 异/1 缺。历史完整体验对照未找到；冻结可复现当前对照并回放 S01–S16 后再关闭 T01 |
 | T02 | 基线和计量 | 部分完成 | Life Host 模型调用观测、场景/路由汇总和阶段耗时已有实现与 Windows CI 证据；后台任务有累计用量；QQ 普通前台逐轮计量仍有缺口，真实账单与长期样本不足 | 补 QQ 前台安全计量，固定同 Session/账号代际的计量边界；真实 usage 缺失标未知，不按字符估算 |
 | T03 | 隐私与电脑控制边界 | 待独立复验（历史 2 FAIL，不放行） | 原真实运行层 45/45 PASS、PTC 8/8 PASS、Life 受控 11 PASS；仍有 M09 非法 sender、诊断 ZIP 隐私两个真实 FAIL。本轮候选 `e1d38f057ed5` 已修复两处、同步 /stop 和 connected 残留；Linux 离线 280/282（两项既有 Windows 路径失败在基线复现）；Windows CI #767 282/282；Life50/OneBot31 精确 npm parity PASS | 隔离真实 Host 重跑 M09 和诊断 ZIP canary、原权限回归、/stop/重载，未执行不得判 PASS；仍不部署、不合并 main。见专项审计最新记录 |
-| T04 | 当下状态与约定 | 部分完成（主 Session 已接线；QQ 来源/claim 隔离候选） | 当前代码 head `11e02220e550`；Windows Node 24 CI #786 SUCCESS，测试/语法/隐私/patch coverage 与 Life/OneBot pinned overlay parity 全部门禁通过；跨渠道 `main:` / `qq:` 幂等隔离已加入。 | QQ 约定工具仍未注册、未接通统一 ownerAgreement use case；真实 Host claim/ID/撤权/重连未验证；后续还需任务引用、可用记忆和 T13 备份恢复；见 [T04 专项](T04_CURRENT_AGREEMENT_20261229.md) |
-| T05 | 一次自主经历与一次接话 | 隔离接口准备 | T04 版本围栏可供候选复查；只读 metadata、标题、Whisper 转写不能证明风声或无配乐，真实视听与候选持久化尚未接入 | 三类标记模拟浏览及真实证据口，留而不发、静默、撤回与跨天去重、QQ 自然接话；不写生产记忆 |
-| T06 | 一次受托任务 | 部分完成 / 局部阻塞 | QQ `/task` slice 的隔离真实宿主和受控验收通过；C01–C10 PASS。D04/D07 文件部分写入报告 FAIL；E01–E08 桌面控制 BLOCKED | 先解决/验证 D04、D07 部分结果保留；排查可信隔离桌面的 CUA helper |
-| T07 | 第一次联合演示 | 未启动 | 尚无覆盖 S01–S06 的完整跨天联合回放 | 等 T02、T05、T06 达到前置条件后联合演示 |
+| T04 | 当下状态与约定 | 部分完成（主 Session 与 QQ 统一约定工具已接线；真实 Host 待验收） | T04 代码候选 Windows Node 24 CI #818 SUCCESS；集成候选 CI #821 初次通过；最新集成 CI #842 已通过 314/314 离线测试和 Life/OneBot pinned npm parity。QQ 工具仅在 owner-private Agent scope 注册，执行时双侧重新校验 claimed-turn closure，仍复用唯一 Life application/kernel。 | 真实 Host inbox/claimed 唯一关联、Steer/合并/重试/重连、QQ status/accept/revise/revoke 端到端和即时撤权待实机复验；后续还需任务引用、可用记忆与 T13 备份恢复；见 [T04 专项](T04_CURRENT_AGREEMENT_20261229.md) |
+| T05 | 一次自主经历与一次接话 | 部分完成（隔离证据准入与版本化候选引用已实现） | 集成候选最新 CI #842：314/314 PASS；T05 有 live/simulation 严格隔离、模拟存储隔离、每版本最多 16 个候选引用、版本变更/撤回清理旧引用、重复观察幂等；不授予发送权。真实音频证据与实际自主经历 provider 尚未接入。 | 接入可信真实观察来源，验证真实声学证据和自主浏览/情绪兴趣链；接通已有 QQ 自然接话，不增加无依据模型调用；完成跨天体验回放后再关闭 T05；见 [T05 专项](T05_PASSIVE_EVIDENCE_REPLAY_20261229.md) |
+| T06 | 一次受托任务 | 部分完成 / 局部阻塞 | 集成候选最新 CI #842：314/314 PASS；新增管理员私聊 qq_task_followup 路由与多任务歧义拒绝；中断后将已派发/有工具调用/有 turn 的任务标记 outcome-unknown，未知副作用不自动重试，送达状态与执行结果分开。D04/D07 的真实部分写入根因仍未解决；E01–E08 桌面控制仍 BLOCKED。 | 在隔离 Windows provider 重现并修复/验证 D04、D07；检查真实副作用回执和重启恢复；排查可信隔离桌面的 CUA helper；见 [T06 专项](T06_INTERRUPTED_TASK_OUTCOME_20261229.md) |
+| T07 | 第一次联合演示 | 准备中（隔离联合 harness 已通过，完整场景未执行） | 新增 S01–S04 owner/约定/候选/任务 follow-up 联合模拟和 S05 跨管理员私聊隔离测试；CI #842 314/314 PASS。自然语言自动拆意图、真实 Host follow-up/文件改序、真实浏览/声学、QQ 自然接话、群聊 20 轮、真实 Windows 副作用恢复仍未验证 | 先补 T02 真实观测、T04 Host 绑定、T05 真实/标记模拟经历接话、T06 隔离 Windows 任务实际成果，再运行完整 S01–S06；见 [T07 准备报告](T07_JOINT_DEMO_PREPARATION_20261229.md) |
 | T08 | 具体记忆与遗忘 | 部分完成（历史证据待复核） | 有既有 P0 记忆集成证据；新基线下私密摘要、明确记忆、纠正、删除、派生内容与恢复闭环尚未全部复验 | 按 S07/S08 补证，重点核查 private-social 摘要与删除联动 |
 | T09 | QQ 对话与场景切换 | 部分完成（历史证据待复核） | 有流式回复、取消、群聊隔离和发送回查实现；尚缺新场景下完整对话质量与群聊 20 轮边界联合验收 | 按 S09 覆盖连发、引用、玩笑、倾诉、任务混合与群聊 |
 | T10 | 自主生活、情绪与关系反馈 | 未启动（新基线验收） | 机制已有，但跨天兴趣、情绪回忆、反馈后分享变化和跨端去重缺少新基线证据 | T08/T09 后进行跨天观察，不预先削减自主节律 |
@@ -147,3 +147,231 @@
 - 每次执行都重新绑定当前 Agent 的精确 claimed-turn closure；OneBot 校验当前 session 对应 owner-private chat、Agent 仍 running、channel 实例仍是当前实例，再由 Life bridge 校验当前 owner ID、功能开关和 turn closure，最终调用同一个 Life ownerAgreement application / kernel。QQ 不建立第二份约定状态，不接受模型提供的身份、账号、turn ID 或消息 ID。
 - 新增纯函数 gate/tool descriptor 测试；修复 Windows runtime sandbox 对新 gate 模块的复制。当前 Windows Node 24 CI [完整门禁和发行补丁验证](https://github.com/pka666666/dsh-xiaoman-life-kit/actions/runs/52529956141) SUCCESS：299/299 离线测试；Life 2.8.7 53 文件、OneBot 0.12.1 33 文件 pinned patch parity；主 Session agreement runtime、memory runtime、Session rebind probes 均通过。
 - 此项只证明当前提交的 Windows CI、离线合同和 npm 发行补丁一致，不证明真实 Host inbox/claimed 事件能在所有 Steer/合并/重试/重连场景唯一关联，也不证明真实 QQ 端到端撤权/版本变更行为。T04 仍部分完成；等待安排实机复验。不部署、不合并 main，PR #22 保持 Draft。
+
+
+### T04–T07 当前集成与准备状态（2026-12-29）
+
+- 新建集成分支 `codex/t04-t05-t06-integration-20261229`，Draft PR [#25](https://github.com/pka666666/dsh-xiaoman-life-kit/pull/25)，以最新 T04 代码/文档 head 为基底。没有直接合并旧 PR #23/#24，也没有覆盖旧分支历史。
+- T05 只移植其 kernel/证据准入/候选留存/test/report；保留 T04 最新 index.js ownerAgreement 参数和主 Session/QQ 幂等命名空间，未复制 T05 旧分支里会移除这些接线的 index/application 版本。
+- T06 只移植 async-task-runner.js、对应测试与报告；保留最新 T04 OneBot bridge/tools/owner agreement patch。发行补丁在对应原有层内更新，没有重复 path。
+- Windows Node 24 [CI #821](https://github.com/pka666666/dsh-xiaoman-life-kit/actions/runs/52530754621) SUCCESS：310/310 离线测试，语法/隐私/patch coverage 通过；Life 2.8.7 54 文件、OneBot 0.12.1 33 文件 pinned npm patch apply/parity；agreement runtime、memory runtime、Session rebind probes 通过。
+- 该结果只代表隔离集成候选通过 CI/发行一致性，不代表 T04/T05/T06 真实体验验收。T05 真实声学/浏览 provider 未接入；T06 D04/D07 根因仍待验证；T03/T04 Host 复验未执行；T07 联合演示未开始。不部署、不合并 main。
+
+
+### T07 准备状态（2026-12-29）
+
+- 已建立 [T07 联合演示准备报告](T07_JOINT_DEMO_PREPARATION_20261229.md)，将锁定 S01–S06 转成统一脚本、必须证据和禁止结果矩阵。
+- T07 尚未执行。当前集成候选 CI #821 通过不能替代 S01–S06 联合演示；尤其 S02 任务运行时 follow-up 改序、S05 两管理员跨群权限边界、S06 真实 Windows Host 部分副作用恢复仍无联合实证。
+- 实机复验暂缓期间只做隔离准备和可验证的离线开发，不标记 T07 完成，不提前进入 T08。
+
+### S02 follow-up 增量（2026-12-29）
+
+- 在集成分支新增 admin-private qq_task_followup，调用 AsyncTaskRunner.followup，将补充要求投递给原任务 Agent；不创建新任务、不接收模型提供的身份或账号 ID；多活动任务必须指定 task_id。
+- 新增两项回归覆盖唯一任务、权限拒绝、超长文本、完成后拒绝、多任务歧义与精确 task_id 选择。Windows Node 24 [CI #835](https://github.com/pka666666/dsh-xiaoman-life-kit/actions/runs/52533210519) SUCCESS：312/312 PASS，Life 54 文件、OneBot 33 文件 pinned npm parity。
+- S02 仍未实机通过：需要确认主聊天模型何时调用、真实 task Agent 是否采用新要求并产出正确文件、无关闲聊不误触发。T07 不因此放行。
+
+### S02 最新集成复核
+
+提交 `e0d355cdf0a7ff7fff181d8c6b036f592961840d` 的 [Windows CI #836](https://github.com/pka666666/dsh-xiaoman-life-kit/actions/runs/52533574581) 已通过：312/312 离线测试，Life 54 文件、OneBot 33 文件发行补丁一致。重复工具注册与私聊 ID 正则修复已通过该候选门禁。真实 Host 任务追加、最终文件排序、撤权与自然语言误触发仍待验收；T07 不放行。下一步优先 T05 可信观察接线，不以标题或 ASR 冒充声学证据，不新增默认模型调用。
+
+### T07 隔离联合 harness（2026-12-29）
+
+- 新增 test/t07-joint-simulation.test.mjs，将 S01–S04 的约定版本、模拟候选、静默跨日、同一任务 follow-up 放进同一 owner/account 临时环境；S05 增加第二管理员、普通成员和群聊不能跨私聊/群聊触达他人 task ID 的检查。S06 仍由独立 T06 部分写入/重启 suite 覆盖。
+- Windows Node 24 [CI #839](https://github.com/pka666666/dsh-xiaoman-life-kit/actions/runs/52534212402) SUCCESS：314/314 离线测试，Life 54 文件、OneBot 33 文件 pinned npm parity。
+- T07 仍未完成：自然语言拆意图、真实 Host follow-up/排序输出、真实浏览音视频、QQ 跨天自然接话、群聊 20 轮和真实 Windows 副作用恢复尚未联合验证。
+### S05 成员/群聊拒绝增量（2026-12-29）
+
+- T07 harness 进一步验证：非管理员私聊、群聊和另一管理员的私聊都不能将 follow-up 投递到原管理员的活动任务。
+- Windows Node 24 [CI #842](https://github.com/pka666666/dsh-xiaoman-life-kit/actions/runs/52534802480) SUCCESS：314/314 PASS；Life 54 文件、OneBot 33 文件 pinned npm parity。
+- 这不替代群聊 20 轮上下文隔离、真实电脑控制和跨群隐私实机演示。
+
+### 管理纠偏决定（2026-12-29）
+
+所有者批准补充独立架构审查、功能/结构双重验收、迁移台账和自动化架构门禁。保留锁定设计及原任务依赖。现有 CI #836 的 312/312 仅为对应离线和发行证据；不能证明架构迁移完成。先补 T01 完整依赖/注册/归属基线，再复核 T03–T06；T05 新功能暂缓至相关结构路径核查，T07 未放行。详见 [工作约定](PROJECT_WORK_RULES.md) 和 [迁移台账](ARCHITECTURE_MIGRATION_LEDGER.md)。本次管理变更未实现新架构 CI 门禁。
+
+
+## 2026-12-29 T01 发行依赖图 AST 审计进展（集成分支）
+
+- 本分支 HEAD 后续提交已推进至 `4ad943f83bcba976cc26494763a267297a42c63c`；此处记录的代码状态与原 R3 历史交接分支不同，不能把旧表中的候选 SHA 当作当前 HEAD。
+- Windows Node 24 CI #878（代码 `a8e3be5`）SUCCESS。实际发行包 Life 2.8.7、OneBot 0.12.1 与 shared 扫描：词法 438 nodes/1104 edges/667 external/0 unresolved/6 dynamic/3 cycles；Acorn 8.15.0 AST 438/1105/666/0/4/3。AST 已分类禁止边 0、循环扩张 0；分类覆盖 7 classified、431 unclassified、0 missing。双图产物已归档，artifact archive from CI #878。
+- CI #870 分类覆盖回归 SUCCESS；CI #875 Acorn 真实解析专项 SUCCESS。提交 `62f6ed2` 增加 AST 图解析、循环与 fail-closed 测试；提交 `4ad943f` 增加逐条差异输出，CI #882 查询时仍运行中，未判结果。
+- T01 仍进行中：差异清单尚未审查；431 模块职责未分类；包级/exports/动态注入、require 遮蔽、状态唯一写入者、配置唯一来源、注册/释放、旧路径退出均未完成；独立架构审查未执行。AST 仅覆盖静态语法可见依赖，不等于完整运行时图。
+- Acorn 固定直接版本 8.15.0，但尚无提交的 package-lock/integrity lock；CI 以 npm install 安装，供应链可复现性仍待补齐。实机复验按所有者指示暂缓，独立工作继续。T07/T08 不放行。
+
+
+## 2026-12-29 T01 AST 热点审查与 T06 授权边界候选
+
+- 已下载审查 CI #878 的双图归档 artifact archive from CI #878。AST 图 438 nodes/1105 edges/666 external/0 unresolved/4 dynamic/3 SCC。入口最高出度为 Life index.js 284、QQ bridge.js 43；高出度不自动视为合格装配层。高入度基础设施候选为 storage-location.mjs 35、storage-layout.mjs 31、durable-file-lock.mjs 24、context-budget.mjs 21，需逐项确认接口稳定性和是否混入业务决定。
+- 已展开三组循环具体边并登记未批准：cold-state-snapshot / portable-disaster-queue / storage-migration-queue；storage-location / storage-vision-cache-access；QQ prompt-setup / prompt。四个动态候选为 Life hostdeps.mjs:88、selfcheck.mjs:63、QQ client.js:88、gif-sheet.js:20；client.js 的动态模块为宿主 static seed UI primitives，仍需契约登记与 fallback 验证。其余 upstream 候选待解析。431 个未分类模块未按名称批量猜测。
+- T06 候选已把后台任务追加的通用 admin 当前轮证明与 Life 主人专属通道校验分离：通用证明仍复核原始私聊事件、host dispatch/claim、精确消息绑定、当前 adminUsers、bot ID 与账号代次；Life agreement 仍要求 lifeOwnerQQ 和当前 channel owner 一致。代码提交 32e78416、28096e8e、7920bba4、50fc69ad、5fdeb825；结构回归已加入。CI #895 对代码提交 a762978 运行中，结果未知；后续文档同步提交 eafb8a17，需在其 CI 中复核。实机撤权和真实后台追加仍待复验。
+- T01 仍进行中；未分类模块、逐条词法/AST 差异、动态依赖契约、状态唯一写入者、配置唯一来源、注册释放、旧路径退出及独立审查未完成。T07/T08 不放行。
+
+
+## 2026-12-29 CI #904：发行闭环通过，AST 差异复核启动
+
+- CI #904 Windows Node 24 SUCCESS：语法、补丁覆盖、隐私、327 离线测试、实际 pinned npm 发行包补丁应用与逐文件一致性、AST 提取/审计、Session handover 隔离全部通过。
+- T06 的 bridge.js/tools.js 修改先前只在 overlay，CI #900 拦截了发行包差异。现新增 patches/dsh-onebot-qq-final-sync.patch，并将最终增量层加入补丁应用和覆盖验证；CI #904 实际从 pinned OneBot 0.12.1 包应用后 33/33 文件一致，Life 2.8.7 54/54 文件一致。
+- AST 图 438/1105/666/0/4/3（nodes/edges/external/unresolved/dynamic/cycles），词法图 438/1104/667/0/6。已记录词法漏报和误报差异：cold-maintenance -> cold-state-snapshot 是 AST 发现的静态边；cold-state-snapshot/runtime-log-archive 的 node:fs 由 AST 发现；portable-disaster-queue 的重复 node:fs/worker_threads 计数及 node:sqlite 仅词法命中待按源代码复核。
+- 已确认 qq-durable-store.mjs:117 只是 `legacy import (once)` 注释造成词法动态候选误报。AST 动态候选 4 条：hostdeps.mjs:88、selfcheck.mjs:63、QQ client.js:88、gif-sheet.js:20；QQ client.js 的常量模块 ID 是宿主 static seed UI primitives，并有 fallback shim；其余动态依赖仍待逐个查明。fonts.js:278 仅词法候选，尚未复核。
+- 3 组历史 SCC 未变化且无扩张，但均未批准；分类仍 7/438，431 未分类。CI 绿灯不等于 T01 架构验收通过。
+- T06 代码发行闭环已证实，真实宿主撤权、Life channel 故障时任务追加、实际 OneBot transport 场景仍待实机验证。PR #25 仍 Draft，main 与生产环境未动。
+
+## 2026-12-29 CI #906：发行一致性恢复与 AST 差异基线
+
+- 修复 QQ final-sync patch 使用非标准文件分隔头导致的发行补丁比较失败：改为标准 `diff --git` + index 文件头。Windows CI #906（提交 `d830e24`）全流程成功：语法/隐私/离线测试、Life 与 QQ 补丁应用逐字节一致、Acorn fixture、AST 发行图提取和回归检查均通过。
+- 最新 AST 图 438/1105/666/0/4/3（nodes/edges/external/unresolved/dynamic/SCC）；词法图 438/1104/667/0/6。差异已输出并登记：AST 补出 cold-maintenance→cold-state-snapshot 与两个 node:fs 引用；词法对 portable-disaster-queue 中 node:fs、worker_threads 重复计数，并误计 node:sqlite。词法另报 qq-durable-store:117 与 t2i/fonts:278 两个动态候选，AST 未报，必须源码复核后才能关闭。
+- 三组历史 SCC 仍未批准；分类仍 7/438，431 个模块未分类。T01 未完成，不得将空边界规则命中或无新增循环写成结构验收通过。继续审查差异、动态加载契约、循环依赖职责、状态唯一写入者及配置唯一来源。实机验证仍按原安排暂缓。
+
+
+## T01 后续：两项模块职责完成证据分类
+
+在 CI #904 的 AST 图基础上，逐项查看了 `owner-dm-agent.mjs`、QQ `tools.js` 的实际 import/exports 与公开职责，新增两条窄分类：`owner-dm-agent.mjs` → behavior-application（Owner DM agent/use-case orchestration）；`dsh-onebot-qq/lib/tools.js` → channel（OneBot tool registration、协议参数适配与工具调用入口）。新增 `test/architecture-boundaries.test.mjs` 回归锁定这两条记录。分类数由 7 增至 9，未分类由 431 降至 429；这不代表文件内每个函数均完成迁移，也不豁免入口内部的业务判断。Life `index.js`（292 imports/1,072,299 chars）及 `long-term-memory.mjs` 仍混合多个职责，暂不整文件标成 composition root 或 memory kernel/application，需按函数/写入点拆分证据后再定。
+
+
+## 2026-12-29 T01 后续分类候选
+
+- 远端核对：集成分支 HEAD `2697de5`，CI #912 SUCCESS；Windows Node 24 完整门禁、发行补丁应用/Overlay 对比、Acorn AST 审计均通过。#911 也 SUCCESS。
+- 新审查并登记两个模块：`life-passive-agreement-evidence.mjs` 为行为应用层（证据准入/保留用例，内核持有最终状态）；`qq-owner-agreement-gate.mjs` 为 QQ 接入层（当前主人轮次与生命周期适配，不拥有约定状态）。新增分类回归测试。
+- 本次候选提交仅包含分类和测试，待新 CI 结果。历史循环、动态加载契约和剩余 427 个未分类模块仍待审查。未做真实 Host/QQ 实机验收，不放行 T01/T07。
+
+
+## 2026-12-29 T01 分类复核 CI 结果
+
+- 新增的两个模块职责分类及分类回归测试均通过：CI #913、#914 SUCCESS；文档提交候选 CI #915 SUCCESS。完整 Windows Node 24 门禁及 Life 54/54、OneBot 33/33 发行文件逐字节 LF 归一比较通过。
+- AST 438/1105/666/0/4/3；分类 11/438，427 未分类，缺失 0；禁止边 0，循环扩张 0。历史三组循环仍未批准。T01 不关闭，不放行 T07。
+- 下一步：核对上游包动态加载候选和三个 SCC 的真实模块职责，建立状态唯一写入者/注册释放证据；不因 CI 全绿推断架构已经完成。
+
+
+## 2026-12-29 T04/T05 状态写入与接线核对
+
+- 代码核对确认 Life `index.js` 单点装配 `createLifeAgreementKernel` / `createOwnerAgreementApplication`；QQ 通过 `qq-owner-bridge` 的 fail-closed gate 传递可信主人轮次。Kernel 私有 `save` 以事务锁、临时文件 wx、0600 权限及原子 rename 承担约定状态写入；`change` 和 `retainOpportunity` 是写入口。
+- 发现 T05 生产接线缺口：`createPassiveAgreementRetention` 存在于模块中，但 Life `index.js` 未实例化/接入该用例。现有模拟与 kernel 测试不等于生产观察端口已接通。保持只读/无发送约束，不扩展能力。
+- CI #913/#914/#915 均 SUCCESS；当前架构分类 11/438，427 未分类，历史 3 组 SCC 仍未批准。下一步先建立 T05 观察端口及 wiring/lifecycle 证据，补充唯一写入者与无旁路回归，再继续动态依赖和 SCC 审查。实机验证仍暂缓，T01/T05/T07 不放行。
+
+
+
+## 2026-12-29 QQ UI 动态依赖兼容修复
+
+- T01 继续审查 AST 动态候选：QQ `client.js` 的宿主 UI seed 是固定模块 ID，fallback 为本地 `fallbackUi`。原 gate 仅检查 Switch，却无条件映射另外六个组件，存在部分导出/版本错配时不 fallback 的缺口。
+- 已改为七个 UI primitive 全部满足函数契约才启用宿主组件；否则整组回退本地 shim。同步更新发行 final-sync patch，并增加 wiring 回归测试。CI #920/#921 待验证，尚未把补丁应用成功写成事实。
+- 动态候选剩余 Life hostdeps/selfcheck、QQ gif-sheet；三组 SCC 仍未批准。T01 继续部分完成。
+
+
+## T01 QQ UI seed 修复发行验证更新
+
+- CI #924 SUCCESS，完整通过 Windows Node 24 离线门禁、pinned npm 补丁应用、Life/OneBot overlay 一致性和 AST 发行依赖审计；它验证了 host UI 完整组件 surface 检查的发行补丁闭环。
+- 随后将导出解析调整为先检查完整 named export，再检查完整 default export，避免不完整 default 属性遮蔽完整命名导出；overlay、final-sync patch、wiring 测试均已同步。#925–#928 正在/排队验证该最终版本，尚不提前宣告最终候选通过。
+- 本次仅修正宿主设置 UI seed 的动态依赖兼容性；T05 观察接线、剩余动态候选、三组 SCC 和大部分未分类模块仍未完成。
+
+
+
+## 2026-12-29 QQ UI seed 最终候选 CI 结果
+
+- CI #928（final-sync hunk 计数修正后的候选）、#929（补充 named/default export 选择回归）、#930（架构台账更新）与 #931（本进度更新前的候选）均已 Windows Node 24 SUCCESS。#930/#931 完整通过离线门禁、发行补丁覆盖、pinned npm 包补丁应用与 overlay 一致性、Acorn AST 提取及发行依赖审计。
+- 最终实现先检查完整 named export surface；若不满足，再检查完整 default export surface；二者均不满足则使用本地 fallbackUi。七项组件缺一不可。发行 final-sync patch 与 overlay 已一致。
+- 中间提交 #926 因 overlay 已更新而 final-sync patch 尚未同步，CI 检出 client.js 发行结果不一致；#927 又检出 patch hunk 计数错误。两项均已修复，后续 #928–#931 成功验证。保留失败记录，避免将修复过程误记为一开始即通过。
+- 本次只关闭 QQ UI seed 部分导出兼容缺陷。T01 其余动态候选、三组历史 SCC、427 个未分类模块仍待审；T05 真实声学观察适配器和生产接线仍缺；未做真实宿主 UI seed 缺项测试。
+
+## 2026-12-29 接手后的 T01、T03、T04、T06 离线推进
+
+- 核对远端起点 `60b637e`，PR #25 为 Draft。#932 SUCCESS：AST 图 438/1105/666/0/4/3（模块/内部边/外部引用/未解析/动态候选/SCC）。先前词法扫描已经被 Acorn 补充，但 AST 违规只报告。
+- `042fcc2`、CI #933 SUCCESS：AST 图现在实际执行门禁，保存引用行号、导入绑定、SCC 边；分类 22/438，416 未分类，3 组历史循环仍未获批准。后续增加渠道直连记忆内核、共享层反向依赖和动态 operand 替换反例，本地 10/10。
+- `98661c9`、CI #934 SUCCESS：修复 Life index.js 缺少 ownerAgreementTool 导入导致 QQ bridge 装配失败，注册失败、热重载时释放旧桥、定时器与通道。离线装配片段 0/2→2/2。独立审查发现 OneBot 先启动或 Life 重载后仍有传输绑定及已注册 Agent 工具闭包问题，未关闭 T04。
+- `5ca5643`、CI #935 SUCCESS：T06 原文及唯一任务编号绑定、非 Life 管理员新私聊撤销旧票、追加只开放于运行期。新增单次同步 claim 防止并发重放，保持 Life 独立资格，称谓区分任务委托人与主人；本地 24/24。
+- T03/T06：任务通知在 outbound 提交前再验证当前权限与账号，带权限围栏的通知不得进入无身份的重连队列。离线使用真实 runner/outbound、模拟 transport，19/19，包括 F06d 排队中撤权无私有发送。五个变更文件的 final-sync 补丁在前序底稿应用后哈希一致。待新 CI 验证完整发行。
+- 待证：T06 在旧入站事件经异步排队后重新签发的可能性须补时间水位反例，D04/D07、真实 Host 复验仍暂缓；T05 未接入可信声学证据，不启用无依据的生产留存。T02 真实逐轮费用缺样本，未改变生活频率。整体仍在 T01–T07，未放行 T07/T08。
+
+- 后续提交 f3c4b42 / #936：全部离线测试通过，发行补丁覆盖检查失败，因为标准 git diff 的下一文件头未被旧 hunk 计数器识别。已修正识别边界，不降低 hunk 数量检查。
+- T04/T03：共享通道新增单订阅生命周期，OneBot 先启动及任一侧重载均重新绑定当前通道并解除旧传输；已排队的主动分享使用绑定代次、账号和当前主人管理员资格复核。回执缺失/异常不视为成功，隔离为未知结果，不自动重发。本地 Node24 两种加载顺序/换代及两种未知回执反例 4/4；新发行补丁三个文件应用后的哈希与 overlay 一致。仍需真实 Host、旧 Agent schema 刷新、崩溃后过期租约恢复的未知副作用及主人切换后的持久队列归属核验。完整 CI 以最新候选为准。
+
+- 最终候选 `cb49c32`，CI [#937](https://github.com/pka666666/dsh-xiaoman-life-kit/actions/runs/52551817183) SUCCESS：Windows Node24 全量离线、锁定基线、补丁覆盖、两 pinned 发行包应用一致性及 AST 强制门禁全部成功。仍有 416 个未分类、4 个动态候选、3 组历史 SCC；实机和阶段验收未完成。所有已批准的设计原件、main 和生产环境未变更。
+
+## 2026-12-29 T02 前台计量与 T06 入站时序
+
+- 起点 0444f56，#938 SUCCESS。T01 职责分类及 QQ prompt 循环由另一开发者在独立分支推进，未修改其负责模块。
+- T02 新增 foreground-usage 服务，在 QQ 真实 turn/start、assistant/message/attempt、turn/end 观察 Host 累计 tokenUsage 投影。只计算同 Session 对象、Agent、账号和连接代际，且存在合法 usage 回执的非负差值；缺失、重置、正回执但零增量、错误时序均明确未知。样本内存有界 512，不包含正文、平台账号或 Session 标识，不影响模型/自主活动。管理员仅能在本人私聊执行 /doctor usage 查看当前连接代际聚合统计，发送前复核实时身份、账号和代际。仅为 provider 投影差值候选，具体 route、重试覆盖、投影更新时间及费用仍需实机账单验证，内存重启丢失，尚非 24–48 小时持久账本。
+- T06 在真实私聊入站前建立每个管理员的 ingress watermark。后续新消息（即使被纠正逻辑拦截）使旧的 transport/normalized/rendered/taken source 失效；不同管理员互不影响，校验绑定、撤权、代际和 dispose。旧的弱引用来源只能通过当前 ingress guard 获得有效票据；无新增模型调用。
+- Windows Node 24 本地 17/17：qq-agreement-owner-turn、qq-task-followup-boundaries、qq-foreground-usage。九个 QQ final-sync 补丁文件重放哈希逐一等同；完整 pinned 包 CI 待证。真实 Host、费用账单、D04/D07 和 T07 放行仍暂缓。
+
+- 71f5aa8 / [CI #941](https://github.com/pka666666/dsh-xiaoman-life-kit/actions/runs/52555476907) SUCCESS，完整 pinned 发行及强制 AST 门禁通过，439 模块、1106 内部边、666 外部引用、4 动态候选、3 历史 SCC，23 已分类/416 待审。后续隐私复核发现仅以账号代际过滤聚合可能暴露其他私聊的活动量，故 QQ /doctor usage 再按调用者本人私聊筛选，账号级聚合保留仅供本地内部观测。新增跨会话反例，相关测试 11/11，九文件补丁重放一致，待新 CI。真实费用和真实 Host 接入仍待证。
+
+- 7e2c4d3 / [CI #942](https://github.com/pka666666/dsh-xiaoman-life-kit/actions/runs/52555806795) SUCCESS：Windows Node24 352/352，完整 pinned 包发行、AST 门禁均通过。跨私聊计量筛选已具备发行证据；T02/T06 仍需独立审查和真实 Host 验收。本次保留后续 T01 交付验收额度，未开放 T07/T08。
+## 2026-12-29 T01 专项：解除 QQ 提示词循环依赖 + 首批模块分类审查（分支 codex/t01-qq-cycle-module-review-20261229）
+
+- 任务起点为 `origin/codex/t04-t05-t06-integration-20261229` = `0444f560a0fd49ae5ac2aaf83a5393545d87bdc6`，从该提交创建独立分支，未修改集成分支与 main。开发期间远端集成分支前进到 `67b6864`（`71f5aa8`/`7e2c4d3` 的 T02/T06 计量改动，新增 `foreground-usage.js` 并分类为 `observability`），本分支已变基到 `67b6864`，补丁文件与两份文档冲突已按"保留远端内容 + 追加本分支记录"解决。
+- 任务一（提交 `d2be3f57c52291161bf7107a604a408d00a650a7`）：新增 overlay `dsh-onebot-qq/lib/prompt-paths.js` 作为 `expandHome` 唯一实现；`prompt.js` 改引 `prompt-paths.js`；`prompt-setup.js` 纳入 overlay 并保留 `export { expandHome }` 兼容，仍从 `prompt.js` 引 `readMemoryFiles`；同步 `patches/dsh-onebot-qq-final-sync.patch`（三文件增量）。提示词注入、记忆读取、隐私隔离、8000/12000 截断规则均未改变。
+- 回归：新增 `test/qq-prompt-paths.test.mjs`（9 项：expandHome 语义与 home 覆盖、兼容导出、readMemoryFiles 拼接/失败 warn/截断、~/ 路径、PromptLoader 群私聊选文件/mtime 失效/私有记忆开关/失败 warn、结构断言、模块图断言 `prompt.js→prompt-paths.js` 且无 `prompt.js→prompt-setup.js`、`findCycles=[]`）；更新 `test/task-receipt.test.mjs`（改为复制真实 prompt-paths.js）、`test/onebot-group-safety.test.mjs`（overlay 清单加入两份新文件）。
+- 真实结果（变基后本机 Windows，`node scripts/check-all.mjs`）：4/4 门禁通过，57 个测试文件、361 tests / 361 pass / 0 fail。`XIAOMAN_AST_AUDIT=1 node scripts/verify-patch-apply.mjs`：`dsh-onebot-qq@0.12.1` 36 文件逐字节 LF 归一一致、`dsh-dafeiyu-life@2.8.7` 54 文件一致；`ast-inventory {"nodes":440,"edges":1107,"unresolved":0,"external":666,"dynamic":4,"cycles":2}`；`ast-regressions {"forbidden":[],"expandedCycles":[]}`；`architecture-classification {"classified":23,"unclassified":417,"missingClassified":0}`；词法 `dependency-cycles` 与 AST 循环均只剩 2 组 Life 存储循环；`dependency-inventory {"nodes":440,"edges":1106,"unresolved":0,"external":667,"dynamic":6}`。
+- AST 循环变化：3 → 2，`prompt-setup.js ↔ prompt.js` SCC 已消失；未新增循环、未新增未解析引用/禁边/分类缺失（节点 438→440 系集成新增 `foreground-usage.js` 与本分支新增叶子 `prompt-paths.js`）。`legacyCycles` 第三项成为失效登记，按任务边界本轮未改 `scripts/architecture-boundaries.mjs`，留待架构验收 AI 移除。
+- 任务二：`docs/T01_MODULE_CLASSIFICATION_REVIEW.md` 完成首批 45 个模块（OneBot 21、Life 24），逐模块读源码并经 AST 清单核对导出、导入、外部依赖、调用者；按建议层分布 channel 16 / infra 6 / observability 4 / platform-adapter 5 / runtime-config 3 / privacy-policy 2 / behavior-kernel 2 / behavior-application 4 / runtime-identity 1 / memory-application 1 / management-ui 1。若全部采纳，分类由 23/440 增至 68/440，未分类 417→372。
+- 审查发现只记录未修复：`correction-cancel.js` 内联 `adminUsers` 判权与 xiaoman-qq-authority 入口并存；`reload-doctor.js` 强依赖 Cordis 内部结构；`private-conversation-limits.mjs` 有统一常量但无 schema 校验入口；`friend-directory.mjs` 13 导入者且兼主动外联授权名册；多模块混合职责拆分候选（prompt.js、correction-cancel、group-send-recovery、split、social-tier、social-person-identity、reload-doctor）。本批 45 模块出边 0 条已定义边界违规；未发现渠道层直接写记忆内核存储。
+- 未做：未合并集成分支、未部署、未改锁定设计文档/bridge.js/commands.js/权限/任务执行/记忆内核/T02 计量；真实 Host 与 staging 未执行。下一批建议见审查文档 §6。
+
+### 独立验收记录（T01 首批，2026-12-29）
+
+- 比较集成基线 `67b6864` 与候选 `894690801ebbe9dc6e00eba82e9ddd5cc82ce6a7`：仅两提交、10 文件增量，无 T02/T06 或锁定设计变动。复核 expandHome 函数体及兼容导出、overlay 与 final-sync 增量、回归夹具；独立 Windows 局部执行 QQ prompt 与架构门禁 20/20 通过。全发行重建和完整回归以整合后的 CI 为准；开发者报出的 361/361 不作为独立实测。
+- 删除已解除的 QQ prompt SCC 历史登记，增加重新出现该 SCC 时必须拒绝的测试；继续保留两组 Life 历史 SCC 为待迁移缺陷。
+- 本轮独立复核 overlay 源码后，将以下 12 个模块的**当前主要职责**录入机器分类（预期 35/440，未分类 405），并不据此宣布混合职责、状态所有权或生命周期结构通过：
+  - `dsh-onebot-qq/lib/prompt-paths.js` — `infra`
+  - `dsh-onebot-qq/lib/prompt-setup.js` — `channel`
+  - `dsh-onebot-qq/lib/prompt.js` — `channel`
+  - `dsh-onebot-qq/lib/group-availability.js` — `channel`
+  - `dsh-onebot-qq/lib/group-followup.js` — `channel`
+  - `dsh-onebot-qq/lib/group-vision.js` — `channel`
+  - `dsh-onebot-qq/lib/group-send-recovery.js` — `channel`
+  - `dsh-onebot-qq/lib/group-sticker.js` — `channel`
+  - `dsh-onebot-qq/lib/group-topic.js` — `channel`
+  - `dsh-onebot-qq/lib/reload-doctor.js` — `infra`
+  - `dsh-onebot-qq/lib/stream-first-reply.js` — `channel`
+  - `dsh-dafeiyu-life/lib/life-evidence-contrast.mjs` — `behavior-application`
+- 45 项提案余 33 项未录入：其中 31 项仅存在于 pinned 发行源码，当前验收环境未能独立取得完整源码；`correction-cancel.js` 存在内联管理员判断与取消副作用，`task-workspace.js` 实为宿主工作区绑定适配而非行为内核，均保留待复核。infra 仅记当前职责描述，不新增豁免规则。
+- 独立发现历史风险：`PromptLoader.build` 以群/私聊区分记忆文件注入，需进一步核对真实调用链中非主人私聊是否被明确排除（不是本次路径迁移引入，不能据静态分析宣称已真实泄漏）。纳入 T03 隐私复验。真实 Host 未执行，T01 整体结构验收仍开放。
+
+- Windows CI #944：362/362 离线测试通过；隐私扫描将纯数字短提交哈希误报为 QQ 号，发行验证尚未运行。改为完整哈希，不修改隐私扫描规则，重新触发 CI。
+
+- [Windows CI #945](https://github.com/pka666666/dsh-xiaoman-life-kit/actions/runs/52559148943)（`2884cb86901a75773c2c24ae346ae5b39dead0df`）SUCCESS：4/4 门禁、57 文件 362/362 测试、Life 54 / QQ 36 overlay 与 pinned 发行一致；AST 440 节点、1107 边、666 外部、0 未解析、4 动态、2 SCC，禁止边和扩张循环均为 0；分类 35，未分类 405，无缺失分类。QQ prompt 循环迁移独立离线与发行验收通过；T01 整体结构及真实 Host 验收仍待完成。
+
+## 2026-12-30 T01 架构审计续作（分支 codex/t01-arch-audit-20261230）
+
+- 基线 `d30d185`（集成分支 `codex/t04-t05-t06-integration-20261229`）。独立分支完成：模块分类新增 97（OneBot 39、Life 58），累计 132/440、未分类 308、缺失 0；`test/architecture-boundaries.test.mjs` 增至 15 项（新增层名白名单/代表模块断言与两组历史 SCC 保留断言），`node scripts/check-all.mjs` 364/364 通过。
+- 新增 `docs/T01_ARCHITECTURE_AUDIT_20261230.md`：持久化状态写入者清单、配置来源/消费位置清单、运行时资源注册/释放及旧路径清单、两组剩余 Life 循环依赖根因与拆分候选。仅静态证据，未实施存储重构，未改运行时/发行补丁/设计文档；真实 Host 与独立审查未执行，T01 仍不关闭。
+
+- 后续准备调查（分支 `codex/prep-t03-t05-20261230`，基线 `d30d185679c58243110dc1a0e48c91e1ac89925a`，仅文档，未改运行时、overlay、patches、测试或锁定设计，未合并/部署）：新增 `docs/PREP_T03_T05_20261230.md`，完成 T03 既有报告核对与 `79296a6→d30d185` 差异静态分析、T05 自主浏览/视频观看证据调用链静态调查（pinned Life 2.8.7 + overlay 与本仓库 overlay）。
+
+  - T03 核对结论：当前分支树内的 `docs/testing/T03_HOST_ACCEPTANCE_REPORT_20261229.md` 是 R2（验收 HEAD `2433e5f`、代码候选 `cb13f0f`；原生工具 45/45、PTC 8/8、Life 受控 11 项通过，但安全边界 FAIL：非法 senderId 获 `member-all`、诊断 ZIP 泄露），不是最新结论。最新 R3 报告只存在于 `origin/codex/t03-identity-boundary-audit-20261229` 的 `e9eb30c`（仅文档提交），被测代码 `e1d38f0`、被测 HEAD 内容 `79296a6`，环境为隔离的 DSH 0.3.0-rc.5 + Node v24.22.3 + `stagingweb`；复验项 0 FAIL / 0 BLOCKED，真实桌面 GUI、真实 QQ 外发、CUA、persistent PTC、真实账号导出仍 NOT RUN。`e1d38f0` 与 `79296a6` 是当前 HEAD 祖先，`e9eb30c` 不是。`79296a6→d30d185` 的增量（T02 计量、T04/T06 主人约定票据与投递栅栏、T05 被动证据模块、T01 prompt 路径等）中，权限核心 `xiaoman-qq-authority.js`/`health.js`/`connection.js` 相对 `79296a6` 零差异，但 `bridge.js` 新增主人约定/任务跟进入口且 `registerOwnerAgreementTool` 调用位于 `agentCtx.tools.guard(...)` 之前，`inbound.js`/`commands.js`/`outbound.js`/`index.js`/`tools.js`/`shared/qq-bridge-channel.mjs` 均有改动，故 R3 的 PASS 不能直接沿用于 `d30d185`；文档已列 T03-R1..R8 重跑复验清单（`ctx.tools.guard` 单调拒绝与新工具注册顺序、非法 senderId 与 `member-all` 边界、诊断 ZIP 白名单与隐私、主人约定票据与 ingress fence、`/doctor usage` 与发送 `canCommit`、`qq_task_followup` 自校验、prompt 注入隔离、P0 A/B 回归）。
+  - T05 调查结论：观看链（`executeWatchVideo` → `buildVideoEvidenceBundle` / `buildVideoPerceptionHandoff` → `buildVideoExplorationEvent` → `life-opportunities.recordVideoVisual` → `life-memory-gateway.asEpisode`）只见只读快照：平台元数据、官方字幕/机器 ASR 文本、采样帧与帧 OCR、公开评论/弹幕仅计数；证据包明确 `observedVideoPlayback:false`、`analyzedOriginalAudio:false`、`no-original-audio-perception`，语音来源仅 `official-subtitles`/`machine-asr`/`unavailable`，episode 仅在元数据核验分支写“查看过公开资料，不代表完整观看或听过原声音频”。`createPassiveAgreementEvidence`/`createPassiveAgreementRetention` 在 overlay 与 shared 无生产引用（仅 t05/t07 测试），`overlay/dsh-dafeiyu-life/index.js` 只装配 `createLifeAgreementKernel` 与只支持 current/change 的 `createOwnerAgreementApplication`，未调用 `checkOpportunity`/`retainOpportunity`；全包唯一 `verified-acoustic` 出现在 `life-passive-agreement-evidence.mjs:27`，无任何生产模块产生该标签；`beginVideoObservationRead` 只是 Promise 计时包装，不提供真实观察端口。评论/弹幕进入 `seen.md`/`recent-comments` 与 `comment-interact.onIncoming` 的 `social` 事件，不进入视觉/声学证据或被动保留。故“被动约定保留生产接线缺口”与“缺少受信声学/实时观察端口”两项均属实，当前保持未接通、fail-closed。
+  - 未验证边界：本记录是静态只读调查与 git 历史分析，未在 `d30d185` 运行真实 Host/staging/真实 QQ/模型，未跑 `check-all` 或上线门禁；不构成新的实机通过，不放行 T03/T05/T07，不改变任何任务状态。后续仅为“观察端口契约与唯一装配点”的准备建议（不实现能力），详见 `docs/PREP_T03_T05_20261230.md`。
+
+## 2026-12-30 后续准备调查：T07 联合回放环境与 T08–T14 能力/夹具（分支 codex/prep-t07-t14-20261230）
+
+- 本文为只读准备调查，未修改运行时、测试、overlay、patches、shared 或锁定设计，未执行 T07 联合回放。详见 [准备调查报告](PREP_T07_T14_20261230.md)。
+- T07 S01–S06：盘点现有离线夹具、沙箱及 Host/Windows/CLI 探针，明确各场景仅覆盖局部合同（`test/t07-joint-simulation.test.mjs`、`test/t05-passive-evidence-replay.test.mjs`、`test/qq-task-interrupted-effects.test.mjs`、`test/identity-boundary.test.mjs` 等），提出受控分层回放方案与 `docs/fixtures/t07/` 夹具目录建议（本次未创建目录/运行器）。缺口仍是真实 Host 意图拆分与 follow-up 文件改序、T05 生产观察端口未接线、真实 QQ/B站/模型未接入、两管理员+成员+两群联合隔离、D04/D07 部分写入与 E01–E08 桌面阻塞、真实 Windows 重启/通知失败恢复。
+- T08–T14：在 pinned 源码（Life 2.8.7 / OneBot 0.12.1）中逐项核对记忆与遗忘、QQ 对话 20 轮窗口、自主生活/情绪/兴趣、任务与 Skill、语言/梗/表情包、备份配置热重载恢复、Token/费用计量及账号切换/交付的现有模块、仓库测试与缺口；所有主题均未达到验收条件，不得声称通过。T08 起仍被 T07 阻塞；T14 无真实账单与体验配对证据，不改变自主节律。
+- 本机 2026-12-30 离线复核（Windows Node v22.23.4）：`node scripts/check-all.mjs` 4/4 门禁、57 文件 362/362 PASS；T07/T05/T06 关键四个测试文件 21/21 PASS。仅为隔离离线证据，不代表真实 Host/QQ/B站/模型或 Windows 恢复通过；T07/T08 仍不放行，实机复验继续按所有者安排暂缓。
+
+### 2026-12-30 分级独立审查
+
+- T01 第二批分类及状态/配置/生命周期清单作为当前职责静态证据采纳；抽查 overlay 关键模块（async-task-runner、task-workspace、correction-cancel），分类不意味着所有权、权限或迁移已合格。pinned 独有模块源码未逐个重读；整合后以完整发行 AST CI 确认门禁，禁止将 132/440 视为结构验收通过。
+- T03/T05 与 T07–T14 准备调查作为候选证据与测试计划采纳，未运行的路径不放行；T03 R3 独立分支报告不可直接外推到当前集成版本。
+- T02 离线对照工具及 T06 结果提示候选暂留独立分支，需补正聚合粒度、未知/重复冲突语义及任务结束与实际成果的区分；D04/D07 仍未实机复现，T07 未放行。
+
+- [Windows CI #947](https://github.com/pka666666/dsh-xiaoman-life-kit/actions/runs/52566465413)（`9283e078a79c42898a5f4aadeff8ea6cadb21fe4`）SUCCESS：364/364、57 文件、Life 54 / QQ 36、AST 440 节点/1107 边/0 未解析/4 动态/2 SCC、分类 132/308/0，禁止边及扩张循环为空。
+- T02 独立执行聚合反例：QQ 12 与 Life 12 放入同一输入得到 24，未区分统计粒度；同 sample 的矛盾值 12/22 被先到值 12 掩盖，虽计冲突却仍给确定总数。未知 kind 文档被解析为零记录且无错误。要求区分来源、限定去重域、冲突/未知输入不出确定对照结论。T06 静态确认 `_label` 仍显示已完成、`_notificationText` 仍以成功勾号开头而后才提示工具失败，要求统一区分执行结束和产物验收，保持持久状态和授权不变。
+
+## 2026-12-29 T04 QQ 约定工具生命周期与 Life 重载修复
+
+- 从集成分支 `codex/t04-t05-t06-integration-20261229`（`67b6864`）新建独立分支 `codex/t04-qq-agreement-life-reload-20261229`；未修改 `shared/qq-bridge-channel.mjs`、OneBot `index.js`、Life 持久 outbox、锁定四册、main 或集成分支。
+- ChatBridge 新增按 Agent scope 的约定工具注册句柄与对账：在 scope 安装、主人私聊入站、每次 dispatch、user/message 与 turn/start 重新读取当前 Life 通道及其 schema。通道或 schema 变化时先调用 Host 精确 disposer 卸下旧注册，再以当前 `channel.getOwnerAgreementTool()` 原对象重新注册（不复制 schema）；旧注册尚未刷新时执行 fail-closed（当前通道或 live schema 不等于注册快照即拒绝）。
+- 约定轮次证明在 dispatch 时绑定当时的 Life 通道与 schema 快照，仅作用于被动约定 capture；通用管理员任务 capture 不复用该门。stop 与 chat 移除释放对应工具注册并清除句柄表。仅配置的主人私聊且 Life 通道 ownerId 等于配置 owner 才注册；群聊、其他管理员、其他主人通道不注册且调用被拒。
+- 本地证据：`node scripts/check-all.mjs` 通过（语法、补丁覆盖、隐私扫描、设计锁定、361/361 测试、57 个测试文件）；新增 `test/t04-owner-agreement-lifecycle.test.mjs` 9 项覆盖 Life 先/后启动、重载、同通道 schema 变更、旧凭据跨重载失效、撤权/换 owner、群/非主人拒绝、任务凭据独立、stop/chat 移除释放。`XIAOMAN_AST_AUDIT=1 node scripts/verify-patch-apply.mjs --local-archives ...` 两 pinned 包 overlay 逐字节一致，agreement/memory/rebind 运行时探针通过；AST 439/1106/666/0/4/3、分类 23/416 与基线 `67b6864` 相同。
+- 剩余：真实 DSH Host 实机未运行（本机无宿主 node_modules），未实机验证真实 `tools/change`、agent scope 释放及真实 QQ 端到端；通道安装本身不向 OneBot 发事件，空闲 Agent 的工具表要等下一轮/入站边界才刷新，期间旧工具一律 fail-closed。未触发 GitHub CI，待推送后由远端验证。
+
+- 2026-12-30：T04 真实 DSH 宿主验收通过（6/6）。用本机已装 DSH 0.3.0-rc.5 运行时与 DSH 自带 Node 24.22.3，在独立进程加载真实 Cordis/SystemPrompt/ToolsService/原生注册表/dsh-scope 与由三层补丁生成的 onebot 包，验证 Life 先/后启动、重载换 schema、同轮重载、旧凭据/旧工具 fail-closed、管理员撤权卸载、群/非主人/他人 owner 拒绝、任务凭据独立、真实 scope dispose 与 bridge.stop 释放；既有三个真实宿主探针同时通过，生产 profile 未修改。另加固：撤权在绑定处即卸载、scope 释放清理 tracker/工具注册；重生成 onebot final-sync 补丁。本地 check-all 361/361、AST 无增量。剩余：真实 QQ 端到端与真实模型需部署后另行验收；详见 docs/T04_REAL_HOST_ACCEPTANCE_20261230.md。
+
+### 2026-12-30 独立审查与整合说明
+
+- 核对独立分支 `ffa59ef661033e61be8a9b5ea5101e395fa29c78` 的三提交、工具注册/释放、live channel/schema 检查及管理员任务凭据独立性。候选报告包含真实 DSH runtime 独立探针 6/6（Life 应用结果为桩，非完整真实 Life 持久化），另有冷重启后生产 QQ status/accept 和真实落账的实施者记录；本轮未亲自重跑真实环境。冷重启后的真实 QQ 成功不单独证明热重载期间同一 Agent 无中断复用；真实端到端 revise/revoke、跨重启保留、受影响全链路仍待证。T04 生命周期候选代码进入集成，T04 整体及 T07 尚不放行。
+- 以最新集成版本为基准只采用 T04 三个业务模块的发行补丁段，保留已通过 CI 的其他段及 T01 prompt-paths/分类工作，不用旧分支整包覆盖。完整 Windows CI 待证。
+- 生产切换由实施者报告，非本轮验收执行/授权；报告中按 `adminUsers` 首项设置 `lifeOwnerQQ` 不能证明该身份是项目主人，需所有者核对并按明确授权决定恢复或保留。不能据此认定生产放行，不能再自动更改配置或发送真实消息。生产原始证据及备份留本地，不在仓库保存实际路径/标识。热重载后 OneBot 不重连作为 T13 缺陷；staging 最终补丁覆盖问题待独立修复。
+
+- [Windows CI #949](https://github.com/pka666666/dsh-xiaoman-life-kit/actions/runs/52567254572)（`4872835ce04166f49609bf0c894b6beacef98419`）SUCCESS：373/373（58 文件）；Life 54、OneBot 36 发行一致；AST 440/1107/666/0/4/2，分类 132/308/0，禁止边和扩张循环为空。独立离线/发行验收通过，已保留 T01 修复。真实 Host/QQ 结论以实际被测版本及原报告环境为限，非本次 CI 证据。

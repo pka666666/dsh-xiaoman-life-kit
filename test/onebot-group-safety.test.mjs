@@ -15,6 +15,7 @@ const EXPECTED_OVERLAY = {
     'lib/async-task-runner.js', 'lib/bridge.js', 'lib/bystander.js', 'lib/client.js', 'lib/connection.js', 'lib/correction-cancel.js',
     'lib/group-availability.js', 'lib/group-followup.js', 'lib/group-send-recovery.js', 'lib/group-sticker.js', 'lib/group-topic.js', 'lib/group-vision.js',
     'lib/inbound.js', 'lib/inbound-queue.js', 'lib/index.js', 'lib/interim.js', 'lib/outbound.js', 'lib/prompt.js',
+    'lib/prompt-setup.js', 'lib/prompt-paths.js',
     'lib/qq-bridge-channel.mjs', 'lib/reload-doctor.js', 'lib/settings-remote.js', 'lib/stream-first-reply.js',
     'lib/tools.js', 'lib/trace.js', 'lib/xiaoman-qq-authority.js', 'lib/types/bridge.d.ts', 'lib/types/inbound.d.ts',
   ],

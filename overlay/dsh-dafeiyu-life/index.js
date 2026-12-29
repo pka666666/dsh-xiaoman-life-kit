@@ -280,7 +280,7 @@ import { createMainSessionSource } from './lib/main-session-source.mjs'
 import {createMainSessionRecovery} from './lib/main-session-recovery.mjs'
 import { createLongTermMemory } from './lib/long-term-memory.mjs'
 import { createLifeAgreementKernel } from './lib/life-agreement-kernel.mjs'
-import { createOwnerAgreementApplication } from './lib/life-agreement-application.mjs'
+import { createOwnerAgreementApplication, ownerAgreementTool } from './lib/life-agreement-application.mjs'
 import { createHostSessionIntegration,createAutomaticSessionScope,sessionIntegrationPaused } from './lib/session-integration-policy.mjs'
 import { createMemoryRetriever,publicVisualAssociationContext,offerDeliveredLifeAssociation } from './lib/memory-retriever.mjs'
 import {createEmbeddingRuntimeManager} from './lib/embedding-runtime-manager.mjs'
@@ -13841,11 +13841,24 @@ logger:{warn:m=>log('社交意图：'+m)}
       },
       logger:{warn:m=>log('⚠️ '+m)},now:Date.now,
     })
-    qqChannel.attachBridge(qqOwnerBridge)
-    const uninstallQQChannel=installQQChannel(qqChannel)
-    const qqOutboxTimer=setInterval(()=>{void qqOwnerBridge?.flushProactive?.().catch(()=>{})},60_000);qqOutboxTimer.unref?.()
-    ctx.effect(()=>()=>clearInterval(qqOutboxTimer),'bili-duty: QQ 主人主动分享待发队列')
-    ctx.effect(()=>()=>{try{uninstallQQChannel()}catch{}try{qqOwnerBridge?.close?.()}catch{}}, 'bili-duty: QQ 主人私聊共享通道')
+    const bridge=qqOwnerBridge
+    let detach, uninstall, timer, released=false
+    const release=()=>{
+      if(released)return
+      released=true
+      if(qqOwnerBridge===bridge)qqOwnerBridge=null
+      try{if(timer!==undefined)clearInterval(timer)}catch{}
+      try{uninstall?.()}catch{}
+      try{detach?.()}catch{}
+      try{bridge.close()}catch{}
+    }
+    try{
+      detach=qqChannel.attachBridge(bridge)
+      timer=setInterval(()=>{if(!released)void bridge.flushProactive?.().catch(()=>{})},60_000)
+      timer.unref?.()
+      ctx.effect(()=>release,'bili-duty: QQ 主人私聊共享通道与待发队列')
+      if(!released)uninstall=installQQChannel(qqChannel)
+    }catch(error){release();throw error}
   }catch(error){log('⚠️ QQ 主人私聊共享通道未挂上：'+String(error?.message||error).slice(0,120))}
   // 小满·梗百科 B站自学：把 life 已配置的模型路由借给梗百科做候选提炼；只返回文本，不授予发送/文件/终端能力。
   try{

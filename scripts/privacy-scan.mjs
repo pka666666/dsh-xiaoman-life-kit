@@ -67,11 +67,12 @@ function isCompactCalendarDate(value) {
 // Exempt only digit spans inside the exact repository route, never other
 // numbers on the same line, query params, or lookalike hosts.
 function isGitHubActionsId(line,index,value){
-  const pattern=/https:\/\/github\.com\/pka666666\/dsh-xiaoman-life-kit\/actions\/runs\/([1-9]\d{6,11})(?:\/job\/([1-9]\d{6,11}))?(?=$|[\s)>"'])/g
+  const pattern=/https:\/\/github\.com\/pka666666\/dsh-xiaoman-life-kit\/actions\/runs\/([1-9]\d{6,11})(?:\/job\/([1-9]\d{6,11})|\/artifacts\/([1-9]\d{6,11}))?(?=$|[\s)>"'?&#])/g
   for(const m of line.matchAll(pattern)){
     const runStart=m.index+m[0].indexOf('/runs/')+6
     const jobStart=m[2]?m.index+m[0].lastIndexOf('/job/')+5:-1
-    if(index===runStart&&value===m[1]||index===jobStart&&value===m[2])return true
+    const artifactStart=m[3]?m.index+m[0].lastIndexOf('/artifacts/')+11:-1
+    if(index===runStart&&value===m[1]||index===jobStart&&value===m[2]||index===artifactStart&&value===m[3])return true
   }
   return false
 }

@@ -77,10 +77,42 @@ export function createQQChannel() {
   })
 }
 
+// Plugins can start in either order. Keep only the latest OneBot subscription
+// per host. Separate ESM instances (hot reload) share the same host slot.
+const ownerTransportKey = Symbol.for('dsh.xiaoman.qqBridge.ownerTransport.v2')
+export function subscribeOwnerTransport(bind, host = globalThis) {
+  if (typeof bind !== 'function') throw new TypeError('owner transport binder required')
+  const previous = host[ownerTransportKey]
+  let detach
+  const refresh = channel => {
+    const old = detach
+    detach = undefined
+    old?.()
+    if (channel) detach = bind(channel)
+  }
+  Object.defineProperty(host, ownerTransportKey, {value:refresh, configurable:true})
+  const dispose = () => {
+    if (host[ownerTransportKey] !== refresh) return
+    delete host[ownerTransportKey]
+    refresh(null)
+  }
+  try {
+    previous?.(null)
+    refresh(readQQChannel(host))
+  } catch (error) { dispose(); throw error }
+  return dispose
+}
+
 export function installQQChannel(channel, host = globalThis) {
   if (!channel || channel.version !== 2) throw new TypeError('installQQChannel 需要 v2 通道')
   Object.defineProperty(host, qqChannelSymbol, { value: channel, configurable: true, enumerable: false, writable: false })
-  return () => { try { if (host[qqChannelSymbol] === channel) delete host[qqChannelSymbol] } catch { /* ignore */ } }
+  try { host[ownerTransportKey]?.(channel) }
+  catch (error) { delete host[qqChannelSymbol]; throw error }
+  return () => {
+    if (host[qqChannelSymbol] !== channel) return
+    delete host[qqChannelSymbol]
+    host[ownerTransportKey]?.(null)
+  }
 }
 
 export function readQQChannel(host = globalThis) {

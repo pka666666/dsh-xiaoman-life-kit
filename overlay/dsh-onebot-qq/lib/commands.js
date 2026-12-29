@@ -25,7 +25,7 @@ export const COMMANDS = [
     { name: 'preset', adminOnly: true, group: '会话', help: '[id|序号] 查看/切换 agent 预设', handler: (ctx, chatId, arg) => handlePresetCommand(ctx, chatId, arg) },
     { name: 'session', adminOnly: true, group: '会话', help: '[序号] 查看/切回历史会话', handler: (ctx, chatId, arg) => handleSessionCommand(ctx, chatId, arg) },
     { name: 'status', adminOnly: true, group: '查询', help: '会话全景', handler: (ctx, chatId) => handleStatusCommand(ctx, chatId) },
-    { name: 'doctor', aliases: ['healthcheck'], adminOnly: true, group: '查询', help: '[export [参考号]|test] 运行体检（export [参考号] 导出脱敏诊断包；test 一键自测收发链路）', handler: (ctx, chatId, arg) => handleHealthcheckCommand(ctx, chatId, arg) },
+    { name: 'doctor', aliases: ['healthcheck'], adminOnly: true, group: '查询', help: '[export [参考号]|test|usage] 运行体检（export [参考号] 导出脱敏诊断包；test 一键自测收发链路）', handler: (ctx, chatId, arg, sender) => handleHealthcheckCommand(ctx, chatId, arg, sender) },
     { name: 'retry', adminOnly: true, group: '操作', help: '重跑上一条', handler: (ctx, chatId) => handleRetryCommand(ctx, chatId) },
     { name: 'id', adminOnly: true, group: '查询', help: '会话标识（session/chat）', handler: (ctx, chatId) => handleIdCommand(ctx, chatId) },
     { name: 'ver', adminOnly: true, group: '查询', help: '插件版本', handler: (ctx, chatId) => handleVerCommand(ctx, chatId) },
@@ -599,8 +599,14 @@ async function handleStatusCommand(ctx, chatId) {
 /** W1/T5 /healthcheck: render the health summary, or pack the redacted
  * diagnostics archive with the `export` argument. Failures are reported to
  * the chat as a ⚠️ line, never thrown past the router. */
-async function handleHealthcheckCommand(ctx, chatId, arg) {
+async function handleHealthcheckCommand(ctx, chatId, arg, sender) {
     const trimmed = arg.trim();
+    if (trimmed === 'usage') {
+        // The bridge checks the real sender, private target and current
+        // authority again at the outbound commit. Never report to a group.
+        if (ctx.foregroundUsageReport) await ctx.foregroundUsageReport(chatId,sender?.userId);
+        return;
+    }
     // T4 (P3): `export [参考号]` — an explicit reference is validated against
     // the reference format before it reaches the archive file name (fail-closed:
     // junk input gets the usage line, never a sanitized-weird file name).

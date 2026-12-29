@@ -80,13 +80,17 @@ export function createProactiveOutbox({
         return { ok: true, sent: 1, pending: store.outboxPendingCount() }
       }
       stats.errors++
+      if (r?.uncertain === true || typeof r?.ok !== 'boolean') {
+        store.failOutbox(item.id, { at: now(), uncertain: true })
+        return { ok: false, reason: 'outcome-unknown', pending: store.outboxPendingCount() }
+      }
       store.failOutbox(item.id, { at: now(), error: r?.error || 'unknown' })
       return { ok: false, reason: 'send-failed', error: clean(r?.error || 'unknown', 100), pending: store.outboxPendingCount() }
-    } catch (error) {
+    } catch {
       stats.errors++
-      store.failOutbox(item.id, { at: now(), error: error?.message || String(error) })
-      warn('主动分享发送失败：' + clean(error?.message || error, 100))
-      return { ok: false, reason: 'send-failed', pending: store.outboxPendingCount() }
+      store.failOutbox(item.id, { at: now(), uncertain: true })
+      warn('主动分享回执未知，已停止自动重试')
+      return { ok: false, reason: 'outcome-unknown', pending: store.outboxPendingCount() }
     } finally { flushing = false }
   }
 

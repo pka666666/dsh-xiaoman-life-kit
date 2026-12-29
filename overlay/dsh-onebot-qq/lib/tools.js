@@ -490,14 +490,17 @@ export function registerTools(ctx, bridge, connection, limits, log) {
     };
 }
 /** T04: register the Life-owned passive-agreement tool only inside the
- * configured owner's private QQ Agent. Execution delegates to ChatBridge,
- * which captures the exact claimed Host turn again at invocation time.
+ * configured owner's private QQ Agent. The schema is read from the current
+ * Life channel at registration time (single source, never copied) and the
+ * call is bound to that exact channel/schema snapshot; execution delegates to
+ * ChatBridge, which re-reads the live channel and captures the exact claimed
+ * Host turn again at invocation time. Returns the host's exact disposer.
  */
-export function registerOwnerAgreementTool(ctx, bridge, channel) {
-    const spec = channel?.getOwnerAgreementTool?.();
+export function registerOwnerAgreementTool(ctx, bridge, channel, spec) {
+    const current = spec ?? channel?.getOwnerAgreementTool?.();
     const raw = buildOwnerAgreementTool({
-        spec,
-        invoke: (args, agent) => bridge.invokeOwnerAgreement(args, agent, channel),
+        spec: current,
+        invoke: (args, agent) => bridge.invokeOwnerAgreement(args, agent, channel, current),
     });
     if (!raw) return null;
     const tool = defineTool({
@@ -507,5 +510,64 @@ export function registerOwnerAgreementTool(ctx, bridge, channel) {
             render: (_args, value) => [{ type: 'text', text: JSON.stringify(value) }],
         },
     });
-    return ctx.tools.register(tool);
+    const dispose = ctx.tools.register(tool);
+    return typeof dispose === 'function' ? dispose : null;
+}
+/** Register an admin-private continuation tool for the existing task session.
+ * It never creates a task or accepts a caller-selected chat/account identity.
+ */
+export function registerTaskFollowupTool(ctx, bridge) {
+    const tool = defineTool({
+        name: 'qq_task_followup',
+        description: '当管理员明确补充、修改或排序当前正在运行的后台任务时使用。只作用于当前私聊中的一个运行任务，不创建新任务、不取消任务、不代替普通聊天。instruction 逐字复制本轮完整原文，含否定和限制。仅使用原文明确指定的 task_id，多任务未指定时请先询问。',
+        parameters: {
+            instruction: { type: 'string', required: true, description: '本轮完整原文，最多 500 字' },
+            task_id: { type: 'string', description: '可选，必须是本轮原文唯一指定的任务编号' },
+        },
+        output: {
+            schema: { type: 'json' },
+            render: (_args, value) => [{ type: 'text', text: JSON.stringify(value) }],
+        },
+        isConcurrencySafe: () => false,
+        execute: async (args, exec) => {
+            const sessionId = exec?.agent?.session?.id;
+            const chatId = typeof sessionId === 'string' ? bridge.chatForSession(sessionId) : undefined;
+            const match = /^private:(\d+)$/.exec(typeof chatId === 'string' ? chatId : '');
+            const proof = bridge.captureTrustedAdminTurn(exec?.agent);
+            const request = typeof proof?.request === 'string' ? proof.request.trim() : '';
+            if (!match || !proof || proof.ownerId !== match[1] || proof() !== true ||
+                !request || request.length > 500 || typeof args?.instruction !== 'string' ||
+                request !== args.instruction.trim())
+                return { ok: false, reason: 'trusted-current-admin-request-required' };
+            // Never let a model choose a different active task, or omit an
+            // explicit ID and silently fall back to the only running task.
+            const ids = new Set([...request.matchAll(/(?<![a-z0-9_])T\d+(?![a-z0-9_])/gi)]
+                .map(m => m[0].toUpperCase()));
+            const [taskId = ''] = ids;
+            if (ids.size > 1 || (args.task_id !== undefined &&
+                (typeof args.task_id !== 'string' || args.task_id.trim().toUpperCase() !== taskId)))
+                return { ok: false, reason: 'task-id-mismatch' };
+            if (typeof bridge.asyncTasks?.followup !== 'function')
+                return { ok: false, reason: 'task-followup-unavailable' };
+            // Claim synchronously before dispatch. A lost acknowledgement
+            // must never turn a second tool call into a duplicate instruction.
+            if (!proof() || proof.claimTaskFollowup?.() !== true)
+                return { ok: false, reason: 'task-followup-claim-unavailable' };
+            return bridge.asyncTasks.followup({
+                chatId, userId: match[1], taskId, instruction: request,
+            });
+        },
+    });
+    const gated = {
+        ...tool,
+        execute: async (args, exec) => {
+            const tier = toolTier(bridge, exec);
+            const sessionId = exec?.agent?.session?.id;
+            const currentChatId = typeof sessionId === 'string' ? bridge.chatForSession(sessionId) : undefined;
+            const authorization = authorizeToolInvocation({ tier, toolName: tool.name, args, currentChatId });
+            if (!authorization.ok) throw new Error(authorization.reason);
+            return tool.execute(args, exec);
+        },
+    };
+    return ctx.tools.register(gated);
 }

@@ -3,6 +3,8 @@
 // Otherwise unpack the exact npm versions targeted by the overlays,
 // apply the distributable patches, then compare every resulting file to overlay/.
 import fs from 'node:fs'
+import { enforceReleaseGraph, classificationCoverage, boundaryViolations, architectureRegressions } from './architecture-boundaries.mjs'
+import { scanDependencies, findCycles } from './dependency-inventory.mjs'
 import os from 'node:os'
 import path from 'node:path'
 import { spawnSync } from 'node:child_process'
@@ -115,6 +117,10 @@ try {
     if (fs.existsSync(overlaySyncPatch)) {
       apply(overlaySyncPatch)
     }
+    const finalSyncPatch = path.join(repo, 'patches', pkg.name + '-final-sync.patch')
+    if (fs.existsSync(finalSyncPatch)) {
+      apply(finalSyncPatch)
+    }
     for (const rel of overlayFiles) {
       const expected = fs.readFileSync(path.join(overlayRoot, rel), 'utf8').replaceAll('\r\n', '\n')
       const actualPath = path.join(packageRoot, rel)
@@ -136,6 +142,51 @@ try {
       if (output) console.log(output)
     }
   }
+  const roots = [...patchedRoots, ['shared', path.join(temp, 'shared')]]
+  const inventory = scanDependencies(roots)
+  if (process.env.XIAOMAN_AST_AUDIT === '1') {
+    const { parse } = await import('./ast-audit/node_modules/acorn/dist/acorn.mjs')
+    const { extractAstDependencies } = await import('./ast-dependency-extractor.mjs')
+    const ast = scanDependencies(roots, source => extractAstDependencies(source, parse))
+    const differences = {}
+    for (const field of ['edges','external','unresolved']) {
+      const counts = entries => {
+        const map = new Map()
+        for (const entry of entries) {
+          const key = JSON.stringify([entry.from, entry.spec, entry.to ?? null])
+          map.set(key, (map.get(key) || 0) + 1)
+        }
+        return map
+      }
+      const before = counts(inventory[field]), after = counts(ast[field])
+      differences[field] = [...new Set([...before.keys(), ...after.keys()])]
+        .filter(key => before.get(key) !== after.get(key))
+        .map(key => ({ reference: JSON.parse(key), lexical: before.get(key) || 0, ast: after.get(key) || 0 }))
+    }
+    differences.dynamic = { lexical: inventory.dynamic, ast: ast.dynamic }
+    ast.differences = differences
+    console.log('[ast-differences] ' + JSON.stringify(differences))
+    ast.cycles = findCycles(ast)
+    ast.classification = classificationCoverage(ast.nodes)
+    ast.regressions = architectureRegressions(ast)
+    fs.writeFileSync(path.join(repo, 'dependency-inventory-ast.json'), JSON.stringify(ast, null, 2) + '\n')
+    console.log('[ast-inventory] ' + JSON.stringify(Object.fromEntries(['nodes','edges','unresolved','external','dynamic','cycles'].map(k => [k, ast[k].length]))))
+    console.log('[ast-cycle-sites] ' + JSON.stringify(ast.edges.filter(({from,to}) =>
+      ast.cycles.some(group=>group.includes(from) && group.includes(to)))))
+    console.log('[ast-regressions] ' + JSON.stringify(ast.regressions))
+    enforceReleaseGraph(ast)
+  }
+  inventory.cycles = findCycles(inventory)
+  inventory.boundaryViolations = boundaryViolations(inventory)
+  // Report coverage explicitly; unknown legacy modules are not implicitly approved.
+  inventory.classification = classificationCoverage(inventory.nodes)
+  console.log('[architecture-classification] ' + JSON.stringify(Object.fromEntries(Object.entries(inventory.classification).map(([key, values]) => [key, values.length]))))
+  console.log('[architecture-boundaries] ' + JSON.stringify(inventory.boundaryViolations))
+  console.log('[dependency-cycles] ' + JSON.stringify(inventory.cycles))
+  const report = path.join(repo, 'dependency-inventory.json')
+  fs.writeFileSync(report, JSON.stringify(inventory, null, 2) + '\n')
+  console.log('[dependency-inventory] ' + JSON.stringify(Object.fromEntries(['nodes','edges','unresolved','external','dynamic'].map(k => [k, inventory[k].length]))))
+  console.log('[architecture] Lexical comparison only. Release gate requires XIAOMAN_AST_AUDIT=1.')
   if (mismatches.length) throw new Error('patch result differs from overlay:\n' + mismatches.join('\n'))
   const result = run(process.execPath, [
     path.join(repo, 'scripts', 'verify-session-rebind.mjs'),

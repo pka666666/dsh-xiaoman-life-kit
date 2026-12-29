@@ -745,3 +745,41 @@ test('account-bound offline sends never enter unscoped replay queue', async () =
   assert.equal(outbound.pendingSends.size, 0)
   assert.equal(transport.calls.length, 0)
 })
+
+test('F06d 通知已进入出站链但尚未提交：outbound 在 send_msg 提交前复核动态授权，撤权后禁止发送', { timeout: 8000 }, async t => {
+  const dir = await mkdtemp(join(tmpdir(), 'fg-f06d-'))
+  const stateFile = join(dir, 'onebot-async-tasks.json')
+  const transport = new FakeOneBotTransport()
+  const handle = controlledHandle('fg-session-f06d')
+  const { bridge, runner } = makeBridgeRunner({ dir, transport, outbound: createOutbound(transport), launchAgent: async () => handle })
+  t.after(() => cleanup(runner, dir))
+  await runner.start()
+  const task = await startTask(runner, handle, '合成出站队列切号任务')
+  runner.onSessionEvent(handle.sessionId, { seq: 1, type: 'assistant/message', data: { message: { content: [{ type: 'text', text: '旧账号任务结果-F06C' }] } } })
+  let switched = false
+  const baseSend = bridge.sendToChat
+  bridge.sendToChat = (chatId, text, options) => {
+    const pendingSend = baseSend(chatId, text, options)
+    if (!switched && options?.expectedAccountId === ACCOUNT_A) {
+      switched = true
+      // The per-chat outbound chain commits on a later microtask. Revoke after
+      // runner handed off the text but before outbound reaches send_msg.
+      bridge.deps.policy.adminUsers = []
+    }
+    return pendingSend
+  }
+  handle.finish()
+  await task._done
+  await waitFor(() => task.deliveryState === 'outcome-unknown', 'F06d outbound authority fence')
+  await runner.flush()
+  assert.equal(switched, true, 'synthetic revocation happened after handoff and before outbound commit')
+  assert.equal(sends(transport).length, 1, 'only the A-account receipt may reach transport')
+  assert.ok(sends(transport).every(item => item.accountId === ACCOUNT_A))
+  assert.equal(task.deliveryState, 'outcome-unknown')
+  assert.equal(task.notified, true)
+  const disk = await readTask(stateFile)
+  assert.equal(disk.deliveryState, 'outcome-unknown')
+  await runner.notifyPending()
+  assert.equal(sends(transport).length, 1)
+})
+

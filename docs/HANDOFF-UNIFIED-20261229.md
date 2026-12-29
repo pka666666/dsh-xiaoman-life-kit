@@ -447,3 +447,43 @@ PR #15 最新 head `3632a430b121a38e0062d6d01297b0f715a86925` 已通过 Windows 
 - T04 仍部分完成：真实 Host inbox/claimed 唯一关联、Steer/合并/重试/重连场景、QQ status/accept/revise/revoke 端到端与即时撤权仍需 Windows 实机复验。不得把 CI 结果写成实机通过。
 - 下一步先核对 PR #22 最新 head 与当前 CI，再准备一份本地 AI 实机复验指令；实机验证未完成前不开放真实约定写入、不部署、不合并 main。
 - T05/T06 仍从旧 T04 merge-base 分叉，继续保持隔离；先完成 T04 真实 Host 验证，再在新集成分支按文件三方合并，重新运行 Windows 全量门禁与 pinned npm parity。
+
+
+## T04–T06 集成候选交接（2026-12-29）
+
+- 当前联合开发基线：`codex/t04-t05-t06-integration-20261229`，Draft PR [#25](https://github.com/pka666666/dsh-xiaoman-life-kit/pull/25)，父基线为最新 T04 branch head `a8f609e798c261a95487fbb8ee7672527254cb44`。PR #25 保持 Draft，未合并。
+- T04：Life 唯一 ownerAgreement application/kernel；QQ owner-private Agent scope 工具；每次执行重新 capture claimed-turn closure，双侧 fail-closed 校验。真实 Host/QQ 仍待实机复验。
+- T05：移植 live/simulation 隔离、可信观察证据准入、最多 16 个版本化候选引用、重复观察幂等和改口/撤回清理。未接真实声学/浏览 provider，不授予发送权。
+- T06：移植中断后 outcome-unknown 和不自动重试策略；执行状态与通知送达分离。D04/D07 真实部分写入根因仍待解决，E01–E08 仍 BLOCKED。
+- Windows Node 24 [CI #821](https://github.com/pka666666/dsh-xiaoman-life-kit/actions/runs/52530754621) SUCCESS：310/310 离线测试；Life 2.8.7 54 文件、OneBot 0.12.1 33 文件 pinned patch apply/parity；agreement/memory/Session rebind runtime probes PASS。
+- 下一步进入 T07 的隔离联合场景准备：先按锁定 S01–S06 编排单段模拟经历，明确每个事实、状态转移、实际动作、未执行动作和禁止结果；模拟/真实数据分开，不能用回放替代跨天真实体验。实机复验暂缓，不部署、不合并 main。
+
+
+## T07 联合演示准备交接（2026-12-29）
+
+- 已新增 [T07_JOINT_DEMO_PREPARATION_20261229.md](T07_JOINT_DEMO_PREPARATION_20261229.md)，逐项列出锁定 S01–S06 的操作顺序、必留证据、禁止结果和当前 readiness。
+- T07 仍未执行。T04–T06 集成候选 Windows CI #821 的 310/310 离线测试和 pinned npm parity 不是联合演示证据。
+- 当前主要缺口：S01 同一自然输入拆分约定与即时任务；S02 正在执行的任务接收自然语言 follow-up 并更新排序；S03/S04 真实观察或明确模拟经历接入现有 QQ 自然接话；S05 两管理员与普通成员跨群隔离联合演示；S06 真实 Windows Host 部分写入/通知失败/重启核对。
+- 按锁定任务依赖，T07 前置 T02/T05/T06 仍未全部达到真实场景结束条件。实机复验暂缓时只准备隔离数据与脚本，不提前宣称 T07 通过，不进入 T08。
+
+## T06/T07 S02 follow-up 路由增量（2026-12-29）
+
+- 新增 AsyncTaskRunner.followup：管理员当前私聊、当前账号、仍运行任务的权限与归属检查；一个活动任务可省略 task_id，多任务时返回 ambiguous-task 并要求明确选择；完成/取消/权限撤销/账号变化均拒绝。
+- task Agent handle 新增 guarded followup，向原 Agent session 投递最多 500 字补充要求，不创建新任务/新 Agent。QQ 主聊天 Agent 注册 admin-gated qq_task_followup 工具，chatId 从当前 session 映射，不接受模型提供的身份/账号/聊天 ID。
+- 新增测试覆盖有效/无效/多任务歧义/指定 task_id。集成分支最新代码 head aa5b1fd759dc3d1533365c692094544fc02f05a4 的 Windows Node 24 [CI #835](https://github.com/pka666666/dsh-xiaoman-life-kit/actions/runs/52533210519) SUCCESS：312/312；Life 2.8.7 54 文件、OneBot 0.12.1 33 文件 pinned npm patch parity；agreement/memory/Session rebind probes PASS。
+- S02 仍需实机：真实 Host 主聊天模型调用工具、follow-up 进入原 task Agent、排序更新落实到文件、无关聊天不误触发。T06 D04/D07 根因仍未解决；T07 尚未执行。
+
+### S02 最新集成复核
+
+提交 `e0d355cdf0a7ff7fff181d8c6b036f592961840d` 的 [Windows CI #836](https://github.com/pka666666/dsh-xiaoman-life-kit/actions/runs/52533574581) 已通过：312/312 离线测试，Life 54 文件、OneBot 33 文件发行补丁一致。重复工具注册与私聊 ID 正则修复已通过该候选门禁。真实 Host 任务追加、最终文件排序、撤权与自然语言误触发仍待验收；T07 不放行。下一步优先 T05 可信观察接线，不以标题或 ASR 冒充声学证据，不新增默认模型调用。
+
+## T07 隔离联合 harness 交接（2026-12-29）
+
+- 新增 test/t07-joint-simulation.test.mjs：S01–S04 在同一临时 owner/account 场景组合 Life agreement application、T05 simulation candidate retention、T06 same-task follow-up 和次日 QQ 渠道改口；S05 验证第二管理员不能跨私聊操作他人 task ID。
+- 当前集成分支 head 的 Windows Node 24 [CI #839](https://github.com/pka666666/dsh-xiaoman-life-kit/actions/runs/52534212402) SUCCESS：314/314 离线测试；Life 2.8.7 54 文件、OneBot 0.12.1 33 文件 pinned npm patch parity；agreement/memory/Session rebind probes PASS。
+- 这是隔离 harness，不是完整 T07。真实 Host 自动拆意图、follow-up 工具调用、任务文件排序、真实声学观察、QQ 自然接话、群聊 20 轮和真实 Windows 部分副作用恢复仍待验证。PR #25 保持 Draft，不部署、不合并 main。
+## S05 成员/群聊拒绝增量（2026-12-29）
+
+- T07 harness 现在覆盖：原管理员任务只能由同一管理员私聊继续；另一管理员自己的私聊不能触达该 task ID；普通成员私聊和群聊均 fail-closed。
+- Windows Node 24 [CI #842](https://github.com/pka666666/dsh-xiaoman-life-kit/actions/runs/52534802480) SUCCESS：314/314 离线测试；Life 54 文件、OneBot 33 文件 pinned npm parity。
+- 真实群聊 20 轮隔离和两管理员电脑控制仍待实机验收。

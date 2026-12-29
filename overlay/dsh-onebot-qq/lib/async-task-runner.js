@@ -34,6 +34,21 @@ function restoredDelivery(item) {
     return 'outcome-unknown';
 }
 
+// Execution interruption and notification delivery are different facts.
+// DSH may return ABORTED after a filesystem operation already committed.
+// Without a verified per-operation receipt, never infer rollback/no change.
+function interruptedEffect(task) {
+    if (task.effectStatus === 'unknown' || task._executionDispatched === true || task.toolCalls > 0 || task.turnsStarted > 0) return 'unknown';
+    if (task.effectStatus === 'not-started' || task._executionDispatched === false) return 'not-started';
+    return 'unknown'; // legacy persisted started task; provenance is unavailable
+}
+function effectNotice(task) {
+    if (!['failed', 'cancelled'].includes(task.status)) return '';
+    return interruptedEffect(task) === 'unknown'
+        ? '实际操作结果待核对：已发起的操作可能部分生效，不能视为已回滚或未执行。请先核对实际结果，再决定是否补做。'
+        : '任务内容尚未开始执行。';
+}
+
 export const ASYNC_TASK_DEFAULTS = Object.freeze({
     enabled: true,
     maxConcurrent: 2,
@@ -198,12 +213,14 @@ export class AsyncTaskRunner {
             if (Number.isFinite(Number(item.finishedAt))) task.finishedAt = Number(item.finishedAt);
             if (typeof item.result === 'string') task.result = item.result;
             if (typeof item.error === 'string') task.error = item.error;
+            if (['unknown', 'not-started'].includes(item.effectStatus)) task.effectStatus = item.effectStatus;
             if (typeof item.sessionId === 'string') task.sessionId = item.sessionId;
             if (typeof item.receiptMessageId === 'string') task.receiptMessageId = item.receiptMessageId;
             setDelivery(task, restoredDelivery(item));
             if (task.status === 'queued' && (task.authorityLost || !this.isAdminPrivate(task.chatId, task.ownerId))) {
                 task.status = 'cancelled';
                 task.error = '任务所有者已不再具备管理员权限，恢复时已取消。';
+                task.effectStatus = 'not-started';
                 task.finishedAt = this.now();
                 task.updatedAt = task.finishedAt;
                 setDelivery(task, 'suppressed-policy');
@@ -211,10 +228,12 @@ export class AsyncTaskRunner {
             if (task.status === 'running') {
                 // Side effects may already have happened: never replay a running turn.
                 task.status = 'failed';
-                task.error = '宿主重载或重启时任务尚未完成，已中断；如需继续请重新派发 /task。';
+                task.error = '宿主重载或重启时任务尚未完成，已中断。';
+                task.effectStatus = 'unknown';
                 task.finishedAt = this.now();
                 task.updatedAt = task.finishedAt;
             }
+            if (['failed', 'cancelled'].includes(task.status)) task.effectStatus = interruptedEffect(task);
             this.tasks.set(id, task);
             const seq = Number(id.slice(1));
             if (Number.isSafeInteger(seq) && seq >= this.nextSeq) this.nextSeq = seq + 1;
@@ -250,6 +269,7 @@ export class AsyncTaskRunner {
             ...(task.finishedAt !== undefined ? { finishedAt: task.finishedAt } : {}),
             ...(task.result !== undefined ? { result: task.result } : {}),
             ...(task.error !== undefined ? { error: task.error } : {}),
+            ...(['failed', 'cancelled'].includes(task.status) ? { effectStatus: interruptedEffect(task) } : {}),
             ...(task.sessionId !== undefined ? { sessionId: task.sessionId } : {}),
             ...(task.receiptMessageId !== undefined ? { receiptMessageId: task.receiptMessageId } : {}),
         };
@@ -284,7 +304,12 @@ export class AsyncTaskRunner {
     async flush() { await this.startPromise; await this.writeChain; }
     async _send(chatId, text) {
         try {
-            const ids = await this.sendToChat(chatId, text, { armFollowup: false });
+            const account = this._currentAccount();
+            const ownerId = /^private:(\d+)$/.exec(chatId)?.[1];
+            const canCommit = () => !this.stopping && this.isAdminPrivate(chatId, ownerId) &&
+                this._accountAllows({ accountId: account.id });
+            if (!canCommit()) return false;
+            const ids = await this.sendToChat(chatId, text, { armFollowup: false, canCommit });
             return Array.isArray(ids) ? ids.length > 0 : ids !== undefined && ids !== null && ids !== false;
         } catch (error) {
             this.log('warn', '后台任务通知发送失败: ' + this._err(error));
@@ -374,6 +399,8 @@ export class AsyncTaskRunner {
         else if (task.status === 'failed') lines.push('原因：' + truncate(task.error || '未知错误', 300));
         else if (task.status === 'queued') lines.push('正在等待空闲的后台执行位。');
         else if (task.status === 'running') lines.push(task.cancelRequested ? '已请求取消，等待当前工具步骤安全停下。' : '独立会话执行中，主对话不受影响。');
+        const effects = effectNotice(task);
+        if (effects) lines.push(effects);
         return lines.join('\n');
     }
     async _handleStatus(chatId, id) {
@@ -396,6 +423,47 @@ export class AsyncTaskRunner {
         await this._send(chatId, lines.join('\n'));
         return { handled: true, ok: true, action: 'status', tasks: list.map(t => this._plain(t)) };
     }
+    /** Deliver a bounded follow-up to the one active task in this exact owner-private chat.
+     * The caller is the foreground Agent; no new task/session is created.
+     */
+    async followup({ chatId, userId, taskId = '', instruction } = {}) {
+        const owner = String(userId ?? '').trim();
+        if (!this.isAdminPrivate(chatId, owner))
+            return { ok: false, reason: 'unauthorized' };
+        const text = String(instruction ?? '').trim();
+        if (!text || text.length > 500)
+            return { ok: false, reason: 'invalid-instruction' };
+        const active = this._visibleTasks(chatId).filter(task =>
+            task.status === 'running' && task.cancelRequested !== true &&
+            task.authorityLost !== true && task.ownerId === owner);
+        let task;
+        if (taskId) {
+            task = active.find(item => item.id === String(taskId).toUpperCase());
+            if (!task) return { ok: false, reason: 'task-not-running' };
+        } else {
+            if (active.length === 0) return { ok: false, reason: 'no-active-task' };
+            if (active.length > 1)
+                return { ok: false, reason: 'ambiguous-task', taskIds: active.map(item => item.id) };
+            [task] = active;
+        }
+        if (!this._accountAllows(task)) return { ok: false, reason: 'account-changed' };
+        const entry = this.active.get(task.id);
+        // The handle is visible early for cancellation and late for cleanup.
+        // Only the interval between successful start and idle accepts input.
+        if (this.stopping || task.timeoutRequested || entry?.acceptingFollowup !== true)
+            return { ok: false, reason: 'followup-unavailable' };
+        const handle = entry.handle;
+        if (typeof handle?.followup !== 'function')
+            return { ok: false, reason: 'followup-unavailable' };
+        let accepted = false;
+        try { accepted = await handle.followup(text) === true; }
+        catch { accepted = false; }
+        if (!accepted) return { ok: false, reason: 'followup-rejected' };
+        task.followupCount = Math.min(1000, (Number(task.followupCount) || 0) + 1);
+        task.updatedAt = this.now();
+        await this._persistNow();
+        return { ok: true, taskId: task.id, followupCount: task.followupCount };
+    }
     async _handleCancel(chatId, id) {
         if (!id) {
             await this._send(chatId, '请带任务编号：/task cancel T1');
@@ -413,6 +481,7 @@ export class AsyncTaskRunner {
         if (task.status === 'queued') {
             task.status = 'cancelled';
             task.error = '已取消（尚未开始执行）';
+            task.effectStatus = 'not-started';
             task.finishedAt = this.now();
             task.updatedAt = task.finishedAt;
             await this._finishNotification(task);
@@ -439,6 +508,7 @@ export class AsyncTaskRunner {
             if (!this.isAdminPrivate(task.chatId, task.ownerId) || !accountAllowed) {
                 task.status = 'cancelled';
                 task.error = accountAllowed ? '任务所有者已不再具备管理员权限，派发前已取消。' : '任务绑定的 QQ 账号已变化，派发前已取消。';
+                task.effectStatus = 'not-started';
                 task.finishedAt = this.now();
                 task.updatedAt = task.finishedAt;
                 if (!accountAllowed) {
@@ -449,6 +519,7 @@ export class AsyncTaskRunner {
                 continue;
             }
             task.status = 'running';
+            task._executionDispatched = false;
             task.startedAt = this.now();
             task.updatedAt = task.startedAt;
             task.attempts = (task.attempts || 0) + 1;
@@ -561,7 +632,8 @@ export class AsyncTaskRunner {
                 registeredSession = task.sessionId = sid;
                 this.bySession.set(sid, task.id);
             }
-            this.active.set(task.id, { handle });
+            const entry = { handle, acceptingFollowup: false };
+            this.active.set(task.id, entry);
             this.log('info', '后台任务 ' + task.id + ' 开始执行' + (sid ? ' (session ' + sid + ')' : ''));
             const readPromptTokens = async () => {
                 if (typeof handle.readPromptTokens !== 'function') return null;
@@ -590,8 +662,13 @@ export class AsyncTaskRunner {
                 // the live admin policy and task lifecycle immediately before start().
                 admission = admissionState();
                 if (admission) return { kind: admission };
+                // Mark before calling start: a thrown/aborted call is not proof
+                // that the host or a tool performed no operation.
+                task._executionDispatched = true;
                 await handle.start();
-                await handle.whenIdle();
+                entry.acceptingFollowup = true;
+                try { await handle.whenIdle(); }
+                finally { entry.acceptingFollowup = false; }
                 task.promptTokensEnd = await readPromptTokens();
                 if (task._usageReported && typeof handle.readTokenUsage === 'function') {
                     try {
@@ -663,7 +740,7 @@ export class AsyncTaskRunner {
             }
             const reason = task._reason;
             if (this.stopping && task.cancelRequested !== true) {
-                await this._finalize(task, 'failed', { error: '宿主重载或停止时任务尚未完成，已中断；如需继续请重新派发 /task。' });
+                await this._finalize(task, 'failed', { error: '宿主重载或停止时任务尚未完成，已中断。' });
             } else if (task.cancelRequested) {
                 await this._finalize(task, 'cancelled', { error: '已由主人取消' });
             } else if (reason?.kind === 'error') {
@@ -743,6 +820,7 @@ export class AsyncTaskRunner {
     async _finalize(task, status, { result, error } = {}) {
         if (this._terminal(task)) return;
         task.status = status;
+        if (['failed', 'cancelled'].includes(status)) task.effectStatus = interruptedEffect(task);
         if (['completed', 'failed', 'cancelled'].includes(status)) this._transitionContext(task, status);
         task.finishedAt = this.now();
         task.updatedAt = task.finishedAt;
@@ -759,8 +837,10 @@ export class AsyncTaskRunner {
     _notificationText(task) {
         const duration = seconds((task.finishedAt ?? this.now()) - (task.startedAt ?? task.createdAt));
         if (task.status === 'completed') return '✅ 后台任务 [' + task.id + '] 已完成（耗时 ' + duration + '）\n\n' + truncate(task.result || '（无文本输出）', this.cfg.maxResultChars);
-        if (task.status === 'cancelled') return '🛑 后台任务 [' + task.id + '] 已取消。';
-        return '❌ 后台任务 [' + task.id + '] 执行失败（耗时 ' + duration + '）：' + truncate(task.error || '未知错误', 1200);
+        const effects = effectNotice(task);
+        const suffix = effects ? '\n' + effects : '';
+        if (task.status === 'cancelled') return '🛑 后台任务 [' + task.id + '] 已取消。' + suffix;
+        return '❌ 后台任务 [' + task.id + '] 执行失败（耗时 ' + duration + '）：' + truncate(task.error || '未知错误', 1200) + suffix;
     }
     async _deliverNotification(task) {
         if (task.notified === true || task.delivery === 'claimed') return false;
@@ -787,7 +867,7 @@ export class AsyncTaskRunner {
         // a message_id. A thrown error also cannot rule out partial delivery.
         let confirmed = false;
         try {
-            const sendOptions = { armFollowup: false };
+            const sendOptions = { armFollowup: false, canCommit: () => authorized() && online() };
             if (typeof this.getAccountId === 'function' && typeof task.accountId === 'string' && task.accountId !== '')
                 sendOptions.expectedAccountId = task.accountId;
             const ids = await this.sendToChat(chatId, this._notificationText(task), sendOptions);
@@ -832,8 +912,9 @@ export class AsyncTaskRunner {
         for (const task of this.tasks.values()) {
             if (this._terminal(task)) continue;
             this._clearRuntime(task);
-            if (task.status === 'queued') { task.status = 'cancelled'; task.error = '插件停止前已取消等待'; }
-            else { task.status = 'failed'; task.error = '宿主重载或停止时任务尚未完成，已中断；如需继续请重新派发 /task。'; }
+            if (task.status === 'queued') { task.status = 'cancelled'; task.error = '插件停止前已取消等待'; task.effectStatus = 'not-started'; }
+            else { task.status = 'failed'; task.error = '宿主重载或停止时任务尚未完成，已中断。'; }
+            task.effectStatus = interruptedEffect(task);
             task.finishedAt = this.now(); task.updatedAt = task.finishedAt;
             this._transitionContext(task, task.status);
             // Do not notify during unload: the next instance restores this terminal state and reports once.

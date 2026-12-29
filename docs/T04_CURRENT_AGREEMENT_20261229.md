@@ -95,3 +95,29 @@ Windows CI #785 的测试阶段成功，但隐私扫描因 `docs/PROJECT_PROGRES
 - 真实 Host inbox inserted/claimed 事件的消息 ID 绑定仍需实机确认，特别是 steer、连发合并、重试、消息重放、Agent 切换和 QQ 账号重连。
 - 真实 QQ ownerAgreement status/accept/revise/revoke 端到端行为、权限撤销即时生效和 Life/QQ 双渠道版本一致性仍待实机验收。
 - 不将离线测试或 npm parity 当成实机验收；PR #22 保持 Draft，不部署、不合并 main。
+
+## 增量：已有 Agent 在 Life 后启动/重载后的约定工具生命周期（2026-12-29）
+
+- 问题：`installChannelScope` 仅在 Agent 创建时一次性读取 `_lifeOwnerBridge()` 并注册工具；若 Agent 先于 Life 创建则工具永不注册，Life 重载后旧 Agent 仍捕获旧 channel/schema，工具调用只能得到 context-unavailable 或存在旧描述被误用风险；disposer 也被丢弃，stop/chat 移除无显式释放。
+- 修复：ChatBridge 维护每 Agent scope 的约定工具句柄；`syncOwnerAgreementTool` 在 scope 安装、主人私聊入站、dispatch、user/message、turn/start 重新读取当前 Life 通道与 `channel.getOwnerAgreementTool()`。同 scope 重名会抛错且 Host 无更新 API，因此通道或 schema 变化时先调用精确 disposer 再重新注册；无有效绑定或被撤权时卸下工具。`registerOwnerAgreementTool` 绑定通道+schema 快照并返回 disposer；`invokeOwnerAgreement` 核对当前通道与 live schema、owner 绑定、Agent 状态和轮次凭据，任一变化 fail-closed。
+- 轮次凭据：tracker `prepare` 可选接收 `lifeCurrent`，只在被动约定 capture（`forTask=false`）时校验 Life 通道+schema 与 dispatch 时快照一致；管理员任务 capture（`forTask=true`）保持独立，不依赖 Life。旧轮次凭据跨 Life 重载/停用/撤权失效；新一轮 dispatch 重新获取当前通道。群聊、非主人私聊、其他管理员不注册也无法调用；通道 ownerId 必须等于配置的 Life owner。
+- 验证：新增 `test/t04-owner-agreement-lifecycle.test.mjs` 9 项（真实 bridge/tools/turn tracker + 模拟 Host 注册表与真实共享通道/Life gate）；`check-all` 361/361（57 文件），pinned 包补丁重放与 AST 门禁通过且相对基线无结构增量。真实 DSH Host 的 tools/change、scope dispose 和真实 QQ 端到端仍未实机验证；工具表刷新发生在下一轮/入站边界，刷新前旧工具一律 fail-closed。未改 shared 通道、OneBot index.js 或 Life 持久 outbox。
+
+
+## 增量：真实 DSH 宿主实机验收（2026-12-30）
+
+- 环境：本机已安装的 DSH Desktop `0.3.0-rc.5` 运行时与自带 Node `v24.22.3`；被测包由 pinned `dsh-onebot-qq@0.12.1` 经三层发行补丁重放生成，未使用生产 profile 内的旧插件，也未修改生产 profile、真实 QQ 账号配置或 Life 数据。
+- 新增 `scripts/verify-t04-owner-agreement-host.mjs`：在真实 Cordis `Context`、`SystemPrompt`、`ToolsService`、原生工具注册表与 `createScope` 中执行 `ChatBridge.installChannelScope` 与 `ctx.tools.execute`，Life 侧使用真实冻结共享通道、真实 `createQQOwnerAgreementGate` 与真实 `ownerAgreementTool` schema 对象；真实 `dsh-llm` 的 `createUserMessage` 产物驱动 inbox 事件。
+- 真实宿主 6/6 通过：Agent 先于 Life 启动后下一轮注册并按 Life schema 执行、管理员任务凭据独立、群/其他管理员/他人 owner 通道不注册且调用 `UNKNOWN_TOOL`；Life 重载改 schema 后旧证明失效、旧工具调用 0 次到达新 Life、下一轮先卸后装并命中新 schema；同轮重载且 schema 不变仍因 channel 身份变化重挂；管理员撤权即时 fail-closed 并在对账时卸载；真实 `scope.dispose()` 移除注册并使证明失效；`bridge.stop()` 精确释放且不误删/不重挂。
+- 同期真实宿主回归全部通过：`verify-qq-tool-guard-host.mjs`、`verify-task-guard-host.mjs`、`verify-task-agent-host.mjs`（均用 DSH 自带 Node 24 运行）。
+- 本轮补充：`_ownerAgreementBinding` 增加配置 owner 仍在 `adminUsers` 与通道 ownerId 匹配校验（撤权/他人通道即卸载）；`installChannelScope` 在真实作用域注册清理 effect（scope 释放时清空 tracker 并释放约定工具）。已重新生成 `patches/dsh-onebot-qq-final-sync.patch`。
+- 门禁：`check-all` 361/361（57 文件）；`XIAOMAN_AST_AUDIT=1` 的 `verify-patch-apply` 两包逐字节一致，AST 439/1106/666/0/4/3、分类 23/416 与基线相同。
+- 仍未完成：真实 QQ 端到端（需部署本分支到运行 profile）与真实模型调用未执行；详见 `docs/T04_REAL_HOST_ACCEPTANCE_20261230.md`。
+
+### 2026-12-30 独立审查与整合说明
+
+- 核对独立分支 `ffa59ef661033e61be8a9b5ea5101e395fa29c78` 的三提交、工具注册/释放、live channel/schema 检查及管理员任务凭据独立性。候选报告包含真实 DSH runtime 独立探针 6/6（Life 应用结果为桩，非完整真实 Life 持久化），另有冷重启后生产 QQ status/accept 和真实落账的实施者记录；本轮未亲自重跑真实环境。冷重启后的真实 QQ 成功不单独证明热重载期间同一 Agent 无中断复用；真实端到端 revise/revoke、跨重启保留、受影响全链路仍待证。T04 生命周期候选代码进入集成，T04 整体及 T07 尚不放行。
+- 以最新集成版本为基准只采用 T04 三个业务模块的发行补丁段，保留已通过 CI 的其他段及 T01 prompt-paths/分类工作，不用旧分支整包覆盖。完整 Windows CI 待证。
+- 生产切换由实施者报告，非本轮验收执行/授权；报告中按 `adminUsers` 首项设置 `lifeOwnerQQ` 不能证明该身份是项目主人，需所有者核对并按明确授权决定恢复或保留。不能据此认定生产放行，不能再自动更改配置或发送真实消息。生产原始证据及备份留本地，不在仓库保存实际路径/标识。热重载后 OneBot 不重连作为 T13 缺陷；staging 最终补丁覆盖问题待独立修复。
+
+- [Windows CI #949](https://github.com/pka666666/dsh-xiaoman-life-kit/actions/runs/52567254572)（`4872835ce04166f49609bf0c894b6beacef98419`）SUCCESS：373/373（58 文件）；Life 54、OneBot 36 发行一致；AST 440/1107/666/0/4/2，分类 132/308/0，禁止边和扩张循环为空。独立离线/发行验收通过，已保留 T01 修复。真实 Host/QQ 结论以实际被测版本及原报告环境为限，非本次 CI 证据。

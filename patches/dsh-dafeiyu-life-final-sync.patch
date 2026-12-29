@@ -1,0 +1,45 @@
+diff --git a/lib/qq-durable-store.mjs b/lib/qq-durable-store.mjs
+index 547cdd4..7bf11e7 100644
+--- a/lib/qq-durable-store.mjs
++++ b/lib/qq-durable-store.mjs
+@@ -269,7 +269,13 @@ export function openQqDurableStore({ dir, file = 'qq-bridge.sqlite', legacy = {}
+     })
+   }
+   /** 发送失败：退回 pending 并设置指数退避（基数 retryMs，封顶 OUTBOX_MAX_RETRY_MS）。 */
+-  function failOutbox(id, { at, error = '' } = {}) {
++  function failOutbox(id, { at, error = '', uncertain = false } = {}) {
++    // Quarantine ambiguous receipts without retaining the private body.
++    if (uncertain) return tx(() => {
++      const result = db.prepare("UPDATE outbox SET state = 'failed', text = '', lease_until = 0, error = 'outcome-unknown' WHERE id = ? AND state = 'sending'").run(String(id))
++      db.prepare("DELETE FROM outbox WHERE state = 'failed' AND id NOT IN (SELECT id FROM outbox WHERE state = 'failed' ORDER BY last_attempt_at DESC, rowid DESC LIMIT ?)").run(OUTBOX_SEEN_LIMIT)
++      return result.changes === 1
++    })
+     const t = Number.isFinite(at) ? at : now()
+     return tx(() => {
+       const row = db.prepare('SELECT * FROM outbox WHERE id = ?').get(String(id))
+diff --git a/lib/qq-proactive-outbox.mjs b/lib/qq-proactive-outbox.mjs
+index 56cdd2e..3b3fdd6 100644
+--- a/lib/qq-proactive-outbox.mjs
++++ b/lib/qq-proactive-outbox.mjs
+@@ -80,13 +80,17 @@ export function createProactiveOutbox({
+         return { ok: true, sent: 1, pending: store.outboxPendingCount() }
+       }
+       stats.errors++
++      if (r?.uncertain === true || typeof r?.ok !== 'boolean') {
++        store.failOutbox(item.id, { at: now(), uncertain: true })
++        return { ok: false, reason: 'outcome-unknown', pending: store.outboxPendingCount() }
++      }
+       store.failOutbox(item.id, { at: now(), error: r?.error || 'unknown' })
+       return { ok: false, reason: 'send-failed', error: clean(r?.error || 'unknown', 100), pending: store.outboxPendingCount() }
+-    } catch (error) {
++    } catch {
+       stats.errors++
+-      store.failOutbox(item.id, { at: now(), error: error?.message || String(error) })
+-      warn('主动分享发送失败：' + clean(error?.message || error, 100))
+-      return { ok: false, reason: 'send-failed', pending: store.outboxPendingCount() }
++      store.failOutbox(item.id, { at: now(), uncertain: true })
++      warn('主动分享回执未知，已停止自动重试')
++      return { ok: false, reason: 'outcome-unknown', pending: store.outboxPendingCount() }
+     } finally { flushing = false }
+   }
+ 

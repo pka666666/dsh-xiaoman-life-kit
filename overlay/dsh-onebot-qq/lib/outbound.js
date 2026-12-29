@@ -445,6 +445,8 @@ export class OutboundPipeline {
     /** Optional origin-account fence for account-bound system notifications.
      * Only callers that supply expectedAccountId opt in; other sends are unchanged. */
     assertExpectedAccount(options) {
+        if (options?.canCommit !== undefined && options.canCommit() !== true)
+            throw new OneBotActionError('Outbound authority changed; send cancelled');
         const expected = options?.expectedAccountId;
         if (expected === undefined || expected === null || expected === '')
             return;
@@ -475,7 +477,7 @@ export class OutboundPipeline {
                 return [];
             }
             if (!this.ctx.connected()) {
-                if (options.queuable === true && !options.expectedAccountId) {
+                if (options.queuable === true && !options.expectedAccountId && options.canCommit === undefined) {
                     // pipeline-hooks.md #23: the park used to be silent.
                     this.ctx.log('debug', '连接断开，回复已排队等待重连补发: ' + chatId);
                     this.ctx.trace?.(chatId, { stage: 'queue', ok: true, reason: TRACE_REASONS.outboundQueued });

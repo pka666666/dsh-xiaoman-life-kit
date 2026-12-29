@@ -22,7 +22,7 @@ test('life 主入口：导入并安装 Symbol 通道，不再挂 globalThis.__xi
 
 test('onebot 入口与 bridge：走 Symbol 通道 + 本地纠正取消，不写字符串全局', () => {
   const index = read('overlay/dsh-onebot-qq/lib/index.js')
-  assert.match(index, /import \{ readQQChannel \} from '\.\.\/\.\.\/\.\.\/\.\.\/\.\.\/shared\/qq-bridge-channel\.mjs'/)
+  assert.match(index, /import \{ subscribeOwnerTransport \} from '\.\.\/\.\.\/\.\.\/\.\.\/\.\.\/shared\/qq-bridge-channel\.mjs'/)
   assert.match(index, /bindOwnerTransport\(\{ ownerId: lifeOwnerQQ, sendOwnerPrivate: qqSendOwnerPrivate \}\)/)
   assert.match(index, /releaseLifeChannel\?\.\(\)/)
   assert.equal(index.includes('__xiaomanQQTransport'), false)
@@ -59,4 +59,32 @@ test('共享通道单一真源：两份包内只留字节一致的 re-export 垫
   for (const fn of ['export function createQQChannel', 'export function installQQChannel', 'export function readQQChannel', 'getGroupInterestProfile()', 'describeQqImage(args)']) {
     assert.ok(shared.includes(fn), '共享实现缺少: ' + fn)
   }
+})
+
+test('T06 task follow-up uses admin turn trust independently of Life owner-channel binding', () => {
+  const bridge = read('overlay/dsh-onebot-qq/lib/bridge.js')
+  const tools = read('overlay/dsh-onebot-qq/lib/tools.js')
+  assert.match(tools, /bridge\.captureTrustedAdminTurn\(exec\?\.agent\)/)
+  assert.match(bridge, /captureTrustedAdminTurn\(agent\)/)
+  const dispatch = bridge.slice(bridge.indexOf('if (source && tracker) {'), bridge.indexOf('tracker.prepare(source, hostMessage, current'))
+  assert.ok(dispatch.includes('adminUsers'), 'generic proof must recheck current admin membership')
+  assert.ok(dispatch.includes('accountGeneration'), 'generic proof must recheck transport generation')
+  assert.equal(dispatch.includes('readQQChannel'), false, 'generic task proof must not depend on Life channel')
+  assert.equal(dispatch.includes('_isOwnerLifePrivateChat'), false, 'generic task proof must not require Life owner')
+  assert.ok(bridge.includes('const configuredOwner = String(this.deps.policy?.lifeOwnerQQ ?? \'\').trim()'))
+  assert.ok(bridge.includes('channel.getOwnerId() !== configuredOwner'), 'Life agreement retains its separate owner binding')
+})
+
+
+test('QQ settings panel accepts host primitives only as a complete compatible surface', () => {
+  const client = read('overlay/dsh-onebot-qq/lib/client.js')
+  const required = ['Switch', 'Checkbox', 'Tag', 'Button', 'SegmentedControl', 'SegmentedTabs', 'Input']
+  assert.match(client, /requiredPrimitiveNames\.every\(function \(name\)/)
+  assert.match(client, /hasCompletePrimitiveSurface\(primitiveModule\) \? primitiveModule/)
+  assert.match(client, /hasCompletePrimitiveSurface\(primitiveModule != null \? primitiveModule\.default : null\)/)
+  for (const name of required) {
+    assert.ok(client.includes('"'+name+'"'), 'host primitive contract missing: '+name)
+    assert.ok(client.includes(name+': hostPrimitives.'+name), 'host UI mapping missing: '+name)
+  }
+  assert.match(client, /: fallbackUi\(React\)/, 'partial or absent host seed must use the complete local fallback')
 })

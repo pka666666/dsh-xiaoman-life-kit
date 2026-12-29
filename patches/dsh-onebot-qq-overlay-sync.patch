@@ -3,12 +3,13 @@ diff --git a/lib/bridge.js b/lib/bridge.js
 index 4587c32..f10a8fc 100755
 --- a/lib/bridge.js
 +++ b/lib/bridge.js
-@@ -7,6 +7,8 @@
+@@ -7,6 +7,9 @@
   * gateway-interaction half onto the dsh headless-runner agent pattern.
   * @module dsh-onebot/bridge
   */
 +import { markOwnerTransportEvent, markDirectOwnerInput, takeDirectOwnerDispatch, createQQAgreementTurnTracker } from './qq-agreement-owner-turn.js';
 +import { registerOwnerAgreementTool } from './tools.js';
++import { registerTaskFollowupTool } from './tools.js';
  import { createUserMessage } from '@deepseek-ai/dsh-llm';
  import { installModelSelection } from '@deepseek-ai/dsh-agent';
  import { SessionId as makeSessionId } from '@deepseek-ai/dsh-session';
@@ -174,7 +175,7 @@ index 4587c32..f10a8fc 100755
          // 开关关闭（默认）走既有路径——不构造调度器，行为与上游逐字节等价。
 +        if (opts.injected !== true && !currentInjectRound()) {
 +            markOwnerTransportEvent(event, {
-+                ownerId: this.deps.policy?.lifeOwnerQQ, botId: this.deps.connection?.selfId,
++                ownerId: this.deps.policy?.adminUsers?.map(String).includes(String(event.user_id)) ? String(event.user_id) : '', botId: this.deps.connection?.selfId,
 +                generation: this.deps.connection?.accountGeneration,
 +            });
 +        }
@@ -188,7 +189,7 @@ index 4587c32..f10a8fc 100755
 +                // No source ticket for injected, synthetic, quoted or expanded messages.
 +                if (injected === false && !currentInjectRound()) {
 +                    markDirectOwnerInput(inbound, event, {
-+                        ownerId: this.deps.policy?.lifeOwnerQQ, botId: this.deps.connection?.selfId,
++                        ownerId: this.deps.policy?.adminUsers?.map(String).includes(String(event.user_id)) ? String(event.user_id) : '', botId: this.deps.connection?.selfId,
 +                        generation: this.deps.connection?.accountGeneration,
 +                    });
 +                }
@@ -235,18 +236,18 @@ index 4587c32..f10a8fc 100755
 +        tracker?.clear();
 +        const source = !isBystander && !options?.queued && !currentInjectRound() &&
 +            chat.agent.status === 'idle' ? takeDirectOwnerDispatch(options?.message, text, {
-+                chatId, ownerId: this.deps.policy?.lifeOwnerQQ, botId: this.deps.connection?.selfId,
++                chatId, ownerId: chatId.slice('private:'.length), botId: this.deps.connection?.selfId,
 +                generation: this.deps.connection?.accountGeneration,
 +            }) : null;
 +        if (source && tracker) {
 +            const channel = readQQChannel();
 +            const current = () => !this.stopping && this.chats.get(chatId) === chat &&
-+                this._isOwnerLifePrivateChat(chatId) &&
++                chatId === 'private:' + source.owner &&
 +                this.deps.policy?.adminUsers?.map(String).includes(source.owner) === true &&
 +                this.deps.connection?.connected === true &&
 +                normalizeQqUserId(this.deps.connection?.selfId) === source.bot &&
 +                this.deps.connection?.accountGeneration === source.generation &&
-+                readQQChannel() === channel && channel?.getOwnerId() === source.owner;
++                (!this._isOwnerLifePrivateChat(chatId) || (readQQChannel() === channel && channel?.getOwnerId() === source.owner));
 +            tracker.prepare(source, hostMessage, current);
 +        }
 +        try { chat.agent.followup(hostMessage); }
@@ -308,7 +309,7 @@ index 4587c32..f10a8fc 100755
      installChannelScope(agentCtx, chatId) {
 +        // Prepare the source/claim binding, without mounting an agreement tool.
 +        // If the host does not supply an exact ID/claim, capture remains null.
-+        if (this._isOwnerLifePrivateChat(chatId)) {
++        if (chatId.startsWith('private:')) {
 +            const tracker = createQQAgreementTurnTracker();
 +            (this._agreementTurnTrackers ??= new WeakMap()).set(agentCtx, tracker);
 +            agentCtx.on('agent/inbox/inserted', payload => { tracker.inserted(payload); });
@@ -316,7 +317,7 @@ index 4587c32..f10a8fc 100755
 +            // Only this owner-private Agent may receive the Life-owned tool.
 +            // The execution path captures a fresh claimed-turn proof; registration
 +            // itself conveys no authority and does not create local agreement state.
-+            registerOwnerAgreementTool(agentCtx, this, this._lifeOwnerBridge());
++            if (this._isOwnerLifePrivateChat(chatId)) registerOwnerAgreementTool(agentCtx, this, this._lifeOwnerBridge());
 +        }
 +
 +        // T03 P0: guard the complete DSH execution pipeline for this QQ Agent,
@@ -370,6 +371,16 @@ index 4587c32..f10a8fc 100755
      }
      _isLifeTrackedChat(chatId) {
          if (this._isOwnerLifePrivateChat(chatId)) return true;
+@@ -1200,7 +1200,8 @@
+         registerTools(agentCtx, this, this.deps.connection, {
+             maxImageBytes: this.deps.config.maxImageBytes,
+             maxVoiceBytes: this.deps.config.maxVoiceBytes,
+             maxFileBytes: this.deps.config.maxFileBytes,
+             promptStyle: this.deps.config.promptStyle ?? 'tag',
+         }, (level, message) => this.deps.log(level, message));
++        registerTaskFollowupTool(agentCtx, this);
+         // T2-B1: expose ask_user_question to QQ sessions (timed variant, 300s
+
 ===================================================================
 diff --git a/lib/commands.js b/lib/commands.js
 index c6b534d..d872d44 100755
@@ -1047,7 +1058,7 @@ index f19d5c8..5128131 100755
              },
          };
          disposers.push(ctx.tools.register(gated));
-@@ -485,5 +485,25 @@
+@@ -485,5 +485,66 @@
      return () => {
          for (const dispose of disposers)
              dispose();
@@ -1072,6 +1083,47 @@ index f19d5c8..5128131 100755
 +        },
 +    });
 +    return ctx.tools.register(tool);
++}
++/** Register an admin-private continuation tool for the existing task session.
++ * It never creates a task or accepts a caller-selected chat/account identity.
++ */
++export function registerTaskFollowupTool(ctx, bridge) {
++    const tool = defineTool({
++        name: 'qq_task_followup',
++        description: '当管理员明确补充、修改或排序当前正在运行的后台任务时使用。只作用于当前私聊中的一个运行任务，不创建新任务、不取消任务、不代替普通聊天。instruction 应忠实表达本轮明确提出的变更，不添加推测；若当前有多个运行任务，必须传入管理员已知的 task_id。',
++        parameters: {
++            instruction: { type: 'string', required: true, description: '当前明确提出的任务补充要求，最多 500 字' },
++            task_id: { type: 'string', description: '可选任务编号；当前私聊只有一个运行任务时可省略' },
++        },
++        output: {
++            schema: { type: 'json' },
++            render: (_args, value) => [{ type: 'text', text: JSON.stringify(value) }],
++        },
++        isConcurrencySafe: () => false,
++        execute: async (args, exec) => {
++            const sessionId = exec?.agent?.session?.id;
++            const chatId = typeof sessionId === 'string' ? bridge.chatForSession(sessionId) : undefined;
++            const match = /^private:(\d+)$/.exec(typeof chatId === 'string' ? chatId : '');
++            const proof = bridge.captureAgreementOwnerTurn(exec?.agent); if (!match || !proof || proof.ownerId !== match[1] || proof() !== true || typeof args.instruction !== 'string' || !args.instruction.trim() || !proof.request.includes(args.instruction.trim())) return { ok: false, reason: 'trusted-current-admin-request-required' };
++            if (typeof bridge.asyncTasks?.followup !== 'function')
++                return { ok: false, reason: 'task-followup-unavailable' };
++            return bridge.asyncTasks.followup({
++                chatId, userId: match[1], taskId: args.task_id, instruction: args.instruction,
++            });
++        },
++    });
++    const gated = {
++        ...tool,
++        execute: async (args, exec) => {
++            const tier = toolTier(bridge, exec);
++            const sessionId = exec?.agent?.session?.id;
++            const currentChatId = typeof sessionId === 'string' ? bridge.chatForSession(sessionId) : undefined;
++            const authorization = authorizeToolInvocation({ tier, toolName: tool.name, args, currentChatId });
++            if (!authorization.ok) throw new Error(authorization.reason);
++            return tool.execute(args, exec);
++        },
++    };
++    return ctx.tools.register(gated);
 +}
 
 ===================================================================

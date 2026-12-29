@@ -23,3 +23,20 @@ jobs:
         run: node scripts/check-all.mjs
       - name: Apply pinned upstream patches and compare to overlay
         run: node scripts/verify-patch-apply.mjs
+      - name: Install isolated AST audit parser
+        run: npm install --prefix scripts/ast-audit --ignore-scripts --no-audit --no-fund --package-lock=false
+      - name: Verify real AST extraction
+        run: node scripts/ast-audit/verify.mjs
+      - name: Audit patched release dependency graph with AST
+        env:
+          XIAOMAN_AST_AUDIT: '1'
+        run: node scripts/verify-patch-apply.mjs
+      - name: Preserve dependency inventory evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: dependency-inventory
+          path: |
+            dependency-inventory.json
+            dependency-inventory-ast.json
+          if-no-files-found: warn
