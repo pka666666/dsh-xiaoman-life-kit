@@ -66,3 +66,10 @@ T04 QQ 来源/claim 代码候选 `30e00937029b` 的 Windows CI #781 暴露两处
 `createOwnerAgreementApplication` 根据可信 turn adapter 的 channel 生成事件键：主 Session `main:<messageId>`，QQ `qq:<messageId>`。没有 channel 字段的既有主 Session turn 仍使用 main 命名空间；模型参数不接受 channel、消息 ID 或 scope。新增回归覆盖两个渠道使用相同平台消息 ID 时，第二渠道改口不会被误判为第一次渠道的重复事件。`dsh-dafeiyu-life-overlay-sync.patch` 同步更新新文件 blob SHA 和 hunk 行数。
 
 Windows CI #785 的测试阶段成功，但隐私扫描因 `docs/PROJECT_PROGRESS.md` 裸写 Actions run/job 数字而失败。已将这些数字改为精确 GitHub Actions URL 引用；保留失败证据，最新修订 head `b902932d1c094a5649670b074b85a79d549e9d7b` 等待新 CI。此处不将 #785 描述为代码测试失败，也不将 #782 的旧快照结果套用到新提交。
+
+
+## Windows CI #786 复核（2026-12-29）
+
+- 当前代码候选 `11e02220e5503101efb6c3280958db08c2553477` 的 Windows Node 24 CI [run](https://github.com/pka666666/dsh-xiaoman-life-kit/actions/runs/52519552149) SUCCESS；实际 [job log](https://github.com/pka666666/dsh-xiaoman-life-kit/actions/runs/52519552149/job/162485215633) 显示语法、patch coverage、privacy scan、离线测试及 pinned upstream patch apply/parity 全部门禁通过。
+- 该提交已包含主 Session / QQ 幂等事件命名空间隔离及对应回归。CI 仅验证代码/测试/发行补丁，不验证真实 Host 事件次序、QQ 约定工具注册、账号撤权/重连和双渠道端到端行为。
+- T04 仍部分完成。下一步是将 QQ 精确 Host claim 视图安全接入既有 `ownerAgreement` application；需要保持同一存储事实源、同一版本围栏和同一撤权语义，不得在 QQ 侧复制第二份约定状态。真实 Host 复验暂缓，不部署、不合并 main。
