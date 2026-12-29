@@ -263,3 +263,17 @@ This intentionally favors at-most-once notification where transport outcome is a
 - Audit every preset-exposed privileged tool's cooperative cancellation and final side-effect commit point. The DSH dispatch guard cannot undo an already-running tool.
 - Measure whether the synchronous /task receipt send materially delays the task pump under a slow transport before changing ordering; preserve the deterministic acceptance receipt.
 - Complete isolated DSH staging for same-account socket replacement, account rebind, admin hot reload, in-flight tool cancellation and notification reconnect/crash cases.
+
+
+## 11. RuntimeContextV1 implementation follow-up — 2026-12-29
+
+The earlier source audit described the context as implicit. A first QQ-only implementation now exists; this supersedes only the relevant gap status, not the remaining cross-plugin findings.
+
+- New `shared/runtime-context.mjs` provides a trusted immutable version-1 context factory, structural/source-channel validation, expected identity checks and legal lifecycle snapshots.
+- `OneBotConnection.accountGeneration` advances on socket bind/attach, replacement, active close and stop. It is process-local; it is not yet a durable account binding generation shared with Life/Bilibili.
+- `ChatBridge.launchTaskAgent` captures the current bot ID, socket reference and generation before awaiting preset selection, then constructs a QQ-private RuntimeContext bound to the exact generated DSH Session and task deadline.
+- The per-Agent dispatch guard validates this context and compares the captured generation to the current OneBot generation. Socket object identity remains an additional replacement fence.
+- `AsyncTaskRunner` rejects Session events that do not match the live task context and moves the in-memory context snapshot to a terminal lifecycle at finalization. The context is not restored as authority; restored running tasks remain non-replayable.
+- Installer and staging scripts now copy/mirror the shared module at the real `<DSH_HOME>/shared/` path. A OneBot overlay-sync patch carries the updated package files.
+
+Still open: verified inbound `turnId/messageId` propagation; durable or cross-plugin account generation; Life/Bilibili account binding adapters; parent/child context narrowing; cancellation at external side-effect commit points; event/usage correlation by execution ID; and isolated real DSH staging. CI success is not a substitute for those runtime tests.
