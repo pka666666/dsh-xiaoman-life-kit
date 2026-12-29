@@ -219,3 +219,12 @@ Implemented the first read-only aggregation slice in `model-invocation-journal.m
 - Added unit assertions for scene/route grouping and timing buckets in `test/model-usage-journal.test.mjs`.
 
 Validation status: source edits and test assertions committed, but this environment has not run Node tests or Windows CI. Treat as implemented / unverified until the repository CI executes. No scheduler, model route, reasoning effort, prompt, Life cadence, autonomy or memory behavior changed. QQ task Session aggregates remain separate.
+
+
+### 14.1 — Route-key CI correction and bounded-group hardening (2026-12-29)
+
+- The first Windows CI run for the passive summary slice exposed a route-key validation mismatch: route keys are two independently validated identifiers joined by `/`. The validator now accepts that exact composite shape; arbitrary strings remain rejected. The test now asserts the normalized `unavailable/unavailable` bucket.
+- A follow-up review found the 12-bucket cap could produce 13 entries when the overflow `other` bucket was first created after 12 distinct keys. The cap now reserves one slot for `other`, so each map is bounded to 12 entries including overflow.
+- Prototype-sensitive keys (`__proto__`, `constructor`, `toString`, etc.) are folded into `other` rather than being used as ordinary object properties. Added regression coverage for overflow cardinality and a prototype-sensitive scene name.
+- Commits: `a862863`, `38046d1`, `01e4d4b`, `9811ec7`, `b16d73a`. All changes are source/test only and remain passive.
+- Validation: the previous Windows run was 260/261; the latest commits have no associated Actions run yet. These fixes are therefore **not CI-verified**. The 12-bucket/prototype hardening was identified by code review after the first correction and must be included in the next Windows run.
