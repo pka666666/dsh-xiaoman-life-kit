@@ -10,9 +10,38 @@ import {
   resolveLifeOwnerId,
   redactIdentityConfig,
   authorizeToolInvocation,
+  enqueueTurnIdentity,
+  activateTurnIdentity,
 } from '../overlay/dsh-onebot-qq/lib/identity-policy.js'
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
+
+test('role and authenticated sender identity remain aligned across turn FIFO and stop cleanup', () => {
+  const chat = { pendingTurnRoles: [], pendingTurnUserIds: [], activeTurnRole: 'member' }
+  enqueueTurnIdentity(chat, 'group:30001', 'admin', '100001')
+  enqueueTurnIdentity(chat, 'group:30001', 'member', '200001')
+  assert.deepEqual(chat.pendingTurnRoles, ['admin', 'member'])
+  assert.deepEqual(chat.pendingTurnUserIds, ['100001', '200001'])
+  activateTurnIdentity(chat, 'member')
+  assert.equal(chat.activeTurnRole, 'admin')
+  assert.equal(chat.activeTurnUserId, '100001')
+  activateTurnIdentity(chat, 'member')
+  assert.equal(chat.activeTurnRole, 'member')
+  assert.equal(chat.activeTurnUserId, '200001')
+
+  enqueueTurnIdentity(chat, 'group:30001', 'admin', '100001')
+  chat.pendingTurnRoles.length = 0 // upstream /stop clears the role FIFO
+  enqueueTurnIdentity(chat, 'group:30001', 'member', '200002')
+  assert.deepEqual(chat.pendingTurnUserIds, ['200002'], 'orphaned sender identity is discarded after /stop')
+  activateTurnIdentity(chat, 'member')
+  assert.equal(chat.activeTurnRole, 'member')
+  assert.equal(chat.activeTurnUserId, '200002')
+
+  chat.pendingTurnUserIds.push('stale-id')
+  activateTurnIdentity(chat, 'member')
+  assert.equal(chat.activeTurnUserId, null, 'host turns never inherit a stale plugin sender')
+  assert.deepEqual(chat.pendingTurnUserIds, [])
+})
 
 test('unknown and unbound origins fail closed; only explicit host registration can trust a non-QQ session', () => {
   assert.equal(resolveSessionAuthority({ sessionId: 'web-session' }), 'none')
