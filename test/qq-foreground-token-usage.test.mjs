@@ -101,6 +101,7 @@ test('missing usage, unavailable baseline, unavailable end projection and reset 
   // A projection snapshot alone is not evidence that this turn reported usage.
   current = { ...current }
   journal.onSessionEvent(session, end(2))
+  await journal.flush()
   assert.equal(journal.recent()[0].usageStatus, 'not-reported')
 
   let available = false
@@ -114,6 +115,7 @@ test('missing usage, unavailable baseline, unavailable end projection and reset 
   current = { ...baseline, uncachedInputTokens: 110 }
   missingBaseline.onSessionEvent(session, usageEvent(4))
   missingBaseline.onSessionEvent(session, end(5))
+  await missingBaseline.flush()
   assert.equal(missingBaseline.recent()[0].usageStatus, 'baseline-unavailable')
 
   let endSnapshot = null
@@ -125,6 +127,7 @@ test('missing usage, unavailable baseline, unavailable end projection and reset 
   missingEnd.onSessionEvent(session, usageEvent(7))
   endSnapshot = null
   missingEnd.onSessionEvent(session, end(8))
+  await missingEnd.flush()
   assert.equal(missingEnd.recent()[0].usageStatus, 'projection-unavailable')
 
   let reset = copy(baseline)
@@ -135,6 +138,7 @@ test('missing usage, unavailable baseline, unavailable end projection and reset 
   resetJournal.onSessionEvent(session, usageEvent(10))
   reset = { uncachedInputTokens: 2, outputTokens: 1, cacheReadTokens: 0, cacheWriteTokens: 0 }
   resetJournal.onSessionEvent(session, end(11))
+  await resetJournal.flush()
   assert.equal(resetJournal.recent()[0].usageStatus, 'counter-reset')
   assert.equal(Object.hasOwn(resetJournal.recent()[0], 'tokenUsage'), false)
 })
