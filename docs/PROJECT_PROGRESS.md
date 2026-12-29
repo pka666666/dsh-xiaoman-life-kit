@@ -193,7 +193,7 @@
 ## 2026-12-29 T01 发行依赖图 AST 审计进展（集成分支）
 
 - 本分支 HEAD 后续提交已推进至 `4ad943f83bcba976cc26494763a267297a42c63c`；此处记录的代码状态与原 R3 历史交接分支不同，不能把旧表中的候选 SHA 当作当前 HEAD。
-- Windows Node 24 CI #878（代码 `a8e3be5`）SUCCESS。实际发行包 Life 2.8.7、OneBot 0.12.1 与 shared 扫描：词法 438 nodes/1104 edges/667 external/0 unresolved/6 dynamic/3 cycles；Acorn 8.15.0 AST 438/1105/666/0/4/3。AST 已分类禁止边 0、循环扩张 0；分类覆盖 7 classified、431 unclassified、0 missing。双图产物已归档，artifact 18153585673。
+- Windows Node 24 CI #878（代码 `a8e3be5`）SUCCESS。实际发行包 Life 2.8.7、OneBot 0.12.1 与 shared 扫描：词法 438 nodes/1104 edges/667 external/0 unresolved/6 dynamic/3 cycles；Acorn 8.15.0 AST 438/1105/666/0/4/3。AST 已分类禁止边 0、循环扩张 0；分类覆盖 7 classified、431 unclassified、0 missing。双图产物已归档，artifact archive from CI #878。
 - CI #870 分类覆盖回归 SUCCESS；CI #875 Acorn 真实解析专项 SUCCESS。提交 `62f6ed2` 增加 AST 图解析、循环与 fail-closed 测试；提交 `4ad943f` 增加逐条差异输出，CI #882 查询时仍运行中，未判结果。
 - T01 仍进行中：差异清单尚未审查；431 模块职责未分类；包级/exports/动态注入、require 遮蔽、状态唯一写入者、配置唯一来源、注册/释放、旧路径退出均未完成；独立架构审查未执行。AST 仅覆盖静态语法可见依赖，不等于完整运行时图。
 - Acorn 固定直接版本 8.15.0，但尚无提交的 package-lock/integrity lock；CI 以 npm install 安装，供应链可复现性仍待补齐。实机复验按所有者指示暂缓，独立工作继续。T07/T08 不放行。
@@ -201,7 +201,7 @@
 
 ## 2026-12-29 T01 AST 热点审查与 T06 授权边界候选
 
-- 已下载审查 CI #878 的双图归档 artifact 18153585673。AST 图 438 nodes/1105 edges/666 external/0 unresolved/4 dynamic/3 SCC。入口最高出度为 Life index.js 284、QQ bridge.js 43；高出度不自动视为合格装配层。高入度基础设施候选为 storage-location.mjs 35、storage-layout.mjs 31、durable-file-lock.mjs 24、context-budget.mjs 21，需逐项确认接口稳定性和是否混入业务决定。
+- 已下载审查 CI #878 的双图归档 artifact archive from CI #878。AST 图 438 nodes/1105 edges/666 external/0 unresolved/4 dynamic/3 SCC。入口最高出度为 Life index.js 284、QQ bridge.js 43；高出度不自动视为合格装配层。高入度基础设施候选为 storage-location.mjs 35、storage-layout.mjs 31、durable-file-lock.mjs 24、context-budget.mjs 21，需逐项确认接口稳定性和是否混入业务决定。
 - 已展开三组循环具体边并登记未批准：cold-state-snapshot / portable-disaster-queue / storage-migration-queue；storage-location / storage-vision-cache-access；QQ prompt-setup / prompt。四个动态候选为 Life hostdeps.mjs:88、selfcheck.mjs:63、QQ client.js:88、gif-sheet.js:20；client.js 的动态模块为宿主 static seed UI primitives，仍需契约登记与 fallback 验证。其余 upstream 候选待解析。431 个未分类模块未按名称批量猜测。
 - T06 候选已把后台任务追加的通用 admin 当前轮证明与 Life 主人专属通道校验分离：通用证明仍复核原始私聊事件、host dispatch/claim、精确消息绑定、当前 adminUsers、bot ID 与账号代次；Life agreement 仍要求 lifeOwnerQQ 和当前 channel owner 一致。代码提交 32e78416、28096e8e、7920bba4、50fc69ad、5fdeb825；结构回归已加入。CI #895 对代码提交 a762978 运行中，结果未知；后续文档同步提交 eafb8a17，需在其 CI 中复核。实机撤权和真实后台追加仍待复验。
 - T01 仍进行中；未分类模块、逐条词法/AST 差异、动态依赖契约、状态唯一写入者、配置唯一来源、注册释放、旧路径退出及独立审查未完成。T07/T08 不放行。
