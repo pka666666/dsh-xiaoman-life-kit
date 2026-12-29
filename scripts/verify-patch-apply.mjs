@@ -75,33 +75,55 @@ function extractTarGz(archive, destination) {
   }
 }
 function verifyDshTurnUsageClient() {
-  const name = '@deepseek-ai/dsh-token-meter'
-  const version = '0.3.0-rc.5'
-  const packDir = path.join(temp, 'dsh-token-meter')
-  fs.mkdirSync(packDir, { recursive: true })
-  const archive = local
-    ? path.join(local, 'token-meter-' + version + '.tgz')
-    : path.join(packDir, JSON.parse(run(npm, ['pack', name + '@' + version, '--json', '--pack-destination', packDir], repo))[0].filename)
-  if (local && !fs.existsSync(archive)) {
-    console.log('[dsh-api] 本地离线归档未提供 token-meter；跳过 npm 客户端导出检查')
+  if (local) {
+    console.log('[dsh-api] 本地离线归档模式跳过公开 client 运行时检查')
     return
   }
-  const packageRoot = path.join(temp, 'dsh-token-meter-package')
-  extractTarGz(archive, packageRoot)
-  const manifest = JSON.parse(fs.readFileSync(path.join(packageRoot, 'package.json'), 'utf8'))
-  if (manifest.name !== name || manifest.version !== version) throw new Error('Wrong DSH token-meter package: ' + archive)
-  const clientExport = manifest.exports?.['./client']
+  const version = '0.3.0-rc.5'
+  const runtimeRoot = path.join(temp, 'dsh-turn-usage-runtime')
+  const packages = [
+    { name: '@deepseek-ai/dsh-token-meter', directory: 'dsh-token-meter' },
+    { name: '@deepseek-ai/dsh-llm', directory: 'dsh-llm' },
+    { name: '@deepseek-ai/dsh-util-values', directory: 'dsh-util-values' },
+    { name: '@deepseek-ai/dsh-brand', directory: 'dsh-brand' },
+  ]
+  let tokenMeterRoot
+  for (const pkg of packages) {
+    const packDir = path.join(temp, 'dsh-api-' + pkg.directory)
+    fs.mkdirSync(packDir, { recursive: true })
+    const archive = path.join(packDir, JSON.parse(run(
+      npm, ['pack', pkg.name + '@' + version, '--json', '--pack-destination', packDir], repo,
+    ))[0].filename)
+    const packageRoot = path.join(runtimeRoot, 'node_modules', '@deepseek-ai', pkg.directory)
+    extractTarGz(archive, packageRoot)
+    const manifest = JSON.parse(fs.readFileSync(path.join(packageRoot, 'package.json'), 'utf8'))
+    if (manifest.name !== pkg.name || manifest.version !== version) {
+      throw new Error('Wrong DSH runtime package: ' + pkg.name + '@' + manifest.version)
+    }
+    if (pkg.directory === 'dsh-token-meter') tokenMeterRoot = packageRoot
+  }
+  const tokenManifest = JSON.parse(fs.readFileSync(path.join(tokenMeterRoot, 'package.json'), 'utf8'))
+  const clientExport = tokenManifest.exports?.['./client']
   const clientTarget = typeof clientExport === 'string' ? clientExport : clientExport?.default
-  if (typeof clientTarget !== 'string' || clientTarget === '') throw new Error('Pinned DSH token-meter package has no public ./client runtime export')
-  const clientPath = path.resolve(packageRoot, clientTarget)
-  if (!clientPath.startsWith(packageRoot + path.sep) || !fs.existsSync(clientPath)) {
+  if (typeof clientTarget !== 'string' || clientTarget === '') {
+    throw new Error('Pinned DSH token-meter package has no public ./client runtime export')
+  }
+  const clientPath = path.resolve(tokenMeterRoot, clientTarget)
+  if (!clientPath.startsWith(tokenMeterRoot + path.sep) || !fs.existsSync(clientPath)) {
     throw new Error('Pinned DSH token-meter ./client export target is missing: ' + clientTarget)
   }
   const clientSource = fs.readFileSync(clientPath, 'utf8')
   if (!clientSource.includes('deriveTurnTokenUsage')) {
     throw new Error('Pinned DSH token-meter ./client export does not expose deriveTurnTokenUsage')
   }
-  console.log('[dsh-api] 通过: ' + name + '@' + version + ' exposes deriveTurnTokenUsage via ./client')
+  const probePath = path.join(runtimeRoot, 'verify-dsh-turn-usage-runtime.mjs')
+  fs.copyFileSync(path.join(repo, 'scripts', 'verify-dsh-turn-usage-runtime.mjs'), probePath)
+  const output = run(process.execPath, [
+    probePath, path.join(repo, 'overlay', 'dsh-onebot-qq', 'lib', 'foreground-token-usage.js'),
+  ], runtimeRoot)
+  if (output) console.log(output)
+  console.log('[dsh-api] 通过: ' + packages.map(pkg => pkg.name + '@' + version).join(', ') +
+    '；真实 npm client import、deriveTurnTokenUsage 与 QQ journal 集成通过')
 }
 
 const mismatches = []
