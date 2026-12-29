@@ -375,7 +375,7 @@ export function createQQOwnerBridge({ dataDir, getConfig = () => ({}), refreshCo
   }
   const applyOwnerAgreement = createQQOwnerAgreementGate({
     isEnabled: enabled, isClosed: () => closed, getOwnerId: boundOwner, isOwnerChat,
-    apply: (args, ownerTurn) => ownerAgreement(args, ownerTurn),
+    apply: (args, ownerTurn, options) => ownerAgreement(args, ownerTurn, options),
   })
   function status() {
     return { installed: !closed, enabled: enabled(), storage: 'sqlite-wal', storeFile: store.file, journalFile: store.file, groupFile: store.file, outboxFile: store.file, journalTurns: store.ownerCount(), groupCount: store.groupCount(), pendingProactive: store.outboxPendingCount(), lastProactiveAt: store.getMetaNumber('outbox.lastSentAt', 0), cachedRecallChars: legacyTurnKey ? (recallByTurn.get(legacyTurnKey) || '').length : 0, ...stats, errors: stats.errors, durable: store.stats() }
