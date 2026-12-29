@@ -258,3 +258,18 @@ Validation status: source edits and test assertions committed, but this environm
 - Restored the previously CI-validated source, tests, and release patch from the last green baseline. No timing prototype is present in the distributable overlay or tests; no production behavior changed.
 - The prior green Windows result (263/263 offline tests plus exact pinned patch application) remains evidence for that baseline only. The restored current PR head must receive its own CI run before continuing.
 - Do not regenerate release patches from a GitHub tag. Before resuming phase timing, recover the exact npm tarball source/gitHead used by `verify-patch-apply.mjs`, then derive the minimal patch against that exact base and rerun Windows patch-apply equality.
+
+
+### 14.6 — Phase timing restored against the exact release source (2026-12-29)
+
+The 14.5 deferral was resolved. The exact reproducible 2.8.7 source base is commit `f51b0e4be73e8995395e95dfa8e7a5ee6da63a4a` (its `package.json` declares version 2.8.7). Regenerated only the affected Life patch sections against this source, and fixed the patch generator to exclude the synthetic empty array element created by splitting a newline-terminated file. This avoids a false extra EOF context line.
+
+The passive phase-timing slice is now present again in overlay, tests and distribution patch:
+- Per retained wrapper call UUID (`invocationId`), explicitly not a provider-attempt ID.
+- `schedulerWaitMs` from immediately before the existing scheduler request until its work callback starts; no scheduler policy or queue behavior changed.
+- `hostPreparationMs` from Host helper entry until the `llm.stream()` call starts.
+- `timeToFirstChunkMs` from stream start until the first provider stream chunk (which may be a usage event, not first text token).
+- `providerStreamMs` for the complete exposed DSH async stream wall time; not provider-internal compute time.
+- Schema v3 retains nullable, bounded measurements and aggregates by day/scene/route. No prompt/reply or stream content is stored. Timing observer errors cannot change call outcomes.
+
+Windows CI run 583 passed on the timing implementation: syntax 135 files; patch coverage Life 49 / OneBot 28; privacy scan clean; offline tests **265/265**; exact patch application Life 50 files and OneBot 28 files byte-identical after LF normalization. That run included temporary source diagnostics in `verify-patch-apply.mjs`, which have since been removed. A clean CI rerun after that diagnostic-only revert is required before calling the final head green.
