@@ -247,3 +247,11 @@
 - 代码核对确认 Life `index.js` 单点装配 `createLifeAgreementKernel` / `createOwnerAgreementApplication`；QQ 通过 `qq-owner-bridge` 的 fail-closed gate 传递可信主人轮次。Kernel 私有 `save` 以事务锁、临时文件 wx、0600 权限及原子 rename 承担约定状态写入；`change` 和 `retainOpportunity` 是写入口。
 - 发现 T05 生产接线缺口：`createPassiveAgreementRetention` 存在于模块中，但 Life `index.js` 未实例化/接入该用例。现有模拟与 kernel 测试不等于生产观察端口已接通。保持只读/无发送约束，不扩展能力。
 - CI #913/#914/#915 均 SUCCESS；当前架构分类 11/438，427 未分类，历史 3 组 SCC 仍未批准。下一步先建立 T05 观察端口及 wiring/lifecycle 证据，补充唯一写入者与无旁路回归，再继续动态依赖和 SCC 审查。实机验证仍暂缓，T01/T05/T07 不放行。
+
+
+
+## 2026-12-29 QQ UI 动态依赖兼容修复
+
+- T01 继续审查 AST 动态候选：QQ `client.js` 的宿主 UI seed 是固定模块 ID，fallback 为本地 `fallbackUi`。原 gate 仅检查 Switch，却无条件映射另外六个组件，存在部分导出/版本错配时不 fallback 的缺口。
+- 已改为七个 UI primitive 全部满足函数契约才启用宿主组件；否则整组回退本地 shim。同步更新发行 final-sync patch，并增加 wiring 回归测试。CI #920/#921 待验证，尚未把补丁应用成功写成事实。
+- 动态候选剩余 Life hostdeps/selfcheck、QQ gif-sheet；三组 SCC 仍未批准。T01 继续部分完成。
