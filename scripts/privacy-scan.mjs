@@ -44,6 +44,19 @@ function isDocsPath(rel) {
   return false
 }
 
+// 数字 QQ 规则的误报排除：合法日历日期（YYYYMMDD，如批次号 XM-20261229-A、分支名后缀）、
+// 标识符片段（分支/文件名中的 -20261229）以及紧跟在 xxxMs/xxxBytes 后面的时长配置值。
+function looksLikeQqNumber(line, match) {
+  const value = match[0]
+  if (/^(?:19|20)\d{2}(?:0[1-9]|1[0-2])(?:0[1-9]|[12]\d|3[01])$/.test(value)) return false
+  const before = line[match.index - 1] ?? ''
+  const after = line[match.index + value.length] ?? ''
+  if (/[-_/]/.test(before) || /[-_/]/.test(after)) return false
+  const prefix = line.slice(Math.max(0, match.index - 32), match.index)
+  if (/(?:Ms|ms|Millis|Bytes)['`"]?[（(]\s*$/.test(prefix)) return false
+  return true
+}
+
 export function scanText(rel, text) {
   const findings = []
   const docsOnly = isDocsPath(rel)
@@ -58,7 +71,7 @@ export function scanText(rel, text) {
       while ((m = rule.re.exec(line)) !== null) {
         if (rule.allow && rule.allow(m[1] ?? m[0])) continue
         // 文档里明确写成占位/示例的片段不报
-        if (rule.id === 'numeric-qq-in-docs' && /(?:示例|占位|placeholder|example|fake|虚构|测试)/i.test(line)) continue
+        if (rule.id === 'numeric-qq-in-docs' && (/(?:示例|占位|placeholder|example|fake|虚构|测试)/i.test(line) || !looksLikeQqNumber(line, m))) continue
         findings.push({ rule: rule.id, description: rule.description, file: rel.replaceAll('\\', '/'), line: i + 1, match: String(m[0]).slice(0, 24) + (String(m[0]).length > 24 ? '…' : '') , length: String(m[0]).length })
       }
     }
