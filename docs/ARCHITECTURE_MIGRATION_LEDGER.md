@@ -103,3 +103,10 @@ CI #870 分类覆盖回归、#875 Acorn 8.15.0 真实解析专项均 SUCCESS。�
 - 动态候选差异：词法额外报告 `qq-durable-store.mjs:117` 与 QQ `t2i/fonts.js:278`，AST 未识别为动态导入；需逐项查看源码语法判定是词法误报还是 AST 提取器漏项。AST 确认的 4 项为 Life `hostdeps.mjs:88`、`selfcheck.mjs:63`，QQ `client.js:88`、`gif-sheet.js:20`。后两项仍需记录宿主模块/资源动态加载契约和 fallback 行为。
 - 三组 SCC 未变化，均未批准：cold-state-snapshot / portable-disaster-queue / storage-migration-queue；storage-location / storage-vision-cache-access；QQ prompt-setup / prompt。`architecture-regressions` 仅证明本轮未新增禁边/扩张循环，不代表历史 SCC 已验收。
 - 当前职责分类仍 7/438（431 未分类）；边界扫描为空仅表示没有命中现有机器规则，不构成完整结构验收。下一步是解释上述词法/AST 差异、审查 SCC 具体职责与拆环方案，再逐步建立有证据的模块职责分类和状态唯一写入者清单。
+
+
+## T01 分类增量复核（CI #911）
+
+经检查 `owner-dm-agent.mjs` 的导出 `createOwnerDmAgent`、Agent step 选择/续聊/外联能力与依赖方向，登记为 `behavior-application`；经检查 QQ `tools.js` 的工具注册、OneBot 参数适配、授权接口调用与输出转换，登记为 `channel`。新增分类回归。CI #911 对此版本验证：分类 9、未分类 429、缺失分类 0；已分类边界违规 0、循环扩张 0；328 项离线测试全部通过，Life 54/54 与 OneBot 33/33 发行文件一致。
+
+不整文件分类 Life `index.js`（292 imports，职责跨度大）和 `long-term-memory.mjs`（记忆应用、身份记忆内核委托及其他持久化职责混合）。这两项需按公开操作、写入者和调用点逐段登记。三组历史 SCC 仍未批准；四个 AST 动态候选仍需完成契约核对。T01 不关闭。
