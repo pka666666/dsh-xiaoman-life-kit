@@ -9,8 +9,8 @@
 ### 1. Session 身份与管理员判定
 
 - QQ 会话必须同时满足：Session ID 非空、bySession 存在映射、映射后的 chat 对象仍绑定同一个 Session ID。
-- 只有规范的 private:<QQ> 私聊会话可以获得 QQ 管理员权限；群聊即使发言人属于 adminUsers，也不会继承私聊管理员权限。
-- 管理员权限同时检查回合开始时冻结的 activeTurnRole 和当前 adminUsers。管理员被移出名单后立即失权；回合开始后才加入名单的用户不会在当前回合中途升权。
+- 私聊管理员权限由私聊目标 QQ 与 adminUsers 匹配确认；群聊管理员权限则要求入站 OneBot 消息的 senderId 随派发回合进入 FIFO，并在 turn/start 与角色一起冻结，再按当前 adminUsers 复核。群 ID 本身绝不作为发言人身份。
+- 管理员权限同时检查回合开始时冻结的 activeTurnRole、同一回合的 activeTurnUserId 和当前 adminUsers。管理员被移出名单后在后续工具调用时失权；回合开始后才加入名单的用户不会在当前回合中途升权。/stop 清空待执行角色队列后，下一次派发会同步清理身份队列，防止错位。
 - 非 QQ Session 默认拒绝高权限。未来若接入宿主身份适配器，必须由 resolveTrustedHostUserId(sessionId) 返回经过宿主认证的用户 ID，且该 ID 当前仍属于 adminUsers，才可取得管理员权限。单纯的“可信宿主 Session”布尔标记不足以授权。
 
 ### 2. 成员工具与会话范围
@@ -39,12 +39,12 @@ test/identity-boundary.test.mjs 覆盖：
 
 - 未知/未绑定 Session 拒绝授权；
 - 多管理员均可取得私聊管理员权限；
-- 群聊管理员不继承管理员权限；
+- 经 OneBot 入站 senderId 验证的群聊管理员可取得管理员权限，普通群成员与宿主发起的无身份群回合不能；
 - 管理员撤权即时生效、回合中途加权不升权；
 - 成员 send/all 工具分级和跨会话目标拒绝；
 - 当前群历史读取范围；
 - NapCat API 与合并转发管理员专用；
-- 管理员/成员/未知身份媒体路径根目录；
+- 管理员（含已验证群管理员）/成员/未知身份媒体路径根目录；
 - Life 主人显式绑定与诊断配置脱敏；
 - 关键桥接与工具注册接线断言。
 
