@@ -80,6 +80,7 @@ CI #744 已通过全部离线门禁与两套 npm 发行补丁 parity；OneBot se
 - 每次调用均从当前 Agent Session 重新解析 QQ 会话映射和权限档位；身份缺失、映射失效、权限解析异常均拒绝。
 - 普通成员只允许 `memberTools` 对应的明确安全工具集合（含当前会话范围内的 QQ 工具和 `ask_user_question`）；未列入白名单的 DSH 原生工具默认拒绝，包括文件读写、补丁、Shell、后台 Job 等。
 - 管理员在每次工具调用时重新检查当前 `adminUsers`；管理员撤权即时生效。守卫只安装在 QQ Agent scope，不改变 Web/Host Agent 的工具权限。
+- 修正 Life 主人主动分享目标使用非规范 `dm:<QQ>` 前缀的问题，统一为桥接层支持的规范 `private:<QQ>`，并加入静态回归断言。
 - 新增 `scripts/verify-qq-tool-guard-host.mjs`，使用真实 DSH `ToolsService` 和 Native Registry 走 `ctx.tools.execute()`，验证成员调用 read/write/edit/patch/shell/job 等工具在执行函数之前被拒绝、管理员调用允许后撤权即时拒绝。
 - 新增离线回归测试，覆盖原生工具默认拒绝、成员安全 QQ 工具仍可用、无身份拒绝和管理员动态撤权。
 
@@ -88,7 +89,7 @@ CI #744 已通过全部离线门禁与两套 npm 发行补丁 parity；OneBot se
 - Windows Node 24 CI #756：278/278 离线测试通过，隐私扫描与全部门禁通过。
 - OneBot 0.12.1 发行补丁：29/29 文件逐字节一致。
 - Life 2.8.7 发行补丁：50/50 文件逐字节一致。
-- 真实 DSH Host 的原生工具读写执行层复测尚未运行；新增的 DSH ToolsService host probe 也需在本机 DSH node_modules 上运行。此项不能由离线测试替代。
+- 真实 DSH Host 的原生工具读写执行层复测尚未运行；新增的 DSH ToolsService host probe 也需在本机 DSH node_modules 上运行。主人主动分享的规范私聊目标已修正，但仍需在真实共享通道验证端到端送达。此项不能由离线测试替代。
 
 ### 剩余高风险待验证项
 
