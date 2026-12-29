@@ -32,13 +32,15 @@ export function mirrorOverlay(prefix = 'xiaoman-kit-mirror-') {
     ].join('\n'))
   }
   fs.mkdirSync(path.join(root, 'shared'), { recursive: true })
-  fs.copyFileSync(path.join(repoRoot, 'shared', 'qq-bridge-channel.mjs'), path.join(root, 'shared', 'qq-bridge-channel.mjs'))
+  for (const sharedFile of ['qq-bridge-channel.mjs', 'runtime-context.mjs'])
+    fs.copyFileSync(path.join(repoRoot, 'shared', sharedFile), path.join(root, 'shared', sharedFile))
   const cleanup = () => { try { fs.rmSync(root, { recursive: true, force: true }) } catch { /* ignore */ } }
   process.on('exit', cleanup)
   return {
     root,
     profile,
     sharedFile: path.join(root, 'shared', 'qq-bridge-channel.mjs'),
+    runtimeContextFile: path.join(root, 'shared', 'runtime-context.mjs'),
     lifeRoot: path.join(nodeModules, 'dsh-dafeiyu-life'),
     onebotRoot: path.join(nodeModules, 'dsh-onebot-qq'),
     lifeLib: path.join(nodeModules, 'dsh-dafeiyu-life', 'lib'),
