@@ -314,3 +314,10 @@ PR #15 最新 head `3632a430b121a38e0062d6d01297b0f715a86925` 已通过 Windows 
 - Phase timing is back in overlay and release patch: UUID per retained wrapper invocation (not provider-attempt), scheduler admission wait, Host helper preparation, first stream chunk latency, and exposed DSH stream wall duration. Nullable/bounded values only; no prompt/reply content; observer failure is isolated. Stream wall duration is not provider internal compute time.
 - Windows CI run 583 passed: syntax 135 files, patch coverage Life 49 / OneBot 28, privacy scan clean, offline tests **265/265**, exact patch apply Life 50 / OneBot 28 files byte-identical after LF normalization.
 - Temporary diagnostic code in `scripts/verify-patch-apply.mjs` was removed after the successful run. Run clean CI once more on the final head before merge/deploy. No model route, reasoning effort, prompt, scheduler policy, autonomy cadence, memory or persona behavior changed.
+
+
+## Final clean CI after phase timing changes (2026-12-29)
+
+- Clean Windows Node 24 CI run 586 passed after temporary diagnostic output was removed from `verify-patch-apply.mjs`.
+- Syntax 135 files; patch coverage Life 49 / OneBot 28; privacy scan clean; offline tests **265/265**; pinned patch apply Life 50 / OneBot 28 files byte-identical after LF normalization.
+- Timing code/test/release patch is validated. Remaining evidence gaps: real provider usage/timing, provider-internal retries, price matching, QQ foreground per-turn usage, and 24–48h real-use observation. No production deployment or main merge.
