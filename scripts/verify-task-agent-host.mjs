@@ -56,7 +56,7 @@ try {
   })))
   const deps = {
     agents: ctx.agents, ctx, policy: { adminUsers:['10001','20002'] },
-    connection: { selfId:'bot-01' }, config:{}, log() {},
+    connection: { selfId:'bot-01', socket:{ id:'offline-socket-1' }, accountGeneration:1 }, config:{}, log() {},
     workspaceRegistry: { resolveByPath: () => workspace, create() { throw Error('unexpected') } },
   }
   const bridge = Object.assign(Object.create(ChatBridge.prototype), {
@@ -64,8 +64,9 @@ try {
   })
   const tasks = new Map()
   async function launch(id, chatId = 'private:' + id) {
+    const createdAt = Date.now()
     const task = { id:'task-' + id, ownerId:id, chatId, prompt:'test',
-      status:'running', timeoutAt:Date.now() + 60_000 }
+      status:'running', createdAt, timeoutAt:createdAt + 60_000 }
     const handle = await bridge.launchTaskAgent(task)
     handles.push(handle)
     tasks.set(handle.agent, task)
@@ -130,6 +131,11 @@ try {
   await check(await launch('30003'), /管理员权限/)
   await check(await launch('20002', 'group:90009'), /来源身份/)
   await check(await launch('20002', 'private:30003'), /来源身份/)
+  deps.connection.accountGeneration++
+  await check(b, /账号代际/)
+  deps.connection.accountGeneration--
+  deps.connection.socket = { id:'offline-socket-2' }
+  await check(b, /连接代际/)
   deps.connection.selfId = 'bot-02'
   await check(b, /账号身份/)
   assert.equal(ctx.agents.list().length, handles.length)
@@ -147,4 +153,4 @@ try {
     await rm(cwd, {recursive:true, force:true})
   }
 }
-console.log('[task-agent-host] real AgentRegistry, AgentLoop, ChatBridge: 5 agents, 8 calls, 2 completed, 5 denied, 1 automatic in-flight policy cancellation with zero commits, cleanup passed')
+console.log('[task-agent-host] real AgentRegistry, AgentLoop, ChatBridge: 5 agents, 10 calls, 2 completed, 7 denied (including account-generation and same-account socket replacement), 1 automatic in-flight policy cancellation with zero commits, cleanup passed')
