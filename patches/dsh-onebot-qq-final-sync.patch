@@ -61,7 +61,7 @@ index ce63126..36bb95b 100644
                  sendOptions.expectedAccountId = task.accountId;
              const ids = await this.sendToChat(chatId, this._notificationText(task), sendOptions);
 diff --git a/lib/bridge.js b/lib/bridge.js
-index 67eb2f9..258a5ce 100644
+index 67eb2f9..a98cfd2 100644
 --- a/lib/bridge.js
 +++ b/lib/bridge.js
 @@ -7,7 +7,7 @@
@@ -81,7 +81,7 @@ index 67eb2f9..258a5ce 100644
  /** T2 (P1): the queue notice sent to a chat when a message arrives while its
   * task is running under the default 'queue' policy — at most ONE per running
   * turn (the flag resets at turn/end) so a burst of queued messages never
-@@ -172,6 +173,15 @@ export class ChatBridge {
+@@ -172,6 +173,12 @@ export class ChatBridge {
      pluginVersion;
      pluginCommit;
      stopping = false;
@@ -89,15 +89,27 @@ index 67eb2f9..258a5ce 100644
 +    /** T04: per-Agent owner-agreement tool registrations, always reconciled
 +     * against the current Life channel and its current schema. */
 +    _ownerAgreementTools;
-+    foregroundUsage = new ForegroundUsageMeter({read: ({agent,session}) => {
-+        const projections = agent.ctx?.sessionProjections ?? this.deps.ctx?.sessionProjections ??
-+            agent.ctx?.get?.('sessionProjections') ?? this.deps.ctx?.get?.('sessionProjections');
-+        return projections?.getProjections?.(session)?.values?.tokenUsage;
-+    }});
++    /** T02 foreground metering (memory + optional bounded per-account retained ledger). */
++    foregroundUsage;
      /** 本机补丁：群禁言/离群退避（内存态）；首泡票据；后台任务；群文本回查。 */
      groupAvailability;
      streamReply;
-@@ -207,6 +217,9 @@ export class ChatBridge {
+@@ -180,6 +187,14 @@ export class ChatBridge {
+     streamEventOff;
+     constructor(deps) {
+         this.deps = deps;
++        this.foregroundUsage = new ForegroundUsageMeter({
++            dataDir: typeof deps.dshHome === 'string' && deps.dshHome ? join(deps.dshHome, 'data') : undefined,
++            read: ({agent,session}) => {
++                const projections = agent.ctx?.sessionProjections ?? this.deps.ctx?.sessionProjections ??
++                    agent.ctx?.get?.('sessionProjections') ?? this.deps.ctx?.get?.('sessionProjections');
++                return projections?.getProjections?.(session)?.values?.tokenUsage;
++            },
++        });
+         // T4 (PR port 提示词文件/上下文尾巴)：两个新域对象（都不碰网络行为）。
+         this.prompts = new PromptLoader({ log: (level, message) => deps.log(level, message) });
+         this.tails = new ChatTails({ mediaDir: deps.config.mediaDir, log: (level, message) => deps.log(level, message) });
+@@ -207,6 +222,9 @@ export class ChatBridge {
              log: (level, message) => deps.log(level, message),
              isStopping: () => this.stopping,
              onChatRemoved: chat => {
@@ -107,7 +119,7 @@ index 67eb2f9..258a5ce 100644
                  this.stopTyping(chat);
                  // W1/T5: forget the chat's injected round (and its trace mapping).
                  this.deps.config.inject?.clearChat(chat.chatId);
-@@ -632,7 +645,7 @@ export class ChatBridge {
+@@ -632,7 +650,7 @@ export class ChatBridge {
                  if (disposed || !checkAuthority() || task.status !== 'running' || task.cancelRequested || !text || text.length > 500)
                      return false;
                  await Promise.resolve(agent.followup(createUserMessage({
@@ -116,7 +128,7 @@ index 67eb2f9..258a5ce 100644
                      source: { kind: 'plugin:dsh-onebot' },
                  })));
                  return true;
-@@ -685,6 +698,9 @@ export class ChatBridge {
+@@ -685,6 +703,9 @@ export class ChatBridge {
      /** Stop everything: dispose agents, save mapping, cancel timers. */
      async stop() {
          this.stopping = true;
@@ -126,7 +138,7 @@ index 67eb2f9..258a5ce 100644
          if (this.sessionEventOff !== undefined) {
              this.sessionEventOff();
              this.sessionEventOff = undefined;
-@@ -886,15 +902,21 @@ export class ChatBridge {
+@@ -886,15 +907,21 @@ export class ChatBridge {
       */
      async handleInbound(event, opts = {}) {
          // 小满：主人发来显式纠正/撤回口令（不对/等等/别回/我说错了…）时，取消正在生成的回合并吞掉这条口令。
@@ -153,7 +165,7 @@ index 67eb2f9..258a5ce 100644
              }
              try {
                  if (this._maybeCancelByCorrection(event))
-@@ -915,7 +937,7 @@ export class ChatBridge {
+@@ -915,7 +942,7 @@ export class ChatBridge {
          if (opts.injected !== true && !currentInjectRound()) {
              markOwnerTransportEvent(event, {
                  ownerId: this.deps.policy?.adminUsers?.map(String).includes(String(event.user_id)) ? String(event.user_id) : '', botId: this.deps.connection?.selfId,
@@ -162,7 +174,7 @@ index 67eb2f9..258a5ce 100644
              });
          }
          if (this.inboundQueue !== undefined)
-@@ -1024,6 +1046,9 @@ export class ChatBridge {
+@@ -1024,6 +1051,9 @@ export class ChatBridge {
          const final = this.prefixTurn(chatId, text);
          const fallback = this.chats.get(chatId)?.lastNickname ?? '';
          const chat = await this.ensureChat(chatId, nickname ?? fallback);
@@ -172,7 +184,7 @@ index 67eb2f9..258a5ce 100644
          if (nickname !== undefined && nickname !== '')
              chat.lastNickname = nickname;
          // 是否需要先回一句由主模型根据上下文自行决定：它若决定先说一声，
-@@ -1082,15 +1107,23 @@ export class ChatBridge {
+@@ -1082,15 +1112,23 @@ export class ChatBridge {
                  generation: this.deps.connection?.accountGeneration,
              }) : null;
          if (source && tracker) {
@@ -201,7 +213,7 @@ index 67eb2f9..258a5ce 100644
          }
          try { chat.agent.followup(hostMessage); }
          catch (error) { tracker?.clear(); throw error; }
-@@ -1764,6 +1797,7 @@ export class ChatBridge {
+@@ -1764,6 +1802,7 @@ export class ChatBridge {
              dshHome: bridge.deps.dshHome,
              // W1/T5: the healthcheck command renders/packs through the bridge.
              healthReport: () => bridge.buildHealthReport(),
@@ -209,7 +221,7 @@ index 67eb2f9..258a5ce 100644
              // T4 (P3): export takes an optional trigger reference (file-name stamp).
              exportDiagnostics: triggerRef => bridge.exportDiagnosticsPackage(triggerRef),
              // T4 (P3): command-plane failures (/retry) mint an MF- reference through
-@@ -1985,6 +2019,27 @@ export class ChatBridge {
+@@ -1985,6 +2024,27 @@ export class ChatBridge {
              log: (level, message) => this.deps.log(level, message),
          };
      }
@@ -237,7 +249,7 @@ index 67eb2f9..258a5ce 100644
      /** /healthcheck: render the health summary. */
      async buildHealthReport() {
          return healthReport(this.healthDeps());
-@@ -2024,10 +2079,22 @@ export class ChatBridge {
+@@ -2024,10 +2084,22 @@ export class ChatBridge {
          const chat = this.chats.get(chatId);
          if (chat === undefined || chat.sessionId !== session.id)
              return;
@@ -260,7 +272,7 @@ index 67eb2f9..258a5ce 100644
              // T2-B2: a user-question-reply user message (this bridge's settled
              // answer, or a Web-side answer) means the outstanding batch is settled —
              // drop it so later plain text stops being intercepted as answers.
-@@ -2041,6 +2108,9 @@ export class ChatBridge {
+@@ -2041,6 +2113,9 @@ export class ChatBridge {
              // 本机补丁：把本轮绑定到之前签发的首泡票据，并清理上一轮的中间态。
              this.streamReply?.onTurnStart(chatId, session.id, event);
              this._lifeActivateTurn(chatId);
@@ -270,7 +282,7 @@ index 67eb2f9..258a5ce 100644
              // B8: a new turn begins — prune the previous turn's recalled-id
              // residue (see InterimTracker.onTurnStart for the safety analysis).
              this.interim.onTurnStart(chat);
-@@ -2282,10 +2352,19 @@ export class ChatBridge {
+@@ -2282,10 +2357,19 @@ export class ChatBridge {
              (this._agreementTurnTrackers ??= new WeakMap()).set(agentCtx, tracker);
              agentCtx.on('agent/inbox/inserted', payload => { tracker.inserted(payload); });
              agentCtx.on('agent/inbox/claimed', payload => { tracker.claim(payload); });
@@ -293,7 +305,7 @@ index 67eb2f9..258a5ce 100644
          }
  
          // T03 P0: guard the complete DSH execution pipeline for this QQ Agent,
-@@ -2341,6 +2420,88 @@ export class ChatBridge {
+@@ -2341,6 +2425,88 @@ export class ChatBridge {
          }
          catch { return null; }
      }
@@ -382,7 +394,7 @@ index 67eb2f9..258a5ce 100644
      _maybeCancelByCorrection(event) {
          return applyExplicitCorrectionCancel({
              event,
-@@ -2353,25 +2514,50 @@ export class ChatBridge {
+@@ -2353,25 +2519,50 @@ export class ChatBridge {
              log: (level, message) => this.deps.log(level, message),
          });
      }
@@ -438,89 +450,429 @@ index 67eb2f9..258a5ce 100644
              return channel.applyOwnerAgreement(args, ownerTurn);
          } catch {
              return { ok: false, reason: 'owner-agreement-context-unavailable' };
-diff --git a/lib/tools.js b/lib/tools.js
-index a1040f1..0309360 100644
---- a/lib/tools.js
-+++ b/lib/tools.js
-@@ -490,14 +490,17 @@ export function registerTools(ctx, bridge, connection, limits, log) {
-     };
- }
- /** T04: register the Life-owned passive-agreement tool only inside the
-- * configured owner's private QQ Agent. Execution delegates to ChatBridge,
-- * which captures the exact claimed Host turn again at invocation time.
-+ * configured owner's private QQ Agent. The schema is read from the current
-+ * Life channel at registration time (single source, never copied) and the
-+ * call is bound to that exact channel/schema snapshot; execution delegates to
-+ * ChatBridge, which re-reads the live channel and captures the exact claimed
-+ * Host turn again at invocation time. Returns the host's exact disposer.
+diff --git a/lib/client.js b/lib/client.js
+index a0746c1..4a36fc5 100644
+--- a/lib/client.js
++++ b/lib/client.js
+@@ -86,9 +86,14 @@ window.__ModuleLoader__.load({
+         var hostPrimitives = null;
+         try {
+             var primitiveModule = require(HOST_PRIMITIVES_ID);
+-            hostPrimitives = primitiveModule != null && typeof primitiveModule.Switch === "function"
+-                ? primitiveModule
+-                : primitiveModule != null && primitiveModule.default != null && typeof primitiveModule.default.Switch === "function"
++            var requiredPrimitiveNames = ["Switch", "Checkbox", "Tag", "Button", "SegmentedControl", "SegmentedTabs", "Input"];
++            var hasCompletePrimitiveSurface = function (candidate) {
++                return candidate != null && requiredPrimitiveNames.every(function (name) {
++                    return typeof candidate[name] === "function";
++                });
++            };
++            hostPrimitives = hasCompletePrimitiveSurface(primitiveModule) ? primitiveModule
++                : hasCompletePrimitiveSurface(primitiveModule != null ? primitiveModule.default : null)
+                     ? primitiveModule.default
+                     : null;
+         }
+diff --git a/lib/commands.js b/lib/commands.js
+index d872d44..51672ee 100644
+--- a/lib/commands.js
++++ b/lib/commands.js
+@@ -25,7 +25,7 @@ export const COMMANDS = [
+     { name: 'preset', adminOnly: true, group: '会话', help: '[id|序号] 查看/切换 agent 预设', handler: (ctx, chatId, arg) => handlePresetCommand(ctx, chatId, arg) },
+     { name: 'session', adminOnly: true, group: '会话', help: '[序号] 查看/切回历史会话', handler: (ctx, chatId, arg) => handleSessionCommand(ctx, chatId, arg) },
+     { name: 'status', adminOnly: true, group: '查询', help: '会话全景', handler: (ctx, chatId) => handleStatusCommand(ctx, chatId) },
+-    { name: 'doctor', aliases: ['healthcheck'], adminOnly: true, group: '查询', help: '[export [参考号]|test] 运行体检（export [参考号] 导出脱敏诊断包；test 一键自测收发链路）', handler: (ctx, chatId, arg) => handleHealthcheckCommand(ctx, chatId, arg) },
++    { name: 'doctor', aliases: ['healthcheck'], adminOnly: true, group: '查询', help: '[export [参考号]|test|usage] 运行体检（export [参考号] 导出脱敏诊断包；test 一键自测收发链路）', handler: (ctx, chatId, arg, sender) => handleHealthcheckCommand(ctx, chatId, arg, sender) },
+     { name: 'retry', adminOnly: true, group: '操作', help: '重跑上一条', handler: (ctx, chatId) => handleRetryCommand(ctx, chatId) },
+     { name: 'id', adminOnly: true, group: '查询', help: '会话标识（session/chat）', handler: (ctx, chatId) => handleIdCommand(ctx, chatId) },
+     { name: 'ver', adminOnly: true, group: '查询', help: '插件版本', handler: (ctx, chatId) => handleVerCommand(ctx, chatId) },
+@@ -599,8 +599,14 @@ async function handleStatusCommand(ctx, chatId) {
+ /** W1/T5 /healthcheck: render the health summary, or pack the redacted
+  * diagnostics archive with the `export` argument. Failures are reported to
+  * the chat as a ⚠️ line, never thrown past the router. */
+-async function handleHealthcheckCommand(ctx, chatId, arg) {
++async function handleHealthcheckCommand(ctx, chatId, arg, sender) {
+     const trimmed = arg.trim();
++    if (trimmed === 'usage') {
++        // The bridge checks the real sender, private target and current
++        // authority again at the outbound commit. Never report to a group.
++        if (ctx.foregroundUsageReport) await ctx.foregroundUsageReport(chatId,sender?.userId);
++        return;
++    }
+     // T4 (P3): `export [参考号]` — an explicit reference is validated against
+     // the reference format before it reaches the archive file name (fail-closed:
+     // junk input gets the usage line, never a sanitized-weird file name).
+diff --git a/lib/foreground-usage.js b/lib/foreground-usage.js
+new file mode 100644
+index 0000000..0671e0a
+--- /dev/null
++++ b/lib/foreground-usage.js
+@@ -0,0 +1,217 @@
++// T02: local, session-generation scoped observation of cumulative Host projections.
++// This is observed usage coverage, not an attempt ledger or a billing estimate.
++// Optional bounded per-account JSONL retention keeps sanitized samples across
++// restarts; ledger failures are swallowed and never change session behavior.
++import {existsSync,lstatSync,mkdirSync,openSync,closeSync,writeSync,readFileSync,renameSync,constants as fsConstants} from 'node:fs'
++import {join} from 'node:path'
++import {createHash,randomBytes} from 'node:crypto'
++
++const keys = ['uncachedInputTokens','outputTokens','cacheReadTokens','cacheWriteTokens'];
++const keepKeys = [...keys,'totalTokens'];
++const count = n => Number.isSafeInteger(n) && n >= 0;
++const counters = value => value && keys.every(k => count(value[k]))
++    ? Object.fromEntries(keys.map(k => [k, value[k]])) : null;
++const usageKeys = ['inputTokens','outputTokens','cacheReadTokens','cacheWriteTokens','totalTokens'];
++const knownUsage = value => value && usageKeys.some(k => count(value[k]));
++const positiveUsage = value => value && usageKeys.some(k => count(value[k]) && value[k] > 0);
++const turnNumber = event => count(event?.data?.turn) && event.data.turn > 0 ? event.data.turn : null;
++const seqNumber = event => count(event?.seq) ? event.seq : null;
++const scopeValid = scope => typeof scope?.account === 'string' && scope.account.length > 0 &&
++    scope.connected === true && count(scope.generation) && scope.session && scope.agent;
++const sameScope = (a,b) => scopeValid(b) && a.account === b.account && a.generation === b.generation &&
++    a.session === b.session && a.agent === b.agent;
++
++const LEDGER_DIR='qq-foreground-usage';
++const LEDGER_MAX_FILE=512*1024;
++const LEDGER_MAX_READ=2*1024*1024;
++const LEDGER_TAG=/^[a-f0-9]{16}$/;
++const LEDGER_WRITER=/^[a-f0-9]{8}$/;
++// Domain-separated hash: the retained ledger stores only a 16-hex opaque tag,
++// never the platform account id or any chat/session/agent identifier.
++const accountTagOf=account=>createHash('sha256').update('xiaoman-qq-foreground-v1\0'+String(account??'')).digest('hex').slice(0,16);
++const safeLedgerFile=file=>{
++    const stat=lstatSync(file,{throwIfNoEntry:false});
++    if(!stat)return false;
++    if(!stat.isFile()||stat.isSymbolicLink()||stat.size>LEDGER_MAX_READ)throw Error('unsafe foreground ledger file');
++    return true;
++};
++const summarize=rows=>{
++    const observed=rows.filter(row=>row.status==='observed-delta'&&row.usage&&keepKeys.every(k=>count(row.usage[k])));
++    const totals=Object.fromEntries(keepKeys.map(k=>{
++        const sum=observed.reduce((n,row)=>n+row.usage[k],0);
++        return [k,observed.length&&count(sum)?sum:null];
++    }));
++    return {samples:rows.length,observed:observed.length,unknown:rows.length-observed.length,totals,cost:null};
++};
++
++// Only the active binding is retained in memory. Snapshots contain no chat,
++// session, account, agent, model text, error text, or raw provider data.
++export class ForegroundUsageMeter {
++    #active = new Map();
++    #latest = new Map();
++    #rows = [];
++    #next = 0;
++    #read;
++    #clock;
++    #dataDir;
++    #writer;
++    #maxFileBytes;
++    constructor({read, now = Date.now, dataDir, writer, maxFileBytes = LEDGER_MAX_FILE} = {}) {
++        this.#read = read;
++        this.#clock = now;
++        this.#dataDir = typeof dataDir === 'string' && dataDir ? dataDir : null;
++        this.#writer = typeof writer === 'string' && LEDGER_WRITER.test(writer) ? writer : randomBytes(4).toString('hex');
++        this.#maxFileBytes = Number.isSafeInteger(maxFileBytes) && maxFileBytes >= 128 ? maxFileBytes : LEDGER_MAX_FILE;
++    }
++    #projection(scope) {
++        try { return counters(this.#read(scope)); } catch { return null; }
++    }
++    #ledgerPaths(tag) {
++        const dir = join(this.#dataDir, LEDGER_DIR);
++        if (existsSync(dir)) {
++            const stat = lstatSync(dir);
++            if (!stat.isDirectory() || stat.isSymbolicLink()) return null;
++        } else mkdirSync(dir, {recursive: true, mode: 0o700});
++        const current = join(dir, tag + '.jsonl'), previous = current + '.old';
++        safeLedgerFile(current);
++        safeLedgerFile(previous);
++        return {current, previous};
++    }
++    #persist(record, row, at) {
++        // Observation durability must never affect replies, permissions or turn outcomes.
++        try {
++            if (!this.#dataDir || !at) return;
++            const tag = accountTagOf(record.scope.account);
++            if (!LEDGER_TAG.test(tag)) return;
++            const files = this.#ledgerPaths(tag);
++            if (!files) return;
++            const entry = {at, accountTag: tag, generation: record.scope.generation, writer: this.#writer, ...row};
++            if (safeLedgerFile(files.current) && lstatSync(files.current).size >= this.#maxFileBytes) {
++                safeLedgerFile(files.previous);
++                renameSync(files.current, files.previous);
++            }
++            const flags = fsConstants.O_WRONLY | fsConstants.O_CREAT | fsConstants.O_APPEND | (fsConstants.O_NOFOLLOW || 0);
++            const fd = openSync(files.current, flags, 0o600);
++            try { writeSync(fd, JSON.stringify(entry) + '\n'); } finally { closeSync(fd); }
++        } catch {}
++    }
++    #finish(chat, record, status, usage = null, outcome = 'unknown') {
++        this.#active.delete(chat);
++        const ended = this.#clock();
++        const elapsed = ended - record.start;
++        const at = Number.isFinite(ended) && ended >= 0 ? new Date(ended).toISOString() : null;
++        const row = Object.freeze({sample: ++this.#next, coverage:'qq-foreground-projection-delta',
++            status, outcome, durationMs:count(elapsed) ? elapsed : null, usage:usage ? Object.freeze(usage) : null,
++            cost:null, costStatus:'price-and-route-unverified'});
++        this.#rows.push({chat,account:record.scope.account,generation:record.scope.generation,row});
++        if (this.#rows.length > 512) this.#rows.shift();
++        this.#persist(record, row, at);
++    }
++    observe(chat, scope, event) {
++        // Observation must never change session behavior, including malformed
++        // host payloads or projection/clock failures.
++        try {
++            const type = event?.type;
++            if (!['turn/start','turn/end','assistant/message','assistant/attempt'].includes(type)) return;
++            let record = this.#active.get(chat);
++            const seq = seqNumber(event), turn = turnNumber(event);
++            if (record && !sameScope(record.scope,scope)) {
++                this.#finish(chat,record,'scope-changed');
++                record = undefined;
++                if (type !== 'turn/start') return;
++            }
++            if (seq !== null) {
++                const latest = this.#latest.get(chat);
++                if (latest && sameScope(latest.scope,scope) && seq <= latest.seq) return;
++                if (scopeValid(scope)) this.#latest.set(chat,{scope:{...scope},seq});
++            }
++            if (type === 'turn/start') {
++                if (record) this.#finish(chat,record,'interrupted');
++                if (!scopeValid(scope) || seq === null || turn === null) return;
++                this.#active.set(chat,{scope:{...scope},turn,seq,start:this.#clock(),
++                    baseline:this.#projection(scope),reported:false,positive:false,invalid:false});
++                return;
++            }
++            if (!record) return;
++            if (seq === null || (turn !== null && turn !== record.turn)) {
++                record.invalid = true;
++                return;
++            }
++            if (seq <= record.seq) return;
++            record.seq = seq;
++            if (type === 'assistant/message' || type === 'assistant/attempt') {
++                const data = event.data;
++                const receipts = [data?.usage, ...(Array.isArray(data?.stream) ?
++                    data.stream.filter(c => c?.type === 'usage').map(c => c.usage) : [])];
++                record.reported ||= receipts.some(knownUsage);
++                record.positive ||= receipts.some(positiveUsage);
++                return;
++            }
++            const outcome = ['completed','cancelled','error'].includes(event.data?.reason?.kind) ? event.data.reason.kind : 'unknown';
++            if (turn === null || record.invalid) return this.#finish(chat,record,'ambiguous-event',null,outcome);
++            if (!record.reported) return this.#finish(chat,record,'usage-not-reported',null,outcome);
++            const end = this.#projection(scope);
++            if (!record.baseline || !end || keys.some(k => end[k] < record.baseline[k]))
++                return this.#finish(chat,record,'projection-unavailable-or-reset',null,outcome);
++            const usage = Object.fromEntries(keys.map(k => [k, end[k] - record.baseline[k]]));
++            const totalTokens = keys.reduce((sum,k)=>sum+usage[k],0);
++            if (!count(totalTokens) || (record.positive && totalTokens === 0))
++                return this.#finish(chat,record,'projection-incomplete',null,outcome);
++            this.#finish(chat,record,'observed-delta',{...usage,totalTokens},outcome);
++        } catch { this.#active.delete(chat); }
++    }
++    forget(chat) {
++        const record = this.#active.get(chat);
++        this.#latest.delete(chat);
++        if (record) try { this.#finish(chat,record,'interrupted'); } catch { this.#active.delete(chat); }
++    }
++    dispose() {
++        for (const chat of this.#active.keys()) this.forget(chat);
++        this.#active.clear();
++        this.#latest.clear();
++    }
++    snapshot(scope) {
++        return this.#rows.filter(r=>!scope || (r.account===scope.account && r.generation===scope.generation && (scope.chat===undefined || r.chat===scope.chat)))
++            .map(({row})=>({...row, usage:row.usage ? {...row.usage} : null}));
++    }
++    summary(scope) {
++        const rows=this.snapshot(scope), observed=rows.filter(row=>row.usage!==null);
++        const totals = Object.fromEntries([...keys,'totalTokens'].map(k=>{
++            const sum=observed.reduce((n,r)=>n+r.usage[k],0);
++            return [k, observed.length && count(sum) ? sum : null];
++        }));
++        return {samples:rows.length, observed:observed.length, unknown:rows.length-observed.length, totals, cost:null};
++    }
++    // Sanitized retained rows for the given account (optionally a generation).
++    // Reads at most two bounded files per account tag; unknown/unsafe files are skipped.
++    retainedRows(scope = {}) {
++        try {
++            if (!this.#dataDir || typeof scope.account !== 'string' || !scope.account) return [];
++            const tag = accountTagOf(scope.account);
++            if (!LEDGER_TAG.test(tag)) return [];
++            const dir = join(this.#dataDir, LEDGER_DIR);
++            if (!existsSync(dir)) return [];
++            const stat = lstatSync(dir);
++            if (!stat.isDirectory() || stat.isSymbolicLink()) return [];
++            const current = join(dir, tag + '.jsonl'), previous = current + '.old';
++            const rows = [];
++            for (const filename of [previous, current]) {
++                if (!safeLedgerFile(filename)) continue;
++                for (const line of readFileSync(filename, 'utf8').split('\n')) {
++                    if (!line) continue;
++                    try {
++                        const row = JSON.parse(line);
++                        if (!row || row.coverage !== 'qq-foreground-projection-delta' || row.accountTag !== tag) continue;
++                        if (scope.generation !== undefined && row.generation !== scope.generation) continue;
++                        rows.push(row);
++                    } catch {}
++                }
++            }
++            return rows;
++        } catch { return []; }
++    }
++    retainedSummary(scope = {}) {
++        const rows = this.retainedRows(scope);
++        return {...summarize(rows), coverage:'retained-bounded-jsonl', retention:{filesAtMostPerAccount:2,maxFileBytes:this.#maxFileBytes}};
++    }
++}
+diff --git a/lib/index.js b/lib/index.js
+index bce3247..90195e7 100644
+--- a/lib/index.js
++++ b/lib/index.js
+@@ -12,7 +12,7 @@ import { createPokeHandler } from './poke.js';
+ import { setFaceStyle } from './cq.js';
+ import { homedir } from 'node:os';
+ import { join } from 'node:path';
+-import { readQQChannel } from '../../../../../shared/qq-bridge-channel.mjs';
++import { subscribeOwnerTransport } from '../../../../../shared/qq-bridge-channel.mjs';
+ import { resolveLifeOwnerId, redactIdentityConfig } from './xiaoman-qq-authority.js';
+ // R1 部署加固：peer 依赖解析失败/关键模块缺失时必须显眼报错并 fail-loud，
+ // 不能静默不挂载。静态 import 会在本模块任何代码运行之前就以晦涩的
+@@ -810,26 +810,36 @@ export function apply(ctx, config) {
+         // QQ 平台说明与 qq_* 工具现按会话 agent 注入（见 ChatBridge.installChannelScope）
+         // 小满 life 自主分享出口：只允许发往已配置的管理员（主人）QQ 私聊，不接受群聊或任意用户目标。
+         const lifeOwnerQQ = policy.lifeOwnerQQ;
++        let transportGeneration = 0;
+         const qqSendOwnerPrivate = async ({ text } = {}) => {
+             if (!lifeOwnerQQ) return { ok: false, error: 'life-owner-not-configured' };
+             const body = String(text ?? '').trim();
+             if (!body) return { ok: false, error: 'empty-message' };
+             if (body.length > 1200) return { ok: false, error: 'message-too-long' };
+             try {
+-                await bridge.sendToChat('private:' + lifeOwnerQQ, body, { proactive: true });
+-                return { ok: true };
++                const expectedAccountId = String(connection.selfId ?? '').trim();
++                const generation = transportGeneration;
++                const canCommit = () => generation === transportGeneration && !bridge.stopping && expectedAccountId !== '' &&
++                    String(connection.selfId ?? '').trim() === expectedAccountId &&
++                    resolveLifeOwnerId(policy.lifeOwnerQQ, policy.adminUsers) === lifeOwnerQQ;
++                if (!canCommit()) return { ok: false, error: 'owner-binding-unavailable' };
++                const ids = await bridge.sendToChat('private:' + lifeOwnerQQ, body, { proactive: true, expectedAccountId, canCommit });
++                return canCommit() && Array.isArray(ids) && ids.some(id => typeof id === 'string' && id.trim())
++                    ? { ok: true } : { ok: false, error: 'outcome-unknown', uncertain: true };
+             }
+-            catch (error) { return { ok: false, error: describeError(error) }; }
++            catch { return { ok: false, error: 'outcome-unknown', uncertain: true }; }
+         };
+         // 小满 life 自主分享出口：只绑定到已配置的主人文 QQ 私聊；通道是 Symbol 键、非字符串全局。
+         let releaseLifeChannel = null;
+         try {
+-            const lifeChannel = readQQChannel();
+-            if (lifeChannel && /^[1-9]\d{5,15}$/.test(lifeOwnerQQ)) {
+-                releaseLifeChannel = lifeChannel.bindOwnerTransport({ ownerId: lifeOwnerQQ, sendOwnerPrivate: qqSendOwnerPrivate });
+-            }
++            releaseLifeChannel = subscribeOwnerTransport(lifeChannel => {
++                if (!/^[1-9]\d{5,15}$/.test(lifeOwnerQQ)) return;
++                const detach = lifeChannel.bindOwnerTransport({ ownerId: lifeOwnerQQ, sendOwnerPrivate: qqSendOwnerPrivate });
++                return () => { transportGeneration++; detach(); };
++            });
+         } catch (error) { log('warn', 'life QQ 通道绑定失败: ' + describeError(error)); }
+         return async () => {
++            transportGeneration++;
+             try { releaseLifeChannel?.(); } catch { /* ignore */ }
+             await injectChannel?.stop();
+             await bridge.stop();
+diff --git a/lib/outbound.js b/lib/outbound.js
+index 28ef9c0..1f43b2d 100644
+--- a/lib/outbound.js
++++ b/lib/outbound.js
+@@ -445,6 +445,8 @@ export class OutboundPipeline {
+     /** Optional origin-account fence for account-bound system notifications.
+      * Only callers that supply expectedAccountId opt in; other sends are unchanged. */
+     assertExpectedAccount(options) {
++        if (options?.canCommit !== undefined && options.canCommit() !== true)
++            throw new OneBotActionError('Outbound authority changed; send cancelled');
+         const expected = options?.expectedAccountId;
+         if (expected === undefined || expected === null || expected === '')
+             return;
+@@ -475,7 +477,7 @@ export class OutboundPipeline {
+                 return [];
+             }
+             if (!this.ctx.connected()) {
+-                if (options.queuable === true && !options.expectedAccountId) {
++                if (options.queuable === true && !options.expectedAccountId && options.canCommit === undefined) {
+                     // pipeline-hooks.md #23: the park used to be silent.
+                     this.ctx.log('debug', '连接断开，回复已排队等待重连补发: ' + chatId);
+                     this.ctx.trace?.(chatId, { stage: 'queue', ok: true, reason: TRACE_REASONS.outboundQueued });
+diff --git a/lib/prompt-paths.js b/lib/prompt-paths.js
+new file mode 100644
+index 0000000..be98b8c
+--- /dev/null
++++ b/lib/prompt-paths.js
+@@ -0,0 +1,19 @@
++/**
++ * 提示词与记忆文件路径的 `~/` 展开（唯一实现）。
++ *
++ * 从 prompt-setup.js 抽出的独立职责：prompt.js 读取记忆文件、prompt-setup.js
++ * 读取附加提示词文件都需要把开头的 `~/`（或裸 `~`）展开为用户主目录。
++ * 两者都需要该能力，但不应彼此导入形成循环依赖，因此集中在本模块；
++ * prompt-setup.js 继续 re-export expandHome 以保留原有导出接口。
++ * @module dsh-onebot/prompt-paths
++ */
++import { homedir } from 'node:os';
++import { join } from 'node:path';
++/** Expand a leading `~/` (or a bare `~`) to the user's home directory. */
++export function expandHome(file) {
++    if (file === '~')
++        return homedir();
++    if (file.startsWith('~/'))
++        return join(homedir(), file.slice(2));
++    return file;
++}
+diff --git a/lib/prompt-setup.js b/lib/prompt-setup.js
+index dea790a..7bdad31 100644
+--- a/lib/prompt-setup.js
++++ b/lib/prompt-setup.js
+@@ -14,23 +14,17 @@
+  * @module dsh-onebot/prompt-setup
   */
--export function registerOwnerAgreementTool(ctx, bridge, channel) {
--    const spec = channel?.getOwnerAgreementTool?.();
-+export function registerOwnerAgreementTool(ctx, bridge, channel, spec) {
-+    const current = spec ?? channel?.getOwnerAgreementTool?.();
-     const raw = buildOwnerAgreementTool({
--        spec,
--        invoke: (args, agent) => bridge.invokeOwnerAgreement(args, agent, channel),
-+        spec: current,
-+        invoke: (args, agent) => bridge.invokeOwnerAgreement(args, agent, channel, current),
-     });
-     if (!raw) return null;
-     const tool = defineTool({
-@@ -507,7 +510,8 @@ export function registerOwnerAgreementTool(ctx, bridge, channel) {
-             render: (_args, value) => [{ type: 'text', text: JSON.stringify(value) }],
-         },
-     });
--    return ctx.tools.register(tool);
-+    const dispose = ctx.tools.register(tool);
-+    return typeof dispose === 'function' ? dispose : null;
+ import { readFileSync, statSync } from 'node:fs';
+-import { homedir } from 'node:os';
+-import { join } from 'node:path';
++import { expandHome } from './prompt-paths.js';
+ import { readMemoryFiles } from './prompt.js';
+ import { describeError } from './errors.js';
++// expandHome 的唯一实现已抽到 prompt-paths.js（切断与 prompt.js 的循环依赖）；
++// 这里保留原导出路径以兼容既有导入者。
++export { expandHome };
+ /** Strip the per-line leading/trailing whitespace of a prompt file (templates
+  * are often indented inside config/YAML blocks), then trim the whole text. */
+ export function stripPromptIndent(raw) {
+     return raw.split('\n').map(line => line.trim()).join('\n').trim();
  }
- /** Register an admin-private continuation tool for the existing task session.
-  * It never creates a task or accepts a caller-selected chat/account identity.
-@@ -515,10 +519,10 @@ export function registerOwnerAgreementTool(ctx, bridge, channel) {
- export function registerTaskFollowupTool(ctx, bridge) {
-     const tool = defineTool({
-         name: 'qq_task_followup',
--        description: '当管理员明确补充、修改或排序当前正在运行的后台任务时使用。只作用于当前私聊中的一个运行任务，不创建新任务、不取消任务、不代替普通聊天。instruction 应忠实表达本轮明确提出的变更，不添加推测；若当前有多个运行任务，必须传入管理员已知的 task_id。',
-+        description: '当管理员明确补充、修改或排序当前正在运行的后台任务时使用。只作用于当前私聊中的一个运行任务，不创建新任务、不取消任务、不代替普通聊天。instruction 逐字复制本轮完整原文，含否定和限制。仅使用原文明确指定的 task_id，多任务未指定时请先询问。',
-         parameters: {
--            instruction: { type: 'string', required: true, description: '当前明确提出的任务补充要求，最多 500 字' },
--            task_id: { type: 'string', description: '可选任务编号；当前私聊只有一个运行任务时可省略' },
-+            instruction: { type: 'string', required: true, description: '本轮完整原文，最多 500 字' },
-+            task_id: { type: 'string', description: '可选，必须是本轮原文唯一指定的任务编号' },
-         },
-         output: {
-             schema: { type: 'json' },
-@@ -529,11 +533,28 @@ export function registerTaskFollowupTool(ctx, bridge) {
-             const sessionId = exec?.agent?.session?.id;
-             const chatId = typeof sessionId === 'string' ? bridge.chatForSession(sessionId) : undefined;
-             const match = /^private:(\d+)$/.exec(typeof chatId === 'string' ? chatId : '');
--            const proof = bridge.captureAgreementOwnerTurn(exec?.agent); if (!match || !proof || proof.ownerId !== match[1] || proof() !== true || typeof args.instruction !== 'string' || !args.instruction.trim() || !proof.request.includes(args.instruction.trim())) return { ok: false, reason: 'trusted-current-admin-request-required' };
-+            const proof = bridge.captureTrustedAdminTurn(exec?.agent);
-+            const request = typeof proof?.request === 'string' ? proof.request.trim() : '';
-+            if (!match || !proof || proof.ownerId !== match[1] || proof() !== true ||
-+                !request || request.length > 500 || typeof args?.instruction !== 'string' ||
-+                request !== args.instruction.trim())
-+                return { ok: false, reason: 'trusted-current-admin-request-required' };
-+            // Never let a model choose a different active task, or omit an
-+            // explicit ID and silently fall back to the only running task.
-+            const ids = new Set([...request.matchAll(/(?<![a-z0-9_])T\d+(?![a-z0-9_])/gi)]
-+                .map(m => m[0].toUpperCase()));
-+            const [taskId = ''] = ids;
-+            if (ids.size > 1 || (args.task_id !== undefined &&
-+                (typeof args.task_id !== 'string' || args.task_id.trim().toUpperCase() !== taskId)))
-+                return { ok: false, reason: 'task-id-mismatch' };
-             if (typeof bridge.asyncTasks?.followup !== 'function')
-                 return { ok: false, reason: 'task-followup-unavailable' };
-+            // Claim synchronously before dispatch. A lost acknowledgement
-+            // must never turn a second tool call into a duplicate instruction.
-+            if (!proof() || proof.claimTaskFollowup?.() !== true)
-+                return { ok: false, reason: 'task-followup-claim-unavailable' };
-             return bridge.asyncTasks.followup({
--                chatId, userId: match[1], taskId: args.task_id, instruction: args.instruction,
-+                chatId, userId: match[1], taskId, instruction: request,
-             });
-         },
-     });
+-/** Expand a leading `~/` (or a bare `~`) to the user's home directory. */
+-export function expandHome(file) {
+-    if (file === '~')
+-        return homedir();
+-    if (file.startsWith('~/'))
+-        return join(homedir(), file.slice(2));
+-    return file;
+-}
+ export class PromptLoader {
+     log;
+     fileCache = new Map();
+diff --git a/lib/prompt.js b/lib/prompt.js
+index ab91695..9364456 100644
+--- a/lib/prompt.js
++++ b/lib/prompt.js
+@@ -5,7 +5,7 @@
+  * @module dsh-onebot/prompt
+  */
+ import { readFileSync } from 'node:fs';
+-import { expandHome } from './prompt-setup.js';
++import { expandHome } from './prompt-paths.js';
+ import { describeError } from './errors.js';
+ /** T4 (PR port 记忆文件)：单个记忆文件的截断上限（字符）。 */
+ export const MEMORY_FILE_MAX_CHARS = 8000;
 diff --git a/lib/qq-agreement-owner-turn.js b/lib/qq-agreement-owner-turn.js
 index 4146139..5e85dd0 100644
 --- a/lib/qq-agreement-owner-turn.js
@@ -653,329 +1005,86 @@ index 4146139..5e85dd0 100644
        hostMessageId:record.id,ownerId:record.source.owner,botId:record.source.bot,request:record.source.request})
    }
    return Object.freeze({prepare,claim,inserted,clear,capture})
-diff --git a/lib/outbound.js b/lib/outbound.js
-index 28ef9c0..1f43b2d 100644
---- a/lib/outbound.js
-+++ b/lib/outbound.js
-@@ -445,6 +445,8 @@ export class OutboundPipeline {
-     /** Optional origin-account fence for account-bound system notifications.
-      * Only callers that supply expectedAccountId opt in; other sends are unchanged. */
-     assertExpectedAccount(options) {
-+        if (options?.canCommit !== undefined && options.canCommit() !== true)
-+            throw new OneBotActionError('Outbound authority changed; send cancelled');
-         const expected = options?.expectedAccountId;
-         if (expected === undefined || expected === null || expected === '')
-             return;
-@@ -475,7 +477,7 @@ export class OutboundPipeline {
-                 return [];
-             }
-             if (!this.ctx.connected()) {
--                if (options.queuable === true && !options.expectedAccountId) {
-+                if (options.queuable === true && !options.expectedAccountId && options.canCommit === undefined) {
-                     // pipeline-hooks.md #23: the park used to be silent.
-                     this.ctx.log('debug', '连接断开，回复已排队等待重连补发: ' + chatId);
-                     this.ctx.trace?.(chatId, { stage: 'queue', ok: true, reason: TRACE_REASONS.outboundQueued });
-===================================================================
---- a/lib/client.js
-+++ b/lib/client.js
-@@ -85,12 +85,17 @@
-         var HOST_PRIMITIVES_ID = "@deepseek-ai/dsh-client-ui-primitives";
-         var hostPrimitives = null;
-         try {
-             var primitiveModule = require(HOST_PRIMITIVES_ID);
--            hostPrimitives = primitiveModule != null && typeof primitiveModule.Switch === "function"
--                ? primitiveModule
--                : primitiveModule != null && primitiveModule.default != null && typeof primitiveModule.default.Switch === "function"
--                    ? primitiveModule.default
--                    : null;
-+            var requiredPrimitiveNames = ["Switch", "Checkbox", "Tag", "Button", "SegmentedControl", "SegmentedTabs", "Input"];
-+            var hasCompletePrimitiveSurface = function (candidate) {
-+                return candidate != null && requiredPrimitiveNames.every(function (name) {
-+                    return typeof candidate[name] === "function";
-+                });
-+            };
-+            hostPrimitives = hasCompletePrimitiveSurface(primitiveModule) ? primitiveModule
-+                : hasCompletePrimitiveSurface(primitiveModule != null ? primitiveModule.default : null)
-+                    ? primitiveModule.default
-+                    : null;
-         }
-         catch (error) {
-             hostPrimitives = null; // 旧宿主无 seed 表：走回落 shim
-diff --git a/lib/index.js b/lib/index.js
-index bce3247..90195e7 100644
---- a/lib/index.js
-+++ b/lib/index.js
-@@ -12,7 +12,7 @@ import { createPokeHandler } from './poke.js';
- import { setFaceStyle } from './cq.js';
- import { homedir } from 'node:os';
- import { join } from 'node:path';
--import { readQQChannel } from '../../../../../shared/qq-bridge-channel.mjs';
-+import { subscribeOwnerTransport } from '../../../../../shared/qq-bridge-channel.mjs';
- import { resolveLifeOwnerId, redactIdentityConfig } from './xiaoman-qq-authority.js';
- // R1 部署加固：peer 依赖解析失败/关键模块缺失时必须显眼报错并 fail-loud，
- // 不能静默不挂载。静态 import 会在本模块任何代码运行之前就以晦涩的
-@@ -810,26 +810,36 @@ export function apply(ctx, config) {
-         // QQ 平台说明与 qq_* 工具现按会话 agent 注入（见 ChatBridge.installChannelScope）
-         // 小满 life 自主分享出口：只允许发往已配置的管理员（主人）QQ 私聊，不接受群聊或任意用户目标。
-         const lifeOwnerQQ = policy.lifeOwnerQQ;
-+        let transportGeneration = 0;
-         const qqSendOwnerPrivate = async ({ text } = {}) => {
-             if (!lifeOwnerQQ) return { ok: false, error: 'life-owner-not-configured' };
-             const body = String(text ?? '').trim();
-             if (!body) return { ok: false, error: 'empty-message' };
-             if (body.length > 1200) return { ok: false, error: 'message-too-long' };
-             try {
--                await bridge.sendToChat('private:' + lifeOwnerQQ, body, { proactive: true });
--                return { ok: true };
-+                const expectedAccountId = String(connection.selfId ?? '').trim();
-+                const generation = transportGeneration;
-+                const canCommit = () => generation === transportGeneration && !bridge.stopping && expectedAccountId !== '' &&
-+                    String(connection.selfId ?? '').trim() === expectedAccountId &&
-+                    resolveLifeOwnerId(policy.lifeOwnerQQ, policy.adminUsers) === lifeOwnerQQ;
-+                if (!canCommit()) return { ok: false, error: 'owner-binding-unavailable' };
-+                const ids = await bridge.sendToChat('private:' + lifeOwnerQQ, body, { proactive: true, expectedAccountId, canCommit });
-+                return canCommit() && Array.isArray(ids) && ids.some(id => typeof id === 'string' && id.trim())
-+                    ? { ok: true } : { ok: false, error: 'outcome-unknown', uncertain: true };
-             }
--            catch (error) { return { ok: false, error: describeError(error) }; }
-+            catch { return { ok: false, error: 'outcome-unknown', uncertain: true }; }
-         };
-         // 小满 life 自主分享出口：只绑定到已配置的主人文 QQ 私聊；通道是 Symbol 键、非字符串全局。
-         let releaseLifeChannel = null;
-         try {
--            const lifeChannel = readQQChannel();
--            if (lifeChannel && /^[1-9]\d{5,15}$/.test(lifeOwnerQQ)) {
--                releaseLifeChannel = lifeChannel.bindOwnerTransport({ ownerId: lifeOwnerQQ, sendOwnerPrivate: qqSendOwnerPrivate });
--            }
-+            releaseLifeChannel = subscribeOwnerTransport(lifeChannel => {
-+                if (!/^[1-9]\d{5,15}$/.test(lifeOwnerQQ)) return;
-+                const detach = lifeChannel.bindOwnerTransport({ ownerId: lifeOwnerQQ, sendOwnerPrivate: qqSendOwnerPrivate });
-+                return () => { transportGeneration++; detach(); };
-+            });
-         } catch (error) { log('warn', 'life QQ 通道绑定失败: ' + describeError(error)); }
-         return async () => {
-+            transportGeneration++;
-             try { releaseLifeChannel?.(); } catch { /* ignore */ }
-             await injectChannel?.stop();
-             await bridge.stop();
-diff --git a/lib/commands.js b/lib/commands.js
-index d872d44..51672ee 100644
---- a/lib/commands.js
-+++ b/lib/commands.js
-@@ -25,7 +25,7 @@ export const COMMANDS = [
-     { name: 'preset', adminOnly: true, group: '会话', help: '[id|序号] 查看/切换 agent 预设', handler: (ctx, chatId, arg) => handlePresetCommand(ctx, chatId, arg) },
-     { name: 'session', adminOnly: true, group: '会话', help: '[序号] 查看/切回历史会话', handler: (ctx, chatId, arg) => handleSessionCommand(ctx, chatId, arg) },
-     { name: 'status', adminOnly: true, group: '查询', help: '会话全景', handler: (ctx, chatId) => handleStatusCommand(ctx, chatId) },
--    { name: 'doctor', aliases: ['healthcheck'], adminOnly: true, group: '查询', help: '[export [参考号]|test] 运行体检（export [参考号] 导出脱敏诊断包；test 一键自测收发链路）', handler: (ctx, chatId, arg) => handleHealthcheckCommand(ctx, chatId, arg) },
-+    { name: 'doctor', aliases: ['healthcheck'], adminOnly: true, group: '查询', help: '[export [参考号]|test|usage] 运行体检（export [参考号] 导出脱敏诊断包；test 一键自测收发链路）', handler: (ctx, chatId, arg, sender) => handleHealthcheckCommand(ctx, chatId, arg, sender) },
-     { name: 'retry', adminOnly: true, group: '操作', help: '重跑上一条', handler: (ctx, chatId) => handleRetryCommand(ctx, chatId) },
-     { name: 'id', adminOnly: true, group: '查询', help: '会话标识（session/chat）', handler: (ctx, chatId) => handleIdCommand(ctx, chatId) },
-     { name: 'ver', adminOnly: true, group: '查询', help: '插件版本', handler: (ctx, chatId) => handleVerCommand(ctx, chatId) },
-@@ -599,8 +599,14 @@ async function handleStatusCommand(ctx, chatId) {
- /** W1/T5 /healthcheck: render the health summary, or pack the redacted
-  * diagnostics archive with the `export` argument. Failures are reported to
-  * the chat as a ⚠️ line, never thrown past the router. */
--async function handleHealthcheckCommand(ctx, chatId, arg) {
-+async function handleHealthcheckCommand(ctx, chatId, arg, sender) {
-     const trimmed = arg.trim();
-+    if (trimmed === 'usage') {
-+        // The bridge checks the real sender, private target and current
-+        // authority again at the outbound commit. Never report to a group.
-+        if (ctx.foregroundUsageReport) await ctx.foregroundUsageReport(chatId,sender?.userId);
-+        return;
-+    }
-     // T4 (P3): `export [参考号]` — an explicit reference is validated against
-     // the reference format before it reaches the archive file name (fail-closed:
-     // junk input gets the usage line, never a sanitized-weird file name).
-diff --git a/lib/foreground-usage.js b/lib/foreground-usage.js
-new file mode 100644
-index 0000000..a4bc4e2
---- /dev/null
-+++ b/lib/foreground-usage.js
-@@ -0,0 +1,116 @@
-+// T02: local, session-generation scoped observation of cumulative Host projections.
-+// This is observed usage coverage, not an attempt ledger or a billing estimate.
-+const keys = ['uncachedInputTokens','outputTokens','cacheReadTokens','cacheWriteTokens'];
-+const count = n => Number.isSafeInteger(n) && n >= 0;
-+const counters = value => value && keys.every(k => count(value[k]))
-+    ? Object.fromEntries(keys.map(k => [k, value[k]])) : null;
-+const usageKeys = ['inputTokens','outputTokens','cacheReadTokens','cacheWriteTokens','totalTokens'];
-+const knownUsage = value => value && usageKeys.some(k => count(value[k]));
-+const positiveUsage = value => value && usageKeys.some(k => count(value[k]) && value[k] > 0);
-+const turnNumber = event => count(event?.data?.turn) && event.data.turn > 0 ? event.data.turn : null;
-+const seqNumber = event => count(event?.seq) ? event.seq : null;
-+const scopeValid = scope => typeof scope?.account === 'string' && scope.account.length > 0 &&
-+    scope.connected === true && count(scope.generation) && scope.session && scope.agent;
-+const sameScope = (a,b) => scopeValid(b) && a.account === b.account && a.generation === b.generation &&
-+    a.session === b.session && a.agent === b.agent;
-+
-+// Only the active binding is retained. Snapshots contain no chat, session,
-+// account, agent, model text, error text, or raw provider data.
-+export class ForegroundUsageMeter {
-+    #active = new Map();
-+    #latest = new Map();
-+    #rows = [];
-+    #next = 0;
-+    #read;
-+    #clock;
-+    constructor({read, now = Date.now} = {}) {
-+        this.#read = read;
-+        this.#clock = now;
-+    }
-+    #projection(scope) {
-+        try { return counters(this.#read(scope)); } catch { return null; }
-+    }
-+    #finish(chat, record, status, usage = null, outcome = 'unknown') {
-+        this.#active.delete(chat);
-+        const elapsed = this.#clock() - record.start;
-+        this.#rows.push({chat,account:record.scope.account,generation:record.scope.generation,row:Object.freeze({sample: ++this.#next, coverage:'qq-foreground-projection-delta',
-+            status, outcome, durationMs:count(elapsed) ? elapsed : null, usage:usage ? Object.freeze(usage) : null,
-+            cost:null, costStatus:'price-and-route-unverified'})});
-+        if (this.#rows.length > 512) this.#rows.shift();
-+    }
-+    observe(chat, scope, event) {
-+        // Observation must never change session behavior, including malformed
-+        // host payloads or projection/clock failures.
-+        try {
-+            const type = event?.type;
-+            if (!['turn/start','turn/end','assistant/message','assistant/attempt'].includes(type)) return;
-+            let record = this.#active.get(chat);
-+            const seq = seqNumber(event), turn = turnNumber(event);
-+            if (record && !sameScope(record.scope,scope)) {
-+                this.#finish(chat,record,'scope-changed');
-+                record = undefined;
-+                if (type !== 'turn/start') return;
-+            }
-+            if (seq !== null) {
-+                const latest = this.#latest.get(chat);
-+                if (latest && sameScope(latest.scope,scope) && seq <= latest.seq) return;
-+                if (scopeValid(scope)) this.#latest.set(chat,{scope:{...scope},seq});
-+            }
-+            if (type === 'turn/start') {
-+                if (record) this.#finish(chat,record,'interrupted');
-+                if (!scopeValid(scope) || seq === null || turn === null) return;
-+                this.#active.set(chat,{scope:{...scope},turn,seq,start:this.#clock(),
-+                    baseline:this.#projection(scope),reported:false,positive:false,invalid:false});
-+                return;
-+            }
-+            if (!record) return;
-+            if (seq === null || (turn !== null && turn !== record.turn)) {
-+                record.invalid = true;
-+                return;
-+            }
-+            if (seq <= record.seq) return;
-+            record.seq = seq;
-+            if (type === 'assistant/message' || type === 'assistant/attempt') {
-+                const data = event.data;
-+                const receipts = [data?.usage, ...(Array.isArray(data?.stream) ?
-+                    data.stream.filter(c => c?.type === 'usage').map(c => c.usage) : [])];
-+                record.reported ||= receipts.some(knownUsage);
-+                record.positive ||= receipts.some(positiveUsage);
-+                return;
-+            }
-+            const outcome = ['completed','cancelled','error'].includes(event.data?.reason?.kind) ? event.data.reason.kind : 'unknown';
-+            if (turn === null || record.invalid) return this.#finish(chat,record,'ambiguous-event',null,outcome);
-+            if (!record.reported) return this.#finish(chat,record,'usage-not-reported',null,outcome);
-+            const end = this.#projection(scope);
-+            if (!record.baseline || !end || keys.some(k => end[k] < record.baseline[k]))
-+                return this.#finish(chat,record,'projection-unavailable-or-reset',null,outcome);
-+            const usage = Object.fromEntries(keys.map(k => [k, end[k] - record.baseline[k]]));
-+            const totalTokens = keys.reduce((sum,k)=>sum+usage[k],0);
-+            if (!count(totalTokens) || (record.positive && totalTokens === 0))
-+                return this.#finish(chat,record,'projection-incomplete',null,outcome);
-+            this.#finish(chat,record,'observed-delta',{...usage,totalTokens},outcome);
-+        } catch { this.#active.delete(chat); }
-+    }
-+    forget(chat) {
-+        const record = this.#active.get(chat);
-+        this.#latest.delete(chat);
-+        if (record) try { this.#finish(chat,record,'interrupted'); } catch { this.#active.delete(chat); }
-+    }
-+    dispose() {
-+        for (const chat of this.#active.keys()) this.forget(chat);
-+        this.#active.clear();
-+        this.#latest.clear();
-+    }
-+    snapshot(scope) {
-+        return this.#rows.filter(r=>!scope || (r.account===scope.account && r.generation===scope.generation && (scope.chat===undefined || r.chat===scope.chat)))
-+            .map(({row})=>({...row, usage:row.usage ? {...row.usage} : null}));
-+    }
-+    summary(scope) {
-+        const rows=this.snapshot(scope), observed=rows.filter(row=>row.usage!==null);
-+        const totals = Object.fromEntries([...keys,'totalTokens'].map(k=>{
-+            const sum=observed.reduce((n,r)=>n+r.usage[k],0);
-+            return [k, observed.length && count(sum) ? sum : null];
-+        }));
-+        return {samples:rows.length, observed:observed.length, unknown:rows.length-observed.length, totals, cost:null};
-+    }
-+}
-diff --git a/lib/prompt-paths.js b/lib/prompt-paths.js
-new file mode 100644
-index 0000000..be98b8c
---- /dev/null
-+++ b/lib/prompt-paths.js
-@@ -0,0 +1,19 @@
-+/**
-+ * 提示词与记忆文件路径的 `~/` 展开（唯一实现）。
-+ *
-+ * 从 prompt-setup.js 抽出的独立职责：prompt.js 读取记忆文件、prompt-setup.js
-+ * 读取附加提示词文件都需要把开头的 `~/`（或裸 `~`）展开为用户主目录。
-+ * 两者都需要该能力，但不应彼此导入形成循环依赖，因此集中在本模块；
-+ * prompt-setup.js 继续 re-export expandHome 以保留原有导出接口。
-+ * @module dsh-onebot/prompt-paths
-+ */
-+import { homedir } from 'node:os';
-+import { join } from 'node:path';
-+/** Expand a leading `~/` (or a bare `~`) to the user's home directory. */
-+export function expandHome(file) {
-+    if (file === '~')
-+        return homedir();
-+    if (file.startsWith('~/'))
-+        return join(homedir(), file.slice(2));
-+    return file;
-+}
-diff --git a/lib/prompt-setup.js b/lib/prompt-setup.js
-index dea790a..7bdad31 100644
---- a/lib/prompt-setup.js
-+++ b/lib/prompt-setup.js
-@@ -14,23 +14,17 @@
-  * @module dsh-onebot/prompt-setup
-  */
- import { readFileSync, statSync } from 'node:fs';
--import { homedir } from 'node:os';
--import { join } from 'node:path';
-+import { expandHome } from './prompt-paths.js';
- import { readMemoryFiles } from './prompt.js';
- import { describeError } from './errors.js';
-+// expandHome 的唯一实现已抽到 prompt-paths.js（切断与 prompt.js 的循环依赖）；
-+// 这里保留原导出路径以兼容既有导入者。
-+export { expandHome };
- /** Strip the per-line leading/trailing whitespace of a prompt file (templates
-  * are often indented inside config/YAML blocks), then trim the whole text. */
- export function stripPromptIndent(raw) {
-     return raw.split('\n').map(line => line.trim()).join('\n').trim();
+diff --git a/lib/tools.js b/lib/tools.js
+index a1040f1..0309360 100644
+--- a/lib/tools.js
++++ b/lib/tools.js
+@@ -490,14 +490,17 @@ export function registerTools(ctx, bridge, connection, limits, log) {
+     };
  }
--/** Expand a leading `~/` (or a bare `~`) to the user's home directory. */
--export function expandHome(file) {
--    if (file === '~')
--        return homedir();
--    if (file.startsWith('~/'))
--        return join(homedir(), file.slice(2));
--    return file;
--}
- export class PromptLoader {
-     log;
-     fileCache = new Map();
-diff --git a/lib/prompt.js b/lib/prompt.js
-index ab91695..9364456 100644
---- a/lib/prompt.js
-+++ b/lib/prompt.js
-@@ -5,7 +5,7 @@
-  * @module dsh-onebot/prompt
+ /** T04: register the Life-owned passive-agreement tool only inside the
+- * configured owner's private QQ Agent. Execution delegates to ChatBridge,
+- * which captures the exact claimed Host turn again at invocation time.
++ * configured owner's private QQ Agent. The schema is read from the current
++ * Life channel at registration time (single source, never copied) and the
++ * call is bound to that exact channel/schema snapshot; execution delegates to
++ * ChatBridge, which re-reads the live channel and captures the exact claimed
++ * Host turn again at invocation time. Returns the host's exact disposer.
   */
- import { readFileSync } from 'node:fs';
--import { expandHome } from './prompt-setup.js';
-+import { expandHome } from './prompt-paths.js';
- import { describeError } from './errors.js';
- /** T4 (PR port 记忆文件)：单个记忆文件的截断上限（字符）。 */
- export const MEMORY_FILE_MAX_CHARS = 8000;
+-export function registerOwnerAgreementTool(ctx, bridge, channel) {
+-    const spec = channel?.getOwnerAgreementTool?.();
++export function registerOwnerAgreementTool(ctx, bridge, channel, spec) {
++    const current = spec ?? channel?.getOwnerAgreementTool?.();
+     const raw = buildOwnerAgreementTool({
+-        spec,
+-        invoke: (args, agent) => bridge.invokeOwnerAgreement(args, agent, channel),
++        spec: current,
++        invoke: (args, agent) => bridge.invokeOwnerAgreement(args, agent, channel, current),
+     });
+     if (!raw) return null;
+     const tool = defineTool({
+@@ -507,7 +510,8 @@ export function registerOwnerAgreementTool(ctx, bridge, channel) {
+             render: (_args, value) => [{ type: 'text', text: JSON.stringify(value) }],
+         },
+     });
+-    return ctx.tools.register(tool);
++    const dispose = ctx.tools.register(tool);
++    return typeof dispose === 'function' ? dispose : null;
+ }
+ /** Register an admin-private continuation tool for the existing task session.
+  * It never creates a task or accepts a caller-selected chat/account identity.
+@@ -515,10 +519,10 @@ export function registerOwnerAgreementTool(ctx, bridge, channel) {
+ export function registerTaskFollowupTool(ctx, bridge) {
+     const tool = defineTool({
+         name: 'qq_task_followup',
+-        description: '当管理员明确补充、修改或排序当前正在运行的后台任务时使用。只作用于当前私聊中的一个运行任务，不创建新任务、不取消任务、不代替普通聊天。instruction 应忠实表达本轮明确提出的变更，不添加推测；若当前有多个运行任务，必须传入管理员已知的 task_id。',
++        description: '当管理员明确补充、修改或排序当前正在运行的后台任务时使用。只作用于当前私聊中的一个运行任务，不创建新任务、不取消任务、不代替普通聊天。instruction 逐字复制本轮完整原文，含否定和限制。仅使用原文明确指定的 task_id，多任务未指定时请先询问。',
+         parameters: {
+-            instruction: { type: 'string', required: true, description: '当前明确提出的任务补充要求，最多 500 字' },
+-            task_id: { type: 'string', description: '可选任务编号；当前私聊只有一个运行任务时可省略' },
++            instruction: { type: 'string', required: true, description: '本轮完整原文，最多 500 字' },
++            task_id: { type: 'string', description: '可选，必须是本轮原文唯一指定的任务编号' },
+         },
+         output: {
+             schema: { type: 'json' },
+@@ -529,11 +533,28 @@ export function registerTaskFollowupTool(ctx, bridge) {
+             const sessionId = exec?.agent?.session?.id;
+             const chatId = typeof sessionId === 'string' ? bridge.chatForSession(sessionId) : undefined;
+             const match = /^private:(\d+)$/.exec(typeof chatId === 'string' ? chatId : '');
+-            const proof = bridge.captureAgreementOwnerTurn(exec?.agent); if (!match || !proof || proof.ownerId !== match[1] || proof() !== true || typeof args.instruction !== 'string' || !args.instruction.trim() || !proof.request.includes(args.instruction.trim())) return { ok: false, reason: 'trusted-current-admin-request-required' };
++            const proof = bridge.captureTrustedAdminTurn(exec?.agent);
++            const request = typeof proof?.request === 'string' ? proof.request.trim() : '';
++            if (!match || !proof || proof.ownerId !== match[1] || proof() !== true ||
++                !request || request.length > 500 || typeof args?.instruction !== 'string' ||
++                request !== args.instruction.trim())
++                return { ok: false, reason: 'trusted-current-admin-request-required' };
++            // Never let a model choose a different active task, or omit an
++            // explicit ID and silently fall back to the only running task.
++            const ids = new Set([...request.matchAll(/(?<![a-z0-9_])T\d+(?![a-z0-9_])/gi)]
++                .map(m => m[0].toUpperCase()));
++            const [taskId = ''] = ids;
++            if (ids.size > 1 || (args.task_id !== undefined &&
++                (typeof args.task_id !== 'string' || args.task_id.trim().toUpperCase() !== taskId)))
++                return { ok: false, reason: 'task-id-mismatch' };
+             if (typeof bridge.asyncTasks?.followup !== 'function')
+                 return { ok: false, reason: 'task-followup-unavailable' };
++            // Claim synchronously before dispatch. A lost acknowledgement
++            // must never turn a second tool call into a duplicate instruction.
++            if (!proof() || proof.claimTaskFollowup?.() !== true)
++                return { ok: false, reason: 'task-followup-claim-unavailable' };
+             return bridge.asyncTasks.followup({
+-                chatId, userId: match[1], taskId: args.task_id, instruction: args.instruction,
++                chatId, userId: match[1], taskId, instruction: request,
+             });
+         },
+     });

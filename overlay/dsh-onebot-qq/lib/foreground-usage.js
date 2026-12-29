@@ -1,6 +1,13 @@
 // T02: local, session-generation scoped observation of cumulative Host projections.
 // This is observed usage coverage, not an attempt ledger or a billing estimate.
+// Optional bounded per-account JSONL retention keeps sanitized samples across
+// restarts; ledger failures are swallowed and never change session behavior.
+import {existsSync,lstatSync,mkdirSync,openSync,closeSync,writeSync,readFileSync,renameSync,constants as fsConstants} from 'node:fs'
+import {join} from 'node:path'
+import {createHash,randomBytes} from 'node:crypto'
+
 const keys = ['uncachedInputTokens','outputTokens','cacheReadTokens','cacheWriteTokens'];
+const keepKeys = [...keys,'totalTokens'];
 const count = n => Number.isSafeInteger(n) && n >= 0;
 const counters = value => value && keys.every(k => count(value[k]))
     ? Object.fromEntries(keys.map(k => [k, value[k]])) : null;
@@ -14,8 +21,31 @@ const scopeValid = scope => typeof scope?.account === 'string' && scope.account.
 const sameScope = (a,b) => scopeValid(b) && a.account === b.account && a.generation === b.generation &&
     a.session === b.session && a.agent === b.agent;
 
-// Only the active binding is retained. Snapshots contain no chat, session,
-// account, agent, model text, error text, or raw provider data.
+const LEDGER_DIR='qq-foreground-usage';
+const LEDGER_MAX_FILE=512*1024;
+const LEDGER_MAX_READ=2*1024*1024;
+const LEDGER_TAG=/^[a-f0-9]{16}$/;
+const LEDGER_WRITER=/^[a-f0-9]{8}$/;
+// Domain-separated hash: the retained ledger stores only a 16-hex opaque tag,
+// never the platform account id or any chat/session/agent identifier.
+const accountTagOf=account=>createHash('sha256').update('xiaoman-qq-foreground-v1\0'+String(account??'')).digest('hex').slice(0,16);
+const safeLedgerFile=file=>{
+    const stat=lstatSync(file,{throwIfNoEntry:false});
+    if(!stat)return false;
+    if(!stat.isFile()||stat.isSymbolicLink()||stat.size>LEDGER_MAX_READ)throw Error('unsafe foreground ledger file');
+    return true;
+};
+const summarize=rows=>{
+    const observed=rows.filter(row=>row.status==='observed-delta'&&row.usage&&keepKeys.every(k=>count(row.usage[k])));
+    const totals=Object.fromEntries(keepKeys.map(k=>{
+        const sum=observed.reduce((n,row)=>n+row.usage[k],0);
+        return [k,observed.length&&count(sum)?sum:null];
+    }));
+    return {samples:rows.length,observed:observed.length,unknown:rows.length-observed.length,totals,cost:null};
+};
+
+// Only the active binding is retained in memory. Snapshots contain no chat,
+// session, account, agent, model text, error text, or raw provider data.
 export class ForegroundUsageMeter {
     #active = new Map();
     #latest = new Map();
@@ -23,20 +53,59 @@ export class ForegroundUsageMeter {
     #next = 0;
     #read;
     #clock;
-    constructor({read, now = Date.now} = {}) {
+    #dataDir;
+    #writer;
+    #maxFileBytes;
+    constructor({read, now = Date.now, dataDir, writer, maxFileBytes = LEDGER_MAX_FILE} = {}) {
         this.#read = read;
         this.#clock = now;
+        this.#dataDir = typeof dataDir === 'string' && dataDir ? dataDir : null;
+        this.#writer = typeof writer === 'string' && LEDGER_WRITER.test(writer) ? writer : randomBytes(4).toString('hex');
+        this.#maxFileBytes = Number.isSafeInteger(maxFileBytes) && maxFileBytes >= 128 ? maxFileBytes : LEDGER_MAX_FILE;
     }
     #projection(scope) {
         try { return counters(this.#read(scope)); } catch { return null; }
     }
+    #ledgerPaths(tag) {
+        const dir = join(this.#dataDir, LEDGER_DIR);
+        if (existsSync(dir)) {
+            const stat = lstatSync(dir);
+            if (!stat.isDirectory() || stat.isSymbolicLink()) return null;
+        } else mkdirSync(dir, {recursive: true, mode: 0o700});
+        const current = join(dir, tag + '.jsonl'), previous = current + '.old';
+        safeLedgerFile(current);
+        safeLedgerFile(previous);
+        return {current, previous};
+    }
+    #persist(record, row, at) {
+        // Observation durability must never affect replies, permissions or turn outcomes.
+        try {
+            if (!this.#dataDir || !at) return;
+            const tag = accountTagOf(record.scope.account);
+            if (!LEDGER_TAG.test(tag)) return;
+            const files = this.#ledgerPaths(tag);
+            if (!files) return;
+            const entry = {at, accountTag: tag, generation: record.scope.generation, writer: this.#writer, ...row};
+            if (safeLedgerFile(files.current) && lstatSync(files.current).size >= this.#maxFileBytes) {
+                safeLedgerFile(files.previous);
+                renameSync(files.current, files.previous);
+            }
+            const flags = fsConstants.O_WRONLY | fsConstants.O_CREAT | fsConstants.O_APPEND | (fsConstants.O_NOFOLLOW || 0);
+            const fd = openSync(files.current, flags, 0o600);
+            try { writeSync(fd, JSON.stringify(entry) + '\n'); } finally { closeSync(fd); }
+        } catch {}
+    }
     #finish(chat, record, status, usage = null, outcome = 'unknown') {
         this.#active.delete(chat);
-        const elapsed = this.#clock() - record.start;
-        this.#rows.push({chat,account:record.scope.account,generation:record.scope.generation,row:Object.freeze({sample: ++this.#next, coverage:'qq-foreground-projection-delta',
+        const ended = this.#clock();
+        const elapsed = ended - record.start;
+        const at = Number.isFinite(ended) && ended >= 0 ? new Date(ended).toISOString() : null;
+        const row = Object.freeze({sample: ++this.#next, coverage:'qq-foreground-projection-delta',
             status, outcome, durationMs:count(elapsed) ? elapsed : null, usage:usage ? Object.freeze(usage) : null,
-            cost:null, costStatus:'price-and-route-unverified'})});
+            cost:null, costStatus:'price-and-route-unverified'});
+        this.#rows.push({chat,account:record.scope.account,generation:record.scope.generation,row});
         if (this.#rows.length > 512) this.#rows.shift();
+        this.#persist(record, row, at);
     }
     observe(chat, scope, event) {
         // Observation must never change session behavior, including malformed
@@ -112,5 +181,37 @@ export class ForegroundUsageMeter {
             return [k, observed.length && count(sum) ? sum : null];
         }));
         return {samples:rows.length, observed:observed.length, unknown:rows.length-observed.length, totals, cost:null};
+    }
+    // Sanitized retained rows for the given account (optionally a generation).
+    // Reads at most two bounded files per account tag; unknown/unsafe files are skipped.
+    retainedRows(scope = {}) {
+        try {
+            if (!this.#dataDir || typeof scope.account !== 'string' || !scope.account) return [];
+            const tag = accountTagOf(scope.account);
+            if (!LEDGER_TAG.test(tag)) return [];
+            const dir = join(this.#dataDir, LEDGER_DIR);
+            if (!existsSync(dir)) return [];
+            const stat = lstatSync(dir);
+            if (!stat.isDirectory() || stat.isSymbolicLink()) return [];
+            const current = join(dir, tag + '.jsonl'), previous = current + '.old';
+            const rows = [];
+            for (const filename of [previous, current]) {
+                if (!safeLedgerFile(filename)) continue;
+                for (const line of readFileSync(filename, 'utf8').split('\n')) {
+                    if (!line) continue;
+                    try {
+                        const row = JSON.parse(line);
+                        if (!row || row.coverage !== 'qq-foreground-projection-delta' || row.accountTag !== tag) continue;
+                        if (scope.generation !== undefined && row.generation !== scope.generation) continue;
+                        rows.push(row);
+                    } catch {}
+                }
+            }
+            return rows;
+        } catch { return []; }
+    }
+    retainedSummary(scope = {}) {
+        const rows = this.retainedRows(scope);
+        return {...summarize(rows), coverage:'retained-bounded-jsonl', retention:{filesAtMostPerAccount:2,maxFileBytes:this.#maxFileBytes}};
     }
 }

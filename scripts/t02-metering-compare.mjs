@@ -62,9 +62,16 @@ const so = (map) => Object.fromEntries(Object.entries(map).sort(([a], [b]) => a.
 function scopeFromRow(row, source) {
   if (source === SOURCE_QQ) {
     const raw = own(row, 'generation') ? row.generation : (isPlainObject(row.scope) && own(row.scope, 'generation') ? row.scope.generation : undefined)
-    if (isCounter(raw)) return { status: 'valid', key: `${SOURCE_QQ}|generation=${raw}`, value: raw }
-    if (raw === undefined || raw === null) return { status: 'missing', key: null }
-    return { status: 'invalid', key: null }
+    if (!(Number.isSafeInteger(raw) && raw > 0)) return raw === undefined || raw === null ? { status: 'missing', key: null } : { status: 'invalid', key: null }
+    // Optional writer scope (per meter process) distinguishes restarted processes whose
+    // process-local sample counters restart at 1, while keeping the legacy key shape otherwise.
+    const writerRaw = own(row, 'writer') ? row.writer : (isPlainObject(row.scope) && own(row.scope, 'writer') ? row.scope.writer : undefined)
+    let writer = ''
+    if (writerRaw !== undefined && writerRaw !== null) {
+      if (typeof writerRaw !== 'string' || !/^[a-f0-9]{8}$/.test(writerRaw)) return { status: 'invalid', key: null }
+      writer = `|writer=${writerRaw}`
+    }
+    return { status: 'valid', key: `${SOURCE_QQ}|generation=${raw}${writer}`, value: raw }
   }
   const raw = own(row, 'accountTag') ? row.accountTag : (isPlainObject(row.scope) && own(row.scope, 'accountTag') ? row.scope.accountTag : undefined)
   if (typeof raw === 'string' && LIFE_ACCOUNT_TAG.test(raw)) return { status: 'valid', key: `${SOURCE_LIFE}|accountTag=${raw}`, value: raw }
