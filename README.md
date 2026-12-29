@@ -2,6 +2,8 @@
 
 > [!IMPORTANT]
 > **[开发者与 AI 请先读《小满 · 开发者须知》](AGENTS.md)**　开工前请读完前四册。架构疑问、交出与接手规范均见须知。
+>
+> [按用途查阅全部文档](docs/README.md) · [R3 统一交接](docs/HANDOFF-UNIFIED-20261229.md) · [Windows 验收报告](docs/R3_WINDOWS_STAGING_ACCEPTANCE.md)
 
 小满是基于 **DeepSeek Harness（DSH）** 构建的个人 AI 助手项目。本仓库维护小满自身的人格、记忆、生活决策、QQ 交互与运行时扩展，并对接上游 `dsh-dafeiyu-life` 与 `dsh-onebot-qq` 的实现。上游插件是依赖与兼容目标，不是本项目的身份定义。
 
