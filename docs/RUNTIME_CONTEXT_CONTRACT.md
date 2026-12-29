@@ -120,7 +120,7 @@ Pinned DSH 0.3.0-rc.5 supports:
 - agentCtx.tools.guard(guard), a monotonic denial evaluated before tool dispatch;
 - ToolExecution.agent and ToolExecution.signal.
 
-For /task, the first guard adapter is now installed inside launchTaskAgent's setup callback via agentCtx.tools.guard(). It checks exact exec.agent.session.id, current task lifecycle, cancellation state, current adminUsers membership, private-chat/owner match, current QQ bot selfId and deadline before every tool dispatch. The full RuntimeContext object, monotonic account generation and parent/child context inheritance are still pending.
+For /task, the first guard adapter is installed inside launchTaskAgent's setup callback via agentCtx.tools.guard(). It checks exact exec.agent.session.id, current task lifecycle, cancellation state, current adminUsers membership, private-chat/owner match, current QQ bot selfId, captured OneBot socket object identity and deadline before every tool dispatch. The socket identity check detects same-self_id reverse WebSocket replacement even when connectedFlag stays true. It is an in-memory transport-generation fence for this QQ task path, not yet the cross-plugin monotonic accountGeneration field in RuntimeContextV1. The full RuntimeContext object, durable context envelope and parent/child context inheritance remain pending.
 
 A guard blocks new dispatches; it cannot undo an already-running side effect. Existing tools must honor exec.signal. If admin policy changes can be observed reliably, cancel the Agent immediately as well; otherwise document that current in-flight tool execution may continue until cooperative cancellation or completion.
 
