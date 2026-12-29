@@ -5901,7 +5901,7 @@ new file mode 100644
 +  trustedHost = false,
 +} = {}) {
 +  if (typeof sessionId !== 'string' || sessionId === '') return 'none'
-+  if (chatId === undefined) return trustedHost === true ? 'admin' : 'none'
++  if (chatId === undefined) return trustedHost === true && currentAdmin === true ? 'admin' : 'none'
 +  if (!chat || chat.sessionId !== sessionId) return 'none'
 +  // Only a private QQ conversation can carry QQ administrator authority.
 +  // Group members remain members even when the sender is an administrator.
@@ -5959,6 +5959,7 @@ new file mode 100644
 +  }
 +  return out
 +}
+
 diff --git a/lib/tool-scope.js b/lib/tool-scope.js
 new file mode 100644
 --- /dev/null
