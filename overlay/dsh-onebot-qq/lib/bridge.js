@@ -305,6 +305,17 @@ export class ChatBridge {
             launchAgent: task => this.launchTaskAgent(task),
             canNotify: () => deps.connection.connected === true,
             transitionRuntimeContext: transitionRuntimeContextV1,
+            validateEventContext: (context, task, sessionId) => {
+                const connection = this.deps.connection;
+                if (!connection?.connected || !connection.socket || !Number.isSafeInteger(connection.accountGeneration)) return false;
+                const accountId = String(connection.selfId ?? '');
+                if (!accountId) return false;
+                return validateRuntimeContextV1(context, {
+                    channel: 'qq', actorId: task.ownerId, conversationId: task.chatId,
+                    sessionId, sessionGeneration: 1, taskId: task.id, lifecycle: 'running',
+                    accountId, accountGeneration: connection.accountGeneration,
+                }).ok;
+            },
         });
         this.inbound = new InboundPipeline({
             call: (action, params) => this.guardedConnectionCall(action, params),
