@@ -370,7 +370,7 @@ PR #15 最新 head `3632a430b121a38e0062d6d01297b0f715a86925` 已通过 Windows 
 
 - 新分支：`codex/t03-identity-boundary-audit-20261229`，基于锁定开发基线 `codex/xiaoman-r3-unified-20261229`；未修改 main。
 - 新增 `docs/T03_IDENTITY_BOUNDARY_AUDIT_20261229.md`，记录本轮范围、实现、测试和未完成项。
-- 新增 QQ Session authority resolver：只信任仍映射到同一 Session ID 的会话；QQ 管理员权限要求当前回合的已验证发言人属于 adminUsers：私聊按目标 QQ 确认，群聊把 OneBot senderId 与角色一起按 FIFO 冻结到 turn/start；群 ID 不作为发言人身份。每次工具调用重新检查当前 adminUsers，回合中途新增管理员不升权。
+- 新增 QQ Session authority resolver：只信任仍映射到同一 Session ID 的会话；QQ 管理员权限要求当前回合的已验证发言人属于 adminUsers：私聊按目标 QQ 确认，群聊把 OneBot senderId 与角色一起按 FIFO 冻结到 turn/start；群 ID 不作为发言人身份。每次工具调用重新检查当前 adminUsers，回合中途新增管理员不升权。 Life 私聊上下文另外只认显式 lifeOwnerQQ，不因其他管理员拥有高权限而开放主人记忆。
 - 非 QQ Session 默认无高权限。若未来宿主提供身份解析，必须返回经过认证的用户 ID 且该 ID 当前属于 adminUsers；单纯 trusted-session 布尔标志不足以授权。
 - 新增成员工具目标范围：send/all 都不能跨会话；群历史仅当前群；NapCat API 和合并转发管理员专用；成员媒体仅插件媒体目录，未知身份没有媒体根目录。
 - 新增 lifeOwnerQQ 独立配置，不再以 adminUsers[0] 推断主人；必须同时是合法 QQ ID 且存在于 adminUsers。未绑定时 Life QQ 私有记忆通道 fail-closed。旧配置迁移影响需在隔离环境验证。
