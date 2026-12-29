@@ -45,7 +45,7 @@ test('all configured admins retain private-DM authority; group and stale roles f
   }
   assert.equal(resolveSessionAuthority({
     sessionId: 'session-member',
-    chatId: 'private:20001',
+    chatId: 'private:200001',
     chat: { sessionId: 'session-member', activeTurnRole: 'member' },
     currentAdmin: false,
   }), 'member')
@@ -132,7 +132,7 @@ test('memberTools tiers never collapse member-all into administrator authority',
 })
 
 test('member send tier can only send to the originating conversation', () => {
-  const currentChatId = 'private:20001'
+  const currentChatId = 'private:200001'
   assert.equal(authorizeToolInvocation({
     tier: 'send', toolName: 'qq_send_text', args: { text: 'hello' }, currentChatId,
   }).ok, true)
@@ -165,7 +165,7 @@ test('member-all is current-chat scoped and never grants NapCat API or forwardin
     tier: 'member-all', toolName: 'qq_group_history', args: { chat_id: 'group:40001' }, currentChatId,
   }).ok, false)
   assert.equal(authorizeToolInvocation({
-    tier: 'member-all', toolName: 'qq_group_history', args: { chat_id: 'group:30001' }, currentChatId: 'private:20001',
+    tier: 'member-all', toolName: 'qq_group_history', args: { chat_id: 'group:30001' }, currentChatId: 'private:200001',
   }).ok, false)
   assert.equal(authorizeToolInvocation({
     tier: 'member-all', toolName: 'qq_napcat_api', args: { action: 'get_friend_list' }, currentChatId,
