@@ -279,3 +279,10 @@ PR #15 最新 head `3632a430b121a38e0062d6d01297b0f715a86925` 已通过 Windows 
 - Checked Windows Actions run `52431312248` for the previous PR merge head: syntax 135 files, patch coverage and privacy scan passed; offline tests were 260/261. The sole failure was `test/model-usage-journal.test.mjs`: `byRoute.unavailable` was undefined because the composite `provider/model` key contains `/`, while grouping validation only allowed the single-identifier SAFE pattern.
 - Fixed grouping validation to accept a slash only as a separator between two independently SAFE provider/model identifiers; unsafe arbitrary strings still fold into `other`. Updated the test to expect the explicit `unavailable/unavailable` route bucket. Commits: `a862863` (route-key validator), `38046d1` (test expectation).
 - These fixes are not yet CI-verified. Re-run Windows PR CI and require all gates green before treating the summary implementation as validated. The failure was in the new test/aggregation key validation, not existing Life behavior. No main merge or deployment.
+
+
+## Follow-up hardening for passive usage group summaries (2026-12-29)
+
+- Beyond the initial route-key failure, review found the 12-key bound could become 13 when `other` was inserted after 12 distinct keys. Fixed the cap to reserve one bucket for overflow and reject prototype-sensitive names (`__proto__`, `constructor`, `toString`, etc.) into `other`.
+- Added regression test with 20 route/scene values, asserting exactly 12 buckets and correct overflow aggregation. Commits: `01e4d4b`, `9811ec7`, `b16d73a` (alongside prior route correction `a862863`, `38046d1`).
+- The latest commit `b16d73a` currently has no GitHub Actions run; all these corrections remain unverified until Windows Node 24 CI runs. Do not mark the summary implementation complete or merge/deploy based on static review alone.
