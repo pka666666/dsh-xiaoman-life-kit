@@ -111,7 +111,7 @@ export function createModelInvocationJournal({dataDir,getAccountTag,now=Date.now
     try{return (readRows()||[]).slice(-Math.max(1,Math.min(MAX_READ,Math.floor(Number(limit)||40))))}catch{return []}
   }
   function summarizeRows(rows){
-    const out={total:0,completed:0,failed:0,usage:{reported:0,missing:0,samples:counters(),totals:counters()},
+    const out={total:0,completed:0,failed:0,usage:{reported:0,missing:0,samples:Object.fromEntries(fields.map(key=>[key,0])),totals:counters()},
       wrapperDurationMs:{count:0,sum:0,max:0,histogram:{'lt1s':0,'1to5s':0,'5to15s':0,'15to60s':0,'gte60s':0}}}
     for(const row of rows){
       out.total++
