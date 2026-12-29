@@ -114,3 +114,8 @@
 PR #15 最新 head `3632a430b121a38e0062d6d01297b0f715a86925` 已通过 Windows Node 24 CI：128 个 JS/MJS 文件语法检查；4/4 check-all 门禁；210/210 离线测试（34 个测试文件，0 failed / 0 skipped）；隐私扫描；Life 2.8.7 发行补丁应用及 50 个文件逐字节 LF 归一一致；OneBot 0.12.1 主补丁 + overlay-sync 应用及 28 个文件逐字节 LF 归一一致；native ESM memory runtime integration 与 cross-session rebind integration 通过。
 
 真实 Windows DSH 0.3.0-rc.5 staging 仍未执行。CI 没有启动真实 DSH Desktop、没有使用生产账号，也没有验证 Windows shell 进程树/真实文件 provider/CUA 设备的中途取消。下一步由本机运行 `python scripts/staging/stage_cli.py`，需要可信原版 npm 解包目录和 DSH_RUNTIME_DIR；执行步骤见 `scripts/staging/README.md`。
+
+
+### 最终文档快照 CI 确认
+
+包含本次工具取消审计、staging 说明和架构路线更新的 PR head `3c8c2f175e3c61ba6673a15e2dd5b2d76d69d22b` 也已通过 Windows Node 24 CI。测试/补丁指标与上一节相同；因此最新 handoff 与代码快照均有 CI 证据。真实 DSH 本机 staging 仍待执行。
