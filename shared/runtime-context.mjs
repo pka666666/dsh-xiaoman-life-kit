@@ -109,5 +109,9 @@ export function transitionRuntimeContextV1(context, nextLifecycle) {
   if (!LIFECYCLES.has(nextLifecycle) || !TRANSITIONS[context.lifecycle].has(nextLifecycle)) {
     throw new Error('invalid runtime context transition: ' + context.lifecycle + ' -> ' + nextLifecycle)
   }
-  return copyAndFreeze({ ...context, lifecycle: nextLifecycle })
+  const next = copyAndFreeze({ ...context, lifecycle: nextLifecycle })
+  // Superseded snapshots remain readable for diagnostics, but cannot authorize
+  // dispatch or fork the lifecycle into a second terminal outcome.
+  issuedContexts.delete(context)
+  return next
 }
