@@ -1,4 +1,3 @@
-import { validateRuntimeContextV1 } from '../../../../../shared/runtime-context.mjs';
 /**
  * Advisory task sizing only. The model, not this classifier, chooses tools,
  * Skills, and any available executor after understanding the actual request.
@@ -60,7 +59,7 @@ export async function resolveTaskAgentPreset(presets, { taskPreset, chatPreset }
  * Revalidates the authenticated origin on every tool dispatch.
  */
 export function createTaskRuntimeGuard({
-    task, sessionId, expectedBotId, expectedConnection, runtimeContext, expectedAccountGeneration, getCurrentAccountGeneration, getAdminUsers, getCurrentBotId, getCurrentConnection, isStopping,
+    task, sessionId, expectedBotId, expectedConnection, runtimeContext, validateRuntimeContext, expectedAccountGeneration, getCurrentAccountGeneration, getAdminUsers, getCurrentBotId, getCurrentConnection, isStopping,
     now = () => Date.now(), origin = task,
 } = {}) {
     // Capture identity once. Lifecycle and administrator policy remain live.
@@ -72,11 +71,11 @@ export function createTaskRuntimeGuard({
         const actualSessionId = String(execution?.agent?.session?.id ?? '');
         if (!sessionId || actualSessionId !== String(sessionId))
             return '后台任务执行上下文不匹配，已拒绝工具调用。';
-        const context = validateRuntimeContextV1(runtimeContext, {
+        const context = typeof validateRuntimeContext === 'function' ? validateRuntimeContext(runtimeContext, {
             channel: 'qq', actorId: ownerId, conversationId: chatId, sessionId,
             accountId: expectedBotId, accountGeneration: expectedAccountGeneration,
             taskId, lifecycle: 'running',
-        });
+        }) : { ok: false, reason: 'validator-unavailable' };
         if (!context.ok) return '后台任务 RuntimeContext 校验失败（' + context.reason + '），已拒绝工具调用。';
         if (execution?.signal?.aborted === true)
             return '后台任务已取消，已拒绝新的工具调用。';
