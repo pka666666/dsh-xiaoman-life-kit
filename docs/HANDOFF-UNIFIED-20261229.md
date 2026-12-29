@@ -376,6 +376,6 @@ PR #15 最新 head `3632a430b121a38e0062d6d01297b0f715a86925` 已通过 Windows 
 - 新增 lifeOwnerQQ 独立配置，不再以 adminUsers[0] 推断主人；必须同时是合法 QQ ID 且存在于 adminUsers。未绑定时 Life QQ 私有记忆通道 fail-closed。旧配置迁移影响需在隔离环境验证。
 - 新增诊断配置脱敏，覆盖管理员/白名单 QQ、主人 QQ、机器人 QQ、连接地址、媒体与工作区路径。
 - 新增 `test/identity-boundary.test.mjs`，覆盖身份、管理员变更、成员工具范围、媒体根目录、主人绑定和诊断脱敏。
-- Windows CI #676 已通过：语法、patch coverage、privacy scan、275/275 离线测试；Life 2.8.7 50/50 与 OneBot 0.12.1 30/30 npm patch parity 通过，session-rebind 集成探针通过。
+- Windows CI #692 已通过：语法、patch coverage、privacy scan、275/275 离线测试；Life 2.8.7 50/50 与 OneBot 0.12.1 29/29 npm patch parity 通过，session-rebind 集成探针通过。身份与工具范围策略统一放在 identity-policy.js，避免覆盖上游已有的 tool-scope.js。
 - 重要：真实 DSH Host staging、QQ/群/Web 身份矩阵、管理员变化/账号切换、旧配置迁移及 Windows 文件/桌面控制验收尚未完成。不得部署、不得合并 main，也不得将 T03 标为已完成。
 - 下一步：在隔离 DSH profile 验证真实 QQ 私聊/群/Web 身份矩阵、管理员增删、账号切换/重连、lifeOwnerQQ 旧配置迁移及文件/桌面控制边界。
