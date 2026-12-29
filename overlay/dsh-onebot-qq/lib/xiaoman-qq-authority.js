@@ -115,6 +115,7 @@ const SEND_TIER_TOOLS = new Set([
   'qq_send_text',
   'qq_send_segments',
   'qq_send_image',
+  'ask_user_question',
 ])
 const MEMBER_ALL_TOOLS = new Set([
   ...SEND_TIER_TOOLS,
