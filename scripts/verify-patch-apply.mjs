@@ -139,10 +139,29 @@ try {
     }
   }
   const roots = [...patchedRoots, ['shared', path.join(temp, 'shared')]]
+  const inventory = scanDependencies(roots)
   if (process.env.XIAOMAN_AST_AUDIT === '1') {
     const { parse } = await import('./ast-audit/node_modules/acorn/dist/acorn.mjs')
     const { extractAstDependencies } = await import('./ast-dependency-extractor.mjs')
     const ast = scanDependencies(roots, source => extractAstDependencies(source, parse))
+    const differences = {}
+    for (const field of ['edges','external','unresolved']) {
+      const counts = entries => {
+        const map = new Map()
+        for (const entry of entries) {
+          const key = JSON.stringify([entry.from, entry.spec, entry.to ?? null])
+          map.set(key, (map.get(key) || 0) + 1)
+        }
+        return map
+      }
+      const before = counts(inventory[field]), after = counts(ast[field])
+      differences[field] = [...new Set([...before.keys(), ...after.keys()])]
+        .filter(key => before.get(key) !== after.get(key))
+        .map(key => ({ reference: JSON.parse(key), lexical: before.get(key) || 0, ast: after.get(key) || 0 }))
+    }
+    differences.dynamic = { lexical: inventory.dynamic, ast: ast.dynamic }
+    ast.differences = differences
+    console.log('[ast-differences] ' + JSON.stringify(differences))
     ast.cycles = findCycles(ast)
     ast.classification = classificationCoverage(ast.nodes)
     ast.regressions = architectureRegressions(ast)
@@ -150,7 +169,6 @@ try {
     console.log('[ast-inventory] ' + JSON.stringify(Object.fromEntries(['nodes','edges','unresolved','external','dynamic','cycles'].map(k => [k, ast[k].length]))))
     console.log('[ast-regressions-review-required] ' + JSON.stringify(ast.regressions))
   }
-  const inventory = scanDependencies(roots)
   inventory.cycles = findCycles(inventory)
   inventory.boundaryViolations = boundaryViolations(inventory)
   // Report coverage explicitly; unknown legacy modules are not implicitly approved.
