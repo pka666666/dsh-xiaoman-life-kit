@@ -197,10 +197,10 @@ index dc1f6c2..f242c1a 100644
 ===================================================================
 diff --git a/lib/life-agreement-application.mjs b/lib/life-agreement-application.mjs
 new file mode 100644
-index 0000000..2801d4a
+index 0000000..f2c7614
 --- /dev/null
 +++ b/lib/life-agreement-application.mjs
-@@ -0,0 +1,54 @@
+@@ -0,0 +1,55 @@
 +/** T04 owner-turn adapter. Model arguments contain intent, never identity,
 + * account scope, turn ID, dispatch, or authority. No extra inference call.
 + */
