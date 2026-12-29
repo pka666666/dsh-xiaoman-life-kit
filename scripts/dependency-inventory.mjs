@@ -20,13 +20,13 @@ export function scanDependencies(roots, extract = null) {
     const pattern=/(?:\b(?:import|export)\s+(?:[^;\n]*?\s+from\s*)?|\b(?:import|require)\s*\(\s*)['"]([^'"\r\n]+)['"]/g
     const parsed = extract ? extract(source) : null
     const literals = parsed ? parsed.literals : [...source.matchAll(pattern)].map(m => ({spec:m[1]}))
-    for (const {spec} of literals) {
-      if (!spec.startsWith('.')) {external.push({from,spec});continue}
+    for (const {spec,...site} of literals) {
+      if (!spec.startsWith('.')) {external.push({from,spec,...site});continue}
       const target=path.resolve(path.dirname(file),spec)
       const candidates=[target,...['.js','.mjs','.cjs'].map(s=>target+s),...['index.js','index.mjs','index.cjs'].map(s=>path.join(target,s))]
       const hit=candidates.find(p=>files.has(p))
-      if(hit) edges.push({from,to:files.get(hit),spec})
-      else unresolved.push({from,spec})
+      if(hit) edges.push({from,to:files.get(hit),spec,...site})
+      else unresolved.push({from,spec,...site})
     }
     if (parsed) dynamic.push(...parsed.dynamic.map(entry => ({from,...entry})))
     else for(const m of source.matchAll(/\b(?:import|require)\s*\(\s*(?!\s*['"])/g)) dynamic.push({from,line:source.slice(0,m.index).split('\n').length})

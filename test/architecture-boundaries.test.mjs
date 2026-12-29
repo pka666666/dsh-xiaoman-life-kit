@@ -44,3 +44,16 @@ test('T01 passive evidence use case and QQ owner gate have explicit layer record
  assert.equal(classified['dsh-dafeiyu-life/lib/life-passive-agreement-evidence.mjs'],'behavior-application')
  assert.equal(classified['dsh-dafeiyu-life/lib/qq-owner-agreement-gate.mjs'],'channel')
 })
+
+import { enforceReleaseGraph } from '../scripts/architecture-boundaries.mjs'
+test('AST release gate fails on missing contracts, unknown loads, cycles and bridge bypass',()=>{
+ const nodes=Object.keys(classified)
+ const site={from:'dsh-onebot-qq/lib/client.js',kind:'require',line:88}
+ const base={nodes,edges:[],dynamic:[site],unresolved:[],cycles:legacyCycles}
+ enforceReleaseGraph(base)
+ for(const change of [
+  {nodes:nodes.slice(1)}, {dynamic:[site,site]}, {dynamic:[{...site,kind:'import'}]},
+  {unresolved:[{from:'a',spec:'./missing'}]}, {cycles:[['x','y']]},
+  {edges:[{from:'dsh-dafeiyu-life/lib/life-agreement-kernel.mjs',to:'shared/qq-bridge-channel.mjs',line:9}]}
+ ]) assert.throws(()=>enforceReleaseGraph({...base,...change}),/AST release dependency regression/)
+})

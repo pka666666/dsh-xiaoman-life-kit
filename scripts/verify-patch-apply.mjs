@@ -3,7 +3,7 @@
 // Otherwise unpack the exact npm versions targeted by the overlays,
 // apply the distributable patches, then compare every resulting file to overlay/.
 import fs from 'node:fs'
-import { classificationCoverage, boundaryViolations, architectureRegressions } from './architecture-boundaries.mjs'
+import { enforceReleaseGraph, classificationCoverage, boundaryViolations, architectureRegressions } from './architecture-boundaries.mjs'
 import { scanDependencies, findCycles } from './dependency-inventory.mjs'
 import os from 'node:os'
 import path from 'node:path'
@@ -171,7 +171,10 @@ try {
     ast.regressions = architectureRegressions(ast)
     fs.writeFileSync(path.join(repo, 'dependency-inventory-ast.json'), JSON.stringify(ast, null, 2) + '\n')
     console.log('[ast-inventory] ' + JSON.stringify(Object.fromEntries(['nodes','edges','unresolved','external','dynamic','cycles'].map(k => [k, ast[k].length]))))
-    console.log('[ast-regressions-review-required] ' + JSON.stringify(ast.regressions))
+    console.log('[ast-cycle-sites] ' + JSON.stringify(ast.edges.filter(({from,to}) =>
+      ast.cycles.some(group=>group.includes(from) && group.includes(to)))))
+    console.log('[ast-regressions] ' + JSON.stringify(ast.regressions))
+    enforceReleaseGraph(ast)
   }
   inventory.cycles = findCycles(inventory)
   inventory.boundaryViolations = boundaryViolations(inventory)
@@ -183,9 +186,7 @@ try {
   const report = path.join(repo, 'dependency-inventory.json')
   fs.writeFileSync(report, JSON.stringify(inventory, null, 2) + '\n')
   console.log('[dependency-inventory] ' + JSON.stringify(Object.fromEntries(['nodes','edges','unresolved','external','dynamic'].map(k => [k, inventory[k].length]))))
-  const regressions = architectureRegressions(inventory)
-  if (regressions.forbidden.length || regressions.expandedCycles.length) throw new Error('Architecture regression: ' + JSON.stringify(regressions))
-  console.log('[architecture-regression] classified boundaries and cycle expansion passed')
+  console.log('[architecture] Lexical comparison only. Release gate requires XIAOMAN_AST_AUDIT=1.')
   if (mismatches.length) throw new Error('patch result differs from overlay:\n' + mismatches.join('\n'))
   const result = run(process.execPath, [
     path.join(repo, 'scripts', 'verify-session-rebind.mjs'),

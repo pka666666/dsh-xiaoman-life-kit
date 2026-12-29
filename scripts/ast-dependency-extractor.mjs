@@ -11,8 +11,9 @@ export function extractAstDependencies(source, parse) {
   function record(node, argument, kind) {
     const line = node.loc.start.line
     if (argument?.type === 'Literal' && typeof argument.value === 'string') {
-      literals.push({ spec: argument.value, kind, line })
-    } else dynamic.push({ kind, line })
+      const bindings = node.specifiers?.map(s => s.imported?.name ?? s.local?.name ?? '*')
+      literals.push({ spec: argument.value, kind, line, ...(bindings ? {bindings} : {}) })
+    } else dynamic.push({ kind, line, operand: argument?.type === 'Identifier' ? argument.name : argument?.type ?? 'missing' })
   }
   function visit(node) {
     if (!node || typeof node.type !== 'string') return
