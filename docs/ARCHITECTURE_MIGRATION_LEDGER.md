@@ -149,3 +149,10 @@ CI #870 分类覆盖回归、#875 Acorn 8.15.0 真实解析专项均 SUCCESS。�
 - 发现此前只用 `typeof primitiveModule.Switch === 'function'` 判定整个模块可用；部分/版本不兼容 seed 即使提供 Switch，也可能令其它组件值为 undefined，设置页渲染失败且不会触发 fallback。
 - 已修正为先解析 default export，再要求七个组件均为函数；完整契约才接受，否则统一回落本地 shim。补充 wiring 回归测试锁定组件名单、映射及 fallback。改动同步进入 `dsh-onebot-qq-final-sync.patch`，待发行包应用与 overlay 对比 CI 证实。
 - 这确认并关闭的是一个宿主 UI 动态依赖的局部 fallback 缺陷，不代表所有动态候选已审完；Life `hostdeps.mjs`、`selfcheck.mjs`、QQ `gif-sheet.js` 仍待逐项确认。未做真实旧宿主/部分 seed 运行态验证。
+
+
+
+### 补丁门禁修复记录
+
+- CI #920 对 overlay 代码提交的离线 329 项测试全部通过；CI #921 对 final-sync patch 的发行覆盖检查失败，原因是新增 unified-diff hunk header 声明 13/13，实际内容为 12/14。属于补丁元数据计数错误，不是运行时测试失败。
+- 已将 hunk header 修正为 `@@ -85,12 +85,14 @@`。后续必须由新 CI 重新验证补丁覆盖、真实 pinned npm 包应用和 overlay 一致性；在新 CI 完成前仍不得视为发行闭环通过。
