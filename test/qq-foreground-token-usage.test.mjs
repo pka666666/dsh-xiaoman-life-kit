@@ -77,7 +77,7 @@ test('QQ foreground records exact DSH per-turn usage and strips all conversation
   assert.equal(assistant.data.stream.some(chunk => chunk.type === 'text'), false)
   assert.equal(assistant.data.stream[0].type, 'chunk')
   assert.equal(assistant.data.stream[0].chunk.type, 'usage')
-  assert.deepEqual(assistant.data.message.source, { provider: 'deepseek', model: 'DeepSeek-V3.2' })
+  assert.deepEqual(assistant.data.message.source, { kind: 'model', provider: 'deepseek', model: 'DeepSeek-V3.2' })
 
   const [row] = journal.recent()
   assert.equal(row.usageStatus, 'reported')
