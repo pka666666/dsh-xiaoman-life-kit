@@ -146,3 +146,24 @@ The QQ bridge integration is implemented; do not start a parallel ledger or dupl
 ### Next safe implementation action
 
 Add deterministic tests for the actual DSH projection semantics (stream sample replaced by final message sample; retry adds a second attempt; multiple turns aggregate; absent optional cache buckets remain unknown in exact turn accounting) and a bridge-level Session-isolation test. Avoid production logic changes unless those tests expose a defect. Current unit/acceptance suite's synthetic tests are not evidence of live DSH plugin mounting.
+
+
+## 11. Upstream projection precision audit — important distinction (2026-12-29)
+
+A second pass over the pinned DSH implementation clarifies that the QQ bridge's native `tokenUsage` projection and `deriveTurnTokenUsage` are not interchangeable:
+
+- `tokenUsageProjectionDefinition` in DSH 0.3.0-rc.5 is a Session-wide running aggregate. It folds `assistant/attempt` and `assistant/message` usage samples, replacing the previous sample for the same turn/step; `llm/retry-started` clears that replacement slot so a retry is added. This is suitable for broad Session totals, not an exact independently auditable per-attempt ledger.
+- Its `bucketsFrom()` maps absent `cacheReadTokens` and `cacheWriteTokens` to zero. Therefore the projection loses the distinction between “provider explicitly reported zero” and “provider omitted this optional bucket”. QQ's current `readTokenUsage()` and runner then require four integer buckets and derive a total. Treat those cache bucket values as projection-normalized, not proof that every provider explicitly reported them.
+- `deriveTurnTokenUsage(events)` is stricter and Turn-local: it follows lifecycle boundaries, rejects missing/incomplete attempt usage, validates exact totals and contradictory buckets, and omits cache/reasoning aggregates unless every billed attempt reported them. It returns undefined if the complete Turn cannot be proven.
+- The current QQ task implementation reads the Session-wide projection after idle. It does not call `deriveTurnTokenUsage`; do not describe its `task.tokenUsage` as an exact per-attempt ledger. It is a Session aggregate with projection semantics.
+
+### Decision / safe next step
+
+Do not replace the existing task summary with a guessed per-attempt reconstruction. For exact billing-quality attribution, integrate the pinned `deriveTurnTokenUsage` at the point where durable Turn-local event slices are available, retaining the existing Session aggregate as a separate compatibility/overview field. Before any production change, prove package export availability in the actual installed DSH build and verify the bridge can obtain a complete Turn-local event slice without relying on private APIs. If unavailable, keep the current field explicitly labeled “Session aggregate (DSH projection)” and keep exact per-attempt cost unknown.
+
+### Coverage and terminology update
+
+- Host journal: one row per direct Host model call; provider usage snapshot when emitted. It does not represent QQ Agent turns.
+- QQ task: cumulative Session projection for the task's dedicated Agent Session; not one row per provider attempt.
+- DSH exact Turn fold: source-supported API, but not yet integrated into XiaoMan runtime.
+- No cost amount can be asserted until provider/model route attribution and effective pricing are both joined to the matching usage granularity. Never multiply a Session aggregate by a per-attempt rate table or infer omitted cache buckets as provider-reported zero.
