@@ -94,7 +94,7 @@ export function createForegroundTokenUsageJournal({
   let rows = []
   let loaded = false
   let loadPromise
-  let writeChain = Promise.resolve()
+  let pendingAppend = Promise.resolve()
   const active = new Map()
   const sessionScopes = new Map()
   const lastSeq = new Map()
@@ -138,40 +138,38 @@ export function createForegroundTokenUsageJournal({
     return loadPromise
   }
 
-  function persist() {
-    if (!filePath || stopped) return writeChain
-    writeChain = writeChain.then(async () => {
-      await load()
-      const directory = dirname(filePath)
-      await mkdir(directory, { recursive: true })
-      const temporary = filePath + '.' + randomUUID() + '.tmp'
+  async function persistNow() {
+    if (!filePath) return
+    const directory = dirname(filePath)
+    await mkdir(directory, { recursive: true })
+    const temporary = filePath + '.' + randomUUID() + '.tmp'
+    try {
+      await writeFile(temporary, JSON.stringify({ schemaVersion: 1, rows }), { encoding: 'utf8', mode: 0o600 })
+      await rename(temporary, filePath)
+    } catch {
       try {
-        await writeFile(temporary, JSON.stringify({ schemaVersion: 1, rows }), { encoding: 'utf8', mode: 0o600 })
-        await rename(temporary, filePath)
-      } catch (error) {
-        try {
-          const { unlink } = await import('node:fs/promises')
-          await unlink(temporary)
-        } catch { /* best effort temporary cleanup */ }
-        try { log('warn', 'QQ 前台用量记录落盘失败') } catch { /* observer isolation */ }
-      }
-    }).catch(() => {
-      try { log('warn', 'QQ 前台用量记录写入队列失败') } catch { /* observer isolation */ }
-    })
-    return writeChain
+        const { unlink } = await import('node:fs/promises')
+        await unlink(temporary)
+      } catch { /* best effort temporary cleanup */ }
+      try { log('warn', 'QQ 前台用量记录落盘失败') } catch { /* observer isolation */ }
+    }
   }
 
   function append(row) {
     const safe = cleanRow(row)
-    if (!safe) return Promise.resolve(false)
-    const operation = (async () => {
+    if (!safe || stopped) return Promise.resolve(false)
+    const operation = pendingAppend.then(async () => {
       await load()
       rows.push(safe)
       if (rows.length > limit) rows = rows.slice(-limit)
-      await persist()
+      await persistNow()
       return true
-    })()
-    return operation.catch(() => false)
+    })
+    pendingAppend = operation.catch(() => {
+      try { log('warn', 'QQ 前台用量记录写入队列失败') } catch { /* observer isolation */ }
+      return false
+    })
+    return pendingAppend
   }
 
   function makeRow(turn, usageStatus, result, tokenUsage) {
@@ -311,16 +309,16 @@ export function createForegroundTokenUsageJournal({
 
   async function flush() {
     await load()
-    await writeChain
+    await pendingAppend
   }
 
   async function stop() {
-    stopped = true
     for (const [sessionId, turn] of active) {
       active.delete(sessionId)
       finishUnknown(turn, 'interrupted-by-next-turn', 'unknown')
     }
     await flush()
+    stopped = true
   }
 
   return Object.freeze({ load, onSessionEvent, forgetSession, recent, dailySummary, flush, stop })
