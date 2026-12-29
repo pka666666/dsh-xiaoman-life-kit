@@ -239,6 +239,8 @@ test('bridge and tool registration use the local identity and target-scope gates
   assert.match(bridge, /this\.deps\.resolveTrustedHostUserId/)
   assert.match(bridge, /enqueueTurnIdentity/)
   assert.match(bridge, /activateTurnIdentity/)
+  assert.match(bridge, /this\.deps\.policy\?\.lifeOwnerQQ/)
+  assert.doesNotMatch(bridge, /_isOwnerLifePrivateChat[\s\S]{0,500}adminUsers/)
   assert.match(bridge, /canEditFiles\(sessionId\)[\s\S]{0,120}currentSessionAuthority/)
   assert.match(bridge, /resolveMediaRootCandidates/)
   assert.match(tools, /authorizeToolInvocation/)
