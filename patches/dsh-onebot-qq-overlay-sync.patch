@@ -3,15 +3,19 @@ diff --git a/lib/bridge.js b/lib/bridge.js
 index 4587c32..f10a8fc 100755
 --- a/lib/bridge.js
 +++ b/lib/bridge.js
-@@ -7,6 +7,8 @@
+@@ -7,6 +7,7 @@
   * gateway-interaction half onto the dsh headless-runner agent pattern.
   * @module dsh-onebot/bridge
   */
 +import { markOwnerTransportEvent, markDirectOwnerInput, takeDirectOwnerDispatch, createQQAgreementTurnTracker } from './qq-agreement-owner-turn.js';
-+import { registerOwnerAgreementTool } from './tools.js';
  import { createUserMessage } from '@deepseek-ai/dsh-llm';
  import { installModelSelection } from '@deepseek-ai/dsh-agent';
  import { SessionId as makeSessionId } from '@deepseek-ai/dsh-session';
+@@ -23,3 +24,3 @@
+ import { InboundScheduler } from './inbound-queue.js';
+ import { isSilenceText } from './interim.js';
+-import { registerTools } from './tools.js';
++import { registerTools, registerOwnerAgreementTool } from './tools.js';
 @@ -47,6 +48,7 @@ import { runInjectRound, currentInjectRound, isWriteAction, INTERCEPTED_MESSAGE_
  import { healthReport, exportDiagnostics } from './health.js';
  import { FailureRefRegistry, failureRefSuffix } from './ref.js';
@@ -1044,13 +1048,40 @@ index f19d5c8..5128131 100755
              },
          };
          disposers.push(ctx.tools.register(gated));
+@@ -485,5 +485,25 @@
+     return () => {
+         for (const dispose of disposers)
+             dispose();
+     };
+ }
++/** T04: register the Life-owned passive-agreement tool only inside the
++ * configured owner's private QQ Agent. Execution delegates to ChatBridge,
++ * which captures the exact claimed Host turn again at invocation time.
++ */
++export function registerOwnerAgreementTool(ctx, bridge, channel) {
++    const spec = channel?.getOwnerAgreementTool?.();
++    const raw = buildOwnerAgreementTool({
++        spec,
++        invoke: (args, agent) => bridge.invokeOwnerAgreement(args, agent, channel),
++    });
++    if (!raw) return null;
++    const tool = defineTool({
++        ...raw,
++        output: {
++            schema: { type: 'json' },
++            render: (_args, value) => [{ type: 'text', text: JSON.stringify(value) }],
++        },
++    });
++    return ctx.tools.register(tool);
++}
+
 ===================================================================
 diff --git a/lib/xiaoman-qq-authority.js b/lib/xiaoman-qq-authority.js
 new file mode 100644
 index 0000000..bc78f43
 --- /dev/null
 +++ b/lib/xiaoman-qq-authority.js
-@@ -0,0 +1,279 @@
+@@ -0,0 +1,259 @@
 +/**
 + * Pure local authority resolution for QQ and explicitly registered host sessions.
 + * A missing QQ mapping is never treated as proof that a caller is trusted.
@@ -1309,26 +1340,6 @@ index 0000000..bc78f43
 +      return 'QQ 工具权限校验失败，已拒绝工具调用'
 +    }
 +  }
-+}
-+/** T04: register the Life-owned passive-agreement tool only inside the
-+ * configured owner's private QQ Agent. Execution delegates to ChatBridge,
-+ * which captures the exact claimed Host turn again at invocation time.
-+ */
-+export function registerOwnerAgreementTool(ctx, bridge, channel) {
-+    const spec = channel?.getOwnerAgreementTool?.();
-+    const raw = buildOwnerAgreementTool({
-+        spec,
-+        invoke: (args, agent) => bridge.invokeOwnerAgreement(args, agent, channel),
-+    });
-+    if (!raw) return null;
-+    const tool = defineTool({
-+        ...raw,
-+        output: {
-+            schema: { type: 'json' },
-+            render: (_args, value) => [{ type: 'text', text: JSON.stringify(value) }],
-+        },
-+    });
-+    return ctx.tools.register(tool);
 +}
 ===================================================================
 diff --git a/lib/qq-owner-agreement-tool.js b/lib/qq-owner-agreement-tool.js
