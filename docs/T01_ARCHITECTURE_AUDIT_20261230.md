@@ -242,3 +242,11 @@ node scripts/check-all.mjs
 XIAOMAN_AST_AUDIT=1 node scripts/verify-patch-apply.mjs --local-archives <pinned-tgz-dir>
 ```
 预期（本次）：离线测试全部通过；OneBot 36/36、Life 54/54 逐字节一致；AST 图 440/1107/666/0/4/2；禁止边/扩张循环为空；分类 132、未分类 308、缺失分类 0；两组历史 SCC 仍登记。
+
+## 8. 第三批分类与所有权深化（2026-12-30 后续，分支 codex/t01-arch-audit-p2-20261230）
+
+- 基线 `c35dc88fb32d55c561ee4af9accfb380b756acf9`（已含上一轮 T01 审计）。
+- 继续分类剩余模块：新增 Life **270** 个（详见 [T01_MODULE_CLASSIFICATION_BATCH3_20261230.md](T01_MODULE_CLASSIFICATION_BATCH3_20261230.md)），累计 **402/440**、未分类 **38**、缺失分类 **0**；层名只用既有 11 个。OneBot `index.js/registry.js/client.js/replay.js` 与 Life `index.js/long-term-memory.mjs/life-memory-gateway.mjs/data-backup.mjs/cold-state-snapshot.mjs`、两组 SCC 成员、`life-willingness.mjs`、`social-send-transaction.mjs`、UI bundle 与开发/离线脚本保留待审并在文档说明原因。
+- AST 发行门禁：节点 440 / 边 1107 / 外部 666 / 未解析 0 / 动态 4 / 循环 2；已分类禁止边 **0**、循环扩张 **0**；未新增/放宽任何规则，未实施循环重构。
+- 状态唯一写入者与配置唯一来源深化审查见 [T01_OWNERSHIP_DEEP_AUDIT_20261230.md](T01_OWNERSHIP_DEEP_AUDIT_20261230.md)：核查了 `config.json`（4 条运行期写路径 + 离线恢复路径）、`character-identity.json`、`account-binding.json` 与 6 个 transport 状态、`bili_credential.json`（含 Python MCP 直接写路径）、`autonomous-planner.json`（同一锁但双模块读写）；给出 QQ zod schema 136 键 vs `ALL_KEYS` 88 键的 53/5 差异清单、`SETTINGS_GROUPS/ALL_KEYS/PENDING` 不一致、notices 默认一致结论；Life `DEFAULTS` 与 `config-precedence/life-settings-control` 关系、账号社交授权双写覆盖层与默认值重复。
+- 对前次清单的更正：`vision-environment-maintenance.mjs`、`storage-migration-queue.mjs` 对 `config.json` 只读；`storage-life-retained.mjs` 不读写 `config.json`（仅写清理 journal）。全部结论为静态证据，未跑真实 Host/实机并发或崩溃实验；未修改运行时、overlay、补丁、锁定设计或配置默认值。

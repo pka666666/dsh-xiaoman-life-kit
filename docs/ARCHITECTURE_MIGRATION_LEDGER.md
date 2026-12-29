@@ -234,3 +234,19 @@ CI #870 分类覆盖回归、#875 Acorn 8.15.0 真实解析专项均 SUCCESS。�
 
 - [Windows CI #947](https://github.com/pka666666/dsh-xiaoman-life-kit/actions/runs/52566465413)（`9283e078a79c42898a5f4aadeff8ea6cadb21fe4`）SUCCESS：364/364、57 文件、Life 54 / QQ 36、AST 440 节点/1107 边/0 未解析/4 动态/2 SCC、分类 132/308/0，禁止边及扩张循环为空。
 - T02 独立执行聚合反例：QQ 12 与 Life 12 放入同一输入得到 24，未区分统计粒度；同 sample 的矛盾值 12/22 被先到值 12 掩盖，虽计冲突却仍给确定总数。未知 kind 文档被解析为零记录且无错误。要求区分来源、限定去重域、冲突/未知输入不出确定对照结论。T06 静态确认 `_label` 仍显示已完成、`_notificationText` 仍以成功勾号开头而后才提示工具失败，要求统一区分执行结束和产物验收，保持持久状态和授权不变。
+
+## T01 第三批模块分类与状态/配置所有权深化（2026-12-30，分支 codex/t01-arch-audit-p2-20261230）
+
+- 基线 `c35dc88fb32d55c561ee4af9accfb380b756acf9`；仅分类/测试/文档，未改运行时、overlay、发行补丁、锁定设计，未实施存储或配置重构。
+- 分类：新增 Life 270 个模块，累计 402/440、未分类 38、缺失 0；新增分类全部通过 AST 发行图（禁止边 0、循环扩张 0、未解析 0、动态候选仍 4），两组历史 SCC 仍登记未批准。保留待审的混合大模块、SCC 成员、`life-willingness.mjs`、`social-send-transaction.mjs`、UI bundle 与开发/离线脚本在 `docs/T01_MODULE_CLASSIFICATION_BATCH3_20261230.md` 逐项说明理由。
+- 状态唯一写入者核查（详见 `docs/T01_OWNERSHIP_DEEP_AUDIT_20261230.md`）：
+  - `config.json`：运行期存在 4 条写路径（`index.js:1047` 旧视频报告迁移 → `legacy-video-report-retirement.mjs:22-35`；`index.js:1052` 首装 `wx` 引导；`index.js:1412` owner 轮询一次性迁移；`index.js:2072-2078` `saveCfg`/`persistCfg`），另有 `cold-state-snapshot.mjs:875-888,1031-1034` 离线恢复/回退与整树快照替换；`state.writeLocalConfig` 无锁，仅依赖单实例租约与离线停机互斥，**未证明唯一写入/唯一入口**。更正：`vision-environment-maintenance.mjs`、`storage-migration-queue.mjs` 只读 config；`storage-life-retained.mjs` 不读写 config。
+  - `character-identity.json`：运行期仅 `account-binding.mjs:79` 首次创建且不覆盖损坏文件；离线恢复 `cold-state-snapshot.mjs:1025` 直接重写绕过校验。
+  - `account-binding.json`：运行期 `account-binding.mjs:89,91,26-30` 单模块原子写；离线恢复 `cold-state-snapshot.mjs:1026` 第二写入者。
+  - `owner-dm-agent.json` 等 6 个 transport 状态分别由 `owner-dm-agent`/`owner-dm-actions`/`dm-autoreply`/`owner-comment-agent`/`comment-interact`/`life-plan-store` 写；`account-binding.mjs:120-127` 仅在 generation=1 首次启动 `renameSync` 搬迁。
+  - `bili_credential.json`：JS 受控路径为 `account-binding.mjs:158-163,189-190`；离线恢复 `cold-state-snapshot.mjs:1036-1037`；**Python `vendor/bilibili-mcp/mcp_server.py:658-666` 的 `bili_login_check` 也直接写同一文件**，绕过待确认/重启复核（工具面是否可达未实机验证），唯一写入未证明。
+  - `autonomous-planner.json`：`autonomous-planner.mjs:526,549,560,3806` 与 `life-willingness.mjs:149-176` 均在同一 `withPlannerLedgerLock` 内写入，锁内串行成立，但两模块各自复制行校验与迁移逻辑，非单一写入/schema 所有者。
+- 配置唯一来源：
+  - QQ `lib/index.js` zod `Config` 136 顶层键 vs `settings-remote.js` `ALL_KEYS` 88 键：53 个 zod 键不在设置白名单（含 `lifeOwnerQQ`、`permissions`、全部群聊补丁/后台任务/流式首泡/安全开关与 3 个 deprecated 旧名）；5 个 ALL 键不在 zod（4 个 PENDING：`forceSessionId/newSessionGreeting/firstMessageAsUser/textImageEnabled`，加扁平化 `memberTools`）；`SETTINGS_GROUPS` 含未入 `ALL_KEYS` 的 `asyncTaskAgentPreset`；共有键默认值未发现漂移；`notices` 5 键与默认值两边一致（`settings-remote` 注释“71/70 键”已过期）。
+  - Life：`index.js:1020 DEFAULTS` 兼作默认值/类型白名单；`config-precedence.mjs` 只按基类型归一与按 `_set`/本地 diff/`local-override` 合并；`life-settings-control.mjs` 12 受管字段与 `PACE/LEGACY_PACE` 不另存配置但数值集需与配额/推荐常量同步；`account-social-grants.mjs:12-33` 自有 16 键默认表并把 `accounts/<uid>/social-grants.json` 覆盖在 `config.json` 之上，形成 16 键双写与两套默认。未修改任何默认值或修复代码。
+- 未验证：真实 Host 启停/重载/崩溃、多进程并发写 config、`settings-remote` 写 PENDING 4 键的宿主校验结果、Python `bili_login` 在生产 MCP 工具面是否可达，均未实测；结论仅静态证据。

@@ -90,6 +90,53 @@ test('T01 2026-12-30 batch uses only existing layer names and records reviewed m
  })) assert.equal(classified[node],layer,node)
 })
 
+test('T01 2026-12-30 batch3 records representative Life owners and keeps mixed large modules pending',()=>{
+ const allowed=new Set(['infra','channel','bridge-protocol','runtime-contract','runtime-identity','runtime-config','privacy-policy','memory-kernel','behavior-kernel','behavior-application','observability'])
+ for(const [node,layer] of Object.entries(classified)) assert.ok(allowed.has(layer),`${node}: unknown layer ${layer}`)
+ for(const [node,layer] of Object.entries({
+  'dsh-dafeiyu-life/lib/account-binding.mjs':'runtime-identity',
+  'dsh-dafeiyu-life/lib/management-host-auth.mjs':'runtime-identity',
+  'dsh-dafeiyu-life/lib/owner-identity.mjs':'runtime-identity',
+  'dsh-dafeiyu-life/lib/episodic-authority.mjs':'memory-kernel',
+  'dsh-dafeiyu-life/lib/episodic-cutover.mjs':'memory-kernel',
+  'dsh-dafeiyu-life/lib/life-memory-details.mjs':'memory-kernel',
+  'dsh-dafeiyu-life/lib/video-memory-observation-groups.mjs':'memory-kernel',
+  'dsh-dafeiyu-life/lib/conservative-memory-guard.mjs':'memory-kernel',
+  'dsh-dafeiyu-life/lib/life-plan-store.mjs':'behavior-kernel',
+  'dsh-dafeiyu-life/lib/owner-todos.mjs':'behavior-kernel',
+  'dsh-dafeiyu-life/lib/life-willingness-admission.mjs':'behavior-kernel',
+  'dsh-dafeiyu-life/lib/social-handoff-fence.mjs':'behavior-kernel',
+  'dsh-dafeiyu-life/lib/friend-directory.mjs':'runtime-config',
+  'dsh-dafeiyu-life/lib/session-integration-policy.mjs':'runtime-config',
+  'dsh-dafeiyu-life/lib/legacy-video-report-retirement.mjs':'runtime-config',
+  'dsh-dafeiyu-life/lib/life-action-memory.mjs':'runtime-contract',
+  'dsh-dafeiyu-life/lib/video-evidence-bundle.mjs':'runtime-contract',
+  'dsh-dafeiyu-life/lib/social-decision-ownership.mjs':'runtime-contract',
+  'dsh-dafeiyu-life/lib/social-policy-gate.mjs':'privacy-policy',
+  'dsh-dafeiyu-life/lib/video-scene-cues.mjs':'privacy-policy',
+  'dsh-dafeiyu-life/lib/dm.mjs':'channel',
+  'dsh-dafeiyu-life/lib/incoming-image-vision.mjs':'channel',
+  'dsh-dafeiyu-life/lib/qq-owner-bridge.mjs':'channel',
+  'dsh-dafeiyu-life/lib/main-session-bridge.mjs':'channel',
+  'dsh-dafeiyu-life/lib/dm-autoreply.mjs':'behavior-application',
+  'dsh-dafeiyu-life/lib/comment-interact.mjs':'behavior-application',
+  'dsh-dafeiyu-life/lib/memory-retriever.mjs':'behavior-application',
+  'dsh-dafeiyu-life/lib/interaction-scheduler.mjs':'behavior-application',
+  'dsh-dafeiyu-life/lib/life-decision-trace.mjs':'observability',
+  'dsh-dafeiyu-life/lib/runtime-log-retention.mjs':'observability',
+  'dsh-dafeiyu-life/lib/storage-cleanup-queue.mjs':'infra',
+  'dsh-dafeiyu-life/lib/life-planner-atomic.mjs':'infra',
+  'dsh-dafeiyu-life/lib/qq-durable-store.mjs':'infra',
+ })) assert.equal(classified[node],layer,node)
+ for(const pending of [
+  'dsh-dafeiyu-life/index.js','dsh-dafeiyu-life/lib/long-term-memory.mjs','dsh-dafeiyu-life/lib/life-memory-gateway.mjs',
+  'dsh-dafeiyu-life/lib/data-backup.mjs','dsh-dafeiyu-life/lib/cold-state-snapshot.mjs','dsh-dafeiyu-life/lib/life-willingness.mjs',
+  'dsh-dafeiyu-life/lib/portable-disaster-queue.mjs','dsh-dafeiyu-life/lib/storage-migration-queue.mjs',
+  'dsh-dafeiyu-life/lib/storage-location.mjs','dsh-dafeiyu-life/lib/storage-vision-cache-access.mjs',
+  'dsh-onebot-qq/lib/index.js','dsh-onebot-qq/lib/registry.js','dsh-onebot-qq/lib/client.js','dsh-onebot-qq/lib/replay.js',
+ ]) assert.equal(Object.hasOwn(classified,pending),false,`${pending} must stay pending review`)
+})
+
 test('T01 remaining Life storage cycles stay registered as unapproved legacy cycles',()=>{
  const a=['dsh-dafeiyu-life/lib/cold-state-snapshot.mjs','dsh-dafeiyu-life/lib/portable-disaster-queue.mjs','dsh-dafeiyu-life/lib/storage-migration-queue.mjs']
  const b=['dsh-dafeiyu-life/lib/storage-location.mjs','dsh-dafeiyu-life/lib/storage-vision-cache-access.mjs']
