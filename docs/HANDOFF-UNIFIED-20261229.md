@@ -321,3 +321,10 @@ PR #15 最新 head `3632a430b121a38e0062d6d01297b0f715a86925` 已通过 Windows 
 - Clean Windows Node 24 CI run 586 passed after temporary diagnostic output was removed from `verify-patch-apply.mjs`.
 - Syntax 135 files; patch coverage Life 49 / OneBot 28; privacy scan clean; offline tests **265/265**; pinned patch apply Life 50 / OneBot 28 files byte-identical after LF normalization.
 - Timing code/test/release patch is validated. Remaining evidence gaps: real provider usage/timing, provider-internal retries, price matching, QQ foreground per-turn usage, and 24–48h real-use observation. No production deployment or main merge.
+
+
+## QQ foreground token coverage audit (2026-12-29)
+
+- Pinned DSH token-meter source confirms `tokenUsage` is cumulative per Session, with same-turn/step sample replacement and explicit retry-slot reset. A settled delta across `turn/start` → `turn/end` can represent a per-turn aggregate only if Session/account generation is unchanged and all counters remain monotonic. It is not a provider-attempt ledger.
+- `/task` currently reads the final cumulative projection from its isolated task Session after idle. Main QQ `ChatBridge.onSessionEvent()` does not currently retain usage for ordinary foreground turns; this is the remaining QQ coverage gap.
+- Next safe implementation: per-turn baseline/final snapshot delta, fail closed to unknown on missing/reset/decrease/rebind, persist only bounded privacy-safe counters and explicitly label granularity. No QQ production code changed yet. Establish exact npm 0.12.1 source base before editing OneBot release patch.
