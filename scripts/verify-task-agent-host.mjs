@@ -129,8 +129,8 @@ try {
   await check(a, /取消/)
   await check(b)
   await check(await launch('30003'), /管理员权限/)
-  await check(await launch('20002', 'group:90009'), /来源身份/)
-  await check(await launch('20002', 'private:30003'), /来源身份/)
+  await assert.rejects(launch('20002', 'group:90009'), /来源身份/)
+  await assert.rejects(launch('20002', 'private:30003'), /来源身份/)
   deps.connection.accountGeneration++
   await check(b, /账号代际/)
   deps.connection.accountGeneration--
@@ -153,4 +153,4 @@ try {
     await rm(cwd, {recursive:true, force:true})
   }
 }
-console.log('[task-agent-host] real AgentRegistry, AgentLoop, ChatBridge: 5 agents, 10 calls, 2 completed, 7 denied (including account-generation and same-account socket replacement), 1 automatic in-flight policy cancellation with zero commits, cleanup passed')
+console.log('[task-agent-host] real AgentRegistry, AgentLoop, ChatBridge: 3 agents, 8 calls, 2 completed, 5 tool dispatches denied (including account-generation and same-account socket replacement), 2 invalid origins rejected before Agent creation, 1 automatic in-flight policy cancellation with zero commits, cleanup passed')
