@@ -16,8 +16,11 @@ async function loadBridge() {
       if (exported) stubs.get(spec).add(exported)
     }
   }
+  const runtimeContextUrl = new URL('../shared/runtime-context.mjs', import.meta.url).href
   const hook = registerHooks({
     resolve(spec, context, next) {
+      if (spec.endsWith('/shared/runtime-context.mjs') || spec === '../../../../../shared/runtime-context.mjs')
+        return { shortCircuit: true, url: runtimeContextUrl }
       if (context.parentURL !== url.href || !stubs.has(spec)) return next(spec, context)
       const source = [...stubs.get(spec)].map(name => {
         if (name === 'SessionId') return 'export const SessionId = id => id'
