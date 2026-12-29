@@ -315,7 +315,7 @@ export const Config = z.object({
         .description('权限分档：群聊会话的 agent 预设 id（粗档）——设置后群聊优先使用它，私聊仍用 agentPreset；留空 = 群私同源'),
     permissions: z.object({
         memberTools: z.union([z.const('none'), z.const('send'), z.const('all')]).default('none')
-            .description('成员档位（非管理员）的工具权限：none=成员回合禁用全部 qq_* 工具（默认，插件硬拦截）；send=仅放行发往当前会话的内容类工具（qq_send_text / qq_send_segments / qq_send_image，发图可用会话工作区图库）；all=不限'),
+            .description('成员档位（非管理员）的工具权限：none=禁用全部 qq_* 工具（默认）；send=仅允许向当前会话发送文本/分段消息/图片；all=允许安全媒体工具及读取当前群历史，但仍限制在当前会话，成员媒体仅可读插件媒体目录；NapCat API、合并转发、跨会话读写和会话工作区仅管理员可用。'),
     }),
     workspacePath: z.string().default('')
         .description('QQ 会话的工作区目录（写入会话 cwd，并自动归入该工作区，不存在则创建）；留空时使用宿主进程工作目录并在启动时告警提醒（宿主未提供可编程查询的默认工作区），单聊 /workspace 覆盖优先且已持久化到会话映射文件，重启/恢复失败均不丢失'),
