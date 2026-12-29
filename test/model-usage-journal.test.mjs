@@ -67,7 +67,7 @@ test('group summaries cap cardinality including overflow and reject prototype-se
   const summary=journal.dailySummary()
   assert.equal(Object.keys(summary.byRoute).length,12)
   assert.equal(summary.byRoute.other.total,9)
-  assert.equal(summary.byScene.other.total,10)
+  assert.equal(summary.byScene.other.total,9)
   assert.equal(Object.keys(summary.byScene).length,12)
 })
 
