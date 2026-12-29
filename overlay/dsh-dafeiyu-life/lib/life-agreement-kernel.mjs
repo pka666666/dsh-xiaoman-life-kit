@@ -7,6 +7,7 @@ import {createHash, randomUUID} from 'node:crypto'
 import {lstatSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync} from 'node:fs'
 import {join} from 'node:path'
 import {privateLabelSafe} from './life-private-policy.mjs'
+import {isPassiveAgreementAdmission} from './passive-agreement-admission.mjs'
 
 export const AGREEMENT_FILE = 'owner-agreements.json'
 const MAX_BYTES = 256_000, MAX_SCOPES = 32, MAX_EVENTS = 256, MAX_CANDIDATES = 16
@@ -32,15 +33,16 @@ export function agreementScope({accountTag, characterId, ownerUid, ownerQQ}={}) 
 const validCandidate = (c,mode) => exactKeys(c,['observationId','visualEvidenceId','audioEvidenceId','origin','simulationOnly','retainedAt']) &&
   reference(c.observationId)&&reference(c.visualEvidenceId)&&reference(c.audioEvidenceId)&&
   c.origin===mode&&c.simulationOnly===(mode==='isolated-simulation')&&integer(c.retainedAt)
-const validRow = (r,mode) => exactKeys(r,['id','revision','status','subject','sound','excludeMusic','quietUntil','endedBy','events','candidates']) &&
+const validRow = (r,mode) => exactKeys(r,['id','revision','status','subject','sound','excludeMusic','quietUntil','endedBy','events','candidates','eventBaseRevision']) &&
   (r.candidates===undefined || Array.isArray(r.candidates)&&r.candidates.length<=MAX_CANDIDATES&&
     (r.status==='active'||r.candidates.length===0)&&r.candidates.every(c=>validCandidate(c,mode))&&
     new Set(r.candidates.map(c=>c.observationId)).size===r.candidates.length) &&
   idPattern.test(r.id||'') && integer(r.revision) && r.revision>0 &&
   ['active','revoked'].includes(r.status) && integer(r.quietUntil) &&
   (r.status==='active' ? text(r.subject,100)&&text(r.sound,100)&&typeof r.excludeMusic==='boolean'&&r.endedBy==='' : r.subject===''&&r.sound===''&&r.excludeMusic===false&&r.endedBy==='owner-revoked') &&
+  integer(r.eventBaseRevision??0) && (r.eventBaseRevision??0)+1<=r.revision &&
   Array.isArray(r.events) && r.events.length>0 && r.events.length<=MAX_EVENTS &&
-  r.events.every((e,i)=>exactKeys(e,['key','proposal','revision'])&&hex.test(e.key||'')&&hex.test(e.proposal||'')&&e.revision===i+1) &&
+  r.events.every((e,i)=>exactKeys(e,['key','proposal','revision'])&&hex.test(e.key||'')&&hex.test(e.proposal||'')&&e.revision===(r.eventBaseRevision??0)+i+1) &&
   new Set(r.events.map(e=>e.key)).size===r.events.length &&
   r.events.at(-1).revision===r.revision
 const publicRow = r => r ? {id:r.id,revision:r.revision,status:r.status,quietUntil:r.quietUntil,
@@ -117,9 +119,13 @@ export function createLifeAgreementKernel({dataDir,withLock,validateDataPath,now
       if(replay)return replay.proposal===signature?{ok:true,duplicate:true,id:row.id,revision:replay.revision,currentRevision:row.revision,status:row.status}:deny('owner-turn-already-applied')
       if((row?.revision||0)!==expectedRevision)return deny('agreement-version-conflict')
       if(action==='accept'&&row?.status==='active'||action!=='accept'&&row?.status!=='active')return deny('agreement-state-conflict')
-      if((row?.events.length||0)>=MAX_EVENTS||!row&&Object.keys(d.scopes).length>=MAX_SCOPES)return deny('agreement-capacity-reached')
+      const eventCount=row?.events.length||0
+      if(eventCount>=MAX_EVENTS&&action!=='revoke'||!row&&Object.keys(d.scopes).length>=MAX_SCOPES)return deny('agreement-capacity-reached')
       const revision=expectedRevision+1
       if(!integer(revision))return deny('agreement-capacity-reached')
+      const compact=eventCount>=MAX_EVENTS&&action==='revoke'
+      const events=[...(row?.events||[]),{key,proposal:signature,revision}]
+      if(compact)events.shift()
       const next={id:row?.id||'agreement-'+randomUUID(),revision,status:action==='revoke'?'revoked':'active',
         subject:action==='revoke'?'':subject??row.subject,
         sound:action==='revoke'?'':sound??row.sound,
@@ -127,7 +133,7 @@ export function createLifeAgreementKernel({dataDir,withLock,validateDataPath,now
         // Revoking the material request is not an instruction to resume videos.
         quietUntil:quietUntil??row?.quietUntil??0,
         endedBy:action==='revoke'?'owner-revoked':'',
-        events:[...(row?.events||[]),{key,proposal:signature,revision}]}
+        eventBaseRevision:(row?.eventBaseRevision??0)+(compact?1:0),events}
       if(!validRow(next,mode))return deny('invalid-agreement-change')
       d.scopes[context.scope]=next
       if(!save(d,isCurrent))return deny('owner-context-changed')
@@ -150,7 +156,7 @@ export function createLifeAgreementKernel({dataDir,withLock,validateDataPath,now
    * No text, media, sender authority or transport receipts enter this record.
    */
   function retainOpportunity(context,admission){
-    if(!exactKeys(admission,['ok','agreementId','revision','observationId','mayRetain','quiet','origin','simulationOnly','visualEvidenceId','audioEvidenceId'])||
+    if(!isPassiveAgreementAdmission(admission)||!exactKeys(admission,['ok','agreementId','revision','observationId','mayRetain','quiet','origin','simulationOnly','visualEvidenceId','audioEvidenceId'])||
       admission.ok!==true||admission.mayRetain!==true||admission.origin!==mode||
       admission.simulationOnly!==(mode==='isolated-simulation'))return deny('candidate-admission-invalid')
     const {agreementId,revision,observationId,visualEvidenceId,audioEvidenceId,origin,simulationOnly}=admission
@@ -179,5 +185,5 @@ export function createLifeAgreementKernel({dataDir,withLock,validateDataPath,now
       return {ok:true,agreementId,revision,quiet:now()<row.quietUntil,candidates:(row.candidates||[]).map(c=>({...c}))}
     })
   }
-  return Object.freeze({current,change,checkOpportunity,retainOpportunity,currentCandidates})
+  return Object.freeze({mode,current,change,checkOpportunity,retainOpportunity,currentCandidates})
 }
