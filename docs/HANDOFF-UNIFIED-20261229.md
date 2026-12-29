@@ -299,3 +299,10 @@ PR #15 最新 head `3632a430b121a38e0062d6d01297b0f715a86925` 已通过 Windows 
 
 - Windows CI `run-B` failed in syntax validation on `model-invocation-journal.mjs`: the composite route regex had a doubled backslash before `/`, invalid in a JavaScript regex literal. No unit tests ran in that job.
 - Fixed the separator escape and committed `72462f3f0c3be5da7f8e6f2bb3577d444b144eaa`. Fresh Windows CI run `run-C` is queued/in progress. This is not yet a passing validation.
+
+
+## Phase-timing prototype deferred — restored known-good patch baseline (2026-12-29)
+
+- Attempted a passive timing extension (invocation IDs, scheduler wait, Host preparation, first stream chunk, stream lifetime). It was reverted before acceptance because regenerating the Life patch from the GitHub `v2.8.7` tag did not apply to the actual pinned npm `dsh-dafeiyu-life@2.8.7` tarball. This confirms those sources are not interchangeable for patch generation.
+- Restored the last known-good overlay, tests and `patches/dsh-dafeiyu-life.patch`. No timing prototype remains in distributable code. No model/personality/memory/autonomy behavior changed.
+- The previous green run validates the prior baseline, not the current restoration commit. Require a fresh Windows CI run. Future patch work must use the exact npm tarball/gitHead used by `verify-patch-apply.mjs`, never assume the GitHub tag is byte-identical.
