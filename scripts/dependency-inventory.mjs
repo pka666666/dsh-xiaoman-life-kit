@@ -2,7 +2,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 
 const slash = s => s.split(path.sep).join('/')
-export function scanDependencies(roots) {
+export function scanDependencies(roots, extract = null) {
   const files = new Map()
   const walk = (root, dir, label) => {
     for (const e of fs.readdirSync(dir, {withFileTypes:true})) {
@@ -18,8 +18,9 @@ export function scanDependencies(roots) {
     // Conservative lexical inventory, not a JS parser: comments/templates can
     // yield false positives. Computed imports and injected ports need review.
     const pattern=/(?:\b(?:import|export)\s+(?:[^;\n]*?\s+from\s*)?|\b(?:import|require)\s*\(\s*)['"]([^'"\r\n]+)['"]/g
-    for (const m of source.matchAll(pattern)) {
-      const spec=m[1]
+    const parsed = extract ? extract(source) : null
+    const literals = parsed ? parsed.literals : [...source.matchAll(pattern)].map(m => ({spec:m[1]}))
+    for (const {spec} of literals) {
       if (!spec.startsWith('.')) {external.push({from,spec});continue}
       const target=path.resolve(path.dirname(file),spec)
       const candidates=[target,...['.js','.mjs','.cjs'].map(s=>target+s),...['index.js','index.mjs','index.cjs'].map(s=>path.join(target,s))]
@@ -27,9 +28,10 @@ export function scanDependencies(roots) {
       if(hit) edges.push({from,to:files.get(hit),spec})
       else unresolved.push({from,spec})
     }
-    for(const m of source.matchAll(/\b(?:import|require)\s*\(\s*(?!\s*['"])/g)) dynamic.push({from,line:source.slice(0,m.index).split('\n').length})
+    if (parsed) dynamic.push(...parsed.dynamic.map(entry => ({from,...entry})))
+    else for(const m of source.matchAll(/\b(?:import|require)\s*\(\s*(?!\s*['"])/g)) dynamic.push({from,line:source.slice(0,m.index).split('\n').length})
   }
-  return {scope:'patched package and shared JavaScript lexical inventory; not complete runtime graph',nodes:[...files.values()].sort(),edges,unresolved,external,dynamic}
+  return {scope:extract ? 'patched package and shared JavaScript AST inventory; not complete runtime graph' : 'patched package and shared JavaScript lexical inventory; not complete runtime graph',nodes:[...files.values()].sort(),edges,unresolved,external,dynamic}
 }
 
  // Strongly connected components; report existing cycles without assuming
