@@ -52,3 +52,18 @@
 - 尚未把 RuntimeContext 推广到 Life 主 Session、Bilibili 登录绑定、子 Agent/continuation、模型 usage 与所有外部副作用入口。
 - 工具 guard 只阻止新的 dispatch；已经开始的 shell/文件/桌面副作用仍依赖具体工具合作取消和最终提交点复核。
 - GitHub Windows CI 必须以包含最新 overlay-sync patch 的最终提交通过；随后仍需在隔离 Windows DSH 0.3.0-rc.5 staging 执行真实 AgentRegistry/AgentLoop 测试。CI 不等于 staging。
+
+
+## RuntimeContextV1 Windows CI 结果（最新，2026-12-29）
+
+最新发行补丁同步提交 `372ed003e6ca26743af477a5cb6f22a523d9e07c` 已通过 Windows Node 24 GitHub Actions：
+
+- 127 个 JS/MJS 文件语法检查通过；
+- `check-all` 4/4 门禁通过；
+- 201/201 离线测试通过，0 failed / 0 skipped；
+- 隐私扫描通过；
+- Life 2.8.7 补丁应用成功，50 个 overlay 文件逐字节 LF 归一一致；
+- OneBot 0.12.1 主补丁 + overlay-sync 应用成功，28 个 overlay 文件逐字节 LF 归一一致；
+- native ESM memory runtime integration 与 cross-session rebind integration 通过。
+
+此证据仅覆盖 Windows CI、离线行为与发行补丁一致性。真实 DSH 0.3.0-rc.5 staging 仍 NOT RUN；生产未部署。PR #15 保持 Draft，等待后续完整 RuntimeContext/副作用取消审计与隔离宿主验收。
