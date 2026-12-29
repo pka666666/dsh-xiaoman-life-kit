@@ -285,3 +285,10 @@
 - T04/T03：共享通道新增单订阅生命周期，OneBot 先启动及任一侧重载均重新绑定当前通道并解除旧传输；已排队的主动分享使用绑定代次、账号和当前主人管理员资格复核。回执缺失/异常不视为成功，隔离为未知结果，不自动重发。本地 Node24 两种加载顺序/换代及两种未知回执反例 4/4；新发行补丁三个文件应用后的哈希与 overlay 一致。仍需真实 Host、旧 Agent schema 刷新、崩溃后过期租约恢复的未知副作用及主人切换后的持久队列归属核验。完整 CI 以最新候选为准。
 
 - 最终候选 `cb49c32`，CI [#937](https://github.com/pka666666/dsh-xiaoman-life-kit/actions/runs/52551817183) SUCCESS：Windows Node24 全量离线、锁定基线、补丁覆盖、两 pinned 发行包应用一致性及 AST 强制门禁全部成功。仍有 416 个未分类、4 个动态候选、3 组历史 SCC；实机和阶段验收未完成。所有已批准的设计原件、main 和生产环境未变更。
+
+## 2026-12-29 T02 前台计量与 T06 入站时序
+
+- 起点 0444f56，#938 SUCCESS。T01 职责分类及 QQ prompt 循环由另一开发者在独立分支推进，未修改其负责模块。
+- T02 新增 foreground-usage 服务，在 QQ 真实 turn/start、assistant/message/attempt、turn/end 观察 Host 累计 tokenUsage 投影。只计算同 Session 对象、Agent、账号和连接代际，且存在合法 usage 回执的非负差值；缺失、重置、正回执但零增量、错误时序均明确未知。样本内存有界 512，不包含正文、平台账号或 Session 标识，不影响模型/自主活动。管理员仅能在本人私聊执行 /doctor usage 查看当前连接代际聚合统计，发送前复核实时身份、账号和代际。仅为 provider 投影差值候选，具体 route、重试覆盖、投影更新时间及费用仍需实机账单验证，内存重启丢失，尚非 24–48 小时持久账本。
+- T06 在真实私聊入站前建立每个管理员的 ingress watermark。后续新消息（即使被纠正逻辑拦截）使旧的 transport/normalized/rendered/taken source 失效；不同管理员互不影响，校验绑定、撤权、代际和 dispose。旧的弱引用来源只能通过当前 ingress guard 获得有效票据；无新增模型调用。
+- Windows Node 24 本地 17/17：qq-agreement-owner-turn、qq-task-followup-boundaries、qq-foreground-usage。九个 QQ final-sync 补丁文件重放哈希逐一等同；完整 pinned 包 CI 待证。真实 Host、费用账单、D04/D07 和 T07 放行仍暂缓。

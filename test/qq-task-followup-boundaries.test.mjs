@@ -27,6 +27,7 @@ async function loadForeground() {
       if (!urls.includes(ctx.parentURL) || !stubs.has(spec)) return next(spec, ctx)
       const source = [...stubs.get(spec)].map(name => name === 'defineTool'
         ? 'export const defineTool = value => value'
+        : name === 'currentInjectRound' ? 'export const currentInjectRound = () => undefined'
         : 'export function '+name+'(){ throw Error("unexpected adapter: '+name+'") }').join('\n')
       return { shortCircuit:true, url:'data:text/javascript,'+encodeURIComponent(source) }
     }
@@ -129,3 +130,29 @@ test('T06 a trusted turn admits one followup even under concurrent replay', asyn
   assert.equal(proof(),true)
   assert.equal((await f.run()).ok,false)
 })
+
+test('T02 foreground usage report remains private and checks live authority before delivery', async()=>{
+  const f=foreground('test'), bridge=f.bridge;
+  Object.assign(bridge.deps.connection,{connected:true,accountGeneration:1});
+  let reads=0,delivered=0,commit;
+  bridge.foregroundUsage={summary(scope){
+    reads++;assert.deepEqual(scope,{account:'900001',generation:1});
+    return {samples:2,observed:1,unknown:1,totals:{uncachedInputTokens:5,outputTokens:3,cacheReadTokens:0,cacheWriteTokens:0,totalTokens:8}};
+  }};
+  bridge.sendToChat=async (chat,text,options)=>{
+    assert.equal(chat,'private:123456'); assert.match(text,/费用：未知/);
+    assert.equal(options.canCommit(),true);commit=options.canCommit;delivered++;
+    return ['1'];
+  };
+  assert.equal(await bridge.sendForegroundUsageReport('group:1','123456'),false);
+  assert.equal(await bridge.sendForegroundUsageReport('private:123456','654321'),false);
+  assert.equal(await bridge.sendForegroundUsageReport('private:null',null),false);
+  assert.equal(reads,0);
+  assert.equal(await bridge.sendForegroundUsageReport('private:123456','123456'),true);
+  assert.equal(delivered,1);
+  bridge.deps.connection.accountGeneration++;
+  assert.equal(commit(),false);
+  bridge.deps.policy.adminUsers=[];
+  assert.equal(await bridge.sendForegroundUsageReport('private:123456','123456'),false);
+  assert.equal(reads,1);
+});

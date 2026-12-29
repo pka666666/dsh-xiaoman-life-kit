@@ -1,6 +1,7 @@
 // Narrow, explicitly classified boundaries from design book 04 §1.2.
 // Unclassified legacy modules remain pending review; never infer their layer by name.
 export const classified = Object.freeze({
+ 'dsh-onebot-qq/lib/foreground-usage.js':'observability',
  'shared/qq-bridge-channel.mjs':'bridge-protocol',
  'shared/runtime-context.mjs':'runtime-contract',
  'dsh-onebot-qq/lib/qq-bridge-channel.mjs':'bridge-protocol',

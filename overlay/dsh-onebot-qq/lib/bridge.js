@@ -7,7 +7,7 @@
  * gateway-interaction half onto the dsh headless-runner agent pattern.
  * @module dsh-onebot/bridge
  */
-import { markOwnerTransportEvent, markDirectOwnerInput, takeDirectOwnerDispatch, createQQAgreementTurnTracker } from './qq-agreement-owner-turn.js';
+import { markOwnerTransportEvent, markDirectOwnerInput, takeDirectOwnerDispatch, createQQAgreementTurnTracker, createQQIngressFence, isDirectSourceCurrent } from './qq-agreement-owner-turn.js';
 import { registerOwnerAgreementTool } from './tools.js';
 import { registerTaskFollowupTool } from './tools.js';
 import { createUserMessage } from '@deepseek-ai/dsh-llm';
@@ -59,6 +59,7 @@ import { AsyncTaskRunner } from './async-task-runner.js';
 import { attachTaskToWorkspace, detachTaskFromWorkspace } from './task-workspace.js';
 import { buildTaskExecutionPrompt, createTaskRuntimeGuard, hasTaskSkillTool, hasTaskSkillAuthoringTool, resolveTaskAgentPreset } from './task-profile.js';
 import { StreamFirstReply } from './stream-first-reply.js';
+import { ForegroundUsageMeter } from './foreground-usage.js';
 /** T2 (P1): the queue notice sent to a chat when a message arrives while its
  * task is running under the default 'queue' policy — at most ONE per running
  * turn (the flag resets at turn/end) so a burst of queued messages never
@@ -172,6 +173,12 @@ export class ChatBridge {
     pluginVersion;
     pluginCommit;
     stopping = false;
+    _qqIngressFence = createQQIngressFence();
+    foregroundUsage = new ForegroundUsageMeter({read: ({agent,session}) => {
+        const projections = agent.ctx?.sessionProjections ?? this.deps.ctx?.sessionProjections ??
+            agent.ctx?.get?.('sessionProjections') ?? this.deps.ctx?.get?.('sessionProjections');
+        return projections?.getProjections?.(session)?.values?.tokenUsage;
+    }});
     /** 本机补丁：群禁言/离群退避（内存态）；首泡票据；后台任务；群文本回查。 */
     groupAvailability;
     streamReply;
@@ -207,6 +214,8 @@ export class ChatBridge {
             log: (level, message) => deps.log(level, message),
             isStopping: () => this.stopping,
             onChatRemoved: chat => {
+                this.foregroundUsage?.forget(chat.chatId);
+                if (chat.chatId.startsWith('private:')) this._qqIngressFence?.forget(chat.chatId.slice(8));
                 this.stopTyping(chat);
                 // W1/T5: forget the chat's injected round (and its trace mapping).
                 this.deps.config.inject?.clearChat(chat.chatId);
@@ -685,6 +694,8 @@ export class ChatBridge {
     /** Stop everything: dispose agents, save mapping, cancel timers. */
     async stop() {
         this.stopping = true;
+        this.foregroundUsage?.dispose();
+        this._qqIngressFence?.clear();
         if (this.sessionEventOff !== undefined) {
             this.sessionEventOff();
             this.sessionEventOff = undefined;
@@ -886,6 +897,7 @@ export class ChatBridge {
      */
     async handleInbound(event, opts = {}) {
         // 小满：主人发来显式纠正/撤回口令（不对/等等/别回/我说错了…）时，取消正在生成的回合并吞掉这条口令。
+        let ingressCurrent;
         if (opts.injected !== true) {
             // Invalidate the old claimed turn before correction/queue handling,
             // including private admins who have no Life owner binding.
@@ -893,6 +905,10 @@ export class ChatBridge {
             const bot = normalizeQqUserId(this.deps.connection?.selfId);
             if (uid && bot && event?.post_type === 'message' && event.message_type === 'private' &&
                 normalizeQqUserId(event.self_id) === bot) {
+                if (!currentInjectRound()) ingressCurrent = this._qqIngressFence?.advance(event,{
+                    ownerId:uid,botId:bot,generation:this.deps.connection?.accountGeneration,
+                    adminUsers:this.deps.policy?.adminUsers,
+                });
                 const agent = this.chats.get('private:' + uid)?.agent;
                 this._agreementTurnTrackers?.get(agent?.ctx)?.clear();
             }
@@ -915,7 +931,7 @@ export class ChatBridge {
         if (opts.injected !== true && !currentInjectRound()) {
             markOwnerTransportEvent(event, {
                 ownerId: this.deps.policy?.adminUsers?.map(String).includes(String(event.user_id)) ? String(event.user_id) : '', botId: this.deps.connection?.selfId,
-                generation: this.deps.connection?.accountGeneration,
+                generation: this.deps.connection?.accountGeneration, ingressCurrent,
             });
         }
         if (this.inboundQueue !== undefined)
@@ -1082,7 +1098,7 @@ export class ChatBridge {
                 generation: this.deps.connection?.accountGeneration,
             }) : null;
         if (source && tracker) {
-            const current = () => !this.stopping && this.chats.get(chatId) === chat &&
+            const current = () => isDirectSourceCurrent(source) && !this.stopping && this.chats.get(chatId) === chat &&
                 chatId === 'private:' + source.owner &&
                 this.deps.policy?.adminUsers?.map(String).includes(source.owner) === true &&
                 this.deps.connection?.connected === true &&
@@ -1762,6 +1778,7 @@ export class ChatBridge {
             dshHome: bridge.deps.dshHome,
             // W1/T5: the healthcheck command renders/packs through the bridge.
             healthReport: () => bridge.buildHealthReport(),
+            foregroundUsageReport: (chatId,userId) => bridge.sendForegroundUsageReport(chatId,userId),
             // T4 (P3): export takes an optional trigger reference (file-name stamp).
             exportDiagnostics: triggerRef => bridge.exportDiagnosticsPackage(triggerRef),
             // T4 (P3): command-plane failures (/retry) mint an MF- reference through
@@ -1983,6 +2000,27 @@ export class ChatBridge {
             log: (level, message) => this.deps.log(level, message),
         };
     }
+    /** Only a verified admin in that administrator's private chat may see current-account metering. */
+    async sendForegroundUsageReport(chatId,userId) {
+        const account=String(this.deps.connection?.selfId ?? '');
+        const generation=this.deps.connection?.accountGeneration;
+        const uid=normalizeQqUserId(userId);
+        const canCommit=()=>uid !== null && chatId === 'private:'+uid &&
+            Array.isArray(this.deps.policy?.adminUsers) && this.deps.policy.adminUsers.map(String).includes(uid) &&
+            !this.stopping && account !== '' && this.deps.connection?.connected === true &&
+            String(this.deps.connection?.selfId ?? '')===account &&
+            this.deps.connection?.accountGeneration===generation;
+        if (!canCommit() || !Number.isSafeInteger(generation)) return false;
+        const report=this.foregroundUsage.summary({account,generation});
+        const n=value=>value===null?'未知':String(value);
+        const text='QQ 前台逐轮观测（本次连接代际，最近最多 512 轮）\n'+
+            '样本 '+report.samples+'，可观测 '+report.observed+'，未知 '+report.unknown+'\n'+
+            '输入 '+n(report.totals.uncachedInputTokens)+' · 输出 '+n(report.totals.outputTokens)+
+            ' · 缓存读 '+n(report.totals.cacheReadTokens)+' · 缓存写 '+n(report.totals.cacheWriteTokens)+
+            ' · 合计 '+n(report.totals.totalTokens)+' Token\n费用：未知（未核对模型路由和价格；缺失回执未估算）';
+        try { const ids=await this.sendToChat(chatId,text,{armFollowup:false,expectedAccountId:account,canCommit});return Array.isArray(ids)&&ids.some(id=>typeof id==='string'&&id.length>0); }
+        catch { return false; }
+    }
     /** /healthcheck: render the health summary. */
     async buildHealthReport() {
         return healthReport(this.healthDeps());
@@ -2022,6 +2060,14 @@ export class ChatBridge {
         const chat = this.chats.get(chatId);
         if (chat === undefined || chat.sessionId !== session.id)
             return;
+        // Read only the cumulative Host projection at the actual turn boundaries.
+        // No new model call, no identity or text in the recorded sample.
+        this.foregroundUsage?.observe(chatId,{
+            account: String(this.deps.connection?.selfId ?? ''),
+            generation: this.deps.connection?.accountGeneration,
+            connected: this.deps.connection?.connected,
+            session, agent:chat.agent,
+        },event);
         const trace = this.traceForChat(chatId);
         if (event.type === 'user/message') {
             // 小满 life 共享通道：仅主人私聊，记录本轮主人原文并预取 life 记忆；群聊不进入。

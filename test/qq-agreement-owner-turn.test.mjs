@@ -1,9 +1,9 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { markOwnerTransportEvent, markDirectOwnerInput, markDirectOwnerDispatch, takeDirectOwnerDispatch, createQQAgreementTurnTracker } from '../overlay/dsh-onebot-qq/lib/qq-agreement-owner-turn.js'
+import { markOwnerTransportEvent, markDirectOwnerInput, markDirectOwnerDispatch, takeDirectOwnerDispatch, createQQAgreementTurnTracker, createQQIngressFence, isDirectSourceCurrent } from '../overlay/dsh-onebot-qq/lib/qq-agreement-owner-turn.js'
 
 const ownerId='123456',botId='789012',chatId='private:'+ownerId
-const binding={ownerId,botId,chatId,generation:1}
+const binding={ownerId,botId,chatId,generation:1,ingressCurrent:()=>true}
 function source(){
   const request='帮我留遇见的空站台，风声，无配乐'
   const event={post_type:'message',message_type:'private',user_id:ownerId,self_id:botId,message_id:42,message:[{type:'text',data:{text:request}}]}
@@ -107,4 +107,36 @@ test('two administrators have independent direct turn proofs; revocation and acc
  generation++
  assert.equal(b(),false)
  assert.equal(createQQAgreementTurnTracker().capture(),null)
+})
+
+test('a newer real private message invalidates old transport, normalized and rendered tickets',()=>{
+  for(const stage of ['transport','normalized','rendered','taken']){
+    const fence=createQQIngressFence(),first=source(),next=source()
+    next.event.message_id=43
+    next.event.message=[{type:'text',data:{text:'撤回'}}]
+    const opts={...binding,adminUsers:[ownerId]}
+    const a={...binding,ingressCurrent:fence.advance(first.event,opts)}
+    assert.equal(markOwnerTransportEvent(first.event,a),true)
+    if(stage!=='transport')assert.equal(markDirectOwnerInput(first.inbound,first.event,binding),true)
+    if(['rendered','taken'].includes(stage))assert.equal(markDirectOwnerDispatch(first.inbound,first.dispatch,first.rendered),true)
+    const taken=stage==='taken'?takeDirectOwnerDispatch(first.dispatch,first.rendered,binding):null
+    assert.equal(typeof fence.advance(next.event,opts),'function')
+    assert.equal(fence.advance(first.event,opts),null)
+    if(stage==='transport')assert.equal(markDirectOwnerInput(first.inbound,first.event,binding),false)
+    if(stage==='normalized')assert.equal(markDirectOwnerDispatch(first.inbound,first.dispatch,first.rendered),false)
+    if(stage==='rendered')assert.equal(takeDirectOwnerDispatch(first.dispatch,first.rendered,binding),null)
+    if(stage==='taken')assert.equal(isDirectSourceCurrent(taken),false)
+  }
+})
+test('ingress watermarks isolate admins and invalidate on revoke, account change and dispose',()=>{
+  const fence=createQQIngressFence(),a=source(),b=source()
+  b.event.user_id='654321'
+  const opts={...binding,adminUsers:[ownerId,'654321']}
+  const liveA=fence.advance(a.event,opts),liveB=fence.advance(b.event,{...opts,ownerId:'654321'})
+  assert.equal(liveA(),true);assert.equal(liveB(),true)
+  assert.equal(fence.advance({...a.event},{...opts,adminUsers:['654321']}),null)
+  assert.equal(liveA(),false);assert.equal(liveB(),true)
+  const newB=fence.advance({...b.event},{...opts,ownerId:'654321',generation:2})
+  assert.equal(liveB(),false);assert.equal(newB(),true)
+  fence.clear();assert.equal(newB(),false)
 })

@@ -174,3 +174,8 @@ CI #870 分类覆盖回归、#875 Acorn 8.15.0 真实解析专项均 SUCCESS。�
 - T04 通道安装与 OneBot transport 订阅归属 shared/qq-bridge-channel.mjs；绑定代次由 OneBot 装配入口提供，旧传输由每次解绑撤销。Life outbox 仍由 durable-store 唯一写入，明确未知回执标为 failed/outcome-unknown，剥离正文并停止自动重试；对崩溃遗留 sending 租约的既有恢复机制未做变更，待审。现有 Agent 已捕获的 schema 仍需独立迁移。
 
 - `cb49c32` / CI #937 SUCCESS：上述传输订阅、回执未知处置及补丁门禁修复已通过完整发行验证；未清除后续明确登记的结构和真实 Host 缺口。
+
+### T02/T06 候选（2026-12-29）
+
+- T02 计量职责归属 foreground-usage.js，ChatBridge 仅连接 Host 投影及真实 turn/event 生命周期，窗口及差值由服务唯一写入。当前代际聚合视图由真实管理员私聊命令读取，复用出站 canCommit；未知不估算，不记录正文。生产真实事件顺序、持久采样、价格覆盖及独立审查待证。
+- T06 qq-agreement-owner-turn 新增每 Bridge 实例 ingress fence，handleInbound 真实私聊入口在纠正/异步排队前更新，贯穿三个 WeakMap 的 source admission 及最终可信轮次闭包；卸载和会话移除释放水位。旧无当前水位的凭据不能进入工具授权。已有任务追加单次 claim 保持。独立审查和 Host 复验待证。

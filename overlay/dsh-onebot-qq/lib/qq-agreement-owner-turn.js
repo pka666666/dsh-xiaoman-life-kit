@@ -7,6 +7,7 @@ import { normalizeQqUserId } from './xiaoman-qq-authority.js'
 const transportEvents = new WeakMap()
 const original = new WeakMap()
 const dispatched = new WeakMap()
+const ingressGuards = new WeakMap()
 const userMessageId = value => {
   if(typeof value==='number'&&!Number.isSafeInteger(value))return ''
   if(typeof value!=='string'&&typeof value!=='number')return ''
@@ -21,12 +22,38 @@ const currentProof = callback => { try { return callback?.()===true } catch { re
 const hostText = msg => Array.isArray(msg?.content)&&msg.content.length===1&&
   msg.content[0]?.type==='text'&&typeof msg.content[0].text==='string'?msg.content[0].text:null
 
+/** Per-bridge private ingress watermarks. Advance before any async queue or
+ * correction interception, even if the new message has no text capability.
+ * Weak event identity prevents re-admitting the same transport object.
+ */
+export function createQQIngressFence(){
+  const latest=new Map(),seen=new WeakSet()
+  return Object.freeze({
+    advance(event,{ownerId,botId,generation,adminUsers}={}){
+      const owner=normalizeQqUserId(ownerId),bot=normalizeQqUserId(botId)
+      if(!owner||!bot||owner===bot||!Number.isSafeInteger(generation)||generation<0||
+        event?.post_type!=='message'||event.message_type!=='private'||
+        normalizeQqUserId(event.user_id)!==owner||normalizeQqUserId(event.self_id)!==bot)return null
+      const admins=new Set(Array.isArray(adminUsers)?adminUsers.map(normalizeQqUserId).filter(Boolean):[])
+      for(const [uid,record] of latest)if(!admins.has(uid)||record.bot!==bot||record.generation!==generation)latest.delete(uid)
+      if(!admins.has(owner)||seen.has(event))return null
+      seen.add(event)
+      const record={bot,generation}
+      latest.set(owner,record)
+      return ()=>latest.get(owner)===record
+    },
+    forget(owner){latest.delete(normalizeQqUserId(owner))},
+    clear(){latest.clear()},
+  })
+}
+export function isDirectSourceCurrent(source){return currentProof(ingressGuards.get(source))}
+
 /** Mint before the inbound queue. A merged/synthetic event is a different
  * object and therefore cannot inherit the original platform message ID.
  */
-export function markOwnerTransportEvent(event,{ownerId,botId,generation}={}){
+export function markOwnerTransportEvent(event,{ownerId,botId,generation,ingressCurrent}={}){
   const owner=normalizeQqUserId(ownerId),bot=normalizeQqUserId(botId)
-  if(!Number.isSafeInteger(generation)||generation<0||!owner||!bot||owner===bot||
+  if(!currentProof(ingressCurrent)||!Number.isSafeInteger(generation)||generation<0||!owner||!bot||owner===bot||
     event?.post_type!=='message'||event.message_type!=='private'||
     normalizeQqUserId(event.user_id)!==owner||normalizeQqUserId(event.self_id)!==bot)return false
   const mid=userMessageId(event.message_id)
@@ -34,14 +61,16 @@ export function markOwnerTransportEvent(event,{ownerId,botId,generation}={}){
     event.message.some(s=>s?.type!=='text'||typeof s.data?.text!=='string'))return false
   const request=event.message.map(s=>s.data.text).join('')
   if(!request.trim()||request.length>4000)return false
-  transportEvents.set(event,Object.freeze({owner,bot,generation,mid,request}))
+  const source=Object.freeze({owner,bot,generation,mid,request})
+  ingressGuards.set(source,ingressCurrent)
+  transportEvents.set(event,source)
   return true
 }
 /** Consume only the same, unchanged pre-queue transport event. */
 export function markDirectOwnerInput(inbound,event,{ownerId,botId,generation}={}){
   const source=transportEvents.get(event)
   transportEvents.delete(event)
-  if(!source||source.generation!==generation||source.owner!==normalizeQqUserId(ownerId)||
+  if(!source||!isDirectSourceCurrent(source)||source.generation!==generation||source.owner!==normalizeQqUserId(ownerId)||
     source.bot!==normalizeQqUserId(botId)||event?.post_type!=='message'||event.message_type!=='private'||
     normalizeQqUserId(event.user_id)!==source.owner||normalizeQqUserId(event.self_id)!==source.bot||
     userMessageId(event.message_id)!==source.mid||!Array.isArray(event.message)||
@@ -59,7 +88,7 @@ export function markDirectOwnerInput(inbound,event,{ownerId,botId,generation}={}
 export function markDirectOwnerDispatch(inbound,message,rendered){
   const source=original.get(inbound)
   original.delete(inbound)
-  if(!source||message?.kind!=='private'||message.senderId!==source.owner||
+  if(!source||!isDirectSourceCurrent(source)||message?.kind!=='private'||message.senderId!==source.owner||
     message.messageId!==source.mid||typeof rendered!=='string'||!rendered)return false
   dispatched.set(message,{source,rendered})
   return true
@@ -68,7 +97,7 @@ export function takeDirectOwnerDispatch(message,rendered,{chatId,ownerId,botId,g
   if(!message||typeof message!=='object')return null
   const ticket=dispatched.get(message)
   dispatched.delete(message)
-  if(!ticket||ticket.source.generation!==generation||ticket.rendered!==rendered||chatId!=='private:'+ticket.source.owner||
+  if(!ticket||!isDirectSourceCurrent(ticket.source)||ticket.source.generation!==generation||ticket.rendered!==rendered||chatId!=='private:'+ticket.source.owner||
     ticket.source.owner!==normalizeQqUserId(ownerId)||ticket.source.bot!==normalizeQqUserId(botId))return null
   return ticket.source
 }

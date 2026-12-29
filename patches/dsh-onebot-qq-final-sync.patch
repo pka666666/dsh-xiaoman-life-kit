@@ -61,10 +61,49 @@ index ce63126..36bb95b 100644
                  sendOptions.expectedAccountId = task.accountId;
              const ids = await this.sendToChat(chatId, this._notificationText(task), sendOptions);
 diff --git a/lib/bridge.js b/lib/bridge.js
-index 67eb2f9..e37851b 100644
+index 67eb2f9..2ed56a2 100644
 --- a/lib/bridge.js
 +++ b/lib/bridge.js
-@@ -632,7 +632,7 @@ export class ChatBridge {
+@@ -7,7 +7,7 @@
+  * gateway-interaction half onto the dsh headless-runner agent pattern.
+  * @module dsh-onebot/bridge
+  */
+-import { markOwnerTransportEvent, markDirectOwnerInput, takeDirectOwnerDispatch, createQQAgreementTurnTracker } from './qq-agreement-owner-turn.js';
++import { markOwnerTransportEvent, markDirectOwnerInput, takeDirectOwnerDispatch, createQQAgreementTurnTracker, createQQIngressFence, isDirectSourceCurrent } from './qq-agreement-owner-turn.js';
+ import { registerOwnerAgreementTool } from './tools.js';
+ import { registerTaskFollowupTool } from './tools.js';
+ import { createUserMessage } from '@deepseek-ai/dsh-llm';
+@@ -59,6 +59,7 @@ import { AsyncTaskRunner } from './async-task-runner.js';
+ import { attachTaskToWorkspace, detachTaskFromWorkspace } from './task-workspace.js';
+ import { buildTaskExecutionPrompt, createTaskRuntimeGuard, hasTaskSkillTool, hasTaskSkillAuthoringTool, resolveTaskAgentPreset } from './task-profile.js';
+ import { StreamFirstReply } from './stream-first-reply.js';
++import { ForegroundUsageMeter } from './foreground-usage.js';
+ /** T2 (P1): the queue notice sent to a chat when a message arrives while its
+  * task is running under the default 'queue' policy — at most ONE per running
+  * turn (the flag resets at turn/end) so a burst of queued messages never
+@@ -172,6 +173,12 @@ export class ChatBridge {
+     pluginVersion;
+     pluginCommit;
+     stopping = false;
++    _qqIngressFence = createQQIngressFence();
++    foregroundUsage = new ForegroundUsageMeter({read: ({agent,session}) => {
++        const projections = agent.ctx?.sessionProjections ?? this.deps.ctx?.sessionProjections ??
++            agent.ctx?.get?.('sessionProjections') ?? this.deps.ctx?.get?.('sessionProjections');
++        return projections?.getProjections?.(session)?.values?.tokenUsage;
++    }});
+     /** 本机补丁：群禁言/离群退避（内存态）；首泡票据；后台任务；群文本回查。 */
+     groupAvailability;
+     streamReply;
+@@ -207,6 +214,8 @@ export class ChatBridge {
+             log: (level, message) => deps.log(level, message),
+             isStopping: () => this.stopping,
+             onChatRemoved: chat => {
++                this.foregroundUsage?.forget(chat.chatId);
++                if (chat.chatId.startsWith('private:')) this._qqIngressFence?.forget(chat.chatId.slice(8));
+                 this.stopTyping(chat);
+                 // W1/T5: forget the chat's injected round (and its trace mapping).
+                 this.deps.config.inject?.clearChat(chat.chatId);
+@@ -632,7 +641,7 @@ export class ChatBridge {
                  if (disposed || !checkAuthority() || task.status !== 'running' || task.cancelRequested || !text || text.length > 500)
                      return false;
                  await Promise.resolve(agent.followup(createUserMessage({
@@ -73,9 +112,20 @@ index 67eb2f9..e37851b 100644
                      source: { kind: 'plugin:dsh-onebot' },
                  })));
                  return true;
-@@ -887,12 +887,12 @@ export class ChatBridge {
+@@ -685,6 +694,8 @@ export class ChatBridge {
+     /** Stop everything: dispose agents, save mapping, cancel timers. */
+     async stop() {
+         this.stopping = true;
++        this.foregroundUsage?.dispose();
++        this._qqIngressFence?.clear();
+         if (this.sessionEventOff !== undefined) {
+             this.sessionEventOff();
+             this.sessionEventOff = undefined;
+@@ -886,13 +897,18 @@ export class ChatBridge {
+      */
      async handleInbound(event, opts = {}) {
          // 小满：主人发来显式纠正/撤回口令（不对/等等/别回/我说错了…）时，取消正在生成的回合并吞掉这条口令。
++        let ingressCurrent;
          if (opts.injected !== true) {
 -            // Even an intercepted correction/new incoming owner message revokes
 -            // the previous in-flight source view before any new dispatch.
@@ -88,15 +138,29 @@ index 67eb2f9..e37851b 100644
 +            const bot = normalizeQqUserId(this.deps.connection?.selfId);
 +            if (uid && bot && event?.post_type === 'message' && event.message_type === 'private' &&
 +                normalizeQqUserId(event.self_id) === bot) {
++                if (!currentInjectRound()) ingressCurrent = this._qqIngressFence?.advance(event,{
++                    ownerId:uid,botId:bot,generation:this.deps.connection?.accountGeneration,
++                    adminUsers:this.deps.policy?.adminUsers,
++                });
                  const agent = this.chats.get('private:' + uid)?.agent;
                  this._agreementTurnTrackers?.get(agent?.ctx)?.clear();
              }
-@@ -1082,14 +1082,12 @@ export class ChatBridge {
+@@ -915,7 +931,7 @@ export class ChatBridge {
+         if (opts.injected !== true && !currentInjectRound()) {
+             markOwnerTransportEvent(event, {
+                 ownerId: this.deps.policy?.adminUsers?.map(String).includes(String(event.user_id)) ? String(event.user_id) : '', botId: this.deps.connection?.selfId,
+-                generation: this.deps.connection?.accountGeneration,
++                generation: this.deps.connection?.accountGeneration, ingressCurrent,
+             });
+         }
+         if (this.inboundQueue !== undefined)
+@@ -1082,14 +1098,12 @@ export class ChatBridge {
                  generation: this.deps.connection?.accountGeneration,
              }) : null;
          if (source && tracker) {
 -            const channel = readQQChannel();
-             const current = () => !this.stopping && this.chats.get(chatId) === chat &&
+-            const current = () => !this.stopping && this.chats.get(chatId) === chat &&
++            const current = () => isDirectSourceCurrent(source) && !this.stopping && this.chats.get(chatId) === chat &&
                  chatId === 'private:' + source.owner &&
                  this.deps.policy?.adminUsers?.map(String).includes(source.owner) === true &&
                  this.deps.connection?.connected === true &&
@@ -107,7 +171,58 @@ index 67eb2f9..e37851b 100644
              tracker.prepare(source, hostMessage, current);
          }
          try { chat.agent.followup(hostMessage); }
-@@ -2353,11 +2351,18 @@ export class ChatBridge {
+@@ -1764,6 +1778,7 @@ export class ChatBridge {
+             dshHome: bridge.deps.dshHome,
+             // W1/T5: the healthcheck command renders/packs through the bridge.
+             healthReport: () => bridge.buildHealthReport(),
++            foregroundUsageReport: (chatId,userId) => bridge.sendForegroundUsageReport(chatId,userId),
+             // T4 (P3): export takes an optional trigger reference (file-name stamp).
+             exportDiagnostics: triggerRef => bridge.exportDiagnosticsPackage(triggerRef),
+             // T4 (P3): command-plane failures (/retry) mint an MF- reference through
+@@ -1985,6 +2000,27 @@ export class ChatBridge {
+             log: (level, message) => this.deps.log(level, message),
+         };
+     }
++    /** Only a verified admin in that administrator's private chat may see current-account metering. */
++    async sendForegroundUsageReport(chatId,userId) {
++        const account=String(this.deps.connection?.selfId ?? '');
++        const generation=this.deps.connection?.accountGeneration;
++        const uid=normalizeQqUserId(userId);
++        const canCommit=()=>uid !== null && chatId === 'private:'+uid &&
++            Array.isArray(this.deps.policy?.adminUsers) && this.deps.policy.adminUsers.map(String).includes(uid) &&
++            !this.stopping && account !== '' && this.deps.connection?.connected === true &&
++            String(this.deps.connection?.selfId ?? '')===account &&
++            this.deps.connection?.accountGeneration===generation;
++        if (!canCommit() || !Number.isSafeInteger(generation)) return false;
++        const report=this.foregroundUsage.summary({account,generation});
++        const n=value=>value===null?'未知':String(value);
++        const text='QQ 前台逐轮观测（本次连接代际，最近最多 512 轮）\n'+
++            '样本 '+report.samples+'，可观测 '+report.observed+'，未知 '+report.unknown+'\n'+
++            '输入 '+n(report.totals.uncachedInputTokens)+' · 输出 '+n(report.totals.outputTokens)+
++            ' · 缓存读 '+n(report.totals.cacheReadTokens)+' · 缓存写 '+n(report.totals.cacheWriteTokens)+
++            ' · 合计 '+n(report.totals.totalTokens)+' Token\n费用：未知（未核对模型路由和价格；缺失回执未估算）';
++        try { const ids=await this.sendToChat(chatId,text,{armFollowup:false,expectedAccountId:account,canCommit});return Array.isArray(ids)&&ids.some(id=>typeof id==='string'&&id.length>0); }
++        catch { return false; }
++    }
+     /** /healthcheck: render the health summary. */
+     async buildHealthReport() {
+         return healthReport(this.healthDeps());
+@@ -2024,6 +2060,14 @@ export class ChatBridge {
+         const chat = this.chats.get(chatId);
+         if (chat === undefined || chat.sessionId !== session.id)
+             return;
++        // Read only the cumulative Host projection at the actual turn boundaries.
++        // No new model call, no identity or text in the recorded sample.
++        this.foregroundUsage?.observe(chatId,{
++            account: String(this.deps.connection?.selfId ?? ''),
++            generation: this.deps.connection?.accountGeneration,
++            connected: this.deps.connection?.connected,
++            session, agent:chat.agent,
++        },event);
+         const trace = this.traceForChat(chatId);
+         if (event.type === 'user/message') {
+             // 小满 life 共享通道：仅主人私聊，记录本轮主人原文并预取 life 记忆；群聊不进入。
+@@ -2353,11 +2397,18 @@ export class ChatBridge {
              log: (level, message) => this.deps.log(level, message),
          });
      }
@@ -128,7 +243,7 @@ index 67eb2f9..e37851b 100644
      invokeOwnerAgreement(args, agent, channel) {
          try {
              if (!agent || agent.status !== 'running' || !channel ||
-@@ -2365,7 +2370,9 @@ export class ChatBridge {
+@@ -2365,7 +2416,9 @@ export class ChatBridge {
                  return { ok: false, reason: 'owner-agreement-context-unavailable' };
              }
              const chatId = this.chatForSession(String(agent.session?.id ?? ''));
@@ -189,10 +304,96 @@ index a1040f1..4bc5483 100644
          },
      });
 diff --git a/lib/qq-agreement-owner-turn.js b/lib/qq-agreement-owner-turn.js
-index 4146139..82ae961 100644
+index 4146139..2c2f45e 100644
 --- a/lib/qq-agreement-owner-turn.js
 +++ b/lib/qq-agreement-owner-turn.js
-@@ -106,13 +106,20 @@ export function createQQAgreementTurnTracker(){
+@@ -7,6 +7,7 @@ import { normalizeQqUserId } from './xiaoman-qq-authority.js'
+ const transportEvents = new WeakMap()
+ const original = new WeakMap()
+ const dispatched = new WeakMap()
++const ingressGuards = new WeakMap()
+ const userMessageId = value => {
+   if(typeof value==='number'&&!Number.isSafeInteger(value))return ''
+   if(typeof value!=='string'&&typeof value!=='number')return ''
+@@ -21,12 +22,38 @@ const currentProof = callback => { try { return callback?.()===true } catch { re
+ const hostText = msg => Array.isArray(msg?.content)&&msg.content.length===1&&
+   msg.content[0]?.type==='text'&&typeof msg.content[0].text==='string'?msg.content[0].text:null
+ 
++/** Per-bridge private ingress watermarks. Advance before any async queue or
++ * correction interception, even if the new message has no text capability.
++ * Weak event identity prevents re-admitting the same transport object.
++ */
++export function createQQIngressFence(){
++  const latest=new Map(),seen=new WeakSet()
++  return Object.freeze({
++    advance(event,{ownerId,botId,generation,adminUsers}={}){
++      const owner=normalizeQqUserId(ownerId),bot=normalizeQqUserId(botId)
++      if(!owner||!bot||owner===bot||!Number.isSafeInteger(generation)||generation<0||
++        event?.post_type!=='message'||event.message_type!=='private'||
++        normalizeQqUserId(event.user_id)!==owner||normalizeQqUserId(event.self_id)!==bot)return null
++      const admins=new Set(Array.isArray(adminUsers)?adminUsers.map(normalizeQqUserId).filter(Boolean):[])
++      for(const [uid,record] of latest)if(!admins.has(uid)||record.bot!==bot||record.generation!==generation)latest.delete(uid)
++      if(!admins.has(owner)||seen.has(event))return null
++      seen.add(event)
++      const record={bot,generation}
++      latest.set(owner,record)
++      return ()=>latest.get(owner)===record
++    },
++    forget(owner){latest.delete(normalizeQqUserId(owner))},
++    clear(){latest.clear()},
++  })
++}
++export function isDirectSourceCurrent(source){return currentProof(ingressGuards.get(source))}
++
+ /** Mint before the inbound queue. A merged/synthetic event is a different
+  * object and therefore cannot inherit the original platform message ID.
+  */
+-export function markOwnerTransportEvent(event,{ownerId,botId,generation}={}){
++export function markOwnerTransportEvent(event,{ownerId,botId,generation,ingressCurrent}={}){
+   const owner=normalizeQqUserId(ownerId),bot=normalizeQqUserId(botId)
+-  if(!Number.isSafeInteger(generation)||generation<0||!owner||!bot||owner===bot||
++  if(!currentProof(ingressCurrent)||!Number.isSafeInteger(generation)||generation<0||!owner||!bot||owner===bot||
+     event?.post_type!=='message'||event.message_type!=='private'||
+     normalizeQqUserId(event.user_id)!==owner||normalizeQqUserId(event.self_id)!==bot)return false
+   const mid=userMessageId(event.message_id)
+@@ -34,14 +61,16 @@ export function markOwnerTransportEvent(event,{ownerId,botId,generation}={}){
+     event.message.some(s=>s?.type!=='text'||typeof s.data?.text!=='string'))return false
+   const request=event.message.map(s=>s.data.text).join('')
+   if(!request.trim()||request.length>4000)return false
+-  transportEvents.set(event,Object.freeze({owner,bot,generation,mid,request}))
++  const source=Object.freeze({owner,bot,generation,mid,request})
++  ingressGuards.set(source,ingressCurrent)
++  transportEvents.set(event,source)
+   return true
+ }
+ /** Consume only the same, unchanged pre-queue transport event. */
+ export function markDirectOwnerInput(inbound,event,{ownerId,botId,generation}={}){
+   const source=transportEvents.get(event)
+   transportEvents.delete(event)
+-  if(!source||source.generation!==generation||source.owner!==normalizeQqUserId(ownerId)||
++  if(!source||!isDirectSourceCurrent(source)||source.generation!==generation||source.owner!==normalizeQqUserId(ownerId)||
+     source.bot!==normalizeQqUserId(botId)||event?.post_type!=='message'||event.message_type!=='private'||
+     normalizeQqUserId(event.user_id)!==source.owner||normalizeQqUserId(event.self_id)!==source.bot||
+     userMessageId(event.message_id)!==source.mid||!Array.isArray(event.message)||
+@@ -59,7 +88,7 @@ export function markDirectOwnerInput(inbound,event,{ownerId,botId,generation}={}
+ export function markDirectOwnerDispatch(inbound,message,rendered){
+   const source=original.get(inbound)
+   original.delete(inbound)
+-  if(!source||message?.kind!=='private'||message.senderId!==source.owner||
++  if(!source||!isDirectSourceCurrent(source)||message?.kind!=='private'||message.senderId!==source.owner||
+     message.messageId!==source.mid||typeof rendered!=='string'||!rendered)return false
+   dispatched.set(message,{source,rendered})
+   return true
+@@ -68,7 +97,7 @@ export function takeDirectOwnerDispatch(message,rendered,{chatId,ownerId,botId,g
+   if(!message||typeof message!=='object')return null
+   const ticket=dispatched.get(message)
+   dispatched.delete(message)
+-  if(!ticket||ticket.source.generation!==generation||ticket.rendered!==rendered||chatId!=='private:'+ticket.source.owner||
++  if(!ticket||!isDirectSourceCurrent(ticket.source)||ticket.source.generation!==generation||ticket.rendered!==rendered||chatId!=='private:'+ticket.source.owner||
+     ticket.source.owner!==normalizeQqUserId(ownerId)||ticket.source.bot!==normalizeQqUserId(botId))return null
+   return ticket.source
+ }
+@@ -106,13 +135,20 @@ export function createQQAgreementTurnTracker(){
        message?.role==='user'&&message.source?.kind==='plugin:dsh-onebot')return
      clear()
    }
@@ -320,3 +521,154 @@ index bce3247..90195e7 100644
              try { releaseLifeChannel?.(); } catch { /* ignore */ }
              await injectChannel?.stop();
              await bridge.stop();
+diff --git a/lib/commands.js b/lib/commands.js
+index d872d44..51672ee 100644
+--- a/lib/commands.js
++++ b/lib/commands.js
+@@ -25,7 +25,7 @@ export const COMMANDS = [
+     { name: 'preset', adminOnly: true, group: '会话', help: '[id|序号] 查看/切换 agent 预设', handler: (ctx, chatId, arg) => handlePresetCommand(ctx, chatId, arg) },
+     { name: 'session', adminOnly: true, group: '会话', help: '[序号] 查看/切回历史会话', handler: (ctx, chatId, arg) => handleSessionCommand(ctx, chatId, arg) },
+     { name: 'status', adminOnly: true, group: '查询', help: '会话全景', handler: (ctx, chatId) => handleStatusCommand(ctx, chatId) },
+-    { name: 'doctor', aliases: ['healthcheck'], adminOnly: true, group: '查询', help: '[export [参考号]|test] 运行体检（export [参考号] 导出脱敏诊断包；test 一键自测收发链路）', handler: (ctx, chatId, arg) => handleHealthcheckCommand(ctx, chatId, arg) },
++    { name: 'doctor', aliases: ['healthcheck'], adminOnly: true, group: '查询', help: '[export [参考号]|test|usage] 运行体检（export [参考号] 导出脱敏诊断包；test 一键自测收发链路）', handler: (ctx, chatId, arg, sender) => handleHealthcheckCommand(ctx, chatId, arg, sender) },
+     { name: 'retry', adminOnly: true, group: '操作', help: '重跑上一条', handler: (ctx, chatId) => handleRetryCommand(ctx, chatId) },
+     { name: 'id', adminOnly: true, group: '查询', help: '会话标识（session/chat）', handler: (ctx, chatId) => handleIdCommand(ctx, chatId) },
+     { name: 'ver', adminOnly: true, group: '查询', help: '插件版本', handler: (ctx, chatId) => handleVerCommand(ctx, chatId) },
+@@ -599,8 +599,14 @@ async function handleStatusCommand(ctx, chatId) {
+ /** W1/T5 /healthcheck: render the health summary, or pack the redacted
+  * diagnostics archive with the `export` argument. Failures are reported to
+  * the chat as a ⚠️ line, never thrown past the router. */
+-async function handleHealthcheckCommand(ctx, chatId, arg) {
++async function handleHealthcheckCommand(ctx, chatId, arg, sender) {
+     const trimmed = arg.trim();
++    if (trimmed === 'usage') {
++        // The bridge checks the real sender, private target and current
++        // authority again at the outbound commit. Never report to a group.
++        if (ctx.foregroundUsageReport) await ctx.foregroundUsageReport(chatId,sender?.userId);
++        return;
++    }
+     // T4 (P3): `export [参考号]` — an explicit reference is validated against
+     // the reference format before it reaches the archive file name (fail-closed:
+     // junk input gets the usage line, never a sanitized-weird file name).
+diff --git a/lib/foreground-usage.js b/lib/foreground-usage.js
+new file mode 100644
+index 0000000..e5ef517
+--- /dev/null
++++ b/lib/foreground-usage.js
+@@ -0,0 +1,116 @@
++// T02: local, session-generation scoped observation of cumulative Host projections.
++// This is observed usage coverage, not an attempt ledger or a billing estimate.
++const keys = ['uncachedInputTokens','outputTokens','cacheReadTokens','cacheWriteTokens'];
++const count = n => Number.isSafeInteger(n) && n >= 0;
++const counters = value => value && keys.every(k => count(value[k]))
++    ? Object.fromEntries(keys.map(k => [k, value[k]])) : null;
++const usageKeys = ['inputTokens','outputTokens','cacheReadTokens','cacheWriteTokens','totalTokens'];
++const knownUsage = value => value && usageKeys.some(k => count(value[k]));
++const positiveUsage = value => value && usageKeys.some(k => count(value[k]) && value[k] > 0);
++const turnNumber = event => count(event?.data?.turn) && event.data.turn > 0 ? event.data.turn : null;
++const seqNumber = event => count(event?.seq) ? event.seq : null;
++const scopeValid = scope => typeof scope?.account === 'string' && scope.account.length > 0 &&
++    scope.connected === true && count(scope.generation) && scope.session && scope.agent;
++const sameScope = (a,b) => scopeValid(b) && a.account === b.account && a.generation === b.generation &&
++    a.session === b.session && a.agent === b.agent;
++
++// Only the active binding is retained. Snapshots contain no chat, session,
++// account, agent, model text, error text, or raw provider data.
++export class ForegroundUsageMeter {
++    #active = new Map();
++    #latest = new Map();
++    #rows = [];
++    #next = 0;
++    #read;
++    #clock;
++    constructor({read, now = Date.now} = {}) {
++        this.#read = read;
++        this.#clock = now;
++    }
++    #projection(scope) {
++        try { return counters(this.#read(scope)); } catch { return null; }
++    }
++    #finish(chat, record, status, usage = null, outcome = 'unknown') {
++        this.#active.delete(chat);
++        const elapsed = this.#clock() - record.start;
++        this.#rows.push({account:record.scope.account,generation:record.scope.generation,row:Object.freeze({sample: ++this.#next, coverage:'qq-foreground-projection-delta',
++            status, outcome, durationMs:count(elapsed) ? elapsed : null, usage:usage ? Object.freeze(usage) : null,
++            cost:null, costStatus:'price-and-route-unverified'})});
++        if (this.#rows.length > 512) this.#rows.shift();
++    }
++    observe(chat, scope, event) {
++        // Observation must never change session behavior, including malformed
++        // host payloads or projection/clock failures.
++        try {
++            const type = event?.type;
++            if (!['turn/start','turn/end','assistant/message','assistant/attempt'].includes(type)) return;
++            let record = this.#active.get(chat);
++            const seq = seqNumber(event), turn = turnNumber(event);
++            if (record && !sameScope(record.scope,scope)) {
++                this.#finish(chat,record,'scope-changed');
++                record = undefined;
++                if (type !== 'turn/start') return;
++            }
++            if (seq !== null) {
++                const latest = this.#latest.get(chat);
++                if (latest && sameScope(latest.scope,scope) && seq <= latest.seq) return;
++                if (scopeValid(scope)) this.#latest.set(chat,{scope:{...scope},seq});
++            }
++            if (type === 'turn/start') {
++                if (record) this.#finish(chat,record,'interrupted');
++                if (!scopeValid(scope) || seq === null || turn === null) return;
++                this.#active.set(chat,{scope:{...scope},turn,seq,start:this.#clock(),
++                    baseline:this.#projection(scope),reported:false,positive:false,invalid:false});
++                return;
++            }
++            if (!record) return;
++            if (seq === null || (turn !== null && turn !== record.turn)) {
++                record.invalid = true;
++                return;
++            }
++            if (seq <= record.seq) return;
++            record.seq = seq;
++            if (type === 'assistant/message' || type === 'assistant/attempt') {
++                const data = event.data;
++                const receipts = [data?.usage, ...(Array.isArray(data?.stream) ?
++                    data.stream.filter(c => c?.type === 'usage').map(c => c.usage) : [])];
++                record.reported ||= receipts.some(knownUsage);
++                record.positive ||= receipts.some(positiveUsage);
++                return;
++            }
++            const outcome = ['completed','cancelled','error'].includes(event.data?.reason?.kind) ? event.data.reason.kind : 'unknown';
++            if (turn === null || record.invalid) return this.#finish(chat,record,'ambiguous-event',null,outcome);
++            if (!record.reported) return this.#finish(chat,record,'usage-not-reported',null,outcome);
++            const end = this.#projection(scope);
++            if (!record.baseline || !end || keys.some(k => end[k] < record.baseline[k]))
++                return this.#finish(chat,record,'projection-unavailable-or-reset',null,outcome);
++            const usage = Object.fromEntries(keys.map(k => [k, end[k] - record.baseline[k]]));
++            const totalTokens = keys.reduce((sum,k)=>sum+usage[k],0);
++            if (!count(totalTokens) || (record.positive && totalTokens === 0))
++                return this.#finish(chat,record,'projection-incomplete',null,outcome);
++            this.#finish(chat,record,'observed-delta',{...usage,totalTokens},outcome);
++        } catch { this.#active.delete(chat); }
++    }
++    forget(chat) {
++        const record = this.#active.get(chat);
++        this.#latest.delete(chat);
++        if (record) try { this.#finish(chat,record,'interrupted'); } catch { this.#active.delete(chat); }
++    }
++    dispose() {
++        for (const chat of this.#active.keys()) this.forget(chat);
++        this.#active.clear();
++        this.#latest.clear();
++    }
++    snapshot(scope) {
++        return this.#rows.filter(r=>!scope || (r.account===scope.account && r.generation===scope.generation))
++            .map(({row})=>({...row, usage:row.usage ? {...row.usage} : null}));
++    }
++    summary(scope) {
++        const rows=this.snapshot(scope), observed=rows.filter(row=>row.usage!==null);
++        const totals = Object.fromEntries([...keys,'totalTokens'].map(k=>{
++            const sum=observed.reduce((n,r)=>n+r.usage[k],0);
++            return [k, observed.length && count(sum) ? sum : null];
++        }));
++        return {samples:rows.length, observed:observed.length, unknown:rows.length-observed.length, totals, cost:null};
++    }
++}
