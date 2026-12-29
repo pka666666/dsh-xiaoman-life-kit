@@ -629,7 +629,7 @@ export class ChatBridge {
             },
             followup: async instruction => {
                 const text = String(instruction ?? '').trim();
-                if (disposed || !checkAuthority() || task.status !== 'running' || task.cancelRequested || !text || text.length > 500)
+                if (disposed || !checkAuthority() || task.status !== 'running' || task.cancelRequested || agent.status !== 'running' || !text || text.length > 500)
                     return false;
                 await Promise.resolve(agent.followup(createUserMessage({
                     content: [{ type: 'text', text: '当前任务委托人的补充要求。请在当前任务内处理，不要新建任务，不要扩大操作范围；若与任务无关，不要改变任务目标。\n\n' + text }],
@@ -2363,9 +2363,9 @@ export class ChatBridge {
     captureAgreementOwnerTurn(agent) {
         return this._captureCurrentTurn(agent, false);
     }
-    invokeOwnerAgreement(args, agent, channel) {
+    invokeOwnerAgreement(args, agent, channel, { signal } = {}) {
         try {
-            if (!agent || agent.status !== 'running' || !channel ||
+            if (signal?.aborted || !agent || agent.status !== 'running' || !channel ||
                 this._lifeOwnerBridge() !== channel) {
                 return { ok: false, reason: 'owner-agreement-context-unavailable' };
             }
@@ -2379,7 +2379,7 @@ export class ChatBridge {
             if (!ownerTurn || ownerTurn() !== true) {
                 return { ok: false, reason: 'owner-agreement-context-unavailable' };
             }
-            return channel.applyOwnerAgreement(args, ownerTurn);
+            return channel.applyOwnerAgreement(args, ownerTurn, { signal });
         } catch {
             return { ok: false, reason: 'owner-agreement-context-unavailable' };
         }
