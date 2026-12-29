@@ -47,3 +47,7 @@ T07 尚未执行，不得标记通过。本文件只把锁定第 02 册 S01–S0
 T06 增加了管理员私聊专用的 qq_task_followup 工具和 AsyncTaskRunner.followup use case。它只向当前私聊中唯一仍运行的任务投递补充要求；多任务时必须提供 task_id；不新建任务，不接收模型指定的身份/账号/聊天 ID。Windows Node 24 [CI #835](https://github.com/pka666666/dsh-xiaoman-life-kit/actions/runs/52533210519) 312/312 PASS，OneBot 发行补丁与 overlay 一致。
 
 因此 S02 从“没有 follow-up 路由”推进到“有受控路由与离线合同测试”，但仍未通过真实 Host：需要验证模型是否正确选择工具、任务 Agent 是否把“短的放前面”落实到真实文件、无关聊天是否保持自然且不误触发。
+
+### S02 最新集成复核
+
+提交 `e0d355cdf0a7ff7fff181d8c6b036f592961840d` 的 [Windows CI #836](https://github.com/pka666666/dsh-xiaoman-life-kit/actions/runs/52533574581) 已通过：312/312 离线测试，Life 54 文件、OneBot 33 文件发行补丁一致。重复工具注册与私聊 ID 正则修复已通过该候选门禁。真实 Host 任务追加、最终文件排序、撤权与自然语言误触发仍待验收；T07 不放行。下一步优先 T05 可信观察接线，不以标题或 ASR 冒充声学证据，不新增默认模型调用。
