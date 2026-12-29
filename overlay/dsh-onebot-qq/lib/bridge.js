@@ -2274,8 +2274,10 @@ export class ChatBridge {
         try {
             const ref = splitChatId(chatId);
             if (ref.kind !== 'private') return false;
-            const admins = Array.isArray(this.deps.policy.adminUsers) ? this.deps.policy.adminUsers : [];
-            return admins.map(String).includes(String(ref.target));
+            // Life private context belongs only to the explicitly configured
+            // owner, never to every account with administrator permissions.
+            const ownerId = String(this.deps.policy?.lifeOwnerQQ ?? '').trim();
+            return /^[1-9]\d{5,15}$/.test(ownerId) && String(ref.target) === ownerId;
         }
         catch { return false; }
     }
