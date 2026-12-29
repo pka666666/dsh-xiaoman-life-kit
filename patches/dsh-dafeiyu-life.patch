@@ -5329,7 +5329,7 @@
      }
      throw hostUnavailable()
    }
-@@ -5207,28 +5268,36 @@
+@@ -5207,28 +5268,37 @@
      }
      return false
    }
@@ -5357,7 +5357,8 @@
 +        : standalone?mode.mode==='memory-foundation'&&!platformReady():automaticSession.current()
 +      return generationCurrent&&memoryCurrent&&isCurrent()}
 +    const work=()=>{if(!stillCurrent()||standalone&&!standaloneMemoryModelReady())throw sessionIntegrationPaused();return invokeMemoryPromptRaw(promptText,maxChars,{standalone,route,consolidation,onUsage,onTiming,onRoute:value=>{attemptedRoute=value}})}
-+    try{const output=standalone?await lifeResourceScheduler.runOwnerMemory(async()=>{phaseTimings.schedulerWaitMs=Date.now()-start;return work()},{waitMs:20_000}):await lifeResourceScheduler.run({lane:'background',resources:{model:1},waitMs:20_000},async()=>{phaseTimings.schedulerWaitMs=Date.now()-start;return work()})
++    const schedulerRequestedAt=Date.now()
++    try{const output=standalone?await lifeResourceScheduler.runOwnerMemory(async()=>{phaseTimings.schedulerWaitMs=Date.now()-schedulerRequestedAt;return work()},{waitMs:20_000}):await lifeResourceScheduler.run({lane:'background',resources:{model:1},waitMs:20_000},async()=>{phaseTimings.schedulerWaitMs=Date.now()-schedulerRequestedAt;return work()})
        if(!stillCurrent())throw sessionIntegrationPaused()
 -      modelInvocationJournal.record({scene:route,trigger:'memory',expectedScope,durationMs:Date.now()-start,
 +      if(accountBinding.generation()===epoch)modelInvocationJournal.record({tokenUsage,scene:route,trigger:'memory',expectedScope,durationMs:Date.now()-start,...phaseTimings,
@@ -5374,7 +5375,7 @@
      refreshCfg()
      const cancelOnPause=consolidation||automaticSession.scopedRevision?.()!==undefined
      if(cancelOnPause&&cfg.masterEnabled!==true)throw Error('大肥鱼已暂停，不启动后台模型调用')
-@@ -5242,7 +5311,7 @@
+@@ -5242,7 +5312,7 @@
        onRoute(actual)
        recordModelTask(stateDir,route)
        const prompt=boundedText(String(promptText),16500)
@@ -5383,7 +5384,7 @@
      }
      throw hostUnavailable()
    }
-@@ -5252,17 +5321,19 @@
+@@ -5252,17 +5322,20 @@
      const trigger=channel==='dm'?'incoming-dm':channel==='comment'?'incoming-comment':'host'
      const lane=channel==='dm'||channel==='comment'||route==='ownerDmAgent'?'social':
        route==='reflection'?'background':route==='videoSummary'?'background':route==='behaviorDecision'?'continuation':'exploration'
@@ -5391,9 +5392,10 @@
 +    let attemptedRoute, tokenUsage = null, phaseTimings={}
 +    const onUsage = usage => { tokenUsage = usage }
 +    const onTiming = timing => Object.assign(phaseTimings,timing)
++    const schedulerRequestedAt=Date.now()
      try{const output=await lifeResourceScheduler.run({lane,resources:{model:1},waitMs:lane==='social'?15_000:25_000},
 -      ()=>{if(!automaticSession.current()||accountBinding.generation()!==epoch||trustedLifeAccountTag()!==expectedScope)throw sessionIntegrationPaused();return invokeInteractionPromptRaw(promptText,maxChars,{...options,onRoute:route=>{attemptedRoute=route}})})
-+      ()=>{phaseTimings.schedulerWaitMs=Date.now()-start;if(!automaticSession.current()||accountBinding.generation()!==epoch||trustedLifeAccountTag()!==expectedScope)throw sessionIntegrationPaused();return invokeInteractionPromptRaw(promptText,maxChars,{...options,onUsage,onTiming,onRoute:route=>{attemptedRoute=route}})})
++      ()=>{phaseTimings.schedulerWaitMs=Date.now()-schedulerRequestedAt;if(!automaticSession.current()||accountBinding.generation()!==epoch||trustedLifeAccountTag()!==expectedScope)throw sessionIntegrationPaused();return invokeInteractionPromptRaw(promptText,maxChars,{...options,onUsage,onTiming,onRoute:route=>{attemptedRoute=route}})})
        // Provider work already started: discard a stale response, without treating it as an unstarted/refundable admission.
        if(!automaticSession.current()||accountBinding.generation()!==epoch||trustedLifeAccountTag()!==expectedScope)throw Error('life-model-result-scope-changed')
 -      modelInvocationJournal.record({scene:route==='videoSummary'?'video-summary':route,trigger,expectedScope,durationMs:Date.now()-start,purpose:options.decisionPurpose,admitted:Boolean(attemptedRoute),
@@ -5408,7 +5410,7 @@
      refreshCfg()
      if (requireMasterEnabled && cfg.masterEnabled !== true) throw new Error('大肥鱼已暂停，不生成互动回复')
      const native=hostModel()
-@@ -5271,7 +5342,7 @@
+@@ -5271,7 +5344,7 @@
        const actual=resolveHostModelRoute(hostSelection(),withDefaultModelEffort(cfg,custom))
        onRoute(actual)
        recordModelTask(stateDir,modelRoute==='videoSummary'?'video':modelRoute)
@@ -5417,7 +5419,7 @@
      }
      throw hostUnavailable()
    }
-@@ -7091,7 +7162,7 @@
+@@ -7091,7 +7164,7 @@
      return snap.ok===true?snap.rows:[]
    }
  
@@ -5426,7 +5428,7 @@
    // 主人明确长期事实由当前聊天中的语义记忆工具保存；B站生活经历不再逐条直塞长期记忆，
    // 而是保留精确档案 → 进入候选池 → 由受限反思模型凝练后，才进入 dafeiyu.json。
    // Both main Session consumers must read the same trusted host policy.
-@@ -7123,7 +7194,9 @@
+@@ -7123,7 +7196,9 @@
          const localScope=localSessionWillingnessScope()
          const current=()=>{
            refreshCfg()
@@ -5437,7 +5439,7 @@
              !trustedLifeAccountTag()&&localSessionWillingnessScope()===localScope)
          }
          if(!current())return {ok:false,reason:'life-private-read-unavailable',lifeAction:'blocked'}
-@@ -7159,7 +7232,7 @@
+@@ -7159,7 +7234,7 @@
      // Current-turn experience extraction reuses the private extractor; no raw transcript archive.
      getIdentityPrompt: () => {
        const voice=lifeVoiceContext({scene:'main',maxChars:8500})
@@ -5446,7 +5448,7 @@
      },
      getRetriever: () => memoryRetriever,
      getExperienceRecall: (query,limit,{withReceipt=false}={}) => lifeMemory?.recall({query,domain:'main-session',maxItems:limit,maxChars:3000,...(withReceipt?{withReceipt:true}:{})})||[],
-@@ -7232,6 +7305,9 @@
+@@ -7232,6 +7307,9 @@
      runTodo: async (id) => projectVideoTodoModelView(await runOwnerTodoWithFollowup(id),{role:sessionIntegration.getCapabilities()?.persona===true}),
      logger: {warn:(m)=>log('⚠️ '+m),info:(m)=>log(m)},
    })
@@ -5456,7 +5458,7 @@
    lifeMemory=createLifeMemoryGateway({dataDir:stateDir,getConfig:()=>cfg,getRelationship:uid=>{
      // An unavailable/closed index is NOT evidence that a known person is new.
      // Throw into the memory gateway's safe previous-half-life fallback.
-@@ -7273,6 +7349,7 @@
+@@ -7273,6 +7351,7 @@
        if(scope!==trustedLifeAccountTag()||!lifeMemory?.visualDetailCandidates({accountTag:scope,ids:[id]})[0])return embeddingIndex.removeVisualParents([id])
      }).catch(error=>log('深层向量增量更新失败：'+String(error?.message||error).slice(0,140)))
    },logger:{warn:m=>log('人生记忆：'+m)}})
@@ -5464,7 +5466,7 @@
    ctx.effect(()=>()=>lifeMemory?.close(),'bili-duty: 只读内存 FTS 关闭')
    const managedModelStorage=largeDataStatus(stateDir)
    embeddingRuntime=createEmbeddingRuntimeManager({dataDir:stateDir,cpuOnly:cfg.localModelCpuOnly===true,rootDir:storageDataPath(stateDir,'embedding-runtime'),
-@@ -7283,6 +7360,7 @@
+@@ -7283,6 +7362,7 @@
        if(current.target!==managedModelStorage.target||current.verifiedAt!==managedModelStorage.verifiedAt)throw Error('大型模型位置已变化，请完整重启 DSH')
      },logger:{warn:m=>log('本地语义运行时：'+m)}})
    embeddingIndex=createEmbeddingMemoryIndex({dataDir:stateDir,provider:embeddingRuntime,logger:{warn:m=>log('本地语义索引：'+m)}})
@@ -5472,7 +5474,7 @@
    // Independent of browser visibility and Life cadence; reuse the same refresh
    // guard used immediately before work and platform dispatch.
    refreshCfg()
-@@ -7415,6 +7493,7 @@
+@@ -7415,6 +7495,7 @@
      },
      getPersonalityEnabled:()=>{try{return personalityEvolution?.status().enabled===true}catch{return false}},
      onPersonalityProposals:(proposals,batch)=>personalityEvolution?.applyProposals(proposals,batch),
@@ -5480,7 +5482,7 @@
      onPersonalityObservations:(batch)=>personalityEvolution?.observeVerifiedExploration(batch),
      onResult:(event)=>{
        try{activityFeed.publish('reflection',{count:event.count});if(event.personalityAccepted)activityFeed.publish('personality',{count:event.personalityAccepted})}catch{}
-@@ -7428,7 +7507,13 @@
+@@ -7428,7 +7509,13 @@
        }
      },
      invokeModel: (prompt,maxChars,opt={}) => invokeInteractionPrompt(prompt,maxChars,{...opt,modelRoute:'reflection'}),
@@ -5495,7 +5497,7 @@
      onEmotion: ({mood,intensity,source='life-reflection',summary='',eventKey=''})=>{try{const result=emotionalState.update({mood,intensity,source,summary,eventKey});if(result?.duplicate!==true&&emotionRecall){scheduleEmotionRecall()}return result}catch(e){log('人生反思情绪更新失败：'+String(e?.message||e).slice(0,100));return {ok:false}}},
      logger: {warn:(m)=>log('⚠️ '+m),info:(m)=>log(m)},
    })
-@@ -7436,6 +7521,7 @@
+@@ -7436,6 +7523,7 @@
    instanceShutdown.register('reflection-periodic',()=>lifeReflection.closeAndWait())
    ctx.effect(() => () => lifeReflection.stop(), 'bili-duty: 人生记忆自主反思')
    lifeMemoryCoordinator=createLifeMemoryCoordinator({dataDir:stateDir,memoryGateway:lifeMemory,lifeReflection,getAccountTag:trustedLifeAccountTag,getAccountEpoch:()=>accountBinding.generation(),logger:{warn:m=>log('人生记忆协调：'+m)}})
@@ -5503,7 +5505,7 @@
    // A scoped temporary DM buffer (excluded from portable backups). The existing
    // reflection model route summarizes closed/idle/capacity-bounded segments;
    // Life Reflection independently decides what becomes long-term knowledge.
-@@ -7691,8 +7777,10 @@
+@@ -7691,8 +7779,10 @@
          // Reuse the existing verified, tool-free standalone memory model and
          // its owner-memory resource slot; do not fabricate a platform scope.
          if(!standaloneMemoryModelReady())throw Error('life-local-model-unavailable')
@@ -5516,7 +5518,7 @@
          return result
        }
        return invokeInteractionPrompt(prompt,maxChars,{modelRoute:'behaviorDecision'})
-@@ -9678,6 +9766,41 @@
+@@ -9678,6 +9768,41 @@
    const dailyBackupStart=setTimeout(()=>{void runDailyBackup()},90_000)
    dailyBackupStart.unref?.()
    ctx.effect(()=>()=>{clearTimeout(dailyBackupStart);clearInterval(dailyBackupTimer)},'bili-duty: 每日业务备份任务关闭')
@@ -5558,7 +5560,7 @@
    let storageModelVerification=null,storageModelVerificationBusy=false,storageLifeVerification=null,storageExternalLifeVerification=null
    const storageModelVerificationKey=()=>{
      refreshCfg();const storage=largeDataStatus(stateDir)
-@@ -10045,7 +10168,7 @@
+@@ -10045,7 +10170,7 @@
        }catch(e){return sendJson(res,409,{ok:false,error:String(e?.message||e).slice(0,240)})}
      }
      // v2.4.69: user-configured backup directory and SQLite memory snapshots; never use OS Temp.
@@ -5567,7 +5569,7 @@
        const origin = String(req.headers.origin || '')
        const host = String(req.headers.host || '')
        if (origin && (!host || ![ `http://${host}`, `https://${host}` ].includes(origin)))
-@@ -10055,11 +10178,46 @@
+@@ -10055,11 +10180,46 @@
        const action = path.split('/').pop()
        // Backup browsing returns memory texts and file inventory; the local
        // desktop session is the only authorized reader of these new endpoints.
@@ -5615,7 +5617,7 @@
          if (action === 'location') {
            const body = await readBody(req, 12_000)
            const folder = requireBackupDirectory(body?.directory, {create:true})
-@@ -12033,7 +12191,17 @@
+@@ -12033,7 +12193,17 @@
      }
      if (req.method === 'POST' && path === '/api/bili-duty/main-session/memory/delete') {
        const body=await readBody(req),id=String(body?.id||'')
@@ -5634,7 +5636,7 @@
        catch(e){ return sendJson(res,400,{ok:false,error:String(e?.message||e).slice(0,220)}) }
      }
      if (req.method === 'POST' && path === '/api/bili-duty/main-session/memory/import-fish') {
-@@ -12530,7 +12698,7 @@
+@@ -12530,7 +12700,7 @@
      if (req.method === 'GET' && path === '/api/bili-duty/model-invocations') {
        // Only bounded metadata for the current verified account; never prompt,
        // reply, token secret, UID or raw provider error response.
@@ -5643,7 +5645,7 @@
          videoHeadlessCallsNotCovered:false,daily:modelInvocationJournal.dailySummary(),entries:modelInvocationJournal.recent(40)})
      }
      if (req.method === 'GET' && path === '/api/bili-duty/model-usage') {
-@@ -13616,8 +13784,62 @@
+@@ -13616,8 +13786,62 @@
    // Normal activation has registered the main business entrypoints and cleanup.
    // Reuse the bounded shutdown: release only our lease after registered work
    // settles. Partial activation/maintenance and failed or timed-out stops retain it.
