@@ -4359,7 +4359,8 @@
 +                return [];
 +            }
              if (!this.ctx.connected()) {
-                 if (options.queuable === true) {
+-                if (options.queuable === true) {
++                if (options.queuable === true && !options.expectedAccountId) {
                      // pipeline-hooks.md #23: the park used to be silent.
 @@ -430,6 +485,16 @@
                  this.ctx.trace?.(chatId, { stage: 'outbound', ok: false, reason: TRACE_REASONS.outboundNotConnected });
@@ -4396,7 +4397,7 @@
 +                try {
 +                    const file = await this.ctx.stickerFile?.(chatId, stickerId);
 +                    if (typeof file === 'string' && file !== '') {
-+                        const stickerMsgId = await this.sendMsg(chatId, [{ type: 'image', data: { file } }], {});
++                        const stickerMsgId = await this.sendMsg(chatId, [{ type: 'image', data: { file } }], options);
 +                        if (stickerMsgId !== undefined)
 +                            ids.push(stickerMsgId);
 +                    }
@@ -4494,19 +4495,20 @@
      }
      /** One self-written forward node: bot uin, name ≤24, one text segment ≤500. */
      textForwardNode(node) {
-@@ -784,8 +913,10 @@
+@@ -784,8 +913,11 @@
      }
      /** Route built node segments to send_forward_msg (group) or
       * send_private_forward_msg (private). Shared by both forward paths. */
 -    async dispatchForward(chatId, messages) {
 +    async dispatchForward(chatId, messages, options) {
++        this.assertExpectedAccount(options);
          const ref = splitChatId(chatId);
 +        if (ref.kind === 'group' && this.groupOutboundPaused(chatId))
 +            throw new OneBotActionError('群聊处于禁言/离群退避或等待显式 @，已暂停发送');
          const target = Number(ref.target);
          if (!Number.isFinite(target))
              throw new OneBotActionError('invalid chat target: ' + chatId);
-@@ -795,5 +926,8 @@
+@@ -795,5 +927,8 @@
          else {
              await this.ctx.call('send_private_forward_msg', { user_id: target, messages }, chatId);
          }
