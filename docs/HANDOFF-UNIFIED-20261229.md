@@ -306,3 +306,12 @@ PR #15 最新 head `3632a430b121a38e0062d6d01297b0f715a86925` 已通过 Windows 
 - Final Windows Node 24 CI run 538 passed: syntax 135 files; patch coverage Life 49 / OneBot 28; privacy scan 175 text files clean; offline tests **263/263** across 38 files; pinned upstream patch application succeeded.
 - `dsh-dafeiyu-life@2.8.7` 50 files and `dsh-onebot-qq@0.12.1` 28 files match their overlays byte-for-byte after LF normalization. `patches/dsh-dafeiyu-life.patch` now includes the usage journal aggregation, route grouping hardening and memeRules telemetry changes.
 - This is code-level validation only. Live provider billing and 24–48h real-use measurement remain pending; no production deployment or main merge.
+
+
+## Passive invocation identity and phase timing — implementation pending fresh CI (2026-12-29)
+
+- Added a random UUID `invocationId` per retained Host wrapper row (not a provider-attempt ID; DSH adapter-internal retries remain opaque).
+- Journal schema v3 stores bounded nullable scheduler admission wait, Host preparation, first stream-chunk latency and exposed provider-stream wall duration. The first stream chunk may be a usage event, and stream duration is not provider-internal compute time.
+- Life interaction and memory callsites capture scheduler wait without changing queue settings. Host stream helper captures preparation/stream phases. Timing observer errors are isolated; no prompts or replies are recorded.
+- Added synthetic tests for observer isolation, UUID uniqueness, aggregation and invalid timing rejection. Distribution patch synchronized.
+- This batch has not yet received fresh Windows CI. Do not deploy/merge until syntax, 263+ offline tests, privacy scan and exact upstream patch application all pass. No model, personality, memory or autonomy behavior changes.
