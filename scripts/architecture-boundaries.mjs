@@ -31,3 +31,13 @@ export const legacyCycles = Object.freeze([
 export function architectureRegressions(graph) {
  return { forbidden: boundaryViolations(graph), expandedCycles: addedCyclePairs(legacyCycles, graph.cycles) }
 }
+
+// Classification is coverage evidence, not approval of unknown modules.
+export function classificationCoverage(nodes, layers=classified) {
+ const present=new Set(nodes)
+ return {
+  classified:nodes.filter(node=>Object.hasOwn(layers,node)).map(node=>({node,layer:layers[node]})),
+  unclassified:nodes.filter(node=>!Object.hasOwn(layers,node)),
+  missingClassified:Object.keys(layers).filter(node=>!present.has(node)),
+ }
+}
