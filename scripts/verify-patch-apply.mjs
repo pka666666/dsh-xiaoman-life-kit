@@ -3,6 +3,7 @@
 // Otherwise unpack the exact npm versions targeted by the overlays,
 // apply the distributable patches, then compare every resulting file to overlay/.
 import fs from 'node:fs'
+import { boundaryViolations } from './architecture-boundaries.mjs'
 import { scanDependencies, findCycles } from './dependency-inventory.mjs'
 import os from 'node:os'
 import path from 'node:path'
@@ -139,6 +140,8 @@ try {
   }
   const inventory = scanDependencies([...patchedRoots, ['shared', path.join(temp, 'shared')]])
   inventory.cycles = findCycles(inventory)
+  inventory.boundaryViolations = boundaryViolations(inventory)
+  console.log('[architecture-boundaries] ' + JSON.stringify(inventory.boundaryViolations))
   console.log('[dependency-cycles] ' + JSON.stringify(inventory.cycles))
   const report = path.join(repo, 'dependency-inventory.json')
   fs.writeFileSync(report, JSON.stringify(inventory, null, 2) + '\n')
