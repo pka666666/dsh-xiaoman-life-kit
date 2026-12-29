@@ -49,7 +49,9 @@ test('T07 controlled S01-S04 simulation: one owner, one agreement version, one t
   assert.equal(evidence(context,input('title-only')).reason,'observation-evidence-incomplete')
   const retain=createPassiveAgreementRetention({kernel,readObservation,mode:'isolated-simulation'})
   const candidate=retain(context,input('valid'))
-  assert.equal(candidate.ok,true);assert.equal(candidate.simulationOnly,true);assert.equal(candidate.quiet,true)
+  assert.equal(candidate.ok,true)
+  assert.equal(candidate.candidate.simulationOnly,true)
+  assert.equal(candidate.quiet,true)
   assert.equal('maySend' in candidate,false)
   assert.equal(kernel.currentCandidates(context,{agreementId:accept.id,revision:1}).candidates.length,1)
 
@@ -69,7 +71,7 @@ test('T07 controlled S01-S04 simulation: one owner, one agreement version, one t
   assert.equal(followup.ok,true);assert.equal(followup.taskId,task.taskId)
   assert.deepEqual(received,[{id:task.taskId,text:'短的放前面'}])
   assert.equal(runner.tasks.size,1)
-  assert.equal((await runner.followup({chatId:'private:'+otherAdmin,userId:otherAdmin,taskId:task.taskId,instruction:'跨账号修改'})).reason,'no-active-task')
+  assert.equal((await runner.followup({chatId:'private:'+otherAdmin,userId:otherAdmin,taskId:task.taskId,instruction:'跨账号修改'})).reason,'task-not-running')
   hold.resolve()
   await runner.tasks.get(task.taskId)._done
   await runner.stop()
