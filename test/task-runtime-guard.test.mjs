@@ -66,3 +66,13 @@ test('task runtime guard rejects a replaced transport even when the bot ID is un
   const f = fixture(); f.setConnection({ id: 'socket-2' });
   assert.match(f.guard(f.execution), /连接代际/);
 });
+
+test('task runtime guard fails closed when the current transport is absent or unreadable', () => {
+  const f = fixture(); f.setConnection(undefined);
+  assert.match(f.guard(f.execution), /连接代际/);
+  const g = fixture();
+  const guard = createTaskRuntimeGuard({ task: g.task, sessionId: 'onebot-task-session-1', expectedBotId: 'bot-01',
+    expectedConnection: {}, getAdminUsers: () => ['10001'], getCurrentBotId: () => 'bot-01',
+    getCurrentConnection: () => { throw new Error('transport unavailable'); }, isStopping: () => false, now: () => 1000 });
+  assert.match(guard(g.execution), /连接代际/);
+});
