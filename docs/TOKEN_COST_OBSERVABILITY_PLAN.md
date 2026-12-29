@@ -129,3 +129,20 @@ The earlier statement that QQ's available DSH usage is only a cumulative snapsho
 The token-meter README describes `llm/retry-started` closing the same-attempt replacement scope; the source fold is authoritative for the pinned tag and additionally handles `assistant/attempt` finish boundaries. Keep tests for stream usage replaced by final message usage, retry adding a second billed attempt, recovered attempts, incomplete lifecycle and missing optional cache buckets. Do not infer provider-internal retries hidden below the adapter unless they emit durable retry/attempt evidence.
 
 This is a source audit and plan correction only. No runtime instrumentation or provider billing collection is claimed by this section.
+
+
+## 10. XiaoMan QQ task usage path audit — implementation already exists
+
+Direct source review of the R3 branch found the QQ task path is further along than section 9's blocker wording suggested:
+
+- `overlay/dsh-onebot-qq/lib/bridge.js` (blob `4587c3251f4ccbd5efb6055036a1d46d87d79d03`) resolves `tokenMeter` and `sessionProjections` from the task Agent context/host context. `readTokenUsage()` reads `agent.session`'s `values.tokenUsage` projection and exposes the four disjoint cumulative buckets. Each task has its own Agent Session, so the projection's Session-wide cumulative totals are naturally scoped to that task Session, including multiple turns/retries within it.
+- `overlay/dsh-onebot-qq/lib/async-task-runner.js` (blob `b95841b6f95039292ee918fcf47278d92c74eba3`) marks usage as reported only on the exact task Session's `assistant/attempt` or `assistant/message` event, then reads the projection after the Agent is idle. It validates safe integer buckets and derives total only from the four disjoint buckets. Missing usage stays absent. Event admission is already fenced by task/session/account/admin state and monotonic event seq.
+- Existing `test/fg-token-observability-acceptance.test.mjs` covers host calls and QQ runner behavior with synthetic usage, including usage retained after failure/cancellation, missing usage absent, late events after revoke/account-generation change ignored, and journal account-scope rejection. Its QQ handle is a controlled fake; it does NOT mount a real DSH Session projection.
+
+### Corrected status
+
+The QQ bridge integration is implemented; do not start a parallel ledger or duplicate usage aggregation. The remaining validation gap is an isolated integration test using the pinned DSH 0.3.0-rc.5 token-meter projection fold (or a source-faithful imported projection) and a real Agent Session event stream, then proving the bridge's `readTokenUsage()` returns the aggregate for that exact Session. Also test that a task with no usage projection returns null and cannot inherit usage from another Session. Keep Windows staging separate.
+
+### Next safe implementation action
+
+Add deterministic tests for the actual DSH projection semantics (stream sample replaced by final message sample; retry adds a second attempt; multiple turns aggregate; absent optional cache buckets remain unknown in exact turn accounting) and a bridge-level Session-isolation test. Avoid production logic changes unless those tests expose a defect. Current unit/acceptance suite's synthetic tests are not evidence of live DSH plugin mounting.
