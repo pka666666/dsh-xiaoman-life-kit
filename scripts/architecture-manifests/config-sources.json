@@ -1,0 +1,472 @@
+{
+  "schemaVersion": 1,
+  "purpose": "Configuration source, default, schema and consumer inventory for T01/T13. A source is a module-level definition, not a runtime read. Duplicate sources are recorded, not silently unified.",
+  "statuses": [
+    "single-source",
+    "two-parallel-sources",
+    "schema-and-defaults-duplicate",
+    "shared-constants-no-schema",
+    "inconsistent-metadata",
+    "legacy-compat",
+    "projection"
+  ],
+  "requiredDomains": {
+    "life-decision-quota": [
+      "life-decision-quota"
+    ],
+    "qq-settings": [
+      "qq-settings",
+      "qq-notices",
+      "qq-napcat-api"
+    ],
+    "memory-limits": [
+      "memory-limits"
+    ],
+    "model-routing": [
+      "life-model-routing"
+    ],
+    "task-limits": [
+      "qq-task-limits",
+      "life-task-limits"
+    ]
+  },
+  "knownDuplicateIds": [
+    "qq-settings",
+    "qq-notices",
+    "qq-async-task-agent-preset",
+    "life-host-schema-vs-defaults",
+    "life-decision-quota",
+    "memory-limits",
+    "life-model-routing",
+    "life-task-limits",
+    "life-pace-policy",
+    "life-contact-policy",
+    "life-social-grants",
+    "qq-napcat-api"
+  ],
+  "sources": [
+    {
+      "id": "qq-settings",
+      "domain": "qq-settings",
+      "schema": "dsh-onebot-qq/lib/index.js Config (zod/schemastery object, 136 top-level keys)",
+      "sources": [
+        {
+          "module": "dsh-onebot-qq/lib/index.js",
+          "symbol": "Config"
+        },
+        {
+          "module": "dsh-onebot-qq/lib/settings-remote.js",
+          "symbol": "SCHEMA_DEFAULTS/ALL_KEYS/SETTINGS_GROUPS/NUMBER_RANGE"
+        },
+        {
+          "module": "dsh-onebot-qq/lib/client.js",
+          "symbol": "DEFAULTS/configSchema/patchSchema bundle copy"
+        }
+      ],
+      "defaults": "89 default expressions in Config vs SCHEMA_DEFAULTS 89 entries (88 keys in ALL_KEYS plus notices); measured common-key defaults currently equal but maintained twice",
+      "duplicateSources": true,
+      "status": "two-parallel-sources",
+      "consumers": [
+        "dsh-onebot-qq/lib/index.js",
+        "dsh-onebot-qq/lib/bridge.js",
+        "dsh-onebot-qq/lib/settings-remote.js",
+        "dsh-onebot-qq/lib/client.js",
+        "dsh-onebot-qq/lib/connection.js",
+        "dsh-onebot-qq/lib/napcat-api.js",
+        "dsh-onebot-qq/lib/notices.js"
+      ],
+      "evidence": "Config keys not in ALL_KEYS=53 (incl. lifeOwnerQQ, permissions, segments, asyncTasks*, deprecated aliases); ALL_KEYS keys not in Config=5 (4 pending + flattened memberTools); reducer 88 keys",
+      "notes": "No runtime single schema: host validates Config while settings panel validates ALL_KEYS/SCHEMA_DEFAULTS. A change must edit both plus client bundle."
+    },
+    {
+      "id": "qq-notices",
+      "domain": "qq-settings",
+      "schema": "Config.notices nested object (5 booleans) and SCHEMA_DEFAULTS.notices",
+      "sources": [
+        {
+          "module": "dsh-onebot-qq/lib/index.js",
+          "symbol": "Config.notices"
+        },
+        {
+          "module": "dsh-onebot-qq/lib/settings-remote.js",
+          "symbol": "SCHEMA_DEFAULTS.notices/NOTICE_KEYS"
+        },
+        {
+          "module": "dsh-onebot-qq/lib/notices.js",
+          "symbol": "notice semantics interpreter"
+        }
+      ],
+      "defaults": "steerAccepted/queue/answerAccepted/deferredTimeout/rateLimited all true on both sides",
+      "duplicateSources": true,
+      "status": "two-parallel-sources",
+      "consumers": [
+        "dsh-onebot-qq/lib/notices.js",
+        "dsh-onebot-qq/lib/bridge.js",
+        "dsh-onebot-qq/lib/settings-remote.js",
+        "dsh-onebot-qq/lib/index.js"
+      ],
+      "evidence": "Both default maps duplicate five keys; notices.js interprets true/unset as default text, false/empty as silent, non-empty string as custom copy without schema length/content validation",
+      "notes": "Values match today; schema does not validate custom text semantics."
+    },
+    {
+      "id": "qq-async-task-agent-preset",
+      "domain": "qq-settings",
+      "schema": "SCHEMA_DEFAULTS/SETTINGS_GROUPS only; absent from Config and ALL_KEYS",
+      "sources": [
+        {
+          "module": "dsh-onebot-qq/lib/settings-remote.js",
+          "symbol": "SETTINGS_GROUPS.session/SCHEMA_DEFAULTS.asyncTaskAgentPreset"
+        },
+        {
+          "module": "dsh-onebot-qq/lib/index.js",
+          "symbol": "Config (no key)"
+        }
+      ],
+      "defaults": "'' in SCHEMA_DEFAULTS; hidden from effectiveConfig and rejected as unknown by validatePatch",
+      "duplicateSources": true,
+      "status": "inconsistent-metadata",
+      "consumers": [
+        "dsh-onebot-qq/lib/settings-remote.js",
+        "dsh-onebot-qq/lib/client.js"
+      ],
+      "evidence": "Group includes asyncTaskAgentPreset but ALL_KEYS omits it; Config has no top-level key",
+      "notes": "Known gap deliberately left unchanged to preserve unknown-key rejection and client contract; requires host/client/gateway coordinated fix."
+    },
+    {
+      "id": "qq-napcat-api",
+      "domain": "qq-settings",
+      "schema": "Config.napcatApiAllow/FileRoots -> napcat-api.js whitelist",
+      "sources": [
+        {
+          "module": "dsh-onebot-qq/lib/napcat-api.js",
+          "symbol": "DEFAULT_NAPCAT_API_ALLOW/configureNapcatApi"
+        },
+        {
+          "module": "dsh-onebot-qq/lib/settings-remote.js",
+          "symbol": "SCHEMA_DEFAULTS.napcatApiAllow"
+        }
+      ],
+      "defaults": "15-item allowlist referenced from shared constant in runtime; remote settings table carries the same list",
+      "duplicateSources": true,
+      "status": "two-parallel-sources",
+      "consumers": [
+        "dsh-onebot-qq/lib/napcat-api.js",
+        "dsh-onebot-qq/lib/index.js",
+        "dsh-onebot-qq/lib/settings-remote.js"
+      ],
+      "evidence": "index imports DEFAULT_NAPCAT_API_ALLOW; settings-remote default table is a separate literal copy (value parity not inferred from source)",
+      "notes": "Runtime imports the constant while settings-remote keeps a separate literal default table; both must stay in sync."
+    },
+    {
+      "id": "qq-task-limits",
+      "domain": "task-limits",
+      "schema": "Config.asyncTasksEnabled/asyncTasksMaxConcurrent/asyncTasksMaxQueued/asyncTasksTimeoutMs/asyncTasksMaxPromptChars/asyncTasksMaxResultChars",
+      "sources": [
+        {
+          "module": "dsh-onebot-qq/lib/index.js",
+          "symbol": "Config.asyncTasks*"
+        }
+      ],
+      "defaults": "enabled true; maxConcurrent 2 (1..8); maxQueued 8 (0..50); timeoutMs 1800000; maxPromptChars 8000; maxResultChars 3500",
+      "duplicateSources": false,
+      "status": "single-source",
+      "consumers": [
+        "dsh-onebot-qq/lib/index.js",
+        "dsh-onebot-qq/lib/bridge.js",
+        "dsh-onebot-qq/lib/async-task-runner.js",
+        "dsh-onebot-qq/lib/tools.js"
+      ],
+      "evidence": "Only zod Config defines defaults/ranges; bridge passes values to AsyncTaskRunner; these keys are not in settings-remote ALL_KEYS",
+      "notes": "Settings page cannot edit task limits (53 zod-only keys gap)."
+    },
+    {
+      "id": "life-host-schema-vs-defaults",
+      "domain": "life-config",
+      "schema": "dsh-dafeiyu-life/index.js Config (schemastery z.object) AND DEFAULTS object",
+      "sources": [
+        {
+          "module": "dsh-dafeiyu-life/index.js",
+          "symbol": "Config (host schema)"
+        },
+        {
+          "module": "dsh-dafeiyu-life/index.js",
+          "symbol": "DEFAULTS (runtime fallback/whitelist/type table)"
+        },
+        {
+          "module": "dsh-dafeiyu-life/index.js",
+          "symbol": "legacyExperienceDefaults/legacySocialRecommendationDefaults"
+        }
+      ],
+      "defaults": "Same keys are declared in Config .default(...) and again in DEFAULTS; legacy installs have a third legacy default set",
+      "duplicateSources": true,
+      "status": "schema-and-defaults-duplicate",
+      "consumers": [
+        "dsh-dafeiyu-life/index.js",
+        "dsh-dafeiyu-life/lib/config-precedence.mjs",
+        "dsh-dafeiyu-life/lib/life-settings-control.mjs",
+        "dsh-dafeiyu-life/lib/life-settings-projection.mjs"
+      ],
+      "evidence": "loadCfg merges host row normalized by DEFAULTS, config.json normalized by legacy/new defaults, _set/local-override touched keys; DEFAULTS also acts as whitelist/type table; clampPatch holds separate range table",
+      "notes": "No single schema validation entry. Defaults are duplicated between Config defaults and DEFAULTS even when both reference shared constants."
+    },
+    {
+      "id": "life-decision-quota",
+      "domain": "life-decision-quota",
+      "schema": "life-quota-policy.mjs LIFE_DECISION_QUOTA + life-settings-control PACE/DEFAULT_LIFE_PACE + index Config/DEFAULTS",
+      "sources": [
+        {
+          "module": "dsh-dafeiyu-life/lib/life-quota-policy.mjs",
+          "symbol": "LIFE_DECISION_QUOTA {min:0,max:500,default:24}"
+        },
+        {
+          "module": "dsh-dafeiyu-life/lib/life-settings-control.mjs",
+          "symbol": "PACE quiet/natural/lively dailyLimit 160/200/250"
+        },
+        {
+          "module": "dsh-dafeiyu-life/index.js",
+          "symbol": "Config.autonomousPlannerDailyLimit default DEFAULT_LIFE_PACE.dailyLimit; DEFAULTS same; legacyExperienceDefaults uses LIFE_DECISION_QUOTA.default"
+        }
+      ],
+      "defaults": "quota policy default 24; new-install schema/DEFAULTS default 200 via natural pace; legacy-install default 24; clamp range uses quota min/max 0..500; normalizer fallback 24",
+      "duplicateSources": true,
+      "status": "two-parallel-sources",
+      "consumers": [
+        "dsh-dafeiyu-life/index.js",
+        "dsh-dafeiyu-life/lib/autonomous-planner.mjs",
+        "dsh-dafeiyu-life/lib/life-settings-projection.mjs",
+        "dsh-dafeiyu-life/lib/quick-setup-options.mjs",
+        "dsh-dafeiyu-life/lib/life-settings-control.mjs"
+      ],
+      "evidence": "LIFE_DECISION_QUOTA.default=24 vs DEFAULT_LIFE_PACE.dailyLimit=200; schema and DEFAULTS both read DEFAULT_LIFE_PACE; normalizer independently falls back to 24",
+      "notes": "Intentional-looking split between legacy/quota-policy and new pace presets but same field has two defaults; changing default requires editing quota policy, pace presets, schema and DEFAULTS. Treat as high-attention governance item."
+    },
+    {
+      "id": "life-social-attention-quota",
+      "domain": "life-decision-quota",
+      "schema": "life-quota-policy.mjs SOCIAL_ATTENTION_QUOTA",
+      "sources": [
+        {
+          "module": "dsh-dafeiyu-life/lib/life-quota-policy.mjs",
+          "symbol": "SOCIAL_ATTENTION_QUOTA {min:0,max:288,default:288,runtimeFallback:24}"
+        }
+      ],
+      "defaults": "288 configured default; runtime fallback 24 intentionally separate constant",
+      "duplicateSources": false,
+      "status": "single-source",
+      "consumers": [
+        "dsh-dafeiyu-life/index.js",
+        "dsh-dafeiyu-life/lib/autonomous-planner.mjs",
+        "dsh-dafeiyu-life/lib/life-settings-projection.mjs"
+      ],
+      "evidence": "Config and DEFAULTS both import SOCIAL_ATTENTION_QUOTA.default; planner imports runtimeFallback",
+      "notes": "Single constant module; do not merge runtimeFallback with configured default."
+    },
+    {
+      "id": "memory-limits",
+      "domain": "memory-limits",
+      "schema": "private-conversation-limits.mjs constants (no schema) + index Config/DEFAULTS memory fields + clampPatch ranges",
+      "sources": [
+        {
+          "module": "dsh-dafeiyu-life/lib/private-conversation-limits.mjs",
+          "symbol": "PRIVATE_CONVERSATION_MAX_SEGMENTS/TURNS/CHARS/MESSAGE_CHARS"
+        },
+        {
+          "module": "dsh-dafeiyu-life/index.js",
+          "symbol": "Config/DEFAULTS mainSessionMemory*/ownerDmAgentContext*/dmContextMessages"
+        },
+        {
+          "module": "dsh-dafeiyu-life/lib/context-budget.mjs",
+          "symbol": "bounded prompt JSON/text helpers (pure runtime caps)"
+        }
+      ],
+      "defaults": "private conversation: segments 120, turns 14, chars 6500, message 4000; main session memory: half-life 30d, threshold 0.35, maxItems 8, maxChars 1200, factsMax 2; owner DM context turns 6/chars 1500; dmContextMessages 40",
+      "duplicateSources": true,
+      "status": "shared-constants-no-schema",
+      "consumers": [
+        "dsh-dafeiyu-life/lib/private-conversation-experiences.mjs",
+        "dsh-dafeiyu-life/lib/life-memory-gateway.mjs",
+        "dsh-dafeiyu-life/lib/memory-retriever.mjs",
+        "dsh-dafeiyu-life/lib/owner-dm-agent.mjs",
+        "dsh-dafeiyu-life/lib/main-session-bridge.mjs",
+        "dsh-dafeiyu-life/lib/life-settings-control.mjs"
+      ],
+      "evidence": "private-conversation-limits constants are imported by collectors but have no user-facing schema/validation; memory limits appear in Config and DEFAULTS separately; bounds in clampPatch duplicated from defaults",
+      "notes": "No single validation entry for memory caps; partial numeric clamps live in index.js."
+    },
+    {
+      "id": "life-model-routing",
+      "domain": "model-routing",
+      "schema": "model-routing.mjs effectiveModelSelection/configuredTaskModelRoute/withDefaultModelEffort + Config/DEFAULTS per-task model fields",
+      "sources": [
+        {
+          "module": "dsh-dafeiyu-life/lib/model-routing.mjs",
+          "symbol": "configuredTaskModelRoute/effectiveModelSelection/withDefaultModelEffort"
+        },
+        {
+          "module": "dsh-dafeiyu-life/index.js",
+          "symbol": "Config/DEFAULTS pluginDefault/video/behaviorDecision/interaction/mainSessionReflection/mainSessionMemory/dailyDynamic/ownerDmAgent/memeRules model fields"
+        },
+        {
+          "module": "dsh-dafeiyu-life/lib/vision-model-route.mjs",
+          "symbol": "vision model route"
+        },
+        {
+          "module": "dsh-dafeiyu-life/lib/host-model-image-settings.mjs",
+          "symbol": "image model settings"
+        }
+      ],
+      "defaults": "all task override provider/model/effort strings default '' (inherit plugin default or host default); behaviorDecision inherits interaction; main/video/videoSummary share video route",
+      "duplicateSources": true,
+      "status": "schema-and-defaults-duplicate",
+      "consumers": [
+        "dsh-dafeiyu-life/index.js",
+        "dsh-dafeiyu-life/lib/host-model-call.mjs",
+        "dsh-dafeiyu-life/lib/autonomous-planner.mjs",
+        "dsh-dafeiyu-life/lib/life-reflection.mjs",
+        "dsh-dafeiyu-life/lib/main-session-bridge.mjs",
+        "dsh-dafeiyu-life/lib/owner-dm-agent.mjs",
+        "dsh-dafeiyu-life/lib/model-task-usage.mjs"
+      ],
+      "evidence": "model-routing.mjs centralizes resolution, but each task's provider/model/effort default is declared both in Config schema and DEFAULTS; vision has a separate route module; host-model-image-settings has separate image model settings",
+      "notes": "Resolution logic is mostly single; field definitions and vision/image routing are split across modules. Avoid adding new per-task field copies."
+    },
+    {
+      "id": "life-task-limits",
+      "domain": "task-limits",
+      "schema": "index Config/DEFAULTS ownerTodo*/autonomousPlanner*/dailyDynamic/comment daily limits + clampPatch",
+      "sources": [
+        {
+          "module": "dsh-dafeiyu-life/index.js",
+          "symbol": "Config/DEFAULTS ownerTodoFollowupDailyLimit/autonomousPlannerDailyLimit/dailyDynamicDailyLimit/commentReplyPerDay/etc"
+        }
+      ],
+      "defaults": "ownerTodoFollowupDailyLimit 12, ownerTodoFollowupCooldownMinutes 60, dailyDynamicDailyLimit 1, commentReplyPerDay 1000; automation intervals in minutes",
+      "duplicateSources": true,
+      "status": "schema-and-defaults-duplicate",
+      "consumers": [
+        "dsh-dafeiyu-life/index.js",
+        "dsh-dafeiyu-life/lib/owner-todo-followup.mjs",
+        "dsh-dafeiyu-life/lib/autonomous-planner.mjs",
+        "dsh-dafeiyu-life/lib/daily-dynamic.mjs",
+        "dsh-dafeiyu-life/lib/comment-interact.mjs"
+      ],
+      "evidence": "Same task-limit fields declared in Config schema and DEFAULTS; clampPatch repeats numeric ranges/defaults",
+      "notes": "No task-limit registry; each module reads cfg fields directly."
+    },
+    {
+      "id": "life-pace-policy",
+      "domain": "life-config",
+      "schema": "life-settings-control PACE/LEGACY_PACE/DEFAULT_LIFE_PACE + quick-setup-options + recommended-experience-settings + quota-preset",
+      "sources": [
+        {
+          "module": "dsh-dafeiyu-life/lib/life-settings-control.mjs",
+          "symbol": "PACE/LEGACY_PACE/DEFAULT_LIFE_PACE"
+        },
+        {
+          "module": "dsh-dafeiyu-life/lib/quick-setup-options.mjs",
+          "symbol": "setup option presets"
+        },
+        {
+          "module": "dsh-dafeiyu-life/lib/recommended-experience-settings.mjs",
+          "symbol": "RECOMMENDED_EXPERIENCE_GROUPS"
+        },
+        {
+          "module": "dsh-dafeiyu-life/lib/quota-preset.mjs",
+          "symbol": "QUOTA_PRESETS"
+        }
+      ],
+      "defaults": "PACE natural: minutes 15, dailyLimit 200, video interval 20, read 5, pick 5; quiet/lively presets 30/160/30/3/3 and 10/250/15/8/5",
+      "duplicateSources": true,
+      "status": "two-parallel-sources",
+      "consumers": [
+        "dsh-dafeiyu-life/index.js",
+        "dsh-dafeiyu-life/lib/life-settings-projection.mjs",
+        "dsh-dafeiyu-life/lib/autonomous-planner.mjs",
+        "dsh-dafeiyu-life/lib/owner-dm-agent.mjs"
+      ],
+      "evidence": "PACE, recommended experience groups and quota presets each hold numeric presets; index DEFAULTS/schema read DEFAULT_LIFE_PACE/RECOMMENDED_EXPERIENCE_GROUPS",
+      "notes": "Values must be manually synchronized across modules; a changed preset may diverge from clampPatch or quota validation."
+    },
+    {
+      "id": "life-contact-policy",
+      "domain": "life-config",
+      "schema": "owner-contact-policy OWNER_CONTACT_PRESETS + Config/DEFAULTS ownerContact*",
+      "sources": [
+        {
+          "module": "dsh-dafeiyu-life/lib/owner-contact-policy.mjs",
+          "symbol": "OWNER_CONTACT_PRESETS/ownerContactPolicy"
+        },
+        {
+          "module": "dsh-dafeiyu-life/index.js",
+          "symbol": "Config/DEFAULTS ownerContactPreset/StartHour/EndHour/CooldownMinutes/DailyLimit/SilenceMinutes"
+        }
+      ],
+      "defaults": "natural: start 9, end 22, cooldown 240m, dailyLimit 2, silence 45m; policy custom fallbacks repeat same values",
+      "duplicateSources": true,
+      "status": "two-parallel-sources",
+      "consumers": [
+        "dsh-dafeiyu-life/lib/owner-contact-policy.mjs",
+        "dsh-dafeiyu-life/lib/main-session-bridge.mjs",
+        "dsh-dafeiyu-life/lib/owner-dm-agent.mjs",
+        "dsh-dafeiyu-life/index.js"
+      ],
+      "evidence": "Preset defaults live in policy module and are repeated in Config/DEFAULTS and policy custom fallback",
+      "notes": "Semantics centralized; default numeric table duplicated."
+    },
+    {
+      "id": "life-social-grants",
+      "domain": "life-config",
+      "schema": "account-social-grants KEYS/DEFAULTS (16 keys) + index Config/DEFAULTS (bool defaults true) + accounts/<uid>/social-grants.json overlay",
+      "sources": [
+        {
+          "module": "dsh-dafeiyu-life/lib/account-social-grants.mjs",
+          "symbol": "KEYS/DEFAULTS"
+        },
+        {
+          "module": "dsh-dafeiyu-life/index.js",
+          "symbol": "Config/DEFAULTS social permission keys"
+        }
+      ],
+      "defaults": "16 keys; account overlay DEFAULTS mostly false while Life global DEFAULTS mostly true for social outreach keys; generation=1 migrates legacy global values once",
+      "duplicateSources": true,
+      "status": "two-parallel-sources",
+      "consumers": [
+        "dsh-dafeiyu-life/lib/account-social-grants.mjs",
+        "dsh-dafeiyu-life/index.js",
+        "dsh-dafeiyu-life/lib/owner-dm-agent.mjs",
+        "dsh-dafeiyu-life/lib/social-policy-gate.mjs"
+      ],
+      "evidence": "Same 16 keys persisted in config.json and accounts/<uid>/social-grants.json; effective cfg overlays account values; defaults differ between global DEFAULTS and account DEFAULTS",
+      "notes": "Highest-risk Life config duplication: two persisted copies and two default sets; cannot change one side alone."
+    },
+    {
+      "id": "life-retired-compat",
+      "domain": "life-config",
+      "schema": "index Config/DEFAULTS retired fields + legacy-video-report-retirement + friend-directory legacy helpers",
+      "sources": [
+        {
+          "module": "dsh-dafeiyu-life/index.js",
+          "symbol": "peakValley/visionMode/dmMode/dmUid legacy fields"
+        },
+        {
+          "module": "dsh-dafeiyu-life/lib/legacy-video-report-retirement.mjs",
+          "symbol": "planVideoReportRetirement"
+        },
+        {
+          "module": "dsh-dafeiyu-life/lib/friend-directory.mjs",
+          "symbol": "mergeLegacyFriendLists/directoryToLegacy"
+        }
+      ],
+      "defaults": "retired timers disabled; legacy fields kept for backup readability and one-time migration markers",
+      "duplicateSources": false,
+      "status": "legacy-compat",
+      "consumers": [
+        "dsh-dafeiyu-life/index.js",
+        "dsh-dafeiyu-life/lib/life-settings-control.mjs",
+        "dsh-dafeiyu-life/lib/friend-directory.mjs"
+      ],
+      "evidence": "legacyVideoTimerAllowed=()=>false; retireVideoReportConfig writes config.json; dmMode/dmUid rejected at runtime; legacy friend lists merged/exported",
+      "notes": "Exit conditions registered in legacy-and-dynamic.json; do not add new behavior on legacy fields."
+    }
+  ]
+}

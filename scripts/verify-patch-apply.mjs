@@ -3,7 +3,8 @@
 // Otherwise unpack the exact npm versions targeted by the overlays,
 // apply the distributable patches, then compare every resulting file to overlay/.
 import fs from 'node:fs'
-import { enforceReleaseGraph, classificationCoverage, boundaryViolations, architectureRegressions } from './architecture-boundaries.mjs'
+import { enforceReleaseGraph, classificationCoverage, boundaryViolations, architectureRegressions, classified, legacyCycles } from './architecture-boundaries.mjs'
+import { assertArchitectureManifests } from './architecture-gates.mjs'
 import { scanDependencies, findCycles } from './dependency-inventory.mjs'
 import os from 'node:os'
 import path from 'node:path'
@@ -175,6 +176,8 @@ try {
       ast.cycles.some(group=>group.includes(from) && group.includes(to)))))
     console.log('[ast-regressions] ' + JSON.stringify(ast.regressions))
     enforceReleaseGraph(ast)
+    const manifests = assertArchitectureManifests({classified, nodes: ast.nodes, edges: ast.edges, dynamic: ast.dynamic, cycles: ast.cycles, legacyCycles})
+    console.log('[architecture-manifests] ' + JSON.stringify(manifests.stats))
   }
   inventory.cycles = findCycles(inventory)
   inventory.boundaryViolations = boundaryViolations(inventory)

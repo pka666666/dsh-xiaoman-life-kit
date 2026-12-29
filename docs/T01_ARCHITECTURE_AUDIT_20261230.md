@@ -242,3 +242,18 @@ node scripts/check-all.mjs
 XIAOMAN_AST_AUDIT=1 node scripts/verify-patch-apply.mjs --local-archives <pinned-tgz-dir>
 ```
 预期（本次）：离线测试全部通过；OneBot 36/36、Life 54/54 逐字节一致；AST 图 440/1107/666/0/4/2；禁止边/扩张循环为空；分类 132、未分类 308、缺失分类 0；两组历史 SCC 仍登记。
+
+## 8. 第三批分类与所有权深化（2026-12-30 后续，分支 codex/t01-arch-audit-p2-20261230）
+
+- 基线 `c35dc88fb32d55c561ee4af9accfb380b756acf9`（已含上一轮 T01 审计）。
+- 继续分类剩余模块：新增 Life **270** 个（详见 [T01_MODULE_CLASSIFICATION_BATCH3_20261230.md](T01_MODULE_CLASSIFICATION_BATCH3_20261230.md)），累计 **402/440**、未分类 **38**、缺失分类 **0**；层名只用既有 11 个。OneBot `index.js/registry.js/client.js/replay.js` 与 Life `index.js/long-term-memory.mjs/life-memory-gateway.mjs/data-backup.mjs/cold-state-snapshot.mjs`、两组 SCC 成员、`life-willingness.mjs`、`social-send-transaction.mjs`、UI bundle 与开发/离线脚本保留待审并在文档说明原因。
+- AST 发行门禁：节点 440 / 边 1107 / 外部 666 / 未解析 0 / 动态 4 / 循环 2；已分类禁止边 **0**、循环扩张 **0**；未新增/放宽任何规则，未实施循环重构。
+- 状态唯一写入者与配置唯一来源深化审查见 [T01_OWNERSHIP_DEEP_AUDIT_20261230.md](T01_OWNERSHIP_DEEP_AUDIT_20261230.md)：核查了 `config.json`（4 条运行期写路径 + 离线恢复路径）、`character-identity.json`、`account-binding.json` 与 6 个 transport 状态、`bili_credential.json`（含 Python MCP 直接写路径）、`autonomous-planner.json`（同一锁但双模块读写）；给出 QQ zod schema 136 键 vs `ALL_KEYS` 88 键的 53/5 差异清单、`SETTINGS_GROUPS/ALL_KEYS/PENDING` 不一致、notices 默认一致结论；Life `DEFAULTS` 与 `config-precedence/life-settings-control` 关系、账号社交授权双写覆盖层与默认值重复。
+- 对前次清单的更正：`vision-environment-maintenance.mjs`、`storage-migration-queue.mjs` 对 `config.json` 只读；`storage-life-retained.mjs` 不读写 `config.json`（仅写清理 journal）。全部结论为静态证据，未跑真实 Host/实机并发或崩溃实验；未修改运行时、overlay、补丁、锁定设计或配置默认值。
+
+## 9. 第四批收口、机械清单与门禁（分支 codex/t01-arch-t13-config-20261230，基线 c095870）
+
+- 以集成分支 `c09587029e49a6ba87ed43ae483984eca30e0e14` 为基线新建独立分支/worktree；合并前置 p2 第三批成果后，完成最后 38 个模块分类：新增 `assembly`/`ui`/`tooling` 三个具名层并加入 `layerNames`，分类覆盖 440/440、未分类 0、缺失分类 0；**分类数量只是覆盖证据，不是架构验收**。
+- 新增 6 份机器可检查清单（`scripts/architecture-manifests/`）：混合职责 18 项、持久化状态 53 域（多写 33、未解决 13）、配置来源 15 域（重复源 12）、运行时资源 45 项（未闭环 5）、动态 4 处 + 遗留路径 14 条、两组 SCC 拆分边界（均 `planned-not-implemented`）。详见 [T01_ARCHITECTURE_MANIFEST_20261230.md](T01_ARCHITECTURE_MANIFEST_20261230.md) 与 [T13_CONFIG_GOVERNANCE_AUDIT_20261230.md](T13_CONFIG_GOVERNANCE_AUDIT_20261230.md)。
+- 新增 `scripts/architecture-gates.mjs` 并接入 `verify-patch-apply.mjs` 的 AST 分支；`enforceReleaseGraph` 将任何未分类节点视为回归；`boundaryViolations` 增加 assembly/ui/tooling 入边限制。`test/architecture-boundaries.test.mjs` 扩至 19 项（含清单正反例与未分类拒绝）。
+- 本机离线验证：`node scripts/check-all.mjs` 4/4 门禁、58 文件 379/379 通过；`XIAOMAN_AST_AUDIT=1 verify-patch-apply --local-archives ...`：Life 54/OneBot 36 逐字节一致，AST 440/1107/666/0/4/2，禁止边 0、循环扩张 0、未分类 0、清单统计通过，两组 SCC 仍登记未放宽。未运行真实 Host/QQ/B站/模型；未改运行时、overlay、发行补丁、锁定设计、配置默认值；未实施存储拆分。
