@@ -1,0 +1,84 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { markOwnerTransportEvent, markDirectOwnerInput, markDirectOwnerDispatch, takeDirectOwnerDispatch, createQQAgreementTurnTracker } from '../overlay/dsh-onebot-qq/lib/qq-agreement-owner-turn.js'
+
+const ownerId='123456',botId='789012',chatId='private:'+ownerId
+const binding={ownerId,botId,chatId,generation:1}
+function source(){
+  const request='帮我留遇见的空站台，风声，无配乐'
+  const event={post_type:'message',message_type:'private',user_id:ownerId,self_id:botId,message_id:42,message:[{type:'text',data:{text:request}}]}
+  const inbound={chatId,userId:ownerId,messageId:'42',media:[]}
+  const dispatch={kind:'private',senderId:ownerId,messageId:'42'}
+  const rendered='[框架前缀]'+request
+  return {request,event,inbound,dispatch,rendered}
+}
+const host=(id,text)=>({id,role:'user',source:{kind:'plugin:dsh-onebot'},content:[{type:'text',text}]})
+const mark=f=>{markOwnerTransportEvent(f.event,binding);return markDirectOwnerInput(f.inbound,f.event,binding)}
+const ticket=f=>{assert.equal(mark(f),true);assert.equal(markDirectOwnerDispatch(f.inbound,f.dispatch,f.rendered),true);return takeDirectOwnerDispatch(f.dispatch,f.rendered,binding)}
+
+test('direct owner source binds only the exact normal dispatch; no reuse or fabricated structured copy',()=>{
+  const f=source()
+  assert.equal(markDirectOwnerDispatch(f.inbound,f.dispatch,f.rendered),false)
+  assert.equal(mark(f),true)
+  assert.equal(markDirectOwnerDispatch(f.inbound,f.dispatch,f.rendered),true)
+  assert.equal(takeDirectOwnerDispatch({...f.dispatch},f.rendered,binding),null)
+  assert.deepEqual(takeDirectOwnerDispatch(f.dispatch,f.rendered,binding),{owner:ownerId,bot:botId,generation:1,mid:'42',request:f.request})
+  assert.equal(takeDirectOwnerDispatch(f.dispatch,f.rendered,binding),null)
+})
+test('no proof for group, other sender, wrong self account, quoted/forwarded/unknown or merged dispatch',()=>{
+  for(const alter of [
+    f=>{f.event.message_type='group'}, f=>{f.event.user_id='654321'},
+    f=>{f.event.self_id='654321'}, f=>{f.event.message_id='0'},
+    f=>{f.event.message.push({type:'reply',data:{id:7}})},
+    f=>{f.event.message.push({type:'forward',data:{id:7}})},
+    f=>{f.event.message=f.request},f=>{f.inbound.media=[{}]}
+  ]){
+    const f=source();alter(f)
+    assert.equal(mark(f),false)
+    assert.equal(markDirectOwnerDispatch(f.inbound,f.dispatch,f.rendered),false)
+  }
+  const synthetic=source()
+  assert.equal(markOwnerTransportEvent(synthetic.event,binding),true)
+  assert.equal(markDirectOwnerInput(synthetic.inbound,{...synthetic.event},binding),false)
+  const f=source()
+  assert.equal(mark(f),true)
+  assert.equal(markDirectOwnerDispatch(f.inbound,f.dispatch,f.rendered),true)
+  assert.equal(takeDirectOwnerDispatch(f.dispatch,f.rendered+' merged',binding),null)
+  const g=source();assert.equal(mark(g),true)
+  assert.equal(markDirectOwnerDispatch(g.inbound,g.dispatch,g.rendered),true)
+  assert.equal(takeDirectOwnerDispatch(g.dispatch,g.rendered,{...binding,generation:2}),null)
+})
+test('claim needs the exact Host id/content/origin, and current authority at capture and use',()=>{
+  const f=source(),s=ticket(f),tracker=createQQAgreementTurnTracker()
+  const msg=host('host-test-1',f.rendered)
+  let live=true
+  assert.equal(tracker.prepare(s,msg,()=>live),true)
+  assert.equal(tracker.capture(),null)
+  tracker.inserted({message:msg})
+  assert.equal(tracker.claim({turn:1,message:{...msg,id:'host-test-2'}}),false)
+  assert.equal(tracker.capture(),null)
+  assert.equal(tracker.prepare(s,msg,()=>live),true)
+  assert.equal(tracker.claim({turn:1,message:{...msg,source:{kind:'host'}}}),false)
+  assert.equal(tracker.prepare(s,msg,()=>live),true)
+  tracker.inserted({message:msg})
+  assert.equal(tracker.claim({turn:1,message:msg}),true)
+  const result=tracker.capture()
+  assert.equal(result.request,f.request);assert.equal(result.messageId,'42')
+  assert.equal(result.hostMessageId,'host-test-1');assert.equal(result(),true)
+  live=false
+  assert.equal(result(),false);assert.equal(tracker.capture(),null)
+})
+test('new host insertion and clear invalidate already captured closure; missing Host ID fails closed',()=>{
+  const f=source(),s=ticket(f),tracker=createQQAgreementTurnTracker(),msg=host('host-test-1',f.rendered)
+  assert.equal(tracker.prepare(s,{...msg,id:''},()=>true),false)
+  assert.equal(tracker.prepare(s,msg,()=>true),true)
+  assert.equal(tracker.claim({turn:1,message:msg}),true)
+  const captured=tracker.capture()
+  tracker.inserted({message:host('host-test-new','other')})
+  assert.equal(captured(),false)
+  assert.equal(tracker.prepare(s,msg,()=>true),true)
+  assert.equal(tracker.claim({turn:2,message:msg}),true)
+  const next=tracker.capture()
+  tracker.clear()
+  assert.equal(next(),false)
+})

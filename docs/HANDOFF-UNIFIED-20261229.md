@@ -405,3 +405,6 @@ PR #15 最新 head `3632a430b121a38e0062d6d01297b0f715a86925` 已通过 Windows 
 
 - Windows CI #771 对 `bdb181ec9a1a` 实际日志 289/289 PASS、精确 npm parity、受控约定运行与 Session rebind PASS。后续复核发现撤回素材不能解除独立静默限制，已将静默截止跨撤回/重新接受保留，专项 7/7、实际 npm parity/受控探针再次 PASS，新候选 Windows CI 尚需核验。具体见 T04 专项补充。
 - Windows CI #772 对最新静默修复代码 `c48493838d78` 实际日志 290/290、全门禁与精确 npm parity/受控探针 PASS；Linux 288/290，仅既有平台差异。T04 仍非完整验收通过。
+
+### T04 增量：QQ 原始来源绑定 / 实机复验暂缓
+按所有者要求继续开发。真实 handleInbound 在合并前签发 WeakMap 来源，正常派发绑定 Host 消息 ID/内容/producer origin，agent scope 的 exact claim 形成当轮可失效视图；绑定账号代际、主人和连接，拒绝不明来源。只新增内部 captureAgreementOwnerTurn，未挂载 QQ 工具、未接通跨插件或产生约定写入。4/4 模块自检、语法/patch coverage/privacy 通过；真实 Host 事件时序、实际 ID、停止/重载、Windows 全量与联合验收延后。详见 T04 专项增量。T05 独立 PR #24 已有候选持久留存增量，未整合；不得合并 main 或部署。

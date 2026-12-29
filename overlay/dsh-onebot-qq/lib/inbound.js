@@ -11,6 +11,7 @@
  * pipeline-order overrides keep working unchanged.
  * @module dsh-onebot/inbound
  */
+import { markDirectOwnerDispatch } from './qq-agreement-owner-turn.js';
 import { writeFile } from 'node:fs/promises';
 import { extForInboundName } from './media.js';
 import { transcriptLabel } from './stt.js';
@@ -490,6 +491,7 @@ export class InboundPipeline {
             && await this.ctx.interceptBusyTurn(chatId, final, role, nickname, plain, message)) {
             return;
         }
+        markDirectOwnerDispatch(inbound, message, final);
         await this.ctx.dispatchFollowup(chatId, final, role, nickname, 
         // 群聊 @ 表情回执：仅普通回合路径贴（命令/静音/限频/问答/忙回合/
         // 旁观路径都已在上方 return，天然不贴）；消息缺 id 时不贴。

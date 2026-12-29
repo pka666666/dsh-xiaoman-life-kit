@@ -40,3 +40,13 @@
 后续代码补齐“撤回素材不等于解除今晚不推视频”这一边界，撤回后保留独立静默截止直到自然到期；重新接受同槽新约定也不自动解除。专项新增 1 项，7/7 PASS；实际 pinned npm parity 及受控 Host 探针再次 PASS。新候选需再次等待 Windows CI。静默尚未接入实际发送链，仍不能承诺外发已屏蔽。
 
 [Windows CI #772](https://github.com/pka666666/dsh-xiaoman-life-kit/actions/runs/52507961138) 对最新代码 `c48493838d78969abe45444caaf9696fa6b7ae93` SUCCESS。实际 [job 日志](https://github.com/pka666666/dsh-xiaoman-life-kit/actions/runs/52507961138/job/162446158996) 290/290、全部门禁、Life52/OneBot31 parity、受控约定及 Session rebind PASS。Linux 同一代码 288/290，仅前述两项目标平台差异。T04 仍是部分完成，不以 CI 代替真实双端、T03 实机、T05 及 T13。
+
+## 增量：QQ 原始来源与 Host claim 接线准备（未开放工具）
+
+所有者要求先继续开发，实机复验暂缓。原 _lifeTrackUser 记录职责不变，不能作为约定写入权威。本增量在 OneBot 真实 handleInbound 的**合并之前**为明确绑定的主人私聊原始纯文本段签发仅进程内 WeakMap 来源；要求合法明确账号、实际 bot self_id、OneBot message_id、当前 accountGeneration。合并后的合成事件不继承来源；注入／回放、群聊、引用、转发、媒体、无明确 ID、字符串形式尚不能证明纯文本的消息、指令与忙时 steer/queue 均不会取得可供约定使用的来源。普通聊天本身不受这些额外条件限制。
+
+正常最终派发时消耗一次来源引用，绑定实际 createUserMessage 的 ID、内容与 producer source；在 QQ 主人 Agent 的作用域监听 inbox/inserted、inbox/claimed，精确匹配才形成内部当前轮视图。新主人入站、不同 claim/insert、steer、turn/end 使旧视图失效。调用时还要求当前 Agent、当前账号代际、owner/admin、连接与通道绑定。没有 Host ID 或当前事实不满足，一律不可用，不回退猜测。仅短暂保留原始文本和已生成模型文本的进程内引用；无新增文件、日志、模型调用、记忆写入、工具或外发。
+
+新增内部 captureAgreementOwnerTurn 预备入口。**真实宿主是否在 createUserMessage 时提供可用 ID、作用域事件次序、正常/中断/热重载下是否准确未验证**；不能把受控 tracker 测试称作真实 claim。当前不把该视图接进跨插件公共通道，也不注册 QQ 约定工具，不允许它修改 T04 约定。下一步独立核验实际 Host 事件/撤权/重连、接通已有主 Session 同一约定 use case，而非另存第二份。也需确认字符串格式和合并输入在真实运行占比，再考虑允许哪些可证明的来源。
+
+开发自检：4/4 新增来源/claim 模块回归通过；修改模块语法、patch coverage 与隐私扫描通过。补丁生成带入一行上游未改的尾部空格上下文，源代码 diff check 通过。Windows 全量、npm 实际 parity、真实 Host、双渠道验收延后。原 #772 290/290 仍仅属于先前候选。T05 PR #24 同步新增版本化候选持久留存（独立开发分支，未与本增量整合）。
