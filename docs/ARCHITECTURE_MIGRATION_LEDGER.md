@@ -183,3 +183,11 @@ CI #870 分类覆盖回归、#875 Acorn 8.15.0 真实解析专项均 SUCCESS。�
 - 71f5aa8 / #941 SUCCESS：T02/T06 完整发行候选得到 CI 验证。进一步收紧计量查询到本私聊，保留无标识内部样本；跨私聊反例本地通过，待新 CI。结构验收与真实费用采样尚未关闭。
 
 - 7e2c4d3 / #942 SUCCESS，352/352；计量私聊查询隔离通过发行验证。记录保留真实 Host、计费和结构独立验收缺口。
+### 2026-12-29 T01 循环依赖解除与首批分类审查（分支 codex/t01-qq-cycle-module-review-20261229）
+
+- 起点 `0444f56`（集成分支 `codex/t04-t05-t06-integration-20261229`），独立分支开发，未合并、未部署。开发期间集成分支前进到 `67b6864`（T02/T06 计量改动与 `foreground-usage.js`，分类标签 `observability`），本分支已变基到 `67b6864`；补丁文件与两份文档冲突按"保留远端内容 + 追加本分支记录"解决，未改动任何 T02/T06 代码。
+- 代码提交 `d2be3f57c52291161bf7107a604a408d00a650a7`：`expandHome` 唯一实现抽到 `overlay/dsh-onebot-qq/lib/prompt-paths.js`；`prompt.js` 只依赖 `prompt-paths.js` 与 `errors.js`；`prompt-setup.js` 保留 `export { expandHome }` 并仍引 `readMemoryFiles`。发行补丁 `dsh-onebot-qq-final-sync.patch` 追加三文件增量，未重新生成整包补丁，也未改动 `foreground-usage.js` 等 T02 增量。
+- 本机验证（变基后）：`node scripts/check-all.mjs` 361/361 通过（57 文件，4/4 门禁）；`XIAOMAN_AST_AUDIT=1 node scripts/verify-patch-apply.mjs` 两包 overlay 逐字节一致（OneBot 36 文件、Life 54 文件），AST 图 440/1107/666/0/4/2，`ast-regressions` 为空，`classified 23 / unclassified 417 / missingClassified 0`；`dependency-cycles` 仅剩两组 Life 存储 SCC（cold-state-snapshot / portable-disaster-queue / storage-migration-queue 与 storage-location / storage-vision-cache-access）。`prompt-setup ↔ prompt` 循环已从 AST 与词法发行图消失。
+- `legacyCycles` 第三项已失效但本轮按边界未改 `scripts/architecture-boundaries.mjs`；`addedCyclePairs` 仅对新增循环报警，移除该登记不会放宽现存循环；`ast-audit/verify.mjs` 只跑合成夹具，`test/architecture-boundaries.test.mjs` 以 `legacyCycles` 为动态输入，移除后测试不失效。整合分类时一并处理，并保留 `test/qq-prompt-paths.test.mjs` 的结构与模块图防回归。
+- 分类审查文档 `docs/T01_MODULE_CLASSIFICATION_REVIEW.md`：首批 45 个模块（OneBot 21、Life 24）逐模块读码与 AST 调用者核对，给出建议层、状态写权、混合职责与依据；`observability` 沿用集成分支已有标签，另建议候选层名 infra / platform-adapter / memory-application / management-ui，由架构验收 AI 决定是否采用。若全部采纳分类覆盖 23→68（440 节点），未分类 417→372。
+- 仅记录未修复的证据：`correction-cancel.js` 内联管理员判断与统一权限入口并存；`reload-doctor.js` 依赖 Cordis 内部结构；`private-conversation-limits.mjs` 缺 schema 校验入口；`friend-directory.mjs` 为高扇入配置/外联授权名册；若干混合职责拆分候选。真实 Host、staging 与阶段验收未执行。
