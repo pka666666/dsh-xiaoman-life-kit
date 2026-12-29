@@ -67,3 +67,19 @@
 - native ESM memory runtime integration 与 cross-session rebind integration 通过。
 
 此证据仅覆盖 Windows CI、离线行为与发行补丁一致性。真实 DSH 0.3.0-rc.5 staging 仍 NOT RUN；生产未部署。PR #15 保持 Draft，等待后续完整 RuntimeContext/副作用取消审计与隔离宿主验收。
+
+
+## RuntimeContextV1 生命周期与真实宿主探针更新（2026-12-29）
+
+- RuntimeContext lifecycle 现在由 `AsyncTaskRunner` 注入共享 transition helper 管理：用户取消、超时、stop、Agent 创建期间撤权进入 `cancelling`；完成/失败/取消进入对应终态。Bridge 的 500ms 权限监测在运行中撤权时也同步转入 `cancelling`。
+- 工具 guard 先检查 execution signal、宿主停止、task 当前状态/取消，再验证 RuntimeContext 的 `running` lifecycle，确保取消反馈优先且新 dispatch 被拒绝。
+- 新增 runner 生命周期测试，覆盖 `running -> cancelling -> cancelled`；bridge 集成测试覆盖 live revoke/bot change/idle-before-poll 的 context transition。
+- QQ task origin 在 Agent 创建前强制校验 `ownerId` 为数字 QQ ID 且 `chatId === private:<ownerId>`；RuntimeContext factory 同时约束 QQ private/group 的 conversation ID 形状。群聊与 owner/chat 不一致不再创建 Agent。
+- 更新 `verify-task-agent-host.mjs` 与 `verify-task-guard-host.mjs`，两者都能提供 RuntimeContext；高层宿主探针覆盖账号代际变化、同账号 socket 替换、invalid origin pre-create rejection 和在途撤权。
+- `scripts/staging/stage_cli.py` 已自动运行两份宿主探针，再执行隔离 DSH CLI 的两次进程重启验收。该脚本仍需本机的 `XIAOMAN_UPSTREAM` 原版 npm 解包目录和 `DSH_RUNTIME_DIR`。
+
+### 最新 Windows CI 证据
+
+最新提交 `e7732bfc1b15487dce1dd1ed0938aac66c571b8b` 的 Windows Node 24 CI 成功：128 个 JS/MJS 文件语法检查、4/4 `check-all` 门禁、203/203 离线测试（34 个测试文件，0 failed / 0 skipped）、隐私扫描、Life 2.8.7 发行补丁应用与 50 文件逐字节 LF 归一一致、OneBot 0.12.1 主补丁 + overlay-sync 应用与 28 文件逐字节 LF 归一一致、native ESM memory runtime integration、cross-session rebind integration 全部通过。
+
+真实 Windows DSH 0.3.0-rc.5 staging 尚未执行，生产未部署。下一步不是继续扩展抽象，而是运行 `python scripts/staging/stage_cli.py` 验证真实 AgentRegistry/AgentLoop、DSH ToolsService guard、Agent cancel 与两次独立 CLI 进程。执行说明见 `scripts/staging/README.md`。
