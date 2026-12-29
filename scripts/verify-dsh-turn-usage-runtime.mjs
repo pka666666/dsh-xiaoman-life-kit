@@ -46,6 +46,37 @@ assert.deepEqual(direct, {
 })
 assert.equal(deriveTurnTokenUsage(events.slice(0, -2)), undefined, 'incomplete lifecycle must not be disclosed')
 
+const retryFold = deriveTurnTokenUsage([
+  { type: 'turn/start', data: { turn: 8 } },
+  { type: 'step/start', data: { turn: 8, step: 0 } },
+  {
+    type: 'assistant/attempt',
+    data: {
+      turn: 8,
+      step: 0,
+      stream: [{ type: 'chunk', time: 1, chunk: { type: 'usage', usage: { inputTokens: 10, outputTokens: 2, totalTokens: 12 } } }],
+    },
+  },
+  { type: 'llm/retry', data: { turn: 8, step: 0 } },
+  { type: 'llm/retry-started', data: { turn: 8, step: 0 } },
+  {
+    type: 'assistant/message',
+    data: {
+      turn: 8,
+      step: 0,
+      usage: { inputTokens: 20, outputTokens: 5, totalTokens: 25 },
+      message: { source, content: [] },
+    },
+  },
+  { type: 'step/end', data: { turn: 8, step: 0 } },
+  { type: 'turn/end', data: { turn: 8, reason: { kind: 'stop' } } },
+])
+assert.deepEqual(retryFold, {
+  uncachedInputTokens: 30,
+  outputTokens: 7,
+  totalTokens: 37,
+}, 'failed attempt and retry must be folded into one exact turn aggregate')
+
 const directory = mkdtempSync(join(tmpdir(), 'dsh-turn-usage-runtime-'))
 try {
   const filePath = join(directory, 'usage.json')
