@@ -329,3 +329,10 @@ The fold consumes the durable lifecycle from turn/start through turn/end. It acc
 - The DSH fold returns a whole-turn aggregate and a list of contributing routes; it does not return token totals broken down by individual provider/model route. Do not allocate the whole-turn total to every route or sum route labels as if they were per-route usage.
 - The journal is a local diagnostic source, not a user-facing billing statement. It captures provider-reported usage only where the durable event lifecycle proves it; it does not reveal retries hidden inside a provider adapter.
 - The existing QQ /task Session aggregate and Life Host-call journal remain separate sources. Do not add them to QQ foreground totals until their scopes and granularity are reconciled.
+
+
+### 15.1 — 当前 T02 Draft HEAD 的复核（2026-12-29）
+
+- Draft PR #19 当前代码 HEAD `353ff3905707c252d795d600087845236fb8e4fd` 的 Windows Node 24 CI [run](https://github.com/pka666666/dsh-xiaoman-life-kit/actions/runs/52466051329) SUCCESS；实际 [job log](https://github.com/pka666666/dsh-xiaoman-life-kit/actions/runs/52466051329/job/162306203575) 确认离线测试 269/269 PASS、Life 2.8.7 50 文件和 OneBot 0.12.1 29 文件 pinned patch apply/parity 通过，公开 DSH client 动态导入、原生 `deriveTurnTokenUsage()` 及 QQ journal runtime probe 通过。
+- 这比早期 #660 记录更新，不能将早期 CI 号误认为当前 PR HEAD。该结果仍是 Windows CI + npm runtime probe，不是实际 DSH Host Agent Session 事件验收。
+- 真实 Host 事件顺序、账号切换/重连、插件热卸载 flush 和 24–48 小时真实观察仍未完成；PR #19 保持 Draft，不部署、不合并 main。
