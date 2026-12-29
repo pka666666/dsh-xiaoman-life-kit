@@ -205,6 +205,7 @@ export class AsyncTaskRunner {
                 toolCalls: Number.isSafeInteger(item.toolCalls) && item.toolCalls >= 0 ? item.toolCalls : 0,
                 toolResults: Number.isSafeInteger(item.toolResults) && item.toolResults >= 0 ? item.toolResults : 0,
                 toolErrors: Number.isSafeInteger(item.toolErrors) && item.toolErrors >= 0 ? item.toolErrors : 0,
+                followupCount: Number.isSafeInteger(item.followupCount) && item.followupCount >= 0 ? Math.min(1000,item.followupCount) : 0,
                 promptTokensStart: Number.isSafeInteger(item.promptTokensStart) && item.promptTokensStart >= 0 ? item.promptTokensStart : undefined,
                 promptTokensEnd: Number.isSafeInteger(item.promptTokensEnd) && item.promptTokensEnd >= 0 ? item.promptTokensEnd : undefined,
                 tokenUsage: item.tokenUsage && ['uncachedInputTokens','outputTokens','cacheReadTokens','cacheWriteTokens','totalTokens'].every(key => Number.isSafeInteger(item.tokenUsage[key]) && item.tokenUsage[key] >= 0) ? { ...item.tokenUsage } : undefined,
@@ -261,6 +262,7 @@ export class AsyncTaskRunner {
             deliveryState: task.deliveryState ?? 'pending',
             ...(task.authorityLost === true ? { authorityLost: true } : {}),
             turnsStarted: task.turnsStarted || 0, modelSteps: task.modelSteps || 0,
+            followupCount: Number.isSafeInteger(task.followupCount) && task.followupCount >= 0 ? Math.min(1000,task.followupCount) : 0,
             toolCalls: task.toolCalls || 0, toolResults: task.toolResults || 0, toolErrors: task.toolErrors || 0,
             ...(Number.isSafeInteger(task.promptTokensStart) ? { promptTokensStart: task.promptTokensStart } : {}),
             ...(Number.isSafeInteger(task.promptTokensEnd) ? { promptTokensEnd: task.promptTokensEnd } : {}),
@@ -362,7 +364,7 @@ export class AsyncTaskRunner {
         }
         const id = this._allocId();
         if (this.tasks.has(id)) return { handled: true, ok: false, error: 'id-collision' };
-        const task = { id, chatId, ownerId: String(userId), prompt, executionMode: classifyTaskComplexity(prompt), status: 'queued', createdAt: this.now(), updatedAt: this.now(), notified: false, delivery: 'none', attempts: 0, turnsStarted: 0, modelSteps: 0, toolCalls: 0, toolResults: 0, toolErrors: 0, ...(account.enforced ? { accountId: account.id } : {}) };
+        const task = { id, chatId, ownerId: String(userId), prompt, executionMode: classifyTaskComplexity(prompt), status: 'queued', createdAt: this.now(), updatedAt: this.now(), notified: false, delivery: 'none', attempts: 0, turnsStarted: 0, modelSteps: 0, toolCalls: 0, toolResults: 0, toolErrors: 0, followupCount: 0, ...(account.enforced ? { accountId: account.id } : {}) };
         setDelivery(task, 'pending');
         this.tasks.set(id, task);
         const receipt = '已接单 ' + id + '，后台处理中。完成后结果会发到这里；/task status ' + id + ' 可查看进度。';
@@ -418,6 +420,17 @@ export class AsyncTaskRunner {
         await this._send(chatId, lines.join('\n'));
         return { handled: true, ok: true, action: 'status', tasks: list.map(t => this._plain(t)) };
     }
+    _signalTaskFollowups(task) {
+        if ((task?._followupPending || 0) !== 0) return;
+        const waiters = task._followupDrainResolvers ?? [];
+        task._followupDrainResolvers = [];
+        for (const resolve of waiters) { try { resolve(); } catch { /* isolated waiter */ } }
+    }
+    async _waitForTaskFollowups(task) {
+        while ((task?._followupPending || 0) > 0) {
+            await new Promise(resolve => { (task._followupDrainResolvers ??= []).push(resolve); });
+        }
+    }
     /** Deliver a bounded follow-up to the one active task in this exact owner-private chat.
      * The caller is the foreground Agent; no new task/session is created.
      */
@@ -441,18 +454,27 @@ export class AsyncTaskRunner {
                 return { ok: false, reason: 'ambiguous-task', taskIds: active.map(item => item.id) };
             [task] = active;
         }
+        if (task._finishing === true || task.status !== 'running' || task.cancelRequested || task.authorityLost)
+            return { ok: false, reason: 'task-not-running' };
         if (!this._accountAllows(task)) return { ok: false, reason: 'account-changed' };
         const handle = this.active.get(task.id)?.handle;
         if (typeof handle?.followup !== 'function')
             return { ok: false, reason: 'followup-unavailable' };
-        let accepted = false;
-        try { accepted = await handle.followup(text) === true; }
-        catch { accepted = false; }
-        if (!accepted) return { ok: false, reason: 'followup-rejected' };
-        task.followupCount = Math.min(1000, (Number(task.followupCount) || 0) + 1);
-        task.updatedAt = this.now();
-        await this._persistNow();
-        return { ok: true, taskId: task.id, followupCount: task.followupCount };
+        task._followupPending = (task._followupPending || 0) + 1;
+        try {
+            const accepted = await handle.followup(text) === true;
+            if (!accepted) return { ok: false, reason: 'followup-rejected' };
+            if (task.status !== 'running' || task.cancelRequested || task.authorityLost ||
+                this.stopping || !this._accountAllows(task) || !this.isAdminPrivate(chatId, owner))
+                return { ok: false, reason: 'task-not-running' };
+            task.followupCount = Math.min(1000, (Number(task.followupCount) || 0) + 1);
+            task.updatedAt = this.now();
+            await this._persistNow();
+            return { ok: true, taskId: task.id, followupCount: task.followupCount };
+        } finally {
+            task._followupPending = Math.max(0, (task._followupPending || 1) - 1);
+            this._signalTaskFollowups(task);
+        }
     }
     async _handleCancel(chatId, id) {
         if (!id) {
@@ -655,7 +677,16 @@ export class AsyncTaskRunner {
                 // that the host or a tool performed no operation.
                 task._executionDispatched = true;
                 await handle.start();
-                await handle.whenIdle();
+                let settledFollowupCount = Number(task.followupCount) || 0;
+                for (;;) {
+                    await handle.whenIdle();
+                    task._finishing = true;
+                    await this._waitForTaskFollowups(task);
+                    const acceptedFollowupCount = Number(task.followupCount) || 0;
+                    if (acceptedFollowupCount === settledFollowupCount) break;
+                    settledFollowupCount = acceptedFollowupCount;
+                    task._finishing = false;
+                }
                 task.promptTokensEnd = await readPromptTokens();
                 if (task._usageReported && typeof handle.readTokenUsage === 'function') {
                     try {
