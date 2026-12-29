@@ -65,9 +65,9 @@ export function createQQChannel() {
       try { return bridge && typeof bridge.getOwnerAgreementTool === 'function' ? bridge.getOwnerAgreementTool() : null }
       catch { return null }
     },
-    applyOwnerAgreement(args, ownerTurn) {
+    applyOwnerAgreement(args, ownerTurn, options) {
       try { return bridge && typeof bridge.applyOwnerAgreement === 'function'
-        ? bridge.applyOwnerAgreement(args, ownerTurn) : { ok: false, reason: 'bridge-unavailable' } }
+        ? bridge.applyOwnerAgreement(args, ownerTurn, options) : { ok: false, reason: 'bridge-unavailable' } }
       catch { return { ok: false, reason: 'bridge-unavailable' } }
     },
     // 本机补丁 2026-12-28：QQ 群聊图片/表情包识别 → 调 Life 的视觉能力（宿主视觉模型）。
