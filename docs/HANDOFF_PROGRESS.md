@@ -345,3 +345,10 @@ No implementation is claimed yet. The actual installed 0.3.0-rc.5 package tree m
 - Windows CI run `run-B` 在语法检查阶段失败：`model-invocation-journal.mjs` 的 provider/model 组合正则把 `/` 前的反斜杠重复转义，导致 JavaScript 正则字面量语法错误；测试阶段未执行。
 - 已修正为单个转义符，提交 `72462f3f0c3be5da7f8e6f2bb3577d444b144eaa`。
 - 新 Windows CI run `run-C` 已创建，当前排队/执行中；未取得最终结果前不得标记通过。
+
+
+### 2026-12-29 — 被动 Token 观测批次 Windows CI 全门禁通过
+
+- Windows Node 24 CI run 538 全部通过：135 个文件语法检查；补丁覆盖 Life 49 / OneBot 28；175 个文本文件隐私扫描无命中；38 个测试文件 **263/263**；固定上游补丁应用验证通过。
+- Life 2.8.7 共 50 个文件、OneBot 0.12.1 共 28 个文件，均与 overlay 在 LF 归一后逐字节一致。`patches/dsh-dafeiyu-life.patch` 已同步 journal 分组统计、安全边界与 memeRules 用量采集。
+- 当前仅表示源码、离线测试和发行补丁一致性通过；真实 Provider 计费、真实 QQ/B站覆盖、队列等待/Provider 纯执行耗时及 24–48 小时观察仍未完成。未改模型/推理强度/调度节奏/人格/记忆，未合并 main、未部署生产。
