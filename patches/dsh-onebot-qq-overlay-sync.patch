@@ -1,0 +1,195 @@
+diff --git a/lib/connection.js b/lib/connection.js
+--- a/lib/connection.js
++++ b/lib/connection.js
+@@ -105,6 +105,13 @@
+     reconnectTimer;
+     reconnectAttempts = 0;
+     connectedFlag = false;
++    /** Monotonic process-local generation for the currently bound OneBot account transport. */
++    accountGeneration = 0;
++    _advanceAccountGeneration() {
++        this.accountGeneration = Number.isSafeInteger(this.accountGeneration) && this.accountGeneration < Number.MAX_SAFE_INTEGER
++            ? this.accountGeneration + 1 : 1;
++        return this.accountGeneration;
++    }
+     /** Reverse churn guard: timestamps (ms) of recent healthy-socket replacements. */
+     reverseReplaces = [];
+     /** W2-①: pending EADDRINUSE bind retry timer (reverse mode). */
+@@ -198,6 +205,7 @@
+         }
+         const socket = this.socket;
+         this.socket = undefined;
++        if (socket !== undefined) this._advanceAccountGeneration();
+         if (socket !== undefined) {
+             socket.removeAllListeners();
+             // #35: closing a CONNECTING dial goes through ws abortHandshake, which
+@@ -421,6 +429,7 @@
+             return;
+         }
+         this.socket = socket;
++        this._advanceAccountGeneration();
+         socket.on('open', () => {
+             this.reconnectAttempts = 0;
+             // W2-④: a successful dial (initial, ladder retry, or self-heal) fully
+@@ -454,6 +463,7 @@
+             if (this.socket !== socket)
+                 return; // stale socket: a newer dial has replaced it
+             this.socket = undefined;
++            this._advanceAccountGeneration();
+             this.stopHeartbeat();
+             this.setConnected(false);
+             this.failAllPending(new OneBotNotConnectedError('OneBot WS closed (code ' + code + ')'));
+@@ -529,6 +539,7 @@
+     attachSocket(socket) {
+         const previous = this.socket;
+         this.socket = socket;
++        this._advanceAccountGeneration();
+         this.lastPongAt = Date.now();
+         socket.on('message', data => {
+             // T1 (PR port): 任意回帧都算活信号——心跳探针是 get_status 动作包，
+@@ -546,6 +557,7 @@
+             if (this.socket !== socket)
+                 return; // stale socket: a newer dial-in replaced it
+             this.socket = undefined;
++            this._advanceAccountGeneration();
+             this.stopHeartbeat();
+             this.setConnected(false);
+             this.failAllPending(new OneBotNotConnectedError('OneBot WS closed (code ' + code + ')'));
+diff --git a/lib/bridge.js b/lib/bridge.js
+--- a/lib/bridge.js
++++ b/lib/bridge.js
+@@ -47,6 +47,7 @@
+ import { healthReport, exportDiagnostics } from './health.js';
+ import { FailureRefRegistry, failureRefSuffix } from './ref.js';
+ import { readQQChannel } from '../../../../../shared/qq-bridge-channel.mjs';
++import { createRuntimeContextV1 } from '../../../../../shared/runtime-context.mjs';
+ import { applyExplicitCorrectionCancel } from './correction-cancel.js';
+ import { GroupAvailability } from './group-availability.js';
+ import { GroupSendRecovery } from './group-send-recovery.js';
+@@ -443,6 +444,7 @@
+         // Bind this task to the authenticated WebSocket instance, not only self_id.
+         // Reverse-mode socket replacement can keep the same bot ID and connected flag.
+         const expectedConnection = this.deps.connection?.socket;
++        const expectedAccountGeneration = this.deps.connection?.accountGeneration;
+         const origin = Object.freeze({
+             id: task.id, ownerId: task.ownerId, chatId: task.chatId, timeoutAt: task.timeoutAt,
+         });
+@@ -452,6 +454,17 @@
+             chatPreset: cfg.agentPreset,
+         });
+         const sessionId = makeSessionId('onebot-task-' + Date.now().toString(36) + '-' + randomBytes(6).toString('hex'));
++        const runtimeContext = createRuntimeContextV1({
++            actor: { id: origin.ownerId, source: 'qq-private' },
++            channel: 'qq',
++            conversation: { id: origin.chatId, kind: 'private' },
++            account: { id: expectedBotId, generation: expectedAccountGeneration },
++            session: { id: String(sessionId), generation: 1 },
++            turn: null,
++            task: { id: origin.id, createdAt: Number.isSafeInteger(task.createdAt) ? task.createdAt : Date.now(), deadlineAt: Number(task.timeoutAt) },
++            lifecycle: 'running',
++        });
++        task.runtimeContext = runtimeContext;
+         const cwd = this.registry.effectiveCwd(origin.chatId);
+         let guard;
+         const meta = { cwd };
+@@ -470,6 +483,9 @@
+                 sessionId: boundSessionId,
+                 expectedBotId,
+                 expectedConnection,
++                runtimeContext,
++                expectedAccountGeneration,
++                getCurrentAccountGeneration: () => this.deps.connection?.accountGeneration,
+                 getAdminUsers: () => this.deps.policy?.adminUsers ?? [],
+                 getCurrentBotId: () => this.deps.connection?.selfId ?? this.deps.config?.botQQ ?? '',
+                 getCurrentConnection: () => this.deps.connection?.socket,
+diff --git a/lib/task-profile.js b/lib/task-profile.js
+--- a/lib/task-profile.js
++++ b/lib/task-profile.js
+@@ -1,3 +1,4 @@
++import { validateRuntimeContextV1 } from '../../../../../shared/runtime-context.mjs';
+ /**
+  * Advisory task sizing only. The model, not this classifier, chooses tools,
+  * Skills, and any available executor after understanding the actual request.
+@@ -59,7 +60,7 @@
+  * Revalidates the authenticated origin on every tool dispatch.
+  */
+ export function createTaskRuntimeGuard({
+-    task, sessionId, expectedBotId, expectedConnection, getAdminUsers, getCurrentBotId, getCurrentConnection, isStopping,
++    task, sessionId, expectedBotId, expectedConnection, runtimeContext, expectedAccountGeneration, getCurrentAccountGeneration, getAdminUsers, getCurrentBotId, getCurrentConnection, isStopping,
+     now = () => Date.now(), origin = task,
+ } = {}) {
+     // Capture identity once. Lifecycle and administrator policy remain live.
+@@ -71,6 +72,12 @@
+         const actualSessionId = String(execution?.agent?.session?.id ?? '');
+         if (!sessionId || actualSessionId !== String(sessionId))
+             return '后台任务执行上下文不匹配，已拒绝工具调用。';
++        const context = validateRuntimeContextV1(runtimeContext, {
++            channel: 'qq', actorId: ownerId, conversationId: chatId, sessionId,
++            accountId: expectedBotId, accountGeneration: expectedAccountGeneration,
++            taskId, lifecycle: 'running',
++        });
++        if (!context.ok) return '后台任务 RuntimeContext 校验失败（' + context.reason + '），已拒绝工具调用。';
+         if (execution?.signal?.aborted === true)
+             return '后台任务已取消，已拒绝新的工具调用。';
+         try { if (typeof isStopping === 'function' && isStopping()) return '宿主正在停止，已拒绝后台任务工具调用。'; }
+@@ -96,6 +103,11 @@
+         catch { return '无法确认 QQ 连接代际，已拒绝后台任务工具调用。'; }
+         if (!expectedConnection || activeConnection !== expectedConnection)
+             return 'QQ 连接代际已变化，已拒绝后台任务工具调用。';
++        let activeGeneration;
++        try { activeGeneration = typeof getCurrentAccountGeneration === 'function' ? getCurrentAccountGeneration() : undefined; }
++        catch { return '无法确认 QQ 账号代际，已拒绝后台任务工具调用。'; }
++        if (!Number.isSafeInteger(expectedAccountGeneration) || expectedAccountGeneration < 1 || activeGeneration !== expectedAccountGeneration)
++            return 'QQ 账号代际已变化，已拒绝后台任务工具调用。';
+         const deadline = task.timeoutAt;
+         let timestamp;
+         try { timestamp = Number(now()); } catch { return '无法确认后台任务期限，已拒绝工具调用。'; }
+diff --git a/lib/async-task-runner.js b/lib/async-task-runner.js
+--- a/lib/async-task-runner.js
++++ b/lib/async-task-runner.js
+@@ -1,3 +1,4 @@
++import { createRuntimeContextV1, validateRuntimeContextV1, transitionRuntimeContextV1 } from '../../../../../shared/runtime-context.mjs';
+ /**
+  * Explicit owner-private background tasks (`/task ...`).
+  *
+@@ -175,6 +176,9 @@
+             if (typeof item.sessionId === 'string') task.sessionId = item.sessionId;
+             if (typeof item.receiptMessageId === 'string') task.receiptMessageId = item.receiptMessageId;
+             setDelivery(task, restoredDelivery(item));
++            if (item.runtimeContext && validateRuntimeContextV1(item.runtimeContext).ok) {
++                try { task.runtimeContext = createRuntimeContextV1(item.runtimeContext); } catch { /* stale or malformed diagnostic context is ignored */ }
++            }
+             if (task.status === 'queued' && (task.authorityLost || !this.isAdminPrivate(task.chatId, task.ownerId))) {
+                 task.status = 'cancelled';
+                 task.error = '任务所有者已不再具备管理员权限，恢复时已取消。';
+@@ -210,6 +214,7 @@
+     _plain(task) {
+         return {
+             id: task.id, chatId: task.chatId, ownerId: task.ownerId, prompt: task.prompt, executionMode: task.executionMode || classifyTaskComplexity(task.prompt), status: task.status,
++            ...(task.runtimeContext ? { runtimeContext: task.runtimeContext } : {}),
+             createdAt: task.createdAt, updatedAt: task.updatedAt, notified: task.notified === true,
+             delivery: task.delivery || 'none', attempts: task.attempts || 0,
+             deliveryState: task.deliveryState ?? 'pending',
+@@ -638,6 +643,11 @@
+         if (id === undefined) return;
+         const task = this.tasks.get(id);
+         if (!task || task.status !== 'running') return;
++        const context = validateRuntimeContextV1(task.runtimeContext, {
++            channel: 'qq', actorId: task.ownerId, conversationId: task.chatId,
++            sessionId: String(sessionId), taskId: task.id, lifecycle: 'running',
++        });
++        if (!context.ok) return;
+         // Session event seq is the host's durable event identity. Ignore duplicate
+         // callbacks when it is present; older/test adapters without seq still work.
+         if (Number.isSafeInteger(event?.seq) && event.seq >= 0) {
+@@ -671,6 +681,10 @@
+     async _finalize(task, status, { result, error } = {}) {
+         if (this._terminal(task)) return;
+         task.status = status;
++        if (task.runtimeContext && ['completed', 'failed', 'cancelled'].includes(status)) {
++            try { task.runtimeContext = transitionRuntimeContextV1(task.runtimeContext, status); }
++            catch { /* terminal task state remains authoritative; invalid diagnostic context is not reused */ delete task.runtimeContext; }
++        }
+         task.finishedAt = this.now();
+         task.updatedAt = task.finishedAt;
+         if (result !== undefined) task.result = truncate(result, Math.max(this.cfg.maxResultChars * 2, 8000));
