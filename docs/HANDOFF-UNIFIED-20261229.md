@@ -482,3 +482,8 @@ PR #15 最新 head `3632a430b121a38e0062d6d01297b0f715a86925` 已通过 Windows 
 - 新增 test/t07-joint-simulation.test.mjs：S01–S04 在同一临时 owner/account 场景组合 Life agreement application、T05 simulation candidate retention、T06 same-task follow-up 和次日 QQ 渠道改口；S05 验证第二管理员不能跨私聊操作他人 task ID。
 - 当前集成分支 head 的 Windows Node 24 [CI #839](https://github.com/pka666666/dsh-xiaoman-life-kit/actions/runs/52534212402) SUCCESS：314/314 离线测试；Life 2.8.7 54 文件、OneBot 0.12.1 33 文件 pinned npm patch parity；agreement/memory/Session rebind probes PASS。
 - 这是隔离 harness，不是完整 T07。真实 Host 自动拆意图、follow-up 工具调用、任务文件排序、真实声学观察、QQ 自然接话、群聊 20 轮和真实 Windows 部分副作用恢复仍待验证。PR #25 保持 Draft，不部署、不合并 main。
+## S05 成员/群聊拒绝增量（2026-12-29）
+
+- T07 harness 现在覆盖：原管理员任务只能由同一管理员私聊继续；另一管理员自己的私聊不能触达该 task ID；普通成员私聊和群聊均 fail-closed。
+- Windows Node 24 [CI #842](https://github.com/pka666666/dsh-xiaoman-life-kit/actions/runs/52534802480) SUCCESS：314/314 离线测试；Life 54 文件、OneBot 33 文件 pinned npm parity。
+- 真实群聊 20 轮隔离和两管理员电脑控制仍待实机验收。
