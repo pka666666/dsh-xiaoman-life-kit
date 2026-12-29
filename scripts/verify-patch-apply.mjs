@@ -3,7 +3,7 @@
 // Otherwise unpack the exact npm versions targeted by the overlays,
 // apply the distributable patches, then compare every resulting file to overlay/.
 import fs from 'node:fs'
-import { boundaryViolations } from './architecture-boundaries.mjs'
+import { boundaryViolations, architectureRegressions } from './architecture-boundaries.mjs'
 import { scanDependencies, findCycles } from './dependency-inventory.mjs'
 import os from 'node:os'
 import path from 'node:path'
@@ -146,6 +146,9 @@ try {
   const report = path.join(repo, 'dependency-inventory.json')
   fs.writeFileSync(report, JSON.stringify(inventory, null, 2) + '\n')
   console.log('[dependency-inventory] ' + JSON.stringify(Object.fromEntries(['nodes','edges','unresolved','external','dynamic'].map(k => [k, inventory[k].length]))))
+  const regressions = architectureRegressions(inventory)
+  if (regressions.forbidden.length || regressions.expandedCycles.length) throw new Error('Architecture regression: ' + JSON.stringify(regressions))
+  console.log('[architecture-regression] classified boundaries and cycle expansion passed')
   if (mismatches.length) throw new Error('patch result differs from overlay:\n' + mismatches.join('\n'))
   const result = run(process.execPath, [
     path.join(repo, 'scripts', 'verify-session-rebind.mjs'),
