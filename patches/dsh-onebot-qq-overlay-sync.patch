@@ -68,15 +68,26 @@ diff --git a/lib/bridge.js b/lib/bridge.js
  import { applyExplicitCorrectionCancel } from './correction-cancel.js';
  import { GroupAvailability } from './group-availability.js';
  import { GroupSendRecovery } from './group-send-recovery.js';
-@@ -303,6 +304,7 @@
+@@ -303,6 +304,18 @@
              getAdminUsers: () => this.deps.policy?.adminUsers ?? [],
              launchAgent: task => this.launchTaskAgent(task),
              canNotify: () => deps.connection.connected === true,
 +            transitionRuntimeContext: transitionRuntimeContextV1,
++            validateEventContext: (context, task, sessionId) => {
++                const connection = this.deps.connection;
++                if (!connection?.connected || !connection.socket || !Number.isSafeInteger(connection.accountGeneration)) return false;
++                const accountId = String(connection.selfId ?? '');
++                if (!accountId) return false;
++                return validateRuntimeContextV1(context, {
++                    channel: 'qq', actorId: task.ownerId, conversationId: task.chatId,
++                    sessionId, sessionGeneration: 1, taskId: task.id, lifecycle: 'running',
++                    accountId, accountGeneration: connection.accountGeneration,
++                }).ok;
++            },
          });
          this.inbound = new InboundPipeline({
              call: (action, params) => this.guardedConnectionCall(action, params),
-@@ -437,14 +439,42 @@
+@@ -437,14 +450,42 @@
       * 为一个显式 /task 创建独立 agent/session。只挂配置的 unrestricted 预设与模型选择，
       * 不安装 QQ 频道工具、不占用 chat↔session 映射，因此主对话照常收发。
       */
@@ -120,7 +131,7 @@ diff --git a/lib/bridge.js b/lib/bridge.js
          });
          const presets = this.deps.agentPresets;
          const presetId = await resolveTaskAgentPreset(presets, {
-@@ -452,6 +482,17 @@
+@@ -452,6 +493,17 @@
              chatPreset: cfg.agentPreset,
          });
          const sessionId = makeSessionId('onebot-task-' + Date.now().toString(36) + '-' + randomBytes(6).toString('hex'));
@@ -138,7 +149,7 @@ diff --git a/lib/bridge.js b/lib/bridge.js
          const cwd = this.registry.effectiveCwd(origin.chatId);
          let guard;
          const meta = { cwd };
-@@ -470,6 +511,10 @@
+@@ -470,6 +522,10 @@
                  sessionId: boundSessionId,
                  expectedBotId,
                  expectedConnection,
@@ -149,7 +160,7 @@ diff --git a/lib/bridge.js b/lib/bridge.js
                  getAdminUsers: () => this.deps.policy?.adminUsers ?? [],
                  getCurrentBotId: () => this.deps.connection?.selfId ?? this.deps.config?.botQQ ?? '',
                  getCurrentConnection: () => this.deps.connection?.socket,
-@@ -511,6 +556,9 @@
+@@ -511,6 +567,9 @@
              stopWatching();
              task.authorityLost = true;
              task.cancelRequested = true;
@@ -159,7 +170,7 @@ diff --git a/lib/bridge.js b/lib/bridge.js
              try {
                  Promise.resolve(agent.cancel({ kind: 'user' })).catch(() => this.deps.log('warn', '任务撤权取消失败'));
              } catch { this.deps.log('warn', '任务撤权取消失败'); }
-@@ -558,7 +606,17 @@
+@@ -558,7 +617,17 @@
                  policyTimer.unref?.();
                  agent.followup(createUserMessage({ content: [{ type: 'text', text: prompt }], source: { kind: 'plugin:dsh-onebot' } }));
              },
@@ -225,19 +236,20 @@ diff --git a/lib/async-task-runner.js b/lib/async-task-runner.js
  
  export class AsyncTaskRunner {
 -    constructor({ sendToChat, log, stateFile = '', settings = {}, adminUsers = [], getAdminUsers = () => adminUsers, now = () => Date.now(), newId, launchAgent, canNotify } = {}) {
-+    constructor({ sendToChat, log, stateFile = '', settings = {}, adminUsers = [], getAdminUsers = () => adminUsers, now = () => Date.now(), newId, launchAgent, canNotify, transitionRuntimeContext } = {}) {
++    constructor({ sendToChat, log, stateFile = '', settings = {}, adminUsers = [], getAdminUsers = () => adminUsers, now = () => Date.now(), newId, launchAgent, canNotify, transitionRuntimeContext, validateEventContext } = {}) {
          this.sendToChat = sendToChat;
          this.log = log ?? (() => {});
          this.stateFile = stateFile;
-@@ -98,6 +98,7 @@
+@@ -98,6 +98,8 @@
          this.newId = newId;
          this.launchAgent = launchAgent;
          this.canNotify = canNotify;
 +        this.transitionRuntimeContext = transitionRuntimeContext;
++        this.validateEventContext = validateEventContext;
          this.tasks = new Map();
          this.bySession = new Map();
          this.active = new Map();
-@@ -107,6 +108,14 @@
+@@ -107,6 +109,14 @@
          this.stopping = false;
          this.writeChain = Promise.resolve();
      }
@@ -252,7 +264,7 @@ diff --git a/lib/async-task-runner.js b/lib/async-task-runner.js
      looksLikeCommand(text) { return parseTaskCommand(text) !== null; }
      isAdminPrivate(chatId, userId) {
          const m = /^private:(\d+)$/.exec(typeof chatId === 'string' ? chatId : '');
-@@ -388,6 +397,7 @@
+@@ -388,6 +398,7 @@
          }
          if (task.cancelRequested) return { handled: true, ok: true, action: 'cancel', taskId: id, status: 'cancelling' };
          task.cancelRequested = true;
@@ -260,7 +272,7 @@ diff --git a/lib/async-task-runner.js b/lib/async-task-runner.js
          task.updatedAt = this.now();
          await this._persistNow();
          const live = this.active.get(id);
-@@ -477,6 +487,7 @@
+@@ -477,6 +488,7 @@
              }
              if (launched.kind === 'timeout') {
                  task.timeoutRequested = true;
@@ -268,7 +280,7 @@ diff --git a/lib/async-task-runner.js b/lib/async-task-runner.js
                  task.updatedAt = this.now();
                  this.log('warn', '后台任务 ' + task.id + ' 在创建执行会话时超时');
                  // If session creation finishes late, immediately cancel and dispose it.
-@@ -498,12 +509,14 @@
+@@ -498,12 +510,14 @@
              }
              if (task._token !== token || this._terminal(task)) { await dispose(); return; }
              if (!this.isAdminPrivate(task.chatId, task.ownerId)) {
@@ -283,7 +295,7 @@ diff --git a/lib/async-task-runner.js b/lib/async-task-runner.js
                  try { handle?.cancel?.({ kind: 'user' }); } catch { /* best effort */ }
                  await Promise.race([dispose(), realDelay(2000)]);
                  if (!this._terminal(task)) {
-@@ -564,12 +577,14 @@
+@@ -564,12 +578,14 @@
              })().catch(error => ({ kind: 'error', error }));
              const outcome = await Promise.race([execution, deadline, stoppedSignal]);
              if (outcome.kind === 'stopped') {
@@ -298,7 +310,7 @@ diff --git a/lib/async-task-runner.js b/lib/async-task-runner.js
                  try { handle.cancel?.({ kind: 'user' }); } catch { /* best effort */ }
                  await Promise.race([dispose(), realDelay(2000)]);
                  if (!this._terminal(task)) {
-@@ -582,6 +597,7 @@
+@@ -582,6 +598,7 @@
              }
              if (outcome.kind === 'timeout') {
                  task.timeoutRequested = true;
@@ -306,13 +318,17 @@ diff --git a/lib/async-task-runner.js b/lib/async-task-runner.js
                  task.updatedAt = this.now();
                  this.log('warn', '后台任务 ' + task.id + ' 超时，正在取消');
                  try { handle.cancel?.({ kind: 'user' }); } catch { /* best effort */ }
-@@ -637,7 +653,14 @@
+@@ -637,7 +654,18 @@
          const id = this.bySession.get(String(sessionId));
          if (id === undefined) return;
          const task = this.tasks.get(id);
 -        if (!task || task.status !== 'running') return;
 +        if (!task || task.status !== 'running' || task.cancelRequested || task.authorityLost || this.stopping || !this.isAdminPrivate(task.chatId, task.ownerId)) return;
 +        const context = task.runtimeContext;
++        if (this.validateEventContext) {
++            try { if (this.validateEventContext(context, task, String(sessionId)) !== true) return; }
++            catch { return; }
++        }
 +        // Production bridge tasks carry RuntimeContextV1. Keep the runner's
 +        // isolated unit/adapter contract usable without that optional envelope;
 +        // bySession still supplies the exact Session correlation in that case.
@@ -322,7 +338,7 @@ diff --git a/lib/async-task-runner.js b/lib/async-task-runner.js
          // Session event seq is the host's durable event identity. Ignore duplicate
          // callbacks when it is present; older/test adapters without seq still work.
          if (Number.isSafeInteger(event?.seq) && event.seq >= 0) {
-@@ -671,6 +694,7 @@
+@@ -671,6 +699,7 @@
      async _finalize(task, status, { result, error } = {}) {
          if (this._terminal(task)) return;
          task.status = status;
@@ -330,7 +346,7 @@ diff --git a/lib/async-task-runner.js b/lib/async-task-runner.js
          task.finishedAt = this.now();
          task.updatedAt = task.finishedAt;
          if (result !== undefined) task.result = truncate(result, Math.max(this.cfg.maxResultChars * 2, 8000));
-@@ -731,7 +755,10 @@
+@@ -731,7 +760,10 @@
          this.stopping = true;
          await this.startPromise;
          const live = [...this.active.entries()];
@@ -342,7 +358,7 @@ diff --git a/lib/async-task-runner.js b/lib/async-task-runner.js
          for (const task of this.tasks.values()) task._stopResolve?.();
          if (live.length > 0) {
              await Promise.race([
-@@ -755,6 +782,7 @@
+@@ -755,6 +787,7 @@
              if (task.status === 'queued') { task.status = 'cancelled'; task.error = '插件停止前已取消等待'; }
              else { task.status = 'failed'; task.error = '宿主重载或停止时任务尚未完成，已中断；如需继续请重新派发 /task。'; }
              task.finishedAt = this.now(); task.updatedAt = task.finishedAt;
