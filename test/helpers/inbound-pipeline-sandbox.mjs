@@ -14,6 +14,8 @@ export async function loadInboundPipelineSandbox() {
   fs.copyFileSync(path.join(lib, 'inbound.js'), path.join(dir, 'inbound.js'))
   fs.copyFileSync(path.join(lib, 'group-followup.js'), path.join(dir, 'group-followup.js'))
   fs.copyFileSync(path.join(lib, 'xiaoman-qq-authority.js'), path.join(dir, 'xiaoman-qq-authority.js'))
+  // inbound.js imports this real provenance helper; retain that dependency in the sandbox.
+  fs.copyFileSync(path.join(lib, 'qq-agreement-owner-turn.js'), path.join(dir, 'qq-agreement-owner-turn.js'))
 
   const modules = {
     'media.js': 'export const extForInboundName = () => ".bin"\n',
