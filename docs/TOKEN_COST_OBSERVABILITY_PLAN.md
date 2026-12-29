@@ -167,3 +167,14 @@ Do not replace the existing task summary with a guessed per-attempt reconstructi
 - QQ task: cumulative Session projection for the task's dedicated Agent Session; not one row per provider attempt.
 - DSH exact Turn fold: source-supported API, but not yet integrated into XiaoMan runtime.
 - No cost amount can be asserted until provider/model route attribution and effective pricing are both joined to the matching usage granularity. Never multiply a Session aggregate by a per-attempt rate table or infer omitted cache buckets as provider-reported zero.
+
+
+## 12. Public API availability check (2026-12-29)
+
+The pinned upstream package manifest and root entrypoint were inspected:
+
+- `@deepseek-ai/dsh-token-meter` version is `0.3.0-rc.5`; its root export points to `lib/index.js`.
+- The root entrypoint imports and registers `tokenUsageProjectionDefinition` internally and exports `TokenMeter` plus `types.ts`; it does not export `deriveTurnTokenUsage` and does not import/export `turn-usage.ts`.
+- The package manifest has a broad `./src/*` export mapping, but that is not equivalent to a supported compiled public API contract for this helper. Do not import an internal TypeScript source helper into production bridge code based only on this mapping.
+
+Therefore the exact Turn fold is source-available for audit but not exposed as a supported root API in the pinned release. The safe options are: request an upstream public export with versioned contract/tests; or keep Session projection summaries and label them honestly. Do not vendor/copy the helper into XiaoMan unless a deliberate maintenance decision is made with upstream parity tests and license review.
