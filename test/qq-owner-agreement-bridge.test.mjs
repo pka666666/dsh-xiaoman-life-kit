@@ -30,3 +30,14 @@ test('QQ Life gate rejects stale, wrong-owner, disabled, closed and unbound clai
   assert.equal(createQQOwnerAgreementGate({isEnabled:()=>true,isClosed:()=>false,getOwnerId:()=>'',isOwnerChat:()=>true,apply:()=>{calls.push(true)}})({},live).ok,false)
   assert.equal(calls.length,0)
 })
+
+test('QQ Life gate forwards AbortSignal and fails closed when already aborted',()=>{
+  const calls=[],signal={aborted:false}
+  const gate=createQQOwnerAgreementGate({isEnabled:()=>true,isClosed:()=>false,getOwnerId:()=>ownerId,
+    isOwnerChat:id=>id==='private:'+ownerId,apply:(args,turn,options)=>{calls.push(options.signal);return {ok:true}}})
+  assert.deepEqual(gate({},live,{signal}),{ok:true})
+  assert.equal(calls[0],signal)
+  signal.aborted=true
+  assert.equal(gate({},live,{signal}).ok,false)
+  assert.equal(calls.length,1)
+})
