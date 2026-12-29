@@ -8,6 +8,7 @@
  * @module dsh-onebot/bridge
  */
 import { markOwnerTransportEvent, markDirectOwnerInput, takeDirectOwnerDispatch, createQQAgreementTurnTracker } from './qq-agreement-owner-turn.js';
+import { registerOwnerAgreementTool } from './tools.js';
 import { createUserMessage } from '@deepseek-ai/dsh-llm';
 import { installModelSelection } from '@deepseek-ai/dsh-agent';
 import { SessionId as makeSessionId } from '@deepseek-ai/dsh-session';
