@@ -476,3 +476,9 @@ PR #15 最新 head `3632a430b121a38e0062d6d01297b0f715a86925` 已通过 Windows 
 ### S02 最新集成复核
 
 提交 `e0d355cdf0a7ff7fff181d8c6b036f592961840d` 的 [Windows CI #836](https://github.com/pka666666/dsh-xiaoman-life-kit/actions/runs/52533574581) 已通过：312/312 离线测试，Life 54 文件、OneBot 33 文件发行补丁一致。重复工具注册与私聊 ID 正则修复已通过该候选门禁。真实 Host 任务追加、最终文件排序、撤权与自然语言误触发仍待验收；T07 不放行。下一步优先 T05 可信观察接线，不以标题或 ASR 冒充声学证据，不新增默认模型调用。
+
+## T07 隔离联合 harness 交接（2026-12-29）
+
+- 新增 test/t07-joint-simulation.test.mjs：S01–S04 在同一临时 owner/account 场景组合 Life agreement application、T05 simulation candidate retention、T06 same-task follow-up 和次日 QQ 渠道改口；S05 验证第二管理员不能跨私聊操作他人 task ID。
+- 当前集成分支 head 的 Windows Node 24 [CI #839](https://github.com/pka666666/dsh-xiaoman-life-kit/actions/runs/52534212402) SUCCESS：314/314 离线测试；Life 2.8.7 54 文件、OneBot 0.12.1 33 文件 pinned npm patch parity；agreement/memory/Session rebind probes PASS。
+- 这是隔离 harness，不是完整 T07。真实 Host 自动拆意图、follow-up 工具调用、任务文件排序、真实声学观察、QQ 自然接话、群聊 20 轮和真实 Windows 部分副作用恢复仍待验证。PR #25 保持 Draft，不部署、不合并 main。
