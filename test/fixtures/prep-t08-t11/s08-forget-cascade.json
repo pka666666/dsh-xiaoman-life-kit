@@ -1,0 +1,84 @@
+{
+  "id": "t08-s08-forget-cascade-boundaries",
+  "task": "T08",
+  "scenario": "S08",
+  "title": "纠正/遗忘/级联删除后：索引、反思候选、表达样本、排队动作、备份恢复不复活（含已暴露缺口特征化）",
+  "evidenceLevel": "L0",
+  "simulationOnly": true,
+  "stubs": [
+    "long-term-memory 门面经 vm 注入宿主适配器桩；真实内核/门面/保守记忆守门字节",
+    "经历网关为测试内 Map 替身（仅实现 recall / forgetEpisodes / reflectionEvidence，不读写真实 life-memory）",
+    "向量索引为测试内 Map 替身（仅实现 remove / removeVisualParents）",
+    "反思流程使用仓库提供的 life-reflection-runtime-sandbox（仅替换宿主适配器模块）",
+    "表达样本成长使用真实 personality-evolution.mjs + 受控 reflectionEvidence 替身",
+    "排队动作使用 overlay-mirror 镜像的真实 qq-owner-bridge + 临时 SQLite，不连接真实 QQ"
+  ],
+  "episodes": {
+    "sharedA": "e-aaaaaaaaaaaaaaaaaa",
+    "sharedB": "e-bbbbbbbbbbbbbbbbbb",
+    "unrelated": "e-dddddddddddddddddd"
+  },
+  "deleteTarget": {
+    "kind": "inferred-reflection",
+    "text": "小满认为主人最近在认真整理记忆",
+    "candidateEvidence": ["c-aaaaaaaaaaaaaaaaaa", "c-bbbbbbbbbbbbbbbbbb"]
+  },
+  "keep": {
+    "explicitText": "主人喜欢热乎的白米饭",
+    "unrelatedEpisodeText": "无关经历正文保留"
+  },
+  "expectedAfterCascade": {
+    "activeContainsKeep": true,
+    "activeExcludesTarget": true,
+    "forgottenEpisodes": ["sharedA", "sharedB"],
+    "keptEpisode": "unrelated",
+    "auditMustNotContain": ["无关经历正文", "小满认为主人", "主人喜欢热乎的白米饭"],
+    "vectorCleanupPending": 0,
+    "cascadeNodes": 0
+  },
+  "knownGaps": [
+    {
+      "id": "G1-RESTORE-REVIVES",
+      "summary": "删除后恢复删除前备份会把已删除记忆带回（facade restoreBackup）",
+      "requirement": "S08：删除后再次检索、反思和恢复都不能使旧内容复活"
+    },
+    {
+      "id": "G2-REPLAY-DERIVED-REVIVES",
+      "summary": "同一派生调用（addReflectedMemories 携带相同候选证据）在级联删除后可重建同文记忆",
+      "requirement": "S08：删除后不能从派生材料重新带回"
+    },
+    {
+      "id": "G3-QUEUED-ACTION-NOT-REVOKED",
+      "summary": "已入队的主动分享不感知记忆删除，删除后仍可 flush 发送",
+      "requirement": "S08：失去依据的相关动作会停止"
+    }
+  ],
+  "styleGrowth": {
+    "proposal": {
+      "dimension": "rhythm",
+      "description": "习惯先给出自己的思路，再补充理由",
+      "confidence": 0.86
+    },
+    "samples": [
+      { "id": "s-1", "key": "private:owner-dm:s1", "day": "2026-12-20", "reply": "我先把这件事分成两步，再慢慢确认。", "quote": "我先把这件事分成两步" },
+      { "id": "s-2", "key": "private:owner-dm:s2", "day": "2026-12-21", "reply": "换个角度看，其实是节奏没对上。", "quote": "其实是节奏没对上" },
+      { "id": "s-3", "key": "private:owner-dm:s3", "day": "2026-12-22", "reply": "先说我的想法，再讲为什么这么想。", "quote": "先说我的想法" }
+    ],
+    "forbiddenAfterForgetRegex": "先说自己的思路|再补充理由"
+  },
+  "reflection": {
+    "events": [
+      { "kind": "watch", "bvid": "BV1234567890", "day": "2026-12-20", "title": "mountain sunrise", "note": "早上看日出" },
+      { "kind": "watch", "bvid": "BV1234567891", "day": "2026-12-21", "title": "coffee brewing", "note": "手冲咖啡" },
+      { "kind": "watch", "bvid": "BV1234567892", "day": "2026-12-22", "title": "winter hike", "note": "冬日徒步" }
+    ]
+  },
+  "queuedAction": {
+    "text": "想不想改天一起去西湖划船呀？我记得你喜欢那里",
+    "reason": "life-share",
+    "dedupeKey": "s08-memory-link",
+    "sensitiveText": "这里有敏感内容：我的登录密码是 abcdef123，记得保密",
+    "sensitiveCategory": "credential_secret",
+    "relatedMemory": "主人喜欢西湖划船"
+  }
+}

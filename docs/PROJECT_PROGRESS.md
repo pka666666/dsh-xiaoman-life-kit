@@ -375,3 +375,12 @@
 - 生产切换由实施者报告，非本轮验收执行/授权；报告中按 `adminUsers` 首项设置 `lifeOwnerQQ` 不能证明该身份是项目主人，需所有者核对并按明确授权决定恢复或保留。不能据此认定生产放行，不能再自动更改配置或发送真实消息。生产原始证据及备份留本地，不在仓库保存实际路径/标识。热重载后 OneBot 不重连作为 T13 缺陷；staging 最终补丁覆盖问题待独立修复。
 
 - [Windows CI #949](https://github.com/pka666666/dsh-xiaoman-life-kit/actions/runs/52567254572)（`4872835ce04166f49609bf0c894b6beacef98419`）SUCCESS：373/373（58 文件）；Life 54、OneBot 36 发行一致；AST 440/1107/666/0/4/2，分类 132/308/0，禁止边和扩张循环为空。独立离线/发行验收通过，已保留 T01 修复。真实 Host/QQ 结论以实际被测版本及原报告环境为限，非本次 CI 证据。
+
+## 2026-12-30 T08–T11 前置测试夹具（T08 具体记忆/遗忘、T09 群聊隔离；分支 codex/t08-t11-fixtures-20261230）
+
+- 基线 `c35dc88fb32d55c561ee4af9accfb380b756acf9`；只新增离线 L0 夹具/测试/文档与进度、台账追加，未修改运行时、overlay、shared、patches、权限、状态机、记忆内核、存储格式、既有测试或锁定设计；未合并、未部署、未访问网络/真实账号/模型。
+- 新增 `test/fixtures/prep-t08-t11/`（`load-facade.mjs` 与 s07/s08/s09 三份 JSON，均 `simulationOnly:true`/`evidenceLevel:"L0"`；替身范围显式记录）与 `test/prep-t08-concrete-memory.test.mjs`、`test/prep-t08-forget-cascade.test.mjs`、`test/prep-t09-group-isolation.test.mjs`；详见 [T08–T11 夹具记录](T08_T11_FIXTURES_20261230.md)，夹具提交与回填 SHA 见该文档第 5 节。
+- 覆盖：S07 相似两件事分别记住/不合并/人物与时间归属/直接问与换说法问/隔天同事实键更新/明确记忆 vs 推断/原文证据闸门；S08 真实门面+真实守门级联删除（事实/经历/向量/审计/重启补偿）、删除后备份恢复、反思候选 `source-forgotten` 不调模型不写入、表达样本遗忘后失活、敏感内容不入队；S09 两群与主人/陌生人隔离、每群 20 轮窗口与第 21 轮淘汰、桥接上下文窗口、群聊不触发长期记忆召回、引用转述不越权、敏感群消息脱敏。
+- 真实缺口（L0 特征化，未改核心）：G1 门面恢复删除前备份复活已删记忆（`long-term-memory.mjs:768`；`data-backup.mjs:855`–`:881` 身份文件未合并删除账本，`:953`–`:977` 的 `protectMemoryRollbackFiles` 仅供冷回退且离线未直接执行）；G2 同候选证据的 `addReflectedMemories` 重放可在级联删除后重建同文记忆（`long-term-memory.mjs:734`、`identity-memory-store.mjs:257`–`:292` 不核对 `data.deleted`）；G3 已入队主动分享不感知依据记忆删除仍可 flush 发送（`qq-proactive-outbox.mjs:20`/`:54`）。最小建议与证据见文档 §3.2。
+- 实测（Windows Node v22.23.4）：`node --test test/prep-t08-concrete-memory.test.mjs test/prep-t08-forget-cascade.test.mjs test/prep-t09-group-isolation.test.mjs` 17/17 PASS（6/8/3）；`node scripts/check-all.mjs` 4/4 门禁、60 个测试文件 381/381 PASS；`XIAOMAN_AST_AUDIT=1 node scripts/verify-patch-apply.mjs --local-archives <本地 pinned 归档>` 通过（Life 54 / OneBot 36 一致；AST 440/1107/666/0/4/2，禁止边/扩张循环空，分类 132/308/0；agreement/memory 探针与 Session handover 1/1 通过；需 `scripts/ast-audit` 安装 acorn 8.15.0，node_modules 不入库）。
+- 未验证/缺口：真实 Host 提示词装配下群 20 轮/第 21 轮不可见（L0 仅存储与桥接接口）、`data-backup.mjs` 恢复路径离线未直接执行、L1–L4 全部缺失；T07 未放行，本次夹具通过不构成 T08/T09 或任何任务业务验收通过。

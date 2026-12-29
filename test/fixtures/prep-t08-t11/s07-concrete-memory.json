@@ -1,0 +1,110 @@
+{
+  "id": "t08-s07-concrete-memory-attribution",
+  "task": "T08",
+  "scenario": "S07",
+  "title": "相似两件事中明确指定一件、隔天补充变化；人物/时间归属与明确记忆 vs 推断",
+  "evidenceLevel": "L0",
+  "simulationOnly": true,
+  "stubs": [
+    "identity-memory-store.mjs 与 conservative-memory-guard.mjs 为仓库真实字节直接导入",
+    "long-term-memory.mjs 经 vm 注入宿主适配器桩（真实持久化内核与门面字节，非真实 Host）",
+    "无模型、无真实 QQ/B站、无真实用户数据"
+  ],
+  "clock": {
+    "day1": "2026-12-27T09:00:00.000Z",
+    "day2": "2026-12-28T09:00:00.000Z",
+    "now": "2026-12-29T10:00:00.000Z"
+  },
+  "explicitEvents": [
+    {
+      "key": "mother-boat",
+      "at": "day1",
+      "text": "主人周六和妈妈去西湖划船",
+      "person": "妈妈",
+      "timeLabel": "2 天前",
+      "tags": ["西湖", "划船", "妈妈"]
+    },
+    {
+      "key": "colleague-boat",
+      "at": "day2",
+      "text": "主人周日和同事在西湖划船",
+      "person": "同事",
+      "timeLabel": "昨天",
+      "tags": ["西湖", "划船", "同事"]
+    }
+  ],
+  "recall": [
+    {
+      "name": "direct-question",
+      "query": "主人最近和谁去西湖划船",
+      "mustInclude": ["mother-boat", "colleague-boat"]
+    },
+    {
+      "name": "paraphrase-colleague",
+      "query": "西湖划船 同事",
+      "mustInclude": ["mother-boat", "colleague-boat"],
+      "mustRankFirst": "colleague-boat"
+    },
+    {
+      "name": "paraphrase-mother",
+      "query": "西湖划船 妈妈",
+      "mustInclude": ["mother-boat", "colleague-boat"],
+      "mustRankFirst": "mother-boat"
+    }
+  ],
+  "factUpdate": {
+    "factKey": "主人.周末安排",
+    "before": { "text": "主人周六和妈妈去西湖划船", "at": "day1" },
+    "after": { "text": "主人周六改成和姐姐去西湖划船", "at": "day2" },
+    "unrelatedSimilar": { "text": "主人周日和同事在西湖划船", "at": "day2" }
+  },
+  "rejectedInference": [
+    {
+      "name": "speculative-maybe",
+      "proposal": { "text": "主人可能喜欢和同事一起划船", "memory_category": "stable_profile" },
+      "expectReasonPart": "不能保存模型推测"
+    },
+    {
+      "name": "pure-query-not-write",
+      "proposal": { "text": "主人喜欢西湖", "memory_category": "stable_profile" },
+      "sourceText": "我最喜欢什么？",
+      "expectReasonPart": "查询"
+    }
+  ],
+  "evidenceGate": [
+    {
+      "name": "owner-verbatim",
+      "ownerText": "记住，周六我是和妈妈去西湖划船的，不是和同事",
+      "item": {
+        "text": "主人周六和妈妈去西湖划船",
+        "evidence": "周六我是和妈妈去西湖划船的",
+        "importance": 0.95,
+        "tags": ["妈妈", "西湖", "出行", "多余"]
+      },
+      "expectOk": true,
+      "expectImportance": 0.8,
+      "expectTags": ["妈妈", "西湖"]
+    },
+    {
+      "name": "assistant-reply-only",
+      "ownerText": "今天和同事去西湖划船了",
+      "item": {
+        "text": "主人喜欢和同事一起划船",
+        "evidence": "同事划得挺开心",
+        "importance": 0.6,
+        "tags": ["同事"]
+      },
+      "expectOk": false
+    },
+    {
+      "name": "paraphrased-evidence",
+      "ownerText": "周六我是和妈妈去西湖划船的",
+      "item": {
+        "text": "主人周六和妈妈去划船",
+        "evidence": "周六和妈妈去了西湖划船",
+        "importance": 0.6
+      },
+      "expectOk": false
+    }
+  ]
+}
