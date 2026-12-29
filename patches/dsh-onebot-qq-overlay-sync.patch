@@ -64,11 +64,19 @@ diff --git a/lib/bridge.js b/lib/bridge.js
  import { healthReport, exportDiagnostics } from './health.js';
  import { FailureRefRegistry, failureRefSuffix } from './ref.js';
  import { readQQChannel } from '../../../../../shared/qq-bridge-channel.mjs';
-+import { createRuntimeContextV1, validateRuntimeContextV1 } from '../../../../../shared/runtime-context.mjs';
++import { createRuntimeContextV1, validateRuntimeContextV1, transitionRuntimeContextV1 } from '../../../../../shared/runtime-context.mjs';
  import { applyExplicitCorrectionCancel } from './correction-cancel.js';
  import { GroupAvailability } from './group-availability.js';
  import { GroupSendRecovery } from './group-send-recovery.js';
-@@ -439,12 +440,17 @@
+@@ -303,6 +304,7 @@
+             getAdminUsers: () => this.deps.policy?.adminUsers ?? [],
+             launchAgent: task => this.launchTaskAgent(task),
+             canNotify: () => deps.connection.connected === true,
++            transitionRuntimeContext: transitionRuntimeContextV1,
+         });
+         this.inbound = new InboundPipeline({
+             call: (action, params) => this.guardedConnectionCall(action, params),
+@@ -439,12 +441,17 @@
       */
      async launchTaskAgent(task) {
          const cfg = this.deps.config;
@@ -87,7 +95,7 @@ diff --git a/lib/bridge.js b/lib/bridge.js
          });
          const presets = this.deps.agentPresets;
          const presetId = await resolveTaskAgentPreset(presets, {
-@@ -452,6 +458,17 @@
+@@ -452,6 +459,17 @@
              chatPreset: cfg.agentPreset,
          });
          const sessionId = makeSessionId('onebot-task-' + Date.now().toString(36) + '-' + randomBytes(6).toString('hex'));
@@ -105,7 +113,7 @@ diff --git a/lib/bridge.js b/lib/bridge.js
          const cwd = this.registry.effectiveCwd(origin.chatId);
          let guard;
          const meta = { cwd };
-@@ -470,6 +487,10 @@
+@@ -470,6 +488,10 @@
                  sessionId: boundSessionId,
                  expectedBotId,
                  expectedConnection,
@@ -116,6 +124,15 @@ diff --git a/lib/bridge.js b/lib/bridge.js
                  getAdminUsers: () => this.deps.policy?.adminUsers ?? [],
                  getCurrentBotId: () => this.deps.connection?.selfId ?? this.deps.config?.botQQ ?? '',
                  getCurrentConnection: () => this.deps.connection?.socket,
+@@ -511,6 +533,8 @@
+             stopWatching();
+             task.authorityLost = true;
+             task.cancelRequested = true;
++            try { task.runtimeContext = transitionRuntimeContextV1(task.runtimeContext, 'cancelling'); }
++            catch { delete task.runtimeContext; }
+             try {
+                 Promise.resolve(agent.cancel({ kind: 'user' })).catch(() => this.deps.log('warn', '任务撤权取消失败'));
+             } catch { this.deps.log('warn', '任务撤权取消失败'); }
 ===================================================================
 diff --git a/lib/task-profile.js b/lib/task-profile.js
 --- a/lib/task-profile.js
@@ -129,19 +146,19 @@ diff --git a/lib/task-profile.js b/lib/task-profile.js
      now = () => Date.now(), origin = task,
  } = {}) {
      // Capture identity once. Lifecycle and administrator policy remain live.
-@@ -71,6 +71,12 @@
-         const actualSessionId = String(execution?.agent?.session?.id ?? '');
-         if (!sessionId || actualSessionId !== String(sessionId))
-             return '后台任务执行上下文不匹配，已拒绝工具调用。';
+@@ -77,6 +77,12 @@
+         catch { return '无法确认后台任务生命周期，已拒绝工具调用。'; }
+         if (task?.status !== 'running' || task.cancelRequested === true)
+             return '后台任务已结束或正在取消，已拒绝工具调用。';
 +        const context = typeof validateRuntimeContext === 'function' ? validateRuntimeContext(runtimeContext, {
 +            channel: 'qq', actorId: ownerId, conversationId: chatId, sessionId,
 +            accountId: expectedBotId, accountGeneration: expectedAccountGeneration,
 +            taskId, lifecycle: 'running',
 +        }) : { ok: false, reason: 'validator-unavailable' };
 +        if (!context.ok) return '后台任务 RuntimeContext 校验失败（' + context.reason + '），已拒绝工具调用。';
-         if (execution?.signal?.aborted === true)
-             return '后台任务已取消，已拒绝新的工具调用。';
-         try { if (typeof isStopping === 'function' && isStopping()) return '宿主正在停止，已拒绝后台任务工具调用。'; }
+         if (!taskId || task.id !== taskId || String(task.ownerId ?? '').trim() !== ownerId ||
+             task.chatId !== chatId || !/^\d+$/.test(ownerId) || chatId !== 'private:' + ownerId)
+             return '后台任务来源身份不匹配，已拒绝工具调用。';
 @@ -96,6 +102,11 @@
          catch { return '无法确认 QQ 连接代际，已拒绝后台任务工具调用。'; }
          if (!expectedConnection || activeConnection !== expectedConnection)
@@ -158,7 +175,99 @@ diff --git a/lib/task-profile.js b/lib/task-profile.js
 diff --git a/lib/async-task-runner.js b/lib/async-task-runner.js
 --- a/lib/async-task-runner.js
 +++ b/lib/async-task-runner.js
-@@ -638,6 +638,13 @@
+@@ -88,7 +88,7 @@
+ function realDelay(ms) { return new Promise(resolve => { const t = setTimeout(resolve, ms); t.unref?.(); }); }
+ 
+ export class AsyncTaskRunner {
+-    constructor({ sendToChat, log, stateFile = '', settings = {}, adminUsers = [], getAdminUsers = () => adminUsers, now = () => Date.now(), newId, launchAgent, canNotify } = {}) {
++    constructor({ sendToChat, log, stateFile = '', settings = {}, adminUsers = [], getAdminUsers = () => adminUsers, now = () => Date.now(), newId, launchAgent, canNotify, transitionRuntimeContext } = {}) {
+         this.sendToChat = sendToChat;
+         this.log = log ?? (() => {});
+         this.stateFile = stateFile;
+@@ -98,6 +98,7 @@
+         this.newId = newId;
+         this.launchAgent = launchAgent;
+         this.canNotify = canNotify;
++        this.transitionRuntimeContext = transitionRuntimeContext;
+         this.tasks = new Map();
+         this.bySession = new Map();
+         this.active = new Map();
+@@ -107,6 +108,14 @@
+         this.stopping = false;
+         this.writeChain = Promise.resolve();
+     }
++    _transitionContext(task, nextLifecycle) {
++        if (!task?.runtimeContext) return;
++        if (task.runtimeContext.lifecycle === nextLifecycle) return;
++        try {
++            if (typeof this.transitionRuntimeContext !== 'function') throw new Error('RuntimeContext transition adapter unavailable');
++            task.runtimeContext = this.transitionRuntimeContext(task.runtimeContext, nextLifecycle);
++        } catch { delete task.runtimeContext; }
++    }
+     looksLikeCommand(text) { return parseTaskCommand(text) !== null; }
+     isAdminPrivate(chatId, userId) {
+         const m = /^private:(\d+)$/.exec(typeof chatId === 'string' ? chatId : '');
+@@ -388,6 +397,7 @@
+         }
+         if (task.cancelRequested) return { handled: true, ok: true, action: 'cancel', taskId: id, status: 'cancelling' };
+         task.cancelRequested = true;
++        this._transitionContext(task, 'cancelling');
+         task.updatedAt = this.now();
+         await this._persistNow();
+         const live = this.active.get(id);
+@@ -477,6 +487,7 @@
+             }
+             if (launched.kind === 'timeout') {
+                 task.timeoutRequested = true;
++                this._transitionContext(task, 'cancelling');
+                 task.updatedAt = this.now();
+                 this.log('warn', '后台任务 ' + task.id + ' 在创建执行会话时超时');
+                 // If session creation finishes late, immediately cancel and dispose it.
+@@ -498,13 +509,15 @@
+             }
+             if (task._token !== token || this._terminal(task)) { await dispose(); return; }
+             if (!this.isAdminPrivate(task.chatId, task.ownerId)) {
+-                try { handle?.cancel?.({ kind: 'user' }); } catch { /* best effort */ }
++                this._transitionContext(task, 'cancelling');
++                try { handle?.cancel?.({ kind: 'user' }); catch { /* best effort */ }
+                 await Promise.race([dispose(), realDelay(2000)]);
+                 await this._finalize(task, 'cancelled', { error: '任务创建执行会话期间管理员权限已撤销，未开始执行。' });
+                 return;
+             }
+             if (task.cancelRequested || this.stopping) {
+-                try { handle?.cancel?.({ kind: 'user' }); } catch { /* best effort */ }
++                this._transitionContext(task, 'cancelling');
++                try { handle?.cancel?.({ kind: 'user' }); catch { /* best effort */ }
+                 await Promise.race([dispose(), realDelay(2000)]);
+                 if (!this._terminal(task)) {
+                     await this._finalize(task, task.cancelRequested ? 'cancelled' : 'failed', {
+@@ -564,13 +577,15 @@
+             })().catch(error => ({ kind: 'error', error }));
+             const outcome = await Promise.race([execution, deadline, stoppedSignal]);
+             if (outcome.kind === 'stopped') {
+-                try { handle.cancel?.({ kind: 'user' }); } catch { /* best effort */ }
++                this._transitionContext(task, 'cancelling');
++                try { handle.cancel?.({ kind: 'user' }); catch { /* best effort */ }
+                 await Promise.race([dispose(), realDelay(2000)]);
+                 if (!this._terminal(task)) await this._finalize(task, 'failed', { error: '宿主停止时任务已中断并释放执行会话。' });
+                 return;
+             }
+             if (outcome.kind === 'cancelled' || outcome.kind === 'admin-revoked') {
+-                try { handle.cancel?.({ kind: 'user' }); } catch { /* best effort */ }
++                this._transitionContext(task, 'cancelling');
++                try { handle.cancel?.({ kind: 'user' }); catch { /* best effort */ }
+                 await Promise.race([dispose(), realDelay(2000)]);
+                 if (!this._terminal(task)) {
+                     const error = outcome.kind === 'admin-revoked'
+@@ -582,6 +597,7 @@
+             }
+             if (outcome.kind === 'timeout') {
+                 task.timeoutRequested = true;
++                this._transitionContext(task, 'cancelling');
+                 task.updatedAt = this.now();
+                 this.log('warn', '后台任务 ' + task.id + ' 超时，正在取消');
+                 try { handle.cancel?.({ kind: 'user' }); } catch { /* best effort */ }
+@@ -638,6 +654,13 @@
          if (id === undefined) return;
          const task = this.tasks.get(id);
          if (!task || task.status !== 'running') return;
@@ -172,14 +281,31 @@ diff --git a/lib/async-task-runner.js b/lib/async-task-runner.js
          // Session event seq is the host's durable event identity. Ignore duplicate
          // callbacks when it is present; older/test adapters without seq still work.
          if (Number.isSafeInteger(event?.seq) && event.seq >= 0) {
-@@ -671,6 +678,10 @@
+@@ -671,6 +694,7 @@
      async _finalize(task, status, { result, error } = {}) {
          if (this._terminal(task)) return;
          task.status = status;
-+        if (task.runtimeContext && task.runtimeContext.version === 1 && task.runtimeContext.lifecycle === 'running' &&
-+            ['completed', 'failed', 'cancelled'].includes(status)) {
-+            task.runtimeContext = Object.freeze({ ...task.runtimeContext, lifecycle: status });
-+        }
++        if (['completed', 'failed', 'cancelled'].includes(status)) this._transitionContext(task, status);
          task.finishedAt = this.now();
          task.updatedAt = task.finishedAt;
          if (result !== undefined) task.result = truncate(result, Math.max(this.cfg.maxResultChars * 2, 8000));
+@@ -731,7 +755,10 @@
+         this.stopping = true;
+         await this.startPromise;
+         const live = [...this.active.entries()];
+-        for (const [, { handle }] of live) { try { handle.cancel?.({ kind: 'user' }); } catch {} }
++        for (const [id, { handle }] of live) {
++            this._transitionContext(this.tasks.get(id), 'cancelling');
++            try { handle.cancel?.({ kind: 'user' }); } catch {}
++        }
+         for (const task of this.tasks.values()) task._stopResolve?.();
+         if (live.length > 0) {
+             await Promise.race([
+@@ -755,6 +782,7 @@
+             if (task.status === 'queued') { task.status = 'cancelled'; task.error = '插件停止前已取消等待'; }
+             else { task.status = 'failed'; task.error = '宿主重载或停止时任务尚未完成，已中断；如需继续请重新派发 /task。'; }
+             task.finishedAt = this.now(); task.updatedAt = task.finishedAt;
++            this._transitionContext(task, task.status);
+             // Do not notify during unload: the next instance restores this terminal state and reports once.
+             task.notified = task.notified === true;
+             delete task.cancelRequested; delete task.timeoutRequested;
