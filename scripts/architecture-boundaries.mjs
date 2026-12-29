@@ -10,6 +10,8 @@ export const classified = Object.freeze({
  'dsh-dafeiyu-life/lib/autonomous-planner.mjs':'behavior-application',
  'dsh-dafeiyu-life/lib/owner-dm-agent.mjs':'behavior-application',
  'dsh-onebot-qq/lib/tools.js':'channel',
+ 'dsh-dafeiyu-life/lib/life-passive-agreement-evidence.mjs':'behavior-application',
+ 'dsh-dafeiyu-life/lib/qq-owner-agreement-gate.mjs':'channel',
 })
 export function boundaryViolations(graph, layers=classified) {
  return graph.edges.filter(({from,to})=>{
