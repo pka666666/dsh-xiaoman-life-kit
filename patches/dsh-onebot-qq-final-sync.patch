@@ -1,5 +1,4 @@
-diff --git a/lib/bridge.js b/lib/bridge.js
-index 67eb2f9..4d5c6fe 100644
+===================================================================
 --- a/lib/bridge.js
 +++ b/lib/bridge.js
 @@ -1082,12 +1082,10 @@ export class ChatBridge {
@@ -45,8 +44,7 @@ index 67eb2f9..4d5c6fe 100644
                  return { ok: false, reason: 'owner-agreement-context-unavailable' };
              }
              const ownerTurn = this.captureAgreementOwnerTurn(agent);
-diff --git a/lib/tools.js b/lib/tools.js
-index a1040f1..c32d549 100644
+===================================================================
 --- a/lib/tools.js
 +++ b/lib/tools.js
 @@ -529,7 +529,7 @@ export function registerTaskFollowupTool(ctx, bridge) {
