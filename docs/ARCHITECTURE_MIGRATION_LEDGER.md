@@ -250,3 +250,24 @@ CI #870 分类覆盖回归、#875 Acorn 8.15.0 真实解析专项均 SUCCESS。�
 - 生产切换由实施者报告，非本轮验收执行/授权；报告中按 `adminUsers` 首项设置 `lifeOwnerQQ` 不能证明该身份是项目主人，需所有者核对并按明确授权决定恢复或保留。不能据此认定生产放行，不能再自动更改配置或发送真实消息。生产原始证据及备份留本地，不在仓库保存实际路径/标识。热重载后 OneBot 不重连作为 T13 缺陷；staging 最终补丁覆盖问题待独立修复。
 
 - [Windows CI #949](https://github.com/pka666666/dsh-xiaoman-life-kit/actions/runs/52567254572)（`4872835ce04166f49609bf0c894b6beacef98419`）SUCCESS：373/373（58 文件）；Life 54、OneBot 36 发行一致；AST 440/1107/666/0/4/2，分类 132/308/0，禁止边和扩张循环为空。独立离线/发行验收通过，已保留 T01 修复。真实 Host/QQ 结论以实际被测版本及原报告环境为限，非本次 CI 证据。
+
+### T02 专项：计量完善、覆盖缺口测试与固定对照工具（2026-12-30）
+
+- 分支 `codex/t02-metering-20261230`，基线 `d30d185679c58243110dc1a0e48c91e1ac89925a`；代码/测试/夹具提交 `f7d00af60e602922e156b38116cf7be6c2733571`，验收文档提交为本分支最终 HEAD。仅追加测试、脚本与文档，**未修改 overlay/patches、未改运行时计量代码、未改 `scripts/architecture-boundaries.mjs` 分类、未改 T04/T06 或锁定设计**，不合并、不部署。
+- T02 计量职责保持原归属：QQ 前台逐轮 `ForegroundUsageMeter`（`observability`）由 `ChatBridge.onSessionEvent` 连接 Host 投影，`/doctor usage` 仅限管理员本人私聊并在出站提交前复核；QQ 后台任务 `AsyncTaskRunner.tokenUsage` 为每任务累计快照；Life `model-invocation-journal` 为每账号 16-hex tag 的每次 Host 调用 JSONL（512KB 两代轮转、`O_NOFOLLOW`、追加锁、7 天保留由 pinned 维护模块裁剪）；`model-task-usage` 仅是任务启动计数，不是 token 账单；`model-raw-debug` 为 `-dev` 启用含正文的独立诊断日志，不属脱敏计量。三类 token 粒度按调用路径互斥，不得跨粒度相加。
+- 新增 `scripts/t02-metering-compare.mjs` 与 4 个测试文件 35 个用例（`test/t02-foreground-metering-gaps.test.mjs` 9、`test/t02-host-usage-resilience.test.mjs` 5、`test/t02-life-journal-metering.test.mjs` 13、`test/t02-metering-compare.test.mjs` 8）及 `test/fixtures/t02-metering/` 固定夹具；覆盖未上报/投影不可用/不完整/时序不明/作用域改变/中断、onUsage 与观测抛错不改业务结果、同 turn/attempt 重复事件不重复计数、缓存计数计入与缺失保持未知、token/会话/代际重置后基线重建、脱敏与账号 tag/权限参数/轮转/锁。全部为受控离线模拟，不是真实 Host 或真实账单证据。
+- 本机（Windows，Node v22.23.4）：`node scripts/check-all.mjs` 4/4 门禁、61 文件 397/397 通过（基线 57 文件 362）；`XIAOMAN_AST_AUDIT=1 node scripts/verify-patch-apply.mjs --local-archives …` 退出码 0，Life 54 / QQ 36 文件一致，`ast-inventory` 440 节点/1107 边/666 外部/0 未解析/4 动态/2 循环，禁止边与扩张循环为空，分类 35/405/0 不变，边界违规为空。overlay 未变，补丁一致性结果与基线一致；未触发新 CI。
+- 持久化/统计差距与建议见 `docs/T02_METERING_AUDIT_20261230.md` §6：QQ 前台仅内存有界 512 条、重启即失；Life journal 的部分 usage 使 `usageStatus` 与 `dailySummary.totals` 只能按字段 `samples` 解读，且不按 `invocationId` 去重；`model-task-usage` 不能当账单；费用无价格/账单来源，保持 `null`/未知，不估算、不虚构。建议以本对照工具作零运行时改造的比较方法，持久化补充与上游口径修正另立评审任务。
+- 未验证：真实 Host/QQ/Life 事件顺序与费用样本、真实供应商 usage 字段完整性、Windows NTFS ACL（仅验证传入 `0o600/0o700` 参数）、真实跨进程锁与轮转竞争、符号链接不可创建时的反例、pinned 保留期维护调度、管理接口鉴权与 UI 展示；T02 结构与真实验收仍开放，T07/T08 未放行。
+
+### T02/T14 计量完善与采样工具（2026-12-30，分支 codex/t02-t14-metering-20261230）
+
+- 分支已变基到集成分支 `c09587029e49a6ba87ed43ce483984eca30e0e14`（候选起点 `af80668404c67f81f59e717563f6fe300ce4f9ae`）；代码提交 `8d47454`（对照工具修复）、`90a4d33`（QQ 前台保留账本+计量接线+补丁同步）、`2b32d10`（T14 采样/导出/投影顺序测试），文档与台账本提交为最终 HEAD；不合并、不部署。
+- 职责边界：QQ 前台观测仍唯一归属 `ForegroundUsageMeter`；`ChatBridge` 保留构造器接线（传入 `dshHome/data`，仅计量接线，不改身份/授权/轮次/投递）；账本为 `observability` 本地有界诊断保留，不成为账单、不影响业务结果与权限；`/doctor usage` 仍只读本私聊当前连接代际。Life journal、后台任务快照与 T03/T04/T06 核心文件未改；`scripts/architecture-boundaries.mjs` 未改、无新增 overlay 模块。
+- 对照/采样工具为离线独立脚本（`scripts/t02-metering-compare.mjs`、`t14-experience-sampler.mjs`、`t02-qq-foreground-export.mjs`），不进入运行时依赖；费用无账单来源保持未知。变基后从最新基线与 overlay 重新生成 `patches/dsh-onebot-qq-final-sync.patch`，T02 语义变更仅 `lib/bridge.js` 与 `lib/foreground-usage.js` 两段，其他专项段语义不变。
+- 证据：本机 Windows/Node v22.23.4 `check-all` 4/4、65 文件 429/429；`verify-patch-apply --local-archives` Life 54 / QQ 36 文件逐字节一致；AST 校验本地未装 acorn，交 CI 且远端 Windows CI（`windows-latest`/Node 24）全流程 SUCCESS（运行链接见 Draft PR #30）。中间文档提交 `61ec6a4` 因文档写入 11 位 CI 运行编号被隐私扫描误判为疑似 QQ 号而失败，已改为引用 Draft PR #30，后续提交本机 `check-all` 4/4 通过。全部计量/采样测试为受控离线模拟；真实 Host/QQ/B 站/模型/账单/跨进程锁/NTFS ACL 未验证，T02/T14 独立验收仍开放。
+
+### T02/T14 补充：安装版 Host 运行时投影探针与真实 Life 日志只读导出（2026-12-30）
+
+- 提交 `97bbd97`、`4513bfb`：`ForegroundUsageMeter` 仍为 QQ 前台计量唯一归属，仅补充识别安装版 Host compact stream 回执形状；`verify-t02-token-projection-host.mjs` 直接加载安装版 `dsh-token-meter@0.3.0-rc.5` 的 `tokenUsageProjectionDefinition`（不改其逻辑）验证投影折叠与事件顺序；`t02-life-journal-export.mjs` 只读导出 Life 脱敏日志（从文件名取 accountTag、字段白名单、失败明文拒绝），不进入运行时依赖，不成为账单；`t02-metering-compare.mjs` 仅精确旧版 `usage-not-reported` 行显式映射并计 `legacyFormatRecords`，未知形状仍拒绝。`patches/dsh-onebot-qq-final-sync.patch` 仅更新 `lib/foreground-usage.js` 段，`bridge.js` 与 T03/T04/T06 授权/轮次逻辑未动；无新增 overlay 模块、无架构边界分类变化。
+- 真实只读结果：生产 Life 日志 1,130 行中 1,128 旧版未上报行、2 行 v3 完整回执；observed 2 / unknown 1,128，目标总消耗与费用均未知；未读取/写入正式记忆与正文，未改生产配置。本机 434/434、Life 54 / QQ 36 一致、投影探针 5/5；未做真实模型/QQ/B 站端到端与账单对账，独立验收仍开放。

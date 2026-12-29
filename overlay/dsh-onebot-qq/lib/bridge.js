@@ -177,11 +177,8 @@ export class ChatBridge {
     /** T04: per-Agent owner-agreement tool registrations, always reconciled
      * against the current Life channel and its current schema. */
     _ownerAgreementTools;
-    foregroundUsage = new ForegroundUsageMeter({read: ({agent,session}) => {
-        const projections = agent.ctx?.sessionProjections ?? this.deps.ctx?.sessionProjections ??
-            agent.ctx?.get?.('sessionProjections') ?? this.deps.ctx?.get?.('sessionProjections');
-        return projections?.getProjections?.(session)?.values?.tokenUsage;
-    }});
+    /** T02 foreground metering (memory + optional bounded per-account retained ledger). */
+    foregroundUsage;
     /** 本机补丁：群禁言/离群退避（内存态）；首泡票据；后台任务；群文本回查。 */
     groupAvailability;
     streamReply;
@@ -190,6 +187,14 @@ export class ChatBridge {
     streamEventOff;
     constructor(deps) {
         this.deps = deps;
+        this.foregroundUsage = new ForegroundUsageMeter({
+            dataDir: typeof deps.dshHome === 'string' && deps.dshHome ? join(deps.dshHome, 'data') : undefined,
+            read: ({agent,session}) => {
+                const projections = agent.ctx?.sessionProjections ?? this.deps.ctx?.sessionProjections ??
+                    agent.ctx?.get?.('sessionProjections') ?? this.deps.ctx?.get?.('sessionProjections');
+                return projections?.getProjections?.(session)?.values?.tokenUsage;
+            },
+        });
         // T4 (PR port 提示词文件/上下文尾巴)：两个新域对象（都不碰网络行为）。
         this.prompts = new PromptLoader({ log: (level, message) => deps.log(level, message) });
         this.tails = new ChatTails({ mediaDir: deps.config.mediaDir, log: (level, message) => deps.log(level, message) });

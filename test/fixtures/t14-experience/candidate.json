@@ -1,0 +1,332 @@
+{
+  "kind": "t14-experience-samples",
+  "schema": 1,
+  "evidence": "controlled-simulation",
+  "note": "受控离线模拟采样夹具：不调用模型、不发网络；不是真实 Host、真实渠道、真实模型或真实账单数据。",
+  "variant": "candidate",
+  "samples": [
+    {
+      "kind": "t14-request-sample",
+      "schema": 1,
+      "sampleId": "s01",
+      "purpose": "chat",
+      "scenario": "daily-chat",
+      "evidence": "controlled-simulation",
+      "receivedAt": 1000,
+      "clarificationMs": 0,
+      "taskCompletedAt": 1200,
+      "deliveredAt": 1250,
+      "quality": "verified-pass",
+      "model": {
+        "tier": "standard",
+        "reasoningEffort": "medium"
+      },
+      "calls": [
+        {
+          "at": 1050,
+          "kind": "response",
+          "effectiveAction": true,
+          "stateChanged": true,
+          "retry": false,
+          "retryWithNewInfo": false,
+          "contextFingerprint": "c01",
+          "planHash": "p01",
+          "repeatedContextTokens": 0,
+          "usageStatus": "reported",
+          "usage": {
+            "uncachedInputTokens": 100,
+            "outputTokens": 20,
+            "cacheReadTokens": 0,
+            "cacheWriteTokens": 0,
+            "totalTokens": 120
+          }
+        }
+      ]
+    },
+    {
+      "kind": "t14-request-sample",
+      "schema": 1,
+      "sampleId": "s02",
+      "purpose": "task",
+      "scenario": "make-list",
+      "evidence": "controlled-simulation",
+      "receivedAt": 2000,
+      "clarificationMs": 0,
+      "taskCompletedAt": 2600,
+      "deliveredAt": 2800,
+      "quality": "verified-pass",
+      "model": {
+        "tier": "standard",
+        "reasoningEffort": "medium"
+      },
+      "calls": [
+        {
+          "at": 2050,
+          "kind": "task-step",
+          "effectiveAction": true,
+          "stateChanged": true,
+          "retry": false,
+          "retryWithNewInfo": false,
+          "contextFingerprint": "t02",
+          "planHash": "p03",
+          "repeatedContextTokens": 0,
+          "usageStatus": "reported",
+          "usage": {
+            "uncachedInputTokens": 60,
+            "outputTokens": 30,
+            "cacheReadTokens": 0,
+            "cacheWriteTokens": 0,
+            "totalTokens": 90
+          }
+        },
+        {
+          "at": 2300,
+          "kind": "task-step",
+          "effectiveAction": false,
+          "stateChanged": true,
+          "retry": false,
+          "retryWithNewInfo": false,
+          "contextFingerprint": "t03",
+          "planHash": "p03",
+          "repeatedContextTokens": 0,
+          "usageStatus": "reported",
+          "usage": {
+            "uncachedInputTokens": 40,
+            "outputTokens": 20,
+            "cacheReadTokens": 0,
+            "cacheWriteTokens": 0,
+            "totalTokens": 60
+          }
+        }
+      ]
+    },
+    {
+      "kind": "t14-request-sample",
+      "schema": 1,
+      "sampleId": "s03",
+      "purpose": "task",
+      "scenario": "missing-input",
+      "evidence": "controlled-simulation",
+      "receivedAt": 4000,
+      "clarificationMs": 500,
+      "taskCompletedAt": 5000,
+      "deliveredAt": 5100,
+      "quality": "verified-pass",
+      "model": {
+        "tier": "standard",
+        "reasoningEffort": "medium"
+      },
+      "calls": [
+        {
+          "at": 4050,
+          "kind": "response",
+          "effectiveAction": false,
+          "stateChanged": false,
+          "retry": false,
+          "retryWithNewInfo": false,
+          "contextFingerprint": "a01",
+          "planHash": null,
+          "repeatedContextTokens": 0,
+          "usageStatus": "reported",
+          "usage": {
+            "uncachedInputTokens": 40,
+            "outputTokens": 10,
+            "cacheReadTokens": 0,
+            "cacheWriteTokens": 0,
+            "totalTokens": 50
+          }
+        },
+        {
+          "at": 4550,
+          "kind": "task-step",
+          "effectiveAction": true,
+          "stateChanged": true,
+          "retry": false,
+          "retryWithNewInfo": false,
+          "contextFingerprint": "a02",
+          "planHash": null,
+          "repeatedContextTokens": 0,
+          "usageStatus": "reported",
+          "usage": {
+            "uncachedInputTokens": 50,
+            "outputTokens": 20,
+            "cacheReadTokens": 0,
+            "cacheWriteTokens": 0,
+            "totalTokens": 70
+          }
+        }
+      ]
+    },
+    {
+      "kind": "t14-request-sample",
+      "schema": 1,
+      "sampleId": "s04",
+      "purpose": "memory",
+      "scenario": "recall-explicit",
+      "evidence": "controlled-simulation",
+      "receivedAt": 6000,
+      "clarificationMs": 0,
+      "taskCompletedAt": null,
+      "deliveredAt": null,
+      "quality": "verified-pass",
+      "model": {
+        "tier": "standard",
+        "reasoningEffort": "medium"
+      },
+      "calls": [
+        {
+          "at": 6030,
+          "kind": "memory",
+          "effectiveAction": true,
+          "stateChanged": true,
+          "retry": false,
+          "retryWithNewInfo": false,
+          "contextFingerprint": "m02",
+          "planHash": "p05",
+          "repeatedContextTokens": 0,
+          "usageStatus": "reported",
+          "usage": {
+            "uncachedInputTokens": 30,
+            "outputTokens": 8,
+            "cacheReadTokens": 0,
+            "cacheWriteTokens": 0,
+            "totalTokens": 38
+          }
+        }
+      ]
+    },
+    {
+      "kind": "t14-request-sample",
+      "schema": 1,
+      "sampleId": "s05",
+      "purpose": "life",
+      "scenario": "autonomous-radio",
+      "evidence": "controlled-simulation",
+      "receivedAt": 7000,
+      "clarificationMs": 0,
+      "taskCompletedAt": null,
+      "deliveredAt": null,
+      "quality": "verified-pass",
+      "model": {
+        "tier": "standard",
+        "reasoningEffort": "medium"
+      },
+      "calls": [
+        {
+          "at": 7050,
+          "kind": "background",
+          "effectiveAction": false,
+          "stateChanged": false,
+          "retry": false,
+          "retryWithNewInfo": false,
+          "contextFingerprint": "b01",
+          "planHash": "l01",
+          "repeatedContextTokens": 0,
+          "usageStatus": "reported",
+          "usage": {
+            "uncachedInputTokens": 120,
+            "outputTokens": 30,
+            "cacheReadTokens": 0,
+            "cacheWriteTokens": 0,
+            "totalTokens": 150
+          }
+        }
+      ]
+    },
+    {
+      "kind": "t14-request-sample",
+      "schema": 1,
+      "sampleId": "s06",
+      "purpose": "task",
+      "scenario": "task-edit",
+      "evidence": "controlled-simulation",
+      "receivedAt": 8000,
+      "clarificationMs": 0,
+      "taskCompletedAt": 8600,
+      "deliveredAt": 8700,
+      "quality": "fail",
+      "model": {
+        "tier": "standard",
+        "reasoningEffort": "medium"
+      },
+      "calls": [
+        {
+          "at": 8050,
+          "kind": "task-step",
+          "effectiveAction": true,
+          "stateChanged": true,
+          "retry": false,
+          "retryWithNewInfo": false,
+          "contextFingerprint": "e01",
+          "planHash": "e01",
+          "repeatedContextTokens": 0,
+          "usageStatus": "reported",
+          "usage": {
+            "uncachedInputTokens": 70,
+            "outputTokens": 10,
+            "cacheReadTokens": 0,
+            "cacheWriteTokens": 0,
+            "totalTokens": 80
+          }
+        },
+        {
+          "at": 8300,
+          "kind": "response",
+          "effectiveAction": false,
+          "stateChanged": false,
+          "retry": false,
+          "retryWithNewInfo": false,
+          "contextFingerprint": "e02",
+          "planHash": null,
+          "repeatedContextTokens": 0,
+          "usageStatus": "reported",
+          "usage": {
+            "uncachedInputTokens": 20,
+            "outputTokens": 5,
+            "cacheReadTokens": 0,
+            "cacheWriteTokens": 0,
+            "totalTokens": 25
+          }
+        }
+      ]
+    },
+    {
+      "kind": "t14-request-sample",
+      "schema": 1,
+      "sampleId": "s07",
+      "purpose": "life",
+      "scenario": "quiet-no-share",
+      "evidence": "controlled-simulation",
+      "receivedAt": 9000,
+      "clarificationMs": 0,
+      "taskCompletedAt": null,
+      "deliveredAt": null,
+      "quality": "verified-pass",
+      "model": {
+        "tier": "standard",
+        "reasoningEffort": "medium"
+      },
+      "calls": [
+        {
+          "at": 9050,
+          "kind": "background",
+          "effectiveAction": false,
+          "stateChanged": false,
+          "retry": false,
+          "retryWithNewInfo": false,
+          "contextFingerprint": "q01",
+          "planHash": "q01",
+          "repeatedContextTokens": 0,
+          "usageStatus": "reported",
+          "usage": {
+            "uncachedInputTokens": 50,
+            "outputTokens": 5,
+            "cacheReadTokens": 0,
+            "cacheWriteTokens": 0,
+            "totalTokens": 55
+          }
+        }
+      ]
+    }
+  ]
+}
