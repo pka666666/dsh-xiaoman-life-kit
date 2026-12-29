@@ -63,3 +63,10 @@ test('channel must not bypass memory application; shared stays independent',()=>
  {from:'shared/runtime-context.mjs',to:'dsh-onebot-qq/lib/bridge.js'}]
  assert.deepEqual(boundaryViolations({edges}),edges)
 })
+
+
+test('T01 resolved prompt cycle cannot re-enter the legacy allowance',()=>{
+ const pair=['dsh-onebot-qq/lib/prompt-setup.js','dsh-onebot-qq/lib/prompt.js']
+ assert.ok(architectureRegressions({edges:[],cycles:[pair]}).expandedCycles.some(([a,b])=>a===pair[0]&&b===pair[1]))
+ assert.throws(()=>enforceReleaseGraph({nodes:Object.keys(classified),edges:[],cycles:[pair],dynamic:[],unresolved:[]}),/AST release dependency regression/)
+})

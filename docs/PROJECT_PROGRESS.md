@@ -306,3 +306,23 @@
 - 任务二：`docs/T01_MODULE_CLASSIFICATION_REVIEW.md` 完成首批 45 个模块（OneBot 21、Life 24），逐模块读源码并经 AST 清单核对导出、导入、外部依赖、调用者；按建议层分布 channel 16 / infra 6 / observability 4 / platform-adapter 5 / runtime-config 3 / privacy-policy 2 / behavior-kernel 2 / behavior-application 4 / runtime-identity 1 / memory-application 1 / management-ui 1。若全部采纳，分类由 23/440 增至 68/440，未分类 417→372。
 - 审查发现只记录未修复：`correction-cancel.js` 内联 `adminUsers` 判权与 xiaoman-qq-authority 入口并存；`reload-doctor.js` 强依赖 Cordis 内部结构；`private-conversation-limits.mjs` 有统一常量但无 schema 校验入口；`friend-directory.mjs` 13 导入者且兼主动外联授权名册；多模块混合职责拆分候选（prompt.js、correction-cancel、group-send-recovery、split、social-tier、social-person-identity、reload-doctor）。本批 45 模块出边 0 条已定义边界违规；未发现渠道层直接写记忆内核存储。
 - 未做：未合并集成分支、未部署、未改锁定设计文档/bridge.js/commands.js/权限/任务执行/记忆内核/T02 计量；真实 Host 与 staging 未执行。下一批建议见审查文档 §6。
+
+### 独立验收记录（T01 首批，2026-12-29）
+
+- 比较集成基线 `67b6864` 与候选 `8946908`：仅两提交、10 文件增量，无 T02/T06 或锁定设计变动。复核 expandHome 函数体及兼容导出、overlay 与 final-sync 增量、回归夹具；独立 Windows 局部执行 QQ prompt 与架构门禁 20/20 通过。全发行重建和完整回归以整合后的 CI 为准；开发者报出的 361/361 不作为独立实测。
+- 删除已解除的 QQ prompt SCC 历史登记，增加重新出现该 SCC 时必须拒绝的测试；继续保留两组 Life 历史 SCC 为待迁移缺陷。
+- 本轮独立复核 overlay 源码后，将以下 12 个模块的**当前主要职责**录入机器分类（预期 35/440，未分类 405），并不据此宣布混合职责、状态所有权或生命周期结构通过：
+  - `dsh-onebot-qq/lib/prompt-paths.js` — `infra`
+  - `dsh-onebot-qq/lib/prompt-setup.js` — `channel`
+  - `dsh-onebot-qq/lib/prompt.js` — `channel`
+  - `dsh-onebot-qq/lib/group-availability.js` — `channel`
+  - `dsh-onebot-qq/lib/group-followup.js` — `channel`
+  - `dsh-onebot-qq/lib/group-vision.js` — `channel`
+  - `dsh-onebot-qq/lib/group-send-recovery.js` — `channel`
+  - `dsh-onebot-qq/lib/group-sticker.js` — `channel`
+  - `dsh-onebot-qq/lib/group-topic.js` — `channel`
+  - `dsh-onebot-qq/lib/reload-doctor.js` — `infra`
+  - `dsh-onebot-qq/lib/stream-first-reply.js` — `channel`
+  - `dsh-dafeiyu-life/lib/life-evidence-contrast.mjs` — `behavior-application`
+- 45 项提案余 33 项未录入：其中 31 项仅存在于 pinned 发行源码，当前验收环境未能独立取得完整源码；`correction-cancel.js` 存在内联管理员判断与取消副作用，`task-workspace.js` 实为宿主工作区绑定适配而非行为内核，均保留待复核。infra 仅记当前职责描述，不新增豁免规则。
+- 独立发现历史风险：`PromptLoader.build` 以群/私聊区分记忆文件注入，需进一步核对真实调用链中非主人私聊是否被明确排除（不是本次路径迁移引入，不能据静态分析宣称已真实泄漏）。纳入 T03 隐私复验。真实 Host 未执行，T01 整体结构验收仍开放。

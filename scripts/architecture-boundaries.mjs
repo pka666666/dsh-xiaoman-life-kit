@@ -1,6 +1,18 @@
 // Narrow, explicitly classified boundaries from design book 04 §1.2.
 // Unclassified legacy modules remain pending review; never infer their layer by name.
 export const classified = Object.freeze({
+ 'dsh-onebot-qq/lib/prompt-paths.js':'infra',
+ 'dsh-onebot-qq/lib/prompt-setup.js':'channel',
+ 'dsh-onebot-qq/lib/prompt.js':'channel',
+ 'dsh-onebot-qq/lib/group-availability.js':'channel',
+ 'dsh-onebot-qq/lib/group-followup.js':'channel',
+ 'dsh-onebot-qq/lib/group-vision.js':'channel',
+ 'dsh-onebot-qq/lib/group-send-recovery.js':'channel',
+ 'dsh-onebot-qq/lib/group-sticker.js':'channel',
+ 'dsh-onebot-qq/lib/group-topic.js':'channel',
+ 'dsh-onebot-qq/lib/reload-doctor.js':'infra',
+ 'dsh-onebot-qq/lib/stream-first-reply.js':'channel',
+ 'dsh-dafeiyu-life/lib/life-evidence-contrast.mjs':'behavior-application',
  'dsh-onebot-qq/lib/foreground-usage.js':'observability',
  'shared/qq-bridge-channel.mjs':'bridge-protocol',
  'shared/runtime-context.mjs':'runtime-contract',
@@ -45,7 +57,6 @@ export function addedCyclePairs(before,after) {
 export const legacyCycles = Object.freeze([
  ['dsh-dafeiyu-life/lib/cold-state-snapshot.mjs','dsh-dafeiyu-life/lib/portable-disaster-queue.mjs','dsh-dafeiyu-life/lib/storage-migration-queue.mjs'],
  ['dsh-dafeiyu-life/lib/storage-location.mjs','dsh-dafeiyu-life/lib/storage-vision-cache-access.mjs'],
- ['dsh-onebot-qq/lib/prompt-setup.js','dsh-onebot-qq/lib/prompt.js'],
 ].map(Object.freeze))
 export function architectureRegressions(graph) {
  return { forbidden: boundaryViolations(graph), expandedCycles: addedCyclePairs(legacyCycles, graph.cycles) }
