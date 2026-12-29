@@ -36,7 +36,7 @@ function fixture(mode) {
   const guards = []
   let disposed = 0
   const deps = {
-    config: {}, policy: { adminUsers: ['10001'] }, connection: { selfId: 'bot-01', socket: { id: 'socket-1' } }, log() {},
+    config: {}, policy: { adminUsers: ['10001'] }, connection: { selfId: 'bot-01', socket: { id: 'socket-1' }, accountGeneration: 7 }, log() {},
     agents: {
       async create({ sessionId, setup }) {
         const tools = mode === 'no-guard' ? {} : { guard: fn => guards.push(fn) }
@@ -120,6 +120,16 @@ test('socket generation is captured before asynchronous preset resolution', asyn
   const handle = await pending
   try { assert.match(f.guards[0]({ agent: handle.agent }), /连接代际/) }
   finally { await handle.dispose() }
+})
+
+test('monotonic account generation changes invalidate a task even if socket reference is reused', async () => {
+  const f = fixture()
+  const handle = await f.launch()
+  try {
+    assert.equal(f.guards[0]({ agent: handle.agent }), undefined)
+    f.deps.connection.accountGeneration++
+    assert.match(f.guards[0]({ agent: handle.agent }), /账号代际/)
+  } finally { await handle.dispose() }
 })
 
 test('same QQ account on a replacement WebSocket cannot continue the old task', async () => {
