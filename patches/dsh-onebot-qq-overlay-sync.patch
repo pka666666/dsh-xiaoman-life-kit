@@ -152,7 +152,7 @@ diff --git a/lib/tools.js b/lib/tools.js
  import { defineTool } from '@deepseek-ai/dsh-tools';
  import { fileToBase64, isUrl } from './media.js';
  import { splitChatId } from './chat.js';
-+import { authorizeToolInvocation } from './tool-scope.js';
++import { authorizeToolInvocation } from './identity-policy.js';
  // T2 (PR port): 出站清洗单一入口——与 outbound 主路径（sendToChat）共用
  // 同一个 cleanOutboundText，避免主路径与工具两侧各抄一份、规则漂移。
  import { cleanOutboundText } from './outbound.js';
@@ -320,7 +320,7 @@ diff --git a/lib/identity-policy.js b/lib/identity-policy.js
 new file mode 100644
 --- /dev/null
 +++ b/lib/identity-policy.js
-@@ -0,0 +1,70 @@
+@@ -0,0 +1,148 @@
 +/**
 + * Pure local authority resolution for QQ and explicitly registered host sessions.
 + * A missing QQ mapping is never treated as proof that a caller is trusted.
@@ -391,13 +391,7 @@ new file mode 100644
 +  }
 +  return out
 +}
-
-===================================================================
-diff --git a/lib/tool-scope.js b/lib/tool-scope.js
-new file mode 100644
---- /dev/null
-+++ b/lib/tool-scope.js
-@@ -0,0 +1,77 @@
++
 +const SEND_TIER_TOOLS = new Set([
 +  'qq_send_text',
 +  'qq_send_segments',
