@@ -357,3 +357,11 @@
 
 - [Windows CI #947](https://github.com/pka666666/dsh-xiaoman-life-kit/actions/runs/52566465413)（`9283e078a79c42898a5f4aadeff8ea6cadb21fe4`）SUCCESS：364/364、57 文件、Life 54 / QQ 36、AST 440 节点/1107 边/0 未解析/4 动态/2 SCC、分类 132/308/0，禁止边及扩张循环为空。
 - T02 独立执行聚合反例：QQ 12 与 Life 12 放入同一输入得到 24，未区分统计粒度；同 sample 的矛盾值 12/22 被先到值 12 掩盖，虽计冲突却仍给确定总数。未知 kind 文档被解析为零记录且无错误。要求区分来源、限定去重域、冲突/未知输入不出确定对照结论。T06 静态确认 `_label` 仍显示已完成、`_notificationText` 仍以成功勾号开头而后才提示工具失败，要求统一区分执行结束和产物验收，保持持久状态和授权不变。
+
+## 2026-12-30 T06 执行缺陷 D04/D07 专项审计（分支 codex/t06-execution-defect-20261230）
+
+- 基线 `d30d185679c58243110dc1a0e48c91e1ac89925a`；代码/测试/补丁候选提交 `6bbc9cc7731bdf352ed27a0b2cb668bd2a49c0fc`。只在本独立分支工作，未合并 main/集成分支、未部署、未改锁定设计文档；未改 `scripts/architecture-boundaries.mjs` 分类，未触碰 T02/T04 模块、`bridge.js`、`tools.js`、权限或任务核心状态机。
+- 缺陷核查：D04/D07 根因仍在固定上游 DSH 0.3.0-rc.5 `dsh-tools` aborted pipeline——首文件真实写入后取消无回滚，内层 `cancelled/operations/affectedPaths` 被外层泛化 `ABORTED`/`value=null` 替换。本地 `AsyncTaskRunner`/`ChatBridge` 只能看到计数与泛化 `tool/result`，且取消后事件受 `cancelRequested` 安全围栏早退；本地不能恢复或猜测 `affectedPaths`，也没有本机真实 Host 可重跑，故 **D04/D07 真实 Host 结论保持 FAIL，不把离线模拟写成实机通过**。
+- 本地行为：新增 `test/t06-d04-d07-execution-defect.test.mjs` 7 项（真实临时文件/本地 fs + 受控模拟宿主，明确非真实 DSH），覆盖模拟上游首文件提交后 abort 外层 ABORTED、用户取消、runner 超时、管理员撤权、宿主停止/重启、完成但工具报错、未启动取消。确认取消/超时/撤权/停止后已派发任务为 `effectStatus=unknown`（非 `not-started`），通知与状态查询提示可能部分生效、先核对；不自动重试/重派，已确认通知不重发；未启动取消为 `not-started`。修复前唯一本地缺口：`completed` 且 `toolErrors>0` 时回执无任何提示；已在 `async-task-runner.js` 的通知与状态查询追加工具报错核对提示，状态/结果/恢复/送达/持久化字段均不变，并同步 `patches/dsh-onebot-qq-final-sync.patch`。
+- 离线结果（Windows 本机 Node v22.23.4）：新专项 **7/7**；`node scripts/check-all.mjs` exit 0——176 文件语法、补丁覆盖、隐私扫描、设计基线锁定通过，**58 测试文件 / 369 tests / 369 pass / 0 fail**（改动前 57 文件 / 362/362）；`XIAOMAN_AST_AUDIT=1 node scripts/verify-patch-apply.mjs --local-archives ...` exit 0——OneBot 36、Life 54 文件逐字节一致，AST 440/1107/666/0/4/2，`ast-regressions={"forbidden":[],"expandedCycles":[]}`，分类 35/未分类 405/缺失 0。
+- 未验证/未完成：真实 Windows DSH Host 未运行，D04/D07 仍是真实 FAIL；上游 typed partial/unknown 结果与插件可读事件契约未提供，本地部分证据采集（`operations`/`affectedPaths`）不能实施；真实 Host 复验、独立审查、T06 完整验收与 T07 放行均未取得新证据。详见 `docs/T06_EXECUTION_DEFECT_AUDIT_20261230.md`。
