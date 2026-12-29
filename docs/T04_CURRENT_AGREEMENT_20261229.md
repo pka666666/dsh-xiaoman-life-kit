@@ -73,3 +73,25 @@ Windows CI #785 的测试阶段成功，但隐私扫描因 `docs/PROJECT_PROGRES
 - 当前代码候选 `11e02220e5503101efb6c3280958db08c2553477` 的 Windows Node 24 CI [run](https://github.com/pka666666/dsh-xiaoman-life-kit/actions/runs/52519552149) SUCCESS；实际 [job log](https://github.com/pka666666/dsh-xiaoman-life-kit/actions/runs/52519552149/job/162485215633) 显示语法、patch coverage、privacy scan、离线测试及 pinned upstream patch apply/parity 全部门禁通过。
 - 该提交已包含主 Session / QQ 幂等事件命名空间隔离及对应回归。CI 仅验证代码/测试/发行补丁，不验证真实 Host 事件次序、QQ 约定工具注册、账号撤权/重连和双渠道端到端行为。
 - T04 仍部分完成。下一步是将 QQ 精确 Host claim 视图安全接入既有 `ownerAgreement` application；需要保持同一存储事实源、同一版本围栏和同一撤权语义，不得在 QQ 侧复制第二份约定状态。真实 Host 复验暂缓，不部署、不合并 main。
+
+## QQ ownerAgreement 工具受控接线（2026-12-29）
+
+### 接线边界
+
+- Life 是约定状态唯一事实源。ownerAgreementTool descriptor 与 ownerAgreement application 仍由 Life 侧持有；QQ 只通过同进程 Symbol 通道读取 descriptor 并委托执行。
+- 注册位置是 owner-private Agent scope。群聊、非主人私聊和其他管理员不会获得该工具；工具执行时重新检查 Agent running、当前 session 对应的 owner-private chat、共享 channel 对象仍是当前实例。
+- QQ 从该 Agent scope 的 createQQAgreementTurnTracker 取得当前 claimed-turn closure；不把模型参数、展开文本或聊天历史用作身份/消息 ID。Life bridge 再核对当前 owner ID、启用状态、owner chat 和 closure，随后调用现有 ownerAgreement adapter，继续使用同一账号 scope、版本号、幂等和撤权语义。
+- 没有第二份 QQ 约定存储；没有开放发送器、搜索器或外部写入权限。工具成功只表示 Life 当前约定状态变更成功。
+
+### 测试与发行验证
+
+- 新增纯 qq-owner-agreement-tool descriptor builder 和 qq-owner-agreement-gate fail-closed gate，避免测试依赖 DSH Host 包。
+- 回归覆盖：缺失 schema / executor 不注册；调用只传入模型意图和真实 Agent；合法主人当前 claimed turn 才能委托；错误 owner、stale turn、功能关闭、bridge closed、owner 未绑定均拒绝。
+- 更新 QQ owner bridge runtime sandbox，复制新增 gate 模块。
+- Windows Node 24 [CI run](https://github.com/pka666666/dsh-xiaoman-life-kit/actions/runs/52529956141) SUCCESS：299/299 离线测试；patch coverage/privacy/syntax 全部门禁通过；Life 2.8.7 53 文件与 OneBot 0.12.1 33 文件 pinned npm patch apply/parity 逐文件一致；agreement runtime、memory runtime、Session rebind runtime probes 通过。
+
+### 尚未完成
+
+- 真实 Host inbox inserted/claimed 事件的消息 ID 绑定仍需实机确认，特别是 steer、连发合并、重试、消息重放、Agent 切换和 QQ 账号重连。
+- 真实 QQ ownerAgreement status/accept/revise/revoke 端到端行为、权限撤销即时生效和 Life/QQ 双渠道版本一致性仍待实机验收。
+- 不将离线测试或 npm parity 当成实机验收；PR #22 保持 Draft，不部署、不合并 main。
