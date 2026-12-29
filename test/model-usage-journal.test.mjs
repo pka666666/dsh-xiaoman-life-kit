@@ -45,7 +45,7 @@ test('only disjoint numeric counters survive; missing usage stays unknown', t=>{
   assert.equal(usage.samples.outputTokens,2)
   const summary=journal.dailySummary()
   assert.equal(summary.byScene.unknown.total,4)
-  assert.equal(summary.byRoute.unavailable.total,4)
+  assert.equal(summary.byRoute['unavailable/unavailable'].total,4)
   assert.equal(summary.wrapperDurationMs.count,4)
   assert.equal(summary.wrapperDurationMs.histogram.lt1s,4)
   assert.equal(summary.byScene.unknown.usage.reported,2)
