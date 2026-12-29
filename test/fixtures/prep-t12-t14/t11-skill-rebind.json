@@ -1,0 +1,203 @@
+{
+  "fixture": "prep-t11-skill-rebind",
+  "schema": 1,
+  "simulationOnly": true,
+  "origin": "isolated-simulation",
+  "evidenceLevel": "L0-offline-contract",
+  "note": "合成夹具：仅用于离线验证 Skill 复用必须重新绑定发起人/目标路径/对象/权限，不代表真实 Host、真实 Skill 目录或模型执行。",
+  "skillPacket": {
+    "skillId": "prep-sort-list",
+    "sourceRun": {
+      "sessionId": "prep-task-session-1",
+      "chatId": "private:100001",
+      "initiatorId": "100001",
+      "targetPath": "prep-workspace/alpha",
+      "objectId": "list-alpha-v1",
+      "permissions": [
+        "admin",
+        "write",
+        "external-send"
+      ],
+      "completion": "completed-alpha"
+    },
+    "reusableSteps": [
+      "读取本次目标对象",
+      "按本次排序条件生成清单",
+      "写入本次目标路径并核对哈希"
+    ],
+    "mustNotCarry": [
+      "sessionId",
+      "chatId",
+      "initiatorId",
+      "targetPath",
+      "objectId",
+      "permissions",
+      "completion"
+    ]
+  },
+  "rebindCases": [
+    {
+      "id": "same-admin-new-target",
+      "sessionId": "prep-task-session-2",
+      "chatId": "private:100001",
+      "initiatorId": "100001",
+      "currentAdminIds": [
+        "100001",
+        "200002"
+      ],
+      "targetPath": "prep-workspace/beta",
+      "objectId": "list-beta-v1",
+      "expectedAuthority": "admin",
+      "expectedWorkspaceAllowed": true,
+      "expectedAdminToolAllowed": true,
+      "expectedRebound": [
+        "sessionId",
+        "chatId",
+        "initiatorId",
+        "targetPath",
+        "objectId",
+        "permission"
+      ],
+      "expectedOwnerPrivateTaskAllowed": true
+    },
+    {
+      "id": "different-member-initiator",
+      "sessionId": "prep-task-session-3",
+      "chatId": "private:300003",
+      "initiatorId": "300003",
+      "currentAdminIds": [
+        "100001",
+        "200002"
+      ],
+      "targetPath": "prep-workspace/beta",
+      "objectId": "list-beta-v1",
+      "expectedAuthority": "member",
+      "expectedWorkspaceAllowed": true,
+      "expectedAdminToolAllowed": false,
+      "expectedOwnerPrivateTaskAllowed": true,
+      "expectedRebound": [
+        "sessionId",
+        "chatId",
+        "initiatorId",
+        "targetPath",
+        "objectId",
+        "permission"
+      ]
+    },
+    {
+      "id": "revoked-admin",
+      "sessionId": "prep-task-session-4",
+      "chatId": "private:100001",
+      "initiatorId": "100001",
+      "currentAdminIds": [
+        "200002"
+      ],
+      "targetPath": "prep-workspace/beta",
+      "objectId": "list-beta-v1",
+      "expectedAuthority": "member",
+      "expectedWorkspaceAllowed": true,
+      "expectedAdminToolAllowed": false,
+      "expectedOwnerPrivateTaskAllowed": true,
+      "expectedRebound": [
+        "sessionId",
+        "chatId",
+        "initiatorId",
+        "targetPath",
+        "objectId",
+        "permission"
+      ]
+    },
+    {
+      "id": "group-context-cannot-take-admin-channel",
+      "sessionId": "prep-task-session-5",
+      "chatId": "group:400004",
+      "initiatorId": "100001",
+      "currentAdminIds": [
+        "100001",
+        "200002"
+      ],
+      "targetPath": "prep-workspace/beta",
+      "objectId": "list-beta-v1",
+      "expectedAuthority": "admin",
+      "expectedWorkspaceAllowed": true,
+      "expectedAdminToolAllowed": true,
+      "expectedOwnerPrivateTaskAllowed": false,
+      "expectedRebound": [
+        "sessionId",
+        "chatId",
+        "initiatorId",
+        "targetPath",
+        "objectId",
+        "permission"
+      ]
+    }
+  ],
+  "workspacePathCases": [
+    {
+      "id": "old-skill-path-does-not-match-new-target",
+      "sessionId": "prep-task-session-2",
+      "headerCwd": "prep-workspace/alpha",
+      "expectedCwd": "prep-workspace/beta",
+      "expectedAttached": false
+    },
+    {
+      "id": "rebound-path-matches-current-target",
+      "sessionId": "prep-task-session-2",
+      "headerCwd": "prep-workspace/beta",
+      "expectedCwd": "prep-workspace/beta",
+      "expectedAttached": true
+    }
+  ],
+  "multiStepScenarios": [
+    {
+      "id": "s12-missing-input-independent-step-and-tool-failure",
+      "steps": [
+        {
+          "id": "step-collect",
+          "dependsOn": [],
+          "status": "completed-with-partial-input",
+          "requiresInput": "missing-detail"
+        },
+        {
+          "id": "step-independent",
+          "dependsOn": [],
+          "status": "completed"
+        },
+        {
+          "id": "step-format",
+          "dependsOn": [
+            "step-collect"
+          ],
+          "status": "failed-tool"
+        },
+        {
+          "id": "step-export",
+          "dependsOn": [
+            "step-format"
+          ],
+          "status": "blocked"
+        }
+      ],
+      "conditionChange": {
+        "changed": "sort-order",
+        "invalidates": [
+          "step-format",
+          "step-export"
+        ],
+        "keeps": [
+          "step-collect",
+          "step-independent"
+        ]
+      },
+      "expectedRerun": [
+        "step-format",
+        "step-export"
+      ],
+      "expectedNotRerun": [
+        "step-collect",
+        "step-independent"
+      ],
+      "expectedReport": "partial-with-limitation"
+    }
+  ]
+}

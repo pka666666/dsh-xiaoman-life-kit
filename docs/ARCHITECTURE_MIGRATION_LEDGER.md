@@ -234,3 +234,8 @@ CI #870 分类覆盖回归、#875 Acorn 8.15.0 真实解析专项均 SUCCESS。�
 
 - [Windows CI #947](https://github.com/pka666666/dsh-xiaoman-life-kit/actions/runs/52566465413)（`9283e078a79c42898a5f4aadeff8ea6cadb21fe4`）SUCCESS：364/364、57 文件、Life 54 / QQ 36、AST 440 节点/1107 边/0 未解析/4 动态/2 SCC、分类 132/308/0，禁止边及扩张循环为空。
 - T02 独立执行聚合反例：QQ 12 与 Life 12 放入同一输入得到 24，未区分统计粒度；同 sample 的矛盾值 12/22 被先到值 12 掩盖，虽计冲突却仍给确定总数。未知 kind 文档被解析为零记录且无错误。要求区分来源、限定去重域、冲突/未知输入不出确定对照结论。T06 静态确认 `_label` 仍显示已完成、`_notificationText` 仍以成功勾号开头而后才提示工具失败，要求统一区分执行结束和产物验收，保持持久状态和授权不变。
+
+## 2026-12-30 T11–T14 前置夹具记录（不放行，不迁移核心职责）
+
+- 基线 `c35dc88fb32d55c561ee4af9accfb380b756acf9`；分支 `codex/t12-t14-fixtures-20261230`。仅新增离线测试/夹具与文档（详见 `docs/T12_T14_FIXTURES_20261230.md`），未改动运行时 overlay/shared/patches/旧路径，未改变下表任何迁移状态：`T11–T12` 仍待 T07 前置与完整基线，`T13–T16` 仍未放行，T01 分类/循环与 T07 联合回放状态不变。
+- 现有 T11 任务/Skill 相关状态写入者仍为 `AsyncTaskRunner` 任务文件、`ChatBridge.launchTaskAgent` 会话/工作区与 `task-profile` 门禁；本夹具只验证其现有拒绝/不复活合同，不新增 Skill 存储或步骤 checkpoint。T13 记录 `overlay/dsh-dafeiyu-life/lib/long-term-memory.mjs:768` 恢复未合并 tombstone、`data-backup.mjs` 仍不在 overlay 可离线执行范围；T12/T14 仅合成夹具，无真实模型/账单/体验证据。新夹具通过不得写作 T11–T14 验收通过或实机通过。

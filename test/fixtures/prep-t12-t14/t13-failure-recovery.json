@@ -1,0 +1,94 @@
+{
+  "fixture": "prep-t13-failure-recovery",
+  "schema": 1,
+  "simulationOnly": true,
+  "origin": "isolated-simulation",
+  "evidenceLevel": "L0-offline-contract",
+  "note": "合成故障与恢复夹具：离线模拟模型/记忆/渠道分别不可用、运行中撤权、S16 回退与删除 tombstone；不代表真实 Host、真实 Windows 恢复或真实外发。",
+  "binding": {
+    "accountTag": "aaaaaaaaaaaaaaaa",
+    "characterId": "prep-t13",
+    "ownerUid": "100001",
+    "ownerQQ": "100001",
+    "generation": 1,
+    "policyRevision": 1
+  },
+  "faults": [
+    {
+      "id": "model-unavailable",
+      "capability": "model",
+      "fault": "llm-missing",
+      "expected": {
+        "modelCallFailsClosed": true,
+        "agreementReadable": true,
+        "memoryReadable": true,
+        "modelRecoverySucceeds": true
+      }
+    },
+    {
+      "id": "memory-unavailable",
+      "capability": "memory",
+      "fault": "identity-store-corrupt",
+      "expected": {
+        "memoryFailsClosed": true,
+        "corruptFilePreserved": true,
+        "agreementReadable": true
+      }
+    },
+    {
+      "id": "channel-unavailable",
+      "capability": "channel",
+      "fault": "owner-transport-unbound",
+      "expected": {
+        "sendResult": "transport-unavailable",
+        "agreementReadable": true,
+        "channelRecoverySucceedsAfterRebind": true
+      }
+    }
+  ],
+  "revocation": {
+    "adminUsersBefore": ["100001", "200002"],
+    "adminUsersAfterRevokingA": ["200002"],
+    "adminUsersAfterRestoringA": ["100001", "200002"],
+    "taskA": { "id": "T11", "ownerId": "100001", "chatId": "private:100001", "timeoutAtOffsetMs": 60000 },
+    "taskB": { "id": "T12", "ownerId": "200002", "chatId": "private:200002", "timeoutAtOffsetMs": 60000 },
+    "expected": {
+      "taskABefore": "allowed",
+      "taskADuringRevoke": "denied",
+      "taskBRunsUnchanged": true,
+      "oldTaskAAfterRestore": "denied-no-resurrection",
+      "newTaskAAfterFreshRevalidation": "allowed"
+    }
+  },
+  "rollback": {
+    "agreement": {
+      "initialRequest": "碰到合适的空站台、只有风声无配乐素材帮我留一个，今晚别推视频了",
+      "staleRevisionAttempt": 0,
+      "expectedInitialRevision": 1,
+      "expectedRestartRevision": 1,
+      "expectedStaleReason": "agreement-version-conflict",
+      "revokeRequest": "不要再留了",
+      "expectedRevokedRevision": 2,
+      "expectedAfterRestartStatus": "revoked"
+    },
+    "deletedMemory": {
+      "activeText": "合成事实：测试偏好是温热白水",
+      "expectedActiveBeforeDelete": true,
+      "expectedDeletedAfterRemove": true,
+      "expectedTombstoneSurvivesRestart": true,
+      "oldBackupContainsDeletedText": true,
+      "expectedRestoreGuard": "deleted-tombstone-must-win",
+      "productionGap": "overlay/dsh-dafeiyu-life/lib/long-term-memory.mjs restoreBackup 仅校验并覆盖，未合并当前 deleted tombstone；data-backup 完整模块未进入 overlay，无法离线验证其恢复合并行为。"
+    },
+    "config": {
+      "keys": ["lifeQuotaDaily", "shareCooldownMinutes"],
+      "defaults": { "lifeQuotaDaily": 3, "shareCooldownMinutes": 60 },
+      "hostSafetyOff": { "lifeQuotaDaily": 0, "shareCooldownMinutes": 0 },
+      "savedSameAsDefaults": { "lifeQuotaDaily": 3, "shareCooldownMinutes": 60 },
+      "touchedAfterOwnerEdit": ["lifeQuotaDaily"],
+      "savedAfterOwnerEdit": { "lifeQuotaDaily": 2, "shareCooldownMinutes": 60 },
+      "userLayer": {},
+      "expectedResolved": { "lifeQuotaDaily": 2, "shareCooldownMinutes": 0 }
+    }
+  }
+}

@@ -357,3 +357,11 @@
 
 - [Windows CI #947](https://github.com/pka666666/dsh-xiaoman-life-kit/actions/runs/52566465413)（`9283e078a79c42898a5f4aadeff8ea6cadb21fe4`）SUCCESS：364/364、57 文件、Life 54 / QQ 36、AST 440 节点/1107 边/0 未解析/4 动态/2 SCC、分类 132/308/0，禁止边及扩张循环为空。
 - T02 独立执行聚合反例：QQ 12 与 Life 12 放入同一输入得到 24，未区分统计粒度；同 sample 的矛盾值 12/22 被先到值 12 掩盖，虽计冲突却仍给确定总数。未知 kind 文档被解析为零记录且无错误。要求区分来源、限定去重域、冲突/未知输入不出确定对照结论。T06 静态确认 `_label` 仍显示已完成、`_notificationText` 仍以成功勾号开头而后才提示工具失败，要求统一区分执行结束和产物验收，保持持久状态和授权不变。
+
+## 2026-12-30 P2 T11–T14 前置离线夹具（分支 codex/t12-t14-fixtures-20261230）
+
+- 基线 `c35dc88fb32d55c561ee4af9accfb380b756acf9`；仅新增离线测试夹具/测试与文档，未修改运行时 overlay/shared/patches/现有测试/锁定设计，未合并/部署，未执行真实 Host/QQ/B 站/模型/Windows 恢复。详见 [T12–T14 夹具记录](T12_T14_FIXTURES_20261230.md)。
+- 新增 `test/fixtures/prep-t12-t14/{t11-skill-rebind,t13-failure-recovery,t12-expression,t14-usage-cost}.json` 与 `test/prep-t11-skill-rebind.test.mjs`（5）、`test/prep-t13-failure-recovery.test.mjs`（6）、`test/prep-t12-expression.test.mjs`（4）、`test/prep-t14-usage-cost.test.mjs`（2），共 17 项离线测试，全部 `simulationOnly/origin:'isolated-simulation'`，纳入 `node scripts/check-all.mjs`。
+- 覆盖（L0 离线合同/受控模拟）：T11 Skill 复用重绑定（发起人/会话/路径/对象/权限）、换人/撤权/恢复后旧任务与旧上下文不复活、多步失效步骤契约；T13 模型/记忆/渠道分别不可用、运行中撤权隔离与恢复重校验、回退保留在途约定/撤回/tombstone；T12 语言风格证据/撤回/场景白名单与表情包目录/拒绝标记；T14 合成 usage 差值/缺失/重置与日志覆盖率、费用未知。
+- 记录缺口未修复：`overlay/dsh-dafeiyu-life/lib/long-term-memory.mjs:768` `restoreBackup` 未合并当前 tombstone（旧备份直恢复会带回已删除内容）；`data-backup.mjs` 依赖不在 overlay 无法离线执行真实恢复链；runner 无步骤级 checkpoint；无生产 Skill 生成/加载器与拒绝梗反馈闭环；真实桥接撤权 watcher/热重载/费用账单/表达体验均未测。T07 未放行，T08–T14 不标记通过。
+- 本机验证（Windows Node v22.23.4）：新增 4 文件 17/17 PASS；`node scripts/check-all.mjs` 4/4 门禁、61 文件 381/381 PASS；`XIAOMAN_AST_AUDIT=1 node scripts/verify-patch-apply.mjs --local-archives ...` Life 54/QQ 36 一致、AST 440/1107/666/0/4/2、分类 132/308/0、禁边/扩张循环为空、session handover 1/1。均为离线证据，不代表业务验收或实机通过。

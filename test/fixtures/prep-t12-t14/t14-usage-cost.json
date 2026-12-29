@@ -1,0 +1,27 @@
+{
+  "fixture": "prep-t14-usage-cost",
+  "schema": 1,
+  "simulationOnly": true,
+  "origin": "isolated-simulation",
+  "evidenceLevel": "L0-offline-contract",
+  "note": "合成 usage 夹具：只验证已观测投影差值与未知标记，不估算费用、不访问网络、不代表真实账单。",
+  "account": "prep-account-generation-1",
+  "accountTag": "aaaaaaaaaaaaaaaa",
+  "otherAccountTag": "bbbbbbbbbbbbbbbb",
+  "foreground": {
+    "chat": "private:prep-chat-a",
+    "otherChat": "private:prep-chat-b",
+    "baseline": { "uncachedInputTokens": 100, "outputTokens": 20, "cacheReadTokens": 40, "cacheWriteTokens": 10 },
+    "afterCompleteTurn": { "uncachedInputTokens": 105, "outputTokens": 28, "cacheReadTokens": 43, "cacheWriteTokens": 11 },
+    "expectedCompleteDelta": { "uncachedInputTokens": 5, "outputTokens": 8, "cacheReadTokens": 3, "cacheWriteTokens": 1, "totalTokens": 17 },
+    "resetProjection": { "uncachedInputTokens": 1, "outputTokens": 2, "cacheReadTokens": 3, "cacheWriteTokens": 4 },
+    "expectedUnknownStatuses": ["usage-not-reported", "projection-unavailable-or-reset", "projection-incomplete"]
+  },
+  "journal": {
+    "completeRow": { "inputTokens": 10, "cacheReadTokens": 20, "cacheWriteTokens": 3, "outputTokens": 7, "totalTokens": 40 },
+    "missingRow": {},
+    "expectedTotals": { "totalTokens": 40, "outputTokens": 7 },
+    "expectedCoverage": 0.5,
+    "expectedCost": null
+  }
+}
