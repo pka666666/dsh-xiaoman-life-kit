@@ -408,3 +408,11 @@ PR #15 最新 head `3632a430b121a38e0062d6d01297b0f715a86925` 已通过 Windows 
 
 ### T04 增量：QQ 原始来源绑定 / 实机复验暂缓
 按所有者要求继续开发。真实 handleInbound 在合并前签发 WeakMap 来源，正常派发绑定 Host 消息 ID/内容/producer origin，agent scope 的 exact claim 形成当轮可失效视图；绑定账号代际、主人和连接，拒绝不明来源。只新增内部 captureAgreementOwnerTurn，未挂载 QQ 工具、未接通跨插件或产生约定写入。4/4 模块自检、语法/patch coverage/privacy 通过；真实 Host 事件时序、实际 ID、停止/重载、Windows 全量与联合验收延后。详见 T04 专项增量。T05 独立 PR #24 已有候选持久留存增量，未整合；不得合并 main 或部署。
+
+
+## 2026-12-29 T04 Windows CI 修复交接
+
+- 当前开发分支：`codex/t04-current-state-agreements-20261229`；当前 head `b337ec9d19ac1cd0a3db5ed6b3b963e1b3ba3249`；PR #22 Draft。
+- Windows CI #781（head `30e00937029b`）测试失败根因：临时 InboundPipeline 沙箱未复制新 helper；旧身份边界断言不再符合新增的 Life owner + adminUsers + 账号代际 + QQ channel 绑定校验。已由 `ef4070aa46eb`、`b337ec9d19ac` 修复，未修改运行时权限。
+- Windows CI #782 run `52518874620` / job `162482924648` SUCCESS，测试、语法、隐私、patch coverage、Life/OneBot pinned parity 通过。
+- 后续：仍需把 QQ 的可信 claim 视图接入与主 Session 相同的 T04 ownerAgreement application，并完成真实 Host 验证。当前只做了来源票据和 claim tracker 准备；没有 QQ 约定工具，没有真实双端验收，没有部署或 main 合并。
