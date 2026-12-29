@@ -440,13 +440,17 @@ export class ChatBridge {
      */
     async launchTaskAgent(task) {
         const cfg = this.deps.config;
+        const ownerId = String(task?.ownerId ?? '').trim();
+        const chatId = String(task?.chatId ?? '');
+        if (!/^\\d+$/.test(ownerId) || chatId !== 'private:' + ownerId)
+            throw new Error('后台任务来源身份不匹配，拒绝创建执行会话。');
         const expectedBotId = String(this.deps.connection?.selfId ?? cfg.botQQ ?? '');
         // Bind this task to the authenticated WebSocket instance, not only self_id.
         // Reverse-mode socket replacement can keep the same bot ID and connected flag.
         const expectedConnection = this.deps.connection?.socket;
         const expectedAccountGeneration = this.deps.connection?.accountGeneration;
         const origin = Object.freeze({
-            id: task.id, ownerId: task.ownerId, chatId: task.chatId, timeoutAt: task.timeoutAt,
+            id: task.id, ownerId, chatId, timeoutAt: task.timeoutAt,
         });
         const presets = this.deps.agentPresets;
         const presetId = await resolveTaskAgentPreset(presets, {
