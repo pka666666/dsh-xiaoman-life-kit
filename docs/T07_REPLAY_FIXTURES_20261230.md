@@ -76,7 +76,7 @@ XIAOMAN_AST_AUDIT=1 node scripts/verify-patch-apply.mjs --local-archives D:/WB/T
 ## 5. 本机实测（Windows Node v22.23.4，离线）
 
 - `node scripts/t07-joint-replay.mjs`：6/6 场景 PASS，断言合计 **358 项全通过**（S01 44、S02 32、S03 88、S04 75、S05 51、S06 68；其中含 forbid 检查 33 项全未触发；expect 325 项）；每场景产物均带 `simulationOnly:true`、`layer:L1`；临时目录内不存在 `owner-agreements.json`。
-- `node scripts/check-all.mjs`：4/4 门禁通过；语法检查 174 个文件；发行补丁覆盖与隐私扫描通过；设计基线指纹校验通过；**58 个测试文件 368/368 PASS**（基线 57 文件 364/364，新增 1 文件 4 项）。
+- `node scripts/check-all.mjs`：4/4 门禁通过；语法检查 174 个仓库源码文件（本地装有 `scripts/ast-audit` 的 acorn 依赖时会把被忽略的 node_modules 一并计入，为 177 个）；发行补丁覆盖与隐私扫描通过；设计基线指纹校验通过；**58 个测试文件 368/368 PASS**（基线 57 文件 364/364，新增 1 文件 4 项）。
 - `node --test test/t07-replay-fixtures.test.mjs`：4/4 PASS（含 S02/S06 期望被篡改时的负向对照均正确失败、仓库/用户目录/非空输出目录被拒绝、CLI `--json --cleanup` 通过且清理临时目录）。
 - `XIAOMAN_AST_AUDIT=1 node scripts/verify-patch-apply.mjs --local-archives D:/WB/Temp/2026-12-30-00-11-52/local-archives`：通过；`dsh-dafeiyu-life@2.8.7` 54 文件、`dsh-onebot-qq@0.12.1` 36 文件逐字节 LF 归一一致；AST 440 节点 / 1107 边 / 0 未解析 / 4 动态 / 2 SCC；`ast-regressions {"forbidden":[],"expandedCycles":[]}`；分类 132/308/0。因未改动 overlay/shared/patches，发行与结构数字与基线一致。
 
