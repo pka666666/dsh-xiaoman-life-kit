@@ -338,3 +338,10 @@ No implementation is claimed yet. The actual installed 0.3.0-rc.5 package tree m
 - `dailySummary()` 新增 `memeRules` 明确计数，byScene/byRoute 同时归因 Token。为兼容旧口径，`professional` 仍包含该类调用，因此 `memeRules` 是其重叠子类，不能与 professional 相加。
 - 新增独立测试覆盖 memeRules 分类及路由/场景 Token 归因。提交：`e3b73de`、`0052172`、`5cfe203`。
 - 先前 Windows CI `52435731535` 启动时尚未包含本批代码；最新 PR head 还没有新 run，仍待 Windows CI 验证。
+
+
+### 2026-12-29 — CI 发现路由正则转义语法错误并修复
+
+- Windows CI run `52435731535` 在语法检查阶段失败：`model-invocation-journal.mjs` 的 provider/model 组合正则把 `/` 前的反斜杠重复转义，导致 JavaScript 正则字面量语法错误；测试阶段未执行。
+- 已修正为单个转义符，提交 `72462f3f0c3be5da7f8e6f2bb3577d444b144eaa`。
+- 新 Windows CI run `52435935331` 已创建，当前排队/执行中；未取得最终结果前不得标记通过。
