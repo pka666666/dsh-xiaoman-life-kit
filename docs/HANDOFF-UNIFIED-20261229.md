@@ -88,3 +88,8 @@
 ## RuntimeContext 可信快照补强
 
 共享模块新增进程内 WeakSet 签发记录；普通复制、JSON 反序列化或自行冻结的对象不再通过 live context validator。合法生命周期转换会签发新快照。新增 sessionGeneration 预期校验及两项回归。此机制不替代调用方授权，不防御已能执行任意宿主代码的攻击者，也不提供跨进程授权。尚未将 sessionGeneration 接入所有调用方。新增测试待 CI；真实宿主 staging 仍未执行。代码提交 `05dfc55`，测试提交 `d13ce0d`。
+
+
+## 生命周期快照失效补强
+
+上一批可信签发代码及新增测试所在完整提交 `0c4b4ae` 的 Windows CI 已成功。本轮发现合法转换后旧快照仍在签发集合内，可能被再次验证或派生不同终态。共享模块现于成功转换后撤销旧快照的 live 验证资格，旧字段仍可供诊断读取。新增回归覆盖 running -> cancelling -> cancelled 与禁止旧快照分叉。代码 `50be7c0`，测试 `22b4f43`，本轮 CI 待确认。QQ task 每次创建独立 Session，当前 generation 固定为 1；不能将其误报为通用 Session 重绑定代际。真实宿主 staging 和在途副作用验收仍待执行。
