@@ -345,3 +345,11 @@ No implementation is claimed yet. The actual installed 0.3.0-rc.5 package tree m
 - Windows CI run `run-B` 在语法检查阶段失败：`model-invocation-journal.mjs` 的 provider/model 组合正则把 `/` 前的反斜杠重复转义，导致 JavaScript 正则字面量语法错误；测试阶段未执行。
 - 已修正为单个转义符，提交 `72462f3f0c3be5da7f8e6f2bb3577d444b144eaa`。
 - 新 Windows CI run `run-C` 已创建，当前排队/执行中；未取得最终结果前不得标记通过。
+
+
+### 2026-12-29 — 耗时统计原型暂缓，恢复已验证补丁基线
+
+- 尝试新增 invocation ID、调度等待、Host 准备、首个流 chunk 和完整流耗时统计；在验收前主动撤回。
+- 原因：按 GitHub `v2.8.7` 标签重新生成 Life 补丁后，无法应用到 CI 实际固定的 npm `dsh-dafeiyu-life@2.8.7` 包，说明 GitHub 标签与 npm 发布包不能直接视为同一补丁基线。
+- 已恢复上一轮已验证的 overlay、测试和发行补丁；耗时原型未进入发行代码，不改变模型、人格、记忆或自主生活行为。
+- 上一轮 Windows CI 的 263/263 及固定上游补丁验证只证明旧基线；当前恢复提交仍需重新跑 CI。后续必须先取得 `verify-patch-apply.mjs` 使用的精确 npm tarball/gitHead，再基于该版本制作最小补丁，不能再用 GitHub tag 代替。
