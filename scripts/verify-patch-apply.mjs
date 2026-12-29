@@ -3,7 +3,7 @@
 // Otherwise unpack the exact npm versions targeted by the overlays,
 // apply the distributable patches, then compare every resulting file to overlay/.
 import fs from 'node:fs'
-import { classified, boundaryViolations, architectureRegressions } from './architecture-boundaries.mjs'
+import { classificationCoverage, boundaryViolations, architectureRegressions } from './architecture-boundaries.mjs'
 import { scanDependencies, findCycles } from './dependency-inventory.mjs'
 import os from 'node:os'
 import path from 'node:path'
@@ -142,11 +142,7 @@ try {
   inventory.cycles = findCycles(inventory)
   inventory.boundaryViolations = boundaryViolations(inventory)
   // Report coverage explicitly; unknown legacy modules are not implicitly approved.
-  inventory.classification = {
-    classified: inventory.nodes.filter(node => Object.hasOwn(classified, node)).map(node => ({ node, layer: classified[node] })),
-    unclassified: inventory.nodes.filter(node => !Object.hasOwn(classified, node)),
-    missingClassified: Object.keys(classified).filter(node => !inventory.nodes.includes(node)),
-  }
+  inventory.classification = classificationCoverage(inventory.nodes)
   console.log('[architecture-classification] ' + JSON.stringify(Object.fromEntries(Object.entries(inventory.classification).map(([key, values]) => [key, values.length]))))
   console.log('[architecture-boundaries] ' + JSON.stringify(inventory.boundaryViolations))
   console.log('[dependency-cycles] ' + JSON.stringify(inventory.cycles))
