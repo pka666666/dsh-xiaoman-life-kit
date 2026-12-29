@@ -90,6 +90,7 @@ try {
       : path.join(temp, 'profiles', 'desktop', 'node_modules', 'dsh-onebot-qq')
     patchedRoots.set(pkg.name, packageRoot)
     fs.mkdirSync(packDir, { recursive: true })
+    if (pkg.name === 'dsh-dafeiyu-life' && !local) console.log('[npm-git-head] ' + run(npm, ['view', pkg.name + '@' + pkg.version, 'gitHead'], repo))
     const archive = local
       ? path.join(local, (pkg.name === 'dsh-dafeiyu-life' ? 'life-' : 'onebot-') + pkg.version + '.tgz')
       : path.join(packDir, JSON.parse(run(npm, ['pack', pkg.name + '@' + pkg.version, '--json', '--pack-destination', packDir], repo))[0].filename)
