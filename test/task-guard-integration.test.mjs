@@ -37,11 +37,12 @@ const ChatBridge = await loadBridge()
 
 function fixture(mode) {
   const guards = []
-  let disposed = 0
+  let disposed = 0, created = 0
   const deps = {
     config: {}, policy: { adminUsers: ['10001'] }, connection: { selfId: 'bot-01', socket: { id: 'socket-1' }, accountGeneration: 7 }, log() {},
     agents: {
       async create({ sessionId, setup }) {
+        created++
         const tools = mode === 'no-guard' ? {} : { guard: fn => guards.push(fn) }
         const agent = { session: mode === 'no-session' ? {} : { id: sessionId } }
         if (mode !== 'skip-setup') await setup({ tools }, agent)
@@ -55,7 +56,7 @@ function fixture(mode) {
   })
   const task = { id: 'T1', ownerId: '10001', chatId: 'private:10001', prompt: 'offline',
     status: 'running', timeoutAt: Date.now() + 60000 }
-  return { task, deps, guards, launch: () => bridge.launchTaskAgent(task), disposed: () => disposed }
+  return { task, deps, guards, launch: () => bridge.launchTaskAgent(task), disposed: () => disposed, created: () => created }
 }
 
 for (const change of ['revoke', 'bot-change', 'idle-before-poll', 'allowed']) {
@@ -144,6 +145,16 @@ test('same QQ account on a replacement WebSocket cannot continue the old task', 
     f.deps.connection.socket = { id: 'socket-2' }
     assert.match(dispatch(), /连接代际/)
   } finally { await handle.dispose() }
+})
+
+test('invalid QQ task origins are rejected before creating an Agent', async () => {
+  for (const [ownerId, chatId] of [['10001', 'group:90009'], ['10001', 'private:20002']]) {
+    const f = fixture()
+    f.task.ownerId = ownerId
+    f.task.chatId = chatId
+    await assert.rejects(f.launch(), /来源身份/)
+    assert.equal(f.created(), 0)
+  }
 })
 
 test('setup rejects absent guard registration or absent Agent session', async () => {
