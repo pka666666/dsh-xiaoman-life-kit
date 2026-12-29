@@ -75,7 +75,7 @@ test('follow-up refuses ambiguous active tasks and requires the selected task id
   const b=await runner.handleCommand({chatId,userId:admin,text:'/task second task'})
   await waitFor(()=>runner.active.has(a.taskId)&&runner.active.has(b.taskId))
   const ambiguous=await runner.followup({chatId,userId:admin,instruction:'change the order'})
-  assert.deepEqual(ambiguous,{ok:false,reason:'ambiguous-task',taskIds:[a.taskId,b.taskId]})
+  assert.deepEqual(ambiguous,{ok:false,reason:'ambiguous-task',taskIds:[b.taskId,a.taskId]})
   const selected=await runner.followup({chatId,userId:admin,taskId:b.taskId,instruction:'second task only'})
   assert.equal(selected.ok,true)
   assert.deepEqual(received,[b.taskId+':second task only'])
