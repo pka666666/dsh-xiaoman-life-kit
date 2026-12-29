@@ -16,7 +16,7 @@ const EXPECTED_OVERLAY = {
     'lib/group-availability.js', 'lib/group-followup.js', 'lib/group-send-recovery.js', 'lib/group-sticker.js', 'lib/group-topic.js', 'lib/group-vision.js',
     'lib/inbound.js', 'lib/inbound-queue.js', 'lib/index.js', 'lib/interim.js', 'lib/outbound.js', 'lib/prompt.js',
     'lib/prompt-setup.js', 'lib/prompt-paths.js',
-    'lib/qq-bridge-channel.mjs', 'lib/reload-doctor.js', 'lib/settings-remote.js', 'lib/stream-first-reply.js',
+    'lib/onebot-config-schema.js', 'lib/qq-bridge-channel.mjs', 'lib/reload-doctor.js', 'lib/settings-remote.js', 'lib/stream-first-reply.js',
     'lib/tools.js', 'lib/trace.js', 'lib/xiaoman-qq-authority.js', 'lib/types/bridge.d.ts', 'lib/types/inbound.d.ts',
   ],
   'dsh-dafeiyu-life': [
@@ -67,7 +67,7 @@ test('群聊主动插话：小时额度、档位与兴趣触发模式都已接�
   assert.match(bridge, /releaseReply\(/)
   const interim = read('overlay/dsh-onebot-qq/lib/interim.js')
   assert.match(interim, /this\.ctx\.onFinalSent\?\.\(chatId\)/) // 终稿发出后释放活跃档位
-  const settings = read('overlay/dsh-onebot-qq/lib/settings-remote.js')
+  const settings = read('overlay/dsh-onebot-qq/lib/onebot-config-schema.js')
   assert.match(settings, /bystanderHourlyHighLimit: \[0, 100\]/)
   assert.match(settings, /bystanderHourlyNormalLimit: \[0, 100\]/)
   assert.match(settings, /bystanderCooldownMinutes: \[0, 1440\]/) // 0 = 关闭冷却（原来的下限是 5）

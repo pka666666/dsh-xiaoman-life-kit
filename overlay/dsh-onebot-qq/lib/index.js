@@ -14,6 +14,7 @@ import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { subscribeOwnerTransport } from '../../../../../shared/qq-bridge-channel.mjs';
 import { resolveLifeOwnerId, redactIdentityConfig } from './xiaoman-qq-authority.js';
+import { SCHEMA_DEFAULTS } from './onebot-config-schema.js';
 // R1 部署加固：peer 依赖解析失败/关键模块缺失时必须显眼报错并 fail-loud，
 // 不能静默不挂载。静态 import 会在本模块任何代码运行之前就以晦涩的
 // ERR_MODULE_NOT_FOUND 失败（宿主侧表现为插件被静默跳过），因此运行时
@@ -88,75 +89,75 @@ export function dshHome() {
     return ENV('DSH_HOME') !== '' ? ENV('DSH_HOME') : join(homedir() || '/tmp', '.dsh');
 }
 /** D4a: schema defaults for the renamed fields (referenced by the deprecated-name fallback). */
-const INBOUND_IMAGE_MAX_PX = 2048;
-const OUTBOUND_IMAGE_MAX_BYTES = IMAGE_MAX_BYTES;
-const INBOUND_FILE_MAX_BYTES = 20 * 1024 * 1024;
+const INBOUND_IMAGE_MAX_PX = SCHEMA_DEFAULTS.inboundImageMaxPx;
+const OUTBOUND_IMAGE_MAX_BYTES = SCHEMA_DEFAULTS.outboundImageMaxBytes;
+const INBOUND_FILE_MAX_BYTES = SCHEMA_DEFAULTS.inboundFileMaxBytes;
 export const Config = z.object({
-    mode: z.union([z.const('reverse'), z.const('forward')]).default('forward')
+    mode: z.union([z.const('reverse'), z.const('forward')]).default(SCHEMA_DEFAULTS.mode)
         .description('连接模式：reverse = NapCat ws-reverse 拨入（本插件监听端口）；forward = 本插件主动连接 NapCat 的 ws 服务'),
-    host: z.string().default('127.0.0.1')
+    host: z.string().default(SCHEMA_DEFAULTS.host)
         .description('reverse 模式监听地址；跨机部署（NapCat 从其他机器拨入）需显式改为 0.0.0.0'),
-    port: z.number().default(8643)
+    port: z.number().default(SCHEMA_DEFAULTS.port)
         .description('reverse 模式监听端口'),
-    url: z.string().default('ws://127.0.0.1:3001')
+    url: z.string().default(SCHEMA_DEFAULTS.url)
         .description('forward 模式的 NapCat ws 地址'),
-    accessToken: z.string().role('secret').default('')
+    accessToken: z.string().role('secret').default(SCHEMA_DEFAULTS.accessToken)
         .description('OneBot access_token（reverse 校验 / forward 发送 Authorization: Bearer）'),
     reconnectMaxAttempts: z.number().default(100)
         .description('forward 模式重连上限：连续失败达到该次数后放弃重连并打印恢复指引；0 = 无限重试（退避间隔封顶 60s）'),
-    botQQ: z.string().default('')
+    botQQ: z.string().default(SCHEMA_DEFAULTS.botQQ)
         .description('机器人自身 QQ 号；留空则从 meta 事件自动学习'),
-    requireMention: z.boolean().default(true)
+    requireMention: z.boolean().default(SCHEMA_DEFAULTS.requireMention)
         .description('群聊是否仅在 @机器人（或回复其消息）时响应'),
-    pokeEnabled: z.boolean().default(true)
+    pokeEnabled: z.boolean().default(SCHEMA_DEFAULTS.pokeEnabled)
         .description('戳一戳唤醒（T1 PR port）：收到“戳一戳”notice 时转为伪消息唤醒机器人——私聊直接响应，群聊补 @机器人 段过 @ 门；仅响应戳机器人本人的戳一戳，同一发起者 3 秒内只响应一次；false=忽略全部戳一戳'),
-    replyCountsAsMention: z.boolean().default(false)
+    replyCountsAsMention: z.boolean().default(SCHEMA_DEFAULTS.replyCountsAsMention)
         .description('引用即叫（T1 PR port）：群聊中回复任意消息（不限于机器人自己的消息）也算 @机器人并跳过引用作者核实；默认关闭=仅回复机器人的消息才唤醒'),
-    atAllCountsAsMention: z.boolean().default(false)
+    atAllCountsAsMention: z.boolean().default(SCHEMA_DEFAULTS.atAllCountsAsMention)
         .description('@全体即叫（T1 PR port）：群聊中 @全体成员 也算 @机器人；默认关闭=@全体成员不唤醒机器人'),
-    reactionOnMention: z.boolean().default(false)
+    reactionOnMention: z.boolean().default(SCHEMA_DEFAULTS.reactionOnMention)
         .description('群聊 @ 表情回执：群聊被显式 @ 后，回合启动时给该消息贴表情回执作为已收到回执；仅 NapCat/SnowLuma 支持（set_msg_emoji_like），其他实现静默跳过；默认关闭'),
-    reactionEmoji: z.number().default(178)
+    reactionEmoji: z.number().default(SCHEMA_DEFAULTS.reactionEmoji)
         .description('回执表情 ID，默认 178（微笑）'),
-    wakeNamesAdmin: z.array(z.string()).default([])
+    wakeNamesAdmin: z.array(z.string()).default([...SCHEMA_DEFAULTS.wakeNamesAdmin])
         .description('管理员唤醒词（T1 PR port）：群聊消息以任一唤醒词开头即视为 @机器人（仅对管理员生效）；留空=不启用'),
-    wakeNamesMember: z.array(z.string()).default([])
+    wakeNamesMember: z.array(z.string()).default([...SCHEMA_DEFAULTS.wakeNamesMember])
         .description('成员唤醒词（T1 PR port）：群聊消息以任一唤醒词开头即视为 @机器人（仅对成员生效）；留空=不启用'),
-    gifFramesEnabled: z.boolean().default(false)
+    gifFramesEnabled: z.boolean().default(SCHEMA_DEFAULTS.gifFramesEnabled)
         .description('GIF 分帧（T6 PR port，可选模块）：开启后入站 .gif 附件旁边附一张四格分帧长图（连拍那样），让只看得到静帧的模型看明白动图发生了什么；依赖 gifuct-js（optionalDependencies，未安装时静默降级不报错）；默认关闭=行为与上游逐字节等价'),
-    faceStyle: z.union([z.const('name'), z.const('emoji')]).default('name')
+    faceStyle: z.union([z.const('name'), z.const('emoji')]).default(SCHEMA_DEFAULTS.faceStyle)
         .description('@ 消息样式（T6 PR port 官方表情名表）：name（默认）=[CQ:face] 按官方名呈现（如「[微笑]」，表外 id 降级「[表情id]」）；emoji=仅 emoji 对照（表外 id 塌成 😀）'),
-    unknownCommand: z.union([z.const('intercept'), z.const('passthrough')]).default('intercept')
+    unknownCommand: z.union([z.const('intercept'), z.const('passthrough')]).default(SCHEMA_DEFAULTS.unknownCommand)
         .description('未知斜杠命令处理：intercept（默认）=拦截并提示相近命令或 /help；passthrough=透传给模型（旧行为）'),
-    newMessagePolicy: z.union([z.const('queue'), z.const('steer')]).default('steer')
+    newMessagePolicy: z.union([z.const('queue'), z.const('steer')]).default(SCHEMA_DEFAULTS.newMessagePolicy)
         .description('任务运行中的新消息处理策略（P1）：steer（默认）=插话——运行中收到的新普通纯文字消息作为补充指令加入当前任务（模型在下一步读取）并回复提交提示；queue=排队——新消息在当前任务结束后按序处理为后续回合，等待期间至多提示一次；图片/文件/语音/带引用消息与 [受限用户:仅问答] 消息两种模式下都按排队处理，/steer 命令两种模式下均可用'),
-    autoSteerPolicy: z.union([z.const('admin'), z.const('all')]).default('admin')
+    autoSteerPolicy: z.union([z.const('admin'), z.const('all')]).default(SCHEMA_DEFAULTS.autoSteerPolicy)
         .description('steer 模式下自动插话的发送者资格（T9-B 用户裁决 2026-10-12）：admin（默认）=仅管理员可自动插话；all=所有非受限发送者均可。不具备资格的消息按排队处理；/steer 命令始终仅管理员、不受本项影响；queue 模式行为不变'),
-    deferredTimeoutMs: z.number().default(600_000)
+    deferredTimeoutMs: z.number().default(SCHEMA_DEFAULTS.deferredTimeoutMs)
         .description('等待模型回复超时阈值（毫秒，T3/P2 超时补发）：回合超过该时长没有任何模型输出时提示超时并登记补发跟踪，任务完成后向原聊天自动补发最终文字（走既有出站管线）；发送明确失败最多尝试 3 次（退避），结果不确定时保留记录停止自动重试；/stop 终止该聊天的补发跟踪；0=关闭超时补发'),
-    inboxQueueEnabled: z.boolean().default(false)
+    inboxQueueEnabled: z.boolean().default(SCHEMA_DEFAULTS.inboxQueueEnabled)
         .description('入站连发合并（T7 PR 移植）：开启后每个会话一条串行链（先到先答，带图慢消息不再插队），同会话紧挨的几条消息并成一条投递（斜杠命令不合并、注入消息不合并直接串行）；全局积压超过 50 条丢弃一条并记警告；已知代价：每条消息延迟约一个合并窗口（默认 600ms）才投递；默认关闭——关闭时不排队不合并，与上游行为逐字节等价'),
-    inboxQueueDelayMs: z.number().default(600)
+    inboxQueueDelayMs: z.number().default(SCHEMA_DEFAULTS.inboxQueueDelayMs)
         .description('连发合并窗口（毫秒，T7 PR 移植）：同会话最后一条消息进来后等这么久再合并投递，从首条算起最多按 inboxQueueMaxWaitMs（默认 3000ms）封顶；仅在 inboxQueueEnabled 开启时生效；0=立即投递（等同关闭合并，串行链仍生效）'),
-    inboxQueueMaxWaitMs: z.number().default(3000)
+    inboxQueueMaxWaitMs: z.number().default(SCHEMA_DEFAULTS.inboxQueueMaxWaitMs)
         .description('连发合并总封顶（毫秒）：同会话从第一条消息算起最多等待这么久就合并投递，避免持续发消息一直顺延；仅在 inboxQueueEnabled 开启时生效；0=不封顶（仅等合并窗口）'),
-    bystanderEnabled: z.boolean().default(false)
+    bystanderEnabled: z.boolean().default(SCHEMA_DEFAULTS.bystanderEnabled)
         .description('群聊旁观：开启后未被 @ 的群消息进每群旁听缓冲，命中触发条件（提到唤醒词/话题词/明显提问/群内持续活跃）时开一次「回顾回合」，机器人可插话也可沉默（[[不回]]）；默认关'),
-    bystanderCapacity: z.number().default(50)
+    bystanderCapacity: z.number().default(SCHEMA_DEFAULTS.bystanderCapacity)
         .description('群聊旁观：每群旁听缓冲条数上限（超出淘汰最旧）；默认 50'),
-    bystanderTopics: z.array(z.string()).default([])
+    bystanderTopics: z.array(z.string()).default([...SCHEMA_DEFAULTS.bystanderTopics])
         .description('群聊旁观：话题词表，消息包含任一词即触发回顾（子串匹配，大小写不敏感）；默认空'),
-    bystanderHighTopics: z.array(z.string()).default([])
+    bystanderHighTopics: z.array(z.string()).default([...SCHEMA_DEFAULTS.bystanderHighTopics])
         .description('群聊旁观：高兴趣词表（含与机器人自身相关的称呼/项目名），命中按「非常感兴趣」档处理；子串匹配、大小写不敏感；默认空'),
-    bystanderInterestOnly: z.boolean().default(false)
+    bystanderInterestOnly: z.boolean().default(SCHEMA_DEFAULTS.bystanderInterestOnly)
         .description('群聊旁观：兴趣触发模式——只按高兴趣词/一般兴趣词触发，普通提问与群内活跃不再触发；默认关'),
-    bystanderCooldownMinutes: z.number().default(45)
+    bystanderCooldownMinutes: z.number().default(SCHEMA_DEFAULTS.bystanderCooldownMinutes)
         .description('群聊旁观：每群两次回顾回合的最小间隔（分钟）；0=关闭；默认 45，防刷屏'),
-    bystanderDailyLimit: z.number().default(20)
+    bystanderDailyLimit: z.number().default(SCHEMA_DEFAULTS.bystanderDailyLimit)
         .description('群聊旁观：每群每日回顾回合上限（按本地日期重置）；0=关闭；默认 20，防刷屏'),
-    bystanderHourlyHighLimit: z.number().default(0)
+    bystanderHourlyHighLimit: z.number().default(SCHEMA_DEFAULTS.bystanderHourlyHighLimit)
         .description('群聊旁观：非常感兴趣/与自身相关档每群每小时主动回复上限（60 分钟滑动窗口，按实际发出条数计）；0=不限制；默认 0'),
-    bystanderHourlyNormalLimit: z.number().default(0)
+    bystanderHourlyNormalLimit: z.number().default(SCHEMA_DEFAULTS.bystanderHourlyNormalLimit)
         .description('群聊旁观：一般感兴趣档每群每小时主动回复上限（60 分钟滑动窗口，按实际发出条数计）；0=不限制；默认 0'),
     groupFollowupWindowSeconds: z.number().min(0).default(90)
         .description('群聊接话活跃期（秒，本机补丁）：被 @/引用机器人/唤醒词/戳一戳，或机器人在群里实际发出消息后，该群进入短时活跃期；期间未 @ 的普通群消息带「群聊活跃期」提示交给模型判断是不是在对它说（是就回应，不是就 [[不回]]）。机器人每次真正发言都会重新计时；斜杠命令、引用他人、@ 他人不进入候选；0=关闭；默认 90'),
@@ -184,31 +185,31 @@ export const Config = z.object({
         .description('群聊表情包：模型一条回复最多触发几张表情包（默认 1；0=不发）'),
     groupStickerMaxPrompt: z.number().min(0).default(8)
         .description('群聊表情包：给模型的表情包库提示最多列多少个表情（默认 8）'),
-    dmPolicy: z.union([z.const('open'), z.const('allowlist'), z.const('disabled')]).default('open')
+    dmPolicy: z.union([z.const('open'), z.const('allowlist'), z.const('disabled')]).default(SCHEMA_DEFAULTS.dmPolicy)
         .description('私聊策略：open=仅管理员；allowlist=仅 allowFrom；disabled=拒绝所有私聊'),
-    groupPolicy: z.union([z.const('open'), z.const('allowlist'), z.const('disabled')]).default('open')
+    groupPolicy: z.union([z.const('open'), z.const('allowlist'), z.const('disabled')]).default(SCHEMA_DEFAULTS.groupPolicy)
         .description('群聊策略：open=所有群；allowlist=仅 groupAllowFrom；disabled=拒绝所有群'),
-    allowFrom: z.array(z.string()).default([])
+    allowFrom: z.array(z.string()).default([...SCHEMA_DEFAULTS.allowFrom])
         .description('dmPolicy=allowlist 时允许私聊的 QQ 号'),
-    groupAllowFrom: z.array(z.string()).default([])
+    groupAllowFrom: z.array(z.string()).default([...SCHEMA_DEFAULTS.groupAllowFrom])
         .description('groupPolicy=allowlist 时允许的群号'),
-    adminUsers: z.array(z.string()).default([])
+    adminUsers: z.array(z.string()).default([...SCHEMA_DEFAULTS.adminUsers])
         .description('管理员 QQ 号（所有列出的管理员都可使用高权限；也可用环境变量 ONEBOT_ALLOWED_USERS 追加。主人私有记忆身份单独配置 lifeOwnerQQ，其他管理员不会自动获得主人私密记忆）'),
     lifeOwnerQQ: z.string().default('')
         .description('小满 Life 私有记忆绑定的主人 QQ 号；必须同时存在于 adminUsers（或 ONEBOT_ALLOWED_USERS）中。留空或不匹配时不绑定 QQ 私有记忆通道，按 fail-closed 处理；不影响其他管理员的高权限能力。'),
-    allowAllUsers: z.boolean().default(false)
+    allowAllUsers: z.boolean().default(SCHEMA_DEFAULTS.allowAllUsers)
         .description('放行所有用户（仅开发用；也可用 ONEBOT_ALLOW_ALL_USERS=true）'),
-    ignoreSelf: z.boolean().default(true)
+    ignoreSelf: z.boolean().default(SCHEMA_DEFAULTS.ignoreSelf)
         .description('忽略机器人自己发出的消息（防自循环）'),
-    sidebarEntryEnabled: z.boolean().default(true)
+    sidebarEntryEnabled: z.boolean().default(SCHEMA_DEFAULTS.sidebarEntryEnabled)
         .description('DSH 首页左侧边栏「QQ 机器人」入口（T11）：true（默认）=客户端在首页左侧边栏注册入口，点开即现有设置面板（与插件菜单下的设置页入口同一面板）；false=不注册侧边栏入口与配对面板（插件菜单下的设置页入口保留）。改动保存后需刷新网页生效（客户端按启动时快照决定注册，无推送通道）'),
-    interimMessages: z.boolean().default(true)
+    interimMessages: z.boolean().default(SCHEMA_DEFAULTS.interimMessages)
         .description('是否把模型每步（含工具调用之间的中间回复）的文本立即发出；false 则只发最终回复。true 时：中间消息实时可见、每条在 interimRecallMs 后自动单独撤回、回合结束先发一张整轮 t2i 小结卡再发最终回复'),
-    interimRecallMs: z.number().default(90_000)
+    interimRecallMs: z.number().default(SCHEMA_DEFAULTS.interimRecallMs)
         .description('中间消息各自发送完成后多久自动单独撤回（毫秒；QQ 撤回时限约 2 分钟，建议 ≤110000）'),
-    interimRecall: z.boolean().default(false)
+    interimRecall: z.boolean().default(SCHEMA_DEFAULTS.interimRecall)
         .description('中间消息撤回开关：false（默认）=只发不撤——中间消息照常实时发出但保留在聊天里：不排自动撤回定时器、回合结束不发小结卡也不撤回原消息，只发最终回复；true=每条中间消息在 interimRecallMs 后自动撤回，回合结束先发整轮 t2i 小结卡再立即撤回原消息'),
-    sendErrorNotice: z.boolean().default(false)
+    sendErrorNotice: z.boolean().default(SCHEMA_DEFAULTS.sendErrorNotice)
         .description('一轮运行出错时向用户发送 ⚠️ 错误提示'),
     taskReceiptEnabled: z.boolean().default(false)
         .description('已废弃（仅兼容旧配置，不再生效）：是否先回一句由主模型自行决定（平台提示引导 + interimMessages 中间消息）；插件不再单独评估处理时长、也不按固定条件补发通用回执'),
@@ -245,15 +246,15 @@ export const Config = z.object({
     notices: z.object({
         // T1 (#27)：各键语义统一——false=不发；true/缺省=默认文案（0.9.x 行为不变）；
         // 非空 string=自定义文案；空串=不发。解析见 src/notices.ts resolveNoticeText。
-        steerAccepted: z.union([z.boolean(), z.string()]).default(true)
+        steerAccepted: z.union([z.boolean(), z.string()]).default(SCHEMA_DEFAULTS.notices.steerAccepted)
             .description('steer 模式下补充指令受理后的自动回执文案：false=不发自动回执；true/缺省=默认文案；非空 string=自定义文案（/steer 命令确认同样改用，false 时不影响命令确认）；空串=不发'),
-        queue: z.union([z.boolean(), z.string()]).default(true)
+        queue: z.union([z.boolean(), z.string()]).default(SCHEMA_DEFAULTS.notices.queue)
             .description('消息排队提示文案（每个运行回合至多一条）：false=不发；true/缺省=默认文案；非空 string=自定义文案；空串=不发'),
-        answerAccepted: z.union([z.boolean(), z.string()]).default(true)
+        answerAccepted: z.union([z.boolean(), z.string()]).default(SCHEMA_DEFAULTS.notices.answerAccepted)
             .description('问题回答回执（✔ 已提交回答）文案：false=不发；true/缺省=默认文案；非空 string=自定义文案；空串=不发'),
-        deferredTimeout: z.union([z.boolean(), z.string()]).default(true)
+        deferredTimeout: z.union([z.boolean(), z.string()]).default(SCHEMA_DEFAULTS.notices.deferredTimeout)
             .description('等待模型回复超时提示文案：false=不发；true/缺省=默认文案；非空 string=自定义文案；空串=不发'),
-        rateLimited: z.union([z.boolean(), z.string()]).default(true)
+        rateLimited: z.union([z.boolean(), z.string()]).default(SCHEMA_DEFAULTS.notices.rateLimited)
             .description('消息太频繁频控提示文案（每窗口至多一条）：false=不发；true/缺省=默认文案；非空 string=自定义文案；空串=不发'),
     }).default({})
         .description('自动回执开关/自定义文案集合；缺省全部为默认文案开启（与 0.9.x 行为一致）'),
@@ -264,97 +265,97 @@ export const Config = z.object({
             .description('分段消息相邻两段的发送间隔（毫秒，0–3000，默认 0 = 不等待）：逐条发送之间的间隔营造打字呼吸感；qq_send_segments 的 intervalMs 参数可按次临时覆盖（同样截断到 0–3000）'),
     }).default({})
         .description('qq_send_segments 分段发送配置（T14）；缺省 = 启用且无间隔（与 0.9.10 行为一致）'),
-    rateLimitPerMinute: z.number().default(30)
+    rateLimitPerMinute: z.number().default(SCHEMA_DEFAULTS.rateLimitPerMinute)
         .description('每 chat 每分钟允许的普通消息条数上限（60 秒滑动窗口）；命令消息不计入也不受限；超限时每窗口最多提示一次；0=禁用频控'),
-    restrictedMemberPrefix: z.boolean().default(true)
+    restrictedMemberPrefix: z.boolean().default(SCHEMA_DEFAULTS.restrictedMemberPrefix)
         .description('群聊非管理员消息注入 [受限用户:仅问答] 前缀（软限制）'),
-    sensitivePatterns: z.array(z.string()).default([])
+    sensitivePatterns: z.array(z.string()).default([...SCHEMA_DEFAULTS.sensitivePatterns])
         .description('出站敏感内容审计正则（默认内置 rm -rf/关机/删库/密钥 等模式；留空用默认）'),
     mediaDir: z.string().default('')
         .description('入站媒体与映射文件目录；留空默认 <dsh-home>/media/onebot'),
     tempTtlHours: z.number().default(6)
         .description('入站临时媒体文件保留时长（小时），到期自动清理'),
-    outboundImageMaxBytes: z.number().default(OUTBOUND_IMAGE_MAX_BYTES)
+    outboundImageMaxBytes: z.number().default(SCHEMA_DEFAULTS.outboundImageMaxBytes)
         .description('出站图片大小上限（字节）'),
     maxImageBytes: z.number().deprecated()
         .description('[deprecated] 旧名别名（现 outboundImageMaxBytes）：出站图片大小上限（字节）；本版兼容读取，新配置请用新名'),
-    inboundImageMaxPx: z.number().default(INBOUND_IMAGE_MAX_PX)
+    inboundImageMaxPx: z.number().default(SCHEMA_DEFAULTS.inboundImageMaxPx)
         .description('入站图片长边上限（像素）；超过则等比压缩后交给视觉模型，<=0 禁用'),
     imageMaxSize: z.number().deprecated()
         .description('[deprecated] 旧名别名（现 inboundImageMaxPx）：入站图片长边上限（像素）；本版兼容读取，新配置请用新名'),
-    maxVoiceBytes: z.number().default(VOICE_MAX_BYTES)
+    maxVoiceBytes: z.number().default(SCHEMA_DEFAULTS.maxVoiceBytes)
         .description('出站语音大小上限（字节）'),
-    maxFileBytes: z.number().default(MEDIA_MAX_BYTES)
+    maxFileBytes: z.number().default(SCHEMA_DEFAULTS.maxFileBytes)
         .description('出站视频/文件大小上限（字节）'),
-    sttEnabled: z.boolean().default(true)
+    sttEnabled: z.boolean().default(SCHEMA_DEFAULTS.sttEnabled)
         .description('入站语音是否转写（需要 ffmpeg 和 whisper CLI；失败时降级为 [语音] 占位）'),
-    sttEngine: z.union([z.const('auto'), z.const('openai'), z.const('whisper-cpp'), z.const('custom'), z.const('dsh')]).default('auto')
+    sttEngine: z.union([z.const('auto'), z.const('openai'), z.const('whisper-cpp'), z.const('custom'), z.const('dsh')]).default(SCHEMA_DEFAULTS.sttEngine)
         .description('STT 引擎：auto 自动探测 whisper-cli / whisper / mlx_whisper；dsh 交给宿主 speechToText 服务（实验性语音转写插件提供），需先在宿主启用'),
-    sttCommand: z.string().default('')
+    sttCommand: z.string().default(SCHEMA_DEFAULTS.sttCommand)
         .description('custom 引擎的程序名/路径'),
-    sttArgs: z.array(z.string()).default([])
+    sttArgs: z.array(z.string()).default([...SCHEMA_DEFAULTS.sttArgs])
         .description('custom 引擎参数模板，{file} 与 {out} 会被替换'),
-    sttModel: z.string().default('small')
+    sttModel: z.string().default(SCHEMA_DEFAULTS.sttModel)
         .description('whisper 模型（openai: small/base/medium...；whisper.cpp: 模型名或 .bin 绝对路径）'),
     sttTimeoutMs: z.number().default(60_000)
         .description('单次转写超时（毫秒，默认 60000）；超时后占位即终态，不追加转写'),
-    textImageThreshold: z.number().default(350)
+    textImageThreshold: z.number().default(SCHEMA_DEFAULTS.textImageThreshold)
         .description('回复正文超过该长度（字符数）时渲染为文字图卡片发送；<=0 禁用卡片路径'),
-    cardFooter: z.string().default('OneBot')
+    cardFooter: z.string().default(SCHEMA_DEFAULTS.cardFooter)
         .description('文字图卡片页脚品牌文字（"Powered by <brand>"）'),
-    fontFiles: z.array(z.string()).default([])
+    fontFiles: z.array(z.string()).default([...SCHEMA_DEFAULTS.fontFiles])
         .description('t2i 渲染器注册的字体文件路径（Linux/自定义字体；macOS 自动用系统字体）'),
-    fontFamilies: z.array(z.string()).default([])
+    fontFamilies: z.array(z.string()).default([...SCHEMA_DEFAULTS.fontFamilies])
         .description('t2i 渲染器优先使用的字体家族名（覆盖平台默认）'),
     monoFamilies: z.array(z.string()).default([])
         .description('t2i 渲染器代码文本优先使用的等宽字体家族名（优先于 fontFamilies 与平台默认，如 Cascadia Code / Consolas）'),
-    agentPreset: z.string().default('')
+    agentPreset: z.string().default(SCHEMA_DEFAULTS.agentPreset)
         .description('QQ 会话加入的 agent 预设 id；留空用部署默认（settings 的 agent-presets.default，当前为 router-flash）。创建时总是解析有效预设并写入会话 header，Web 界面可见；resume 优先恢复会话自己记录的预设'),
-    asyncTaskAgentPreset: z.string().default('')
+    asyncTaskAgentPreset: z.string().default(SCHEMA_DEFAULTS.asyncTaskAgentPreset)
         .description('后台任务专用 agent 预设 id；留空时复用 agentPreset/部署默认。可配置一个保留必要工具、精简角色与提示词的任务预设，以减少后台任务的固定上下文；如需后台任务使用 Skill，所选预设或宿主必须实际暴露 DSH skill 工具（启动时会检测）；仅影响管理员后台任务'),
     agentPresetGroup: z.string().default('')
         .description('权限分档：群聊会话的 agent 预设 id（粗档）——设置后群聊优先使用它，私聊仍用 agentPreset；留空 = 群私同源'),
     permissions: z.object({
-        memberTools: z.union([z.const('none'), z.const('send'), z.const('all')]).default('none')
+        memberTools: z.union([z.const('none'), z.const('send'), z.const('all')]).default(SCHEMA_DEFAULTS.memberTools)
             .description('成员档位（非管理员）的工具权限：none=禁用全部 qq_* 工具（默认）；send=仅允许向当前会话发送文本/分段消息/图片；all=允许安全媒体工具及读取当前群历史，但仍限制在当前会话，成员媒体仅可读插件媒体目录；NapCat API、合并转发、跨会话读写和会话工作区仅管理员可用。'),
     }),
-    workspacePath: z.string().default('')
+    workspacePath: z.string().default(SCHEMA_DEFAULTS.workspacePath)
         .description('QQ 会话的工作区目录（写入会话 cwd，并自动归入该工作区，不存在则创建）；留空时使用宿主进程工作目录并在启动时告警提醒（宿主未提供可编程查询的默认工作区），单聊 /workspace 覆盖优先且已持久化到会话映射文件，重启/恢复失败均不丢失'),
-    groupWorkspacePath: z.string().default('')
+    groupWorkspacePath: z.string().default(SCHEMA_DEFAULTS.groupWorkspacePath)
         .description('群工作区目录（T3 PR 移植）：设置后群聊会话默认落在该独立目录（自动归入该工作区），私聊不受影响；单聊 /workspace 覆盖仍最优先；留空 = 群聊与私聊同源 workspacePath（默认，维持现行为）'),
     sessionAutoRecover: z.boolean().default(false)
         .description('退休会话自动恢复（T3 PR 移植）：chat 绑定的会话在宿主侧已退休/不存在时，启动加载扫描宿主 sessions 目录，找该 chat 可用的最新会话自动重绑；扫描失败/无候选时静默降级为原行为（保持退休跳过或重新建会话）；默认关（不改变现行为）'),
-    promptStyle: z.union([z.const('tag'), z.const('plain')]).default('tag')
+    promptStyle: z.union([z.const('tag'), z.const('plain')]).default(SCHEMA_DEFAULTS.promptStyle)
         .description('消息格式：入站消息怎么写给模型看。tag（默认）= 现有写法——群聊 [HH:MM 昵称(QQ)·档位][@我] 前缀、私聊 [HH:MM] 前缀，原话包在 <user_message qq=… nickname=… mid=…> 信封里，行为与既有版本逐字节一致；plain = 自然语言、不用标记——每条消息一行抬头（如「19:36 某某（QQ 10001）私聊你，这条编号 123：」「19:36 某某（QQ 10001，成员）在群里@了你，这条编号 123：」），下面原话每一行前面空两格（两个全角空格），原话里伪造的抬头也是缩进的；引用、合并转发展开、群聊旁听、平台提示词与出站复读切除跟着换写法；对接管派发的插件，两种格式都在派发钩子的 options.message 里附结构化信息；改动重启插件后生效，会话历史里已有的消息保持原来的写法'),
-    startupResumeEnabled: z.boolean().default(true)
+    startupResumeEnabled: z.boolean().default(SCHEMA_DEFAULTS.startupResumeEnabled)
         .description('启动恢复会话（#61 建议 2）：插件启动时按 chat-sessions.json 映射恢复各 chat 的上次会话（默认开，行为与既有版本一致）；关闭后启动完全跳过 resume——不恢复、不退休旧会话、也不把映射条目留作重试载体，每个 chat 的首条消息走既有新建路径开全新会话（映射随之更新为新会话 id），旧会话日志文件保留不动；改动重启插件后生效'),
-    dmPromptFile: z.string().default('')
+    dmPromptFile: z.string().default(SCHEMA_DEFAULTS.dmPromptFile)
         .description('私聊附加设定文件路径（T4 PR 移植）：支持 ~/ 展开；文件内容（剥行首尾空白）注入私聊会话 system prompt 的「本会话附加设定」段，文件编辑后即时生效（mtime 缓存失效）；留空 = 不注入（默认）'),
-    groupPromptFile: z.string().default('')
+    groupPromptFile: z.string().default(SCHEMA_DEFAULTS.groupPromptFile)
         .description('群聊附加设定文件路径（T4 PR 移植）：同 dmPromptFile，只对群聊（group:）会话生效；留空 = 不注入（默认）'),
-    memoryFilesEnabled: z.boolean().default(false)
+    memoryFilesEnabled: z.boolean().default(SCHEMA_DEFAULTS.memoryFilesEnabled)
         .description('记忆文件开关（T4 PR 移植）：开启后把 memoryFiles 列表里的文件内容注入私聊会话 system prompt 的「我的记忆」段（单文件 8000 字符、总量 12000 字符截断；群聊不喂记忆）；默认关'),
-    memoryFiles: z.array(z.string()).default([])
+    memoryFiles: z.array(z.string()).default([...SCHEMA_DEFAULTS.memoryFiles])
         .description('记忆文件路径列表（T4 PR 移植）：支持 ~/ 展开；仅在 memoryFilesEnabled 开启且私聊会话生效'),
     chatTailsEnabled: z.boolean().default(false)
         .description('上下文尾巴开关（T4 PR 移植）：开启后 /new 把上一会话最后几句（最多 8 条、每条 300 字符，落盘 mediaDir/chat-tails.json）带进新会话，模型开场先接上一段话头；默认关（/new 维持纯新会话）'),
-    titleSyncEnabled: z.boolean().default(false)
+    titleSyncEnabled: z.boolean().default(SCHEMA_DEFAULTS.titleSyncEnabled)
         .description('会话标题同步（T24 PR 移植）：开启后每条 QQ 用户消息派发回合后触发宿主会话标题刷新（一次小 LLM 调用，等价宿主自动标题 all-prompts 的原行为——QQ 消息的来源标记不会触发宿主自动标题，本开关补上）；用户在宿主里手动钉住的标题永不覆盖；标题服务未部署或刷新失败时静默降级（仅告警日志）；默认关闭；改动需刷新页面/重启后生效'),
-    inboundFileMaxBytes: z.number().default(INBOUND_FILE_MAX_BYTES)
+    inboundFileMaxBytes: z.number().default(SCHEMA_DEFAULTS.inboundFileMaxBytes)
         .description('QQ 入站文件最大字节数（直链/base64 拉取，0 = 不限制）'),
     maxInboundFileBytes: z.number().deprecated()
         .description('[deprecated] 旧名别名（现 inboundFileMaxBytes）：QQ 入站文件最大字节数；本版兼容读取，新配置请用新名'),
-    allowPrivateHosts: z.boolean().default(true)
+    allowPrivateHosts: z.boolean().default(SCHEMA_DEFAULTS.allowPrivateHosts)
         .description('下载 SSRF 防护逃生门：true（默认）=允许解析到私网/环回/链路本地地址的下载目标（NapCat 文件服务器或反代部署在本机/内网的场景）；false=拒绝私网/环回/链路本地目标（协议仅 http/https、重定向逐跳复检仍生效）'),
     fileRefRoots: z.array(z.string()).default([])
         .description('允许复制的 file:// 源根目录列表；空数组（默认）拒绝所有入站 file:// ref；路径按 realpath 校验，必须在这些根目录内'),
     allowCidrs: z.array(z.string()).default([])
         .description('可选 CIDR 白名单（IPv4/IPv6，如 100.64.0.0/10、fd7a:115c:a1e0::/48）：只放行这些私网段，其他私网/环回仍拒绝；空数组保持原行为'),
-    napcatApiAllow: z.array(z.string()).default([...DEFAULT_NAPCAT_API_ALLOW])
+    napcatApiAllow: z.array(z.string()).default([...SCHEMA_DEFAULTS.napcatApiAllow])
         .description('qq_napcat_api 放行的 OneBot 动作名；缺省 = 原先写死的 15 个（行为与工具说明不变）；写 * 表示禁区以外全部放行。禁区写死在代码里、配置打不开：取登录凭据和密钥（get_cookies / get_credentials / get_clientkey / get_csrf_token / request_decrypt_key）、发原始协议包（send_packet）、让协议端退出或重启（bot_exit / set_restart）、.handle_quick_operation；比较时忽略大小写、前导点和 nc_ 前缀'),
-    napcatApiFileRoots: z.array(z.string()).default([])
+    napcatApiFileRoots: z.array(z.string()).default([...SCHEMA_DEFAULTS.napcatApiFileRoots])
         .description('qq_napcat_api 本机文件放行目录：配置后，参数里像本机文件的值（绝对路径、file:// 地址，含 CQ 码里的）必须按 realpath 落在这些目录内且存在，网络共享 / 设备路径 / NTFS 流 / 相对路径一律拒绝；空数组（缺省）= 不检查，与以前一致。放开白名单（尤其 *）时建议配上'),
-    chatIdleEvictDays: z.number().default(7)
+    chatIdleEvictDays: z.number().default(SCHEMA_DEFAULTS.chatIdleEvictDays)
         .description('会话空闲淘汰天数：chat 超过该天数无任何活动时，在下一条入站消息处理前清理其 agent（会话先落盘 flush、映射保留，之后同一 chat 的消息可 resume 恢复原会话）；0 = 禁用'),
     dedupWindowSeconds: z.number().default(300)
         .description('入站消息去重窗口（秒，W2-②）：同一会话内相同 message_id 在该窗口内重投（断线重连重放等）只处理第一条，后续静默跳过并记 debug；仅对会触发回复处理的消息事件生效（notice/meta 类不经过此闸）；0 = 禁用去重'),
@@ -362,27 +363,27 @@ export const Config = z.object({
         .description('主动写操作每分钟全桥合计上限（W2-③）：约束 qq_send_image/voice/video/file/segments 与 qq_send_forward 等工具发起的主动发送（回合内的被动回复/interim/通知不受此闸，由 rateLimitPerMinute 与离线队列上限约束）；超限拒发并记 warn 与审计；0 = 禁用分钟限额'),
     actionRatePerDay: z.number().default(500)
         .description('主动写操作每日（本地自然日）全桥合计上限（W2-③）：口径同 actionRatePerMinute；超限拒发并记 warn 与审计，次日自动恢复；0 = 禁用日限额'),
-    actionAuditEnabled: z.boolean().default(true)
+    actionAuditEnabled: z.boolean().default(SCHEMA_DEFAULTS.actionAuditEnabled)
         .description('主动写审计（W2-③）：每次主动写（成功/失败）与拒发事件追加写一行 JSON 到 mediaDir/qq-actions.log（含 ts/chatId/action/ok/reason）；写失败仅 warn 不影响发送'),
     outboundDefenseEnabled: z.boolean().default(false)
         .description('出站防御（T2 移植）：回复正文先经 cleanOutboundText 清洗——砍复读（同一小段连着 8 次以上或整行连着 5 行以上）、切掉模型复读出来的 <user_message> 宿主信封尾巴（promptStyle=plain 时也切复读出来的「抬头 + 缩进原话」尾巴）、剥半截 DSML/收尾标记与独立 URL 行，残留的 [[reply…]]/[[qq_forward]] 歪写标记兜底删除，正文里的 [[at:QQ号]] 换成真 at 段；默认关闭——与上游 0.9.19 行为逐字节等价'),
     asideOnlySilentEnabled: z.boolean().default(false)
         .description('旁白静默（T2 移植）：整条回复只剩括号旁白（如「（嗯……）」）时静默不发送；默认关闭——照常发送'),
-    traceEnabled: z.boolean().default(false)
+    traceEnabled: z.boolean().default(SCHEMA_DEFAULTS.traceEnabled)
         .description('链路追踪（W1）：为每条入站消息生成 traceId 并贯穿入站→模型回合→出站，决策事件（含限流/去重/白名单/@ 门控/闸门拒发与每个静默丢弃分支的中文 reason）逐行 JSON 落盘 mediaDir/qq-trace.jsonl（4MiB 改名轮转，保留 qq-trace.1/2.jsonl；同一原因 5 分钟限频）；默认关闭——关闭时不生成 traceId、不落盘、决策行为与 0.6.0 完全一致'),
     traceLevel: z.union([z.const('debug'), z.const('warn')]).default('debug')
         .description('追踪事件级别（W1）：debug=记录全部决策事件；warn=仅记录 ok:false（被拒/失败/丢弃）事件'),
-    recordInbound: z.boolean().default(false)
+    recordInbound: z.boolean().default(SCHEMA_DEFAULTS.recordInbound)
         .description('入站录制（W1）：把收到的每条入站事件（含被门控跳过的，附当时决策 reason）按可回放形状逐行 JSON 追加写 mediaDir/qq-inbox.jsonl（2MiB 改名轮转，保留 qq-inbox.1/2.jsonl；注入的帧不会被二次录制）；纯旁路：写失败仅 warn 限频，绝不影响回复管线；默认关闭——零文件零开销'),
-    inboxRedact: z.boolean().default(true)
+    inboxRedact: z.boolean().default(SCHEMA_DEFAULTS.inboxRedact)
         .description('录制脱敏（W1）：落盘前把帧中 6 位以上的数字串（QQ 号/群号等）脱敏为前 3 位+****（数字型 id 字段一并处理），便于把录制文件发给别人离线回放；默认开启'),
-    injectEnabled: z.boolean().default(false)
+    injectEnabled: z.boolean().default(SCHEMA_DEFAULTS.injectEnabled)
         .description('事件注入通道（W1，仅调试用——信任边界：注入是调试通道，默认全关，勿在生产开启）：开启后按 injectIntervalMs 轮询 mediaDir/qq-inject.jsonl，把新行喂进真实入站管线（trace 事件标 stage=inject）；启动时已存在的历史行跳过并记一条说明；默认关闭'),
-    injectDryRun: z.boolean().default(true)
+    injectDryRun: z.boolean().default(SCHEMA_DEFAULTS.injectDryRun)
         .description('注入干跑（W1）：true（默认，强烈建议保持）=注入回合触发的全部出站写操作（发消息/撤回等，含异步模型回合的最终回复——拦截点在出站动作层）被拦截计数、原文进 trace 事件、绝不真发 QQ；false=注入内容会真实发送，仅限隔离环境实验'),
     injectIntervalMs: z.number().default(2000)
         .description('注入队列轮询间隔（毫秒，W1；最小 500）'),
-    logLevel: z.union([z.const('debug'), z.const('info'), z.const('warn'), z.const('error')]).default('info')
+    logLevel: z.union([z.const('debug'), z.const('info'), z.const('warn'), z.const('error')]).default(SCHEMA_DEFAULTS.logLevel)
         .description('控制台日志级别门槛（debug < info < warn < error）：低于该级别的日志不输出。debug=全部输出（含「session 事件早退」等调试行）；info=常规信息（启动、连接建立、meta 事件等，默认）；warn=仅警告与错误；error=仅错误'),
 });
 /** D4a: the deprecated config names kept for one release, mapped onto their

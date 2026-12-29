@@ -97,7 +97,7 @@ test('旧的固定回执、评估、兜底句、8 秒看门狗与 fast-ack 残�
 
 test('schema 默认值与 final 架构一致：流式首泡开、/task 开、回查开、退避有界；interim 保留但不再被插件补固定句', () => {
   const index = read('index.js')
-  assert.match(index, /interimMessages: z\.boolean\(\)\.default\(true\)/)
+  assert.match(index, /interimMessages: z\.boolean\(\)\.default\((?:true|SCHEMA_DEFAULTS\.interimMessages)\)/)
   assert.match(index, /streamFirstReplyEnabled: z\.boolean\(\)\.default\(true\)/)
   assert.match(index, /streamFirstReplyMaxChars: z\.number\(\)\.min\(40\)\.max\(1000\)\.default\(360\)/)
   assert.match(index, /asyncTasksEnabled: z\.boolean\(\)\.default\(true\)/)
