@@ -118,11 +118,15 @@ function verifyDshTurnUsageClient() {
   if (!clientSource.includes('deriveTurnTokenUsage')) {
     throw new Error('Pinned DSH token-meter ./client export does not expose deriveTurnTokenUsage')
   }
+  const pluginRoot = path.join(runtimeRoot, 'node_modules', 'dsh-onebot-qq')
+  const pluginLib = path.join(pluginRoot, 'lib')
+  fs.mkdirSync(pluginLib, { recursive: true })
+  fs.writeFileSync(path.join(pluginRoot, 'package.json'), JSON.stringify({ type: 'module' }))
+  const runtimeHelperPath = path.join(pluginLib, 'foreground-token-usage.js')
+  fs.copyFileSync(path.join(repo, 'overlay', 'dsh-onebot-qq', 'lib', 'foreground-token-usage.js'), runtimeHelperPath)
   const probePath = path.join(runtimeRoot, 'verify-dsh-turn-usage-runtime.mjs')
   fs.copyFileSync(path.join(repo, 'scripts', 'verify-dsh-turn-usage-runtime.mjs'), probePath)
-  const output = run(process.execPath, [
-    probePath, path.join(repo, 'overlay', 'dsh-onebot-qq', 'lib', 'foreground-token-usage.js'),
-  ], runtimeRoot)
+  const output = run(process.execPath, [probePath, runtimeHelperPath], runtimeRoot)
   if (output) console.log(output)
   console.log('[dsh-api] 通过: ' + packages.map(pkg => pkg.name + '@' + version).join(', ') +
     '；真实 npm client import、deriveTurnTokenUsage 与 QQ journal 集成通过')
