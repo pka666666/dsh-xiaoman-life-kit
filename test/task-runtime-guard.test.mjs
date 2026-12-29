@@ -1,7 +1,14 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { createTaskRuntimeGuard } from '../overlay/dsh-onebot-qq/lib/task-profile.js';
+import { registerHooks } from 'node:module';
+const runtimeContextUrl = new URL('../shared/runtime-context.mjs', import.meta.url).href;
+const hook = registerHooks({ resolve(spec, context, next) {
+  if (spec.endsWith('/shared/runtime-context.mjs') || spec === '../../../../../shared/runtime-context.mjs') return { shortCircuit: true, url: runtimeContextUrl };
+  return next(spec, context);
+} });
+const { createTaskRuntimeGuard } = await import('../overlay/dsh-onebot-qq/lib/task-profile.js');
+hook.deregister();
 import { createRuntimeContextV1 } from '../shared/runtime-context.mjs';
 
 function fixture() {
