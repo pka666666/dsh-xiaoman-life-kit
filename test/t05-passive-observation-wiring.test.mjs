@@ -1,0 +1,190 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync} from 'node:fs'
+import {tmpdir} from 'node:os'
+import {join} from 'node:path'
+import {agreementScope, createLifeAgreementKernel} from '../overlay/dsh-dafeiyu-life/lib/life-agreement-kernel.mjs'
+import {PASSIVE_OBSERVATION_FILE, PASSIVE_OBSERVATION_SIMULATION_FILE, createPassiveObservationLedger}
+  from '../overlay/dsh-dafeiyu-life/lib/life-passive-observation-ledger.mjs'
+import {createPassiveAgreementRuntime} from '../overlay/dsh-dafeiyu-life/lib/life-passive-agreement-runtime.mjs'
+import {buildLivePassiveObservation} from '../overlay/dsh-dafeiyu-life/lib/life-passive-observation-source.mjs'
+
+const scope = agreementScope({accountTag:'a'.repeat(16), characterId:'t05-loop', ownerUid:'123456', ownerQQ:'789012'})
+const BV = 'BV1xx411c7mD'
+const proof = {ok:true, bvid:BV, depth:'standard', frameCount:3, source:'decoded-public-video',
+  firstAtMs:0, lastAtMs:2000, cid:'c'.repeat(64)}
+const result = {ok:true, bvid:BV, title:'空站台 风声 无配乐', subtitle:'风声', asr_transcript:'风声'}
+const evidence = (acoustic={}) => ({
+  visual:{subjects:['空站台']},
+  acoustic:{basis:'verified-acoustic', evidenceId:'acoustic-1', bvid:BV,
+    analyzer:'local-acoustic-v1', sounds:['风声'], musicPresent:false, ...acoustic},
+})
+const request = '以后碰到空站台只有风声无配乐的素材帮我留一个'
+
+function setup(t, {mode='live'}={}) {
+  const dir = mkdtempSync(join(tmpdir(), 'xiaoman-t05-port-'))
+  t.after(() => rmSync(dir, {recursive:true, force:true}))
+  let now = new Date(2026, 11, 30, 1).getTime(), current = true
+  const common = {dataDir:dir, withLock:fn => fn(), validateDataPath:() => dir, now:() => now, mode}
+  const kernel = createLifeAgreementKernel(common)
+  const ledger = createPassiveObservationLedger(common)
+  const runtime = createPassiveAgreementRuntime({kernel, ledger, mode})
+  const context = {scope, isCurrent:() => current}
+  const accept = kernel.change({...context, eventId:'accept-1', request},
+    {action:'accept', expectedRevision:0, subject:'空站台', sound:'风声', excludeMusic:true, evidence:request})
+  assert.equal(accept.ok, true)
+  return {dir, kernel, ledger, runtime, context, accept, now:() => now,
+    clock:value => now = value, invalidate:() => current = false, restore:() => current = true}
+}
+
+function liveObservation(f, fields={}) {
+  return buildLivePassiveObservation({scope, result, proof, evidence:evidence(fields.acoustic), now:f.now})
+}
+
+test('T05 live port: only a verified visual+acoustic match is retained; title/subtitle/ASR and unmatched write nothing', t => {
+  const f = setup(t)
+  // Title, subtitle, ASR and model prose on the result cannot replace evidence.
+  for (const derived of [
+    {result:{ok:true, bvid:BV, title:'空站台 风声 无配乐'}, proof, evidence:undefined},
+    {result:{ok:true, bvid:BV, subtitle:'空站台风声无配乐'}, proof, evidence:{visual:{subjects:['空站台']}}},
+  ]) {
+    const noEvidence = buildLivePassiveObservation({scope, ...derived})
+    assert.equal(noEvidence.ok, false)
+    assert.ok(['passive-evidence-unavailable', 'acoustic-evidence-unavailable'].includes(noEvidence.reason))
+  }
+  assert.equal(buildLivePassiveObservation({scope, result, proof,
+    evidence:evidence({basis:'asr'})}).reason, 'acoustic-evidence-invalid')
+  assert.equal(buildLivePassiveObservation({scope, result, proof,
+    evidence:{...evidence(), extra:'title'}}).reason, 'passive-evidence-invalid')
+  assert.equal(buildLivePassiveObservation({scope, result, proof:{...proof, bvid:'BV1other000000'},
+    evidence:evidence()}).reason, 'visual-evidence-unavailable')
+  // Valid verified artifacts + matching labels produce one candidate reference.
+  const built = liveObservation(f)
+  assert.equal(built.ok, true)
+  const retained = f.runtime.observe(f.context, built.observation)
+  assert.equal(retained.ok, true)
+  assert.equal(retained.retained, true)
+  assert.equal(retained.quiet, false)
+  assert.equal('maySend' in retained, false)
+  assert.equal('send' in retained, false)
+  const ref = {agreementId:f.accept.id, revision:1}
+  const candidates = f.kernel.currentCandidates(f.context, ref).candidates
+  assert.equal(candidates.length, 1)
+  assert.equal(candidates[0].origin, 'live')
+  assert.equal(candidates[0].simulationOnly, false)
+  assert.equal(candidates[0].visualEvidenceId, 'frame-' + 'c'.repeat(64))
+  assert.equal(candidates[0].audioEvidenceId, 'acoustic-1')
+  // Stored projection is bounded, scope-bound, current-only and reopenable.
+  const stored = JSON.parse(readFileSync(join(f.dir, PASSIVE_OBSERVATION_FILE), 'utf8'))
+  assert.equal(stored.observations.length, 1)
+  assert.equal(JSON.stringify(stored).includes('空站台 风声'), false, 'no title/transcript text stored')
+  assert.deepEqual(f.ledger.read(built.observation.id, {scope, isCurrent:() => true}), built.observation)
+  assert.equal(f.ledger.read(built.observation.id, {scope:'b'.repeat(64), isCurrent:() => true}), null)
+  assert.equal(f.ledger.read(built.observation.id, {scope, isCurrent:() => false}), null)
+  const reopened = createPassiveObservationLedger({dataDir:f.dir, withLock:fn => fn(),
+    validateDataPath:() => f.dir, now:() => new Date(2026, 11, 30, 2).getTime()})
+  assert.equal(reopened.read(built.observation.id, {scope, isCurrent:() => true}).id, built.observation.id)
+  // Unmatched sound (rain vs wind) is not retained and not stored.
+  const rain = liveObservation(f, {acoustic:{evidenceId:'acoustic-2', sounds:['雨声']}})
+  assert.equal(f.runtime.observe(f.context, rain.observation).reason, 'observation-no-match')
+  // Music present or unknown cannot satisfy excludeMusic.
+  for (const musicPresent of [true, null]) {
+    const ambiguous = liveObservation(f, {acoustic:{evidenceId:'acoustic-music-' + musicPresent, musicPresent}})
+    assert.equal(f.runtime.observe(f.context, ambiguous.observation).reason, 'observation-no-match')
+  }
+  assert.equal(JSON.parse(readFileSync(join(f.dir, PASSIVE_OBSERVATION_FILE), 'utf8')).observations.length, 1)
+})
+
+test('T05 no active agreement is a silent no-op and creates no observation file', t => {
+  const dir = mkdtempSync(join(tmpdir(), 'xiaoman-t05-noop-'))
+  t.after(() => rmSync(dir, {recursive:true, force:true}))
+  const now = new Date(2026, 11, 30, 1).getTime()
+  const common = {dataDir:dir, withLock:fn => fn(), validateDataPath:() => dir, now:() => now}
+  const kernel = createLifeAgreementKernel(common)
+  const ledger = createPassiveObservationLedger(common)
+  const runtime = createPassiveAgreementRuntime({kernel, ledger})
+  const built = buildLivePassiveObservation({scope, result, proof, evidence:evidence(), now:() => now})
+  const out = runtime.observe({scope, isCurrent:() => true}, built.observation)
+  assert.deepEqual(out, {ok:true, retained:false, reason:'no-active-agreement'})
+  assert.deepEqual(readdirSync(dir), [])
+})
+
+test('T05 revise/revoke invalidate old candidate references and older evidence cannot revive them', t => {
+  const f = setup(t)
+  const first = liveObservation(f)
+  assert.equal(f.runtime.observe(f.context, first.observation).retained, true)
+  const firstRef = {agreementId:f.accept.id, revision:1}
+  const revise = f.kernel.change({...f.context, eventId:'revise-1', request:'改成雨声'},
+    {action:'revise', expectedRevision:1, sound:'雨声', evidence:'改成雨声'})
+  assert.equal(revise.ok, true)
+  assert.equal(f.kernel.currentCandidates(f.context, firstRef).ok, false)
+  assert.deepEqual(f.kernel.currentCandidates(f.context, {agreementId:f.accept.id, revision:2}).candidates, [])
+  // Re-observing the same frames with the old acoustic label no longer matches.
+  assert.equal(f.runtime.observe(f.context, first.observation).reason, 'observation-no-match')
+  const rain = liveObservation(f, {acoustic:{evidenceId:'acoustic-rain', sounds:['雨声']}})
+  assert.equal(f.runtime.observe(f.context, rain.observation).retained, true)
+  const secondRef = {agreementId:f.accept.id, revision:2}
+  assert.equal(f.kernel.currentCandidates(f.context, secondRef).candidates.length, 1)
+  assert.notEqual(rain.observation.id, first.observation.id)
+  const revoke = f.kernel.change({...f.context, eventId:'revoke-1', request:'不用留了'},
+    {action:'revoke', expectedRevision:2, evidence:'不用留了'})
+  assert.equal(revoke.ok, true)
+  assert.equal(f.kernel.currentCandidates(f.context, secondRef).ok, false)
+  assert.deepEqual(f.runtime.observe(f.context, rain.observation),
+    {ok:true, retained:false, reason:'no-active-agreement'})
+  assert.equal(f.kernel.current(f.context).agreement.status, 'revoked')
+})
+
+test('T05 live and isolated simulation storage/authority stay disjoint and mismatched modes fail closed', t => {
+  const sim = setup(t, {mode:'isolated-simulation'})
+  const now = new Date(2026, 11, 30, 1).getTime()
+  const simulated = {id:'sim-obs-1', scope, origin:'isolated-simulation', simulationOnly:true,
+    source:'passive-encounter', observedAt:now,
+    visual:{basis:'simulated-frame', evidenceId:'sim-frame-1', subjects:['空站台']},
+    audio:{basis:'simulated-acoustic', evidenceId:'sim-audio-1', sounds:['风声'], musicPresent:false}}
+  assert.equal(sim.runtime.observe(sim.context, simulated).retained, true)
+  assert.deepEqual(readdirSync(sim.dir).sort(), [PASSIVE_OBSERVATION_SIMULATION_FILE, 'owner-agreements.simulation.json'].sort())
+  // Live builders/kernels never accept a simulated record or simulated basis.
+  const liveDir = mkdtempSync(join(tmpdir(), 'xiaoman-t05-liveonly-'))
+  t.after(() => rmSync(liveDir, {recursive:true, force:true}))
+  const liveCommon = {dataDir:liveDir, withLock:fn => fn(), validateDataPath:() => liveDir, now:() => now}
+  const liveKernel = createLifeAgreementKernel(liveCommon)
+  const liveLedger = createPassiveObservationLedger(liveCommon)
+  const liveRuntime = createPassiveAgreementRuntime({kernel:liveKernel, ledger:liveLedger})
+  assert.equal(liveLedger.record(simulated).reason, 'observation-evidence-invalid')
+  assert.equal(liveRuntime.observe({scope, isCurrent:() => true}, simulated).reason, 'observation-scope-mismatch')
+  assert.equal(sim.ledger.record(buildLivePassiveObservation({scope, result, proof, evidence:evidence(), now}).observation).reason,
+    'observation-evidence-invalid')
+  assert.throws(() => createPassiveAgreementRuntime({kernel:liveKernel, ledger:liveLedger, mode:'isolated-simulation'}),
+    /passive agreement runtime dependencies missing/)
+  assert.deepEqual(readdirSync(sim.dir).includes(PASSIVE_OBSERVATION_FILE), false)
+  assert.deepEqual(readdirSync(liveDir), [])
+})
+
+test('T05 observation ledger fences identity, bounds, corruption and expiry without overwriting damage', t => {
+  const f = setup(t)
+  const built = liveObservation(f)
+  const obs = built.observation
+  assert.equal(f.ledger.record({...obs, id:'bad id'}).reason, 'observation-evidence-invalid')
+  assert.equal(f.ledger.record({...obs, scope:'b'.repeat(64)}).ok, true)
+  assert.equal(f.ledger.record(obs).ok, true)
+  assert.equal(f.ledger.record(obs).duplicate, true)
+  const conflict = {...obs, audio:{...obs.audio, evidenceId:'other-audio'}}
+  assert.equal(f.ledger.record(conflict).reason, 'observation-id-conflict')
+  // Scope/currentness fencing on runtime.
+  assert.equal(f.runtime.observe({scope:'b'.repeat(64), isCurrent:() => true}, obs).reason, 'observation-scope-mismatch')
+  assert.equal(f.runtime.observe({scope, isCurrent:() => false}, obs).reason, 'owner-context-unavailable')
+  // Expiry: observations older than the bounded window read as missing.
+  const future = new Date(2026, 12, 10, 1).getTime()
+  const expiredLedger = createPassiveObservationLedger({dataDir:f.dir, withLock:fn => fn(),
+    validateDataPath:() => f.dir, now:() => future})
+  assert.equal(expiredLedger.read(obs.id, {scope, isCurrent:() => true}), null)
+  // Corruption is fail-closed and never silently overwritten.
+  const file = join(f.dir, PASSIVE_OBSERVATION_FILE)
+  writeFileSync(file, '{"version":1,"observations":[{"id":"broken"}]}\n', 'utf8')
+  const before = readFileSync(file, 'utf8')
+  assert.equal(f.ledger.record(liveObservation(f, {acoustic:{evidenceId:'acoustic-x'}}).observation).reason,
+    'observation-storage-unavailable')
+  assert.equal(f.ledger.read(obs.id, {scope, isCurrent:() => true}), null)
+  assert.equal(readFileSync(file, 'utf8'), before)
+})

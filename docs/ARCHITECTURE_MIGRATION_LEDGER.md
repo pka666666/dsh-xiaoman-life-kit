@@ -250,3 +250,8 @@ CI #870 分类覆盖回归、#875 Acorn 8.15.0 真实解析专项均 SUCCESS。�
 - 生产切换由实施者报告，非本轮验收执行/授权；报告中按 `adminUsers` 首项设置 `lifeOwnerQQ` 不能证明该身份是项目主人，需所有者核对并按明确授权决定恢复或保留。不能据此认定生产放行，不能再自动更改配置或发送真实消息。生产原始证据及备份留本地，不在仓库保存实际路径/标识。热重载后 OneBot 不重连作为 T13 缺陷；staging 最终补丁覆盖问题待独立修复。
 
 - [Windows CI #949](https://github.com/pka666666/dsh-xiaoman-life-kit/actions/runs/52567254572)（`4872835ce04166f49609bf0c894b6beacef98419`）SUCCESS：373/373（58 文件）；Life 54、OneBot 36 发行一致；AST 440/1107/666/0/4/2，分类 132/308/0，禁止边和扩张循环为空。独立离线/发行验收通过，已保留 T01 修复。真实 Host/QQ 结论以实际被测版本及原报告环境为限，非本次 CI 证据。
+
+### 2026-12-30 T05 受信观察端口与唯一装配；T04 真实内核宿主复跑
+
+- 新增三个 `behavior-application` 模块并在 `scripts/architecture-boundaries.mjs` 分类：`life-passive-observation-ledger.mjs`（受信本地投影，live/simulation 文件分离、scope/current 读取门、原子写与损坏围栏）、`life-passive-observation-source.mjs`（仅 verified-frame + verified-acoustic 显式构件构造 live 观察，标题/ASR/模型文本不可替代）、`life-passive-agreement-runtime.mjs`（无约定无操作；准入成功后才写投影并调用内核留存候选；无发送/模型/网络）。Life `index.js` 唯一装配，`autonomous-planner.mjs` 仅在真实视觉回执成功后调用；无新循环、无禁止边。
+- 门禁：`check-all` 59 文件 379/379；`verify-patch-apply --local-archives` Life 57 / OneBot 36 一致，运行时探针通过，词法 AST 库存 nodes=443/edges=1110/external=671/dynamic=6/cycles=2，分类 135/308/0；`XIAOMAN_AST_AUDIT=1` 因本机缺 acorn 未运行，待 Windows CI。真实 DSH Host 探针 7/7（新增真实内核/T05 端口用例，临时数据目录、无生产 profile/模型/网络）。live 真实声学来源与 B站自主观察→候选仍未接通，T05 未放行；T04 真实 QQ 端到端 revise/revoke 与进程级热重载仍待验。

@@ -375,3 +375,10 @@
 - 生产切换由实施者报告，非本轮验收执行/授权；报告中按 `adminUsers` 首项设置 `lifeOwnerQQ` 不能证明该身份是项目主人，需所有者核对并按明确授权决定恢复或保留。不能据此认定生产放行，不能再自动更改配置或发送真实消息。生产原始证据及备份留本地，不在仓库保存实际路径/标识。热重载后 OneBot 不重连作为 T13 缺陷；staging 最终补丁覆盖问题待独立修复。
 
 - [Windows CI #949](https://github.com/pka666666/dsh-xiaoman-life-kit/actions/runs/52567254572)（`4872835ce04166f49609bf0c894b6beacef98419`）SUCCESS：373/373（58 文件）；Life 54、OneBot 36 发行一致；AST 440/1107/666/0/4/2，分类 132/308/0，禁止边和扩张循环为空。独立离线/发行验收通过，已保留 T01 修复。真实 Host/QQ 结论以实际被测版本及原报告环境为限，非本次 CI 证据。
+
+## 2026-12-30 T04 剩余验收复跑与 T05 受信观察端口接线（分支 `codex/t04-t05-acceptance-20261230`，基线 `c095870`）
+
+- T05 开发：新增 `life-passive-observation-ledger.mjs`（scope 绑定、live/simulation 分文件、只存证据引用与受限标签、原子写、损坏/过期/越界 fail-closed）、`life-passive-observation-source.mjs`（只接受同次只读结果显式挂载的 verified-frame + verified-acoustic 构件；标题/字幕/ASR/模型文本不参与；缺声学构件即拒绝）、`life-passive-agreement-runtime.mjs`（无生效约定静默无操作；经现有 passive evidence 准入后才写本地投影并调用内核 `retainOpportunity`；无发送/模型/记忆写入）。唯一装配在 Life `index.js` 与 `autonomous-planner.mjs` 两处已验证视觉读取成功后；返回 `mayRetain`/`retained`，无 `maySend`。
+- 真实边界：当前 B站读取不产出 `result.passiveAgreementEvidence`，也无真实声学验证器，因此生产 live 路径仍在证据构造处 fail-closed，不产生 live 候选；真实声学来源、结构化视觉主体标签、真实 B站 live 候选、QQ 自然接话/允许的自主分享与发送前复查仍未完成。T05 部分完成、不放行。
+- T04：本机真实 DSH 0.3.0-rc.5 运行时（DSH Node v24.22.3）复跑 `scripts/verify-t04-owner-agreement-host.mjs` 7/7 PASS；新增 `real-kernel-lifecycle` 以真实 T04 内核/应用与真实 T05 端口经真实 Host 工具管道验证 status/accept/revise/revoke、跨重启、候选失效、主会话与 QQ 同内核。生产真实 QQ revise/revoke、真实模型、进程级热重载下同一 Agent 连续会话仍未实机覆盖（热重载连接恢复属会话 06）。
+- 门禁：`node scripts/check-all.mjs` 通过（59 文件，379/379）；`node scripts/verify-patch-apply.mjs --local-archives <pinned>` 通过（Life 57 文件、OneBot 36 文件一致；运行时探针通过；词法库存 nodes=443/edges=1110/cycles=2、分类 135/308/0、边界违规为空）。本地无 acorn，`XIAOMAN_AST_AUDIT=1` 未运行；未推送、未触发远端 Windows CI。详见 `docs/T05_PASSIVE_EVIDENCE_REPLAY_20261229.md` 与 `docs/T04_REAL_HOST_ACCEPTANCE_20261230.md`。
