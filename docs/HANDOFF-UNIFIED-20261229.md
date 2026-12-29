@@ -293,3 +293,9 @@ PR #15 最新 head `3632a430b121a38e0062d6d01297b0f715a86925` 已通过 Windows 
 - Added the previously identified `memeRules` Host-call exception to the existing account-scoped model invocation journal. It captures resolved provider/model, provider usage snapshot, wrapper duration and terminal result without recording prompt/reply or making another model call.
 - `dailySummary()` now exposes `memeRules`; this is an overlapping subcategory of legacy `professional`, not a bucket to add to the total. Added route/scene usage assertions. Commits: `e3b73de`, `0052172`, `5cfe203`.
 - The earlier Windows run `52435731535` began before this slice. The latest PR head still needs a fresh Windows CI run; do not treat the memeRules code as validated yet.
+
+
+## CI follow-up — route regex syntax correction (2026-12-29)
+
+- Windows CI `52435731535` failed in syntax validation on `model-invocation-journal.mjs`: the composite route regex had a doubled backslash before `/`, invalid in a JavaScript regex literal. No unit tests ran in that job.
+- Fixed the separator escape and committed `72462f3f0c3be5da7f8e6f2bb3577d444b144eaa`. Fresh Windows CI run `52435935331` is queued/in progress. This is not yet a passing validation.
