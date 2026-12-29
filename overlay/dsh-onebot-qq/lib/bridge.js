@@ -47,6 +47,7 @@ import { runInjectRound, currentInjectRound, isWriteAction, INTERCEPTED_MESSAGE_
 import { healthReport, exportDiagnostics } from './health.js';
 import { FailureRefRegistry, failureRefSuffix } from './ref.js';
 import { readQQChannel } from '../../../../../shared/qq-bridge-channel.mjs';
+import { resolveSessionAuthority, resolveToolTier } from './identity-policy.js';
 import { createRuntimeContextV1, validateRuntimeContextV1, transitionRuntimeContextV1 } from '../../../../../shared/runtime-context.mjs';
 import { applyExplicitCorrectionCancel } from './correction-cancel.js';
 import { GroupAvailability } from './group-availability.js';
@@ -708,59 +709,85 @@ export class ChatBridge {
     chatForSession(sessionId) {
         return this.bySession.get(sessionId);
     }
-    /** Whether a caller backing an agent session may perform file edits. QQ chats
-     * require the currently running turn's initiator to be an admin (role frozen
-     * from the dispatch queue at turn/start); non-QQ sessions (Web and other
-     * channels) are trusted by default (A1 scoping). Unknown states fail closed
-     * as member. */
-    canEditFiles(sessionId) {
+    /**
+     * Resolve authority from a live local identity source. QQ turns use the
+     * role frozen at turn/start but re-check adminUsers on every tool call so
+     * revocation is immediate and mid-turn additions cannot elevate a member.
+     * Non-QQ sessions are denied unless a trusted host adapter explicitly
+     * registers them through deps.isTrustedHostSession.
+     */
+    currentSessionAuthority(sessionId) {
+        if (typeof sessionId !== 'string' || sessionId === '')
+            return 'none';
         const chatId = this.bySession.get(sessionId);
-        if (chatId === undefined)
-            return true;
-        return this.chats.get(chatId)?.activeTurnRole === 'admin';
+        const chat = chatId !== undefined ? this.chats.get(chatId) : undefined;
+        let trustedHost = false;
+        if (chatId === undefined && typeof this.deps.isTrustedHostSession === 'function') {
+            try {
+                trustedHost = this.deps.isTrustedHostSession(sessionId) === true;
+            }
+            catch {
+                trustedHost = false;
+            }
+        }
+        let currentAdmin = false;
+        if (chatId !== undefined) {
+            try {
+                const ref = splitChatId(chatId);
+                const admins = Array.isArray(this.deps.policy?.adminUsers) ? this.deps.policy.adminUsers : [];
+                currentAdmin = ref.kind === 'private' && admins.map(String).includes(String(ref.target));
+            }
+            catch {
+                currentAdmin = false;
+            }
+        }
+        return resolveSessionAuthority({ sessionId, chatId, chat, currentAdmin, trustedHost });
+    }
+    /** Whether the current session may perform file edits. Unknown origins fail closed. */
+    canEditFiles(sessionId) {
+        return this.currentSessionAuthority(sessionId) === 'admin';
     }
     /**
-     * 权限分档 A2（工具硬防线）：one tool-call's permission tier. Reuses the
-     * M1-A2 turn-level role (frozen at turn/start, fail-closed member); a caller
-     * with no QQ session mapping (Web/other channels) is outside the tier
-     * semantics and gets 'all' (A1 scoping); admin turns always get 'all'.
-     * Member turns get the configured permissions.memberTools tier, absent
-     * config fails closed to 'none' (members blocked).
+     * Per-tool-call tier. "all" in memberTools means all safe tools within the
+     * current conversation, never admin-only account APIs or cross-chat access.
      */
     memberToolTier(sessionId) {
-        const configured = this.deps.config.permissions?.memberTools ?? 'none';
-        if (configured === 'all')
-            return 'all';
-        const chatId = sessionId !== undefined ? this.bySession.get(sessionId) : undefined;
-        if (sessionId === undefined || chatId === undefined)
-            return 'all';
-        return this.chats.get(chatId)?.activeTurnRole === 'admin' ? 'all' : configured;
+        const authority = this.currentSessionAuthority(sessionId);
+        return resolveToolTier(authority, this.deps.config.permissions?.memberTools ?? 'none');
     }
     /**
-     * Outbound media fence roots for one agent session's current turn (M1-A3b):
-     * the plugin media dir always, plus the chat's workspace directory when the
-     * turn may actually send media — admin turns always (#59: member turns with
-     * permissions.memberTools 'send'/'all' get it too, so a workspace gallery is
-     * reachable exactly when the send tools are). The role reuses the M1-A2
-     * turn-level semantics (canEditFiles: frozen at turn/start, fail-closed
-     * member); a session with no known chat stays mediaDir-only — the media gate
-     * itself fails closed. Roots are realpath-normalized here; the MediaStore
-     * fence re-checks containment (the double check is harmless).
+     * Media roots are identity-scoped: admins and explicitly trusted host
+     * sessions may use the workspace; members may use only the plugin media
+     * directory; unknown callers receive no file roots.
      */
     async mediaSendRoots(sessionId) {
-        const isTurnAdmin = sessionId !== undefined && this.canEditFiles(sessionId);
-        const chatId = sessionId !== undefined ? this.bySession.get(sessionId) : undefined;
-        const candidates = [this.deps.config.mediaDir];
-        if (chatId !== undefined && (isTurnAdmin || this.memberToolTier(sessionId) !== 'none')) {
-            candidates.push(this.effectiveCwd(chatId));
+        const authority = this.currentSessionAuthority(sessionId);
+        const tier = resolveToolTier(authority, this.deps.config.permissions?.memberTools ?? 'none');
+        const isTurnAdmin = authority === 'admin';
+        const chatId = typeof sessionId === 'string' ? this.bySession.get(sessionId) : undefined;
+        const candidates = [];
+        const mediaDir = this.deps.config.mediaDir;
+        if (typeof mediaDir === 'string' && mediaDir.trim() !== '')
+            candidates.push(mediaDir);
+        if (isTurnAdmin && chatId !== undefined) {
+            try {
+                const cwd = this.effectiveCwd(chatId);
+                if (typeof cwd === 'string' && cwd.trim() !== '')
+                    candidates.push(cwd);
+            }
+            catch {
+                // A missing workspace is not an authority failure; it simply
+                // contributes no additional media root.
+            }
         }
+        if (tier === 'none') candidates.length = 0;
         const roots = [];
         for (const root of candidates) {
             try {
                 roots.push(await realpath(root));
             }
             catch {
-                roots.push(root); // missing root: kept as-is; the fence skips it (cannot contain anything)
+                roots.push(root);
             }
         }
         return { roots, isTurnAdmin };
