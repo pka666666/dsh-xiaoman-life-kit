@@ -152,5 +152,5 @@
 
 ### 7.3 本轮验证与未验证
 
-- 本机 Windows Node v22.23.4：`node scripts/check-all.mjs` **4/4 门禁、66 个测试文件 434/434 通过**（上一轮 65 文件 429；新增 5 项）；`node scripts/verify-patch-apply.mjs --local-archives D:/WB/Temp/2026-12-30-00-11-52/local-archives` 退出码 0（Life 54 / QQ 36 文件逐字节 LF 归一一致）；`verify-patch-coverage.mjs` 通过；安装版投影探针 5/5 通过。AST 校验本地仍缺 `acorn`，由推送后的远端 Windows CI 执行。
+- 本机 Windows Node v22.23.4：`node scripts/check-all.mjs` **4/4 门禁、66 个测试文件 434/434 通过**（上一轮 65 文件 429；新增 5 项）；`node scripts/verify-patch-apply.mjs --local-archives D:/WB/Temp/2026-12-30-00-11-52/local-archives` 退出码 0（Life 54 / QQ 36 文件逐字节 LF 归一一致）；`verify-patch-coverage.mjs` 通过；安装版投影探针 5/5 通过。远端 Draft PR #30 的 Windows CI（`windows-latest` / Node 24，run 957，提交 `a7190b1`）全流程 SUCCESS：check-all、pinned 发行补丁应用与 overlay 一致、Acorn 真实 AST 提取与依赖图审计均通过；后续仅文档提交以 PR Checks 最新运行为准。
 - 未执行：真实 QQ/B 站/模型调用或真实会话回放、真实跨进程账本并发、NTFS ACL 实测、真实费用/账单核对、真实长期体验配对。未向生产账号发送消息、未改生产配置、未读写正式记忆/私人资料；真实费用与真实体验结论仍为未知。
