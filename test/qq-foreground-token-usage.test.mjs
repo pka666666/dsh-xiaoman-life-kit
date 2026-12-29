@@ -30,8 +30,8 @@ const assistantMessage = (seq, {
     content: [{ type: 'text', text }],
   },
   stream: [
-    { type: 'text', text },
-    { type: 'usage', usage: usageValue ?? usage(10, 4) },
+    { type: 'text-chunks', time0: seq, index: 0, dt: [], texts: [text] },
+    { type: 'chunk', time: seq, chunk: { type: 'usage', usage: usageValue ?? usage(10, 4) } },
   ],
 })
 
@@ -75,7 +75,8 @@ test('QQ foreground records exact DSH per-turn usage and strips all conversation
   const assistant = observedEvents.find(event => event.type === 'assistant/message')
   assert.equal(assistant.data.message.content, undefined)
   assert.equal(assistant.data.stream.some(chunk => chunk.type === 'text'), false)
-  assert.equal(assistant.data.stream[0].type, 'usage')
+  assert.equal(assistant.data.stream[0].type, 'chunk')
+  assert.equal(assistant.data.stream[0].chunk.type, 'usage')
   assert.deepEqual(assistant.data.message.source, { provider: 'deepseek', model: 'DeepSeek-V3.2' })
 
   const [row] = journal.recent()
@@ -123,7 +124,10 @@ test('retry and multi-step lifecycle events are passed intact to DSH fold as one
   journal.onSessionEvent(session, stepStart(2, 1, 0))
   journal.onSessionEvent(session, ev(3, 'assistant/attempt', {
     turn: 1, step: 0,
-    stream: [{ type: 'text', text: 'hidden retry text' }, { type: 'usage', usage: usage(30, 8) }],
+    stream: [
+      { type: 'text-chunks', time0: 3, index: 0, dt: [], texts: ['hidden retry text'] },
+      { type: 'chunk', time: 4, chunk: { type: 'usage', usage: usage(30, 8) } },
+    ],
   }))
   journal.onSessionEvent(session, ev(4, 'llm/retry', { turn: 1, step: 0 }))
   journal.onSessionEvent(session, ev(5, 'llm/retry-started', { turn: 1, step: 0 }))
@@ -140,7 +144,8 @@ test('retry and multi-step lifecycle events are passed intact to DSH fold as one
     'llm/retry-started', 'assistant/message', 'step/end',
     'step/start', 'assistant/message', 'step/end', 'turn/end',
   ])
-  assert.equal(observed[2].data.stream.some(chunk => chunk.type === 'text'), false)
+  assert.equal(observed[2].data.stream.some(record => record.type === 'text-chunks'), false)
+  assert.equal(observed[2].data.stream[0].chunk.type, 'usage')
   assert.equal(journal.recent()[0].tokenUsage.totalTokens, 130)
   assert.equal(journal.recent()[0].tokenUsage.routes.length, 2)
 })
@@ -157,7 +162,7 @@ test('no usage, incomplete lifecycle and account-scope changes remain explicit u
   journal.onSessionEvent(session, ev(3, 'assistant/message', {
     turn: 1, step: 0,
     message: { source: { provider: 'deepseek', model: 'DeepSeek-V3.2' } },
-    stream: [{ type: 'text', text: 'no usage reported' }],
+    stream: [{ type: 'text-chunks', time0: 3, index: 0, dt: [], texts: ['no usage reported'] }],
   }))
   journal.onSessionEvent(session, stepEnd(4))
   journal.onSessionEvent(session, end(5))
