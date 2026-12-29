@@ -439,6 +439,29 @@ export class ChatBridge {
      * 为一个显式 /task 创建独立 agent/session。只挂配置的 unrestricted 预设与模型选择，
      * 不安装 QQ 频道工具、不占用 chat↔session 映射，因此主对话照常收发。
      */
+    cancelOwnedJobs(agent, reason = 'task cancelled') {
+        const ownerId = String(agent?.id ?? '');
+        if (!ownerId) return 0;
+        try {
+            const jobs = this.deps.ctx?.get?.('jobs') ?? agent?.ctx?.get?.('jobs');
+            if (!jobs || typeof jobs.list !== 'function' || typeof jobs.kill !== 'function') return 0;
+            const owned = jobs.list(agent.id).filter(job =>
+                job?.owner !== undefined && String(job.owner) === ownerId && job.status === 'running');
+            let requested = 0;
+            for (const job of owned) {
+                try {
+                    jobs.kill(job.id, agent.id, reason);
+                    requested++;
+                } catch (error) {
+                    this.deps.log?.('warn', '后台任务取消所属 Job 失败: ' + describeError(error));
+                }
+            }
+            return requested;
+        } catch (error) {
+            this.deps.log?.('warn', '后台任务读取所属 Job 失败: ' + describeError(error));
+            return 0;
+        }
+    }
     async launchTaskAgent(task) {
         const cfg = this.deps.config;
         const ownerId = String(task?.ownerId ?? '').trim();
@@ -535,6 +558,7 @@ export class ChatBridge {
             task.cancelRequested = true;
             try { task.runtimeContext = transitionRuntimeContextV1(task.runtimeContext, 'cancelling'); }
             catch { delete task.runtimeContext; }
+            this.cancelOwnedJobs(agent, 'task authority revoked');
             try {
                 Promise.resolve(agent.cancel({ kind: 'user' })).catch(() => this.deps.log('warn', '任务撤权取消失败'));
             } catch { this.deps.log('warn', '任务撤权取消失败'); }
@@ -582,7 +606,17 @@ export class ChatBridge {
                 policyTimer.unref?.();
                 agent.followup(createUserMessage({ content: [{ type: 'text', text: prompt }], source: { kind: 'plugin:dsh-onebot' } }));
             },
-            cancel: cause => agent.cancel(cause),
+            cancel: cause => {
+                if (task.status === 'running') {
+                    task.cancelRequested = true;
+                    if (task.runtimeContext?.lifecycle === 'running') {
+                        try { task.runtimeContext = transitionRuntimeContextV1(task.runtimeContext, 'cancelling'); }
+                        catch { delete task.runtimeContext; }
+                    }
+                }
+                this.cancelOwnedJobs(agent, 'task cancellation');
+                return agent.cancel(cause);
+            },
             whenIdle: async () => {
                 try { return await agent.whenIdle(); }
                 finally { checkAuthority(); stopWatching(); }
