@@ -86,11 +86,13 @@ window.__ModuleLoader__.load({
         var hostPrimitives = null;
         try {
             var primitiveModule = require(HOST_PRIMITIVES_ID);
-            hostPrimitives = primitiveModule != null && typeof primitiveModule.Switch === "function"
-                ? primitiveModule
-                : primitiveModule != null && primitiveModule.default != null && typeof primitiveModule.default.Switch === "function"
-                    ? primitiveModule.default
-                    : null;
+            var primitiveCandidate = primitiveModule != null && primitiveModule.default != null
+                ? primitiveModule.default
+                : primitiveModule;
+            var requiredPrimitiveNames = ["Switch", "Checkbox", "Tag", "Button", "SegmentedControl", "SegmentedTabs", "Input"];
+            hostPrimitives = primitiveCandidate != null && requiredPrimitiveNames.every(function (name) {
+                return typeof primitiveCandidate[name] === "function";
+            }) ? primitiveCandidate : null;
         }
         catch (error) {
             hostPrimitives = null; // 旧宿主无 seed 表：走回落 shim
