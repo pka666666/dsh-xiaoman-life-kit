@@ -375,3 +375,12 @@
 - 生产切换由实施者报告，非本轮验收执行/授权；报告中按 `adminUsers` 首项设置 `lifeOwnerQQ` 不能证明该身份是项目主人，需所有者核对并按明确授权决定恢复或保留。不能据此认定生产放行，不能再自动更改配置或发送真实消息。生产原始证据及备份留本地，不在仓库保存实际路径/标识。热重载后 OneBot 不重连作为 T13 缺陷；staging 最终补丁覆盖问题待独立修复。
 
 - [Windows CI #949](https://github.com/pka666666/dsh-xiaoman-life-kit/actions/runs/52567254572)（`4872835ce04166f49609bf0c894b6beacef98419`）SUCCESS：373/373（58 文件）；Life 54、OneBot 36 发行一致；AST 440/1107/666/0/4/2，分类 132/308/0，禁止边和扩张循环为空。独立离线/发行验收通过，已保留 T01 修复。真实 Host/QQ 结论以实际被测版本及原报告环境为限，非本次 CI 证据。
+
+## 2026-12-30 T03 最新集成候选权限矩阵与提示词记忆隔离复验（分支 codex/t03-permission-matrix-20261230）
+
+- 基线 `c09587029e49a6ba87ed43ce483984eca30e0e14`；独立分支，未改集成分支/main、未部署、未改锁定设计或权限内核。详见 [T03 复验报告](testing/T03_HOST_ACCEPTANCE_REPORT_20261230.md)。
+- **发现并修复真实缺陷（重点 9 / T03-R7）**：`PromptLoader.build` 对所有 `private:` 会话注入 `memoryFiles`，非主人管理员私聊与普通成员私聊均得到 Life 私有记忆文本（repro 修复前 `memoryLeaked:true`）。修复：`build(chatId, config, options)` 仅 `options.allowMemory === true` 且 `dm` 且 `memoryFilesEnabled === true` 才读取；`bridge.js` 以 `_isOwnerLifePrivateChat(chatId)` 实时按 `policy.lifeOwnerQQ` 判定（不用 `adminUsers` 首项）；同步 overlay、`patches/dsh-onebot-qq.patch` 对应 hunk 与 `patches/dsh-onebot-qq-final-sync.patch` 新增 `prompt-setup.js` hunk；更新 `test/qq-prompt-paths.test.mjs`，新增 `test/t03-prompt-memory-isolation.test.mjs`。
+- **真实 DSH 0.3.0-rc.5 运行时权限矩阵 11/11 PASS**（新增 `scripts/verify-t03-matrix-host.mjs`，合成身份、临时目录、无网络/无模型）：两管理员原生电脑控制（read/write/edit/apply_patch/pwsh 前台+后台/job/skill）允许；成员私聊与群成员全拒且零落盘；认证群管理员允许；伪造/错配/无 sender 群管理/非法 sender FIFO 拒绝；实时撤权、中途加权不升权、恢复即时；提示词 owner 记忆仅主人私聊可见、两群与私聊互隔离、`lifeOwnerQQ` 改绑/清空即时；诊断 ZIP 仅 `health-report.txt`+`config-snapshot.json`、22 个 canary 零命中、本地原日志不变；`hostTurnRole` 实时；新 Host 上下文重启后旧管理员不复活；真实 PTC `run_code` 成员外层拒绝、管理员嵌套 `tools.read` 允许、运行中撤权阻断嵌套读且直接重跑拒。
+- 同期既有真实 Host 探针在同一候选包上通过：`verify-task-agent-host.mjs`、`verify-t04-owner-agreement-host.mjs` 6/6、`verify-qq-tool-guard-host.mjs`、`verify-task-guard-host.mjs`。
+- 离线与发行门禁：`node scripts/check-all.mjs` 4/4 门禁、59 个测试文件 375/375 通过；`verify-patch-apply.mjs --local-archives` 通过（Life 2.8.7 54 文件、OneBot 0.12.1 36 文件逐字节一致；agreement/memory runtime、Session rebind 1/1）。T01 独立验收列出的 `PromptLoader` 历史风险经复现已修复。
+- NOT RUN（不放行）：真实桌面 GUI/CUA、真实 QQ 外发与 WS 入站端到端、真实模型、persistent-in-memory PTC、真实账号导出、`/doctor usage` 经 outbound 实测、真实 Life owner bridge 同进程联合探针、`stage_cli.py`；CI 结果待推送后由远端给出。

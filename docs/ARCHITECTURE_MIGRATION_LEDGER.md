@@ -250,3 +250,10 @@ CI #870 分类覆盖回归、#875 Acorn 8.15.0 真实解析专项均 SUCCESS。�
 - 生产切换由实施者报告，非本轮验收执行/授权；报告中按 `adminUsers` 首项设置 `lifeOwnerQQ` 不能证明该身份是项目主人，需所有者核对并按明确授权决定恢复或保留。不能据此认定生产放行，不能再自动更改配置或发送真实消息。生产原始证据及备份留本地，不在仓库保存实际路径/标识。热重载后 OneBot 不重连作为 T13 缺陷；staging 最终补丁覆盖问题待独立修复。
 
 - [Windows CI #949](https://github.com/pka666666/dsh-xiaoman-life-kit/actions/runs/52567254572)（`4872835ce04166f49609bf0c894b6beacef98419`）SUCCESS：373/373（58 文件）；Life 54、OneBot 36 发行一致；AST 440/1107/666/0/4/2，分类 132/308/0，禁止边和扩张循环为空。独立离线/发行验收通过，已保留 T01 修复。真实 Host/QQ 结论以实际被测版本及原报告环境为限，非本次 CI 证据。
+
+## T03 2026-12-30 权限矩阵与提示词记忆隔离复验（分支 codex/t03-permission-matrix-20261230）
+
+- 基线 `c09587029e49a6ba87ed43ce483984eca30e0e14`；仅改 OneBot overlay（`bridge.js`、`prompt-setup.js`）、对应发行补丁段、测试/探针与文档；未改权限内核、`health.js`、共享通道、Life 模块、锁定设计或生产 profile。详见 `docs/testing/T03_HOST_ACCEPTANCE_REPORT_20261230.md`。
+- T01 独立验收记录的历史风险“`PromptLoader.build` 以群/私聊区分记忆注入，需核对非主人私聊是否被排除”经最小复现确认为**真实缺陷**：所有 `private:` 会话均被注入 `memoryFiles`（非主人管理员/普通成员私聊 `memoryLeaked:true`）。已修复为显式 `options.allowMemory === true` 才读取，`bridge.js` 以 `_isOwnerLifePrivateChat(chatId)` 实时读取 `policy.lifeOwnerQQ` 判定；主人私聊行为不变。发行补丁同步：`dsh-onebot-qq.patch` 仅改 `installChannelScope` 对应 hunk，`dsh-onebot-qq-final-sync.patch` 新增 `prompt-setup.js` hunk 并保留后续 hunk。
+- 真实 DSH 0.3.0-rc.5 运行时（Node v22.23.4，独立进程、合成身份、无网络/无模型）矩阵探针 11/11 PASS：两管理员原生电脑控制与后台任务/Skill 允许；成员私聊与群成员全拒零副作用；认证群管理员允许；伪造/无 sender/非法 sender 拒绝；实时撤权、不中途升权；提示词 owner 记忆与群/私聊隔离、动态改绑/清空 fail-closed；诊断 ZIP 仅 2 安全条目、22 canary 零命中、本地原日志不变；`hostTurnRole` 实时；重启新上下文旧管理员不复活；真实 PTC `run_code` 成员外层拒、管理员嵌套允许、运行中撤权拒绝嵌套读。
+- 同期 `verify-task-agent-host.mjs`、`verify-t04-owner-agreement-host.mjs` 6/6、`verify-qq-tool-guard-host.mjs`、`verify-task-guard-host.mjs` 在同一候选包通过；`check-all.mjs` 4/4、59 文件 375/375；`verify-patch-apply --local-archives` 通过（Life 54、OneBot 36 逐字节一致，agreement/memory/rebind 探针通过，分类 132/308/0，词法清单 440/1106/667/6，未跑 AST 门禁）。NOT RUN：真实桌面 CUA、真实 QQ 外发与 WS 入站、真实模型、persistent PTC、真实账号导出、`/doctor usage` 经 outbound、真实 Life owner bridge 联合探针、`stage_cli.py`。
