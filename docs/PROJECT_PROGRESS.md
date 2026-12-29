@@ -184,3 +184,7 @@
 - T07 harness 进一步验证：非管理员私聊、群聊和另一管理员的私聊都不能将 follow-up 投递到原管理员的活动任务。
 - Windows Node 24 [CI #842](https://github.com/pka666666/dsh-xiaoman-life-kit/actions/runs/52534802480) SUCCESS：314/314 PASS；Life 54 文件、OneBot 33 文件 pinned npm parity。
 - 这不替代群聊 20 轮上下文隔离、真实电脑控制和跨群隐私实机演示。
+
+### 管理纠偏决定（2026-12-29）
+
+所有者批准补充独立架构审查、功能/结构双重验收、迁移台账和自动化架构门禁。保留锁定设计及原任务依赖。现有 CI #836 的 312/312 仅为对应离线和发行证据；不能证明架构迁移完成。先补 T01 完整依赖/注册/归属基线，再复核 T03–T06；T05 新功能暂缓至相关结构路径核查，T07 未放行。详见 [工作约定](PROJECT_WORK_RULES.md) 和 [迁移台账](ARCHITECTURE_MIGRATION_LEDGER.md)。本次管理变更未实现新架构 CI 门禁。
