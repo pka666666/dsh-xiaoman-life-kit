@@ -138,7 +138,19 @@ try {
       if (output) console.log(output)
     }
   }
-  const inventory = scanDependencies([...patchedRoots, ['shared', path.join(temp, 'shared')]])
+  const roots = [...patchedRoots, ['shared', path.join(temp, 'shared')]]
+  if (process.env.XIAOMAN_AST_AUDIT === '1') {
+    const { parse } = await import('./ast-audit/node_modules/acorn/dist/acorn.mjs')
+    const { extractAstDependencies } = await import('./ast-dependency-extractor.mjs')
+    const ast = scanDependencies(roots, source => extractAstDependencies(source, parse))
+    ast.cycles = findCycles(ast)
+    ast.classification = classificationCoverage(ast.nodes)
+    ast.regressions = architectureRegressions(ast)
+    fs.writeFileSync(path.join(repo, 'dependency-inventory-ast.json'), JSON.stringify(ast, null, 2) + '\n')
+    console.log('[ast-inventory] ' + JSON.stringify(Object.fromEntries(['nodes','edges','unresolved','external','dynamic','cycles'].map(k => [k, ast[k].length]))))
+    console.log('[ast-regressions-review-required] ' + JSON.stringify(ast.regressions))
+  }
+  const inventory = scanDependencies(roots)
   inventory.cycles = findCycles(inventory)
   inventory.boundaryViolations = boundaryViolations(inventory)
   // Report coverage explicitly; unknown legacy modules are not implicitly approved.
