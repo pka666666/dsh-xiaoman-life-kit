@@ -52,7 +52,7 @@ test('离线回放：混合用例只落有原文证据的记忆，其余计入 s
   try {
     const calls = { manuals: [], models: 0 }
     const f = {
-      getConfig: () => ({ masterEnabled: true }), getVoice: () => 'voice', logger: { warn() {} },
+      getConfig: () => ({ masterEnabled: true }), getOwnerId: () => '100010001', getVoice: () => 'voice', logger: { warn() {} },
       getLongTermMemory: () => ({ addManual(text, importance, tags) { calls.manuals.push({ text, importance, tags }); return { ok: true, id: 'm' + calls.manuals.length } } }),
       invokeModel: async prompt => {
         calls.models++
@@ -97,7 +97,7 @@ test('离线回放：模型全部编造证据 / 返回非 JSON / 抛错时，不
     ]) {
       const calls = { manuals: 0 }
       const f = {
-        getConfig: () => ({ masterEnabled: true }), getVoice: () => 'voice', logger: { warn() {} },
+        getConfig: () => ({ masterEnabled: true }), getOwnerId: () => '100010001', getVoice: () => 'voice', logger: { warn() {} },
         getLongTermMemory: () => ({ addManual() { calls.manuals++; return { ok: true } } }),
         invokeModel: async () => { if (reply === null) throw new Error('model down'); return reply },
       }
