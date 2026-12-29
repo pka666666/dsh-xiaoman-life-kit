@@ -330,3 +330,27 @@
 - Windows CI #944：362/362 离线测试通过；隐私扫描将纯数字短提交哈希误报为 QQ 号，发行验证尚未运行。改为完整哈希，不修改隐私扫描规则，重新触发 CI。
 
 - [Windows CI #945](https://github.com/pka666666/dsh-xiaoman-life-kit/actions/runs/52559148943)（`2884cb86901a75773c2c24ae346ae5b39dead0df`）SUCCESS：4/4 门禁、57 文件 362/362 测试、Life 54 / QQ 36 overlay 与 pinned 发行一致；AST 440 节点、1107 边、666 外部、0 未解析、4 动态、2 SCC，禁止边和扩张循环均为 0；分类 35，未分类 405，无缺失分类。QQ prompt 循环迁移独立离线与发行验收通过；T01 整体结构及真实 Host 验收仍待完成。
+
+## 2026-12-30 T01 架构审计续作（分支 codex/t01-arch-audit-20261230）
+
+- 基线 `d30d185`（集成分支 `codex/t04-t05-t06-integration-20261229`）。独立分支完成：模块分类新增 97（OneBot 39、Life 58），累计 132/440、未分类 308、缺失 0；`test/architecture-boundaries.test.mjs` 增至 15 项（新增层名白名单/代表模块断言与两组历史 SCC 保留断言），`node scripts/check-all.mjs` 364/364 通过。
+- 新增 `docs/T01_ARCHITECTURE_AUDIT_20261230.md`：持久化状态写入者清单、配置来源/消费位置清单、运行时资源注册/释放及旧路径清单、两组剩余 Life 循环依赖根因与拆分候选。仅静态证据，未实施存储重构，未改运行时/发行补丁/设计文档；真实 Host 与独立审查未执行，T01 仍不关闭。
+
+- 后续准备调查（分支 `codex/prep-t03-t05-20261230`，基线 `d30d185679c58243110dc1a0e48c91e1ac89925a`，仅文档，未改运行时、overlay、patches、测试或锁定设计，未合并/部署）：新增 `docs/PREP_T03_T05_20261230.md`，完成 T03 既有报告核对与 `79296a6→d30d185` 差异静态分析、T05 自主浏览/视频观看证据调用链静态调查（pinned Life 2.8.7 + overlay 与本仓库 overlay）。
+
+  - T03 核对结论：当前分支树内的 `docs/testing/T03_HOST_ACCEPTANCE_REPORT_20261229.md` 是 R2（验收 HEAD `2433e5f`、代码候选 `cb13f0f`；原生工具 45/45、PTC 8/8、Life 受控 11 项通过，但安全边界 FAIL：非法 senderId 获 `member-all`、诊断 ZIP 泄露），不是最新结论。最新 R3 报告只存在于 `origin/codex/t03-identity-boundary-audit-20261229` 的 `e9eb30c`（仅文档提交），被测代码 `e1d38f0`、被测 HEAD 内容 `79296a6`，环境为隔离的 DSH 0.3.0-rc.5 + Node v24.22.3 + `stagingweb`；复验项 0 FAIL / 0 BLOCKED，真实桌面 GUI、真实 QQ 外发、CUA、persistent PTC、真实账号导出仍 NOT RUN。`e1d38f0` 与 `79296a6` 是当前 HEAD 祖先，`e9eb30c` 不是。`79296a6→d30d185` 的增量（T02 计量、T04/T06 主人约定票据与投递栅栏、T05 被动证据模块、T01 prompt 路径等）中，权限核心 `xiaoman-qq-authority.js`/`health.js`/`connection.js` 相对 `79296a6` 零差异，但 `bridge.js` 新增主人约定/任务跟进入口且 `registerOwnerAgreementTool` 调用位于 `agentCtx.tools.guard(...)` 之前，`inbound.js`/`commands.js`/`outbound.js`/`index.js`/`tools.js`/`shared/qq-bridge-channel.mjs` 均有改动，故 R3 的 PASS 不能直接沿用于 `d30d185`；文档已列 T03-R1..R8 重跑复验清单（`ctx.tools.guard` 单调拒绝与新工具注册顺序、非法 senderId 与 `member-all` 边界、诊断 ZIP 白名单与隐私、主人约定票据与 ingress fence、`/doctor usage` 与发送 `canCommit`、`qq_task_followup` 自校验、prompt 注入隔离、P0 A/B 回归）。
+  - T05 调查结论：观看链（`executeWatchVideo` → `buildVideoEvidenceBundle` / `buildVideoPerceptionHandoff` → `buildVideoExplorationEvent` → `life-opportunities.recordVideoVisual` → `life-memory-gateway.asEpisode`）只见只读快照：平台元数据、官方字幕/机器 ASR 文本、采样帧与帧 OCR、公开评论/弹幕仅计数；证据包明确 `observedVideoPlayback:false`、`analyzedOriginalAudio:false`、`no-original-audio-perception`，语音来源仅 `official-subtitles`/`machine-asr`/`unavailable`，episode 仅在元数据核验分支写“查看过公开资料，不代表完整观看或听过原声音频”。`createPassiveAgreementEvidence`/`createPassiveAgreementRetention` 在 overlay 与 shared 无生产引用（仅 t05/t07 测试），`overlay/dsh-dafeiyu-life/index.js` 只装配 `createLifeAgreementKernel` 与只支持 current/change 的 `createOwnerAgreementApplication`，未调用 `checkOpportunity`/`retainOpportunity`；全包唯一 `verified-acoustic` 出现在 `life-passive-agreement-evidence.mjs:27`，无任何生产模块产生该标签；`beginVideoObservationRead` 只是 Promise 计时包装，不提供真实观察端口。评论/弹幕进入 `seen.md`/`recent-comments` 与 `comment-interact.onIncoming` 的 `social` 事件，不进入视觉/声学证据或被动保留。故“被动约定保留生产接线缺口”与“缺少受信声学/实时观察端口”两项均属实，当前保持未接通、fail-closed。
+  - 未验证边界：本记录是静态只读调查与 git 历史分析，未在 `d30d185` 运行真实 Host/staging/真实 QQ/模型，未跑 `check-all` 或上线门禁；不构成新的实机通过，不放行 T03/T05/T07，不改变任何任务状态。后续仅为“观察端口契约与唯一装配点”的准备建议（不实现能力），详见 `docs/PREP_T03_T05_20261230.md`。
+
+## 2026-12-30 后续准备调查：T07 联合回放环境与 T08–T14 能力/夹具（分支 codex/prep-t07-t14-20261230）
+
+- 本文为只读准备调查，未修改运行时、测试、overlay、patches、shared 或锁定设计，未执行 T07 联合回放。详见 [准备调查报告](PREP_T07_T14_20261230.md)。
+- T07 S01–S06：盘点现有离线夹具、沙箱及 Host/Windows/CLI 探针，明确各场景仅覆盖局部合同（`test/t07-joint-simulation.test.mjs`、`test/t05-passive-evidence-replay.test.mjs`、`test/qq-task-interrupted-effects.test.mjs`、`test/identity-boundary.test.mjs` 等），提出受控分层回放方案与 `docs/fixtures/t07/` 夹具目录建议（本次未创建目录/运行器）。缺口仍是真实 Host 意图拆分与 follow-up 文件改序、T05 生产观察端口未接线、真实 QQ/B站/模型未接入、两管理员+成员+两群联合隔离、D04/D07 部分写入与 E01–E08 桌面阻塞、真实 Windows 重启/通知失败恢复。
+- T08–T14：在 pinned 源码（Life 2.8.7 / OneBot 0.12.1）中逐项核对记忆与遗忘、QQ 对话 20 轮窗口、自主生活/情绪/兴趣、任务与 Skill、语言/梗/表情包、备份配置热重载恢复、Token/费用计量及账号切换/交付的现有模块、仓库测试与缺口；所有主题均未达到验收条件，不得声称通过。T08 起仍被 T07 阻塞；T14 无真实账单与体验配对证据，不改变自主节律。
+- 本机 2026-12-30 离线复核（Windows Node v22.23.4）：`node scripts/check-all.mjs` 4/4 门禁、57 文件 362/362 PASS；T07/T05/T06 关键四个测试文件 21/21 PASS。仅为隔离离线证据，不代表真实 Host/QQ/B站/模型或 Windows 恢复通过；T07/T08 仍不放行，实机复验继续按所有者安排暂缓。
+
+### 2026-12-30 分级独立审查
+
+- T01 第二批分类及状态/配置/生命周期清单作为当前职责静态证据采纳；抽查 overlay 关键模块（async-task-runner、task-workspace、correction-cancel），分类不意味着所有权、权限或迁移已合格。pinned 独有模块源码未逐个重读；整合后以完整发行 AST CI 确认门禁，禁止将 132/440 视为结构验收通过。
+- T03/T05 与 T07–T14 准备调查作为候选证据与测试计划采纳，未运行的路径不放行；T03 R3 独立分支报告不可直接外推到当前集成版本。
+- T02 离线对照工具及 T06 结果提示候选暂留独立分支，需补正聚合粒度、未知/重复冲突语义及任务结束与实际成果的区分；D04/D07 仍未实机复现，T07 未放行。

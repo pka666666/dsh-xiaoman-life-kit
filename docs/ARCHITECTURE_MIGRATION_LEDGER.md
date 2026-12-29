@@ -215,3 +215,19 @@ CI #870 分类覆盖回归、#875 Acorn 8.15.0 真实解析专项均 SUCCESS。�
 - Windows CI #944：362/362 离线测试通过；隐私扫描将纯数字短提交哈希误报为 QQ 号，发行验证尚未运行。改为完整哈希，不修改隐私扫描规则，重新触发 CI。
 
 - [Windows CI #945](https://github.com/pka666666/dsh-xiaoman-life-kit/actions/runs/52559148943)（`2884cb86901a75773c2c24ae346ae5b39dead0df`）SUCCESS：4/4 门禁、57 文件 362/362 测试、Life 54 / QQ 36 overlay 与 pinned 发行一致；AST 440 节点、1107 边、666 外部、0 未解析、4 动态、2 SCC，禁止边和扩张循环均为 0；分类 35，未分类 405，无缺失分类。QQ prompt 循环迁移独立离线与发行验收通过；T01 整体结构及真实 Host 验收仍待完成。
+
+## T01 2026-12-30 续作：分类增量、状态/配置/资源清单与循环根因（分支 codex/t01-arch-audit-20261230）
+
+- 基线 `d30d185679c58243110dc1a0e48c91e1ac89925a`；独立分支，未合并、未部署、未改运行时/overlay/发行补丁/锁定设计。详细证据见 `docs/T01_ARCHITECTURE_AUDIT_20261230.md`。
+- 模块分类新增 97 个（OneBot 39、Life 58；只使用既有 11 个层名），累计 132/440，未分类 308，缺失分类 0；已分类边界违规 0、循环扩张 0。仍保留 OneBot `index.js`/`registry.js`/`client.js`/`replay.js` 与 Life `index.js`/`long-term-memory.mjs` 等混合大模块待逐段审查。
+- 持久化状态写入者清单：按身份/记忆、约定/意愿/计划、社交/私信/事务、存储迁移/备份/恢复、QQ 渠道状态五域整理写入模块、机制与已知多写入风险。明确单入口的结构（约定 kernel、计划 store、发送事务、异步任务文件）与未证明唯一写入的项（`config.json`、`character-identity.json`、`account-binding`/`owner-dm-agent` 等）。
+- 配置来源与消费：QQ `index.js` zod schema 为运行期来源，`settings-remote.js` 另持 `SCHEMA_DEFAULTS/ALL_KEYS`（双份维护风险），旧别名在 `resolveDeprecatedConfig` 归一；Life 经 `config-precedence`（宿主层/本地 config.json/触碰键）合并为 `cfg`，生活设置 v2/配额/节奏/联系策略/模型路由分别有投影与消费者，旧配置迁移写回 `config.json` 与存储维护模块形成潜在多写入点。
+- 运行时资源：Life 以 `sharedInstance` + `instanceShutdown` 参与者 + 众多 `ctx.effect`/interval/HTTP 路由/QQ 共享通道释放；QQ OneBot 以单一 async effect 启动/逆序释放 `bridge.stop`/`connection.stop`/`injectChannel.stop`/`releaseLifeChannel`。记录了 `index.js:2438` 工具 disposer 未显式保存、`reload-doctor` 宿主内部结构耦合、旧配置/旧路径退出条件；未做真实热重载验证。
+- 剩余两组 Life SCC 根因与候选：SCC A 为存储维护作业文件/锁/启动断言与恢复实现相互引用（候选：抽取只读维护状态模块 + 启动栅栏外移，或注入恢复端口）；SCC B 为 `validateLocalDataPath` 与视觉缓存探测同处位置模块（候选：抽纯路径校验模块并保持 `storage-location` 兼容导出）。**仅记录方案，未实施核心存储重构**。
+- 门禁结果待本次提交 CI 复核（本机 `node scripts/check-all.mjs` 364/364 通过；发行 AST 校验以本次运行记录为准）。
+
+### 2026-12-30 分级独立审查
+
+- T01 第二批分类及状态/配置/生命周期清单作为当前职责静态证据采纳；抽查 overlay 关键模块（async-task-runner、task-workspace、correction-cancel），分类不意味着所有权、权限或迁移已合格。pinned 独有模块源码未逐个重读；整合后以完整发行 AST CI 确认门禁，禁止将 132/440 视为结构验收通过。
+- T03/T05 与 T07–T14 准备调查作为候选证据与测试计划采纳，未运行的路径不放行；T03 R3 独立分支报告不可直接外推到当前集成版本。
+- T02 离线对照工具及 T06 结果提示候选暂留独立分支，需补正聚合粒度、未知/重复冲突语义及任务结束与实际成果的区分；D04/D07 仍未实机复现，T07 未放行。
