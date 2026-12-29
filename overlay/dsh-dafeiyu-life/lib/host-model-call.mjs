@@ -103,7 +103,9 @@ function usageSnapshot(raw) {
   return Object.values(usage).some(n => n !== null) ? usage : null
 }
 
-export async function runHostModelText({ llm, selection, custom, prompt, maxChars = 4500, timeoutMs = 120_000, images = [], signal, attachmentStore = null, debugObserver = null, onUsage = null }) {
+export async function runHostModelText({ llm, selection, custom, prompt, maxChars = 4500, timeoutMs = 120_000, images = [], signal, attachmentStore = null, debugObserver = null, onUsage = null, onTiming = null }) {
+  const invocationStartedAt=Date.now()
+  let streamStartedAt=null,firstChunkAt=null,streamFinishedAt=null
   let usage = null
   try {
     signal?.throwIfAborted()
@@ -153,7 +155,9 @@ export async function runHostModelText({ llm, selection, custom, prompt, maxChar
       controller.signal.throwIfAborted()
       submitted=true
       debug('request',{route,promptHash,reasoningEffort:route.reasoningEffort??null,effortOmitted:!Object.hasOwn(route,'reasoningEffort'),messages:[{role:'user',content:[{type:'text',text},...imageBlocks.map(x=>({type:'image',mimeType:x.mimeType||x.attachment?.mediaType||'',binaryOmitted:true}))]}],tools:[]})
+      streamStartedAt=Date.now()
       for await (const chunk of llm.stream(request)) {
+        if(firstChunkAt===null)firstChunkAt=Date.now()
         // As in DSH StreamAssembler, usage chunks are snapshots, not deltas.
         if (chunk?.type === 'usage' && typeof onUsage === 'function') {
           try { usage = usageSnapshot(chunk.usage) ?? usage } catch { /* optional telemetry */ }
@@ -187,6 +191,10 @@ export async function runHostModelText({ llm, selection, custom, prompt, maxChar
       throw e
     } finally {
       if(submitted)debug('response',{route,promptHash,rawText:answer,rawBlockText:blockText,returnedText:returned,finishKind:finish?.kind||null,failed:failure,aborted:controller.signal.aborted})
+      if(streamStartedAt!==null){
+        streamFinishedAt=Date.now()
+        try{Promise.resolve(onTiming?.({hostPreparationMs:Math.max(0,streamStartedAt-invocationStartedAt),providerStreamMs:Math.max(0,streamFinishedAt-streamStartedAt),timeToFirstChunkMs:firstChunkAt===null?null:Math.max(0,firstChunkAt-streamStartedAt)})).catch(()=>{})}catch{}
+      }
       clearTimeout(timeout)
       signal?.removeEventListener('abort', abort)
     }
