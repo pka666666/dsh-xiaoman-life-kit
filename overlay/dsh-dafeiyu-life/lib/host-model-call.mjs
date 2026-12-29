@@ -1,0 +1,206 @@
+import {createHash} from 'node:crypto'
+import {modelIds,modelReasoningEfforts,resolveHostModelInfo,hostProviderRegistered} from './model-catalog.mjs'
+
+/**
+ * Tool-free one-shot calls through the HOST's already-configured DSH LLM runtime.
+ * No headless profile, model configuration copy, API key copy or model-facing tools.
+ * Explicit routes never silently fall back to another paid provider.
+ */
+export function hostLlmService(ctx) {
+  let llm
+  try { llm = ctx?.get?.('llm') } catch { /* optional service */ }
+  if(!llm)try { llm=ctx?.llm } catch { /* missing or undeclared injection */ }
+  return llm && typeof llm.stream === 'function' ? llm : null
+}
+
+// Opt-in for the packaged public test image only. Real temporary observations
+// must not silently become durable DSH attachments.
+export function hostAttachmentStore(ctx) {
+  let store
+  try { store=ctx?.get?.('attachments') } catch { /* optional service */ }
+  if(!store)try { store=ctx?.attachments } catch { /* missing or undeclared injection */ }
+  return typeof store?.saveImage==='function'?store:null
+}
+
+export function resolveHostModelRoute(selection = {}, custom = {}) {
+  const provider = String(custom.provider || selection?.provider || selection?.providerId || '').trim()
+  const model = String(custom.model || selection?.model || selection?.modelId || '').trim()
+  const sameSelectedPair = provider===String(selection?.provider||selection?.providerId||'').trim() && model===String(selection?.model||selection?.modelId||'').trim()
+  // An explicitly configured route with blank effort leaves the setting to
+  // the host/provider. The current session's effort belongs only to its own pair.
+  const configuredPair = Boolean(custom.provider || custom.model)
+  const explicitEffort=custom.reasoningEffort!==undefined
+  let reasoningEffort = String(explicitEffort ? (custom.reasoningEffort ?? '') : (!configuredPair && sameSelectedPair ? (selection?.reasoningEffort ?? '') : '')).trim()
+  if (reasoningEffort.startsWith('"')) {
+    try { const parsed = JSON.parse(reasoningEffort); if (typeof parsed === 'string') reasoningEffort = parsed }
+    catch { /* validation below */ }
+  }
+  if (!provider || !model) throw Error('当前 DSH 没有可用的默认 Provider/模型 ID，请先在 DSH 模型设置中选择模型')
+  if ([provider, model, reasoningEffort].some(s => /[\r\n\0]/.test(s))) throw Error('模型字段格式错误')
+  if (reasoningEffort.startsWith('{') || reasoningEffort.startsWith('[')) {
+    throw Error('宿主直接模型调用只支持字符串思考深度，请在模型设置中选择普通档位')
+  }
+  return { provider, model, ...(reasoningEffort ? { reasoningEffort } : {}) }
+}
+
+/** Only use capability fields actually declared by the live host. A catalog
+ * hint is not a connection proof. Never map an invalid user setting to a
+ * different effort, or infer an off/default setting from missing metadata. */
+export async function assertHostModelCapabilities(llm,route,{images=false}={}) {
+  if(typeof llm?.listProviders==='function'){
+    const raw=await llm.listProviders()
+    if(hostProviderRegistered(raw,route.provider)===false)
+      throw Error(`DSH 当前未注册模型提供方「${route.provider}」（NO_ADAPTER）。请先在 DSH 的 Models 页面修复该提供方；插件不会偷偷切换模型。`)
+  }
+  if(!route.reasoningEffort&&!images)return
+  let raw
+  try{raw=await llm?.listModels?.(route.provider)}catch{/* exact lookup can still succeed */}
+  const rows=Array.isArray(raw)?raw:Array.isArray(raw?.models)?raw.models:[]
+  const model=await resolveHostModelInfo(llm,route.provider,route.model,rows.find(x=>x&&typeof x==='object'&&modelIds([x])[0]===route.model))
+  if(!model)return
+  const efforts=modelReasoningEfforts(model)||[]
+  if(route.reasoningEffort&&efforts.length&&!efforts.includes(route.reasoningEffort))
+    throw Error('DSH model does not support reasoning effort '+JSON.stringify(route.reasoningEffort)+'（当前模型已声明其他档位，请检查配置）')
+  const modalities=model.inputModalities??model.input
+  if(images&&Array.isArray(modalities)&&modalities.length&&!modalities.includes('image'))
+    throw Error('DSH model does not support image input（当前模型未声明图片输入能力）')
+}
+
+// Own only plugin model requests that already require the master switch.
+// Aborting requests cancellation; actual settlement still belongs to the
+// provider stream and the existing instanceWork lifetime tracker.
+export function createPauseableHostModelWork() {
+  const active = new Set()
+  const run = async task => {
+    const controller = new AbortController()
+    active.add(controller)
+    try { return await task(controller.signal) }
+    finally { active.delete(controller) }
+  }
+  const abort = () => {
+    let count = 0
+    for (const controller of active) {
+      if (controller.signal.aborted) continue
+      controller.abort(Error('大肥鱼已暂停，后台模型调用已请求取消'))
+      count++
+    }
+    return count
+  }
+  return { run, abort, activeCount:()=>active.size }
+}
+
+// DSH TokenUsage already separates uncached input from cache reads/writes.
+// Keep only authoritative counters, never a provider payload or generated text.
+function usageSnapshot(raw) {
+  const count = n => Number.isSafeInteger(n) && n >= 0 ? n : null
+  const usage = {
+    inputTokens: count(raw?.inputTokens),
+    cacheReadTokens: count(raw?.cacheReadTokens),
+    cacheWriteTokens: count(raw?.cacheWriteTokens),
+    outputTokens: count(raw?.outputTokens),
+    totalTokens: count(raw?.totalTokens),
+  }
+  return Object.values(usage).some(n => n !== null) ? usage : null
+}
+
+export async function runHostModelText({ llm, selection, custom, prompt, maxChars = 4500, timeoutMs = 120_000, images = [], signal, attachmentStore = null, debugObserver = null, onUsage = null, onTiming = null }) {
+  const invocationStartedAt=Date.now()
+  let streamStartedAt=null,firstChunkAt=null,streamFinishedAt=null
+  let usage = null
+  try {
+    signal?.throwIfAborted()
+    if (!llm || typeof llm.stream !== 'function') throw Error('DSH 宿主模型服务尚未就绪')
+    const route = resolveHostModelRoute(selection, custom)
+    await assertHostModelCapabilities(llm,route,{images:images.length>0})
+    signal?.throwIfAborted()
+    const text = String(prompt ?? '')
+    if (!text.trim() || text.length > 180_000) throw Error('模型输入为空或过长')
+    const controller = new AbortController()
+    const abort = () => controller.abort(signal.reason)
+    signal?.addEventListener('abort', abort, { once: true })
+    if (signal?.aborted) abort()
+    const timeout = setTimeout(() => controller.abort(), Math.max(1000, Math.min(300_000, timeoutMs)))
+    timeout.unref?.()
+    let answer = ''
+    let blockText = ''
+    let finish = null, returned = null, failure = false, submitted = false
+    const promptHash=createHash('sha256').update('life-prompt-or-target-v1\0'+text).digest('hex').slice(0,16)
+    const debug=(phase,data)=>{try{debugObserver?.(phase,data)}catch{}}
+    try {
+      // Critical: NO tools or tool history. This is not an agent turn and cannot
+      // access filesystem, Bilibili MCP, browser or the main session's tools.
+      let imageBlocks=images.map(x=>({type:'image',mimeType:x.mimeType,data:x.data}))
+      if(attachmentStore&&images.length){
+        imageBlocks=[]
+        try{
+          for(const x of images){
+            controller.signal.throwIfAborted()
+            const saved=await attachmentStore.saveImage({data:Buffer.from(x.data,'base64'),mediaType:x.mimeType})
+            controller.signal.throwIfAborted()
+            const ref=saved?.ref||saved
+            if(typeof ref?.attachmentId!=='string'||!ref.attachmentId||typeof ref.mediaType!=='string')throw Error('invalid attachment reference')
+            imageBlocks.push({type:'image',attachment:ref})
+          }
+        }catch{
+          controller.signal.throwIfAborted()
+          throw Object.assign(Error('DSH 固定测试图片附件准备失败'),{modelTestCode:'host-image-attachment-failed'})
+        }
+      }
+      const request = {
+        ...route,
+        messages: [{ role: 'user', content: [{ type: 'text', text },...imageBlocks] }],
+        tools: [],
+        signal: controller.signal,
+      }
+      controller.signal.throwIfAborted()
+      submitted=true
+      debug('request',{route,promptHash,reasoningEffort:route.reasoningEffort??null,effortOmitted:!Object.hasOwn(route,'reasoningEffort'),messages:[{role:'user',content:[{type:'text',text},...imageBlocks.map(x=>({type:'image',mimeType:x.mimeType||x.attachment?.mediaType||'',binaryOmitted:true}))]}],tools:[]})
+      streamStartedAt=Date.now()
+      for await (const chunk of llm.stream(request)) {
+        if(firstChunkAt===null)firstChunkAt=Date.now()
+        // As in DSH StreamAssembler, usage chunks are snapshots, not deltas.
+        if (chunk?.type === 'usage' && typeof onUsage === 'function') {
+          try { usage = usageSnapshot(chunk.usage) ?? usage } catch { /* optional telemetry */ }
+        }
+        signal?.throwIfAborted()
+        if (chunk?.type === 'text-delta') answer += String(chunk.text || '')
+        else if (chunk?.type === 'block-end' && chunk.block?.type === 'text') blockText += String(chunk.block.text || '')
+        else if (chunk?.type === 'tool-call-delta' || (chunk?.type === 'block-end' && chunk.block?.type === 'tool-call')) {
+          throw Error('无工具模型请求返回了工具调用，已拒绝执行')
+        }
+        else if (chunk?.type === 'finish') { finish = chunk.reason; break }
+        if (answer.length > Math.max(12_000, maxChars * 4)) throw Error('模型输出超出安全长度限制')
+      }
+      signal?.throwIfAborted()
+      if (controller.signal.aborted) throw Error('DSH 宿主模型请求超时')
+      if (!finish || !['stop', 'max-tokens'].includes(finish.kind)) {
+        const detail = finish?.failure?.message || finish?.failure?.code || finish?.kind || '没有收到完成标记'
+        // Preserve the host's typed failure code separately from its message.
+        // The diagnostic projection, not the raw provider payload, is public.
+        throw Object.assign(Error('DSH 宿主模型调用失败：' + String(detail).slice(0, 280)),{code:finish?.failure?.code,status:finish?.failure?.status})
+      }
+      if (finish.kind === 'max-tokens') throw Error('模型输出达到 token 上限，结果可能不完整，已拒绝使用')
+      const result = (answer || blockText).trim().slice(0, maxChars)
+      if (!result) throw Error('DSH 宿主模型返回空内容')
+      returned=result
+      return result
+    } catch (e) {
+      failure=true
+      signal?.throwIfAborted()
+      if (controller.signal.aborted) throw Error('DSH 宿主模型请求超时')
+      throw e
+    } finally {
+      if(submitted)debug('response',{route,promptHash,rawText:answer,rawBlockText:blockText,returnedText:returned,finishKind:finish?.kind||null,failed:failure,aborted:controller.signal.aborted})
+      if(streamStartedAt!==null){
+        streamFinishedAt=Date.now()
+        try{Promise.resolve(onTiming?.({hostPreparationMs:Math.max(0,streamStartedAt-invocationStartedAt),providerStreamMs:Math.max(0,streamFinishedAt-streamStartedAt),timeToFirstChunkMs:firstChunkAt===null?null:Math.max(0,firstChunkAt-streamStartedAt)})).catch(()=>{})}catch{}
+      }
+      clearTimeout(timeout)
+      signal?.removeEventListener('abort', abort)
+    }
+  } finally {
+    if (typeof onUsage === 'function') {
+      try { Promise.resolve(onUsage(usage)).catch(() => {}) } catch { /* observer cannot change call outcome */ }
+    }
+  }
+}

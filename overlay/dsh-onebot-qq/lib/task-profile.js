@@ -59,9 +59,14 @@ export async function resolveTaskAgentPreset(presets, { taskPreset, chatPreset }
  * Revalidates the authenticated origin on every tool dispatch.
  */
 export function createTaskRuntimeGuard({
-    task, sessionId, expectedBotId, getAdminUsers, getCurrentBotId, isStopping,
-    now = () => Date.now(),
+    task, sessionId, expectedBotId, expectedConnection, runtimeContext, validateRuntimeContext, expectedAccountGeneration, getCurrentAccountGeneration, getAdminUsers, getCurrentBotId, getCurrentConnection, isStopping,
+    now = () => Date.now(), origin = task,
 } = {}) {
+    // Capture identity once. Lifecycle and administrator policy remain live.
+    const taskId = origin?.id;
+    const ownerId = String(origin?.ownerId ?? '').trim();
+    const chatId = String(origin?.chatId ?? '');
+    const initialDeadline = origin?.timeoutAt;
     return execution => {
         const actualSessionId = String(execution?.agent?.session?.id ?? '');
         if (!sessionId || actualSessionId !== String(sessionId))
@@ -72,9 +77,22 @@ export function createTaskRuntimeGuard({
         catch { return '无法确认后台任务生命周期，已拒绝工具调用。'; }
         if (task?.status !== 'running' || task.cancelRequested === true)
             return '后台任务已结束或正在取消，已拒绝工具调用。';
-        const ownerId = String(task.ownerId ?? '').trim();
-        const privateChat = /^private:(\d+)$/.exec(String(task.chatId ?? ''));
-        if (!ownerId || !privateChat || privateChat[1] !== ownerId)
+        // The validator is policy code: if it throws or returns a malformed
+        // decision, deny the dispatch instead of propagating an exception
+        // into DSH's guard loop or the 500ms authority watcher.
+        let context;
+        try {
+            context = typeof validateRuntimeContext === 'function' ? validateRuntimeContext(runtimeContext, {
+                channel: 'qq', actorId: ownerId, conversationId: chatId, sessionId,
+                accountId: expectedBotId, accountGeneration: expectedAccountGeneration,
+                taskId, lifecycle: 'running',
+            }) : { ok: false, reason: 'validator-unavailable' };
+        } catch {
+            return '后台任务权限校验异常，已拒绝工具调用。';
+        }
+        if (context?.ok !== true) return '后台任务 RuntimeContext 校验失败（' + (context?.reason ?? 'invalid-result') + '），已拒绝工具调用。';
+        if (!taskId || task.id !== taskId || String(task.ownerId ?? '').trim() !== ownerId ||
+            task.chatId !== chatId || !/^\d+$/.test(ownerId) || chatId !== 'private:' + ownerId)
             return '后台任务来源身份不匹配，已拒绝工具调用。';
         let admins;
         try { admins = typeof getAdminUsers === 'function' ? getAdminUsers() : undefined; }
@@ -87,10 +105,23 @@ export function createTaskRuntimeGuard({
         catch { return '无法确认当前 QQ 账号，已拒绝工具调用。'; }
         if (!expected || current !== expected)
             return 'QQ 账号身份已变化，已拒绝后台任务工具调用。';
-        const deadline = Number(task.timeoutAt);
+        let activeConnection;
+        try { activeConnection = typeof getCurrentConnection === 'function' ? getCurrentConnection() : undefined; }
+        catch { return '无法确认 QQ 连接代际，已拒绝后台任务工具调用。'; }
+        if (!expectedConnection || activeConnection !== expectedConnection)
+            return 'QQ 连接代际已变化，已拒绝后台任务工具调用。';
+        let activeGeneration;
+        try { activeGeneration = typeof getCurrentAccountGeneration === 'function' ? getCurrentAccountGeneration() : undefined; }
+        catch { return '无法确认 QQ 账号代际，已拒绝后台任务工具调用。'; }
+        if (!Number.isSafeInteger(expectedAccountGeneration) || expectedAccountGeneration < 1 || activeGeneration !== expectedAccountGeneration)
+            return 'QQ 账号代际已变化，已拒绝后台任务工具调用。';
+        const deadline = task.timeoutAt;
         let timestamp;
         try { timestamp = Number(now()); } catch { return '无法确认后台任务期限，已拒绝工具调用。'; }
-        if (Number.isFinite(deadline) && deadline > 0 && Number.isFinite(timestamp) && timestamp >= deadline)
+        if (!Number.isFinite(initialDeadline) || !Number.isFinite(deadline) ||
+            !Number.isFinite(timestamp) || deadline <= 0 || deadline > initialDeadline)
+            return '无法确认后台任务期限，已拒绝工具调用。';
+        if (timestamp >= deadline)
             return '后台任务已超过执行期限，已拒绝工具调用。';
         return undefined;
     };

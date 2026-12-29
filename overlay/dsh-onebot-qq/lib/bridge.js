@@ -47,6 +47,7 @@ import { runInjectRound, currentInjectRound, isWriteAction, INTERCEPTED_MESSAGE_
 import { healthReport, exportDiagnostics } from './health.js';
 import { FailureRefRegistry, failureRefSuffix } from './ref.js';
 import { readQQChannel } from '../../../../../shared/qq-bridge-channel.mjs';
+import { createRuntimeContextV1, validateRuntimeContextV1, transitionRuntimeContextV1 } from '../../../../../shared/runtime-context.mjs';
 import { applyExplicitCorrectionCancel } from './correction-cancel.js';
 import { GroupAvailability } from './group-availability.js';
 import { GroupSendRecovery } from './group-send-recovery.js';
@@ -288,22 +289,7 @@ export class ChatBridge {
             settings: { enabled: cfg.streamFirstReplyEnabled === true, maxFirstBubbleChars: cfg.streamFirstReplyMaxChars },
         });
         // 显式 /task 通道：独立后台 agent，不碰撞主聊天回合；结果主动回到原会话。
-        this.asyncTasks = new AsyncTaskRunner({
-            sendToChat: (chatId, text, options) => this.sendToChat(chatId, text, options),
-            log: (level, message) => this.deps.log(level, message),
-            stateFile: deps.config.mediaDir ? join(deps.config.mediaDir, 'onebot-async-tasks.json') : '',
-            settings: {
-                enabled: cfg.asyncTasksEnabled === true,
-                maxConcurrent: cfg.asyncTasksMaxConcurrent,
-                maxQueued: cfg.asyncTasksMaxQueued,
-                timeoutMs: cfg.asyncTasksTimeoutMs,
-                maxPromptChars: cfg.asyncTasksMaxPromptChars,
-                maxResultChars: cfg.asyncTasksMaxResultChars,
-            },
-            getAdminUsers: () => this.deps.policy?.adminUsers ?? [],
-            launchAgent: task => this.launchTaskAgent(task),
-            canNotify: () => deps.connection.connected === true,
-        });
+        this.asyncTasks = this.createAsyncTaskRunner();
         this.inbound = new InboundPipeline({
             call: (action, params) => this.guardedConnectionCall(action, params),
             selfId: () => this.deps.connection.selfId,
@@ -387,6 +373,39 @@ export class ChatBridge {
             isStopping: () => this.stopping,
         });
     }
+    /** Build the explicit `/task` runner with the bridge's live policy and transport scope. */
+    createAsyncTaskRunner() {
+        const cfg = this.deps.config;
+        return new AsyncTaskRunner({
+            sendToChat: (chatId, text, options) => this.sendToChat(chatId, text, options),
+            log: (level, message) => this.deps.log(level, message),
+            stateFile: this.deps.config.mediaDir ? join(this.deps.config.mediaDir, 'onebot-async-tasks.json') : '',
+            settings: {
+                enabled: cfg.asyncTasksEnabled === true,
+                maxConcurrent: cfg.asyncTasksMaxConcurrent,
+                maxQueued: cfg.asyncTasksMaxQueued,
+                timeoutMs: cfg.asyncTasksTimeoutMs,
+                maxPromptChars: cfg.asyncTasksMaxPromptChars,
+                maxResultChars: cfg.asyncTasksMaxResultChars,
+            },
+            getAdminUsers: () => this.deps.policy?.adminUsers ?? [],
+            launchAgent: task => this.launchTaskAgent(task),
+            canNotify: () => this.deps.connection.connected === true,
+            getAccountId: () => String(this.deps.connection?.selfId ?? this.deps.config?.botQQ ?? '').trim(),
+            transitionRuntimeContext: transitionRuntimeContextV1,
+            validateEventContext: (context, task, sessionId) => {
+                const connection = this.deps.connection;
+                if (!connection?.connected || !connection.socket || !Number.isSafeInteger(connection.accountGeneration)) return false;
+                const accountId = String(connection.selfId ?? '');
+                if (!accountId) return false;
+                return validateRuntimeContextV1(context, {
+                    channel: 'qq', actorId: task.ownerId, conversationId: task.chatId,
+                    sessionId, sessionGeneration: 1, taskId: task.id, lifecycle: 'running',
+                    accountId, accountGeneration: connection.accountGeneration,
+                }).ok;
+            },
+        });
+    }
     /** Start listening: wire connection handlers and the session event feed. */
     start() {
         const { connection, ctx: sessionEvents } = this.deps;
@@ -437,34 +456,88 @@ export class ChatBridge {
      * 为一个显式 /task 创建独立 agent/session。只挂配置的 unrestricted 预设与模型选择，
      * 不安装 QQ 频道工具、不占用 chat↔session 映射，因此主对话照常收发。
      */
+    cancelOwnedJobs(agent, reason = 'task cancelled') {
+        const ownerId = String(agent?.id ?? '');
+        if (!ownerId) return 0;
+        try {
+            const jobs = this.deps.ctx?.get?.('jobs') ?? agent?.ctx?.get?.('jobs');
+            if (!jobs || typeof jobs.list !== 'function' || typeof jobs.kill !== 'function') return 0;
+            const owned = jobs.list(agent.id).filter(job =>
+                job?.owner !== undefined && String(job.owner) === ownerId && job.status === 'running');
+            let requested = 0;
+            for (const job of owned) {
+                try {
+                    jobs.kill(job.id, agent.id, reason);
+                    requested++;
+                } catch (error) {
+                    this.deps.log?.('warn', '后台任务取消所属 Job 失败: ' + describeError(error));
+                }
+            }
+            return requested;
+        } catch (error) {
+            this.deps.log?.('warn', '后台任务读取所属 Job 失败: ' + describeError(error));
+            return 0;
+        }
+    }
     async launchTaskAgent(task) {
         const cfg = this.deps.config;
+        const ownerId = String(task?.ownerId ?? '').trim();
+        const chatId = String(task?.chatId ?? '');
+        if (!/^\d+$/.test(ownerId) || chatId !== 'private:' + ownerId)
+            throw new Error('后台任务来源身份不匹配，拒绝创建执行会话。');
+        const expectedBotId = String(this.deps.connection?.selfId ?? cfg.botQQ ?? '');
+        // Bind this task to the authenticated WebSocket instance, not only self_id.
+        // Reverse-mode socket replacement can keep the same bot ID and connected flag.
+        const expectedConnection = this.deps.connection?.socket;
+        const expectedAccountGeneration = this.deps.connection?.accountGeneration;
+        const origin = Object.freeze({
+            id: task.id, ownerId, chatId, timeoutAt: task.timeoutAt,
+        });
         const presets = this.deps.agentPresets;
         const presetId = await resolveTaskAgentPreset(presets, {
             taskPreset: cfg.asyncTaskAgentPreset,
             chatPreset: cfg.agentPreset,
         });
         const sessionId = makeSessionId('onebot-task-' + Date.now().toString(36) + '-' + randomBytes(6).toString('hex'));
-        const cwd = this.registry.effectiveCwd(task.chatId);
+        const runtimeContext = createRuntimeContextV1({
+            actor: { id: origin.ownerId, source: 'qq-private' },
+            channel: 'qq',
+            conversation: { id: origin.chatId, kind: 'private' },
+            account: { id: expectedBotId, generation: expectedAccountGeneration },
+            session: { id: String(sessionId), generation: 1 },
+            turn: null,
+            task: { id: origin.id, createdAt: Number.isSafeInteger(task.createdAt) ? task.createdAt : Date.now(), deadlineAt: Number(task.timeoutAt) },
+            lifecycle: 'running',
+        });
+        task.runtimeContext = runtimeContext;
+        const cwd = this.registry.effectiveCwd(origin.chatId);
+        let guard;
         const meta = { cwd };
         if (presetId !== undefined) meta.agentPreset = presetId;
         const setup = async (agentCtx, agent) => {
             if (presets !== undefined && presetId !== undefined)
                 await presets.mount(agentCtx, presetId);
-            const expectedBotId = String(this.deps.connection?.selfId ?? cfg.botQQ ?? '');
             if (typeof agentCtx?.tools?.guard !== 'function')
                 throw new Error('当前 DSH Agent 未提供作用域工具授权门禁，拒绝启动后台任务');
-            const boundSessionId = String(agent?.session?.id ?? sessionId);
+            const boundSessionId = String(agent?.session?.id ?? '');
             if (boundSessionId !== String(sessionId))
                 throw new Error('后台任务 Agent Session 身份不匹配，拒绝启动');
-            agentCtx.tools.guard(createTaskRuntimeGuard({
+            guard = createTaskRuntimeGuard({
                 task,
+                origin,
                 sessionId: boundSessionId,
                 expectedBotId,
+                expectedConnection,
+                runtimeContext,
+                validateRuntimeContext: validateRuntimeContextV1,
+                expectedAccountGeneration,
+                getCurrentAccountGeneration: () => this.deps.connection?.accountGeneration,
                 getAdminUsers: () => this.deps.policy?.adminUsers ?? [],
                 getCurrentBotId: () => this.deps.connection?.selfId ?? this.deps.config?.botQQ ?? '',
+                getCurrentConnection: () => this.deps.connection?.socket,
                 isStopping: () => this.stopping,
-            }));
+            });
+            agentCtx.tools.guard(guard);
             installModelSelection(agentCtx);
             // A task prompt cannot make Skills available by instruction alone:
             // verify the exact Agent-scoped model tool after preset composition.
@@ -478,8 +551,36 @@ export class ChatBridge {
         };
         const handle = await this.deps.agents.create({ sessionId, meta, agentOptions: this.registry.modelWiring(), setup });
         const agent = handle.agent;
+        if (!guard || String(agent?.session?.id ?? '') !== String(sessionId)) {
+            await handle.dispose();
+            throw new Error('后台任务未安装授权门禁或 Agent Session 身份不匹配，拒绝启动');
+        }
         let taskWorkspace;
         let preparePromise;
+        let policyTimer;
+        const stopWatching = () => {
+            clearInterval(policyTimer);
+            policyTimer = undefined;
+        };
+        // The host's tool guard covers dispatch. A long-running cooperative
+        // tool also needs cancellation when policy changes during execution.
+        const checkAuthority = () => {
+            if (disposed || task.status !== 'running' || task.cancelRequested || this.stopping) {
+                stopWatching();
+                return false;
+            }
+            if (!guard({ agent })) return true;
+            stopWatching();
+            task.authorityLost = true;
+            task.cancelRequested = true;
+            try { task.runtimeContext = transitionRuntimeContextV1(task.runtimeContext, 'cancelling'); }
+            catch { delete task.runtimeContext; }
+            this.cancelOwnedJobs(agent, 'task authority revoked');
+            try {
+                Promise.resolve(agent.cancel({ kind: 'user' })).catch(() => this.deps.log('warn', '任务撤权取消失败'));
+            } catch { this.deps.log('warn', '任务撤权取消失败'); }
+            return false;
+        };
         const prompt = buildTaskExecutionPrompt(task.prompt, task.executionMode);
         // DSH 原生 tokenMeter.contextPressure 读取最近一次供应商上报的提示词规模；累计用量另读 tokenUsage 投影。
         const tokenMeter = (() => {
@@ -517,10 +618,26 @@ export class ChatBridge {
             },
             start: () => {
                 if (disposed) throw new Error('后台任务 Agent 已释放，拒绝启动');
+                if (!checkAuthority()) throw new Error('后台任务当前不可执行');
+                policyTimer = setInterval(checkAuthority, 500);
+                policyTimer.unref?.();
                 agent.followup(createUserMessage({ content: [{ type: 'text', text: prompt }], source: { kind: 'plugin:dsh-onebot' } }));
             },
-            cancel: cause => agent.cancel(cause),
-            whenIdle: () => agent.whenIdle(),
+            cancel: cause => {
+                if (task.status === 'running') {
+                    task.cancelRequested = true;
+                    if (task.runtimeContext?.lifecycle === 'running') {
+                        try { task.runtimeContext = transitionRuntimeContextV1(task.runtimeContext, 'cancelling'); }
+                        catch { delete task.runtimeContext; }
+                    }
+                }
+                this.cancelOwnedJobs(agent, 'task cancellation');
+                return agent.cancel(cause);
+            },
+            whenIdle: async () => {
+                try { return await agent.whenIdle(); }
+                finally { checkAuthority(); stopWatching(); }
+            },
             readPromptTokens: () => {
                 if (typeof tokenMeter?.contextPressure !== 'function') return null;
                 const measured = tokenMeter.contextPressure(agent.session);
@@ -540,6 +657,7 @@ export class ChatBridge {
             dispose: async () => {
                 if (disposed) return;
                 disposed = true;
+                stopWatching();
                 const results = await Promise.allSettled([
                     Promise.resolve().then(() => handle.dispose()),
                     detachTaskFromWorkspace(taskWorkspace, agent.session.id, (error) =>

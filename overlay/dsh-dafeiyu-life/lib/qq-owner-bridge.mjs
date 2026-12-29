@@ -8,7 +8,9 @@ import path from 'node:path'
 import { openQqDurableStore } from './qq-durable-store.mjs'
 import { cleanExtractionText, parseExtractionResponse, verifyMemoryEvidence, validateMood, validateEpisodeSummary } from './qq-extraction-guard.mjs'
 import { readQQChannel } from '../../../../../shared/qq-bridge-channel.mjs'
-import { listLifeInterests, normalizeCoreInterestTopics } from './life-interests.mjs'
+import { createProactiveOutbox } from './qq-proactive-outbox.mjs'
+import { readLifeGroupInterestProfile } from './qq-group-interest-profile.mjs'
+export { buildLifeGroupInterestProfile, readLifeGroupInterestProfile } from './qq-group-interest-profile.mjs'
 
 const MAX_TURNS = 40, MAX_GROUP_TURNS = 20, MAX_CHARS = 1600
 const clean = cleanExtractionText
@@ -25,7 +27,6 @@ export function looksLikeStableOwnerFact(text) {
   return FACT_CUE.test(s)
 }
 const stripFence = raw => String(raw ?? '').trim().replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/, '').trim()
-const shanghaiDay = t => new Date(t).toLocaleDateString('en-CA', { timeZone: 'Asia/Shanghai' })
 const VOICE_STYLE_DIMENSIONS = new Set(['wording','sentence','rhythm','humor','emotion','interaction','clarity'])
 function buildOwnerVoiceStyleCandidates(store, chatId, turn, user, reply) {
   const recent=store.recentOwnerTurns(8).filter(row=>!row.redacted&&row.userText&&row.assistantText)
@@ -55,7 +56,7 @@ export function createQQOwnerBridge({ dataDir, getConfig = () => ({}), refreshCo
     throw new Error('QQ 桥持久库打不开（需要 Node.js >= 22.5 的 node:sqlite）：' + String(error?.message || error).slice(0, 160))
   }
   const stats = { turns: 0, journaled: 0, redacted: 0, factsAttempted: 0, factsSaved: 0, prepared: 0, recallHits: 0, semanticExtracted: 0, semanticMemories: 0, semanticRejected: 0, moodsUpdated: 0, episodesRecorded: 0, episodeErrors: 0, groupTurns: 0, groupRedacted: 0, proactiveQueued: 0, proactiveSent: 0, duplicateTurns: 0, errors: 0, since: now() }
-  const recallByTurn = new Map(), queryByTurn = new Map(); let legacyTurnKey = '', recallSequence = 0, closed = false, flushing = false
+  const recallByTurn = new Map(), queryByTurn = new Map(); let legacyTurnKey = '', recallSequence = 0, closed = false
   const warn = msg => { try { logger?.warn?.('QQ共享通道：' + msg) } catch { /* ignore */ } }
   const enabled = () => { try { const c = getConfig(); return c?.masterEnabled !== false && c?.qqOwnerShareEnabled !== false } catch { return true } }
   const boundOwner = () => {
@@ -312,31 +313,6 @@ export function createQQOwnerBridge({ dataDir, getConfig = () => ({}), refreshCo
     if (isGroupChat(input.chatId)) return recordGroupTurn(input)
     return recordOwnerTurn(input)
   }
-  function queueProactive(text, { reason = 'life-share', dedupeKey = '' } = {}) {
-    if (closed) return { ok: false, reason: 'closed' }
-    let c = {}; try { c = getConfig() || {} } catch { /* ignore */ }
-    if (c.masterEnabled === false || c.qqOwnerProactiveEnabled === false) return { ok: false, reason: 'disabled' }
-    const body = clean(text, 360)
-    if (body.length < 4) return { ok: false, reason: 'empty' }
-    let categories = []; try { categories = getMemoryGuard?.()?.classify?.(body)?.categories || [] } catch { /* fail closed */ }
-    if (categories.length) return { ok: false, reason: 'sensitive', categories }
-    const id = digest((dedupeKey || '') + ':' + body, 24)
-    const r = store.enqueueOutbox({ id, text: body, reason: clean(reason, 40), at: now() })
-    if (r.duplicate) return { ok: true, duplicate: true, pending: store.outboxPendingCount() }
-    stats.proactiveQueued++
-    return { ok: true, queued: true, pending: store.outboxPendingCount() }
-  }
-  function notifyLifeReflection(items = []) {
-    if (!Array.isArray(items)) return { ok: false }
-    for (const item of items.slice(0, 2)) {
-      const text = clean(item?.text, 240)
-      if (text.length < 8) continue
-      const message = '主人，小满刚才在 life 里有了个新念头，想告诉你：' + text
-      const r = queueProactive(message, { reason: 'life-reflection', dedupeKey: 'reflection:' + digest(text, 12) })
-      if (r?.ok && !r.duplicate) { void flushProactive(); break }
-    }
-    return { ok: true }
-  }
   function resolveTransport() {
     try {
       if (typeof sendOwnerPrivate === 'function') return { sendOwnerPrivate }
@@ -347,43 +323,27 @@ export function createQQOwnerBridge({ dataDir, getConfig = () => ({}), refreshCo
     } catch { /* ignore */ }
     return null
   }
-  async function flushProactive() {
-    if (closed || flushing) return { ok: false, reason: flushing ? 'busy' : 'closed' }
-    let c = {}; try { c = getConfig() || {} } catch { /* ignore */ }
-    if (c.masterEnabled === false || c.qqOwnerProactiveEnabled === false) return { ok: false, reason: 'disabled' }
-    const pendingNow = store.outboxPendingCount()
-    if (!pendingNow) return { ok: true, sent: 0, pending: 0 }
-    const t = now(), transport = resolveTransport()
-    if (!transport || typeof transport.sendOwnerPrivate !== 'function') return { ok: false, reason: 'transport-unavailable', pending: pendingNow }
-    const cooldown = Math.max(5, Number(c.qqOwnerProactiveCooldownMinutes) || 180) * 60000, daily = Math.max(1, Math.min(5, Number(c.qqOwnerProactiveDailyLimit) || 2))
-    if (t - store.getMetaNumber('outbox.lastAttemptAt', 0) < 60000) return { ok: false, reason: 'retry-wait', pending: pendingNow }
-    const today = shanghaiDay(t); let day = store.getMeta('outbox.day', ''), dayCount = store.getMetaNumber('outbox.dayCount', 0)
-    if (day !== today) { day = today; dayCount = 0; store.setMeta('outbox.day', day); store.setMeta('outbox.dayCount', '0') }
-    const lastSentAt = store.getMetaNumber('outbox.lastSentAt', 0)
-    if (lastSentAt && t - lastSentAt < cooldown) return { ok: true, sent: 0, pending: pendingNow, skipped: 'cooldown' }
-    if (dayCount >= daily) return { ok: true, sent: 0, pending: pendingNow, skipped: 'daily-limit' }
-    const item = store.claimNextOutbox({ at: t })
-    if (!item) return { ok: false, reason: 'retry-wait', pending: pendingNow }
-    flushing = true
-    try {
-      const r = await transport.sendOwnerPrivate({ text: item.text, reason: item.reason })
-      if (r?.ok === true) {
-        store.completeOutbox(item.id, { at: now() })
-        store.setMeta('outbox.lastSentAt', String(now()))
-        store.setMeta('outbox.day', day); store.setMeta('outbox.dayCount', String(dayCount + 1))
-        stats.proactiveSent++
-        return { ok: true, sent: 1, pending: store.outboxPendingCount() }
-      }
-      stats.errors++
-      store.failOutbox(item.id, { at: now(), error: r?.error || 'unknown' })
-      return { ok: false, reason: 'send-failed', error: clean(r?.error || 'unknown', 100), pending: store.outboxPendingCount() }
-    } catch (error) {
-      stats.errors++
-      store.failOutbox(item.id, { at: now(), error: error?.message || String(error) })
-      warn('主动分享发送失败：' + clean(error?.message || error, 100))
-      return { ok: false, reason: 'send-failed', pending: store.outboxPendingCount() }
-    } finally { flushing = false }
+  function resolveSender() {
+    const transport = resolveTransport()
+    return typeof transport?.sendOwnerPrivate === 'function'
+      ? transport.sendOwnerPrivate.bind(transport)
+      : null
   }
+  const { queueProactive, notifyLifeReflection, flushProactive } = createProactiveOutbox({
+    store: {
+      enqueueOutbox: store.enqueueOutbox.bind(store),
+      outboxPendingCount: store.outboxPendingCount.bind(store),
+      claimNextOutbox: store.claimNextOutbox.bind(store),
+      completeOutbox: store.completeOutbox.bind(store),
+      failOutbox: store.failOutbox.bind(store),
+      getMeta: store.getMeta.bind(store),
+      getMetaNumber: store.getMetaNumber.bind(store),
+      setMeta: store.setMeta.bind(store),
+    },
+    stats, isClosed: () => closed, getConfig,
+    classify: body => getMemoryGuard?.()?.classify?.(body),
+    clean, digest, now, warn, resolveSender,
+  })
   function close() {
     if (closed) return
     closed = true

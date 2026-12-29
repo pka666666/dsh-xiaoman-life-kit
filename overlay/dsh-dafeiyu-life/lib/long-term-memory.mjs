@@ -144,7 +144,13 @@ function eventMemory(e){
   return null
 }
 
-export function createLongTermMemory({dataDir,dshHome,agents={},getConfig,defineTool,getSessionIntegration=autonomousLifeSessionIntegration,getSessionCapabilities=null,authorizePrivateRead=null,getIdentityPrompt=()=>'',getRetriever=()=>null,getExperienceRecall=()=>[],getSelfExperienceRecall=null,bindEpisodeRecall=null,writeSelfExperience=null,getVideoDetailRecall=()=>({ok:false,reason:'memory-not-ready'}),getVideoAssociationRecall=async()=>[],captureRecallObservation=()=>null,observeEpisodeRecall=()=>{},onOwnerRecallQuote=()=>false,getRecentObservations=null,getObservationFrame=null,getAttachmentService=null,getTodoTaskAllowed=()=>true,getTodoEngine=()=>null,runTodo=async()=>({ok:false,error:'待办执行器尚未就绪'}),createUserMessage=null,onOwnerMemorySaved=async()=>{},onOwnerMessage=async()=>{},onOwnerEmotion=null,logger=console}){
+export function createLongTermMemory({dataDir,dshHome,agents={},getConfig,defineTool,getSessionIntegration=autonomousLifeSessionIntegration,getSessionCapabilities=null,authorizePrivateRead=null,getIdentityPrompt=()=>'',getRetriever=()=>null,getExperienceRecall=()=>[],getSelfExperienceRecall=null,bindEpisodeRecall=null,writeSelfExperience=null,getVideoDetailRecall=()=>({ok:false,reason:'memory-not-ready'}),getVideoAssociationRecall=async()=>[],captureRecallObservation:readRecallObservation=()=>null,observeEpisodeRecall=()=>{},onOwnerRecallQuote=()=>false,getRecentObservations=null,getObservationFrame=null,getAttachmentService=null,getTodoTaskAllowed=()=>true,getTodoEngine=()=>null,runTodo=async()=>({ok:false,error:'待办执行器尚未就绪'}),createUserMessage=null,onOwnerMemorySaved=async()=>{},onOwnerMessage=async()=>{},onOwnerEmotion=null,logger=console}){
+  // Each capture belongs to one operation. Host providers may reuse their
+  // object across bindings, including while a retriever is awaiting I/O.
+  const captureRecallObservation=()=>{
+    const scope=readRecallObservation()
+    return scope==null?scope:Object.freeze({...scope})
+  }
   if(!dataDir||typeof getConfig!=='function'||typeof defineTool!=='function')throw TypeError('long-term memory dependencies missing')
   const storeDir=storageDataPath(dataDir,'long-term-memory');let timer=null,mounted=null;const scopedWorkCommandAgents=new WeakSet()
   // Identity memory is a built-in capability of every bound main Session in 2.8.0.

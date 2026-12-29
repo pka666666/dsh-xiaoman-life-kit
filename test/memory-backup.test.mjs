@@ -82,7 +82,7 @@ test('完整备份：逐文件复制 + 活跃 SQLite WAL 一致性快照 + 跳�
     assert.equal(fs.existsSync(path.join(dest, '.memory-backup.lock')), false)
     // 同一秒内第二次备份自动换名，不覆盖
     const r2 = await runBackup({ config, now })
-    assert.equal(r2.ok, true); assert.equal(path.basename(r2.backupDir), '2026-12-28_040005-2')
+    assert.equal(r2.ok, true, JSON.stringify(r2)); assert.equal(path.basename(r2.backupDir), '2026-12-28_040005-2')
   } finally { try { writer?.close() } catch { /* ignore */ } cleanup(d) }
 })
 

@@ -40,10 +40,12 @@ for (const pkg of packages) {
 // 跨插件通道唯一实现：两个插件包内只剩 re-export 垫片，均指向 <DSH_HOME>/shared/qq-bridge-channel.mjs。
 // 包内垫片在 <DSH_HOME>/profiles/<name>/node_modules/<pkg>/lib 下，向上 5 层的 ../../../../../shared；
 // life 的 index.js 在包根，向上 4 层的 ../../../../shared；二者都解析到同一文件 <DSH_HOME>/shared/qq-bridge-channel.mjs。
-const sharedSrc = path.join(repo, 'shared', 'qq-bridge-channel.mjs')
-const sharedDst = path.join(dshHome, 'shared', 'qq-bridge-channel.mjs')
-if (!fs.existsSync(sharedSrc)) { console.error('缺少共享通道: ' + sharedSrc); process.exit(2) }
-plan.push({ pkg: 'shared', rel: 'qq-bridge-channel.mjs', src: sharedSrc, dst: sharedDst, exists: fs.existsSync(sharedDst) })
+for (const sharedFile of ['qq-bridge-channel.mjs', 'runtime-context.mjs']) {
+  const sharedSrc = path.join(repo, 'shared', sharedFile)
+  const sharedDst = path.join(dshHome, 'shared', sharedFile)
+  if (!fs.existsSync(sharedSrc)) { console.error('缺少共享模块: ' + sharedSrc); process.exit(2) }
+  plan.push({ pkg: 'shared', rel: sharedFile, src: sharedSrc, dst: sharedDst, exists: fs.existsSync(sharedDst) })
+}
 console.log((apply ? '准备安装' : 'DRY RUN（不会写入）') + ` profile=${profile} dshHome=${dshHome}；写入 ${plan.length} 个文件`)
 for (const row of plan) console.log(`  ${row.exists ? '替换' : '新增'} ${row.pkg}/${row.rel.replaceAll('\\', '/')}`)
 if (!apply) { console.log('\n加 --apply 执行；旧文件会先备份到 profile/life-kit-backup/<timestamp>/。'); process.exit(0) }

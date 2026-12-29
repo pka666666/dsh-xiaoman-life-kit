@@ -1,6 +1,6 @@
 # RuntimeContext Contract — Proposed P1 Design
 
-> Status: proposed full contract. A first /task per-Agent tool guard is implemented, but the full RuntimeContext fields and lifecycle are not yet wired end-to-end.
+> Status: partially implemented. A trusted, immutable RuntimeContextV1 factory and validation/transition helpers now exist in `shared/runtime-context.mjs`; QQ `/task` constructs one per Agent and validates it at each tool dispatch. This is not yet a cross-plugin end-to-end rollout.
 > Target: Windows DSH 0.3.0-rc.5 baseline first. Do not treat this document as proof of enforcement.
 
 ## 1. Purpose
@@ -120,7 +120,7 @@ Pinned DSH 0.3.0-rc.5 supports:
 - agentCtx.tools.guard(guard), a monotonic denial evaluated before tool dispatch;
 - ToolExecution.agent and ToolExecution.signal.
 
-For /task, the first guard adapter is now installed inside launchTaskAgent's setup callback via agentCtx.tools.guard(). It checks exact exec.agent.session.id, current task lifecycle, cancellation state, current adminUsers membership, private-chat/owner match, current QQ bot selfId and deadline before every tool dispatch. The full RuntimeContext object, monotonic account generation and parent/child context inheritance are still pending.
+For /task, `launchTaskAgent` now constructs a trusted RuntimeContextV1 before Agent creation and installs a guard through `agentCtx.tools.guard()`. Each dispatch validates the exact actor/private conversation, channel, bot account and captured process-local accountGeneration, Agent Session, task ID/lifecycle, cancellation, current adminUsers membership and deadline. It also compares the captured OneBot socket object to detect same-self_id reverse WebSocket replacement even when `connectedFlag` stays true. Invalid non-private or owner/chat-mismatched origins are rejected before Agent creation. This remains a QQ-only adapter: durable cross-plugin accountGeneration, verified initiating turn/message identity, parent/child context inheritance and Life/Bilibili integration are still pending.
 
 A guard blocks new dispatches; it cannot undo an already-running side effect. Existing tools must honor exec.signal. If admin policy changes can be observed reliably, cancel the Agent immediately as well; otherwise document that current in-flight tool execution may continue until cooperative cancellation or completion.
 
@@ -200,3 +200,22 @@ RuntimeContext is not complete until:
 - Windows Node 24 CI and patch/overlay verification pass;
 - isolated real DSH staging confirms the installed 0.3.0-rc.5 API and actual tool path;
 - no production data or accounts were modified during acceptance.
+
+
+## 11. Implemented slice — 2026-12-29
+
+The first concrete RuntimeContextV1 slice is wired to the QQ background-task path:
+
+- `shared/runtime-context.mjs` owns the versioned immutable factory, source/channel consistency checks, identity validation and legal lifecycle transition helper. The factory is called only from trusted bridge code.
+- `OneBotConnection.accountGeneration` is process-local and monotonic: it advances on forward socket bind, reverse socket attach/replacement, active socket close and transport stop. A stale close callback from a replaced socket cannot advance or invalidate the current generation.
+- `ChatBridge.launchTaskAgent` captures bot ID, socket reference and account generation before asynchronous preset resolution, then constructs the RuntimeContext with QQ private actor/conversation, account generation, exact DSH Session, task ID/deadline and running lifecycle.
+- `createTaskRuntimeGuard` validates the immutable context and rechecks current account generation and socket identity on every DSH tool dispatch, in addition to the existing live admin, task, Session, cancellation and deadline checks.
+- `AsyncTaskRunner` correlates Session events against the in-memory context identity, transitions to `cancelling` on user cancel/timeout/stop, and transitions to a terminal context snapshot at finalization. The bridge does the same on live authority revocation. The context is not restored as authority after process restart; running tasks are still never replayed.
+- `scripts/install-overlay.mjs` now installs the shared RuntimeContext module to `<DSH_HOME>/shared/`; the offline staging mirror reproduces the actual DSH path. An incremental OneBot overlay-sync patch carries the package-local changes.
+
+Limits: accountGeneration is currently a process-local OneBot transport generation, not a durable account generation shared with Life/Bilibili. Turn identity is null because the `/task` command adapter does not yet pass a verified source message/turn ID. The RuntimeContext does not itself grant permissions; current policy checks remain at the execution boundary. Real DSH staging is still required before claiming host-runtime acceptance.
+
+
+### 11.1 Offline and release-patch verification
+
+The first QQ slice passed Windows Node 24 CI on commit `372ed003e6ca26743af477a5cb6f22a523d9e07c`: 127-file syntax check, all 4 `check-all` gates, 201/201 offline tests (0 failed / 0 skipped), privacy scan, Life 2.8.7 patch application and 50-file exact overlay comparison, OneBot 0.12.1 patch application and 28-file exact overlay comparison, native ESM memory runtime integration, and cross-session rebind integration. This proves the repository's offline and release-patch gates; it does not prove a live DSH Desktop staging run.

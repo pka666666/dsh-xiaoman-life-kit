@@ -57,7 +57,7 @@ const makeAgent = id => {
   return { id, ctx, eventHandlers, tools, prompts, session: { messages: [] } }
 }
 
-const createRuntime = ({ dataDir, agents, getSessionId, getRevision, authorizePrivateRead, captureRecallObservation }) => {
+const createRuntime = ({ dataDir, agents, getSessionId, getRevision, authorizePrivateRead, captureRecallObservation, getRetriever }) => {
   fs.mkdirSync(dataDir, { recursive: true })
   return createLongTermMemory({
     dataDir,
@@ -67,6 +67,7 @@ const createRuntime = ({ dataDir, agents, getSessionId, getRevision, authorizePr
     getSessionCapabilities: () => ({ persona: true, automaticMemory: true }),
     authorizePrivateRead,
     captureRecallObservation,
+    getRetriever,
     defineTool: spec => spec,
     logger: { warn() {}, info() {} },
   })
@@ -199,6 +200,31 @@ try {
     assert.equal(accountResult.reason, 'session-not-current', 'account-generation changes must invalidate an in-flight private read')
     assert.equal(privateReadCalls, 1, 'account-stale private-read authorization must not reach storage')
 
+    const beginTurn = turn => {
+      const message = { id: 'esm-isolated-turn-' + turn, role: 'user', content: '再回忆一次绘画技巧' }
+      dispatch(first, 'agent/inbox/inserted', { message })
+      dispatch(first, 'agent/inbox/claimed', { turn, message })
+    }
+    for (const [turn, label, invalidate] of [
+      [4, 'epoch only', () => { scope = { ...scope, epoch: scope.epoch + 1 } }],
+      [5, 'account tag only', () => { scope = { ...scope, accountTag: 'cccccccccccccccc' } }],
+      [6, 'turn only', () => beginTurn(7)],
+      [8, 'in-place epoch update', () => { scope.epoch++ }],
+    ]) {
+      beginTurn(turn)
+      releaseDecision = null
+      const signal = new AbortController().signal
+      const pending = lifeRecall.execute({ query: '绘画技巧' }, { signal })
+      assert.equal(typeof releaseDecision, 'function', label)
+      invalidate()
+      releaseDecision({ ok: true, candidateId: 'private-read', proof: { test: true } })
+      const result = await pending
+      assert.equal(signal.aborted, false, label)
+      assert.equal(privateReadCalls, 1, label + ' must not reach storage')
+      assert.equal(result.ok, false, label)
+      assert.equal(result.reason, 'session-not-current', label)
+    }
+
     const stored = JSON.parse(fs.readFileSync(path.join(memory.storeDir, 'dafeiyu.json'), 'utf8'))
     assert.equal(stored.version, 3)
     assert.equal(stored.scope, 'dafeiyu-identity')
@@ -218,9 +244,18 @@ try {
     memory.restoreBackup(backup)
     assert.equal(memory.list().length, 2, 'backup restore must round-trip through the real facade')
 
+    beginTurn(9)
+    releaseDecision = null
+    const rebindPending = lifeRecall.execute({ query: '绘画技巧' }, { signal: new AbortController().signal })
+    assert.equal(typeof releaseDecision, 'function')
     sessionId = 'session-b'
     revision++
     memory.refreshSessionMount()
+    releaseDecision({ ok: true, candidateId: 'private-read', proof: { test: true } })
+    assert.equal((await rebindPending).reason, 'session-not-current')
+    const detached = await lifeRecall.execute({ query: '绘画技巧' }, { signal: new AbortController().signal })
+    assert.equal(detached.ok, false, 'detached tool references must remain inactive')
+    assert.equal(privateReadCalls, 1, 'neither old request may reach storage after rebind')
     for (const name of requiredTools) {
       assert.equal(first.tools.has(name), false, 'old Session must release ' + name)
       assert.ok(second.tools.has(name), 'new Session must mount ' + name)
@@ -236,17 +271,84 @@ try {
 
   // Reopen the same identity store in a fresh facade, as after a plugin/Session restart.
   const reopenedAgent = makeAgent('session-a')
+  const replacementAgent = makeAgent('session-b')
+  let reopenedId = reopenedAgent.id
+  let reopenedScope = { accountTag: 'aaaaaaaaaaaaaaaa', epoch: 1 }
+  const { createMemoryRetriever } = await import(pathToFileURL(path.join(packageRoot, 'lib', 'memory-retriever.mjs')).href)
+  const retriever = createMemoryRetriever({
+    getMemories: () => reopenedMemory.activeMemories(),
+    getConfig: () => ({ mainSessionMemoryEnabled: true, mainSessionMemorySemanticEnabled: false }),
+  })
   const reopenedMemory = createRuntime({
     dataDir: identityDataDir,
-    agents: new Map([['session-a', reopenedAgent]]),
-    getSessionId: () => 'session-a',
+    agents: new Map([reopenedAgent, replacementAgent].map(agent => [agent.id, agent])),
+    getRetriever: () => retriever,
+    authorizePrivateRead,
+    getSessionId: () => reopenedId,
     getRevision: () => 1,
-    captureRecallObservation: () => ({ accountTag: 'aaaaaaaaaaaaaaaa', epoch: 1 }),
+    captureRecallObservation: () => reopenedScope,
   })
   try {
     reopenedMemory.start()
     assert.equal(reopenedMemory.list().length, 2, 'fresh facade must reopen both identity and self-reported memories')
     assert.ok(reopenedMemory.list().some(row => row.text === '主人最喜欢的饮料是乌龙茶'))
+    const recall = reopenedAgent.tools.get('dafeiyu_memory_recall')
+    const before = privateReadCalls
+    for (const turn of [1, 2]) {
+      decisionMode = turn === 1 ? 'deny' : 'allow'
+      const message = { id: 'restart-' + turn, role: 'user', content: '还记得我最喜欢的饮料是什么吗？' }
+      dispatch(reopenedAgent, 'agent/inbox/inserted', { message })
+      dispatch(reopenedAgent, 'agent/inbox/claimed', { turn, message })
+      const result = await recall.execute({ query: '饮料' }, { signal: new AbortController().signal })
+      if (turn === 1) {
+        assert.doesNotMatch(JSON.stringify(result), /乌龙茶/)
+        assert.equal(privateReadCalls, before, 'denied restart read must not reach storage')
+      } else {
+        assert.equal(result.ok, true, 'authorized restart recall failed: ' + result.reason)
+        assert.match(result.context, /乌龙茶/)
+        assert.equal(privateReadCalls, before + 1, 'authorized restart read must reach storage once')
+      }
+    }
+    const experienceTurn = (agent, turn) => {
+      const message = { id: 'experience-' + turn, role: 'user', content: '你最近学会了什么绘画技巧？' }
+      dispatch(agent, 'agent/inbox/inserted', { message })
+      dispatch(agent, 'agent/inbox/claimed', { turn, message })
+    }
+    const readExperience = tool => tool.execute(
+      { memory_kind: 'experience', query: '绘画技巧' }, { signal: new AbortController().signal })
+    experienceTurn(reopenedAgent, 3)
+    decisionMode = 'allow'
+    const experience = await readExperience(recall)
+    assert.equal(experience.ok, true)
+    assert.match(experience.context, /绘画技巧/)
+    assert.equal(privateReadCalls, before + 2)
+
+    for (const [turn, change] of [
+      [4, () => { reopenedScope = { accountTag: 'bbbbbbbbbbbbbbbb', epoch: 2 } }],
+      [6, () => { reopenedId = replacementAgent.id; reopenedMemory.refreshSessionMount() }],
+    ]) {
+      experienceTurn(reopenedAgent, turn)
+      decisionMode = 'pending'
+      releaseDecision = null
+      const pending = readExperience(recall)
+      assert.equal(typeof releaseDecision, 'function')
+      change()
+      releaseDecision({ ok: true, candidateId: 'private-read', proof: { test: true } })
+      const stale = await pending
+      assert.equal(stale.ok, false)
+      assert.equal(stale.context, '')
+      assert.equal(stale.source, 'disabled')
+      assert.equal(privateReadCalls, before + 2)
+
+      // A fresh denial on the active binding cannot reuse a previous approval.
+      const current = reopenedId === reopenedAgent.id ? reopenedAgent : replacementAgent
+      experienceTurn(current, turn + 1)
+      decisionMode = 'deny'
+      const denied = await readExperience(current.tools.get('dafeiyu_memory_recall'))
+      assert.equal(denied.ok, false)
+      assert.equal(denied.reason, 'life-private-read-declined', JSON.stringify(denied))
+      assert.equal(privateReadCalls, before + 2)
+    }
   } finally {
     reopenedMemory.stop()
   }

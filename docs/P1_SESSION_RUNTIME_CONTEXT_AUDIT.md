@@ -224,3 +224,61 @@ This design can cover DSH preset tools without registering QQ plugin tools on th
 - Tool guard contract and execution fields: packages/core/tools/README.md and packages/core/tools/src/index.ts / contracts.ts at dsh-v0.3.0-rc.5.
 - Guard semantics: scoped monotonic denial after extensible pre-execute/approval and before dispatch; ToolExecution carries the calling Agent and AbortSignal.
 
+
+
+## 10. R3 snapshot follow-up — 2026-12-29
+
+This addendum supersedes only the affected observations above; the original first-pass audit remains as historical evidence.
+
+### 10.1 Transport/account generation
+
+The first-pass concern P1-QQ-02 remains valid at the full RuntimeContext level: the durable task record still has no versioned cross-plugin account-generation envelope. However, the QQ /task dispatch path now has a narrower in-memory fence:
+
+- `ChatBridge.launchTaskAgent` captures the active `connection.socket` object before awaiting preset resolution.
+- The per-Agent guard compares the current socket object by reference on every DSH tool dispatch, in addition to checking `selfId`.
+- The periodic authority watcher uses the same guard and requests Agent cancellation when the socket reference changes.
+- A same-self_id reverse WebSocket replacement is therefore rejected even if the connection's boolean connected state never transitions through false.
+- This is not a durable numeric accountGeneration, does not yet cover Life/Bilibili/host sessions, and cannot revoke an already-dispatched side effect.
+
+The guard and integration regression are covered by passing Windows Node 24 CI for commit `4a4340814fcb5ac4c141cdb705d4b42b70868ef1`.
+
+### 10.2 Notification delivery state correction
+
+The old P1-QQ-05 wording described a generic `delivery='failed'` path and is obsolete for the current R3 snapshot. Current `AsyncTaskRunner` uses explicit states:
+
+- `pending`: not attempted;
+- `claimed`: durable claim before transport call;
+- `rejected-definite`: pre-dispatch persistence/online failure, safe to retry;
+- `sent-confirmed`: transport returned a non-empty message ID;
+- `outcome-unknown`: transport returned no verifiable ID or threw after possible partial delivery; do not blindly retry;
+- `suppressed-policy`: owner/admin authority is no longer valid.
+
+This intentionally favors at-most-once notification where transport outcome is ambiguous. The remaining tradeoff is that an unknown outcome can leave the user without a confirmed completion notice; operator-visible recovery is a future improvement, not grounds for blind resend.
+
+### 10.3 Remaining P1 scope
+
+- Introduce a trusted RuntimeContext factory and immutable context envelope shared across Life and QQ; do not persist live handles or AbortSignal.
+- Define a proper account-generation source at the OneBot connection owner and Life/Bilibili account binding boundaries, then adapt it into RuntimeContext. Socket object identity remains a temporary QQ-specific fence.
+- Bind task/turn/execution IDs through Agent events and usage telemetry; ensure late events can only close diagnostics, never mutate a newer task/session.
+- Audit every preset-exposed privileged tool's cooperative cancellation and final side-effect commit point. The DSH dispatch guard cannot undo an already-running tool.
+- Measure whether the synchronous /task receipt send materially delays the task pump under a slow transport before changing ordering; preserve the deterministic acceptance receipt.
+- Complete isolated DSH staging for same-account socket replacement, account rebind, admin hot reload, in-flight tool cancellation and notification reconnect/crash cases.
+
+
+## 11. RuntimeContextV1 implementation follow-up — 2026-12-29
+
+The earlier source audit described the context as implicit. A first QQ-only implementation now exists; this supersedes only the relevant gap status, not the remaining cross-plugin findings.
+
+- New `shared/runtime-context.mjs` provides a trusted immutable version-1 context factory, structural/source-channel validation, expected identity checks and legal lifecycle snapshots.
+- `OneBotConnection.accountGeneration` advances on socket bind/attach, replacement, active close and stop. It is process-local; it is not yet a durable account binding generation shared with Life/Bilibili.
+- `ChatBridge.launchTaskAgent` captures the current bot ID, socket reference and generation before awaiting preset selection, then constructs a QQ-private RuntimeContext bound to the exact generated DSH Session and task deadline.
+- The per-Agent dispatch guard validates this context and compares the captured generation to the current OneBot generation. Socket object identity remains an additional replacement fence.
+- `AsyncTaskRunner` rejects Session events that do not match the live task context, moves context to `cancelling` on user cancel/timeout/stop, and moves it to a terminal lifecycle at finalization. The bridge transitions it on live authority revocation. The context is not restored as authority; restored running tasks remain non-replayable.
+- Installer and staging scripts now copy/mirror the shared module at the real `<DSH_HOME>/shared/` path. A OneBot overlay-sync patch carries the updated package files.
+
+Still open: verified inbound `turnId/messageId` propagation; durable or cross-plugin account generation; Life/Bilibili account binding adapters; parent/child context narrowing; cancellation at external side-effect commit points; event/usage correlation by execution ID; and isolated real DSH staging. CI success is not a substitute for those runtime tests.
+
+
+### 11.1 Verification evidence
+
+Windows Node 24 CI passed on the RuntimeContext overlay-sync commit: 127 source files syntax-checked; `check-all` 4/4; 201/201 offline tests with zero failures/skips; privacy scan; both pinned release patches applied and matched all 50 Life and 28 OneBot overlay files exactly; native ESM memory runtime integration and cross-session rebind integration passed. The run did not start a real DSH Desktop instance or use production credentials. The remaining staging and in-flight side-effect tests remain open.

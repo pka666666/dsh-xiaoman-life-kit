@@ -1,0 +1,94 @@
+const shanghaiDay = t => new Date(t).toLocaleDateString('en-CA', { timeZone: 'Asia/Shanghai' })
+
+// One queue per owner bridge. Store lifetime and configuration stay with the caller.
+export function createProactiveOutbox({
+  store, stats, isClosed, getConfig, classify, clean, digest, now, warn,
+  resolveSender,
+}) {
+  let flushing = false
+
+  function readPolicy() {
+    try {
+      const cfg = getConfig()
+      if (!cfg || typeof cfg !== 'object' || Array.isArray(cfg) || typeof cfg.then === 'function') return null
+      const { masterEnabled, qqOwnerProactiveEnabled, qqOwnerProactiveCooldownMinutes, qqOwnerProactiveDailyLimit } = cfg
+      if ([masterEnabled, qqOwnerProactiveEnabled].some(v => v !== undefined && typeof v !== 'boolean')) return null
+      return { masterEnabled, qqOwnerProactiveEnabled, qqOwnerProactiveCooldownMinutes, qqOwnerProactiveDailyLimit }
+    } catch { return null }
+  }
+
+  function queueProactive(text, { reason = 'life-share', dedupeKey = '' } = {}) {
+    if (isClosed()) return { ok: false, reason: 'closed' }
+    const c = readPolicy()
+    if (!c) return { ok: false, reason: 'config-unavailable' }
+    if (c.masterEnabled === false || c.qqOwnerProactiveEnabled === false) return { ok: false, reason: 'disabled' }
+    const body = clean(text, 360)
+    if (body.length < 4) return { ok: false, reason: 'empty' }
+    // Classifier exceptions may contain the message. Never log or persist them.
+    try {
+      const { categories, sensitivity } = classify(body)
+      if (!Array.isArray(categories) || !categories.every(v => typeof v === 'string' && v.trim()) ||
+          ![undefined, 'normal', 'restricted'].includes(sensitivity)) {
+        return { ok: false, reason: 'classification-unavailable' }
+      }
+      if (categories.length || sensitivity === 'restricted') return { ok: false, reason: 'sensitive', categories }
+    } catch { return { ok: false, reason: 'classification-unavailable' } }
+    const id = digest((dedupeKey || '') + ':' + body, 24)
+    const r = store.enqueueOutbox({ id, text: body, reason: clean(reason, 40), at: now() })
+    if (r.duplicate) return { ok: true, duplicate: true, pending: store.outboxPendingCount() }
+    stats.proactiveQueued++
+    return { ok: true, queued: true, pending: store.outboxPendingCount() }
+  }
+  function notifyLifeReflection(items = []) {
+    if (!Array.isArray(items)) return { ok: false }
+    for (const item of items.slice(0, 2)) {
+      const text = clean(item?.text, 240)
+      if (text.length < 8) continue
+      const message = '主人，小满刚才在 life 里有了个新念头，想告诉你：' + text
+      const r = queueProactive(message, { reason: 'life-reflection', dedupeKey: 'reflection:' + digest(text, 12) })
+      if (r.reason === 'classification-unavailable' || r.reason === 'config-unavailable') return r
+      if (r?.ok && !r.duplicate) { void flushProactive(); break }
+    }
+    return { ok: true }
+  }
+  async function flushProactive() {
+    if (isClosed() || flushing) return { ok: false, reason: flushing ? 'busy' : 'closed' }
+    const c = readPolicy()
+    if (!c) return { ok: false, reason: 'config-unavailable' }
+    if (c.masterEnabled === false || c.qqOwnerProactiveEnabled === false) return { ok: false, reason: 'disabled' }
+    const pendingNow = store.outboxPendingCount()
+    if (!pendingNow) return { ok: true, sent: 0, pending: 0 }
+    const t = now(), send = resolveSender()
+    if (typeof send !== 'function') return { ok: false, reason: 'transport-unavailable', pending: pendingNow }
+    const cooldown = Math.max(5, Number(c.qqOwnerProactiveCooldownMinutes) || 180) * 60000, daily = Math.max(1, Math.min(5, Number(c.qqOwnerProactiveDailyLimit) || 2))
+    if (t - store.getMetaNumber('outbox.lastAttemptAt', 0) < 60000) return { ok: false, reason: 'retry-wait', pending: pendingNow }
+    const today = shanghaiDay(t); let day = store.getMeta('outbox.day', ''), dayCount = store.getMetaNumber('outbox.dayCount', 0)
+    if (day !== today) { day = today; dayCount = 0; store.setMeta('outbox.day', day); store.setMeta('outbox.dayCount', '0') }
+    const lastSentAt = store.getMetaNumber('outbox.lastSentAt', 0)
+    if (lastSentAt && t - lastSentAt < cooldown) return { ok: true, sent: 0, pending: pendingNow, skipped: 'cooldown' }
+    if (dayCount >= daily) return { ok: true, sent: 0, pending: pendingNow, skipped: 'daily-limit' }
+    const item = store.claimNextOutbox({ at: t })
+    if (!item) return { ok: false, reason: 'retry-wait', pending: pendingNow }
+    flushing = true
+    try {
+      const r = await send({ text: item.text, reason: item.reason })
+      if (r?.ok === true) {
+        store.completeOutbox(item.id, { at: now() })
+        store.setMeta('outbox.lastSentAt', String(now()))
+        store.setMeta('outbox.day', day); store.setMeta('outbox.dayCount', String(dayCount + 1))
+        stats.proactiveSent++
+        return { ok: true, sent: 1, pending: store.outboxPendingCount() }
+      }
+      stats.errors++
+      store.failOutbox(item.id, { at: now(), error: r?.error || 'unknown' })
+      return { ok: false, reason: 'send-failed', error: clean(r?.error || 'unknown', 100), pending: store.outboxPendingCount() }
+    } catch (error) {
+      stats.errors++
+      store.failOutbox(item.id, { at: now(), error: error?.message || String(error) })
+      warn('主动分享发送失败：' + clean(error?.message || error, 100))
+      return { ok: false, reason: 'send-failed', pending: store.outboxPendingCount() }
+    } finally { flushing = false }
+  }
+
+  return { queueProactive, notifyLifeReflection, flushProactive }
+}

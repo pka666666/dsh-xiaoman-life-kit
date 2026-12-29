@@ -294,3 +294,92 @@ No implementation is claimed yet. The actual installed 0.3.0-rc.5 package tree m
 ## 最终交付入口
 
 完整交接总文档已汇总至 [FINAL_HANDOFF_20261229.md](./FINAL_HANDOFF_20261229.md)。后续 GPT-6.3 应先读取该文档，再按其中的 P1 真实 DSH staging 验收顺序继续；不应重复 R3 已完成的修复或提前改变 Life 自主调度节奏。
+
+
+### 2026-12-29 — Life 模型调用覆盖审计
+
+- 检查 index.js 中 hostText / invokeMemoryPrompt / invokeInteractionPrompt 的真实调用链，以及 autonomous-planner.mjs、life-reflection.mjs 的主要调用点。主 Life Host 路径已集中经过统一 wrapper；自主规划主决策、续接/重选、视频回访/追问与重试、反思初始/追问均走 invokeInteractionPrompt；记忆检索/整理走 invokeMemoryPrompt。
+- 两类 wrapper 已采集 provider usage snapshot、scene/trigger、provider/model、reasoning effort、wrapper duration、admission、账号 scope 和结果状态。无需再造第二套覆盖主 Life 的采集器。
+- 覆盖边界：模型连接自检明确排除常规统计；memeRules 通过 hostText 直接调用，尚未写入 journal；QQ /task 单独使用 Session 累计投影，不能直接与 Host journal 相加。
+- 现有 dailySummary 仅输出总量与宽泛分类，缺少 per-scene/per-route token 归因、队列等待与 Provider 执行分段耗时。durationMs 是 wrapper 总耗时，不等于 Provider 纯耗时。journal 只保留 current + one rotated file，统计代表保留记录覆盖率而非全生命周期账本。
+- 详见 TOKEN_COST_OBSERVABILITY_PLAN.md §13。此次仅源码审计和文档更新，无代码改动、无测试执行、无生产行为调整。
+- 计划审计提交：aa8932307040f08dfd85e69a2b25e55b3d5afafb；交接文档提交：dde72705a94a08bf53d44b04b588cd5662ecccb5。
+
+
+### 2026-12-29 — 被动 Token 汇总第一批代码实现
+
+- `model-invocation-journal.mjs` 新增有界 `byScene` / `byRoute` 汇总，保留原 dailySummary 顶层字段；每组包含成功/失败、用量报告/缺失、各 Token 字段样本数与合计、wrapperDurationMs count/sum/max/固定区间直方图。
+- 分组 key 经过 SAFE 校验，最多 12 桶，溢出并入 other；未知用量保持 null，样本数用于区分未报告与实际零值，聚合溢出保持 null。
+- `test/model-usage-journal.test.mjs` 增加分组和耗时直方图断言。
+- 提交：`f768922`、`50a3add`、`b7141cd`、`becadb8`、`ad3d116`；方案文档 `137a104`；统一交接 `1d5fc9a`。
+- 尚未在本环境执行 Node 测试或 Windows CI，当前标记为“已实现、未验证”。wrapperDurationMs 包含调度等待与调用后检查，不代表 Provider 纯执行时间。QQ Session 用量仍单独统计。
+- 未调整模型、推理强度、调度、Life 自主节奏、情绪兴趣或记忆策略；未部署生产。
+
+
+### 2026-12-29 — Token 汇总 CI 失败定位与修复
+
+- 检查 Windows Actions run `run-A`：语法 135 文件、patch coverage、privacy scan 均通过；离线测试 260/261，唯一失败 `test/model-usage-journal.test.mjs`。根因：`byRoute` 的合法 `provider/model` 组合键包含 `/`，被原 SAFE 单标识校验拒绝，导致 `byRoute.unavailable` 不存在。
+- 修复为只允许两个独立 SAFE 标识符之间出现单个 `/`；不符合格式的键仍进入 `other`。测试改为断言 `unavailable/unavailable` 分组。
+- 修复提交：`a862863`、`38046d1`。尚未取得修复后 Windows CI 结果，当前仍标记未验证；需要 PR #15 Actions 复跑并确认全门禁通过。
+- 不涉及模型、人格、调度、记忆或自主行为修改；未合并 main、未部署生产。
+
+
+### 2026-12-29 — Token 汇总分组边界二次加固
+
+- 二次审查发现分组上限存在边界问题：先写入 12 个普通 key 后才出现 `other`，会变成 13 桶。现改为预留 `other` 槽位，包含溢出桶总数最多 12。
+- 对 `__proto__`、`constructor`、`toString` 等原型敏感 key 不作为普通对象属性，统一折叠到 `other`，避免摘要生成异常。
+- 新增 20 组数据的边界回归测试，验证 byRoute/byScene 均不超过 12 桶且溢出数量正确。
+- 提交：`01e4d4b`、`9811ec7`、`b16d73a`。最新 head 尚无 GitHub Actions run，修复未验证；必须等待 Windows Node 24 CI 后再标记通过。
+
+
+### 2026-12-29 — memeRules 模型调用纳入被动用量统计
+
+- 将 `invokeMemeRulesUpdatePrompt()` 纳入现有 account-scoped journal，记录解析后的 provider/model、provider usage、wrapper duration、结果/失败与 admission 标记；不增加模型调用，不记录 prompt/reply，不新建第二套账本。
+- `dailySummary()` 新增 `memeRules` 明确计数，byScene/byRoute 同时归因 Token。为兼容旧口径，`professional` 仍包含该类调用，因此 `memeRules` 是其重叠子类，不能与 professional 相加。
+- 新增独立测试覆盖 memeRules 分类及路由/场景 Token 归因。提交：`e3b73de`、`0052172`、`5cfe203`。
+- 先前 Windows CI `run-B` 启动时尚未包含本批代码；最新 PR head 还没有新 run，仍待 Windows CI 验证。
+
+
+### 2026-12-29 — CI 发现路由正则转义语法错误并修复
+
+- Windows CI run `run-B` 在语法检查阶段失败：`model-invocation-journal.mjs` 的 provider/model 组合正则把 `/` 前的反斜杠重复转义，导致 JavaScript 正则字面量语法错误；测试阶段未执行。
+- 已修正为单个转义符，提交 `72462f3f0c3be5da7f8e6f2bb3577d444b144eaa`。
+- 新 Windows CI run `run-C` 已创建，当前排队/执行中；未取得最终结果前不得标记通过。
+
+
+### 2026-12-29 — 耗时统计原型暂缓，恢复已验证补丁基线
+
+- 尝试新增 invocation ID、调度等待、Host 准备、首个流 chunk 和完整流耗时统计；在验收前主动撤回。
+- 原因：按 GitHub `v2.8.7` 标签重新生成 Life 补丁后，无法应用到 CI 实际固定的 npm `dsh-dafeiyu-life@2.8.7` 包，说明 GitHub 标签与 npm 发布包不能直接视为同一补丁基线。
+- 已恢复上一轮已验证的 overlay、测试和发行补丁；耗时原型未进入发行代码，不改变模型、人格、记忆或自主生活行为。
+- 上一轮 Windows CI 的 263/263 及固定上游补丁验证只证明旧基线；当前恢复提交仍需重新跑 CI。后续必须先取得 `verify-patch-apply.mjs` 使用的精确 npm tarball/gitHead，再基于该版本制作最小补丁，不能再用 GitHub tag 代替。
+
+
+### 2026-12-29 — 分阶段耗时统计恢复，精确发行补丁通过
+
+- 找到 2.8.7 精确源码基准 `f51b0e4be73e8995395e95dfa8e7a5ee6da63a4a`（该提交 package.json 版本为 2.8.7），不再使用不匹配的标签源码。
+- 修正补丁生成器：文件以换行结尾时，移除 split 产生的虚拟空元素，避免 EOF 上下文多算一行。
+- 恢复被动统计：每条 wrapper journal 记录 UUID、原 scheduler 准入等待、Host helper 准备时间、首个 stream chunk 到达时间、DSH 暴露流完整 wall time。明确不冒充 Provider attempt ID 或 Provider 内部推理耗时；数据可空、有界，不记录 prompt/reply。
+- Windows CI run 583 全部通过：语法 135 文件；补丁覆盖 Life 49 / OneBot 28；隐私扫描无命中；离线测试 **265/265**；固定补丁应用后 Life 50 / OneBot 28 文件逐字节 LF 归一一致。
+- 成功 run 中包含临时诊断输出，随后已删除 `verify-patch-apply.mjs` 的临时代码；最终 head 仍需干净 CI 再验一次。未改模型/推理强度/提示词/调度策略/自主生活/记忆/人格。
+
+
+### 2026-12-29 — 分阶段耗时统计最终干净 CI 通过
+
+- 移除 `verify-patch-apply.mjs` 临时诊断输出后，Windows Node 24 CI run 586 再次全门禁通过。
+- 语法 135 文件；Life/OneBot 补丁覆盖 49/28；隐私扫描无命中；离线测试 265/265；固定补丁应用后 Life 50 / OneBot 28 文件逐字节 LF 归一一致。
+- 当前耗时统计实现、测试和发行补丁均已验证。仍未覆盖真实 Provider 用量/时延、Provider 内部重试次数、价格匹配、QQ 前台逐回合用量，以及 24–48 小时真实观察。未部署、未合并 main。
+
+
+### 2026-12-29 — QQ 前台 Token 覆盖审计
+
+- 核对 DSH 0.3.0-rc.5 token-meter 源码：`tokenUsage` 是按 Session 累计的四个互斥桶；同一 turn/step 的 stream sample 会被最终 assistant/message 替换，`llm/retry-started` 会关闭替换槽，使重试单独计入。因此 settled projection 是 Session 累计快照，不是单次 Provider attempt。
+- QQ `/task` 已在独立 task Session idle 后读取累计快照；普通 QQ 前台 `ChatBridge.onSessionEvent()` 目前没有记录 token 用量，是覆盖缺口。
+- 安全实现应在 turn/start 取基线、turn/end 取最终快照，仅当 Session ID/账号 generation 未变且各桶单调时记录 per-turn delta；缺失、重置、回退或重绑均记 unknown 并重置基线。需要独立有界隐私安全 journal；先确认 npm 0.12.1 精确源码基线再改 OneBot 补丁。本轮未改 QQ 生产代码。
+
+
+### 2026-12-29 — 最新 CI run 593 全门禁通过
+
+- 新增失败流耗时采集回归与 QQ projection 来源审计后，Windows Node 24 CI run 593 通过：语法 135 文件；Life/OneBot 补丁覆盖 49/28；隐私扫描无命中；离线测试 265/265；固定补丁应用后 Life 50 / OneBot 28 文件逐字节 LF 归一一致。
+- 耗时 observer 已覆盖成功/失败流、observer 隔离、UUID 唯一、分段聚合与非法值拒绝。
+- QQ 前台逐回合用量仍是明确缺口；下一步是基于同一 Session 的累计 projection 起止快照构建隐私安全 delta journal，先确认 npm 0.12.1 精确上游包基线。

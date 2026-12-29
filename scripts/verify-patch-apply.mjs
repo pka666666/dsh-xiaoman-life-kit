@@ -1,5 +1,6 @@
 #!/usr/bin/env node
-// Networked release check: unpack the exact npm versions targeted by the overlays,
+// Use --local-archives <dir> for offline validation against pinned release tarballs.
+// Otherwise unpack the exact npm versions targeted by the overlays,
 // apply the distributable patches, then compare every resulting file to overlay/.
 import fs from 'node:fs'
 import os from 'node:os'
@@ -9,6 +10,10 @@ import { gunzipSync } from 'node:zlib'
 import { fileURLToPath } from 'node:url'
 
 const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
+if (process.argv.length !== 2 && (process.argv.length !== 4 || process.argv[2] !== '--local-archives')) {
+  throw new Error('Usage: node scripts/verify-patch-apply.mjs [--local-archives <dir>]')
+}
+const local = process.argv[3]
 const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'xiaoman-patch-apply-'))
 const npm = process.platform === 'win32' ? 'npm.cmd' : 'npm'
 const run = (command, args, cwd) => {
@@ -70,6 +75,7 @@ function extractTarGz(archive, destination) {
   }
 }
 const mismatches = []
+const patchedRoots = new Map()
 const packages = [
   { name: 'dsh-dafeiyu-life', version: '2.8.7' },
   { name: 'dsh-onebot-qq', version: '0.12.1' },
@@ -81,11 +87,15 @@ try {
     const packDir = path.join(temp, pkg.name)
     const packageRoot = pkg.name === 'dsh-dafeiyu-life'
       ? path.join(temp, 'node_modules', '@deepseek-ai', 'dsh-dafeiyu-life', 'package')
-      : path.join(packDir, 'package')
+      : path.join(temp, 'profiles', 'desktop', 'node_modules', 'dsh-onebot-qq')
+    patchedRoots.set(pkg.name, packageRoot)
     fs.mkdirSync(packDir, { recursive: true })
-    const packed = JSON.parse(run(npm, ['pack', pkg.name + '@' + pkg.version, '--json', '--pack-destination', packDir], repo))
-    const archive = path.join(packDir, packed[0].filename)
+    const archive = local
+      ? path.join(local, (pkg.name === 'dsh-dafeiyu-life' ? 'life-' : 'onebot-') + pkg.version + '.tgz')
+      : path.join(packDir, JSON.parse(run(npm, ['pack', pkg.name + '@' + pkg.version, '--json', '--pack-destination', packDir], repo))[0].filename)
     extractTarGz(archive, packageRoot)
+    const manifest = JSON.parse(fs.readFileSync(path.join(packageRoot, 'package.json'), 'utf8'))
+    if (manifest.name !== pkg.name || manifest.version !== pkg.version) throw new Error('Wrong package: ' + archive)
     // The overlays and patches intentionally use LF even where the published tarball uses CRLF.
     for (const rel of overlayFiles) {
       const upstream = path.join(packageRoot, rel)
@@ -95,12 +105,15 @@ try {
       }
     }
     const patch = path.join(repo, 'patches', pkg.name + '.patch')
-    run('git', ['apply', '--check', patch], packageRoot)
-    run('git', ['apply', patch], packageRoot)
+    const apply = file => {
+      const args = ['-c', 'core.autocrlf=false', 'apply']
+      run('git', [...args, '--check', file], packageRoot)
+      run('git', [...args, file], packageRoot)
+    }
+    apply(patch)
     const overlaySyncPatch = path.join(repo, 'patches', pkg.name + '-overlay-sync.patch')
     if (fs.existsSync(overlaySyncPatch)) {
-      run('git', ['apply', '--check', overlaySyncPatch], packageRoot)
-      run('git', ['apply', overlaySyncPatch], packageRoot)
+      apply(overlaySyncPatch)
     }
     for (const rel of overlayFiles) {
       const expected = fs.readFileSync(path.join(overlayRoot, rel), 'utf8').replaceAll('\r\n', '\n')
@@ -124,6 +137,11 @@ try {
     }
   }
   if (mismatches.length) throw new Error('patch result differs from overlay:\n' + mismatches.join('\n'))
+  const result = run(process.execPath, [
+    path.join(repo, 'scripts', 'verify-session-rebind.mjs'),
+    patchedRoots.get('dsh-dafeiyu-life'), patchedRoots.get('dsh-onebot-qq'),
+  ], repo)
+  if (result) console.log(result)
 } finally {
   fs.rmSync(temp, { recursive: true, force: true })
 }

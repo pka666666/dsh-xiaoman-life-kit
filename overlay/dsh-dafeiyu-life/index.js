@@ -5176,12 +5176,12 @@ ${persona ? '你在这个场景下的角色人格与表达方式（真实性和�
   const hostModel = () => {const llm=hostLlmService(ctx);firstStart.observeHost(Boolean(llm));return llm}
   const hostSelection = () => ctx.get('agentDefaultModel')?.currentSelection?.() ?? null
   const rawModelDebug=createModelRawDebug({dataDir:stateDir,enabled:/-dev(?:\.|$)/.test(loadedPluginVersion),logger:{warn:msg=>log(msg)}})
-  const hostText = (llm, prompt, custom, maxChars, timeoutMs, {cancelOnPause=false,standalone=false,resolvedRoute=false,debugScene='host-text',effortSource='resolved-route'}={}) => {
+  const hostText = (llm, prompt, custom, maxChars, timeoutMs, {cancelOnPause=false,standalone=false,resolvedRoute=false,onUsage,onTiming,debugScene='host-text',effortSource='resolved-route'}={}) => {
     if(!standalone&&!platformReady())throw Error(platformMessage())
     if(cancelOnPause&&cfg.masterEnabled!==true)throw Error('大肥鱼已暂停，不启动后台模型调用')
     const debugObserver=rawModelDebug.observer({scene:debugScene,effortSource,accountScope:trustedLifeAccountTag()})
     const invoke=signal=>runHostModelText({
-      debugObserver,llm, prompt, selection:resolvedRoute?{}:hostSelection(), custom:resolvedRoute?custom:withDefaultModelEffort(cfg,custom), maxChars, timeoutMs, signal,
+      debugObserver,onUsage,onTiming,llm, prompt, selection:resolvedRoute?{}:hostSelection(), custom:resolvedRoute?custom:withDefaultModelEffort(cfg,custom), maxChars, timeoutMs, signal,
     })
     return instanceWork.run(()=>cancelOnPause?pauseableHostModels.run(invoke):invoke(),'宿主模型调用')
   }
@@ -5202,8 +5202,20 @@ ${persona ? '你在这个场景下的角色人格与表达方式（真实性和�
     const native = hostModel()
     if (native) {
       const custom = configuredTaskModelRoute(cfg,'memeRules')
+      const expectedScope=trustedLifeAccountTag(),epoch=accountBinding.generation(),started=Date.now()
+      let attemptedRoute,tokenUsage=null,phaseTimings={}
+      const onUsage=usage=>{tokenUsage=usage}
+      const onTiming=timing=>Object.assign(phaseTimings,timing)
       recordModelTask(stateDir,'memeRules')
-      return hostText(native, promptText, custom, 120_000, 90_000,{debugScene:'memeRules'})
+      try{
+        attemptedRoute=resolveHostModelRoute(hostSelection(),withDefaultModelEffort(cfg,custom))
+        const output=await hostText(native,promptText,attemptedRoute,120_000,90_000,{debugScene:'memeRules',resolvedRoute:true,onUsage,onTiming})
+        if(accountBinding.generation()===epoch)modelInvocationJournal.record({tokenUsage,scene:'memeRules',trigger:'meme-rules-update',expectedScope,durationMs:Date.now()-started,...phaseTimings,admitted:Boolean(attemptedRoute),provider:attemptedRoute.provider,model:attemptedRoute.model,reasoningEffort:attemptedRoute.reasoningEffort??null})
+        return output
+      }catch(error){
+        if(accountBinding.generation()===epoch)modelInvocationJournal.record({tokenUsage,scene:'memeRules',trigger:'meme-rules-update',expectedScope,durationMs:Date.now()-started,...phaseTimings,admitted:Boolean(attemptedRoute),provider:attemptedRoute?.provider||'',model:attemptedRoute?.model||'',reasoningEffort:attemptedRoute?attemptedRoute.reasoningEffort??null:undefined,error})
+        throw error
+      }
     }
     throw hostUnavailable()
   }
@@ -5260,7 +5272,9 @@ ${persona ? '你在这个场景下的角色人格与表达方式（真实性和�
     const start=Date.now(),expectedScope=trustedLifeAccountTag(),mode=getSessionIntegration(),epoch=accountBinding.generation()
     const standalone=localMemoryReady()&&!platformReady()
     const route=consolidation&&!standalone?'reflection':'memory'
-    let attemptedRoute
+    let attemptedRoute, tokenUsage = null, phaseTimings={}
+    const onUsage = usage => { tokenUsage = usage }
+    const onTiming = timing => Object.assign(phaseTimings,timing)
     // Standalone memory is intentionally available in memory-foundation mode.
     // It must be pinned to that exact host generation, but must not depend on
     // the platform-only automaticSession scope (which is unavailable offline).
@@ -5272,18 +5286,19 @@ ${persona ? '你在这个场景下的角色人格与表达方式（真实性和�
         ? isLocalLifeWillingnessScope(localWillingnessScope)&&!platformReady()
         : standalone?mode.mode==='memory-foundation'&&!platformReady():automaticSession.current()
       return generationCurrent&&memoryCurrent&&isCurrent()}
-    const work=()=>{if(!stillCurrent()||standalone&&!standaloneMemoryModelReady())throw sessionIntegrationPaused();return invokeMemoryPromptRaw(promptText,maxChars,{standalone,route,consolidation,onRoute:value=>{attemptedRoute=value}})}
-    try{const output=standalone?await lifeResourceScheduler.runOwnerMemory(work,{waitMs:20_000}):await lifeResourceScheduler.run({lane:'background',resources:{model:1},waitMs:20_000},work)
+    const work=()=>{if(!stillCurrent()||standalone&&!standaloneMemoryModelReady())throw sessionIntegrationPaused();return invokeMemoryPromptRaw(promptText,maxChars,{standalone,route,consolidation,onUsage,onTiming,onRoute:value=>{attemptedRoute=value}})}
+    const schedulerRequestedAt=Date.now()
+    try{const output=standalone?await lifeResourceScheduler.runOwnerMemory(async()=>{phaseTimings.schedulerWaitMs=Date.now()-schedulerRequestedAt;return work()},{waitMs:20_000}):await lifeResourceScheduler.run({lane:'background',resources:{model:1},waitMs:20_000},async()=>{phaseTimings.schedulerWaitMs=Date.now()-schedulerRequestedAt;return work()})
       if(!stillCurrent())throw sessionIntegrationPaused()
-      modelInvocationJournal.record({scene:route,trigger:'memory',expectedScope,durationMs:Date.now()-start,
+      if(accountBinding.generation()===epoch)modelInvocationJournal.record({tokenUsage,scene:route,trigger:'memory',expectedScope,durationMs:Date.now()-start,...phaseTimings,
         provider:attemptedRoute?.provider||'',
         model:attemptedRoute?.model||'',reasoningEffort:attemptedRoute?attemptedRoute.reasoningEffort??null:undefined})
       return output
-    }catch(error){modelInvocationJournal.record({scene:route,trigger:'memory',expectedScope,durationMs:Date.now()-start,
+    }catch(error){if(accountBinding.generation()===epoch)modelInvocationJournal.record({tokenUsage,scene:route,trigger:'memory',expectedScope,durationMs:Date.now()-start,...phaseTimings,
         provider:attemptedRoute?.provider||'',
         model:attemptedRoute?.model||'',reasoningEffort:attemptedRoute?attemptedRoute.reasoningEffort??null:undefined,error});throw error}
   }
-  async function invokeMemoryPromptRaw(promptText,maxChars=4200,{standalone=false,route='memory',consolidation=false,onRoute=()=>{}}={}) {
+  async function invokeMemoryPromptRaw(promptText,maxChars=4200,{standalone=false,route='memory',consolidation=false,onUsage,onTiming,onRoute=()=>{}}={}) {
     refreshCfg()
     const cancelOnPause=consolidation||automaticSession.scopedRevision?.()!==undefined
     if(cancelOnPause&&cfg.masterEnabled!==true)throw Error('大肥鱼已暂停，不启动后台模型调用')
@@ -5297,7 +5312,7 @@ ${persona ? '你在这个场景下的角色人格与表达方式（真实性和�
       onRoute(actual)
       recordModelTask(stateDir,route)
       const prompt=boundedText(String(promptText),16500)
-      return hostText(native,prompt,actual,maxChars,35_000,{standalone,cancelOnPause,resolvedRoute:true,debugScene:route,effortSource:taskModelEffortSource(cfg,route,actual)})
+      return hostText(native,prompt,actual,maxChars,35_000,{standalone,cancelOnPause,onUsage,onTiming,resolvedRoute:true,debugScene:route,effortSource:taskModelEffortSource(cfg,route,actual)})
     }
     throw hostUnavailable()
   }
@@ -5307,17 +5322,20 @@ ${persona ? '你在这个场景下的角色人格与表达方式（真实性和�
     const trigger=channel==='dm'?'incoming-dm':channel==='comment'?'incoming-comment':'host'
     const lane=channel==='dm'||channel==='comment'||route==='ownerDmAgent'?'social':
       route==='reflection'?'background':route==='videoSummary'?'background':route==='behaviorDecision'?'continuation':'exploration'
-    let attemptedRoute
+    let attemptedRoute, tokenUsage = null, phaseTimings={}
+    const onUsage = usage => { tokenUsage = usage }
+    const onTiming = timing => Object.assign(phaseTimings,timing)
+    const schedulerRequestedAt=Date.now()
     try{const output=await lifeResourceScheduler.run({lane,resources:{model:1},waitMs:lane==='social'?15_000:25_000},
-      ()=>{if(!automaticSession.current()||accountBinding.generation()!==epoch||trustedLifeAccountTag()!==expectedScope)throw sessionIntegrationPaused();return invokeInteractionPromptRaw(promptText,maxChars,{...options,onRoute:route=>{attemptedRoute=route}})})
+      ()=>{phaseTimings.schedulerWaitMs=Date.now()-schedulerRequestedAt;if(!automaticSession.current()||accountBinding.generation()!==epoch||trustedLifeAccountTag()!==expectedScope)throw sessionIntegrationPaused();return invokeInteractionPromptRaw(promptText,maxChars,{...options,onUsage,onTiming,onRoute:route=>{attemptedRoute=route}})})
       // Provider work already started: discard a stale response, without treating it as an unstarted/refundable admission.
       if(!automaticSession.current()||accountBinding.generation()!==epoch||trustedLifeAccountTag()!==expectedScope)throw Error('life-model-result-scope-changed')
-      modelInvocationJournal.record({scene:route==='videoSummary'?'video-summary':route,trigger,expectedScope,durationMs:Date.now()-start,purpose:options.decisionPurpose,admitted:Boolean(attemptedRoute),
+      if(accountBinding.generation()===epoch)modelInvocationJournal.record({tokenUsage,scene:route==='videoSummary'?'video-summary':route,trigger,expectedScope,durationMs:Date.now()-start,...phaseTimings,purpose:options.decisionPurpose,admitted:Boolean(attemptedRoute),
         provider:attemptedRoute?.provider||'',model:attemptedRoute?.model||'',reasoningEffort:attemptedRoute?attemptedRoute.reasoningEffort??null:undefined})
       return output
-    }catch(error){modelInvocationJournal.record({scene:route==='videoSummary'?'video-summary':route,trigger,expectedScope,durationMs:Date.now()-start,purpose:options.decisionPurpose,admitted:Boolean(attemptedRoute),provider:attemptedRoute?.provider||'',model:attemptedRoute?.model||'',reasoningEffort:attemptedRoute?attemptedRoute.reasoningEffort??null:undefined,error});throw error}
+    }catch(error){if(accountBinding.generation()===epoch)modelInvocationJournal.record({tokenUsage,scene:route==='videoSummary'?'video-summary':route,trigger,expectedScope,durationMs:Date.now()-start,...phaseTimings,purpose:options.decisionPurpose,admitted:Boolean(attemptedRoute),provider:attemptedRoute?.provider||'',model:attemptedRoute?.model||'',reasoningEffort:attemptedRoute?attemptedRoute.reasoningEffort??null:undefined,error});throw error}
   }
-  async function invokeInteractionPromptRaw(promptText, maxChars = 450, { requireMasterEnabled = true, modelRoute = 'interaction', onRoute = ()=>{} } = {}) {
+  async function invokeInteractionPromptRaw(promptText, maxChars = 450, { requireMasterEnabled = true, modelRoute = 'interaction', onUsage, onTiming, onRoute = ()=>{} } = {}) {
     refreshCfg()
     if (requireMasterEnabled && cfg.masterEnabled !== true) throw new Error('大肥鱼已暂停，不生成互动回复')
     const native=hostModel()
@@ -5326,7 +5344,7 @@ ${persona ? '你在这个场景下的角色人格与表达方式（真实性和�
       const actual=resolveHostModelRoute(hostSelection(),withDefaultModelEffort(cfg,custom))
       onRoute(actual)
       recordModelTask(stateDir,modelRoute==='videoSummary'?'video':modelRoute)
-      return hostText(native,promptText,actual,maxChars,120_000,{cancelOnPause:requireMasterEnabled,resolvedRoute:true,debugScene:modelRoute,effortSource:taskModelEffortSource(cfg,modelRoute,actual)})
+      return hostText(native,promptText,actual,maxChars,120_000,{cancelOnPause:requireMasterEnabled,onUsage,onTiming,resolvedRoute:true,debugScene:modelRoute,effortSource:taskModelEffortSource(cfg,modelRoute,actual)})
     }
     throw hostUnavailable()
   }
@@ -12682,7 +12700,7 @@ logger:{warn:m=>log('社交意图：'+m)}
     if (req.method === 'GET' && path === '/api/bili-duty/model-invocations') {
       // Only bounded metadata for the current verified account; never prompt,
       // reply, token secret, UID or raw provider error response.
-      return sendJson(res,200,{ok:true,coverage:'host-model-only',tokens:'not-reported',
+      return sendJson(res,200,{ok:true,coverage:'host-model-only',tokens:'partial-provider-usage',
         videoHeadlessCallsNotCovered:false,daily:modelInvocationJournal.dailySummary(),entries:modelInvocationJournal.recent(40)})
     }
     if (req.method === 'GET' && path === '/api/bili-duty/model-usage') {

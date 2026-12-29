@@ -105,6 +105,13 @@ export class OneBotConnection {
     reconnectTimer;
     reconnectAttempts = 0;
     connectedFlag = false;
+    /** Monotonic process-local generation for the currently bound OneBot account transport. */
+    accountGeneration = 0;
+    _advanceAccountGeneration() {
+        this.accountGeneration = Number.isSafeInteger(this.accountGeneration) && this.accountGeneration < Number.MAX_SAFE_INTEGER
+            ? this.accountGeneration + 1 : 1;
+        return this.accountGeneration;
+    }
     /** Reverse churn guard: timestamps (ms) of recent healthy-socket replacements. */
     reverseReplaces = [];
     /** W2-①: pending EADDRINUSE bind retry timer (reverse mode). */
@@ -198,6 +205,7 @@ export class OneBotConnection {
         }
         const socket = this.socket;
         this.socket = undefined;
+        if (socket !== undefined) this._advanceAccountGeneration();
         if (socket !== undefined) {
             socket.removeAllListeners();
             // #35: closing a CONNECTING dial goes through ws abortHandshake, which
@@ -421,6 +429,7 @@ export class OneBotConnection {
             return;
         }
         this.socket = socket;
+        this._advanceAccountGeneration();
         socket.on('open', () => {
             this.reconnectAttempts = 0;
             // W2-④: a successful dial (initial, ladder retry, or self-heal) fully
@@ -454,6 +463,7 @@ export class OneBotConnection {
             if (this.socket !== socket)
                 return; // stale socket: a newer dial has replaced it
             this.socket = undefined;
+            this._advanceAccountGeneration();
             this.stopHeartbeat();
             this.setConnected(false);
             this.failAllPending(new OneBotNotConnectedError('OneBot WS closed (code ' + code + ')'));
@@ -529,6 +539,7 @@ export class OneBotConnection {
     attachSocket(socket) {
         const previous = this.socket;
         this.socket = socket;
+        this._advanceAccountGeneration();
         this.lastPongAt = Date.now();
         socket.on('message', data => {
             // T1 (PR port): 任意回帧都算活信号——心跳探针是 get_status 动作包，
@@ -546,6 +557,7 @@ export class OneBotConnection {
             if (this.socket !== socket)
                 return; // stale socket: a newer dial-in replaced it
             this.socket = undefined;
+            this._advanceAccountGeneration();
             this.stopHeartbeat();
             this.setConnected(false);
             this.failAllPending(new OneBotNotConnectedError('OneBot WS closed (code ' + code + ')'));
