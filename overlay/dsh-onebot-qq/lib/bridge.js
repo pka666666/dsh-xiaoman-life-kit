@@ -739,7 +739,7 @@ export class ChatBridge {
             // adminUsers before host/web session authority can be elevated.
             try {
                 const userId = this.deps.resolveTrustedHostUserId(sessionId);
-                trustedHost = typeof userId === 'string' && /^[1-9]\\d{4,11}$/.test(userId);
+                trustedHost = typeof userId === 'string' && /^[1-9]\d{4,11}$/.test(userId);
                 currentAdmin = trustedHost && admins.includes(userId);
             }
             catch {
