@@ -400,3 +400,9 @@
 - CDE 隔离重跑：C01–C10、D01–D03、D05–D06 PASS；**D04/D07 仍 FAIL**（首文件已提交但上游 `dsh-tools` pipeline 在 aborted 时丢弃 `cancelled/operations/affectedPaths`，`partialPatchTruthful=false`），根因保留交架构/上游；**E01–E08 未重跑，继续 BLOCKED**（仅确认 helper 可启动做参数校验，无连通/窗口/键鼠请求）。
 - T11 前置 4 项离线通过：复杂任务提示与真实 tool view 校验；followup 复用同任务且不改原 prompt；workspace attach 条件与新建不复用旧 workspace；live runtime guard 拒绝旧 session/撤权/换账号代际/换连接/取消/无 agent。Skill 仍只用上游发现机制（只传做法、不携带权限身份），未扩展自动学习，T07 未放行不重构 T11。
 - 本地门禁：`check-all` 60 文件 386/386 通过，`verify-patch-apply --local-archives` 通过（Life 54/OneBot 36）。无新 CI 证据（本机无 gh/API 权限）；详见 [报告](T06_T11_REAL_HOST_VERIFICATION_20261230.md)。
+
+### 2026-12-30 T06 追加：候选核对、执行中会话协作与 CUA 只读握手（分支 codex/t06-verify-20261230）
+
+- 核对候选 `codex/t06-execution-defect-20261230`=`593e275`：completed+toolErrors 仍显示“已完成/✅ 已完成”再加提示，不满足统一“执行结束，实际结果待核对”要求，未采用；本分支 `e367547`（及独立 `codex/t06-execution-fix-20261230`=`b2d19e2`）已含统一文案修复。未覆盖其他分支/worktree，未改集成分支、main、锁定设计或生产。
+- `c48363f` 扩展隔离真实 Host 探针 `scripts/verify-t06-material-list-host.mjs`：真实 DSH 0.3.0-rc.5 运行时/真实 shell/fs/ffmpeg、脚本化 LLM 下 4 场景全部通过——素材清单原件哈希/mtime 不变且排序交付；运行中取消 `cancelled+effectStatus=unknown` 且迟到写入未落盘；任务执行真实延时工具期间独立真实聊天 Agent 3ms 完成回复（非真实 QQ 入站/真实模型）；同一运行任务经 `followup` 改短到长并按新要求追加合计（followupCount=1、attempts=1、原 prompt 不变、仅 1 条通知）；通知离线完成后用同一 `tasks.json` 重建 runner 仅补发 1 次通知、不重跑工具/不增加 attempts。仍非真实模型/QQ 端到端。
+- 新增 `scripts/verify-t06-cua-handshake.mjs` 只读 CUA 探测：真实 provider 栈启动隔离 helper 副本后 `getCapabilities`（windows、systemInput=false、25 方法含 screenshot、权限可用）与 `listApps`（9 应用，不记清单）成功，无遗留进程；未调用窗口/截图/输入/激活，未触碰生产 helper。此前 `NATIVE_IO` 在该隔离配置未复现，差异根因未完全定论；E01–E08 仍为未执行而非通过。`check-all` 60 文件 386/386、`verify-patch-apply --local-archives` 通过；无新远程 CI 证据。

@@ -38,7 +38,7 @@
 - C 组 C01–C10 全部 PASS；D01–D03、D05、D06 PASS。
 - **D04 FAIL、D07 FAIL**（与历史 R3 一致）：取消发生在两个文件写入之间时，首文件已真实提交（sha 变化），第二文件未写；但返回给调用方的结果退化为 `Error: tool call aborted`（`isError=true`，`cancelled/operations/affectedPaths` 丢失），`partialPatchTruthful=false`；清理后 scratch 无残留。
 - 根因（上游 DSH 0.3.0-rc.5）：`dsh-tool-fs` 的 `apply_patch` 顺序提交无回滚；`dsh-tools/src/pipeline.ts::dispatchToolBody` 在 signal 已 aborted 时用 `toolAbortedResult(prior)` 替换正常返回，丢弃 `value/content/meta`。本地不修改上游包；需以 typed partial 结果契约由架构/上游修复，本专项保留离线复现与证据。
-- **E01–E08：本次未重新执行，保持 BLOCKED**。仅确认隔离目录内 `dsh-cua-windows.exe` 可启动并进行参数校验（`NATIVE_STARTUP: Option '--runtime-key' is required`），未连通 helper、未发送任何窗口/键鼠/截图请求；历史真实 Host 观测仍是首个请求即 `NATIVE_IO: Writing a helper request failed`。需在可信隔离桌面排查 helper handshake 后再跑 E01–E08，不以模拟补位。
+- **E01–E08：本次未重新执行，保持 BLOCKED**。仅确认隔离目录内 `dsh-cua-windows.exe` 可启动并进行参数校验（`NATIVE_STARTUP: Option '--runtime-key' is required`），未连通 helper、未发送任何窗口/键鼠/截图请求；历史真实 Host 观测仍是首个请求即 `NATIVE_IO: Writing a helper request failed`。需在可信隔离桌面排查 helper handshake 后再跑 E01–E08，不以模拟补位。第二轮已补只读 handshake 诊断（见 §7），E01–E08 窗口/输入场景仍未执行。
 
 ## 4. T11 前置准备（不扩展 Skill 自动学习，不全面重构）
 
@@ -55,4 +55,19 @@ Skill 现状（上游 `@deepseek-ai/dsh-skill` + `dsh-skill-filesystem`）：从
 
 - 本地：`node scripts/check-all.mjs` 全部通过（60 个测试文件，386/386）；`node scripts/verify-patch-apply.mjs --local-archives <dir>` 通过（Life 54 / OneBot 36、rebind 1/1、agreement/memory 探针通过）。未生成新 CI：本机无 `gh` 且无法通过 API 查询 Actions，分支推送后由远端 CI 复核。
 - 未完成/不宣称通过：真实模型与真实 QQ 端到端聊天/追加/改序/通知失败/重启恢复；真实 CUA 桌面任务（E01–E08）；D04/D07 上游修复；T07 联合回放与 T11 正式验收。
-- 后续建议：在上游 `dsh-tools` pipeline 保留 typed partial 结果（取消后仍返回已提交/未提交明细）并在 `apply_patch` 增加事务/回滚边界；在隔离桌面修复 CUA helper handshake 后重跑 E01–E08；将本探针扩展为“执行中普通聊天 + 追加改序 + 通知失败/重启”联合回放。
+- 后续建议：在上游 `dsh-tools` pipeline 保留 typed partial 结果（取消后仍返回已提交/未提交明细）并在 `apply_patch` 增加事务/回滚边界；在隔离桌面用自建无害测试窗口继续执行 CUA 窗口/截图/输入/取消与 held-input 清理场景（初始化只读探测已通过，见 §7）；真实模型/QQ 端到端另建受控授权环境复验。
+
+## 6. 候选核对与第二轮隔离真实 Host 追加（提交 `c48363f`）
+
+- **候选检查**：核对 `origin/codex/t06-execution-defect-20261230`=`593e275`（基于 `d30d185`，未合入集成 HEAD `c095870`）。其 completed+toolErrors 仍让任务列表 `_label` 返回“已完成”、通知以“✅ 后台任务 ... 已完成”开头再追加提示，仍有误导性成功标记，不满足统一“执行结束，实际结果待核对”的要求；未采用该候选作为最终修复。另核对独立分支 `codex/t06-execution-fix-20261230`=`b2d19e2` 与本分支 `e367547` 含相同统一文案实现；本轮保留本分支实现与回归，未覆盖其他会话分支/worktree，未修改集成分支或 main。
+- **探针扩展**：`scripts/verify-t06-material-list-host.mjs` 增加两个场景，在隔离根用真实 DSH 0.3.0-rc.5 运行时/真实 shell/fs/ffmpeg、真实 `ChatBridge.prototype.launchTaskAgent`/`AsyncTaskRunner`、脚本化 LLM、离线 socket 一次性运行；`pass=true`，`passMaterialList/passCancel/passConcurrentChatFollowup/passNotifyRecovery` 均 true，`cleanupOk=true`。
+  - **执行中普通聊天不阻塞**：任务执行真实 pwsh 延时命令期间，另建真实 DSH 聊天 Agent/会话发送普通消息；聊天回合 3ms 完成并返回文本，此刻任务仍为 `running`，未被任务工具阻塞。说明：该探针验证同一真实运行时内独立会话并发，不等同于真实 QQ 入站/真实模型端到端。
+  - **中途改排序+追加要求**：对运行中同一任务调用真实 `runner.followup`，补充“短的放前面并追加可读条目总数”；`followupCount=1`、`attempts=1`、仍为同一 `sessionId`、原任务 prompt 文本不变、`toolCalls=2/toolErrors=0`，最终交付文件由长到短改为短到长并含“合计：3 个可读”，只发 1 条完成通知；未新建第二个任务。
+  - **已完成只补通知不重复操作**：通知通道离线时完成任务（状态 `completed`、文件已写一次、`deliveryState=pending`、`notified=false`、无通知）；停止后用同一 `tasks.json` 重建 runner，通道恢复后 `notifyPending` 仅发送 1 次带原结果的完成通知（`sent-confirmed`），`attempts/toolCalls` 不变、未再次启动 Agent、第二次 `notifyPending` 不重复发送，目标文件内容未变。
+- 本地门禁复跑：`node scripts/check-all.mjs` 60 个测试文件 386/386 通过；`node scripts/verify-patch-apply.mjs --local-archives <dir>` exit 0。仍无真实模型/真实 QQ 端到端与远程 CI 新证据。
+
+## 7. CUA 只读 handshake 诊断（非 E01–E08 验收）
+
+- 直接绕过 DSH provider 启动隔离 helper 副本，helper 以 `NATIVE_STARTUP: The helper must be launched by the dsh Windows provider` 拒绝，确认必须经真实 `dsh-subprocess-local`/provider 路径启动。
+- 在隔离目录复制 native payload，通过真实 DSH 0.3.0-rc.5 `dsh-system-prompt/dsh-tools/dsh-tool-registry-native/dsh-subprocess-local/dsh-computer-use/dsh-cua-windows` 挂载（`helperPath` 指向隔离副本、`blockSystemInput:true`、`agentPreset:false`、`recentActivityWindowMs:'off'`，最小 Agent 注册）执行只读探测：`cua.getCapabilities` 成功返回 `platform=windows`、`systemInput=false`、25 个方法（含 `screenshot`）、`accessibility/screenRecording` 均可用；`cua.listApps` 成功返回 9 个运行中顶层应用（不在仓库记录具体清单）；退出后无遗留 `dsh-cua-windows.exe` 进程，隔离 helper 日志仅启动行。
+- 新增可复现脚本 `scripts/verify-t06-cua-handshake.mjs --modules <DSH-node_modules> --helper <隔离 helper exe>`（只调用 `getCapabilities`/`listApps`，不调用 launch/activate/window/screenshot/输入）。此前 R3 记录的 `NATIVE_IO: Writing a helper request failed` 在该隔离探测配置下未复现；具体差异根因尚未完全定论（推断与历史探针挂载/生命周期或 helper 启动路径有关），因此**不宣称 E01–E08 通过**：窗口选择、截图、输入、取消、连接异常、held-input 清理、撤权/宿主停止仍是未执行项；全程未触碰生产 helper、现有用户窗口或真实输入。

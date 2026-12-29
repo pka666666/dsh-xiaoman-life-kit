@@ -268,3 +268,4 @@ CI #870 分类覆盖回归、#875 Acorn 8.15.0 真实解析专项均 SUCCESS。�
 - 基线 `c095870`。`async-task-runner.js` 增加 completed+toolErrors 统一“执行结束，实际结果待核对”表达（列表/详单/通知/取消拒绝），持久状态与状态机/权限/重试不变；同步重生成 onebot final-sync 首段，其余段逐字保留。
 - 真实 DSH 0.3.0-rc.5 隔离 Host（脚本化 LLM）：素材清单任务与运行中取消通过；task-guard/qq-tool-guard/task-agent 探针通过；D04/D07 仍因上游 pipeline 丢弃 typed partial 失败；E01–E08 未重跑保持 BLOCKED。真实模型/QQ 未验，不改变 T06/T07/T11 放行状态。
 - T11 前置仅离线验证（followup 复用、workspace 复用边界、live guard、Skill 只传做法不继承身份权限）；未扩展 Skill 系统、未重构 T11。详见 docs/T06_T11_REAL_HOST_VERIFICATION_20261230.md。
+- 追加（`c48363f`）：核对候选 `593e275` 仍含“已完成/✅”误导文案，未采用；本分支统一文案修复保留。隔离真实 Host 探针新增执行中独立聊天、运行中 followup 改排序+追加、通知离线后重启仅补发一次且不重跑，均通过（脚本化 LLM，非真实模型/QQ）。只读 CUA 握手探针 `verify-t06-cua-handshake.mjs` 在隔离 helper 副本上 `getCapabilities/listApps` 成功，无窗口/输入/截图行为，E01–E08 仍未执行；D04/D07 上游 typed partial 根因不变。
