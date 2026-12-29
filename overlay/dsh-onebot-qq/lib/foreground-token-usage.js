@@ -100,9 +100,14 @@ function projectUsage(value) {
 
 function usageChunks(stream) {
   if (!Array.isArray(stream)) return undefined
-  const matches = stream.filter(chunk => chunk?.type === 'usage')
+  const matches = stream.filter(record => record?.type === 'chunk' && record.chunk?.type === 'usage')
   if (!matches.length) return undefined
-  return [{ type: 'usage', usage: projectUsage(matches[matches.length - 1].usage) }]
+  const record = matches[matches.length - 1]
+  return [{
+    type: 'chunk',
+    time: record.time,
+    chunk: { type: 'usage', usage: projectUsage(record.chunk.usage) },
+  }]
 }
 
 /**
