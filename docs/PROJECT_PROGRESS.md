@@ -262,3 +262,12 @@
 - CI #924 SUCCESS，完整通过 Windows Node 24 离线门禁、pinned npm 补丁应用、Life/OneBot overlay 一致性和 AST 发行依赖审计；它验证了 host UI 完整组件 surface 检查的发行补丁闭环。
 - 随后将导出解析调整为先检查完整 named export，再检查完整 default export，避免不完整 default 属性遮蔽完整命名导出；overlay、final-sync patch、wiring 测试均已同步。#925–#928 正在/排队验证该最终版本，尚不提前宣告最终候选通过。
 - 本次仅修正宿主设置 UI seed 的动态依赖兼容性；T05 观察接线、剩余动态候选、三组 SCC 和大部分未分类模块仍未完成。
+
+
+
+## 2026-12-29 QQ UI seed 最终候选 CI 结果
+
+- CI #928（final-sync hunk 计数修正后的候选）、#929（补充 named/default export 选择回归）、#930（架构台账更新）与 #931（本进度更新前的候选）均已 Windows Node 24 SUCCESS。#930/#931 完整通过离线门禁、发行补丁覆盖、pinned npm 包补丁应用与 overlay 一致性、Acorn AST 提取及发行依赖审计。
+- 最终实现先检查完整 named export surface；若不满足，再检查完整 default export surface；二者均不满足则使用本地 fallbackUi。七项组件缺一不可。发行 final-sync patch 与 overlay 已一致。
+- 中间提交 #926 因 overlay 已更新而 final-sync patch 尚未同步，CI 检出 client.js 发行结果不一致；#927 又检出 patch hunk 计数错误。两项均已修复，后续 #928–#931 成功验证。保留失败记录，避免将修复过程误记为一开始即通过。
+- 本次只关闭 QQ UI seed 部分导出兼容缺陷。T01 其余动态候选、三组历史 SCC、427 个未分类模块仍待审；T05 真实声学观察适配器和生产接线仍缺；未做真实宿主 UI seed 缺项测试。
