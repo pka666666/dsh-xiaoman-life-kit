@@ -12,6 +12,7 @@ import {
   authorizeToolInvocation,
   enqueueTurnIdentity,
   activateTurnIdentity,
+  isConfiguredLifeOwnerChat,
 } from '../overlay/dsh-onebot-qq/lib/xiaoman-qq-authority.js'
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
@@ -108,6 +109,16 @@ test('all configured admins retain private-DM authority; group and stale roles f
     chat: { sessionId: 'session-promoted', activeTurnRole: 'member' },
     currentAdmin: true,
   }), 'member', 'adding an admin does not elevate a turn already in progress')
+})
+
+test('Life private context belongs only to lifeOwnerQQ, not every adminUsers member', () => {
+  const admins = ['100001', '100002']
+  const ownerId = resolveLifeOwnerId('100001', admins)
+  assert.equal(isConfiguredLifeOwnerChat('private:100001', ownerId), true)
+  assert.equal(isConfiguredLifeOwnerChat('private:100002', ownerId), false)
+  assert.equal(isConfiguredLifeOwnerChat('group:100001', ownerId), false)
+  assert.equal(isConfiguredLifeOwnerChat('private:100001', ''), false)
+  assert.equal(isConfiguredLifeOwnerChat('private:100001', '100002'), false)
 })
 
 test('Life private-memory owner is explicit and must also be an administrator', () => {
