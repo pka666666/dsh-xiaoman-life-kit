@@ -82,3 +82,29 @@ test('new host insertion and clear invalidate already captured closure; missing 
   tracker.clear()
   assert.equal(next(),false)
 })
+
+test('two administrators have independent direct turn proofs; revocation and account change invalidate only affected proof',()=>{
+ const admins=new Set(['123456','654321'])
+ let generation=1
+ const trackers=[]
+ for(const id of admins){
+   const f=source(), b={...binding,ownerId:id,chatId:'private:'+id}
+   f.event.user_id=id;f.inbound.userId=id;f.inbound.chatId=b.chatId;f.dispatch.senderId=id
+   assert.equal(markOwnerTransportEvent(f.event,b),true)
+   assert.equal(markDirectOwnerInput(f.inbound,f.event,b),true)
+   assert.equal(markDirectOwnerDispatch(f.inbound,f.dispatch,f.rendered),true)
+   const s=takeDirectOwnerDispatch(f.dispatch,f.rendered,b)
+   const tracker=createQQAgreementTurnTracker(), msg=host('host-'+id,f.rendered)
+   assert.equal(tracker.prepare(s,msg,()=>admins.has(id)&&generation===s.generation),true)
+   assert.equal(tracker.claim({turn:1,message:msg}),true)
+   trackers.push(tracker)
+ }
+ const [a,b]=trackers.map(t=>t.capture())
+ assert.equal(a.ownerId,'123456');assert.equal(b.ownerId,'654321')
+ assert.equal(a(),true);assert.equal(b(),true)
+ admins.delete('123456')
+ assert.equal(a(),false);assert.equal(b(),true)
+ generation++
+ assert.equal(b(),false)
+ assert.equal(createQQAgreementTurnTracker().capture(),null)
+})
