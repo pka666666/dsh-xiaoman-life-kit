@@ -83,3 +83,15 @@ CI #870 分类覆盖回归、#875 Acorn 8.15.0 真实解析专项均 SUCCESS。�
 - 通用任务追加改用 captureTrustedAdminTurn；有效性闭包不再查询 Life channel 或要求 Life owner 身份。
 - invokeOwnerAgreement 仍单独要求 lifeOwnerQQ 匹配会话，当前 Symbol channel 与传入 channel 为同一对象，并且 channel.getOwnerId() 等于配置主人；不把管理员资格扩张成 Life 主人资格。
 - test/wiring.test.mjs 与 test/identity-boundary.test.mjs 已补结构回归。Windows CI #895 对提交 a762978 正在执行，尚未取得结果；不得提前判定此候选通过。真实 Host 撤权、后台 Agent 追加及 Life channel 故障场景仍待实机复验。
+
+
+## CI #904：发行补丁闭环恢复及 AST 差异初审（2026-12-29）
+
+- CI #904（Windows Node.js 24）SUCCESS。语法、补丁覆盖、隐私扫描、327 项离线测试、Life/OneBot pinned npm tarball 补丁应用、逐文件 LF 归一比较、AST 提取/发行依赖审计、Session handover 隔离测试全部通过。
+- T06 代码曾先只更新 overlay，导致 CI #900 检出发行产物不一致。已新增 `patches/dsh-onebot-qq-final-sync.patch`，并让 `verify-patch-apply.mjs` 和 `verify-patch-coverage.mjs` 都纳入最终增量层。该层覆盖 bridge.js 的 trusted admin turn / Life owner 双路径，以及 tools.js 的 task follow-up 调用。CI #904 实际从 npm 发行包顺序应用 base patch、overlay-sync patch、final-sync patch 后，OneBot 33 个 overlay 文件逐字节 LF 归一一致；Life 54 个文件也通过。不得回退为只测 overlay。
+- AST 发行图：438 nodes、1105 edges、666 external、0 unresolved、4 dynamic、3 cycles；禁止边 0、扩张循环 0。词法图为 438/1104/667/0/6，差异必须保留，不应把词法和 AST 数字合并。
+- AST/词法差异初审：AST 检出 cold-maintenance.mjs -> cold-state-snapshot.mjs 一条词法漏报边；portable-disaster-queue.mjs 中 node:fs 和 node:worker_threads 的词法计数各比 AST 多 1，node:sqlite 仅词法命中；cold-state-snapshot.mjs 与 runtime-log-archive.mjs 的 node:fs 由 AST 检出而词法漏报。优先按 AST 语法树为真实静态 import 依据，词法命中保留为待核实文本线索。
+- 词法动态候选 6 条、AST 动态候选 4 条。已确认 qq-durable-store.mjs:117 的词法候选实际落在 `// ---- legacy import (once) ----` 注释，属词法误报；fonts.js:278 不在当前 overlay，需从 pinned npm 包复核，不能擅自认定误报。AST 四项：Life hostdeps.mjs:88、selfcheck.mjs:63；QQ client.js:88（常量模块 ID `@deepseek-ai/dsh-client-ui-primitives`，宿主 static seed + fallback shim 契约）；gif-sheet.js:20。后两项以外的三个动态调用仍需查明调用表达式、允许模块集合、失败回退和运行时路径。
+- 三组 SCC 保持不变且无扩张：cold-state-snapshot / portable-disaster-queue / storage-migration-queue；storage-location / storage-vision-cache-access；QQ prompt-setup / prompt。它们仍是未批准历史循环，不因 CI 通过而视为架构合格。
+- 分类覆盖仍为 7 classified / 431 unclassified。CI 通过仅表示没有新增已分类边界违规和循环扩张，不表示 T01 分类完成或架构验收完成。
+- 发行双图证据已由 CI #904 归档；完整报告包含 `differences`，应以该归档作为本轮差异审查基线。
