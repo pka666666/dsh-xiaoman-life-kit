@@ -60,7 +60,7 @@
 ===================================================================
 --- a/lib/client.js
 +++ b/lib/client.js
-@@ -85,12 +85,14 @@
+@@ -85,12 +85,17 @@
          var HOST_PRIMITIVES_ID = "@deepseek-ai/dsh-client-ui-primitives";
          var hostPrimitives = null;
          try {
