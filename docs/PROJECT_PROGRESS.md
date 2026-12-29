@@ -292,3 +292,5 @@
 - T02 新增 foreground-usage 服务，在 QQ 真实 turn/start、assistant/message/attempt、turn/end 观察 Host 累计 tokenUsage 投影。只计算同 Session 对象、Agent、账号和连接代际，且存在合法 usage 回执的非负差值；缺失、重置、正回执但零增量、错误时序均明确未知。样本内存有界 512，不包含正文、平台账号或 Session 标识，不影响模型/自主活动。管理员仅能在本人私聊执行 /doctor usage 查看当前连接代际聚合统计，发送前复核实时身份、账号和代际。仅为 provider 投影差值候选，具体 route、重试覆盖、投影更新时间及费用仍需实机账单验证，内存重启丢失，尚非 24–48 小时持久账本。
 - T06 在真实私聊入站前建立每个管理员的 ingress watermark。后续新消息（即使被纠正逻辑拦截）使旧的 transport/normalized/rendered/taken source 失效；不同管理员互不影响，校验绑定、撤权、代际和 dispose。旧的弱引用来源只能通过当前 ingress guard 获得有效票据；无新增模型调用。
 - Windows Node 24 本地 17/17：qq-agreement-owner-turn、qq-task-followup-boundaries、qq-foreground-usage。九个 QQ final-sync 补丁文件重放哈希逐一等同；完整 pinned 包 CI 待证。真实 Host、费用账单、D04/D07 和 T07 放行仍暂缓。
+
+- 71f5aa8 / [CI #941](https://github.com/pka666666/dsh-xiaoman-life-kit/actions/runs/52555476907) SUCCESS，完整 pinned 发行及强制 AST 门禁通过，439 模块、1106 内部边、666 外部引用、4 动态候选、3 历史 SCC，23 已分类/416 待审。后续隐私复核发现仅以账号代际过滤聚合可能暴露其他私聊的活动量，故 QQ /doctor usage 再按调用者本人私聊筛选，账号级聚合保留仅供本地内部观测。新增跨会话反例，相关测试 11/11，九文件补丁重放一致，待新 CI。真实费用和真实 Host 接入仍待证。

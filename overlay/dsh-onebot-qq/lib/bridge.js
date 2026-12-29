@@ -2011,9 +2011,9 @@ export class ChatBridge {
             String(this.deps.connection?.selfId ?? '')===account &&
             this.deps.connection?.accountGeneration===generation;
         if (!canCommit() || !Number.isSafeInteger(generation)) return false;
-        const report=this.foregroundUsage.summary({account,generation});
+        const report=this.foregroundUsage.summary({account,generation,chat:chatId});
         const n=value=>value===null?'未知':String(value);
-        const text='QQ 前台逐轮观测（本次连接代际，最近最多 512 轮）\n'+
+        const text='QQ 前台逐轮观测（本私聊、本次连接代际，最近最多 512 轮）\n'+
             '样本 '+report.samples+'，可观测 '+report.observed+'，未知 '+report.unknown+'\n'+
             '输入 '+n(report.totals.uncachedInputTokens)+' · 输出 '+n(report.totals.outputTokens)+
             ' · 缓存读 '+n(report.totals.cacheReadTokens)+' · 缓存写 '+n(report.totals.cacheWriteTokens)+

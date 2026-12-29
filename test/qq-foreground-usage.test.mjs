@@ -79,3 +79,11 @@ test('summary only exposes the requested account generation and labels absent us
     assert.equal(f.meter.summary({...f.scope,generation:2}).samples,0);
     assert.equal(f.meter.summary({...f.scope,generation:2}).totals.totalTokens,null);
 });
+
+test('private-report filtering never aggregates another conversation',()=>{
+    const f=fixture();f.emit(1,'turn/start',1);f.emit(2,'assistant/message',1,{usage:{outputTokens:2}});
+    f.set(projection(100,22,40,10));f.emit(3,'turn/end',1,{reason:{kind:'completed'}});
+    assert.equal(f.meter.summary({...f.scope,chat:'private:OTHER_CHAT'}).samples,0);
+    assert.equal(f.meter.summary({...f.scope,chat:'private:SECRET_CHAT'}).totals.totalTokens,2);
+    assert.doesNotMatch(JSON.stringify(f.meter.snapshot()),/SECRET_CHAT/);
+});

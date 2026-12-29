@@ -136,7 +136,7 @@ test('T02 foreground usage report remains private and checks live authority befo
   Object.assign(bridge.deps.connection,{connected:true,accountGeneration:1});
   let reads=0,delivered=0,commit;
   bridge.foregroundUsage={summary(scope){
-    reads++;assert.deepEqual(scope,{account:'900001',generation:1});
+    reads++;assert.deepEqual(scope,{account:'900001',generation:1,chat:'private:123456'});
     return {samples:2,observed:1,unknown:1,totals:{uncachedInputTokens:5,outputTokens:3,cacheReadTokens:0,cacheWriteTokens:0,totalTokens:8}};
   }};
   bridge.sendToChat=async (chat,text,options)=>{

@@ -61,7 +61,7 @@ index ce63126..36bb95b 100644
                  sendOptions.expectedAccountId = task.accountId;
              const ids = await this.sendToChat(chatId, this._notificationText(task), sendOptions);
 diff --git a/lib/bridge.js b/lib/bridge.js
-index 67eb2f9..2ed56a2 100644
+index 67eb2f9..6c662aa 100644
 --- a/lib/bridge.js
 +++ b/lib/bridge.js
 @@ -7,7 +7,7 @@
@@ -194,9 +194,9 @@ index 67eb2f9..2ed56a2 100644
 +            String(this.deps.connection?.selfId ?? '')===account &&
 +            this.deps.connection?.accountGeneration===generation;
 +        if (!canCommit() || !Number.isSafeInteger(generation)) return false;
-+        const report=this.foregroundUsage.summary({account,generation});
++        const report=this.foregroundUsage.summary({account,generation,chat:chatId});
 +        const n=value=>value===null?'未知':String(value);
-+        const text='QQ 前台逐轮观测（本次连接代际，最近最多 512 轮）\n'+
++        const text='QQ 前台逐轮观测（本私聊、本次连接代际，最近最多 512 轮）\n'+
 +            '样本 '+report.samples+'，可观测 '+report.observed+'，未知 '+report.unknown+'\n'+
 +            '输入 '+n(report.totals.uncachedInputTokens)+' · 输出 '+n(report.totals.outputTokens)+
 +            ' · 缓存读 '+n(report.totals.cacheReadTokens)+' · 缓存写 '+n(report.totals.cacheWriteTokens)+
@@ -552,7 +552,7 @@ index d872d44..51672ee 100644
      // junk input gets the usage line, never a sanitized-weird file name).
 diff --git a/lib/foreground-usage.js b/lib/foreground-usage.js
 new file mode 100644
-index 0000000..e5ef517
+index 0000000..a4bc4e2
 --- /dev/null
 +++ b/lib/foreground-usage.js
 @@ -0,0 +1,116 @@
@@ -591,7 +591,7 @@ index 0000000..e5ef517
 +    #finish(chat, record, status, usage = null, outcome = 'unknown') {
 +        this.#active.delete(chat);
 +        const elapsed = this.#clock() - record.start;
-+        this.#rows.push({account:record.scope.account,generation:record.scope.generation,row:Object.freeze({sample: ++this.#next, coverage:'qq-foreground-projection-delta',
++        this.#rows.push({chat,account:record.scope.account,generation:record.scope.generation,row:Object.freeze({sample: ++this.#next, coverage:'qq-foreground-projection-delta',
 +            status, outcome, durationMs:count(elapsed) ? elapsed : null, usage:usage ? Object.freeze(usage) : null,
 +            cost:null, costStatus:'price-and-route-unverified'})});
 +        if (this.#rows.length > 512) this.#rows.shift();
@@ -660,7 +660,7 @@ index 0000000..e5ef517
 +        this.#latest.clear();
 +    }
 +    snapshot(scope) {
-+        return this.#rows.filter(r=>!scope || (r.account===scope.account && r.generation===scope.generation))
++        return this.#rows.filter(r=>!scope || (r.account===scope.account && r.generation===scope.generation && (scope.chat===undefined || r.chat===scope.chat)))
 +            .map(({row})=>({...row, usage:row.usage ? {...row.usage} : null}));
 +    }
 +    summary(scope) {

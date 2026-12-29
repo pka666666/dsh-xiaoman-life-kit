@@ -179,3 +179,5 @@ CI #870 分类覆盖回归、#875 Acorn 8.15.0 真实解析专项均 SUCCESS。�
 
 - T02 计量职责归属 foreground-usage.js，ChatBridge 仅连接 Host 投影及真实 turn/event 生命周期，窗口及差值由服务唯一写入。当前代际聚合视图由真实管理员私聊命令读取，复用出站 canCommit；未知不估算，不记录正文。生产真实事件顺序、持久采样、价格覆盖及独立审查待证。
 - T06 qq-agreement-owner-turn 新增每 Bridge 实例 ingress fence，handleInbound 真实私聊入口在纠正/异步排队前更新，贯穿三个 WeakMap 的 source admission 及最终可信轮次闭包；卸载和会话移除释放水位。旧无当前水位的凭据不能进入工具授权。已有任务追加单次 claim 保持。独立审查和 Host 复验待证。
+
+- 71f5aa8 / #941 SUCCESS：T02/T06 完整发行候选得到 CI 验证。进一步收紧计量查询到本私聊，保留无标识内部样本；跨私聊反例本地通过，待新 CI。结构验收与真实费用采样尚未关闭。

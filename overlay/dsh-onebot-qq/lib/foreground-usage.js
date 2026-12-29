@@ -33,7 +33,7 @@ export class ForegroundUsageMeter {
     #finish(chat, record, status, usage = null, outcome = 'unknown') {
         this.#active.delete(chat);
         const elapsed = this.#clock() - record.start;
-        this.#rows.push({account:record.scope.account,generation:record.scope.generation,row:Object.freeze({sample: ++this.#next, coverage:'qq-foreground-projection-delta',
+        this.#rows.push({chat,account:record.scope.account,generation:record.scope.generation,row:Object.freeze({sample: ++this.#next, coverage:'qq-foreground-projection-delta',
             status, outcome, durationMs:count(elapsed) ? elapsed : null, usage:usage ? Object.freeze(usage) : null,
             cost:null, costStatus:'price-and-route-unverified'})});
         if (this.#rows.length > 512) this.#rows.shift();
@@ -102,7 +102,7 @@ export class ForegroundUsageMeter {
         this.#latest.clear();
     }
     snapshot(scope) {
-        return this.#rows.filter(r=>!scope || (r.account===scope.account && r.generation===scope.generation))
+        return this.#rows.filter(r=>!scope || (r.account===scope.account && r.generation===scope.generation && (scope.chat===undefined || r.chat===scope.chat)))
             .map(({row})=>({...row, usage:row.usage ? {...row.usage} : null}));
     }
     summary(scope) {
