@@ -87,7 +87,7 @@ try {
     const packDir = path.join(temp, pkg.name)
     const packageRoot = pkg.name === 'dsh-dafeiyu-life'
       ? path.join(temp, 'node_modules', '@deepseek-ai', 'dsh-dafeiyu-life', 'package')
-      : path.join(packDir, 'package')
+      : path.join(temp, 'profiles', 'desktop', 'node_modules', 'dsh-onebot-qq')
     patchedRoots.set(pkg.name, packageRoot)
     fs.mkdirSync(packDir, { recursive: true })
     const archive = local
