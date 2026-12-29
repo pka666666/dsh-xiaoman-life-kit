@@ -95,3 +95,11 @@ CI #870 分类覆盖回归、#875 Acorn 8.15.0 真实解析专项均 SUCCESS。�
 - 三组 SCC 保持不变且无扩张：cold-state-snapshot / portable-disaster-queue / storage-migration-queue；storage-location / storage-vision-cache-access；QQ prompt-setup / prompt。它们仍是未批准历史循环，不因 CI 通过而视为架构合格。
 - 分类覆盖仍为 7 classified / 431 unclassified。CI 通过仅表示没有新增已分类边界违规和循环扩张，不表示 T01 分类完成或架构验收完成。
 - 发行双图证据已由 CI #904 归档；完整报告包含 `differences`，应以该归档作为本轮差异审查基线。
+
+## T01 AST 词法差异复核（CI #906）
+
+- 已将 QQ final-sync 补丁转换为标准 `diff --git` 文件头，修复发行产物与 overlay 不一致；CI #906 Windows 完整门禁成功，发行补丁逐字节 LF 归一一致，Acorn AST 提取与图集成 fixture 通过。
+- AST 图：438 nodes、1105 edges、666 external、0 unresolved、4 dynamic、3 SCC；词法图：438 nodes、1104 edges、667 external、0 unresolved、6 dynamic。差异已逐项输出：AST 多识别 `cold-maintenance.mjs → cold-state-snapshot.mjs`；词法扫描对 `portable-disaster-queue.mjs` 的 `node:fs` / `node:worker_threads` 重复计数，并多计 `node:sqlite`；AST 在 `cold-state-snapshot.mjs` 和 `runtime-log-archive.mjs` 中识别词法漏掉的 `node:fs` 引用。无未解析相对引用。
+- 动态候选差异：词法额外报告 `qq-durable-store.mjs:117` 与 QQ `t2i/fonts.js:278`，AST 未识别为动态导入；需逐项查看源码语法判定是词法误报还是 AST 提取器漏项。AST 确认的 4 项为 Life `hostdeps.mjs:88`、`selfcheck.mjs:63`，QQ `client.js:88`、`gif-sheet.js:20`。后两项仍需记录宿主模块/资源动态加载契约和 fallback 行为。
+- 三组 SCC 未变化，均未批准：cold-state-snapshot / portable-disaster-queue / storage-migration-queue；storage-location / storage-vision-cache-access；QQ prompt-setup / prompt。`architecture-regressions` 仅证明本轮未新增禁边/扩张循环，不代表历史 SCC 已验收。
+- 当前职责分类仍 7/438（431 未分类）；边界扫描为空仅表示没有命中现有机器规则，不构成完整结构验收。下一步是解释上述词法/AST 差异、审查 SCC 具体职责与拆环方案，再逐步建立有证据的模块职责分类和状态唯一写入者清单。
