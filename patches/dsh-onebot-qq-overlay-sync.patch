@@ -302,7 +302,7 @@ index 4587c32..f10a8fc 100755
              // T2 (P1): the turn that armed the queue notice is over — a later
              // running turn notifies again.
              this.queueNoticeChats.delete(chatId);
-@@ -2175,6 +2263,24 @@ export class ChatBridge {
+@@ -2175,6 +2263,27 @@ export class ChatBridge {
       * not) push messages to QQ.
       */
      installChannelScope(agentCtx, chatId) {
@@ -313,6 +313,9 @@ index 4587c32..f10a8fc 100755
 +            (this._agreementTurnTrackers ??= new WeakMap()).set(agentCtx, tracker);
 +            agentCtx.on('agent/inbox/inserted', payload => { tracker.inserted(payload); });
 +            agentCtx.on('agent/inbox/claimed', payload => { tracker.claim(payload); });
++            // Only this owner-private Agent may receive the Life-owned tool.
++            // The execution path captures a fresh claimed-turn proof; registration
++            // itself conveys no authority and does not create local agreement state.
 +            registerOwnerAgreementTool(agentCtx, this, this._lifeOwnerBridge());
 +        }
 +
