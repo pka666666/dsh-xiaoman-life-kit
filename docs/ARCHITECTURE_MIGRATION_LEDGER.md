@@ -181,3 +181,5 @@ CI #870 分类覆盖回归、#875 Acorn 8.15.0 真实解析专项均 SUCCESS。�
 - T06 qq-agreement-owner-turn 新增每 Bridge 实例 ingress fence，handleInbound 真实私聊入口在纠正/异步排队前更新，贯穿三个 WeakMap 的 source admission 及最终可信轮次闭包；卸载和会话移除释放水位。旧无当前水位的凭据不能进入工具授权。已有任务追加单次 claim 保持。独立审查和 Host 复验待证。
 
 - 71f5aa8 / #941 SUCCESS：T02/T06 完整发行候选得到 CI 验证。进一步收紧计量查询到本私聊，保留无标识内部样本；跨私聊反例本地通过，待新 CI。结构验收与真实费用采样尚未关闭。
+
+- 7e2c4d3 / #942 SUCCESS，352/352；计量私聊查询隔离通过发行验证。记录保留真实 Host、计费和结构独立验收缺口。

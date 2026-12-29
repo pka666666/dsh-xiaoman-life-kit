@@ -294,3 +294,5 @@
 - Windows Node 24 本地 17/17：qq-agreement-owner-turn、qq-task-followup-boundaries、qq-foreground-usage。九个 QQ final-sync 补丁文件重放哈希逐一等同；完整 pinned 包 CI 待证。真实 Host、费用账单、D04/D07 和 T07 放行仍暂缓。
 
 - 71f5aa8 / [CI #941](https://github.com/pka666666/dsh-xiaoman-life-kit/actions/runs/52555476907) SUCCESS，完整 pinned 发行及强制 AST 门禁通过，439 模块、1106 内部边、666 外部引用、4 动态候选、3 历史 SCC，23 已分类/416 待审。后续隐私复核发现仅以账号代际过滤聚合可能暴露其他私聊的活动量，故 QQ /doctor usage 再按调用者本人私聊筛选，账号级聚合保留仅供本地内部观测。新增跨会话反例，相关测试 11/11，九文件补丁重放一致，待新 CI。真实费用和真实 Host 接入仍待证。
+
+- 7e2c4d3 / [CI #942](https://github.com/pka666666/dsh-xiaoman-life-kit/actions/runs/52555806795) SUCCESS：Windows Node24 352/352，完整 pinned 包发行、AST 门禁均通过。跨私聊计量筛选已具备发行证据；T02/T06 仍需独立审查和真实 Host 验收。本次保留后续 T01 交付验收额度，未开放 T07/T08。
