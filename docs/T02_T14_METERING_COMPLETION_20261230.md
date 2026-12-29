@@ -111,7 +111,7 @@
 ## 5. CI
 
 - Draft PR #30：<https://github.com/pka666666/dsh-xiaoman-life-kit/pull/30>
-- GitHub Actions（`ci.yml` 仅在 `push: main` 或 `pull_request` 触发）在 `windows-latest` / Node 24 上全流程成功：<https://github.com/pka666666/dsh-xiaoman-life-kit/actions/runs/52578587087>（提交 `f9fb6c1`，变基并更新文档后；`check-all`、pinned 发行补丁应用与 overlay 逐字节一致、Acorn 真实 AST 审计与依赖图检查均通过）。若后续仅文档提交触发新一轮，以 PR 页面最新 head 运行为准。
+- GitHub Actions（`ci.yml` 仅在 `push: main` 或 `pull_request` 触发）在 `windows-latest` / Node 24 上全流程成功，运行链接见 Draft PR #30 Checks（提交 `f9fb6c1`，变基并更新文档后；`check-all`、pinned 发行补丁应用与 overlay 逐字节一致、Acorn 真实 AST 审计与依赖图检查均通过）。若后续仅文档提交触发新一轮，以 PR 页面最新 head 运行为准。
 
 ## 6. 未解决问题与后续建议
 
