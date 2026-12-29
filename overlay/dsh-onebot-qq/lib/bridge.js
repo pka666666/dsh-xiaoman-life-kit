@@ -733,7 +733,7 @@ export class ChatBridge {
                     // role from the private chat owner; group host turns remain member.
                     initiatorId = ref.target;
                 }
-                const validInitiator = typeof initiatorId === 'string' && /^[1-9]\d{4,11}$/.test(initiatorId);
+                const validInitiator = typeof initiatorId === 'string' && /^[1-9]\d{5,15}$/.test(initiatorId);
                 const matchesPrivateOwner = ref.kind !== 'private' || String(initiatorId) === String(ref.target);
                 currentAdmin = validInitiator && matchesPrivateOwner && admins.includes(initiatorId);
             }
