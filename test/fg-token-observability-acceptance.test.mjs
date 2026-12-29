@@ -492,3 +492,30 @@ test('G07 权限 guard 微基准：真实 signed RuntimeContext guard 对比空�
   assert.equal(guard(execution), undefined, 'guard still allows the current signed context after benchmark')
   assert.equal(modelCalls.stream, 0, 'permission guard issued no model calls')
 })
+
+test('Host timing observer separates preparation, first chunk and stream lifetime without affecting output',async()=>{
+  const timings=[]
+  async function* delayedStream(){
+    await waitTick()
+    yield {type:'usage',usage:{inputTokens:2,outputTokens:1,totalTokens:3}}
+    await waitTick()
+    yield {type:'text-delta',text:'timed result'}
+    yield {type:'finish',reason:{kind:'stop'}}
+  }
+  const output=await runHostModelText({
+    llm:{stream:()=>delayedStream()},selection:{provider:'synthetic',model:'synthetic-model'},
+    prompt:'synthetic timing prompt',onTiming:value=>timings.push(value),
+  })
+  assert.equal(output,'timed result')
+  assert.equal(timings.length,1)
+  assert.ok(Number.isSafeInteger(timings[0].hostPreparationMs)&&timings[0].hostPreparationMs>=0)
+  assert.ok(Number.isSafeInteger(timings[0].providerStreamMs)&&timings[0].providerStreamMs>=0)
+  assert.ok(Number.isSafeInteger(timings[0].timeToFirstChunkMs)&&timings[0].timeToFirstChunkMs>=0)
+  assert.ok(timings[0].providerStreamMs>=timings[0].timeToFirstChunkMs)
+  const safe=await runHostModelText({
+    llm:{stream:async function*(){yield {type:'text-delta',text:'still works'};yield {type:'finish',reason:{kind:'stop'}}}},
+    selection:{provider:'synthetic',model:'synthetic-model'},prompt:'synthetic observer isolation',
+    onTiming:()=>{throw Error('observer failure must be isolated')},
+  })
+  assert.equal(safe,'still works')
+})
