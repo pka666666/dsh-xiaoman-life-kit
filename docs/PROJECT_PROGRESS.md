@@ -140,3 +140,10 @@
 - 当前代码候选 `11e02220e5503101efb6c3280958db08c2553477` 的 Windows Node 24 CI [run](https://github.com/pka666666/dsh-xiaoman-life-kit/actions/runs/52519552149) SUCCESS；实际 [job log](https://github.com/pka666666/dsh-xiaoman-life-kit/actions/runs/52519552149/job/162485215633) 显示测试/语法/隐私/patch coverage 与 pinned upstream overlay parity 两个主要门禁均成功。
 - 此结果只验证该提交的代码与发行补丁一致性，不证明真实 DSH Host inbox/claimed 事件、QQ ownerAgreement 工具、撤权/重连或端到端双渠道行为通过。
 - PR #22 保持 Draft；不部署、不合并 main。下一步是在不开放生产写入的前提下，继续完成 QQ 到既有 ownerAgreement application 的受控接线与离线测试；真实 Host 复验按用户安排暂缓。
+
+### T04 QQ 约定工具受控接线（2026-12-29）
+
+- 将 Life 现有 ownerAgreementTool descriptor 通过 Symbol 共享通道暴露给 QQ；只在配置的主人私聊 Agent scope 注册，不向群聊、普通私聊或其他管理员开放。
+- 每次执行都重新绑定当前 Agent 的精确 claimed-turn closure；OneBot 校验当前 session 对应 owner-private chat、Agent 仍 running、channel 实例仍是当前实例，再由 Life bridge 校验当前 owner ID、功能开关和 turn closure，最终调用同一个 Life ownerAgreement application / kernel。QQ 不建立第二份约定状态，不接受模型提供的身份、账号、turn ID 或消息 ID。
+- 新增纯函数 gate/tool descriptor 测试；修复 Windows runtime sandbox 对新 gate 模块的复制。当前 Windows Node 24 CI [完整门禁和发行补丁验证](https://github.com/pka666666/dsh-xiaoman-life-kit/actions/runs/52529956141) SUCCESS：299/299 离线测试；Life 2.8.7 53 文件、OneBot 0.12.1 33 文件 pinned patch parity；主 Session agreement runtime、memory runtime、Session rebind probes 均通过。
+- 此项只证明当前提交的 Windows CI、离线合同和 npm 发行补丁一致，不证明真实 Host inbox/claimed 事件能在所有 Steer/合并/重试/重连场景唯一关联，也不证明真实 QQ 端到端撤权/版本变更行为。T04 仍部分完成；等待安排实机复验。不部署、不合并 main，PR #22 保持 Draft。
