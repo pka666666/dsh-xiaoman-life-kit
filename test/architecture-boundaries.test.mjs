@@ -12,7 +12,7 @@ test('cycle expansion detects newly mutually reachable modules',()=>{
 })
 
 // T01: exercise both kernel boundaries and the actual regression gate.
-import { architectureRegressions, legacyCycles } from '../scripts/architecture-boundaries.mjs'
+import { architectureRegressions, legacyCycles, classificationCoverage } from '../scripts/architecture-boundaries.mjs'
 test('behavior kernel cannot depend on channel, memory kernel or behavior application',()=>{
  const layers={kernel:'behavior-kernel',qq:'channel',memory:'memory-kernel',app:'behavior-application',other:'behavior-kernel'}
  const edges=['qq','memory','app','other'].map(to=>({from:'kernel',to}))
@@ -26,4 +26,10 @@ test('regression gate accepts unchanged legacy cycles but rejects a new cycle',(
 test('regression gate rejects a classified production kernel to channel edge',()=>{
  const edge={from:'dsh-dafeiyu-life/lib/life-agreement-kernel.mjs',to:'dsh-onebot-qq/lib/bridge.js'}
  assert.deepEqual(architectureRegressions({edges:[edge],cycles:[]}).forbidden,[edge])
+})
+
+test('classification coverage exposes unknown and absent modules without approving them',()=>{
+ assert.deepEqual(classificationCoverage(['known','unknown','toString'],{known:'channel',absent:'memory-kernel'}),{
+  classified:[{node:'known',layer:'channel'}],unclassified:['unknown','toString'],missingClassified:['absent'],
+ })
 })
