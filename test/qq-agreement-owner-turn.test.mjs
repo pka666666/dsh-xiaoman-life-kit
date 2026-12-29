@@ -48,19 +48,16 @@ test('no proof for group, other sender, wrong self account, quoted/forwarded/unk
   assert.equal(markDirectOwnerDispatch(g.inbound,g.dispatch,g.rendered),true)
   assert.equal(takeDirectOwnerDispatch(g.dispatch,g.rendered,{...binding,generation:2}),null)
 })
-test('claim needs the exact Host id/content/origin, and current authority at capture and use',()=>{
+test('R3-07: unrelated same-turn claims do not erase a pending exact owner turn',()=>{
   const f=source(),s=ticket(f),tracker=createQQAgreementTurnTracker()
   const msg=host('host-test-1',f.rendered)
   let live=true
   assert.equal(tracker.prepare(s,msg,()=>live),true)
   assert.equal(tracker.capture(),null)
   tracker.inserted({message:msg})
-  assert.equal(tracker.claim({turn:1,message:{...msg,id:'host-test-2'}}),false)
-  assert.equal(tracker.capture(),null)
-  assert.equal(tracker.prepare(s,msg,()=>live),true)
+  assert.equal(tracker.claim({turn:1,message:{...msg,id:'host-next-step'}}),false)
   assert.equal(tracker.claim({turn:1,message:{...msg,source:{kind:'host'}}}),false)
-  assert.equal(tracker.prepare(s,msg,()=>live),true)
-  tracker.inserted({message:msg})
+  assert.equal(tracker.capture(),null)
   assert.equal(tracker.claim({turn:1,message:msg}),true)
   const result=tracker.capture()
   assert.equal(result.request,f.request);assert.equal(result.messageId,'42')
