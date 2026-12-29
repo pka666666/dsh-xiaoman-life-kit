@@ -50,5 +50,6 @@ test('RuntimeContextV1 rejects malformed or ambiguous identities', () => {
   }
   assert.throws(() => createRuntimeContextV1(base), /invalid runtime account/)
   assert.throws(() => createRuntimeContextV1({ ...base, account: null, actor: { id: '', source: 'qq-private' } }), /invalid runtime actor/)
+  assert.throws(() => createRuntimeContextV1({ ...base, account: null, actor: { id: '10001', source: 'bili-owner' } }), /source does not match/)
   assert.throws(() => createRuntimeContextV1({ ...base, account: null, task: { id: 'T1', createdAt: 1000, deadlineAt: 100 } }), /invalid runtime task/)
 })
