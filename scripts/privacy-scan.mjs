@@ -30,8 +30,11 @@ export function assertNoSymlink(entry, full) {
   if (entry.isSymbolicLink()) throw new Error('发现符号链接，无法保证扫描范围完整: ' + full)
 }
 
-function walk(dir, out = []) {
+export function walk(dir, out = []) {
   for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+    // A linked worktree has a regular `.git` file (gitdir pointer) instead of a
+    // directory. It is repository metadata, not source; never scan its host path.
+    if (entry.name === '.git') continue
     const full = path.join(dir, entry.name)
     // Never follow links outside the repository, and never silently omit them.
     assertNoSymlink(entry, full)

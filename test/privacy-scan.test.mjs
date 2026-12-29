@@ -1,10 +1,12 @@
 // 离线测试：发布前隐私扫描的命中与放行规则。
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import path from 'node:path'
+import path, { join } from 'node:path'
 import { pathToFileURL, fileURLToPath } from 'node:url'
+import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
-const { scanText, scanFile, assertNoSymlink } = await import(pathToFileURL(path.join(repoRoot, 'scripts', 'privacy-scan.mjs')).href)
+const { scanText, scanFile, assertNoSymlink, walk } = await import(pathToFileURL(path.join(repoRoot, 'scripts', 'privacy-scan.mjs')).href)
 
 test('隐私扫描：本机路径、私钥、API 令牌、凭据赋值、带密码 URL 都命中', () => {
   assert.ok(scanText('docs/x.md', 'profile at C:\\Users\\someone\\.dsh\\profiles\\desktop').some(f => f.rule === 'windows-user-path'))
@@ -45,4 +47,16 @@ test('隐私扫描：文件读取失败必须作为不完整扫描返回，不�
 test('隐私扫描：符号链接必须失败关闭，不能静默跳过或跟随仓库外目标', () => {
   assert.throws(() => assertNoSymlink({ isSymbolicLink: () => true }, 'docs/external-link'), /符号链接/)
   assert.doesNotThrow(() => assertNoSymlink({ isSymbolicLink: () => false }, 'docs/ordinary-file.md'))
+})
+
+test('隐私扫描：链接工作区的 .git 指针文件属于仓库元数据，不进入扫描范围', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'ab-privacy-walk-'))
+  try {
+    writeFileSync(join(dir, '.git'), 'gitdir: C:/Users/someone/repo/.git/worktrees/ab\n')
+    writeFileSync(join(dir, 'README.md'), '# ok\n')
+    mkdirSync(join(dir, 'docs'))
+    writeFileSync(join(dir, 'docs', 'note.md'), 'hello\n')
+    const files = walk(dir).map(file => path.relative(dir, file).replaceAll('\\', '/')).sort()
+    assert.deepEqual(files, ['README.md', 'docs/note.md'])
+  } finally { rmSync(dir, { recursive: true, force: true }) }
 })
