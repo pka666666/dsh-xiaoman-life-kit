@@ -56,7 +56,7 @@ export function createRuntimeContextV1(input = {}) {
   if (turn !== null && (!turn || !nonEmpty(turn.id) || (turn.messageId !== undefined && !nonEmpty(turn.messageId)))) throw new TypeError('invalid runtime turn')
   if (task !== null && (!task || !nonEmpty(task.id) || !finiteTime(task.createdAt) || !finiteTime(task.deadlineAt) || task.deadlineAt <= task.createdAt)) throw new TypeError('invalid runtime task')
   const sourceChannel = { 'qq-private': 'qq', 'qq-group': 'qq', 'bili-owner': 'bili', 'web-user': 'web', 'host-system': 'host' }
-  if (sourceChannel[actor.source] !== input.channel || (actor.source === 'qq-private' && (conversation.kind !== 'private' || conversation.id !== 'private:' + actor.id)) || (actor.source === 'qq-group' && (conversation.kind !== 'group' || !/^group:\\d+$/.test(conversation.id)))) throw new TypeError('runtime actor source does not match channel/conversation')
+  if (sourceChannel[actor.source] !== input.channel || (actor.source === 'qq-private' && (conversation.kind !== 'private' || conversation.id !== 'private:' + actor.id)) || (actor.source === 'qq-group' && (conversation.kind !== 'group' || !/^group:\d+$/.test(conversation.id)))) throw new TypeError('runtime actor source does not match channel/conversation')
   const lifecycle = input.lifecycle ?? 'created'
   if (!LIFECYCLES.has(lifecycle)) throw new TypeError('invalid runtime lifecycle')
   const context = {
@@ -83,7 +83,7 @@ export function validateRuntimeContextV1(context, expected = {}) {
   if (context.account !== null && (!context.account || !nonEmpty(context.account.id) ||
       !Number.isSafeInteger(context.account.generation) || context.account.generation < 1)) return { ok: false, reason: 'invalid-account' }
   const sourceChannel = { 'qq-private': 'qq', 'qq-group': 'qq', 'bili-owner': 'bili', 'web-user': 'web', 'host-system': 'host' }
-  if (sourceChannel[context.actor.source] !== context.channel || (context.actor.source === 'qq-private' && (context.conversation.kind !== 'private' || context.conversation.id !== 'private:' + context.actor.id)) || (context.actor.source === 'qq-group' && (context.conversation.kind !== 'group' || !/^group:\\d+$/.test(context.conversation.id)))) return { ok: false, reason: 'source-channel-mismatch' }
+  if (sourceChannel[context.actor.source] !== context.channel || (context.actor.source === 'qq-private' && (context.conversation.kind !== 'private' || context.conversation.id !== 'private:' + context.actor.id)) || (context.actor.source === 'qq-group' && (context.conversation.kind !== 'group' || !/^group:\d+$/.test(context.conversation.id)))) return { ok: false, reason: 'source-channel-mismatch' }
   if (context.turn !== null && (!context.turn || !nonEmpty(context.turn.id) || (context.turn.messageId !== undefined && !nonEmpty(context.turn.messageId)))) return { ok: false, reason: 'invalid-turn' }
   if (context.task !== null && (!context.task || !nonEmpty(context.task.id) || !finiteTime(context.task.createdAt) || !finiteTime(context.task.deadlineAt) || context.task.deadlineAt <= context.task.createdAt)) return { ok: false, reason: 'invalid-task' }
   if (expected.channel !== undefined && context.channel !== expected.channel) return { ok: false, reason: 'channel-mismatch' }
