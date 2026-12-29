@@ -18,7 +18,7 @@ const start = (seq, turn = 1) => ev(seq, 'turn/start', { turn })
 const stepStart = (seq, turn = 1, step = 0) => ev(seq, 'step/start', { turn, step })
 const stepEnd = (seq, turn = 1, step = 0) => ev(seq, 'step/end', { turn, step })
 const end = (seq, turn = 1, kind = 'stop') => ev(seq, 'turn/end', { turn, reason: { kind } })
-const usage = (inputTokens, outputTokens, extra = {}) => ({ inputTokens, outputTokens, ...extra })
+const usage = (inputTokens, outputTokens, extra = {}) => ({ inputTokens, outputTokens, totalTokens: inputTokens + outputTokens, ...extra })
 const assistantMessage = (seq, {
   turn = 1, step = 0, provider = 'deepseek', model = 'DeepSeek-V3.2',
   usage: usageValue = usage(10, 4), text = 'private assistant response',
