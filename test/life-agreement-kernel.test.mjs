@@ -145,3 +145,29 @@ test('stale scope detected immediately before atomic commit; no record created',
   assert.equal(f.k.change(context,proposal).ok,false)
   assert.equal(existsSync(f.file),false)
 })
+
+test('R3-03: a full bounded event history still permits a terminal owner revoke',t=>{
+  const f=fixture(t)
+  const first=f.apply(accept,f.turn('initial',initial))
+  assert.equal(first.ok,true)
+  for(let revision=1;revision<256;revision++){
+    const result=f.apply({action:'revise',expectedRevision:revision,sound:'雨声',evidence:'改成雨声'},f.turn('rev-'+revision,'改成雨声'))
+    assert.equal(result.ok,true)
+    assert.equal(result.revision,revision+1)
+  }
+  let stored=JSON.parse(readFileSync(f.file,'utf8')).scopes[f.context.scope]
+  assert.equal(stored.events.length,256)
+  assert.equal(stored.eventBaseRevision,0)
+  const revoked=f.apply({action:'revoke',expectedRevision:256,evidence:'不要再留了'},f.turn('revoke','不要再留了'))
+  assert.equal(revoked.ok,true)
+  assert.equal(revoked.revision,257)
+  stored=JSON.parse(readFileSync(f.file,'utf8')).scopes[f.context.scope]
+  assert.equal(stored.events.length,256)
+  assert.equal(stored.eventBaseRevision,1)
+  assert.equal(stored.events[0].revision,2)
+  assert.equal(stored.events.at(-1).revision,257)
+  f.restart()
+  assert.equal(f.k.current(f.context).agreement.status,'revoked')
+  assert.equal(f.apply({action:'revoke',expectedRevision:256,evidence:'不要再留了'},f.turn('revoke','不要再留了')).duplicate,true)
+  assert.equal(f.apply(accept,f.turn('initial',initial)).reason,'agreement-version-conflict')
+})
