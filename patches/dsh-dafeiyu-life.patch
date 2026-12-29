@@ -778,7 +778,7 @@
 ===================================================================
 --- a/lib/host-model-call.mjs
 +++ b/lib/host-model-call.mjs
-@@ -89,86 +89,119 @@
+@@ -89,85 +89,118 @@
    return { run, abort, activeCount:()=>active.size }
  }
  
@@ -969,7 +969,6 @@
 +    }
    }
  }
- 
 ===================================================================
 --- a/lib/interaction-batch.mjs
 +++ b/lib/interaction-batch.mjs
@@ -5645,7 +5644,7 @@
          videoHeadlessCallsNotCovered:false,daily:modelInvocationJournal.dailySummary(),entries:modelInvocationJournal.recent(40)})
      }
      if (req.method === 'GET' && path === '/api/bili-duty/model-usage') {
-@@ -13616,8 +13786,62 @@
+@@ -13616,7 +13786,61 @@
    // Normal activation has registered the main business entrypoints and cleanup.
    // Reuse the bounded shutdown: release only our lease after registered work
    // settles. Partial activation/maintenance and failed or timed-out stops retain it.
@@ -5705,9 +5704,8 @@
    instanceShutdown.seal()
    log(`已挂载（家=${stateDir}，python=${cfg.pythonPath}，生活调度=${cfg.lifeAgentMode==='active'?'自主':cfg.lifeAgentMode==='shadow'?'影子':'暂停'}；旧视频定时器已退役）`)
  }
- 
-+// single-source persona reload 2026-12-27T13:25:50.1011736+08:00
 +
++// single-source persona reload 2026-12-27T13:25:50.1011736+08:00
 ===================================================================
 --- a/lib/life-voice-context.mjs
 +++ b/lib/life-voice-context.mjs
