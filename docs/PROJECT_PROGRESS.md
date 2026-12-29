@@ -42,7 +42,7 @@
 | T04 | 当下状态与约定 | 部分完成（主 Session 与 QQ 统一约定工具已接线；真实 Host 待验收） | T04 代码候选 Windows Node 24 CI #818 SUCCESS；集成候选 CI #821 也通过 310/310 离线测试和 Life/OneBot pinned npm parity。QQ 工具仅在 owner-private Agent scope 注册，执行时双侧重新校验 claimed-turn closure，仍复用唯一 Life application/kernel。 | 真实 Host inbox/claimed 唯一关联、Steer/合并/重试/重连、QQ status/accept/revise/revoke 端到端和即时撤权待实机复验；后续还需任务引用、可用记忆与 T13 备份恢复；见 [T04 专项](T04_CURRENT_AGREEMENT_20261229.md) |
 | T05 | 一次自主经历与一次接话 | 部分完成（隔离证据准入与版本化候选引用已实现） | 集成候选 CI #821：310/310 PASS；T05 有 live/simulation 严格隔离、模拟存储隔离、每版本最多 16 个候选引用、版本变更/撤回清理旧引用、重复观察幂等；不授予发送权。真实音频证据与实际自主经历 provider 尚未接入。 | 接入可信真实观察来源，验证真实声学证据和自主浏览/情绪兴趣链；接通已有 QQ 自然接话，不增加无依据模型调用；完成跨天体验回放后再关闭 T05；见 [T05 专项](T05_PASSIVE_EVIDENCE_REPLAY_20261229.md) |
 | T06 | 一次受托任务 | 部分完成 / 局部阻塞 | 集成候选 CI #821：310/310 PASS；中断后将已派发/有工具调用/有 turn 的任务标记 outcome-unknown，未知副作用不自动重试，送达状态与执行结果分开。D04/D07 的真实部分写入根因仍未解决；E01–E08 桌面控制仍 BLOCKED。 | 在隔离 Windows provider 重现并修复/验证 D04、D07；检查真实副作用回执和重启恢复；排查可信隔离桌面的 CUA helper；见 [T06 专项](T06_INTERRUPTED_TASK_OUTCOME_20261229.md) |
-| T07 | 第一次联合演示 | 未启动 | 尚无覆盖 S01–S06 的完整跨天联合回放 | 等 T02、T05、T06 达到前置条件后联合演示 |
+| T07 | 第一次联合演示 | 准备中，尚未执行 | 已按锁定 S01–S06 建立联合演示脚本和证据矩阵；T04–T06 集成候选 CI #821 通过，但 S01/S02 的同消息任务拆分与 follow-up、S04 自然接话、S05 两管理员跨群和 S06 真实 Windows Host 尚未联合复现 | 先补 T02 真实观测、T04 Host 绑定、T05 真实/标记模拟经历接话、T06 隔离 Windows 任务实际成果，再运行完整 S01–S06；见 [T07 准备报告](T07_JOINT_DEMO_PREPARATION_20261229.md) |
 | T08 | 具体记忆与遗忘 | 部分完成（历史证据待复核） | 有既有 P0 记忆集成证据；新基线下私密摘要、明确记忆、纠正、删除、派生内容与恢复闭环尚未全部复验 | 按 S07/S08 补证，重点核查 private-social 摘要与删除联动 |
 | T09 | QQ 对话与场景切换 | 部分完成（历史证据待复核） | 有流式回复、取消、群聊隔离和发送回查实现；尚缺新场景下完整对话质量与群聊 20 轮边界联合验收 | 按 S09 覆盖连发、引用、玩笑、倾诉、任务混合与群聊 |
 | T10 | 自主生活、情绪与关系反馈 | 未启动（新基线验收） | 机制已有，但跨天兴趣、情绪回忆、反馈后分享变化和跨端去重缺少新基线证据 | T08/T09 后进行跨天观察，不预先削减自主节律 |
@@ -149,10 +149,17 @@
 - 此项只证明当前提交的 Windows CI、离线合同和 npm 发行补丁一致，不证明真实 Host inbox/claimed 事件能在所有 Steer/合并/重试/重连场景唯一关联，也不证明真实 QQ 端到端撤权/版本变更行为。T04 仍部分完成；等待安排实机复验。不部署、不合并 main，PR #22 保持 Draft。
 
 
-### T04–T06 隔离集成候选（2026-12-29）
+### T04–T07 当前集成与准备状态（2026-12-29）
 
 - 新建集成分支 `codex/t04-t05-t06-integration-20261229`，Draft PR [#25](https://github.com/pka666666/dsh-xiaoman-life-kit/pull/25)，以最新 T04 代码/文档 head 为基底。没有直接合并旧 PR #23/#24，也没有覆盖旧分支历史。
 - T05 只移植其 kernel/证据准入/候选留存/test/report；保留 T04 最新 index.js ownerAgreement 参数和主 Session/QQ 幂等命名空间，未复制 T05 旧分支里会移除这些接线的 index/application 版本。
 - T06 只移植 async-task-runner.js、对应测试与报告；保留最新 T04 OneBot bridge/tools/owner agreement patch。发行补丁在对应原有层内更新，没有重复 path。
 - Windows Node 24 [CI #821](https://github.com/pka666666/dsh-xiaoman-life-kit/actions/runs/52530754621) SUCCESS：310/310 离线测试，语法/隐私/patch coverage 通过；Life 2.8.7 54 文件、OneBot 0.12.1 33 文件 pinned npm patch apply/parity；agreement runtime、memory runtime、Session rebind probes 通过。
 - 该结果只代表隔离集成候选通过 CI/发行一致性，不代表 T04/T05/T06 真实体验验收。T05 真实声学/浏览 provider 未接入；T06 D04/D07 根因仍待验证；T03/T04 Host 复验未执行；T07 联合演示未开始。不部署、不合并 main。
+
+
+### T07 准备状态（2026-12-29）
+
+- 已建立 [T07 联合演示准备报告](T07_JOINT_DEMO_PREPARATION_20261229.md)，将锁定 S01–S06 转成统一脚本、必须证据和禁止结果矩阵。
+- T07 尚未执行。当前集成候选 CI #821 通过不能替代 S01–S06 联合演示；尤其 S02 任务运行时 follow-up 改序、S05 两管理员跨群权限边界、S06 真实 Windows Host 部分副作用恢复仍无联合实证。
+- 实机复验暂缓期间只做隔离准备和可验证的离线开发，不标记 T07 完成，不提前进入 T08。
