@@ -145,7 +145,7 @@ export function createModelInvocationJournal({dataDir,getAccountTag,now=Date.now
       const today=rows.filter(row=>{const at=new Date(row.at);return Number.isFinite(at.getTime())&&dayKey(at)===date})
       const base=summarizeRows(today)
       const out={available:true,date,coverage:'retained-journal',...base,notAdmitted:0,admissionUnknown:0,
-        behaviorDecision:0,dm:0,comment:0,otherInteraction:0,professional:0,socialDecision:0,expressionReview:0,untypedInteraction:0,
+        behaviorDecision:0,dm:0,comment:0,otherInteraction:0,professional:0,memeRules:0,socialDecision:0,expressionReview:0,untypedInteraction:0,
         byScene:{},byRoute:{}}
       const addGroup=(map,key,row)=>{
         const valid=typeof key==='string'&&(SAFE.test(key)||/^[A-Za-z0-9._-]{1,72}\\/[A-Za-z0-9._-]{1,72}$/.test(key))
@@ -164,7 +164,7 @@ export function createModelInvocationJournal({dataDir,getAccountTag,now=Date.now
           if(row.purpose==='social-decision')out.socialDecision++
           else if(row.purpose==='expression-review')out.expressionReview++
           else out.untypedInteraction++
-        }else out.professional++
+        }else {out.professional++;if(row.scene==='memeRules')out.memeRules++}
       }
       for(const map of [out.byScene,out.byRoute]){
         for(const [key,group] of Object.entries(map))map[key]=summarizeRows(group)
