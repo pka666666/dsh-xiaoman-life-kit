@@ -330,3 +330,10 @@
 - Windows CI #944：362/362 离线测试通过；隐私扫描将纯数字短提交哈希误报为 QQ 号，发行验证尚未运行。改为完整哈希，不修改隐私扫描规则，重新触发 CI。
 
 - [Windows CI #945](https://github.com/pka666666/dsh-xiaoman-life-kit/actions/runs/52559148943)（`2884cb86901a75773c2c24ae346ae5b39dead0df`）SUCCESS：4/4 门禁、57 文件 362/362 测试、Life 54 / QQ 36 overlay 与 pinned 发行一致；AST 440 节点、1107 边、666 外部、0 未解析、4 动态、2 SCC，禁止边和扩张循环均为 0；分类 35，未分类 405，无缺失分类。QQ prompt 循环迁移独立离线与发行验收通过；T01 整体结构及真实 Host 验收仍待完成。
+
+## 2026-12-30 后续准备调查：T07 联合回放环境与 T08–T14 能力/夹具（分支 codex/prep-t07-t14-20261230）
+
+- 本文为只读准备调查，未修改运行时、测试、overlay、patches、shared 或锁定设计，未执行 T07 联合回放。详见 [准备调查报告](PREP_T07_T14_20261230.md)。
+- T07 S01–S06：盘点现有离线夹具、沙箱及 Host/Windows/CLI 探针，明确各场景仅覆盖局部合同（`test/t07-joint-simulation.test.mjs`、`test/t05-passive-evidence-replay.test.mjs`、`test/qq-task-interrupted-effects.test.mjs`、`test/identity-boundary.test.mjs` 等），提出受控分层回放方案与 `docs/fixtures/t07/` 夹具目录建议（本次未创建目录/运行器）。缺口仍是真实 Host 意图拆分与 follow-up 文件改序、T05 生产观察端口未接线、真实 QQ/B站/模型未接入、两管理员+成员+两群联合隔离、D04/D07 部分写入与 E01–E08 桌面阻塞、真实 Windows 重启/通知失败恢复。
+- T08–T14：在 pinned 源码（Life 2.8.7 / OneBot 0.12.1）中逐项核对记忆与遗忘、QQ 对话 20 轮窗口、自主生活/情绪/兴趣、任务与 Skill、语言/梗/表情包、备份配置热重载恢复、Token/费用计量及账号切换/交付的现有模块、仓库测试与缺口；所有主题均未达到验收条件，不得声称通过。T08 起仍被 T07 阻塞；T14 无真实账单与体验配对证据，不改变自主节律。
+- 本机 2026-12-30 离线复核（Windows Node v22.23.4）：`node scripts/check-all.mjs` 4/4 门禁、57 文件 362/362 PASS；T07/T05/T06 关键四个测试文件 21/21 PASS。仅为隔离离线证据，不代表真实 Host/QQ/B站/模型或 Windows 恢复通过；T07/T08 仍不放行，实机复验继续按所有者安排暂缓。
