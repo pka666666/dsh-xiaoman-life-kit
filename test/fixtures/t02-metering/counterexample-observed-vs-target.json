@@ -1,0 +1,37 @@
+{
+  "kind": "qq-foreground-usage",
+  "schema": 1,
+  "evidence": "controlled-simulation",
+  "note": "受控离线模拟反例夹具：不调用模型、不发网络；不是真实 Host、真实供应商或真实账单数据。",
+  "variant": "counterexample-observed-vs-target",
+  "rows": [
+    {
+      "sample": 1,
+      "coverage": "qq-foreground-projection-delta",
+      "status": "observed-delta",
+      "outcome": "completed",
+      "durationMs": 1,
+      "usage": {
+        "uncachedInputTokens": 12,
+        "outputTokens": 0,
+        "cacheReadTokens": 0,
+        "cacheWriteTokens": 0,
+        "totalTokens": 12
+      },
+      "cost": null,
+      "costStatus": "price-and-route-unverified",
+      "generation": 1
+    },
+    {
+      "sample": 2,
+      "coverage": "qq-foreground-projection-delta",
+      "status": "usage-not-reported",
+      "outcome": "completed",
+      "durationMs": 1,
+      "usage": null,
+      "cost": null,
+      "costStatus": "price-and-route-unverified",
+      "generation": 1
+    }
+  ]
+}

@@ -182,13 +182,16 @@ export function buildQqForegroundFixture(variant = 'baseline') {
     c.set(candidate ? projection(47, 8, 10, 6) : projection(47, 8, 10, 4))
     c.emit(3, 'turn/end', 1, { reason: { kind: 'completed' } })
   }
+  // 导出层为固定夹具附加模拟代际 scope（generation=1），用于测试“来源+代际范围”去重；
+  // 仅测试/夹具层标注，不修改 ForegroundUsageMeter 运行时快照字段。
   return {
     kind: 'qq-foreground-usage',
     schema: 1,
     evidence: 'controlled-simulation',
     note: FIXTURE_NOTE,
     variant,
-    rows: meter.snapshot(),
+    exportScope: { source: 'qq-foreground', generation: 1 },
+    rows: meter.snapshot().map(row => ({ ...row, generation: 1 })),
   }
 }
 
@@ -250,8 +253,11 @@ export function buildLifeJournalFixture(variant = 'baseline') {
       journal.record({ ...base, invocationId: INVOCATION_IDS[0], scene: 'interaction', trigger: 'incoming-dm', provider: 'synthetic-provider', model: 'synthetic-model', purpose: 'social-decision', admitted: true, tokenUsage: { ...FULL }, schedulerWaitMs: 120, hostPreparationMs: 40, timeToFirstChunkMs: 300, providerStreamMs: 420, reasoningEffort: 'low' })
     }
     const file = join(dataDir, 'model-invocations', LIFE_ACCOUNT_TAG + '.jsonl')
-    const text = readFileSync(file, 'utf8')
-    const rows = text.split(/\r?\n/).filter(Boolean).map(line => JSON.parse(line))
+    const rawText = readFileSync(file, 'utf8')
+    // 导出层为固定夹具的每一行附加模拟账号 scope（accountTag），用于测试“来源+作用域”去重；
+    // 仅测试/夹具层标注，不修改 model-invocation-journal 运行时落盘格式。
+    const rows = rawText.split(/\r?\n/).filter(Boolean).map(line => ({ ...JSON.parse(line), accountTag: LIFE_ACCOUNT_TAG }))
+    const text = rows.map(row => JSON.stringify(row)).join('\n') + '\n'
     return { tag: LIFE_ACCOUNT_TAG, rows, text }
   } finally {
     rmSync(dataDir, { recursive: true, force: true })
