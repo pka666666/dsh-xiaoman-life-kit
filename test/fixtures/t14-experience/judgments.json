@@ -1,0 +1,67 @@
+{
+  "kind": "t14-experience-judgments",
+  "schema": 1,
+  "label": "hidden-paired",
+  "judgments": [
+    {
+      "pairId": "pair-01",
+      "dimension": "continuity",
+      "preferred": "tie",
+      "blinded": true
+    },
+    {
+      "pairId": "pair-02",
+      "dimension": "continuity",
+      "preferred": "right",
+      "blinded": true
+    },
+    {
+      "pairId": "pair-01",
+      "dimension": "subjectivity",
+      "preferred": "left",
+      "blinded": true
+    },
+    {
+      "pairId": "pair-02",
+      "dimension": "subjectivity",
+      "preferred": "insufficient",
+      "blinded": true
+    },
+    {
+      "pairId": "pair-01",
+      "dimension": "tact",
+      "preferred": "tie",
+      "blinded": true
+    },
+    {
+      "pairId": "pair-02",
+      "dimension": "tact",
+      "preferred": "tie",
+      "blinded": true
+    },
+    {
+      "pairId": "pair-01",
+      "dimension": "identity",
+      "preferred": "right",
+      "blinded": true
+    },
+    {
+      "pairId": "pair-02",
+      "dimension": "identity",
+      "preferred": "right",
+      "blinded": true
+    },
+    {
+      "pairId": "pair-01",
+      "dimension": "task-presence",
+      "preferred": "tie",
+      "blinded": true
+    },
+    {
+      "pairId": "pair-02",
+      "dimension": "task-presence",
+      "preferred": "insufficient",
+      "blinded": true
+    }
+  ]
+}

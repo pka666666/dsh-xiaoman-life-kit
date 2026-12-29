@@ -7,7 +7,8 @@ import { createHash } from 'node:crypto'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { ForegroundUsageMeter } from '../overlay/dsh-onebot-qq/lib/foreground-usage.js'
-import { aggregateRows } from '../scripts/t02-metering-compare.mjs'
+import { aggregateRows, parseDocument, compareMeasurements } from '../scripts/t02-metering-compare.mjs'
+import { exportQqForegroundLedger } from '../scripts/t02-qq-foreground-export.mjs'
 
 const ACCOUNT = 'SIM_QQ_ACCOUNT_SECRET'
 const CHAT = 'private:SIM_CHAT_SECRET'
@@ -166,4 +167,45 @@ test('T02 去重作用域：相同代际下不同 writer 的 sample 不互相去
   const bad = aggregateRows([{ ...base, sample: 1, generation: 1, writer: 'NOT_HEX!!', usage: usage(12) }]).groups['qq-foreground']
   assert.equal(bad.dedupScopeUnknownRecords, 1)
   assert.equal(bad.observedUsage.totals.totalTokens, null)
+})
+
+test('T02/T14 采样导出：保留账本可导出为脱敏快照供对照工具使用，且拒绝空账本/非法参数/目录链接', t => {
+  const dir = tmp(t)
+  const h = harness(dir, { writer: 'ffff6666' })
+  h.turn(1, 1)
+  h.meter.dispose()
+  const doc = exportQqForegroundLedger({ dataDir: dir, account: ACCOUNT })
+  assert.equal(doc.kind, 'qq-foreground-usage')
+  assert.equal(doc.schema, 1)
+  assert.equal(doc.evidence, 'local-retained-ledger')
+  assert.equal(doc.rows.length, 1)
+  assert.equal(doc.rows[0].status, 'observed-delta')
+  assert.equal(doc.rows[0].generation, 1)
+  assert.equal(doc.rows[0].writer, 'ffff6666')
+  assert.equal(doc.rows[0].usage.totalTokens, 17)
+  assert.doesNotMatch(JSON.stringify(doc), new RegExp([ACCOUNT, 'SIM_CHAT_SECRET', 'SIM_SESSION_SECRET'].join('|')))
+  // 可直接被对照工具解析，并作为同一来源比较
+  const parsed = parseDocument(JSON.stringify(doc))
+  const report = compareMeasurements(parsed, parsed, { labelLeft: 'A', labelRight: 'B' })
+  const group = report.left.groups['qq-foreground']
+  assert.equal(group.uniqueSamples, 1)
+  assert.equal(group.observedUsage.totals.totalTokens, 17)
+  // 导出按代际筛选
+  assert.throws(() => exportQqForegroundLedger({ dataDir: dir, account: ACCOUNT, generation: 2 }), /没有可导出/)
+  // 未知账号/空目录报错，不静默输出零记录
+  assert.throws(() => exportQqForegroundLedger({ dataDir: dir, account: 'OTHER_ACCOUNT' }), /没有可导出/)
+  assert.throws(() => exportQqForegroundLedger({ dataDir: dir, tag: 'BAD' }), /16 位/)
+  assert.throws(() => exportQqForegroundLedger({ dataDir: dir, account: ACCOUNT, generation: 0 }), /正整数/)
+  assert.throws(() => exportQqForegroundLedger({ dataDir: join(dir, 'missing'), account: ACCOUNT }), /未找到/)
+  // 目录链接拒绝读取（无法创建链接的环境显式跳过反例）
+  const linkRoot = tmp(t), target = tmp(t)
+  try {
+    mkdirSync(join(target, 'qq-foreground-usage'), { recursive: true })
+    writeFileSync(join(target, 'qq-foreground-usage', tagOf(ACCOUNT) + '.jsonl'), '')
+    symlinkSync(join(target, 'qq-foreground-usage'), join(linkRoot, 'qq-foreground-usage'), 'junction')
+  } catch (error) {
+    t.diagnostic('受控环境无法创建目录链接，跳过导出链接反例：' + String(error?.code || error))
+    return
+  }
+  assert.throws(() => exportQqForegroundLedger({ dataDir: linkRoot, account: ACCOUNT }), /不是普通目录/)
 })
