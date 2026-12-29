@@ -41,8 +41,8 @@
 | T03 | 隐私与电脑控制边界 | 待独立复验（历史 2 FAIL，不放行） | 原真实运行层 45/45 PASS、PTC 8/8 PASS、Life 受控 11 PASS；仍有 M09 非法 sender、诊断 ZIP 隐私两个真实 FAIL。本轮候选 `e1d38f057ed5` 已修复两处、同步 /stop 和 connected 残留；Linux 离线 280/282（两项既有 Windows 路径失败在基线复现）；Windows CI #767 282/282；Life50/OneBot31 精确 npm parity PASS | 隔离真实 Host 重跑 M09 和诊断 ZIP canary、原权限回归、/stop/重载，未执行不得判 PASS；仍不部署、不合并 main。见专项审计最新记录 |
 | T04 | 当下状态与约定 | 部分完成（主 Session 与 QQ 统一约定工具已接线；真实 Host 待验收） | T04 代码候选 Windows Node 24 CI #818 SUCCESS；集成候选 CI #821 也通过 310/310 离线测试和 Life/OneBot pinned npm parity。QQ 工具仅在 owner-private Agent scope 注册，执行时双侧重新校验 claimed-turn closure，仍复用唯一 Life application/kernel。 | 真实 Host inbox/claimed 唯一关联、Steer/合并/重试/重连、QQ status/accept/revise/revoke 端到端和即时撤权待实机复验；后续还需任务引用、可用记忆与 T13 备份恢复；见 [T04 专项](T04_CURRENT_AGREEMENT_20261229.md) |
 | T05 | 一次自主经历与一次接话 | 部分完成（隔离证据准入与版本化候选引用已实现） | 集成候选 CI #821：310/310 PASS；T05 有 live/simulation 严格隔离、模拟存储隔离、每版本最多 16 个候选引用、版本变更/撤回清理旧引用、重复观察幂等；不授予发送权。真实音频证据与实际自主经历 provider 尚未接入。 | 接入可信真实观察来源，验证真实声学证据和自主浏览/情绪兴趣链；接通已有 QQ 自然接话，不增加无依据模型调用；完成跨天体验回放后再关闭 T05；见 [T05 专项](T05_PASSIVE_EVIDENCE_REPLAY_20261229.md) |
-| T06 | 一次受托任务 | 部分完成 / 局部阻塞 | 集成候选 CI #821：310/310 PASS；中断后将已派发/有工具调用/有 turn 的任务标记 outcome-unknown，未知副作用不自动重试，送达状态与执行结果分开。D04/D07 的真实部分写入根因仍未解决；E01–E08 桌面控制仍 BLOCKED。 | 在隔离 Windows provider 重现并修复/验证 D04、D07；检查真实副作用回执和重启恢复；排查可信隔离桌面的 CUA helper；见 [T06 专项](T06_INTERRUPTED_TASK_OUTCOME_20261229.md) |
-| T07 | 第一次联合演示 | 准备中，尚未执行 | 已按锁定 S01–S06 建立联合演示脚本和证据矩阵；T04–T06 集成候选 CI #821 通过，但 S01/S02 的同消息任务拆分与 follow-up、S04 自然接话、S05 两管理员跨群和 S06 真实 Windows Host 尚未联合复现 | 先补 T02 真实观测、T04 Host 绑定、T05 真实/标记模拟经历接话、T06 隔离 Windows 任务实际成果，再运行完整 S01–S06；见 [T07 准备报告](T07_JOINT_DEMO_PREPARATION_20261229.md) |
+| T06 | 一次受托任务 | 部分完成 / 局部阻塞 | 集成候选最新 CI #835：312/312 PASS；新增管理员私聊 qq_task_followup 路由与多任务歧义拒绝；中断后将已派发/有工具调用/有 turn 的任务标记 outcome-unknown，未知副作用不自动重试，送达状态与执行结果分开。D04/D07 的真实部分写入根因仍未解决；E01–E08 桌面控制仍 BLOCKED。 | 在隔离 Windows provider 重现并修复/验证 D04、D07；检查真实副作用回执和重启恢复；排查可信隔离桌面的 CUA helper；见 [T06 专项](T06_INTERRUPTED_TASK_OUTCOME_20261229.md) |
+| T07 | 第一次联合演示 | 准备中，尚未执行 | 已按锁定 S01–S06 建立联合演示脚本和证据矩阵；T04–T06 集成候选 CI #821 通过，但 S01 同消息任务拆分、S02 真实 Host follow-up/输出改序、S04 自然接话、S05 两管理员跨群和 S06 真实 Windows Host 尚未联合复现 | 先补 T02 真实观测、T04 Host 绑定、T05 真实/标记模拟经历接话、T06 隔离 Windows 任务实际成果，再运行完整 S01–S06；见 [T07 准备报告](T07_JOINT_DEMO_PREPARATION_20261229.md) |
 | T08 | 具体记忆与遗忘 | 部分完成（历史证据待复核） | 有既有 P0 记忆集成证据；新基线下私密摘要、明确记忆、纠正、删除、派生内容与恢复闭环尚未全部复验 | 按 S07/S08 补证，重点核查 private-social 摘要与删除联动 |
 | T09 | QQ 对话与场景切换 | 部分完成（历史证据待复核） | 有流式回复、取消、群聊隔离和发送回查实现；尚缺新场景下完整对话质量与群聊 20 轮边界联合验收 | 按 S09 覆盖连发、引用、玩笑、倾诉、任务混合与群聊 |
 | T10 | 自主生活、情绪与关系反馈 | 未启动（新基线验收） | 机制已有，但跨天兴趣、情绪回忆、反馈后分享变化和跨端去重缺少新基线证据 | T08/T09 后进行跨天观察，不预先削减自主节律 |
@@ -163,3 +163,9 @@
 - 已建立 [T07 联合演示准备报告](T07_JOINT_DEMO_PREPARATION_20261229.md)，将锁定 S01–S06 转成统一脚本、必须证据和禁止结果矩阵。
 - T07 尚未执行。当前集成候选 CI #821 通过不能替代 S01–S06 联合演示；尤其 S02 任务运行时 follow-up 改序、S05 两管理员跨群权限边界、S06 真实 Windows Host 部分副作用恢复仍无联合实证。
 - 实机复验暂缓期间只做隔离准备和可验证的离线开发，不标记 T07 完成，不提前进入 T08。
+
+### S02 follow-up 增量（2026-12-29）
+
+- 在集成分支新增 admin-private qq_task_followup，调用 AsyncTaskRunner.followup，将补充要求投递给原任务 Agent；不创建新任务、不接收模型提供的身份或账号 ID；多活动任务必须指定 task_id。
+- 新增两项回归覆盖唯一任务、权限拒绝、超长文本、完成后拒绝、多任务歧义与精确 task_id 选择。Windows Node 24 [CI #835](https://github.com/pka666666/dsh-xiaoman-life-kit/actions/runs/52533210519) SUCCESS：312/312 PASS，Life 54 文件、OneBot 33 文件 pinned npm parity。
+- S02 仍未实机通过：需要确认主聊天模型何时调用、真实 task Agent 是否采用新要求并产出正确文件、无关闲聊不误触发。T07 不因此放行。
