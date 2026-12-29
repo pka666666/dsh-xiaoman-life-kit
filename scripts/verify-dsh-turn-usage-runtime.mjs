@@ -120,6 +120,46 @@ try {
   assert.equal(persisted.includes(session.id), false)
   assert.equal(persisted.includes('private response text'), false)
   await journal.stop()
+
+  const retryPath = join(directory, 'retry-usage.json')
+  const retrySession = { id: 'private-retry-session-id-never-persisted' }
+  const retryJournal = createForegroundTokenUsageJournal({
+    filePath: retryPath,
+    getAccountScope: () => scope,
+    deriveTurnUsage: deriveTurnTokenUsage,
+    now: () => Date.UTC(2026, 11, 29, 2, 1, 0),
+  })
+  const retryEvents = [
+    { type: 'turn/start', data: { turn: 8 } },
+    { type: 'step/start', data: { turn: 8, step: 0 } },
+    {
+      type: 'assistant/attempt',
+      data: {
+        turn: 8,
+        step: 0,
+        stream: [{ type: 'chunk', time: 1, chunk: { type: 'usage', usage: { inputTokens: 10, outputTokens: 2, totalTokens: 12 } } }],
+      },
+    },
+    { type: 'llm/retry', data: { turn: 8, step: 0 } },
+    { type: 'llm/retry-started', data: { turn: 8, step: 0 } },
+    {
+      type: 'assistant/message',
+      data: {
+        turn: 8,
+        step: 0,
+        usage: { inputTokens: 20, outputTokens: 5, totalTokens: 25 },
+        message: { source, content: [] },
+      },
+    },
+    { type: 'step/end', data: { turn: 8, step: 0 } },
+    { type: 'turn/end', data: { turn: 8, reason: { kind: 'stop' } } },
+  ]
+  for (const [index, event] of retryEvents.entries())
+    retryJournal.onSessionEvent(retrySession, { ...event, seq: index + 1 })
+  await retryJournal.flush()
+  assert.deepEqual(retryJournal.recent(scope)[0].tokenUsage, retryFold)
+  assert.equal(readFileSync(retryPath, 'utf8').includes(retrySession.id), false)
+  await retryJournal.stop()
 } finally {
   rmSync(directory, { recursive: true, force: true })
 }
