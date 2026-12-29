@@ -69,7 +69,7 @@
 - **部署影响**：这是默认开启的新行为。升级后，每条进入普通派发路径的 QQ 消息会多出一次轻量模型调用与一条回执消息（任务是闲聊还是请求都会触发，不只是“任务”）；不想多打扰或多花 token 请显式关闭 `taskReceiptEnabled`。
 - **补丁重新生成**：`patches/dsh-onebot-qq.patch` 按新版 overlay 重新生成（仍是上游 `dsh-onebot-qq@0.12.1` → overlay 的完整 unified diff，9 个文件：7 修改 + 2 新增）；`patches/dsh-dafeiyu-life.patch` 重新生成后与原文件逐字节一致（life 24 修改 + 7 新增 = 31 个文件进入补丁，另 1 个 `lib/life-private-policy.mjs` 与上游一致）。`离线已验证`：官方 tarball 重新解包 → LF 归一 → `git apply patches/*.patch`，补丁覆盖的 life 31/31、onebot 9/9 个文件与 `overlay/` 逐字节一致；life 另 1 个与上游一致、不进补丁的 `lib/life-private-policy.mjs` 在 LF 归一后也与 overlay 一致。
 - **测试**：56 项 / 11 个文件 → **62 项 / 12 个文件**（新增 `test/task-receipt.test.mjs`，6 项）。`node scripts/check-all.mjs` 全绿。
-- **文档与示例**：`README.md` 特性/目录/测试数、`docs/DESIGN.md` 新增 §5.1（机制、数据流、边界与已知取舍）、`docs/SECURITY.md`（新增能力边界与残余风险）、`examples/config/onebot.patch.example.yml`（`taskReceiptEnabled` 示例）同步更新。
+- **文档与示例**：`README.md` 特性/目录/测试数、`../../current/design/小满-01-总体架构设计.md` 新增 §5.1（机制、数据流、边界与已知取舍）、`../../current/security/SECURITY.md`（新增能力边界与残余风险）、`examples/config/onebot.patch.example.yml`（`taskReceiptEnabled` 示例）同步更新。
 
 ### 修复
 
@@ -95,7 +95,7 @@
 - **语义提炼证据守门**（`lib/qq-extraction-guard.mjs`）：每条记忆必须带 `evidence`，且必须是主人原话清洗后的连续子串；改写、只出现在小满回复里、缺证据、问句一律拒绝并计入 `semanticRejected`；情绪固定枚举 + 1–3 整数强度。`离线已验证`
 - **跨插件 Symbol 通道**（两份 `lib/qq-bridge-channel.mjs`，同一个 `Symbol.for` 键）：替代 `globalThis.__xiaomanLifeQQBridge` / `__xiaomanQQTransport`；对象冻结、方法白名单、出口由 onebot 侧绑定管理员 QQ。**两个插件必须一起换**。`离线已验证`
 - **主人显式纠正/撤回取消**（`overlay/dsh-onebot-qq/lib/correction-cancel.js` + `bridge.js::_maybeCancelByCorrection`）：管理员在运行中的会话发 ≤24 字纯文本短口令（不对/等等/别回/撤回/我说错了/刚才那句不算…）时 `agent.cancel({kind:'user'})`、清 loop 残料与排队角色位、停止 deferred 补发跟踪、放弃未答 foreground 问题，该口令不进模型；普通群成员与带媒体/引用段的消息不触发。`离线已验证`
-- **记忆文件每日备份**（`lib/memory-files-backup.mjs` + 管理中心「数据备份」面板 + `scripts/memory-backup.mjs` 可选 CLI）：插件进程内按 HH:MM 调度，按数据目录动态生成 life/DSH 记忆源列表（离线测试环境里是 24 个），SQLite 走在线 `backup()` 快照，`manifest.json` 记 sha256，保留最近 N 天；详见 [docs/MEMORY_BACKUP.md](docs/MEMORY_BACKUP.md)。`离线已验证`
+- **记忆文件每日备份**（`lib/memory-files-backup.mjs` + 管理中心「数据备份」面板 + `scripts/memory-backup.mjs` 可选 CLI）：插件进程内按 HH:MM 调度，按数据目录动态生成 life/DSH 记忆源列表（离线测试环境里是 24 个），SQLite 走在线 `backup()` 快照，`manifest.json` 记 sha256，保留最近 N 天；详见 [../../current/operations/MEMORY_BACKUP.md](../../current/operations/MEMORY_BACKUP.md)。`离线已验证`
 - **群聊主动插话的兴趣档位与小时额度**（`lib/bystander.js`、`bridge.js`、`interim.js`、`settings-remote.js`、`client.js`、`index.js`）：
   - 新配置字段 `bystanderInterestOnly` / `bystanderHighTopics` / `bystanderHourlyHighLimit` / `bystanderHourlyNormalLimit`；设置页支持这四个字段，`bystanderCooldownMinutes`/`bystanderDailyLimit` 下限放宽到 0（0 = 关闭）；
   - 两档额度：非常感兴趣（core/稳定兴趣词或提到机器人名）与一般感兴趣（成长中的兴趣词），60 分钟滑动窗口，按**实际发出的消息**预占，发送失败/输出 `[[不回]]`/清洗后为空都会释放；0 = 不限额（默认）；
@@ -109,7 +109,7 @@
   - ⚠️ 该处理器**不校验邀请人身份**：任何人把机器人拉进白名单里的群，机器人都自动同意。原注释写的“只有管理员本人发出的邀请”与实现不符，本次已把注释改成与实现一致（仅注释，无行为变更）。
   - `离线已验证`：接线与边界条件由 `test/onebot-group-safety.test.mjs` 静态断言 + `node --check` 覆盖；**未验证**：真实 QQ 群邀请事件（LLBot/OneBot 实现差异、`flag` 过期等）没有实测。
 - **发布门禁**：`scripts/privacy-scan.mjs`（本机路径、私钥头、高置信 API 令牌、凭据赋值、带密码 URL、文档里疑似真实 QQ/群号）、`scripts/check-all.mjs`（语法 → 隐私扫描 → 全量离线测试）、`scripts/make-patches.mjs`（上游解包目录 → `patches/*.patch`）、`.github/workflows/ci.yml`（ubuntu + windows，Node 24 跑 `check-all`，**本机未跑过 Actions**）。
-- **文档**：新增 [docs/SECURITY.md](docs/SECURITY.md)（威胁模型 / 残余风险 / 发布检查）、[docs/MEMORY_BACKUP.md](docs/MEMORY_BACKUP.md)、`examples/config/memory-backup.example.json`。
+- **文档**：新增 [../../current/security/SECURITY.md](../../current/security/SECURITY.md)（威胁模型 / 残余风险 / 发布检查）、[../../current/operations/MEMORY_BACKUP.md](../../current/operations/MEMORY_BACKUP.md)、`examples/config/memory-backup.example.json`。
 
 ### 变更
 
@@ -126,7 +126,7 @@
 2. **群邀请不校验邀请人**：只要目标群在白名单就自动同意；想收紧需要加 `adminUsers.includes(inviter)` 之类的判断（本次未改行为）。
 3. **`bystanderHourly*Limit = 0` 表示不限额**，不是禁止；当前默认值就是 0，只有显式配置 10 / 5 才生效。
 4. **群聊回合与主动插话仍会进模型上下文**（旁听文本包在 `<user_message>` 边界里），`chat` 预设仍可用公开 web 工具；不是 OS 沙箱。
-5. 真实 QQ 端到端（语义提炼质量、情绪写回、群邀请、主动插话额度在真实节奏下的表现）**均未在仓库自动化中验证**；见 [docs/DESIGN.md](docs/DESIGN.md) 第 7 节。
+5. 真实 QQ 端到端（语义提炼质量、情绪写回、群邀请、主动插话额度在真实节奏下的表现）**均未在仓库自动化中验证**；见 [../../current/design/小满-01-总体架构设计.md](../../current/design/小满-01-总体架构设计.md) 第 7 节。
 6. `overlay/` 仍锁定 life 2.8.7 / onebot 0.12.1，上游升级需重新比对并重新生成补丁。
 
 ## [0.1.0] - 2026-12-27
@@ -138,4 +138,4 @@
 - life 侧旧自称清理（上游模板里的“你就是大肥鱼本人”等 19 个文件 30 处替换为小满），只改提示词自称，不改关系标签与背景；
 - QQ ↔ life 主人私聊共享：动态 life 声音（人设/成长/情绪/关系/最近 QQ 摘要）+ 预取长期记忆与 QQ 私有经历；写回四层（回合日志、明确事实规则、每轮语义提炼 + 情绪幂等更新、`private-social/owner-private` 可衰减经历进反思候选）；主动分享 outbox；
 - QQ 群聊安全隔离配置：`groupPolicy: allowlist` + `groupAllowFrom`、`requireMention`、`agentPresetGroup: chat`、`restrictedMemberPrefix` + `permissions.memberTools: none`、限流、独立群规提示；群记忆按群号分桶、不读主人私聊与 life 私密状态；
-- `scripts/install-overlay.mjs`（dry-run / `--apply` + 自动备份）、`examples/` 配置与人设示例、`third_party/` 上游许可证、`test/conservative-memory-guard.test.mjs`、`test/qq-owner-bridge.test.mjs`、`docs/DESIGN.md`。
+- `scripts/install-overlay.mjs`（dry-run / `--apply` + 自动备份）、`examples/` 配置与人设示例、`third_party/` 上游许可证、`test/conservative-memory-guard.test.mjs`、`test/qq-owner-bridge.test.mjs`、`../../current/design/小满-01-总体架构设计.md`。
