@@ -39,3 +39,15 @@ test('OneBot account generation advances on attach, replacement and active close
   assert.equal(connection.connected, false)
   assert.equal(connection.accountGeneration, 3)
 })
+
+test('stopped transport reports disconnected and clears its cached flag', async () => {
+  const connection = new OneBotConnection({ mode: 'reverse', log() {} })
+  const socket = new Socket()
+  connection.attachSocket(socket)
+  assert.equal(connection.connected, true)
+  await connection.stop()
+  assert.equal(connection.connected, false)
+  assert.equal(connection.connectedFlag, false)
+  assert.equal(connection.socket, undefined)
+  assert.equal(connection.accountGeneration, 2)
+})

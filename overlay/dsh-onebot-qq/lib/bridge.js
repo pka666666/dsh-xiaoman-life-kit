@@ -47,7 +47,7 @@ import { runInjectRound, currentInjectRound, isWriteAction, INTERCEPTED_MESSAGE_
 import { healthReport, exportDiagnostics } from './health.js';
 import { FailureRefRegistry, failureRefSuffix } from './ref.js';
 import { readQQChannel } from '../../../../../shared/qq-bridge-channel.mjs';
-import { resolveSessionAuthority, resolveToolTier, resolveMediaRootCandidates, enqueueTurnIdentity, activateTurnIdentity, isConfiguredLifeOwnerChat, createQqToolExecutionGuard } from './xiaoman-qq-authority.js';
+import { resolveSessionAuthority, resolveToolTier, resolveMediaRootCandidates, enqueueTurnIdentity, activateTurnIdentity, isConfiguredLifeOwnerChat, createQqToolExecutionGuard, normalizeQqUserId } from './xiaoman-qq-authority.js';
 import { createRuntimeContextV1, validateRuntimeContextV1, transitionRuntimeContextV1 } from '../../../../../shared/runtime-context.mjs';
 import { applyExplicitCorrectionCancel } from './correction-cancel.js';
 import { GroupAvailability } from './group-availability.js';
@@ -733,7 +733,7 @@ export class ChatBridge {
                     // role from the private chat owner; group host turns remain member.
                     initiatorId = ref.target;
                 }
-                const validInitiator = typeof initiatorId === 'string' && /^[1-9]\d{5,15}$/.test(initiatorId);
+                const validInitiator = normalizeQqUserId(initiatorId) !== null;
                 const matchesPrivateOwner = ref.kind !== 'private' || String(initiatorId) === String(ref.target);
                 currentAdmin = validInitiator && matchesPrivateOwner && admins.includes(initiatorId);
             }
@@ -747,7 +747,7 @@ export class ChatBridge {
             // adminUsers before host/web session authority can be elevated.
             try {
                 const userId = this.deps.resolveTrustedHostUserId(sessionId);
-                trustedHost = typeof userId === 'string' && /^[1-9]\d{5,15}$/.test(userId);
+                trustedHost = typeof userId === 'string' && normalizeQqUserId(userId) !== null;
                 currentAdmin = trustedHost && admins.includes(userId);
             }
             catch {
@@ -973,6 +973,11 @@ export class ChatBridge {
      * not). It is not read here: it rides the call for plugins that take over
      * dispatch (wrapping this method), so they need not parse the text. */
     async dispatchFollowup(chatId, text, role, nickname, options) {
+        if (options?.message !== undefined) {
+            const userId = normalizeQqUserId(options.message?.senderId);
+            if (userId === null || typeof chatId !== 'string' || (chatId.startsWith('private:') && chatId !== 'private:' + userId))
+                return false;
+        }
         // 禁言/离群硬暂停；解禁/回群后只放行带真实 @ 的入站，旁观与主动插话继续等。
         if (typeof chatId === 'string' && chatId.startsWith('group:')) {
             const gate = this.groupAvailability?.admitInbound(chatId, { explicitAt: options?.message?.explicitAt === true, now: Date.now() }) ?? { allow: true };
@@ -1928,9 +1933,8 @@ export class ChatBridge {
     async buildHealthReport() {
         return healthReport(this.healthDeps());
     }
-    /** /healthcheck export: pack the redacted diagnostics archive. T4 (P3): the
-     * file name carries the trigger reference — the explicit command argument,
-     * or the most recent recorded fault reference when omitted. */
+    /** /healthcheck export: a safe aggregate-only archive; the reference is
+     * checked against recent local records, never copied into the ZIP name. */
     async exportDiagnosticsPackage(triggerRef) {
         const deps = this.healthDeps();
         return exportDiagnostics({ ...deps, triggerRef: triggerRef ?? this.failureRefs.recent(1)[0]?.ref });

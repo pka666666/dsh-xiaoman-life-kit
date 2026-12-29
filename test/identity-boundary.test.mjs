@@ -14,6 +14,7 @@ import {
   activateTurnIdentity,
   isConfiguredLifeOwnerChat,
   createQqToolExecutionGuard,
+  normalizeQqUserId,
 } from '../overlay/dsh-onebot-qq/lib/xiaoman-qq-authority.js'
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
@@ -43,6 +44,40 @@ test('role and authenticated sender identity remain aligned across turn FIFO and
   activateTurnIdentity(chat, 'member')
   assert.equal(chat.activeTurnUserId, null, 'host turns never inherit a stale plugin sender')
   assert.deepEqual(chat.pendingTurnUserIds, [])
+})
+
+test('malformed sender identity fails closed throughout FIFO and every tool tier', () => {
+  const chatId = 'group:30001'
+  const chat = { sessionId: 's', pendingTurnRoles: [], pendingTurnUserIds: [] }
+  const authority = () => resolveSessionAuthority({ sessionId: 's', chatId, chat, currentAdmin: true })
+  const guard = createQqToolExecutionGuard({
+    getTier: () => resolveToolTier(authority(), 'all'),
+    getChatId: () => chatId,
+  })
+  for (const malformed of ['', 'not-a-user', ' 100001', '0100001', '1e6', '100001\n', null, false, {}, ['100001'], 1.25, Number.MAX_SAFE_INTEGER + 1]) {
+    assert.equal(normalizeQqUserId(malformed), null)
+    enqueueTurnIdentity(chat, chatId, 'admin', malformed)
+    activateTurnIdentity(chat, 'member')
+    assert.equal(authority(), 'none')
+    for (const name of ['ask_user_question', 'qq_group_history', 'qq_send_text', 'read']) {
+      assert.equal(typeof guard({ name, arguments: {}, agent: { session: { id: 's' } } }), 'string')
+    }
+  }
+  // Even if a caller skips the FIFO normalization, an invalid active ID fails.
+  chat.activeTurnRole = 'member'
+  chat.activeTurnUserId = 'not-a-user'
+  assert.equal(authority(), 'none')
+  enqueueTurnIdentity(chat, chatId, 'admin', 100001)
+  activateTurnIdentity(chat, 'member')
+  assert.equal(authority(), 'admin')
+  assert.equal(guard({ name: 'read', arguments: {}, agent: { session: { id: 's' } } }), undefined)
+  enqueueTurnIdentity(chat, chatId, 'member', '200001')
+  activateTurnIdentity(chat, 'member')
+  assert.equal(authority(), 'member')
+  assert.equal(guard({ name: 'qq_group_history', arguments: {}, agent: { session: { id: 's' } } }), undefined)
+  // Preserve the existing synthetic group host/bystander member-only path.
+  activateTurnIdentity(chat, 'member')
+  assert.equal(authority(), 'member')
 })
 
 test('unknown and unbound origins fail closed; only explicit host registration can trust a non-QQ session', () => {
@@ -149,10 +184,12 @@ test('diagnostics config snapshot hides account IDs and local paths', () => {
     host: '10.0.0.2',
     napcatApiFileRoots: ['D:/private/files'],
     fileRefRoots: ['D:/private/references'],
-    permissions: { memberTools: 'all' },
+    permissions: { memberTools: 'all', unknown: 'nested-private-value' },
+    sttArgs: [{ token: 'nested-private-value' }, 'D:/private/stt'],
+    arbitraryFutureKey: { text: 'nested-private-value' },
   })
   const text = JSON.stringify(snapshot)
-  for (const secret of ['100001', '100002', '99999', '20001', '30001', 'D:/private', '10.0.0.2', 'secret', 'dummy-access-token-value', 'dummy-api-key-value', 'dummy-password-value']) {
+  for (const secret of ['100001', '100002', '99999', '20001', '30001', 'D:/private', '10.0.0.2', 'secret', 'dummy-access-token-value', 'dummy-api-key-value', 'dummy-password-value', 'nested-private-value']) {
     assert.equal(text.includes(secret), false, 'diagnostics snapshot leaked ' + secret)
   }
   assert.equal(snapshot.lifeOwnerQQ, '已配置')
@@ -162,6 +199,7 @@ test('diagnostics config snapshot hides account IDs and local paths', () => {
   assert.deepEqual(snapshot.adminUsers, ['[REDACTED]'])
   assert.deepEqual(snapshot.allowFrom, ['[REDACTED]'])
   assert.equal(snapshot.permissions.memberTools, 'all')
+  assert.deepEqual(redactIdentityConfig(snapshot), snapshot, 'projection is idempotent')
 })
 
 test('QQ execution guard denies native DSH tools to members and rechecks live authority', () => {

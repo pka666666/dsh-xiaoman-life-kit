@@ -30,7 +30,6 @@ let Transcriber;
 let TraceSink;
 let InboundRecorder;
 let InjectChannel;
-let redactSnapshot;
 let describeError;
 let configureSendSegments;
 let configureNapcatApi;
@@ -47,7 +46,6 @@ try {
     ({ TraceSink } = await import('./trace.js'));
     ({ InboundRecorder } = await import('./record.js'));
     ({ InjectChannel } = await import('./inject.js'));
-    ({ redactSnapshot } = await import('./health.js'));
     ({ describeError } = await import('./errors.js'));
     ({ configureSendSegments } = await import('./tools.js'));
     ({ configureNapcatApi, DEFAULT_NAPCAT_API_ALLOW } = await import('./napcat-api.js'));
@@ -762,7 +760,7 @@ export function apply(ctx, config) {
         policy,
         // W1/T5 health: the config snapshot is redacted at the source — secrets
         // (token/password/apikey…) never leave this closure in the clear.
-        configSnapshot: () => redactSnapshot(redactIdentityConfig(config)),
+        configSnapshot: () => redactIdentityConfig(config),
         log,
     });
     // W3/T4 (P3): connection faults mint QQ-CONN-… references through the

@@ -2,6 +2,14 @@
  * Pure local authority resolution for QQ and explicitly registered host sessions.
  * A missing QQ mapping is never treated as proof that a caller is trusted.
  */
+/** Canonical QQ user identity; reject coercible objects and unsafe JS numbers. */
+export function normalizeQqUserId(value) {
+  if (typeof value === 'number' && !Number.isSafeInteger(value)) return null
+  if (typeof value !== 'number' && typeof value !== 'string') return null
+  const id = String(value)
+  return /^[1-9]\d{5,15}$/.test(id) ? id : null
+}
+
 /**
  * Keep the authenticated initiator ID aligned with the existing role FIFO.
  * Upstream /stop clears pendingTurnRoles; a subsequent enqueue drops orphan IDs.
@@ -13,11 +21,14 @@ export function enqueueTurnIdentity(chat, chatId, role, senderId) {
   const split = typeof chatId === 'string' ? chatId.indexOf(':') : -1
   const kind = split > 0 ? chatId.slice(0, split) : 'private'
   const target = split > 0 ? chatId.slice(split + 1) : String(chatId ?? '')
-  const rawId = senderId ?? (kind === 'private' ? target : null)
-  const userId = typeof rawId === 'number' ? String(rawId)
-    : typeof rawId === 'string' ? rawId : null
+  const rawId = senderId === undefined ? (kind === 'private' ? target : null) : senderId
+  const userId = normalizeQqUserId(rawId)
+  // A supplied malformed identity is not the same as a synthetic group turn
+  // with no sender. Preserve that distinction even after replacing the ID.
+  const malformed = senderId !== undefined && (userId === null ||
+    (kind === 'private' && userId !== target))
   chat.pendingTurnUserIds.push(userId)
-  chat.pendingTurnRoles.push(role)
+  chat.pendingTurnRoles.push(malformed ? 'none' : role)
 }
 
 export function activateTurnIdentity(chat, hostRole) {
@@ -52,6 +63,12 @@ export function resolveSessionAuthority({
       !/^group:[1-9]\d{4,15}$/.test(chatId)) return 'none'
   // Turn role is frozen at turn/start to prevent mid-turn privilege elevation.
   // Current admin membership is checked again so revocation takes effect immediately.
+  if (chat.activeTurnRole === 'none') return 'none'
+  const initiatorId = chat.activeTurnUserId
+  if (initiatorId !== undefined && initiatorId !== null) {
+    const id = normalizeQqUserId(initiatorId)
+    if (id === null || (chatId.startsWith('private:') && chatId !== 'private:' + id)) return 'none'
+  }
   if (chat.activeTurnRole === 'admin' && currentAdmin === true) return 'admin'
   return 'member'
 }
@@ -93,20 +110,36 @@ export function resolveLifeOwnerId(configuredOwner, adminUsers) {
   return owner
 }
 
-/** Remove private account identifiers and local paths before diagnostics export. */
+/**
+ * Diagnostics are a positive projection, not a copy with guessed secret keys.
+ * No user-controlled free text, object keys, path, identifier, or URL is retained.
+ */
 export function redactIdentityConfig(config) {
-  const out = { ...config }
-  const redactList = value => Array.isArray(value) && value.length > 0 ? ['[REDACTED]'] : []
-  const redactConfigured = value => typeof value === 'string' && value !== '' ? '已配置' : '未配置'
-  for (const key of ['adminUsers', 'allowFrom', 'groupAllowFrom']) out[key] = redactList(config?.[key])
-  for (const key of ['botQQ', 'selfId', 'lifeOwnerQQ', 'ownerQQ', 'ownerId', 'ownerUid', 'dmOwnerUid', 'accessToken', 'consoleToken', 'apiToken', 'apiKey', 'apiSecret', 'clientSecret', 'password', 'passwd', 'token', 'secret']) {
-    if (key in out) out[key] = redactConfigured(config?.[key])
+  const out = {}
+  const configured = value => typeof value === 'string' && value !== '' && value !== '未配置' ? '已配置' : '未配置'
+  for (const key of ['adminUsers', 'allowFrom', 'groupAllowFrom', 'napcatApiFileRoots', 'fileRefRoots']) {
+    if (key in (config ?? {})) out[key] = Array.isArray(config[key]) && config[key].length > 0 ? ['[REDACTED]'] : []
   }
-  for (const key of ['mediaDir', 'workspacePath', 'groupWorkspacePath', 'url', 'host']) {
-    if (key in out) out[key] = redactConfigured(config?.[key])
+  for (const key of ['botQQ', 'selfId', 'lifeOwnerQQ', 'ownerQQ', 'ownerId', 'ownerUid', 'dmOwnerUid',
+    'accessToken', 'consoleToken', 'apiToken', 'apiKey', 'apiSecret', 'clientSecret', 'password', 'passwd', 'token', 'secret',
+    'mediaDir', 'workspacePath', 'groupWorkspacePath', 'url', 'host']) {
+    if (key in (config ?? {})) out[key] = configured(config[key])
   }
-  for (const key of ['napcatApiFileRoots', 'fileRefRoots']) {
-    if (key in out) out[key] = redactList(config?.[key])
+  for (const key of ['requireMention', 'pokeEnabled', 'replyCountsAsMention', 'atAllCountsAsMention',
+    'ignoreSelf', 'actionAuditEnabled', 'traceEnabled', 'recordInbound', 'inboxRedact', 'injectEnabled', 'injectDryRun']) {
+    if (typeof config?.[key] === 'boolean') out[key] = config[key]
+  }
+  const enumFields = {
+    mode: ['forward', 'reverse'],
+    memberTools: ['none', 'send', 'all'],
+    promptStyle: ['tag', 'plain'],
+    logLevel: ['debug', 'info', 'warn', 'error'],
+  }
+  for (const [key, allowed] of Object.entries(enumFields)) {
+    if (allowed.includes(config?.[key])) out[key] = config[key]
+  }
+  if (enumFields.memberTools.includes(config?.permissions?.memberTools)) {
+    out.permissions = { memberTools: config.permissions.memberTools }
   }
   return out
 }
