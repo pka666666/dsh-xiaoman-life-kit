@@ -74,3 +74,18 @@ test('T06 task follow-up uses admin turn trust independently of Life owner-chann
   assert.ok(bridge.includes('const configuredOwner = String(this.deps.policy?.lifeOwnerQQ ?? \'\').trim()'))
   assert.ok(bridge.includes('channel.getOwnerId() !== configuredOwner'), 'Life agreement retains its separate owner binding')
 })
+
+test('T04 owner agreement AbortSignal reaches the Life gate without being dropped',()=>{
+  const tool=read('overlay/dsh-onebot-qq/lib/qq-owner-agreement-tool.js')
+  const tools=read('overlay/dsh-onebot-qq/lib/tools.js')
+  const bridge=read('overlay/dsh-onebot-qq/lib/bridge.js')
+  const channel=read('shared/qq-bridge-channel.mjs')
+  const owner=read('overlay/dsh-dafeiyu-life/lib/qq-owner-bridge.mjs')
+  const gate=read('overlay/dsh-dafeiyu-life/lib/qq-owner-agreement-gate.mjs')
+  assert.match(tool,/invoke\(args, exec\?\.agent, \{ signal: exec\?\.signal \}\)/)
+  assert.match(tools,/invoke: \(args, agent, options\) => bridge\.invokeOwnerAgreement\(args, agent, channel, options\)/)
+  assert.match(bridge,/channel\.applyOwnerAgreement\(args, ownerTurn, \{ signal \}\)/)
+  assert.match(channel,/bridge\.applyOwnerAgreement\(args, ownerTurn, options\)/)
+  assert.match(owner,/apply: \(args, ownerTurn, options\) => ownerAgreement\(args, ownerTurn, options\)/)
+  assert.match(gate,/apply\(args, ownerTurn, \{signal\}\)/)
+})
