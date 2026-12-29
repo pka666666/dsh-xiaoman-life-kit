@@ -8,7 +8,7 @@ export function buildOwnerAgreementTool({ spec, invoke } = {}) {
   return Object.freeze({
     ...spec,
     async execute(args, exec) {
-      return invoke(args, exec?.agent);
+      return invoke(args, exec?.agent, { signal: exec?.signal });
     },
   });
 }
