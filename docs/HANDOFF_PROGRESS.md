@@ -362,3 +362,10 @@ No implementation is claimed yet. The actual installed 0.3.0-rc.5 package tree m
 - 恢复被动统计：每条 wrapper journal 记录 UUID、原 scheduler 准入等待、Host helper 准备时间、首个 stream chunk 到达时间、DSH 暴露流完整 wall time。明确不冒充 Provider attempt ID 或 Provider 内部推理耗时；数据可空、有界，不记录 prompt/reply。
 - Windows CI run 583 全部通过：语法 135 文件；补丁覆盖 Life 49 / OneBot 28；隐私扫描无命中；离线测试 **265/265**；固定补丁应用后 Life 50 / OneBot 28 文件逐字节 LF 归一一致。
 - 成功 run 中包含临时诊断输出，随后已删除 `verify-patch-apply.mjs` 的临时代码；最终 head 仍需干净 CI 再验一次。未改模型/推理强度/提示词/调度策略/自主生活/记忆/人格。
+
+
+### 2026-12-29 — 分阶段耗时统计最终干净 CI 通过
+
+- 移除 `verify-patch-apply.mjs` 临时诊断输出后，Windows Node 24 CI run 586 再次全门禁通过。
+- 语法 135 文件；Life/OneBot 补丁覆盖 49/28；隐私扫描无命中；离线测试 265/265；固定补丁应用后 Life 50 / OneBot 28 文件逐字节 LF 归一一致。
+- 当前耗时统计实现、测试和发行补丁均已验证。仍未覆盖真实 Provider 用量/时延、Provider 内部重试次数、价格匹配、QQ 前台逐回合用量，以及 24–48 小时真实观察。未部署、未合并 main。
