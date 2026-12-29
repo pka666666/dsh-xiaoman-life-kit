@@ -178,3 +178,32 @@ The pinned upstream package manifest and root entrypoint were inspected:
 - The package manifest has a broad `./src/*` export mapping, but that is not equivalent to a supported compiled public API contract for this helper. Do not import an internal TypeScript source helper into production bridge code based only on this mapping.
 
 Therefore the exact Turn fold is source-available for audit but not exposed as a supported root API in the pinned release. The safe options are: request an upstream public export with versioned contract/tests; or keep Session projection summaries and label them honestly. Do not vendor/copy the helper into XiaoMan unless a deliberate maintenance decision is made with upstream parity tests and license review.
+
+
+## 13. Life model-call coverage and attribution audit (2026-12-29)
+
+Inspected the actual overlay call wrappers and journal consumers:
+
+- `index.js` centralizes Life Host calls through `hostText()` → `runHostModelText()`. Memory calls go through `invokeMemoryPrompt()`; social/interaction, owner DM, comment, reflection, behavior-decision and video-summary calls go through `invokeInteractionPrompt()`. Both wrappers capture one provider usage snapshot and record success/failure, scene, trigger, provider/model, reasoning effort, duration, admission and account scope in `modelInvocationJournal`.
+- The autonomous planner's main decisions, continuation/reselection, video revisit/follow-up and retries call the injected `invokeModel`; those calls route through the interaction wrapper. Life reflection's initial/follow-up decisions route through the same wrapper. Thus these are not separate uninstrumented direct provider paths in the inspected call graph.
+- Memory retrieval/consolidation is separately instrumented as `scene=memory` or `reflection`, `trigger=memory`. Standalone local-memory mode uses the same Host wrapper and account-generation guard.
+- `hostText()` also serves configured-model connection tests and meme-rule updates. These currently call the low-level Host function directly and are not written to the normal model invocation journal. This is intentional for connection tests (comments explicitly exclude them from normal telemetry); meme-rule update calls are a small coverage exception and should be classified separately if operational cost accounting needs them.
+- QQ `/task` is not covered by this Host journal; it has its own task/session usage field. Do not add it to Host-journal totals without a cross-source dedupe key and matching granularity.
+
+### What the existing journal can and cannot answer
+
+- It can show retained Host-call counts, success/failure, missing-usage coverage, per-call duration, provider/model route and disjoint token snapshots, with scene/trigger/purpose tags.
+- Its `dailySummary()` currently aggregates total usage and broad interaction categories, but it does not produce per-scene/per-route token totals, latency percentiles, queue-wait vs provider-execution time, or cost estimates. The `professional` counter is a catch-all for all non-interaction/non-behaviorDecision scenes and should not be interpreted as a single Life behavior.
+- The `durationMs` recorded by wrappers surrounds scheduler admission plus model invocation and post-call scope checks. It is not pure provider latency. Current journal has no separate queueWaitMs/providerDurationMs, so do not use it to diagnose provider slowness without additional phase timings.
+- A wrapper invocation may produce no provider attempt if admission fails; the journal records an unavailable/no-usage outcome. Provider-internal retries are not separately priced by this wrapper unless the provider reports aggregate usage for them.
+- Daily summary is based on bounded retained rows (current + one rotated file), not a complete lifetime ledger. Coverage is coverage of retained Host wrapper rows only, not all model calls across Life, QQ tasks, UI tests and every plugin.
+
+### Safe next implementation slice
+
+1. Add privacy-safe `byScene` and `byRoute` summaries from retained rows, retaining existing top-level fields for compatibility. Group only validated SAFE identifiers; cap map cardinality and fold overflow into `other` to avoid unbounded state.
+2. Add latency count/sum/max and fixed-bucket histogram, but label current measurement `wrapperDurationMs` (scheduler + provider + post-check), not provider latency. Do not claim percentiles from tiny samples.
+3. Separately instrument scheduler queue wait and actual Host stream duration at the call boundary; keep both optional and unknown when not measured. This should be passive timing only and must not alter scheduling/admission.
+4. Add a distinct `memeRules` telemetry category only if those calls need inclusion; preserve explicit exclusion of connection self-tests from normal usage totals.
+5. Keep QQ task Session aggregate separate. Any combined dashboard must display source/granularity and avoid summing overlapping Life/QQ records.
+
+No code change is authorized by this audit section itself. Do not change model routing, reasoning effort, scheduler priority/cadence, prompts, autonomy behavior or memory retention as part of observability work.
