@@ -136,10 +136,14 @@ export function adaptLifeRow(row) {
   if (own(row, 'costStatus') && row.costStatus !== null && row.costStatus !== 'price-and-route-unverified') return { error: 'non-null-cost' }
   if (row.result !== 'completed' && row.result !== 'failed') return { error: 'unknown-result' }
   const usageStatus = row.usageStatus
+  // 旧版 Life 日志（无 schemaVersion/usageStatus/invocationId）只有字符串 tokenUsage:'not-reported'。
+  // 仅这一精确形状映射为已声明的未上报，不把其他缺字段形状猜测为未上报或零。
+  const legacyFormat = !own(row, 'usageStatus') && !own(row, 'schemaVersion') && row.tokenUsage === 'not-reported'
   let status
   if (usageStatus === 'reported') status = 'observed-delta'
   else if (usageStatus === 'not-reported') status = 'usage-not-reported'
   else if (usageStatus === 'unavailable-before-finish') status = 'unavailable-before-finish'
+  else if (legacyFormat) status = 'usage-not-reported'
   else return { error: 'unknown-usage-status' }
   let usage = null
   if (status === 'observed-delta') {
@@ -172,6 +176,7 @@ export function adaptLifeRow(row) {
       recordKey,
       dedupScopeStatus: scope.status,
       dedupScopeKey: scope.key,
+      legacyFormat,
     },
   }
 }
@@ -413,6 +418,7 @@ function finalizeGroup(bucket, { sideInvalidRecords, unparsedLines }) {
     dedupScopeUnknownRecords,
     dedupScopeUnknownReasons: so(dedupScopeUnknownReasons),
     identityMissingRecords,
+    legacyFormatRecords: samples.filter(sample => sample.legacyFormat === true).length,
     deterministic,
     conclusive: deterministic,
     inconclusiveReasons,
