@@ -83,3 +83,8 @@
 最新提交 `e7732bfc1b15487dce1dd1ed0938aac66c571b8b` 的 Windows Node 24 CI 成功：128 个 JS/MJS 文件语法检查、4/4 `check-all` 门禁、203/203 离线测试（34 个测试文件，0 failed / 0 skipped）、隐私扫描、Life 2.8.7 发行补丁应用与 50 文件逐字节 LF 归一一致、OneBot 0.12.1 主补丁 + overlay-sync 应用与 28 文件逐字节 LF 归一一致、native ESM memory runtime integration、cross-session rebind integration 全部通过。
 
 真实 Windows DSH 0.3.0-rc.5 staging 尚未执行，生产未部署。下一步不是继续扩展抽象，而是运行 `python scripts/staging/stage_cli.py` 验证真实 AgentRegistry/AgentLoop、DSH ToolsService guard、Agent cancel 与两次独立 CLI 进程。执行说明见 `scripts/staging/README.md`。
+
+
+## RuntimeContext 可信快照补强
+
+共享模块新增进程内 WeakSet 签发记录；普通复制、JSON 反序列化或自行冻结的对象不再通过 live context validator。合法生命周期转换会签发新快照。新增 sessionGeneration 预期校验及两项回归。此机制不替代调用方授权，不防御已能执行任意宿主代码的攻击者，也不提供跨进程授权。尚未将 sessionGeneration 接入所有调用方。新增测试待 CI；真实宿主 staging 仍未执行。代码提交 `05dfc55`，测试提交 `d13ce0d`。
