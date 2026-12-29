@@ -431,3 +431,11 @@ PR #15 最新 head `3632a430b121a38e0062d6d01297b0f715a86925` 已通过 Windows 
 - 进度与专项报告已更新。文档更新会产生新的 HEAD 并触发新 CI；必须以分支当前 HEAD 的最新 Actions 结果为准，不把代码提交 CI 自动套用到后续文档提交。
 - 当前仍未完成：QQ 侧尚未注册窄 `dafeiyu_owner_agreement` 工具，也未调用 Life 侧同一个 `ownerAgreement` application；不可在 QQ 侧另建状态或存储。下一步先设计并实现通过 Symbol 通道的最小能力传递、owner Agent scope 工具注册与离线契约测试，所有未知 Host claim 一律 fail-closed。
 - 真实 DSH Host/QQ 实机复验按用户安排暂缓；不部署、不合并 main，不修改锁定的第 01、02 册。
+
+
+## T04/T05/T06 分支依赖复核（2026-12-29）
+
+- 复核 PR #22/#24/#23 后发现：T05 PR #24 与 T06 PR #23 的共同 merge-base 仍为 `80a857e500ecd259487271a8b7ef3828ce036358`，而当前 T04 HEAD 已推进到 `0ee641773f895f221fdd9c4b1fd39d56daa18c61`；两条子分支相对当前 T04 均为 diverged，T05 ahead 4 / behind 16，T06 ahead 3 / behind 16，GitHub 当前 mergeable=false。
+- T05 修改 `life-agreement-kernel.mjs` 与 Life overlay sync patch；T04 也持续修改 Life agreement 相关代码/patch。T06 修改 OneBot `async-task-runner.js` 与 OneBot overlay sync patch；T04 也修改 OneBot overlay sync patch。不能直接合并这两个 Draft PR，也不能只改 PR base 假装已完成 rebase。
+- 下一步应在独立集成分支上以最新 T04 为基底，逐文件三方合并 T05/T06 的实现与发行 patch，再运行全量 Windows CI、Life/OneBot pinned npm parity 和专项回归；保留各原分支作为证据，不 force-push 覆盖历史。
+- 这属于分支集成/发行补丁一致性风险，不是 T05/T06 功能测试已失败。PR #24/#23 当前各自旧基线 CI 成功，不可视为与最新 T04 联合通过。
