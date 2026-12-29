@@ -107,14 +107,13 @@ diff --git a/lib/life-agreement-kernel.mjs b/lib/life-agreement-kernel.mjs
        admission.ok!==true||admission.mayRetain!==true||admission.origin!==mode||
        admission.simulationOnly!==(mode==='isolated-simulation'))return deny('candidate-admission-invalid')
      const {agreementId,revision,observationId,visualEvidenceId,audioEvidenceId,origin,simulationOnly}=admission
-@@ -179,6 +185,6 @@
+@@ -179,5 +185,5 @@
        return {ok:true,agreementId,revision,quiet:now()<row.quietUntil,candidates:(row.candidates||[]).map(c=>({...c}))}
      })
    }
 -  return Object.freeze({current,change,checkOpportunity,retainOpportunity,currentCandidates})
 +  return Object.freeze({mode,current,change,checkOpportunity,retainOpportunity,currentCandidates})
  }
- 
 
 diff --git a/lib/life-passive-agreement-evidence.mjs b/lib/life-passive-agreement-evidence.mjs
 --- a/lib/life-passive-agreement-evidence.mjs
@@ -189,7 +188,7 @@ diff --git a/lib/passive-agreement-admission.mjs b/lib/passive-agreement-admissi
 new file mode 100644
 --- /dev/null
 +++ b/lib/passive-agreement-admission.mjs
-@@ -0,0 +1,14 @@
+@@ -0,0 +1,13 @@
 +/** Private in-process brand for evidence-adapter admissions. Plain objects and
 + * copied/spread receipts are not capabilities and cannot enter kernel retention.
 + */
@@ -203,4 +202,3 @@ new file mode 100644
 +export function isPassiveAgreementAdmission(value) {
 +  return !!value && typeof value === 'object' && issued.has(value)
 +}
-+
