@@ -52,6 +52,15 @@ index d4f2bec..c87fa10 100644
      getRecentObservations:currentRecentObservations,
      getObservationFrame:currentObservationFrame,
      getAttachmentService:name=>ctx.get(name),
+@@ -13814,6 +13814,7 @@
+       onVoiceStyleProposals:(proposals,candidates)=>personalityEvolution?.applyVoiceStyleProposals(proposals,candidates)||{ok:false,added:0,skipped:'personality-growth-unavailable'},
+       recordEpisode:async(event)=>{const tag=trustedLifeAccountTag();return lifeMemoryCoordinator.recordEvents([tag?{...event,accountTag:tag}:event],{reflect:true})},
+       getTransport:()=>qqChannel,getOwnerId:()=>qqChannel.getOwnerId(),
++      ownerAgreement,ownerAgreementTool,
+       // 本机补丁 2026-12-28：QQ 群聊/主人私聊图片识别，复用 Life 宿主视觉模型（与社交图片识别同一 hostModel/runHostModelText 通道；受 incomingImageRecognitionEnabled 开关约束）。
+       describeQqImage:async(input={})=>{
+         try{
+
 ===================================================================
 diff --git a/lib/autonomous-planner.mjs b/lib/autonomous-planner.mjs
 index dc1f6c2..f242c1a 100644
@@ -569,21 +578,53 @@ index 0800757..f64fb00 100644
      if(!previewOnly)body.confirm='APPLY_LIFE_SETTINGS_V2';
      return request('/life-agent/settings-v2',body);
    };
-diff --git a/index.js b/index.js
---- a/index.js
-+++ b/index.js
-@@ -13814,6 +13814,7 @@
-       onVoiceStyleProposals:(proposals,candidates)=>personalityEvolution?.applyVoiceStyleProposals(proposals,candidates)||{ok:false,added:0,skipped:'personality-growth-unavailable'},
-       recordEpisode:async(event)=>{const tag=trustedLifeAccountTag();return lifeMemoryCoordinator.recordEvents([tag?{...event,accountTag:tag}:event],{reflect:true})},
-       getTransport:()=>qqChannel,getOwnerId:()=>qqChannel.getOwnerId(),
-+      ownerAgreement,ownerAgreementTool,
-       // 本机补丁 2026-12-28：QQ 群聊/主人私聊图片识别，复用 Life 宿主视觉模型（与社交图片识别同一 hostModel/runHostModelText 通道；受 incomingImageRecognitionEnabled 开关约束）。
-       describeQqImage:async(input={})=>{
-         try{
+===================================================================
 diff --git a/lib/qq-owner-bridge.mjs b/lib/qq-owner-bridge.mjs
 --- a/lib/qq-owner-bridge.mjs
 +++ b/lib/qq-owner-bridge.mjs
-@@ -43,329 +43,346 @@
+@@ -1,374 +1,386 @@
+-// 小满 · QQ ↔ life 共享通道（主人私聊深度共享；群聊仅同群隔离记忆，绝不读取主人私密）
+-//
+-// v3：持久层迁移到 SQLite WAL（qq-durable-store.mjs），语义提炼要求原文证据（qq-extraction-guard.mjs），
+-// 跨插件通道改用 Symbol 通道（qq-bridge-channel.mjs）。
+-import { createHash } from 'node:crypto'
+-import { validateOwnerVoiceStyleProposals } from './qq-language-style.mjs'
+-import path from 'node:path'
+-import { openQqDurableStore } from './qq-durable-store.mjs'
+-import { cleanExtractionText, parseExtractionResponse, verifyMemoryEvidence, validateMood, validateEpisodeSummary } from './qq-extraction-guard.mjs'
+-import { readQQChannel } from '../../../../../shared/qq-bridge-channel.mjs'
+-import { createProactiveOutbox } from './qq-proactive-outbox.mjs'
+-import { readLifeGroupInterestProfile } from './qq-group-interest-profile.mjs'
+-export { buildLifeGroupInterestProfile, readLifeGroupInterestProfile } from './qq-group-interest-profile.mjs'
+-
+-const MAX_TURNS = 40, MAX_GROUP_TURNS = 20, MAX_CHARS = 1600
+-const clean = cleanExtractionText
+-const digest = (v, n = 16) => createHash('sha256').update(String(v)).digest('hex').slice(0, n)
+-export function cleanQqText(raw) {
+-  return clean(String(raw ?? '').replace(/^\[\d{1,2}:\d{2}\]\s*/, '').replace(/<user_message\b[^>]*>/gi, ' ').replace(/<\/user_message>/gi, ' ').replace(/<system-reminder>[\s\S]*?<\/system-reminder>/gi, ' '), MAX_CHARS)
+-}
+-const FACT_CUE = /(?:记住|记一下|记下来|别忘了|以后(?:都|也|要|别|不要|可以|叫我|喊我|你可以|你叫我)|今后|从现在起|我喜欢|我最喜欢|我不喜欢|我讨厌|我习惯|我通常|我对.{1,12}过敏|我生日|我住在|我在.{1,20}(?:工作|上班|上学)|我的.{1,16}叫|我打算|我准备|我计划|提醒我|我的偏好|我的原则|我决定)/i
+-export function looksLikeStableOwnerFact(text) {
+-  const s = cleanQqText(text)
+-  if (s.length < 6 || s.length > 300) return false
+-  if (/^(?:你|小满)?(?:在吗|还在吗|你好|嗨|hi|hello)[?？!！。]*$/i.test(s)) return false
+-  if (/(?:帮我|给我|去|看一下|查一下|打开|运行|执行|安装|卸载|删除|清理|修|重启)/.test(s) && !/(?:记住|以后|我喜欢|我不喜欢|我习惯|我通常|我对.{1,12}过敏|我住在|我打算|我准备|我计划|提醒我|我决定)/.test(s)) return false
+-  return FACT_CUE.test(s)
+-}
+-const stripFence = raw => String(raw ?? '').trim().replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/, '').trim()
+-const VOICE_STYLE_DIMENSIONS = new Set(['wording','sentence','rhythm','humor','emotion','interaction','clarity'])
+-function buildOwnerVoiceStyleCandidates(store, chatId, turn, user, reply) {
+-  const recent=store.recentOwnerTurns(8).filter(row=>!row.redacted&&row.userText&&row.assistantText)
+-  const rows=[...recent,{at:turn.at,messageId:turn.messageId,userText:user,assistantText:reply,redacted:false}],unique=new Map()
+-  for(const row of rows){
+-    const at=Number(row.at),messageId=clean(row.messageId,80),userText=cleanQqText(row.userText),assistantText=cleanQqText(row.assistantText)
+-    if(!Number.isFinite(at)||!messageId||!userText||!assistantText)continue
+-    const key='private:owner-dm:'+digest('qq-owner-dm:'+chatId+':'+messageId+':'+at+':'+userText,20)
+-    unique.set(key,{id:'qst-'+digest(key,12),key,kind:'private-social',visibility:'owner-private',subjectUid:'owner',
+-      day:new Date(at).toISOString().slice(0,10),reply:clean(assistantText,120)})
+-  }
+-  return [...unique.values()].slice(-12)
+-}
 -export function createQQOwnerBridge({ dataDir, getConfig = () => ({}), refreshConfig, getVoice, getLongTermMemory, getMemoryRetriever, getEpisodeRecall, getMemoryGuard, invokeModel, onMood, onVoiceStyleProposals, recordEpisode, sendOwnerPrivate, getTransport, getOwnerId, describeQqImage: describeQqImageImpl, storeOptions = {}, logger = console, now = () => Date.now() } = {}) {
 -  if (!dataDir) throw new TypeError('QQ 桥需要 dataDir')
 -  const policyDir = path.join(dataDir, 'memory-policy')
@@ -913,6 +954,52 @@ diff --git a/lib/qq-owner-bridge.mjs b/lib/qq-owner-bridge.mjs
 -    return { installed: !closed, enabled: enabled(), storage: 'sqlite-wal', storeFile: store.file, journalFile: store.file, groupFile: store.file, outboxFile: store.file, journalTurns: store.ownerCount(), groupCount: store.groupCount(), pendingProactive: store.outboxPendingCount(), lastProactiveAt: store.getMetaNumber('outbox.lastSentAt', 0), cachedRecallChars: legacyTurnKey ? (recallByTurn.get(legacyTurnKey) || '').length : 0, ...stats, errors: stats.errors, durable: store.stats() }
 -  }
 -  return { version: 'xiaoman-qq-owner-bridge/3', isOwnerChat, isGroupChat, isSharedChat, lifeContext, groupContext, getPromptContext, getGroupInterestProfile: groupInterestProfile, describeQqImage, prepareOwnerTurn, prepareTurn, recordOwnerTurn, recordGroupTurn, recordTurn, analyzeOwnerTurn, queueProactive, notifyLifeReflection, flushProactive, status, close }
+-}
+-
+-export const __test = { cleanQqText, looksLikeStableOwnerFact, MAX_TURNS, MAX_GROUP_TURNS, MAX_CHARS, verifyMemoryEvidence, validateMood, validateEpisodeSummary, buildOwnerVoiceStyleCandidates, validateOwnerVoiceStyleProposals }
++// 小满 · QQ ↔ life 共享通道（主人私聊深度共享；群聊仅同群隔离记忆，绝不读取主人私密）
++//
++// v3：持久层迁移到 SQLite WAL（qq-durable-store.mjs），语义提炼要求原文证据（qq-extraction-guard.mjs），
++// 跨插件通道改用 Symbol 通道（qq-bridge-channel.mjs）。
++import { createHash } from 'node:crypto'
++import { validateOwnerVoiceStyleProposals } from './qq-language-style.mjs'
++import path from 'node:path'
++import { openQqDurableStore } from './qq-durable-store.mjs'
++import { cleanExtractionText, parseExtractionResponse, verifyMemoryEvidence, validateMood, validateEpisodeSummary } from './qq-extraction-guard.mjs'
++import { readQQChannel } from '../../../../../shared/qq-bridge-channel.mjs'
++import { createProactiveOutbox } from './qq-proactive-outbox.mjs'
++import { readLifeGroupInterestProfile } from './qq-group-interest-profile.mjs'
++import { createQQOwnerAgreementGate } from './qq-owner-agreement-gate.mjs'
++export { buildLifeGroupInterestProfile, readLifeGroupInterestProfile } from './qq-group-interest-profile.mjs'
++
++const MAX_TURNS = 40, MAX_GROUP_TURNS = 20, MAX_CHARS = 1600
++const clean = cleanExtractionText
++const digest = (v, n = 16) => createHash('sha256').update(String(v)).digest('hex').slice(0, n)
++export function cleanQqText(raw) {
++  return clean(String(raw ?? '').replace(/^\[\d{1,2}:\d{2}\]\s*/, '').replace(/<user_message\b[^>]*>/gi, ' ').replace(/<\/user_message>/gi, ' ').replace(/<system-reminder>[\s\S]*?<\/system-reminder>/gi, ' '), MAX_CHARS)
++}
++const FACT_CUE = /(?:记住|记一下|记下来|别忘了|以后(?:都|也|要|别|不要|可以|叫我|喊我|你可以|你叫我)|今后|从现在起|我喜欢|我最喜欢|我不喜欢|我讨厌|我习惯|我通常|我对.{1,12}过敏|我生日|我住在|我在.{1,20}(?:工作|上班|上学)|我的.{1,16}叫|我打算|我准备|我计划|提醒我|我的偏好|我的原则|我决定)/i
++export function looksLikeStableOwnerFact(text) {
++  const s = cleanQqText(text)
++  if (s.length < 6 || s.length > 300) return false
++  if (/^(?:你|小满)?(?:在吗|还在吗|你好|嗨|hi|hello)[?？!！。]*$/i.test(s)) return false
++  if (/(?:帮我|给我|去|看一下|查一下|打开|运行|执行|安装|卸载|删除|清理|修|重启)/.test(s) && !/(?:记住|以后|我喜欢|我不喜欢|我习惯|我通常|我对.{1,12}过敏|我住在|我打算|我准备|我计划|提醒我|我决定)/.test(s)) return false
++  return FACT_CUE.test(s)
++}
++const stripFence = raw => String(raw ?? '').trim().replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/, '').trim()
++const VOICE_STYLE_DIMENSIONS = new Set(['wording','sentence','rhythm','humor','emotion','interaction','clarity'])
++function buildOwnerVoiceStyleCandidates(store, chatId, turn, user, reply) {
++  const recent=store.recentOwnerTurns(8).filter(row=>!row.redacted&&row.userText&&row.assistantText)
++  const rows=[...recent,{at:turn.at,messageId:turn.messageId,userText:user,assistantText:reply,redacted:false}],unique=new Map()
++  for(const row of rows){
++    const at=Number(row.at),messageId=clean(row.messageId,80),userText=cleanQqText(row.userText),assistantText=cleanQqText(row.assistantText)
++    if(!Number.isFinite(at)||!messageId||!userText||!assistantText)continue
++    const key='private:owner-dm:'+digest('qq-owner-dm:'+chatId+':'+messageId+':'+at+':'+userText,20)
++    unique.set(key,{id:'qst-'+digest(key,12),key,kind:'private-social',visibility:'owner-private',subjectUid:'owner',
++      day:new Date(at).toISOString().slice(0,10),reply:clean(assistantText,120)})
++  }
++  return [...unique.values()].slice(-12)
++}
 +export function createQQOwnerBridge({ dataDir, getConfig = () => ({}), refreshConfig, getVoice, getLongTermMemory, getMemoryRetriever, getEpisodeRecall, getMemoryGuard, invokeModel, onMood, onVoiceStyleProposals, recordEpisode, sendOwnerPrivate, getTransport, getOwnerId, describeQqImage: describeQqImageImpl, ownerAgreement, ownerAgreementTool, storeOptions = {}, logger = console, now = () => Date.now() } = {}) {
 +  if (!dataDir) throw new TypeError('QQ 桥需要 dataDir')
 +  const policyDir = path.join(dataDir, 'memory-policy')
@@ -1245,17 +1332,38 @@ diff --git a/lib/qq-owner-bridge.mjs b/lib/qq-owner-bridge.mjs
 +    return typeof ownerAgreement === 'function' && ownerAgreementTool?.name === 'dafeiyu_owner_agreement'
 +      ? ownerAgreementTool : null
 +  }
-+  function applyOwnerAgreement(args, ownerTurn) {
-+    const owner = boundOwner()
-+    if (!enabled() || closed || typeof ownerAgreement !== 'function' ||
-+      typeof ownerTurn !== 'function' || ownerTurn.mode !== 'life' || ownerTurn.channel !== 'qq' ||
-+      !ownerTurn.messageId || typeof ownerTurn.request !== 'string' ||
-+      !owner || String(ownerTurn.ownerId || '') !== owner || !isOwnerChat('private:' + owner) ||
-+      ownerTurn() !== true) return { ok: false, reason: 'owner-agreement-context-unavailable' }
-+    try { return ownerAgreement(args, ownerTurn) }
-+    catch { return { ok: false, reason: 'owner-agreement-context-unavailable' } }
-+  }
++  const applyOwnerAgreement = createQQOwnerAgreementGate({
++    isEnabled: enabled, isClosed: () => closed, getOwnerId: boundOwner, isOwnerChat,
++    apply: (args, ownerTurn) => ownerAgreement(args, ownerTurn),
++  })
 +  function status() {
 +    return { installed: !closed, enabled: enabled(), storage: 'sqlite-wal', storeFile: store.file, journalFile: store.file, groupFile: store.file, outboxFile: store.file, journalTurns: store.ownerCount(), groupCount: store.groupCount(), pendingProactive: store.outboxPendingCount(), lastProactiveAt: store.getMetaNumber('outbox.lastSentAt', 0), cachedRecallChars: legacyTurnKey ? (recallByTurn.get(legacyTurnKey) || '').length : 0, ...stats, errors: stats.errors, durable: store.stats() }
 +  }
 +  return { version: 'xiaoman-qq-owner-bridge/3', isOwnerChat, isGroupChat, isSharedChat, lifeContext, groupContext, getPromptContext, getGroupInterestProfile: groupInterestProfile, describeQqImage, getOwnerAgreementTool, applyOwnerAgreement, prepareOwnerTurn, prepareTurn, recordOwnerTurn, recordGroupTurn, recordTurn, analyzeOwnerTurn, queueProactive, notifyLifeReflection, flushProactive, status, close }
++}
++
++export const __test = { cleanQqText, looksLikeStableOwnerFact, MAX_TURNS, MAX_GROUP_TURNS, MAX_CHARS, verifyMemoryEvidence, validateMood, validateEpisodeSummary, buildOwnerVoiceStyleCandidates, validateOwnerVoiceStyleProposals }
+===================================================================
+diff --git a/lib/qq-owner-agreement-gate.mjs b/lib/qq-owner-agreement-gate.mjs
+new file mode 100644
+--- /dev/null
++++ b/lib/qq-owner-agreement-gate.mjs
+@@ -0,0 +1,18 @@
++/** Pure fail-closed gate for the QQ -> Life owner-agreement bridge. */
++export function createQQOwnerAgreementGate({ isEnabled, isClosed, getOwnerId, isOwnerChat, apply } = {}) {
++  const denied = () => ({ ok: false, reason: 'owner-agreement-context-unavailable' });
++  return function applyOwnerAgreement(args, ownerTurn) {
++    try {
++      const owner = typeof getOwnerId === 'function' ? String(getOwnerId() || '') : '';
++      if (typeof isEnabled !== 'function' || isEnabled() !== true ||
++          typeof isClosed !== 'function' || isClosed() === true ||
++          typeof apply !== 'function' || typeof isOwnerChat !== 'function' ||
++          typeof ownerTurn !== 'function' || ownerTurn.mode !== 'life' ||
++          ownerTurn.channel !== 'qq' || !ownerTurn.messageId ||
++          typeof ownerTurn.request !== 'string' || !owner ||
++          String(ownerTurn.ownerId || '') !== owner ||
++          isOwnerChat('private:' + owner) !== true || ownerTurn() !== true) return denied();
++      return apply(args, ownerTurn);
++    } catch { return denied(); }
++  };
++}
