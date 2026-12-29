@@ -25,3 +25,17 @@ export function resolveToolTier(authority, memberTools) {
   if (memberTools === 'send') return 'send'
   return 'none'
 }
+
+/** Return only roots permitted by the resolved local authority. */
+export function resolveMediaRootCandidates({ authority, tier, mediaDir, workspace } = {}) {
+  const roots = []
+  if (authority === 'admin') {
+    if (typeof mediaDir === 'string' && mediaDir.trim() !== '') roots.push(mediaDir)
+    if (typeof workspace === 'string' && workspace.trim() !== '') roots.push(workspace)
+    return roots
+  }
+  if (tier === 'send' || tier === 'member-all') {
+    if (typeof mediaDir === 'string' && mediaDir.trim() !== '') roots.push(mediaDir)
+  }
+  return roots
+}
