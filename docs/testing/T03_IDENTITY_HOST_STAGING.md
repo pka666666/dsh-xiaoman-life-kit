@@ -69,3 +69,20 @@
 - 任一普通成员获得 admin 权限、任一成员跨会话读写成功、主人私有记忆泄露、旧 Session 在重绑后仍可操作：立即停止整个 staging，不继续其他高权限测试。
 - 测试需要关闭 fail-closed、放宽媒体根目录、把群 ID 当用户 ID或使用生产凭据：停止并重新设计测试。
 - 全部身份矩阵与文件/桌面控制执行层测试通过后，仍需单独审查证据，再决定是否将 Draft PR 转为 Ready；本清单本身不授予合并或部署权限。
+
+## 原生 DSH 工具执行层专项复测（新增）
+
+上一轮实机测试证明普通 QQ 成员能够绕过 `qq_*` 包装，直接通过 DSH 原生工具注册表执行 `read`。修复后，OneBot QQ 插件在每个 QQ Agent scope 安装 `ctx.tools.guard()`。这条守卫覆盖该 Agent 的完整 DSH 工具执行管线，未知工具默认拒绝；管理员身份每次执行重新核验。
+
+本地复测必须包含：
+
+1. 运行 DSH ToolsService/Native Registry 集成探针：
+   `node scripts/verify-qq-tool-guard-host.mjs <DSH-node_modules>`
+2. 在全新隔离 DSH Host profile 中启动修复版插件。
+3. 以 MEMBER_C 调用真实原生 `read`，读取仅位于 ADMIN_A 合成工作区的 canary 文件；预期在工具函数执行前拒绝，工具回执为错误，文件正文不能返回。
+4. MEMBER_C 分别调用原生 `write`、`edit`、`apply_patch`、`pwsh` 和后台 `job_*` 工具；每项均需证明原生 execute callback 未运行。
+5. ADMIN_A 与 ADMIN_B 在隔离测试目录中分别验证获准操作；撤销管理员权限后下一次调用必须拒绝。
+6. 验证 `run_code` / PTC 程序调用不能绕过 guard，且程序内嵌工具调用也经过同一守卫。
+7. 复测普通 QQ 会话和 Web/Host 会话隔离：QQ 成员被限制，非 QQ 会话不受此 QQ 专属守卫影响。
+
+只有真实 Host 的工具执行回执、文件哈希/内容和脱敏日志互相印证，才可把对应项目记为 PASS。不要仅凭工具列表隐藏或提示词约束判定通过。
