@@ -54,3 +54,26 @@ test('AsyncTaskRunner moves RuntimeContext through running, cancelling and cance
     await runner.stop()
   }
 })
+
+
+test('task session events stop mutating results immediately after authority loss', () => {
+  let admins = ['10001']
+  const runner = new AsyncTaskRunner({ getAdminUsers: () => admins })
+  const task = { id: 'T1', ownerId: '10001', chatId: 'private:10001', status: 'running' }
+  runner.tasks.set(task.id, task)
+  runner.bySession.set('session-1', task.id)
+  const event = { type: 'step/start' }
+  runner.onSessionEvent('session-1', event)
+  assert.equal(task.modelSteps, 1)
+  admins = []
+  runner.onSessionEvent('session-1', event)
+  assert.equal(task.modelSteps, 1)
+  admins = ['10001']
+  task.cancelRequested = true
+  runner.onSessionEvent('session-1', event)
+  assert.equal(task.modelSteps, 1)
+  task.cancelRequested = false
+  task.authorityLost = true
+  runner.onSessionEvent('session-1', event)
+  assert.equal(task.modelSteps, 1)
+})
