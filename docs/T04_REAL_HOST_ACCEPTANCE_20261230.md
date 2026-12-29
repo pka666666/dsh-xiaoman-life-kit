@@ -3,7 +3,7 @@
 - 分支：`codex/t04-qq-agreement-life-reload-20261229`（基线 `67b6864`）
 - 宿主：本机已安装的 DSH Desktop `0.3.0-rc.5` 运行时（`@deepseek-ai/dsh-tools`、`dsh-tool-registry-native`、`dsh-scope`、`dsh-system-prompt`、`cordis`），DSH 自带 Node `v24.22.3`，Windows。
 - 被测包：由 pinned npm 归档 `dsh-onebot-qq@0.12.1` 依次应用 `patches/dsh-onebot-qq.patch` → `-overlay-sync.patch` → `-final-sync.patch` 生成的临时安装树，附仓库 `shared/`；不直接使用生产 profile 内已安装插件。
-- 边界：未改生产 profile、未改生产插件目录、未发真实 QQ 消息、未调真实模型；验证进程内网络 stub 为拒绝。生产桌面实例保持运行且未重启。
+- 边界：本节（§1–§5）为独立探针阶段，未改生产 profile、未发真实 QQ 消息、未调真实模型；验证进程内网络 stub 为拒绝。生产切换与真实 QQ 端到端见 §7。
 
 ## 1. 方法
 
@@ -45,7 +45,24 @@
 
 ## 6. 未完成与剩余风险
 
-- **真实 QQ 端到端未执行**：生产 profile 目前仍运行 2026-12-28 的部署（不含 T04 分支），本轮未切换生产；QQ 账号真实消息→真实模型→工具→Life 约定落账链路需在部署本分支后另做验收。
-- **真实模型未调用**：探针不经过模型规划，只验证宿主工具注册/校验/执行与 Life 委托边界。
+- **真实 QQ 端到端**：已完成，见 §7；真实模型、真实 QQ 发送与生产 Life 落账均已覆盖。
+- **探针不经过模型规划**：§1–§5 只验证宿主工具注册/校验/执行与 Life 委托边界；模型选参与回复行为由 §7 覆盖。
 - **工具表刷新时机**：Life 通道安装/重载不会同步通知 OneBot；空闲 Agent 的工具表在下一轮/入站边界更新，刷新前旧工具仍可能被模型看到但调用一律 fail-closed，不执行旧描述。
+- **热重载下 OneBot 不重连（实机观察，未定位）**：改 `cordis.patch.yml` 触发热重载后 Life 正常重启，但 OneBot 旧连接断开后未重挂，需冷重启 DSH 才恢复；与 T04 代码无直接关系，属 T13 热重载/连接恢复范畴。
 - **官方 staging 工具观察（未修改）**：`scripts/staging/prepare_stage.py` 目前只应用 `.patch` 与 `-overlay-sync.patch`，未应用本分支使用的 `-final-sync.patch`，因此 `scripts/staging/stage_cli.py` 会在 overlay 一致性预检处失败；这是既有工具缺口，与本轮 T04 代码无关。
+
+## 7. 真实 QQ 端到端验收（2026-12-30 00:35–00:42，生产桌面实例）
+
+**部署与恢复**
+
+- 备份生产 profile、`shared/` 与 `cordis.patch.yml` 到 `D:/AI/xiaoman-data/backups/t04-real-e2e-20261230-0035/`；`scripts/install-overlay.mjs --apply` 覆盖 desktop profile（`dsh-onebot-qq`、`dsh-dafeiyu-life`）与 `shared/` 共 90 个文件。
+- `cordis.patch.yml` 补 `lifeOwnerQQ`（取 `adminUsers` 首项）与 Life 块 `qqOwnerShareEnabled: true`；原配置缺少 `lifeOwnerQQ` 时约定工具不会进入绑定。
+- 热重载观察：仅改 `cordis.patch.yml` 后宿主热重载只重挂了 Life，OneBot 旧连接于 00:35:12 断开后未重连（LLBot 无新连接、`qq-trace.jsonl` 停更、`reload-doctor.log` 无新条目）；冷重启 DSH 后 00:38:00 OneBot 建连、00:38:30 心跳恢复、00:37:59 Life 挂载。
+
+**端到端证据（`media/onebot/qq-trace.jsonl`、会话 `onebot-private-<owner>` 与 LLBot 日志）**
+
+- 轮次 86（00:39:06，内容不完整的约定口述）：请求头工具表 124 个，已含 `dafeiyu_owner_agreement`，developer 消息标记为 `tool-addition`——说明已有 Agent 在 Life 后启动/重载后的入站边界拿到了新注册工具，未重名报错。请求头里的 `description`/参数与生产 `dsh-dafeiyu-life/lib/life-agreement-application.mjs` 的 `description`/`parameters` 逐字一致（单源，未复制 schema）。模型调用 `action=status`，返回 `{"ok":true,"agreement":null}`：`ok:true` 只能由 `life-agreement-kernel.mjs` 的 `checked() → kernel.current` 产出，门控失败会返回 `owner-agreement-context-unavailable`、存储失败会返回 `agreement-storage-unavailable`，证明调用穿过 bridge、当前 channel 与 Life gate。模型因内容不足未 `accept`，回复追问约定内容。
+- 轮次 87（00:41:22，完整约定「以后看到站台素材帮我留，不要配乐」）：模型调用 `action=accept, expectedRevision=0, subject=站台素材, sound=不要配乐, music=exclude, evidence=主人原话`，返回 `{"ok":true,"id":"agreement-169369e1-8d22-40cb-9ce6-148be7aae6f9","revision":1,"status":"active"}`。同一秒 `/d/AI/xiaoman-data/.dsh/bili-duty/owner-agreements.json` 生成（452 字节，单 scope、revision 1、`excludeMusic:true`、`quietUntil:0`、含 proposal/event 哈希）；QQ 侧收到「记下了…」与「已经落成生效的约定了。」两条回复。
+- 说明：本轮 trace 无出站行是 `TraceSink` 对同 stage+reason 的 5 分钟去重（轮次 86 已写过同名事件），不是丢写；LLBot `send_msg` 与 QQ 会话记录均确认送达。
+
+**结论**：T04 目标链路在真实 QQ→OneBot→已有 Agent→真实 Host 工具表→bridge→当前 Life 通道→gate→kernel 落账全部打通；Life 晚于 Agent 启动/重载后工具自动补齐并成功调用，未出现旧 channel 或 `owner-agreement-context-unavailable`。
