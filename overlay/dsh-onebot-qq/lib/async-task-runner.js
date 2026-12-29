@@ -88,7 +88,7 @@ function assistantVisibleText(message) {
 function realDelay(ms) { return new Promise(resolve => { const t = setTimeout(resolve, ms); t.unref?.(); }); }
 
 export class AsyncTaskRunner {
-    constructor({ sendToChat, log, stateFile = '', settings = {}, adminUsers = [], getAdminUsers = () => adminUsers, now = () => Date.now(), newId, launchAgent, canNotify } = {}) {
+    constructor({ sendToChat, log, stateFile = '', settings = {}, adminUsers = [], getAdminUsers = () => adminUsers, now = () => Date.now(), newId, launchAgent, canNotify, transitionRuntimeContext } = {}) {
         this.sendToChat = sendToChat;
         this.log = log ?? (() => {});
         this.stateFile = stateFile;
@@ -98,6 +98,7 @@ export class AsyncTaskRunner {
         this.newId = newId;
         this.launchAgent = launchAgent;
         this.canNotify = canNotify;
+        this.transitionRuntimeContext = transitionRuntimeContext;
         this.tasks = new Map();
         this.bySession = new Map();
         this.active = new Map();
@@ -106,6 +107,13 @@ export class AsyncTaskRunner {
         this.startPromise = null;
         this.stopping = false;
         this.writeChain = Promise.resolve();
+    }
+    _transitionContext(task, nextLifecycle) {
+        if (!task?.runtimeContext) return;
+        try {
+            if (typeof this.transitionRuntimeContext !== 'function') throw new Error('RuntimeContext transition adapter unavailable');
+            task.runtimeContext = this.transitionRuntimeContext(task.runtimeContext, nextLifecycle);
+        } catch { delete task.runtimeContext; }
     }
     looksLikeCommand(text) { return parseTaskCommand(text) !== null; }
     isAdminPrivate(chatId, userId) {
@@ -388,6 +396,7 @@ export class AsyncTaskRunner {
         }
         if (task.cancelRequested) return { handled: true, ok: true, action: 'cancel', taskId: id, status: 'cancelling' };
         task.cancelRequested = true;
+        this._transitionContext(task, 'cancelling');
         task.updatedAt = this.now();
         await this._persistNow();
         const live = this.active.get(id);
@@ -477,6 +486,7 @@ export class AsyncTaskRunner {
             }
             if (launched.kind === 'timeout') {
                 task.timeoutRequested = true;
+                this._transitionContext(task, 'cancelling');
                 task.updatedAt = this.now();
                 this.log('warn', '后台任务 ' + task.id + ' 在创建执行会话时超时');
                 // If session creation finishes late, immediately cancel and dispose it.
@@ -504,7 +514,8 @@ export class AsyncTaskRunner {
                 return;
             }
             if (task.cancelRequested || this.stopping) {
-                try { handle?.cancel?.({ kind: 'user' }); } catch { /* best effort */ }
+                this._transitionContext(task, 'cancelling');
+                try { handle?.cancel?.({ kind: 'user' }); catch { /* best effort */ }
                 await Promise.race([dispose(), realDelay(2000)]);
                 if (!this._terminal(task)) {
                     await this._finalize(task, task.cancelRequested ? 'cancelled' : 'failed', {
@@ -582,6 +593,7 @@ export class AsyncTaskRunner {
             }
             if (outcome.kind === 'timeout') {
                 task.timeoutRequested = true;
+                this._transitionContext(task, 'cancelling');
                 task.updatedAt = this.now();
                 this.log('warn', '后台任务 ' + task.id + ' 超时，正在取消');
                 try { handle.cancel?.({ kind: 'user' }); } catch { /* best effort */ }
@@ -678,10 +690,7 @@ export class AsyncTaskRunner {
     async _finalize(task, status, { result, error } = {}) {
         if (this._terminal(task)) return;
         task.status = status;
-        if (task.runtimeContext && task.runtimeContext.version === 1 && task.runtimeContext.lifecycle === 'running' &&
-            ['completed', 'failed', 'cancelled'].includes(status)) {
-            task.runtimeContext = Object.freeze({ ...task.runtimeContext, lifecycle: status });
-        }
+        if (['completed', 'failed', 'cancelled'].includes(status)) this._transitionContext(task, status);
         task.finishedAt = this.now();
         task.updatedAt = task.finishedAt;
         if (result !== undefined) task.result = truncate(result, Math.max(this.cfg.maxResultChars * 2, 8000));
@@ -742,7 +751,10 @@ export class AsyncTaskRunner {
         this.stopping = true;
         await this.startPromise;
         const live = [...this.active.entries()];
-        for (const [, { handle }] of live) { try { handle.cancel?.({ kind: 'user' }); } catch {} }
+        for (const [id, { handle }] of live) {
+            this._transitionContext(this.tasks.get(id), 'cancelling');
+            try { handle.cancel?.({ kind: 'user' }); } catch {}
+        }
         for (const task of this.tasks.values()) task._stopResolve?.();
         if (live.length > 0) {
             await Promise.race([
@@ -766,6 +778,7 @@ export class AsyncTaskRunner {
             if (task.status === 'queued') { task.status = 'cancelled'; task.error = '插件停止前已取消等待'; }
             else { task.status = 'failed'; task.error = '宿主重载或停止时任务尚未完成，已中断；如需继续请重新派发 /task。'; }
             task.finishedAt = this.now(); task.updatedAt = task.finishedAt;
+            this._transitionContext(task, task.status);
             // Do not notify during unload: the next instance restores this terminal state and reports once.
             task.notified = task.notified === true;
             delete task.cancelRequested; delete task.timeoutRequested;
