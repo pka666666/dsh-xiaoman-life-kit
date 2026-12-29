@@ -97,3 +97,6 @@
 - 新发现失败时先记录失败，再记录修复；不能删除历史失败来制造连续通过的假象。
 - 任务依赖或验收定义若需改变，先走项目所有者审查，不在本文件里自行改写锁定计划。
 - 交接双方仍按 README 中的交接规范执行；本表是进度总览，不替代任务级交接记录和专项验收报告。
+
+
+| 2026-12-29 | T02 当前 Draft PR #19 代码 HEAD `353ff3905707c252d795d600087845236fb8e4fd` 的 Windows Node 24 CI [run](https://github.com/pka666666/dsh-xiaoman-life-kit/actions/runs/52466051329) SUCCESS；269/269 离线测试、Life50/OneBot29 pinned patch parity、DSH public client/native fold/QQ journal runtime probe 通过。真实 Host Session 事件和 24–48h 观察仍待完成 | [实际 job log](https://github.com/pka666666/dsh-xiaoman-life-kit/actions/runs/52466051329/job/162306203575)；`docs/TOKEN_COST_OBSERVABILITY_PLAN.md` §15.1 |
