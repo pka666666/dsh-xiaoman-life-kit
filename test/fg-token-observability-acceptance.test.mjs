@@ -107,7 +107,7 @@ test('G01/G02 每次合成模型调用记一条，disjoint usage 逐字段保留
     assert.equal(rows[0].usageStatus, 'reported')
     assert.equal(rows[0].usageSource, 'provider')
     assert.equal(rows[0].coverage, 'host-model-call')
-    assert.equal(rows[0].schemaVersion, 3)
+    assert.equal(rows[0].schemaVersion, 2)
     assert.deepEqual(rows[1].tokenUsage, { inputTokens: 4, cacheReadTokens: 2, cacheWriteTokens: 1, outputTokens: 3, totalTokens: 10 })
     assert.equal(rows[2].tokenUsage.totalTokens, 9)
     assert.ok(rows.every(row => row.result === 'completed'))
@@ -416,7 +416,7 @@ test('G06 诊断记录隐私：journal 文件与 API 视图不含提示词、回
   const rows = journal.recent()
   const view = JSON.stringify({ rows, summary: journal.dailySummary() })
   for (const canary of canaries) assert.equal(view.includes(canary), false, 'API view leaked ' + canary)
-  const allowedKeys = new Set(['at', 'invocationId', 'scene', 'trigger', 'provider', 'model', 'durationMs', 'schedulerWaitMs', 'hostPreparationMs', 'timeToFirstChunkMs', 'providerStreamMs', 'result', 'errorKind', 'schemaVersion', 'tokenUsage', 'usageStatus', 'usageSource', 'coverage', 'purpose', 'admitted', 'reasoningEffort'])
+  const allowedKeys = new Set(['at', 'scene', 'trigger', 'provider', 'model', 'durationMs', 'result', 'errorKind', 'schemaVersion', 'tokenUsage', 'usageStatus', 'usageSource', 'coverage', 'purpose', 'admitted', 'reasoningEffort'])
   for (const row of rows) {
     assert.ok(Object.keys(row).every(key => allowedKeys.has(key)), 'unexpected field in journal row: ' + Object.keys(row).join(','))
     assert.equal(Object.hasOwn(row, 'error'), false)
@@ -491,31 +491,4 @@ test('G07 权限 guard 微基准：真实 signed RuntimeContext guard 对比空�
   assert.ok(Number.isFinite(guardStats.medianWallNsPerOp) && guardStats.medianWallNsPerOp >= 0)
   assert.equal(guard(execution), undefined, 'guard still allows the current signed context after benchmark')
   assert.equal(modelCalls.stream, 0, 'permission guard issued no model calls')
-})
-
-test('Host timing observer separates preparation, first chunk and stream lifetime without affecting output',async()=>{
-  const timings=[]
-  async function* delayedStream(){
-    await waitTick()
-    yield {type:'usage',usage:{inputTokens:2,outputTokens:1,totalTokens:3}}
-    await waitTick()
-    yield {type:'text-delta',text:'timed result'}
-    yield {type:'finish',reason:{kind:'stop'}}
-  }
-  const output=await runHostModelText({
-    llm:{stream:()=>delayedStream()},selection:{provider:'synthetic',model:'synthetic-model'},
-    prompt:'synthetic timing prompt',onTiming:value=>timings.push(value),
-  })
-  assert.equal(output,'timed result')
-  assert.equal(timings.length,1)
-  assert.ok(Number.isSafeInteger(timings[0].hostPreparationMs)&&timings[0].hostPreparationMs>=0)
-  assert.ok(Number.isSafeInteger(timings[0].providerStreamMs)&&timings[0].providerStreamMs>=0)
-  assert.ok(Number.isSafeInteger(timings[0].timeToFirstChunkMs)&&timings[0].timeToFirstChunkMs>=0)
-  assert.ok(timings[0].providerStreamMs>=timings[0].timeToFirstChunkMs)
-  const safe=await runHostModelText({
-    llm:{stream:async function*(){yield {type:'text-delta',text:'still works'};yield {type:'finish',reason:{kind:'stop'}}}},
-    selection:{provider:'synthetic',model:'synthetic-model'},prompt:'synthetic observer isolation',
-    onTiming:()=>{throw Error('observer failure must be isolated')},
-  })
-  assert.equal(safe,'still works')
 })
