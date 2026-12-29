@@ -37,6 +37,7 @@ ctx.provide('llm', {
   }
 })
 const disposers = [], handles = [], executed = [], attached = new Set()
+let serial = 0
 const cwd = await mkdtemp(join(tmpdir(), 'task-agent-'))
 const workspace = {
   attachSession(id) { attached.add(id) },
@@ -77,7 +78,6 @@ try {
     return handle.agent
   }
   const a = await launch('10001'), b = await launch('20002')
-  let serial = 0
   async function check(agent, denied) {
     const allowed = !denied
     const before = executed.length
@@ -142,12 +142,25 @@ try {
   deps.connection.selfId = 'bot-02'
   await check(b, /账号身份/)
 
+  // bridge.launchTaskAgent() resolves to a bridge handle
+  // { sessionId, agent, prepare, start, cancel, whenIdle, readPromptTokens, readTokenUsage, dispose }.
+  // `a`/`b` above are handle.agent, i.e. the real ReactLoopAgent: it has `id` (=== session id) and
+  // cancel(), but NO `.agent` property and no dispose(). ReactLoopAgent.id is the owner key used by
+  // DSH jobs; cancel()/dispose() of a task Agent must go through the bridge handle wrappers below.
+  const taskB = handles[1]
+  assert.equal(taskB.agent, b)
+  assert.equal(b.id, taskB.sessionId)
+  assert.equal(typeof taskB.cancel, 'function')
+  assert.equal(typeof taskB.dispose, 'function')
+
   const jobs = ctx.get('jobs')
   assert(jobs && typeof jobs.start === 'function', 'DSH jobs registry must be mounted for background-job cancellation acceptance')
   const detachProbeController = jobs.attachController('xiaoman-task-host-probe')
   let backgroundJobAbortObserved = false
+  // jobs.start() resolves `owner` (this exact Agent id) to the live Agent in ctx.agents; list/get/kill/wait
+  // are fenced by that same caller id in dsh-jobs-local, and the view reports the owner id string.
   const backgroundJobId = jobs.start({
-    kind: 'probe', label: 'task-owned background cancellation', owner: b.agent.id,
+    kind: 'probe', label: 'task-owned background cancellation', owner: b.id,
     run() {
       const controller = new AbortController()
       const done = new Promise(resolve => controller.signal.addEventListener('abort', () => {
@@ -157,17 +170,32 @@ try {
       return { cancel: reason => controller.abort(reason), done }
     },
   })
-  assert.equal(jobs.get(backgroundJobId, b.agent.id).status, 'running')
-  await b.cancel({ kind: 'user' })
-  const backgroundJob = await jobs.wait(backgroundJobId, 5000, b.agent.id)
+  const startedJob = jobs.get(backgroundJobId, b.id)
+  assert.equal(startedJob.owner, b.id)
+  assert.equal(startedJob.status, 'running')
+  // Cancel through the bridge handle, NOT b.cancel() directly: only the handle wrapper flips the task's
+  // RuntimeContext to 'cancelling' and runs ChatBridge.cancelOwnedJobs(agent, 'task cancellation') before
+  // delegating to agent.cancel(cause). Calling the bare Agent would bypass the owned-job kill under test.
+  await taskB.cancel({ kind: 'user' })
+  const backgroundJob = await jobs.wait(backgroundJobId, 5000, b.id)
   assert.equal(backgroundJob.status, 'killed')
   assert.equal(backgroundJobAbortObserved, true)
+  // dsh-jobs-local records killJob()'s reason on a killed job; it must be the bridge's cancellation reason.
+  assert.match(backgroundJob.detail ?? '', /task cancellation/)
+  assert.equal(tasks.get(b).cancelRequested, true)
   assert.equal(tasks.get(b).runtimeContext.lifecycle, 'cancelling')
-  await b.dispose()
+  // AgentRegistry.create() returns { agent, dispose }; the bridge handle's dispose() owns that teardown
+  // plus workspace detach, and is idempotent, so the finally loop below can safely call it again.
+  // Disposing the b Agent also triggers DSH owner cleanup, which drops its settled job records.
+  await taskB.dispose()
+  assert.equal(jobs.list(b.id).some(job => job.id === backgroundJobId), false)
   detachProbeController()
 
   assert.equal(ctx.agents.list().length, handles.length - 1)
-  assert.deepEqual(executed, [a.id,b.id,b.id])
+  // probe_noop may only execute for the two allowed dispatches: check(a) and check(b). A's later dispatch is
+  // denied after revocation, and B's later dispatches are denied after its account generation, socket and
+  // self id change; the in-flight turn only requested probe_wait. There is no third allowed probe_noop.
+  assert.deepEqual(executed, [a.id,b.id])
 } finally {
   try {
     for (const handle of handles.reverse()) {
@@ -181,4 +209,11 @@ try {
     await rm(cwd, {recursive:true, force:true})
   }
 }
-console.log('[task-agent-host] real AgentRegistry, AgentLoop, ChatBridge: 3 agents, 8 calls, 3 allowed tool executions, 5 tool dispatches denied, 2 invalid origins rejected before Agent creation, 1 in-flight policy cancellation with zero commits, 1 Agent-owned background job killed and awaited, cleanup passed')
+// Summary counts are derived from what actually ran (the old hard-coded list drifted from reality and
+// is what hid the stale expectation): serial = probe_noop dispatches via ctx.tools.execute, executed =
+// those allowed through to execute(), and the real AgentLoop issued exactly one scripted probe_wait call.
+const loopToolCalls = 1
+assert.equal(serial, 7, 'expected 7 probe_noop dispatch attempts')
+assert.equal(executed.length, 2, 'expected exactly 2 allowed probe_noop executions')
+assert.equal(handles.length, 3, 'expected exactly 3 task Agents created')
+console.log(`[task-agent-host] real AgentRegistry, AgentLoop, ChatBridge: ${handles.length} agents, ${serial + loopToolCalls} calls, ${executed.length + loopToolCalls} allowed tool executions, ${serial - executed.length} tool dispatches denied, 2 invalid origins rejected before Agent creation, 1 in-flight policy cancellation with zero commits, 1 Agent-owned background job killed and awaited, cleanup passed`)
