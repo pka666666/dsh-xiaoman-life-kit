@@ -78,8 +78,8 @@
 ## 6. 当前阻塞与下一步
 
 1. 当前会话没有本机 Windows/PowerShell/Node/DSH staging 执行能力，无法独立复现候选 HEAD 的 Windows 测试和真实宿主验收。
-2. 候选 HEAD fa417327ebf17223250f135bd1ac3e688add44de 未查到直接 GitHub Actions push workflow 或 commit status；必须在该 SHA 上取得 Windows Node 24 CI。
-3. 对照版本与场景回放资料尚未冻结；不得把 d06a503 直接冒充合格体验对照。
+2. 当前候选 HEAD `8fbe804e46a5f5e33c5a381e2a312b0db1c67994` 已有 Windows Node 24 CI #746 成功记录。后续如候选 SHA 改变，必须核对新 SHA 自己的 CI。
+3. 本机体验对照版本与场景回放资料尚未冻结；PR base `0be2e5b972a735ce6443ec6e563a8cbaa9a54d3a` 只作工程差异基线，不得冒充用户当前体验对照。
 4. D04/D07 与 E01–E08 继续作为 T06 专项阻塞；只读清单可独立推进，但不能替代这些验收。
 5. QQ 普通前台逐轮 Token 计量是 T02 缺口；必须先固定 OneBot 0.12.1 精确 npm 包来源，不能按 GitHub tag 猜测发行包。
 
@@ -87,7 +87,7 @@
 
 ## 7. 本次工作记录
 
-2026-12-29：固定候选 HEAD fa417327ebf17223250f135bd1ac3e688add44de；核对四册、锁定指纹、动态进度、工作约定、R3 交接和验收报告；完成 S01–S16 历史证据初步映射。未修改代码、发行补丁、锁定设计文档或生产环境；未运行 Node 测试、Windows staging、真实 QQ/B站/模型或生产动作。
+2026-12-29：首轮审计固定旧候选 `fa417327ebf17223250f135bd1ac3e688add44de` 并完成初步映射；本轮已将候选更新为 PR #21 head `8fbe804e46a5f5e33c5a381e2a312b0db1c67994`，工程差异基线为 PR base `0be2e5b972a735ce6443ec6e563a8cbaa9a54d3a`，核对候选 SHA 的 Windows Node 24 CI #746 成功。新增 S01–S16 预期/禁止结果、事实所有权、证据责任与差额责任。未访问本机 profile，未执行真实账号、外发、桌面输入或生产动作。
 
 
 ## 8. T01 场景契约、责任归属与差额（本轮补齐）
