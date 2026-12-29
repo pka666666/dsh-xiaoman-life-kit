@@ -12,7 +12,7 @@ export async function createQQOwnerBridgeSandbox() {
   mkdirSync(stubs,{recursive:true})
   const sourcePath=new URL('../../overlay/dsh-dafeiyu-life/lib/qq-owner-bridge.mjs',import.meta.url)
   let source=readFileSync(sourcePath,'utf8')
-  for(const name of ['qq-durable-store.mjs','qq-extraction-guard.mjs','qq-language-style.mjs','qq-group-interest-profile.mjs','qq-proactive-outbox.mjs']){
+  for(const name of ['qq-durable-store.mjs','qq-extraction-guard.mjs','qq-language-style.mjs','qq-group-interest-profile.mjs','qq-proactive-outbox.mjs','qq-owner-agreement-gate.mjs']){
     const original=new URL('../../overlay/dsh-dafeiyu-life/lib/'+name,import.meta.url)
     writeFileSync(join(stubs,name),readFileSync(original,'utf8'))
     source=source.replaceAll('./'+name,'./stubs/'+name)
