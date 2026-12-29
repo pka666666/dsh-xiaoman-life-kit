@@ -235,11 +235,11 @@ Validation status: source edits and test assertions committed, but this environm
 - The audit's small coverage exception is now instrumented: `invokeMemeRulesUpdatePrompt()` records its exact resolved Host route, provider usage snapshot, wrapper duration, result/error, admission marker and trusted account scope into the existing journal. It does not create a second telemetry store or an extra model call.
 - `dailySummary()` exposes an explicit `memeRules` count and its existing `byScene` / `byRoute` groups carry token totals. The legacy broad `professional` counter still includes this scene for backward compatibility; `memeRules` is an overlapping diagnostic subcategory, not an additive total.
 - Added a regression test for the explicit category and route/scene token attribution. Commits: `e3b73de`, `0052172`, `5cfe203`.
-- The current Windows CI run `52435731535` was started before this additional memeRules slice; the latest PR head `5cfe203` has no Actions run yet. This newest slice remains unverified until a new Windows run completes.
+- The current Windows CI run `run-B` was started before this additional memeRules slice; the latest PR head `5cfe203` has no Actions run yet. This newest slice remains unverified until a new Windows run completes.
 
 
 ### 14.3 — Windows CI caught and corrected a regex escape (2026-12-29)
 
-- Windows CI run `52435731535` checked merge head `ab68a738` and failed at the syntax gate before tests: the route composite regex contained a doubled backslash before `/`, producing an invalid JavaScript regular expression. This is a source syntax defect in the route-key fix, not a test failure.
+- Windows CI run `run-B` checked merge head `ab68a738` and failed at the syntax gate before tests: the route composite regex contained a doubled backslash before `/`, producing an invalid JavaScript regular expression. This is a source syntax defect in the route-key fix, not a test failure.
 - Corrected the literal to the single escaped slash and committed `72462f3f0c3be5da7f8e6f2bb3577d444b144eaa`.
-- A fresh Windows CI run `52435935331` has been created for the corrected head and is currently queued/in progress. Do not infer success until all gates complete.
+- A fresh Windows CI run `run-C` has been created for the corrected head and is currently queued/in progress. Do not infer success until all gates complete.
