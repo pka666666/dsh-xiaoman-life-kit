@@ -18,7 +18,7 @@
 | 6 | `e0d893905c089d0dc7729315180da8082d05e6f2` | fix(privacy-scan): 统一链接工作树 `.git` 指针跳过（含两套回归） |
 | 7 | `2e16f2679f2cff07e52a468cf44aeed4dffff9dd` | test(acceptance): 新增隔离 CDE Windows 探针与编排器 |
 
-- 本报告阶段追加的本地提交（不改产品 overlay/发行补丁）：**`94c61a1e2780f78c351ef425dc98714a7c519e98`** `fix(acceptance): locate r3 root from CDE probe script in repo and lane layouts`（`scripts/run-cde-acceptance.mjs` 根路径修复 + `scripts/verify-cde-runtime.mjs` C03 备注按实测标签更新）；随后是本报告与 `docs/HANDOFF-UNIFIED-20261229.md` 的文档提交，完整最终 HEAD 与提交列表见最终交接及 `git log`。
+- 本报告阶段追加的本地提交（不改产品 overlay/发行补丁）：**`94c61a1e2780f78c351ef425dc98714a7c519e98`** `fix(acceptance): locate r3 root from CDE probe script in repo and lane layouts`（`scripts/run-cde-acceptance.mjs` 根路径修复 + `scripts/verify-cde-runtime.mjs` C03 备注按实测标签更新）；**`315cf670c332ba88e8bdbfc01ec23ff16f7c5080`** `docs(acceptance): add R3 P1 Windows staging acceptance final report`（本报告）。其后仅 `docs/HANDOFF-UNIFIED-20261229.md` 最新交接段的文档提交，为当前分支最终 HEAD（完整 SHA 见 `git rev-parse HEAD` 与最终汇报）。
 - 结论先行：**已实现的 QQ `/task` slice 在真实 Windows DSH runtime、真实 Windows shell/文件工具与受控/离线验收下通过；完整 P1 exit criteria 未满足（D04/D07 上游 FAIL、E01–E08 BLOCKED、真实 QQ/模型未验、验收分支 CI 待推送）；不具备直接进入完整 P2 或生产部署的条件。**
 
 ## 1. 测试环境、依赖版本与隔离
@@ -61,10 +61,12 @@
 | `node scripts/check-all.mjs`（FG lane 修复后，未合并隐私修复前） | FG 分支 | 1（仅 `.git` 指针隐私命中） | — | 语法 130、离线 36 文件 **233/233 pass**；隐私唯一命中同为本机 worktree `.git` 指针，不是源码/凭据。`logs/fg-final-checkall.log` |
 | `node scripts/check-all.mjs`（集成基线 `2e16f267`） | 合并 AB+FG+CDE | **0** | 11.16 s | 语法 **135** 文件；patch-coverage 通过（Life 49 补丁+1 原样+1 sync；OneBot 28 补丁+0+0）；隐私扫描 174 文件通过；离线 **38** 测试文件 **tests 259 / pass 259 / fail 0 / cancelled 0 / skipped 0 / todo 0**；全部门禁通过。`logs/check-all-20261229-091338.stdout.log` |
 | `node scripts/check-all.mjs`（路径修复提交 `94c61a1`，最终代码测试门禁） | 集成 + CDE 路径修复 | **0** | 12,132 ms | 语法 **135**、离线 **38** 文件、**259/259 pass / 0 fail / 0 cancelled / 0 skipped / 0 todo**、隐私扫描 174 文件、全部通过；stdout 28,144 B / stderr 0 B。`logs/check-all-final-20261229-091740.stdout.log`（文档提交后的同内容复核见交接最新段） |
+| `node scripts/check-all.mjs`（加入本报告文档后复核测试） | `94c61a1` + 报告 `315cf67` | **0** | 12,132 ms | 语法 **135**、离线 **38** 文件、**259/259 pass / 0 fail / 0 cancelled / 0 skipped / 0 todo**、隐私扫描 **175** 个文本文件通过；stdout 28,162 B / stderr 0 B。`logs/check-all-final-20261229-092138.stdout.log` |
 | `node scripts/verify-patch-apply.mjs --local-archives <r3-acceptance\upstream-downloads>`（预检测试基线） | `b01d00d` | 0 | 1.03 s | Life **50**、OneBot **28** 文件一致；native ESM memory runtime passed；session rebind 1/1。`logs/verify-patch-apply-20261229-085346.stdout.log` |
 | 同上（AB/FG 修复后） | 各自 lane | 0 | 约 1–2 s | AB：Life 50 / OneBot 28、integration passed、rebind 1/1；FG：同样通过。`logs/ab-verify-patch-apply.log`、`logs/fg-final-patch-apply.log` |
 | 同上（集成基线 `2e16f267` 测试） | 集成树 | 0 | 0.9232 s | `artifacts/stage-cli-result-integrated.json` 记录 Life 50 / OneBot 28、render/rebind 1 pass；`logs/verify-patch-apply-20261229-091349.stdout.log` |
 | 同上（路径修复提交 `94c61a1` 最终测试复核） | 集成 + 路径修复 | **0** | 2,024 ms | stdout 437 B / stderr 0；Life 2.8.7 **50** 文件逐字节 LF 归一一致 + memory-runtime integration passed；OneBot 0.12.1 **28** 文件一致；rebind tests 1 / pass 1 / fail 0。`logs/verify-patch-apply-final-20261229-091754.stdout.log` |
+| 同上（加入本报告文档后复核测试） | `94c61a1` + 报告 `315cf67` | **0** | 1,012 ms | stdout 437 B / stderr 0；Life **50**、OneBot **28** 仍逐字节一致，memory runtime passed，rebind 1/1。`logs/verify-patch-apply-final-20261229-092150.stdout.log` |
 | `node scripts/run-cde-acceptance.mjs --run-id cde-20261229-final`（lane 原始测试） | lane cde `bdd186d` | 1（D 仅 D04/D07 FAIL） | 约 34 s | C 子进程 exit0（10 PASS）；D 子进程 exit1（5 PASS/2 FAIL）；`scratchRemoved=true residual=0`。`logs/cde-20261229-final/` |
 | `node scripts/run-cde-acceptance.mjs --run-id cde-final-integrated-prefix-path-error`（集成未修路径） | `2e16f267` | 1 | 立即 | 未创建 scratch；`Error: upstream copy not found: ...\default-workspace\upstream\onebot-0.12.1\package`。证据 `logs/cde-final-integrated-prefix-path-error.log` |
 | `node scripts/run-cde-acceptance.mjs --run-id cde-final-integrated-20261229-091524`（集成首次重跑测试） | `2e16f267` + 路径修复 | 1（仅 D04/D07 FAIL） | 40,454 ms | C exit0 10 PASS；D exit1 D01/D02/D03/D05/D06 PASS、D04/D07 FAIL；`scratchRemoved=true residual=0`。这是 C03 标签已变化的首个实证运行 |
@@ -273,8 +275,8 @@
 | F 新验收 | F 相关 16 个探针（F01–F11 含 F06a/b/c、F10b）全部 PASS；连同 G 共 23/23 | 真实模块+真实临时 `tasks.json`/真实子进程退出（F09 模拟崩溃），transport 为 fake，无真实 WS/账号/模型 |
 | G 新验收 | 7/7 PASS（G01–G07） | 真实观测模块+合成 stream/usage；G07 仅本机微基准，guard 中位约 354.557 ns/op、空函数约 4.263 ns/op、0 模型调用；不是实盘计费/端到端耗时 |
 | CDE C/D 探针定位 | 真实工具层，但驱动 LLM/QQ 对端为合成进程内脚本化替身/本地 stub | 归入真实 Windows 工具证据（§6.1），不重复计入离线测试数；`check-all` 只做其 JS 语法检查，不执行它们 |
-| `node scripts/check-all.mjs` 最终代码状态 `94c61a1` | exit0；syntax 135 文件；patch coverage 通过；privacy 174 文本文件通过；离线 **38 测试文件 / 259 tests / 259 pass / 0 fail / 0 cancelled / 0 skipped / 0 todo**；stderr 0 B；日志 `check-all-final-20261229-091740.stdout.log` | 仅离线门禁与发行补丁覆盖；包含既有测试与新增 A/B/F/G 验收，不含真实 Host/CUA。历史演进：预检 clone 210/210（34 文件）→ AB 修复后 235/235（36 文件）→ FG 修复后 233/233（36 文件，隐私仅 `.git` 命中 exit1）→ 集成/最终 259/259（38 文件）→ 文档加入后同内容复核见交接最新段 |
-| `verify-patch-apply --local-archives` 最终 | exit0；Life 50、OneBot 28 文件逐字节 LF 归一一致；memory runtime passed；rebind 1/1 | 本地可信 tarball 与 overlay 一致性，非远程 CI |
+| `node scripts/check-all.mjs` 最终代码状态 `94c61a1` 及加入本报告文档后 | exit0；syntax 135 文件；patch coverage 通过；privacy 由 174（纯代码）到 **175** 个文本文件（含本报告）均通过；离线 **38 测试文件 / 259 tests / 259 pass / 0 fail / 0 cancelled / 0 skipped / 0 todo**；stderr 0 B。纯代码日志 `check-all-final-20261229-091740.stdout.log`；含报告日志 `check-all-final-20261229-092138.stdout.log` | 仅离线门禁与发行补丁覆盖；包含既有测试与新增 A/B/F/G 验收，不含真实 Host/CUA。历史演进：预检 clone 210/210（34 文件）→ AB 修复后 235/235（36 文件）→ FG 修复后 233/233（36 文件，隐私仅 `.git` 命中 exit1）→ 集成/最终 259/259（38 文件）→ 加入报告后仍 259/259、隐私 175 文件通过 |
+| `verify-patch-apply --local-archives` 最终（`94c61a1` 与加入报告后两次） | exit0；Life 50、OneBot 28 文件逐字节 LF 归一一致；memory runtime passed；rebind 1/1；测试日志 `verify-patch-apply-final-20261229-091754.stdout.log`、`verify-patch-apply-final-20261229-092150.stdout.log` | 本地可信 tarball 与 overlay 一致性，非远程 CI |
 
 ### 6.3 GitHub Actions（预检 API 快照；不冒充新 CI）
 
@@ -307,8 +309,8 @@
 | r3-stage 记录 / 集成结果 | `artifacts\r3-stage-run-log.md`、`artifacts\stage-cli-result-integrated.json`、`artifacts\r3-stage-evidence.json` |
 | 各 lane 报告（原始，不改写） | `artifacts\reports\AB-ACCEPTANCE.md`、`CDE-ACCEPTANCE.md`（末尾有集成附记）、`FG-ACCEPTANCE.md` |
 | 最终官方 staging 测试日志 | `artifacts\logs\stage_cli-20261229-091350-integrated.stdout.log`（2e16f267）、`artifacts\logs\stage_cli-20261229-091809-final.stdout.log`（94c61a1）；对应 stderr 0 B |
-| 最终 check-all 测试日志 | `artifacts\logs\check-all-final-20261229-091740.stdout.log` / `.stderr.log`（0 B）；文档提交后复核日志同前缀最新 |
-| 最终 patch-apply 测试日志 | `artifacts\logs\verify-patch-apply-final-20261229-091754.stdout.log` / `.stderr.log`（0 B） |
+| 最终 check-all 测试日志 | 纯代码 `artifacts\logs\check-all-final-20261229-091740.stdout.log` / `.stderr.log`（0 B）；含本报告 `artifacts\logs\check-all-final-20261229-092138.stdout.log` / `.stderr.log`（0 B） |
+| 最终 patch-apply 测试日志 | `artifacts\logs\verify-patch-apply-final-20261229-091754.stdout.log`、`artifacts\logs\verify-patch-apply-final-20261229-092150.stdout.log`（各自 `.stderr.log` 0 B） |
 | CDE 最终集成重跑测试 | `artifacts\logs\cde-final-integrated-20261229-091621\`：`summary-C.json`、`summary-D.json`、`run-summary.json`、`events-C.jsonl`、`events-D.jsonl`、`environment.json`、`preserved-cases\`、`preserved-work\`；控制台 `.stdout.log` / `.stderr.log` 位于 `artifacts\logs\` 同名前缀 |
 | CDE 首次集成重跑与路径失败测试证据 | `artifacts\logs\cde-final-integrated-20261229-091524\`、`artifacts\logs\cde-final-integrated-prefix-path-error.log` |
 | CDE lane 原始最终运行测试 | `artifacts\logs\cde-20261229-final\`；E 尝试 `artifacts\logs\cde-e-isolation-attempt.log` |
