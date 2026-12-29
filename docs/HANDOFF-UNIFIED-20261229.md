@@ -414,5 +414,12 @@ PR #15 最新 head `3632a430b121a38e0062d6d01297b0f715a86925` 已通过 Windows 
 
 - 当前开发分支：`codex/t04-current-state-agreements-20261229`；当前 head `b337ec9d19ac1cd0a3db5ed6b3b963e1b3ba3249`；PR #22 Draft。
 - Windows CI #781（head `30e00937029b`）测试失败根因：临时 InboundPipeline 沙箱未复制新 helper；旧身份边界断言不再符合新增的 Life owner + adminUsers + 账号代际 + QQ channel 绑定校验。已由 `ef4070aa46eb`、`b337ec9d19ac` 修复，未修改运行时权限。
-- Windows CI #782 run `52518874620` / job `162482924648` SUCCESS，测试、语法、隐私、patch coverage、Life/OneBot pinned parity 通过。
+- Windows CI #782（[run](https://github.com/pka666666/dsh-xiaoman-life-kit/actions/runs/52518874620)，[job log](https://github.com/pka666666/dsh-xiaoman-life-kit/actions/runs/52518874620/job/162482924648)）SUCCESS，测试、语法、隐私、patch coverage、Life/OneBot pinned parity 通过。
 - 后续：仍需把 QQ 的可信 claim 视图接入与主 Session 相同的 T04 ownerAgreement application，并完成真实 Host 验证。当前只做了来源票据和 claim tracker 准备；没有 QQ 约定工具，没有真实双端验收，没有部署或 main 合并。
+
+
+## 2026-12-29 T04 跨渠道幂等与文档隐私扫描交接
+
+- 当前候选代码 head：`b902932d1c094a5649670b074b85a79d549e9d7b`。`createOwnerAgreementApplication` 按可信 turn 来源区分 `main:` / `qq:` 事件键；同数值 message ID 不跨渠道去重。新增回归并同步 Life overlay patch 元数据。
+- Windows CI #785 的测试阶段通过，失败点是 `docs/PROJECT_PROGRESS.md` 裸写 Actions run/job 数字触发隐私扫描；已改为精确 Actions URL 引用。#785 不能记作完整通过；最新 head 的新 CI 待确认。
+- T04 仍未接通 QQ ownerAgreement 工具，也未做真实 Host claim/ID/撤权/重连验证；不部署、不合并 main。
