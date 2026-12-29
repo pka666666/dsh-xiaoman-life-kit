@@ -517,7 +517,7 @@ export class AsyncTaskRunner {
             }
             if (task.cancelRequested || this.stopping) {
                 this._transitionContext(task, 'cancelling');
-                try { handle?.cancel?.({ kind: 'user' }); catch { /* best effort */ }
+                try { handle?.cancel?.({ kind: 'user' }); } catch { /* best effort */ }
                 await Promise.race([dispose(), realDelay(2000)]);
                 if (!this._terminal(task)) {
                     await this._finalize(task, task.cancelRequested ? 'cancelled' : 'failed', {
@@ -585,7 +585,7 @@ export class AsyncTaskRunner {
             }
             if (outcome.kind === 'cancelled' || outcome.kind === 'admin-revoked') {
                 this._transitionContext(task, 'cancelling');
-                try { handle.cancel?.({ kind: 'user' }); catch { /* best effort */ }
+                try { handle.cancel?.({ kind: 'user' }); } catch { /* best effort */ }
                 await Promise.race([dispose(), realDelay(2000)]);
                 if (!this._terminal(task)) {
                     const error = outcome.kind === 'admin-revoked'
