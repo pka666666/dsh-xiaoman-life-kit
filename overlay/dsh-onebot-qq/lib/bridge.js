@@ -47,6 +47,7 @@ import { runInjectRound, currentInjectRound, isWriteAction, INTERCEPTED_MESSAGE_
 import { healthReport, exportDiagnostics } from './health.js';
 import { FailureRefRegistry, failureRefSuffix } from './ref.js';
 import { readQQChannel } from '../../../../../shared/qq-bridge-channel.mjs';
+import { createRuntimeContextV1 } from '../../../../../shared/runtime-context.mjs';
 import { applyExplicitCorrectionCancel } from './correction-cancel.js';
 import { GroupAvailability } from './group-availability.js';
 import { GroupSendRecovery } from './group-send-recovery.js';
@@ -443,6 +444,7 @@ export class ChatBridge {
         // Bind this task to the authenticated WebSocket instance, not only self_id.
         // Reverse-mode socket replacement can keep the same bot ID and connected flag.
         const expectedConnection = this.deps.connection?.socket;
+        const expectedAccountGeneration = this.deps.connection?.accountGeneration;
         const origin = Object.freeze({
             id: task.id, ownerId: task.ownerId, chatId: task.chatId, timeoutAt: task.timeoutAt,
         });
@@ -452,6 +454,17 @@ export class ChatBridge {
             chatPreset: cfg.agentPreset,
         });
         const sessionId = makeSessionId('onebot-task-' + Date.now().toString(36) + '-' + randomBytes(6).toString('hex'));
+        const runtimeContext = createRuntimeContextV1({
+            actor: { id: origin.ownerId, source: 'qq-private' },
+            channel: 'qq',
+            conversation: { id: origin.chatId, kind: 'private' },
+            account: { id: expectedBotId, generation: expectedAccountGeneration },
+            session: { id: String(sessionId), generation: 1 },
+            turn: null,
+            task: { id: origin.id, createdAt: Number.isSafeInteger(task.createdAt) ? task.createdAt : Date.now(), deadlineAt: Number(task.timeoutAt) },
+            lifecycle: 'running',
+        });
+        task.runtimeContext = runtimeContext;
         const cwd = this.registry.effectiveCwd(origin.chatId);
         let guard;
         const meta = { cwd };
@@ -470,6 +483,9 @@ export class ChatBridge {
                 sessionId: boundSessionId,
                 expectedBotId,
                 expectedConnection,
+                runtimeContext,
+                expectedAccountGeneration,
+                getCurrentAccountGeneration: () => this.deps.connection?.accountGeneration,
                 getAdminUsers: () => this.deps.policy?.adminUsers ?? [],
                 getCurrentBotId: () => this.deps.connection?.selfId ?? this.deps.config?.botQQ ?? '',
                 getCurrentConnection: () => this.deps.connection?.socket,
