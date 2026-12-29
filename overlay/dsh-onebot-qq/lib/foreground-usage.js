@@ -14,6 +14,19 @@ const counters = value => value && keys.every(k => count(value[k]))
 const usageKeys = ['inputTokens','outputTokens','cacheReadTokens','cacheWriteTokens','totalTokens'];
 const knownUsage = value => value && usageKeys.some(k => count(value[k]));
 const positiveUsage = value => value && usageKeys.some(k => count(value[k]) && value[k] > 0);
+// Durable assistant settlements store a compact stream: usage chunks are
+// `{type:'chunk',chunk:{type:'usage',usage}}` (see the Host's
+// lastAssistantStreamChunk reader). Flat `{type:'usage',usage}` chunks are
+// still accepted for compatibility with older/synthetic payloads.
+const streamUsages = stream => {
+    if (!Array.isArray(stream)) return [];
+    const out = [];
+    for (const record of stream) {
+        if (record?.type === 'usage') out.push(record.usage);
+        else if (record?.type === 'chunk' && record.chunk?.type === 'usage') out.push(record.chunk.usage);
+    }
+    return out;
+};
 const turnNumber = event => count(event?.data?.turn) && event.data.turn > 0 ? event.data.turn : null;
 const seqNumber = event => count(event?.seq) ? event.seq : null;
 const scopeValid = scope => typeof scope?.account === 'string' && scope.account.length > 0 &&
@@ -141,8 +154,7 @@ export class ForegroundUsageMeter {
             record.seq = seq;
             if (type === 'assistant/message' || type === 'assistant/attempt') {
                 const data = event.data;
-                const receipts = [data?.usage, ...(Array.isArray(data?.stream) ?
-                    data.stream.filter(c => c?.type === 'usage').map(c => c.usage) : [])];
+                const receipts = [data?.usage, ...streamUsages(data?.stream)];
                 record.reported ||= receipts.some(knownUsage);
                 record.positive ||= receipts.some(positiveUsage);
                 return;

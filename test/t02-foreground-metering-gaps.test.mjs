@@ -412,3 +412,36 @@ test('T02 持久化现状（特征化）：QQ 前台计量仅在内存有界保�
   assert.equal(rows(restarted.meter).length, 512)
   assert.equal(restarted.meter.summary(restarted.scope).samples, 512)
 })
+
+test('T02 真实 Host 落盘流形状：compact stream 的 usage 记录（chunk.type=usage）也构成合法回执', () => {
+  // 真实 Host 的 assistant/attempt 只带 compact stream（{type:'chunk', chunk:{type:'usage', usage}}）；
+  // 旧计量只识别扁平 {type:'usage'}，会把已有投影增量的失败尝试误判为未上报。
+  const compact = usage => [{ type: 'text-chunks', time0: 100, index: 0, dt: [], texts: ['ok'], lastTime: 100 },
+    { type: 'chunk', time: 110, chunk: { type: 'usage', usage } }]
+  const h = harness()
+  h.emit(1, 'turn/start', 1)
+  h.set(proj(100, 22, 10, 5))
+  h.emit(2, 'assistant/attempt', 1, { stream: compact({ inputTokens: 0, outputTokens: 2 }) })
+  h.emit(3, 'turn/end', 1, { reason: { kind: 'error' } })
+  const failed = only(h.meter)
+  assert.equal(failed.status, 'observed-delta')
+  assert.equal(failed.outcome, 'error')
+  assert.equal(failed.usage.totalTokens, 2)
+
+  // 只有 compact stream、无 data.usage 的 assistant/message 同样识别正回执；合法全零回执仍计为已观测零
+  const m = harness()
+  m.emit(1, 'turn/start', 1)
+  m.set(proj(103, 22, 10, 5))
+  m.emit(2, 'assistant/message', 1, { stream: compact({ inputTokens: 3, outputTokens: 2 }) })
+  m.emit(3, 'turn/end', 1, { reason: { kind: 'completed' } })
+  const ok = only(m.meter)
+  assert.equal(ok.status, 'observed-delta')
+  assert.equal(ok.usage.totalTokens, 5)
+
+  const z = harness()
+  z.emit(1, 'turn/start', 1)
+  z.emit(2, 'assistant/attempt', 1, { stream: compact({ inputTokens: 0, outputTokens: 0 }) })
+  z.emit(3, 'turn/end', 1, { reason: { kind: 'completed' } })
+  assert.equal(only(z.meter).status, 'observed-delta')
+  assert.equal(only(z.meter).usage.totalTokens, 0)
+})
