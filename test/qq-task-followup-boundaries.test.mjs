@@ -54,7 +54,7 @@ function foreground(request) {
   assert.equal(tracker.prepare({mid:'99',owner:admin,bot,request},message,()=>bridge.deps.policy.adminUsers.includes(admin)), true)
   assert.equal(tracker.claim({message,turn:1}), true)
   const tool = registerTaskFollowupTool({tools:{register:t=>t}},bridge)
-  return {bridge, agent, calls, run:(args={},who=agent)=>tool.execute({instruction:request,...args},{agent:who})}
+  return {bridge, agent, calls, run:(args={},who=agent)=>tool.execute(args,{agent:who})}
 }
 
 test('T06 foreground binds the full original request and unique task ID, even when Life is unavailable', async () => {
@@ -69,7 +69,9 @@ test('T06 foreground binds the full original request and unique task ID, even wh
   assert.equal((await foreground('T1 改排序，T2 不变').run({task_id:'T1'})).ok, false)
   assert.equal((await foreground('短的放前面').run({task_id:'T1'})).ok, false)
   assert.equal((await foreground('短的放前面').run()).ok, true)
-  assert.equal((await foreground('t1 短的放前面').run({task_id:'T1'})).ok, true)
+  assert.equal((await foreground('t1 短的放前面').run({task_id:'T1'})).ok, false)
+  assert.equal((await foreground('请把T1改成短的放前面').run({task_id:'T1'})).ok, true)
+  assert.equal((await foreground('请把T1改成短的放前面，同时把T2取消').run()).ok, false)
   assert.equal((await foreground('长'.repeat(501)).run()).ok, false)
   f.bridge.deps.policy.adminUsers = []
   assert.equal((await f.run()).ok, false)
