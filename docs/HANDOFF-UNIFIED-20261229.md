@@ -286,3 +286,10 @@ PR #15 最新 head `3632a430b121a38e0062d6d01297b0f715a86925` 已通过 Windows 
 - Beyond the initial route-key failure, review found the 12-key bound could become 13 when `other` was inserted after 12 distinct keys. Fixed the cap to reserve one bucket for overflow and reject prototype-sensitive names (`__proto__`, `constructor`, `toString`, etc.) into `other`.
 - Added regression test with 20 route/scene values, asserting exactly 12 buckets and correct overflow aggregation. Commits: `01e4d4b`, `9811ec7`, `b16d73a` (alongside prior route correction `a862863`, `38046d1`).
 - The latest commit `b16d73a` currently has no GitHub Actions run; all these corrections remain unverified until Windows Node 24 CI runs. Do not mark the summary implementation complete or merge/deploy based on static review alone.
+
+
+## Meme-rule usage telemetry coverage (2026-12-29)
+
+- Added the previously identified `memeRules` Host-call exception to the existing account-scoped model invocation journal. It captures resolved provider/model, provider usage snapshot, wrapper duration and terminal result without recording prompt/reply or making another model call.
+- `dailySummary()` now exposes `memeRules`; this is an overlapping subcategory of legacy `professional`, not a bucket to add to the total. Added route/scene usage assertions. Commits: `e3b73de`, `0052172`, `5cfe203`.
+- The earlier Windows run `52435731535` began before this slice. The latest PR head still needs a fresh Windows CI run; do not treat the memeRules code as validated yet.
