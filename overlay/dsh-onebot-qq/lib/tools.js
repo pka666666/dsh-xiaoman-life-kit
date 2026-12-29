@@ -8,7 +8,7 @@
 import { defineTool } from '@deepseek-ai/dsh-tools';
 import { fileToBase64, isUrl } from './media.js';
 import { splitChatId } from './chat.js';
-import { authorizeToolInvocation } from './tool-scope.js';
+import { authorizeToolInvocation } from './identity-policy.js';
 // T2 (PR port): 出站清洗单一入口——与 outbound 主路径（sendToChat）共用
 // 同一个 cleanOutboundText，避免主路径与工具两侧各抄一份、规则漂移。
 import { cleanOutboundText } from './outbound.js';
