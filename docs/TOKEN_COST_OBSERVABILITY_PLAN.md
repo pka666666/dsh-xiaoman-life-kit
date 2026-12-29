@@ -207,3 +207,15 @@ Inspected the actual overlay call wrappers and journal consumers:
 5. Keep QQ task Session aggregate separate. Any combined dashboard must display source/granularity and avoid summing overlapping Life/QQ records.
 
 No code change is authorized by this audit section itself. Do not change model routing, reasoning effort, scheduler priority/cadence, prompts, autonomy behavior or memory retention as part of observability work.
+
+
+## 14. Passive summary implementation (2026-12-29)
+
+Implemented the first read-only aggregation slice in `model-invocation-journal.mjs`:
+
+- Retains the existing daily summary fields and adds bounded `byScene` and `byRoute` groups. Keys are accepted only through the existing SAFE identifier rule; cardinality is capped at 12 buckets per map with overflow folded into `other`.
+- Each group reports call outcome counts, provider usage reported/missing and per-bucket sample counts/totals, plus `wrapperDurationMs` count/sum/max and fixed duration histogram (`lt1s`, `1to5s`, `5to15s`, `15to60s`, `gte60s`). These are wrapper durations only, not provider-only latency or scheduler queue wait.
+- Overflowed sums remain `null`; missing usage remains missing; sample counts distinguish absent buckets from observed zeros. Existing fields are retained for compatibility.
+- Added unit assertions for scene/route grouping and timing buckets in `test/model-usage-journal.test.mjs`.
+
+Validation status: source edits and test assertions committed, but this environment has not run Node tests or Windows CI. Treat as implemented / unverified until the repository CI executes. No scheduler, model route, reasoning effort, prompt, Life cadence, autonomy or memory behavior changed. QQ task Session aggregates remain separate.
