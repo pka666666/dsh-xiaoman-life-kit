@@ -2,14 +2,16 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { createTaskRuntimeGuard } from '../overlay/dsh-onebot-qq/lib/task-profile.js';
+import { createRuntimeContextV1 } from '../shared/runtime-context.mjs';
 
 function fixture() {
-  let admins = ['10001'], botId = 'bot-01', stopping = false, connection = { id: 'socket-1' };
+  let admins = ['10001'], botId = 'bot-01', stopping = false, connection = { id: 'socket-1' }, generation = 7;
   const task = { id: 'T1', ownerId: '10001', chatId: 'private:10001', status: 'running', cancelRequested: false, timeoutAt: 2000 };
-  const guard = createTaskRuntimeGuard({ task, sessionId: 'onebot-task-session-1', expectedBotId: 'bot-01', expectedConnection: connection,
-    getAdminUsers: () => admins, getCurrentBotId: () => botId, getCurrentConnection: () => connection, isStopping: () => stopping, now: () => 1000 });
+  const runtimeContext = createRuntimeContextV1({ actor: { id: '10001', source: 'qq-private' }, channel: 'qq', conversation: { id: 'private:10001', kind: 'private' }, account: { id: 'bot-01', generation }, session: { id: 'onebot-task-session-1', generation: 1 }, task: { id: 'T1', createdAt: 500, deadlineAt: 2000 }, lifecycle: 'running' });
+  const guard = createTaskRuntimeGuard({ task, sessionId: 'onebot-task-session-1', expectedBotId: 'bot-01', expectedConnection: connection, runtimeContext, expectedAccountGeneration: generation,
+    getCurrentAccountGeneration: () => generation, getAdminUsers: () => admins, getCurrentBotId: () => botId, getCurrentConnection: () => connection, isStopping: () => stopping, now: () => 1000 });
   const execution = { agent: { session: { id: 'onebot-task-session-1' } }, signal: new AbortController().signal };
-  return { task, guard, execution, setAdmins: v => { admins = v; }, setBotId: v => { botId = v; }, setConnection: v => { connection = v; }, setStopping: v => { stopping = v; } };
+  return { task, runtimeContext, guard, execution, setAdmins: v => { admins = v; }, setBotId: v => { botId = v; }, setConnection: v => { connection = v; }, setGeneration: v => { generation = v; }, setStopping: v => { stopping = v; } };
 }
 
 test('task runtime guard allows the exact active admin-owned QQ task Session', () => {
@@ -52,7 +54,7 @@ test('task runtime guard rejects terminal, cancelled, stopping and expired tasks
 test('task runtime guard rejects changed QQ account identity and unavailable policy', () => {
   const f = fixture(); f.setBotId('bot-02'); assert.match(f.guard(f.execution), /账号身份/);
   const g = fixture(); const connection = { id: 'socket-1' }; const guard = createTaskRuntimeGuard({ task: g.task, sessionId: 'onebot-task-session-1', expectedBotId: 'bot-01',
-    expectedConnection: connection, getAdminUsers: () => { throw new Error('policy unavailable'); }, getCurrentBotId: () => 'bot-01', getCurrentConnection: () => connection, isStopping: () => false, now: () => 1000 });
+    expectedConnection: connection, runtimeContext: g.runtimeContext, expectedAccountGeneration: 7, getCurrentAccountGeneration: () => 7, getAdminUsers: () => { throw new Error('policy unavailable'); }, getCurrentBotId: () => 'bot-01', getCurrentConnection: () => connection, isStopping: () => false, now: () => 1000 });
   assert.match(guard(g.execution), /管理员名单/);
 });
 test('bridge installs a per-Agent DSH tool guard before task execution', () => {
@@ -75,4 +77,9 @@ test('task runtime guard fails closed when the current transport is absent or un
     expectedConnection: {}, getAdminUsers: () => ['10001'], getCurrentBotId: () => 'bot-01',
     getCurrentConnection: () => { throw new Error('transport unavailable'); }, isStopping: () => false, now: () => 1000 });
   assert.match(guard(g.execution), /连接代际/);
+});
+
+test('task runtime guard rejects changed monotonic account generation', () => {
+  const f = fixture(); f.setGeneration(8);
+  assert.match(f.guard(f.execution), /账号代际/);
 });
