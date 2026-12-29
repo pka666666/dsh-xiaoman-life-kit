@@ -41,10 +41,18 @@ function safeTokenUsage(value) {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return null
   const required = ['uncachedInputTokens', 'outputTokens', 'totalTokens']
   if (!required.every(key => safeCount(value[key]))) return null
-  if (value.totalTokens < value.uncachedInputTokens + value.outputTokens) return null
-  for (const key of ['cacheReadTokens', 'cacheWriteTokens', 'reasoningTokens']) {
-    if (value[key] !== undefined && !safeCount(value[key])) return null
+  let knownPrompt = value.uncachedInputTokens
+  for (const key of ['cacheReadTokens', 'cacheWriteTokens']) {
+    if (value[key] !== undefined) {
+      if (!safeCount(value[key])) return null
+      knownPrompt += value[key]
+      if (!Number.isSafeInteger(knownPrompt)) return null
+    }
   }
+  const minimumTotal = knownPrompt + value.outputTokens
+  if (!Number.isSafeInteger(minimumTotal) || value.totalTokens < minimumTotal) return null
+  if (value.cacheReadTokens !== undefined && value.cacheWriteTokens !== undefined && value.totalTokens !== minimumTotal) return null
+  if (value.reasoningTokens !== undefined && !safeCount(value.reasoningTokens)) return null
   if (value.reasoningTokens !== undefined && value.reasoningTokens > value.outputTokens) return null
   return {
     uncachedInputTokens: value.uncachedInputTokens,
@@ -100,7 +108,9 @@ function projectUsage(value) {
 
 function usageChunks(stream) {
   if (!Array.isArray(stream)) return undefined
-  const matches = stream.filter(record => record?.type === 'chunk' && record.chunk?.type === 'usage')
+  const matches = stream.filter(record =>
+    record?.type === 'chunk' && record.chunk?.type === 'usage' &&
+    Number.isSafeInteger(record.time) && record.time >= 0)
   if (!matches.length) return undefined
   const record = matches[matches.length - 1]
   return [{
@@ -110,6 +120,10 @@ function usageChunks(stream) {
   }]
 }
 
+function validCoordinate(value) {
+  return Number.isSafeInteger(value) && value >= 0
+}
+
 /**
  * Keep only lifecycle coordinates and provider usage evidence. Assistant text,
  * tool arguments/results, user content and message IDs never enter this buffer.
@@ -117,12 +131,17 @@ function usageChunks(stream) {
 function projectTurnEvent(event) {
   if (!event || typeof event.type !== 'string') return null
   const data = event.data ?? {}
-  if (event.type === 'turn/start' || event.type === 'turn/end')
+  if (event.type === 'turn/start' || event.type === 'turn/end') {
+    if (!validCoordinate(data.turn)) return null
     return { type: event.type, data: { turn: data.turn } }
+  }
   if (event.type === 'step/start' || event.type === 'step/end' ||
-      event.type === 'llm/retry' || event.type === 'llm/retry-started')
+      event.type === 'llm/retry' || event.type === 'llm/retry-started') {
+    if (!validCoordinate(data.turn) || !validCoordinate(data.step)) return null
     return { type: event.type, data: { turn: data.turn, step: data.step } }
+  }
   if (event.type === 'assistant/attempt') {
+    if (!validCoordinate(data.turn) || !validCoordinate(data.step)) return null
     const stream = usageChunks(data.stream)
     return {
       type: event.type,
@@ -130,6 +149,7 @@ function projectTurnEvent(event) {
     }
   }
   if (event.type === 'assistant/message') {
+    if (!validCoordinate(data.turn) || !validCoordinate(data.step)) return null
     const stream = usageChunks(data.stream)
     const source = data.message?.source ?? {}
     return {
