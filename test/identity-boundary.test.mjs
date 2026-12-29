@@ -140,13 +140,16 @@ test('member-all is current-chat scoped and never grants NapCat API or forwardin
     tier: 'member-all', toolName: 'qq_send_file', args: { chat_id: currentChatId, path: 'media.png' }, currentChatId,
   }).ok, true)
   assert.equal(authorizeToolInvocation({
-    tier: 'member-all', toolName: 'qq_group_history', args: { group_id: '30001' }, currentChatId,
+    tier: 'member-all', toolName: 'qq_group_history', args: { chat_id: currentChatId }, currentChatId,
   }).ok, true)
   assert.equal(authorizeToolInvocation({
-    tier: 'member-all', toolName: 'qq_group_history', args: { group_id: '40001' }, currentChatId,
+    tier: 'member-all', toolName: 'qq_group_history', args: {}, currentChatId,
+  }).ok, true, 'omitted chat_id resolves to the current chat')
+  assert.equal(authorizeToolInvocation({
+    tier: 'member-all', toolName: 'qq_group_history', args: { chat_id: 'group:40001' }, currentChatId,
   }).ok, false)
   assert.equal(authorizeToolInvocation({
-    tier: 'member-all', toolName: 'qq_group_history', args: { group_id: '30001' }, currentChatId: 'private:20001',
+    tier: 'member-all', toolName: 'qq_group_history', args: { chat_id: 'group:30001' }, currentChatId: 'private:20001',
   }).ok, false)
   assert.equal(authorizeToolInvocation({
     tier: 'member-all', toolName: 'qq_napcat_api', args: { action: 'get_friend_list' }, currentChatId,
