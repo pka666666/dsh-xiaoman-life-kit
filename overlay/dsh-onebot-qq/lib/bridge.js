@@ -721,23 +721,29 @@ export class ChatBridge {
             return 'none';
         const chatId = this.bySession.get(sessionId);
         const chat = chatId !== undefined ? this.chats.get(chatId) : undefined;
-        let trustedHost = false;
-        if (chatId === undefined && typeof this.deps.isTrustedHostSession === 'function') {
-            try {
-                trustedHost = this.deps.isTrustedHostSession(sessionId) === true;
-            }
-            catch {
-                trustedHost = false;
-            }
-        }
+        const admins = Array.isArray(this.deps.policy?.adminUsers) ? this.deps.policy.adminUsers.map(String) : [];
         let currentAdmin = false;
+        let trustedHost = false;
         if (chatId !== undefined) {
             try {
                 const ref = splitChatId(chatId);
-                const admins = Array.isArray(this.deps.policy?.adminUsers) ? this.deps.policy.adminUsers : [];
-                currentAdmin = ref.kind === 'private' && admins.map(String).includes(String(ref.target));
+                currentAdmin = ref.kind === 'private' && admins.includes(String(ref.target));
             }
             catch {
+                currentAdmin = false;
+            }
+        }
+        else if (typeof this.deps.resolveTrustedHostUserId === 'function') {
+            // A host-session trust marker alone is insufficient. The adapter
+            // must resolve the authenticated user and that user must be in
+            // adminUsers before host/web session authority can be elevated.
+            try {
+                const userId = this.deps.resolveTrustedHostUserId(sessionId);
+                trustedHost = typeof userId === 'string' && userId !== '';
+                currentAdmin = trustedHost && admins.includes(userId);
+            }
+            catch {
+                trustedHost = false;
                 currentAdmin = false;
             }
         }
