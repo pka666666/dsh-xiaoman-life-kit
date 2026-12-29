@@ -71,12 +71,15 @@ try {
 } finally { hooks.deregister() }
 
 const sdk = async name => import(pathToFileURL(join(MODULES, '@deepseek-ai', name, 'lib/index.js')).href)
+const { createUserMessage } = await sdk('dsh-llm')
 const { Context } = await sdk('cordis')
 const ctx = new Context()
 const disposers = []
 const plans = new Map()
 const streamState = new Map()
 const toolResults = []
+const chatReplies = []
+const tasksForChat = []
 function blocksText(message) {
   const c = message?.content
   if (typeof c === 'string') return c
@@ -96,20 +99,34 @@ const llm = {
       const count = (streamState.get(marker) ?? 0) + 1
       streamState.set(marker, count)
       const followupSeen = (request.messages ?? []).some(m => blocksText(m).includes(plan.followupText ?? '\u0000'))
-      if (count === 1 && plan.mode === 'cancel') {
-        const block = { type: 'tool-call', id: 'call-' + marker, name: 'pwsh', arguments: JSON.stringify(plan.args) }
+      async function* toolCall(name, args, id) {
+        const block = { type: 'tool-call', id, name, arguments: JSON.stringify(args) }
         yield { type: 'block-start', index: 0, blockType: 'tool-call' }
         yield { type: 'tool-call-delta', index: 0, id: block.id, name: block.name, argumentsDelta: block.arguments }
         yield { type: 'block-end', index: 0, block }
         yield { type: 'finish', reason: { kind: 'tool-calls' } }
+      }
+      if (plan.kind === 'chat') {
+        const text = plan.finalText ?? ('聊天正常 ' + marker)
+        chatReplies.push({ marker, count, text, taskStatus: tasksForChat.map(id => runner?.tasks.get(id)?.status ?? 'unknown') })
+        yield { type: 'block-start', index: 0, blockType: 'text' }
+        yield { type: 'text-delta', index: 0, text }
+        yield { type: 'block-end', index: 0, block: { type: 'text', text } }
+        yield { type: 'finish', reason: { kind: 'stop' } }
         return
       }
-      if (count === 1) {
-        const block = { type: 'tool-call', id: 'call-' + marker, name: 'pwsh', arguments: JSON.stringify(plan.args) }
-        yield { type: 'block-start', index: 0, blockType: 'tool-call' }
-        yield { type: 'tool-call-delta', index: 0, id: block.id, name: block.name, argumentsDelta: block.arguments }
-        yield { type: 'block-end', index: 0, block }
-        yield { type: 'finish', reason: { kind: 'tool-calls' } }
+      if (plan.mode === 'followup') {
+        if (followupSeen && plan.rewriteIssued !== true) {
+          plan.rewriteIssued = true
+          yield* toolCall('pwsh', plan.followupArgs, 'call-rewrite-' + marker)
+          return
+        }
+        if (!followupSeen && count === 1) {
+          yield* toolCall('pwsh', plan.args, 'call-' + marker)
+          return
+        }
+      } else if (count === 1 && (plan.mode === 'cancel' || plan.mode === 'ok')) {
+        yield* toolCall('pwsh', plan.args, 'call-' + marker)
         return
       }
       const text = plan.finalText ?? ('已完成 ' + marker)
@@ -158,22 +175,27 @@ const deps = {
 }
 const registry = { effectiveCwd: () => WORK, modelWiring: () => ({ provider: 'offline', model: 'probe' }) }
 const bridge = Object.assign(Object.create(ChatBridge.prototype), { deps, stopping: false, registry })
+let notifyOnline = true
 const sent = []
-runner = new AsyncTaskRunner({
-  sendToChat: async (_chatId, text) => { sent.push({ wall: Date.now(), text: String(text) }); return ['synthetic-msg'] },
-  log: () => {},
-  stateFile: join(ROOT, 'state', 'tasks.json'),
-  settings: { enabled: true, maxConcurrent: 2, maxQueued: 4, timeoutMs: 60000 },
-  getAdminUsers: () => deps.policy.adminUsers,
-  launchAgent: task => bridge.launchTaskAgent(task),
-  canNotify: () => true,
-  transitionRuntimeContext: transitionRuntimeContextV1,
-  validateEventContext: (context, task, sessionId) => {
-    const c = deps.connection
-    if (!c?.connected || !c.socket || !Number.isSafeInteger(c.accountGeneration)) return false
-    return validateRuntimeContextV1(context, { channel: 'qq', actorId: task.ownerId, conversationId: task.chatId, sessionId, sessionGeneration: 1, taskId: task.id, lifecycle: 'running', accountId: c.selfId, accountGeneration: c.accountGeneration }).ok
-  },
-})
+function makeRunner(sink, counter) {
+  return new AsyncTaskRunner({
+    sendToChat: async (_chatId, text) => { sink.push({ wall: Date.now(), text: String(text) }); return ['synthetic-msg'] },
+    log: () => {},
+    stateFile: join(ROOT, 'state', 'tasks.json'),
+    settings: { enabled: true, maxConcurrent: 2, maxQueued: 4, timeoutMs: 60000 },
+    getAdminUsers: () => deps.policy.adminUsers,
+    launchAgent: task => { counter.n += 1; return bridge.launchTaskAgent(task) },
+    canNotify: () => notifyOnline,
+    transitionRuntimeContext: transitionRuntimeContextV1,
+    validateEventContext: (context, task, sessionId) => {
+      const c = deps.connection
+      if (!c?.connected || !c.socket || !Number.isSafeInteger(c.accountGeneration)) return false
+      return validateRuntimeContextV1(context, { channel: 'qq', actorId: task.ownerId, conversationId: task.chatId, sessionId, sessionGeneration: 1, taskId: task.id, lifecycle: 'running', accountId: c.selfId, accountGeneration: c.accountGeneration }).ok
+    },
+  })
+}
+const launchCounter = { n: 0 }
+runner = makeRunner(sent, launchCounter)
 bridge.asyncTasks = runner
 mkdirSync(join(ROOT, 'state'), { recursive: true })
 await runner.start()
@@ -254,13 +276,123 @@ writeFileSync(join(RESULTS, 'result-cancel.json'), JSON.stringify(result2, null,
 const pass2 = result2.status === 'cancelled' && result2.effectStatus === 'unknown' && result2.lateExists === false &&
   /独立会话执行中/.test(result2.runningStatusText ?? '') && /待核对|可能部分生效/.test(result2.notifications.join('\n'))
 
+// Scenario 3: normal chat in a second real Agent completes while the task's real
+// tool is still running; then one followup changes sort order and appends a total
+// without launching a second task or modifying the original materials.
+const marker3 = 'T06LIST-FOLLOWUP-1'
+const chatMarker = 'T06LIST-CHAT-1'
+const out3 = join(WORK, 'followup-list.txt')
+const ps3a = [
+  "$ErrorActionPreference='Stop'",
+  'Start-Sleep -Milliseconds 2200',
+  "$rows = @([pscustomobject]@{Name='long.wav';Ms=3000},[pscustomobject]@{Name='mid.wav';Ms=2000},[pscustomobject]@{Name='short.wav';Ms=1000}) | Sort-Object Ms -Descending",
+  "$lines = @('时长从长到短：') + ($rows | ForEach-Object { '{0} ({1} ms)' -f $_.Name, $_.Ms })",
+  "Set-Content -LiteralPath '" + out3.replaceAll("'", "''") + "' -Value $lines -Encoding UTF8",
+].join('\n')
+const ps3b = [
+  "$ErrorActionPreference='Stop'",
+  "$rows = @([pscustomobject]@{Name='long.wav';Ms=3000},[pscustomobject]@{Name='mid.wav';Ms=2000},[pscustomobject]@{Name='short.wav';Ms=1000}) | Sort-Object Ms",
+  "$lines = @('时长从短到长：') + ($rows | ForEach-Object { '{0} ({1} ms)' -f $_.Name, $_.Ms }) + @('合计：3 个可读')",
+  "Set-Content -LiteralPath '" + out3.replaceAll("'", "''") + "' -Value $lines -Encoding UTF8",
+].join('\n')
+const followupInstruction = '改排序：短的放前面，并在清单末尾追加可读条目总数。继续用同一个任务，不要修改原始素材，也不要新建任务。'
+plans.set(marker3, { mode: 'followup', args: { command: ps3a }, followupArgs: { command: ps3b }, followupText: followupInstruction, finalText: '清单已更新：改为从短到长，并追加合计。' })
+plans.set(chatMarker, { kind: 'chat', finalText: '普通聊天即时回复：我在。' })
+const prompt3 = '/task 在隔离目录制作素材清单：按音频时长从长到短排序，列出无法读取的条目，写到 deliver/followup-list.txt，不要修改原始素材 ' + marker3
+const receipt3 = await runner.handleCommand({ chatId: 'private:10001', userId: '10001', text: prompt3 })
+if (!receipt3.ok) throw new Error('task3 rejected ' + JSON.stringify(receipt3))
+const task3 = runner.tasks.get(receipt3.taskId)
+tasksForChat.push(task3.id)
+for (let i = 0; i < 100 && task3.status !== 'running'; i++) await delay(25)
+// A separate real Agent/session handles ordinary chat while task3's tool sleeps.
+const chatHandle = await ctx.agents.create({ sessionId: 'onebot-chat-probe-1', meta: { cwd: WORK }, agentOptions: registry.modelWiring(), setup: async () => {} })
+const chatStart = Date.now()
+await Promise.resolve(chatHandle.agent.followup(createUserMessage({ content: [{ type: 'text', text: '普通聊天：忙不忙？ ' + chatMarker }], source: { kind: 'plugin:dsh-onebot' } })))
+await Promise.race([
+  chatHandle.agent.whenIdle(),
+  delay(1800).then(() => { throw new Error('ordinary chat was blocked by running task') }),
+])
+const chatDurationMs = Date.now() - chatStart
+const taskStatusAfterChat = task3.status
+const chatReply = chatReplies.find(item => item.marker === chatMarker)
+let followupReady = false
+for (let i = 0; i < 100; i++) {
+  if (runner.active.get(task3.id)?.acceptingFollowup === true) { followupReady = true; break }
+  await delay(25)
+}
+const followupRes = await runner.followup({ chatId: 'private:10001', userId: '10001', taskId: task3.id, instruction: followupInstruction })
+await waitTerminal(task3, 30000)
+await delay(200)
+const listText3 = existsSync(out3) ? readFileSync(out3, 'utf8') : ''
+const result3 = {
+  status: task3.status, toolCalls: task3.toolCalls, toolResults: task3.toolResults, toolErrors: task3.toolErrors,
+  attempts: task3.attempts, followupCount: task3.followupCount ?? 0, followupReady, followupResponse: followupRes,
+  promptUnchanged: task3.prompt === prompt3.replace(/^\/task\s+/, ''), sessionId: task3.sessionId ?? null,
+  chat: { durationMs: chatDurationMs, reply: chatReply?.text ?? null, taskStatusAfterChat, replies: chatReplies.slice() },
+  listText: listText3,
+  notifications: sent.filter(item => item.text.includes('[' + task3.id + ']')).map(item => item.text),
+}
+writeFileSync(join(RESULTS, 'result-chat-followup.json'), JSON.stringify(result3, null, 2))
+const pass3 = task3.status === 'completed' && task3.toolErrors === 0 && task3.toolCalls >= 2 && task3.attempts === 1 &&
+  result3.followupCount === 1 && followupReady && followupRes.ok === true && result3.promptUnchanged === true &&
+  chatReply?.text === '普通聊天即时回复：我在。' && taskStatusAfterChat === 'running' && chatDurationMs < 1800 &&
+  /时长从短到长：/.test(listText3) && /short\.wav \(1000 ms\)[\s\S]*mid\.wav \(2000 ms\)[\s\S]*long\.wav \(3000 ms\)/.test(listText3) &&
+  /合计：3 个可读/.test(listText3) && !/时长从长到短：/.test(listText3) &&
+  result3.notifications.length === 1 && /清单已更新/.test(result3.notifications[0] ?? '')
+try { await chatHandle.dispose() } catch (e) { writeFileSync(join(RESULTS, 'chat-dispose-error.txt'), String(e?.stack ?? e)) }
+
+// Scenario 4: notification offline at completion; restarting from the same state
+// file delivers the existing completed result once and never re-runs the task.
+const marker4 = 'T06LIST-NOTIFY-1'
+const out4 = join(WORK, 'notify-once.txt')
+plans.set(marker4, { mode: 'ok', args: { command: "Set-Content -LiteralPath '" + out4.replaceAll("'", "''") + "' -Value 'CREATED-ONCE' -Encoding ASCII" }, finalText: '通知恢复测试完成。' })
+notifyOnline = false
+const receipt4 = await runner.handleCommand({ chatId: 'private:10001', userId: '10001', text: '/task 写入一次性通知测试文件，不要重复执行 ' + marker4 })
+const task4 = runner.tasks.get(receipt4.taskId)
+await waitTerminal(task4, 30000)
+await delay(200)
+const beforeStop4 = {
+  status: task4.status, attempts: task4.attempts, toolCalls: task4.toolCalls, toolResults: task4.toolResults,
+  deliveryState: task4.deliveryState ?? 'pending', notified: task4.notified === true,
+  file: existsSync(out4) ? readFileSync(out4, 'utf8').trim() : null, launchCount: launchCounter.n,
+  notifications: sent.filter(item => item.text.includes('[' + task4.id + ']')).length,
+}
+await runner.stop()
+notifyOnline = true
+const sent2 = []
+const counter2 = { n: 0 }
+const runner2 = makeRunner(sent2, counter2)
+runner = runner2
+await runner2.start()
+await runner2.notifyPending()
+await delay(150)
+const afterFirst4 = sent2.filter(item => item.text.includes('[' + task4.id + ']')).map(item => item.text)
+await runner2.notifyPending()
+await delay(150)
+const afterSecond4 = sent2.filter(item => item.text.includes('[' + task4.id + ']')).map(item => item.text)
+const task4r = runner2.tasks.get(task4.id)
+const result4 = {
+  beforeStop: beforeStop4, afterRestart: {
+    status: task4r?.status ?? null, attempts: task4r?.attempts ?? null, toolCalls: task4r?.toolCalls ?? null,
+    deliveryState: task4r?.deliveryState ?? null, notified: task4r?.notified === true,
+    file: existsSync(out4) ? readFileSync(out4, 'utf8').trim() : null,
+    launchCount: counter2.n, notificationCountFirst: afterFirst4.length, notificationCountSecond: afterSecond4.length,
+    notificationText: afterFirst4[0] ?? null,
+  },
+}
+writeFileSync(join(RESULTS, 'result-notify-recovery.json'), JSON.stringify(result4, null, 2))
+const pass4 = beforeStop4.status === 'completed' && beforeStop4.notifications === 0 && beforeStop4.file === 'CREATED-ONCE' &&
+  afterFirst4.length === 1 && afterSecond4.length === 1 && task4r?.status === 'completed' && task4r?.attempts === beforeStop4.attempts &&
+  task4r?.toolCalls === beforeStop4.toolCalls && counter2.n === 0 && result4.afterRestart.file === 'CREATED-ONCE' &&
+  /✅ 后台任务/.test(afterFirst4[0] ?? '') && /通知恢复测试完成/.test(afterFirst4[0] ?? '')
+
 let cleanupOk = false
 try {
   for (const dispose of disposers.reverse()) await dispose()
   await runner.stop()
   cleanupOk = true
 } catch (e) { writeFileSync(join(RESULTS, 'cleanup-error.txt'), String(e?.stack ?? e)) }
-const summary = { pass: pass1 && pass2, passMaterialList: pass1, passCancel: pass2, cleanupOk, root: ROOT, resultFiles: ['result-material-list.json', 'result-cancel.json'] }
+const summary = { pass: pass1 && pass2 && pass3 && pass4, passMaterialList: pass1, passCancel: pass2, passConcurrentChatFollowup: pass3, passNotifyRecovery: pass4, cleanupOk, root: ROOT, resultFiles: ['result-material-list.json', 'result-cancel.json', 'result-chat-followup.json', 'result-notify-recovery.json'] }
 writeFileSync(join(RESULTS, 'summary.json'), JSON.stringify(summary, null, 2))
 console.log(JSON.stringify(summary))
 // Deliberately retain the isolated run-root for evidence; caller decides removal.
