@@ -1,41 +1,32 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {mkdtempSync,rmSync} from 'node:fs'
-import {tmpdir} from 'node:os'
-import {join} from 'node:path'
-import {createQQOwnerBridge} from '../overlay/dsh-dafeiyu-life/lib/qq-owner-bridge.mjs'
+import {createQQOwnerAgreementGate} from '../overlay/dsh-dafeiyu-life/lib/qq-owner-agreement-gate.mjs'
 
 const ownerId='123456'
-const spec={name:'dafeiyu_owner_agreement',description:'narrow',parameters:{action:{type:'string',required:true}}}
+const live=Object.assign(()=>true,{mode:'life',channel:'qq',messageId:'42',request:'改成雨声',ownerId})
 
-test('QQ Life bridge exposes only the existing owner agreement callback to an exact live owner claim',t=>{
-  const dataDir=mkdtempSync(join(tmpdir(),'xiaoman-t04-qq-agreement-'))
-  t.after(()=>rmSync(dataDir,{recursive:true,force:true}))
+test('QQ Life gate delegates only the exact live owner claim to the existing Life application',()=>{
   const calls=[]
-  const bridge=createQQOwnerBridge({dataDir,getOwnerId:()=>ownerId,
-    ownerAgreement:(args,turn)=>{calls.push({args,turn});return {ok:true,revision:2}},
-    ownerAgreementTool:spec})
-  t.after(()=>bridge.close())
-  assert.equal(bridge.getOwnerAgreementTool(),spec)
-  const live=Object.assign(()=>true,{mode:'life',channel:'qq',messageId:'42',request:'改成雨声',ownerId})
-  assert.deepEqual(bridge.applyOwnerAgreement({action:'revise'},live),{ok:true,revision:2})
+  const apply=createQQOwnerAgreementGate({isEnabled:()=>true,isClosed:()=>false,
+    getOwnerId:()=>ownerId,isOwnerChat:id=>id==='private:'+ownerId,
+    apply:(args,turn)=>{calls.push({args,turn});return {ok:true,revision:2}}})
+  assert.deepEqual(apply({action:'revise'},live),{ok:true,revision:2})
   assert.equal(calls.length,1)
   assert.equal(calls[0].turn,live)
-  const wrongOwner=Object.assign(()=>true,{...live,ownerId:'654321'})
-  assert.equal(bridge.applyOwnerAgreement({action:'revoke'},wrongOwner).ok,false)
-  const stale=Object.assign(()=>false,{...live})
-  assert.equal(bridge.applyOwnerAgreement({action:'accept'},stale).ok,false)
-  assert.equal(calls.length,1)
-  assert.equal(bridge.getOwnerAgreementTool(),spec)
+  assert.equal(calls[0].args.action,'revise')
 })
 
-test('QQ Life bridge fails closed after close or when agreement application is absent',t=>{
-  const dataDir=mkdtempSync(join(tmpdir(),'xiaoman-t04-qq-agreement-'))
-  t.after(()=>rmSync(dataDir,{recursive:true,force:true}))
-  const bridge=createQQOwnerBridge({dataDir,getOwnerId:()=>ownerId,ownerAgreementTool:spec})
-  const live=Object.assign(()=>true,{mode:'life',channel:'qq',messageId:'42',request:'状态',ownerId})
-  assert.equal(bridge.getOwnerAgreementTool(),null)
-  assert.equal(bridge.applyOwnerAgreement({action:'status'},live).ok,false)
-  bridge.close()
-  assert.equal(bridge.applyOwnerAgreement({action:'status'},live).ok,false)
+test('QQ Life gate rejects stale, wrong-owner, disabled, closed and unbound claims without delegation',()=>{
+  const calls=[]
+  const gate=createQQOwnerAgreementGate({isEnabled:()=>true,isClosed:()=>false,
+    getOwnerId:()=>ownerId,isOwnerChat:id=>id==='private:'+ownerId,
+    apply:()=>{calls.push(true);return {ok:true}}})
+  const wrongOwner=Object.assign(()=>true,{...live,ownerId:'654321'})
+  const stale=Object.assign(()=>false,{...live})
+  assert.equal(gate({},wrongOwner).ok,false)
+  assert.equal(gate({},stale).ok,false)
+  assert.equal(createQQOwnerAgreementGate({isEnabled:()=>false,isClosed:()=>false,getOwnerId:()=>ownerId,isOwnerChat:()=>true,apply:()=>{calls.push(true)}})({},live).ok,false)
+  assert.equal(createQQOwnerAgreementGate({isEnabled:()=>true,isClosed:()=>true,getOwnerId:()=>ownerId,isOwnerChat:()=>true,apply:()=>{calls.push(true)}}({},live).ok,false)
+  assert.equal(createQQOwnerAgreementGate({isEnabled:()=>true,isClosed:()=>false,getOwnerId:()=>'',isOwnerChat:()=>true,apply:()=>{calls.push(true)}}({},live).ok,false)
+  assert.equal(calls.length,0)
 })
