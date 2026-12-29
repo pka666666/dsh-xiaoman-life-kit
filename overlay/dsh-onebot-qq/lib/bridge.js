@@ -1082,7 +1082,6 @@ export class ChatBridge {
                 generation: this.deps.connection?.accountGeneration,
             }) : null;
         if (source && tracker) {
-            const channel = readQQChannel();
             const current = () => !this.stopping && this.chats.get(chatId) === chat &&
                 chatId === 'private:' + source.owner &&
                 this.deps.policy?.adminUsers?.map(String).includes(source.owner) === true &&
