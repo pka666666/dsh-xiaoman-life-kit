@@ -7,6 +7,8 @@
  * gateway-interaction half onto the dsh headless-runner agent pattern.
  * @module dsh-onebot/bridge
  */
+import { markOwnerTransportEvent, markDirectOwnerInput, takeDirectOwnerDispatch, createQQAgreementTurnTracker } from './qq-agreement-owner-turn.js';
+import { registerOwnerAgreementTool } from './tools.js';
 import { createUserMessage } from '@deepseek-ai/dsh-llm';
 import { installModelSelection } from '@deepseek-ai/dsh-agent';
 import { SessionId as makeSessionId } from '@deepseek-ai/dsh-session';
@@ -874,6 +876,15 @@ export class ChatBridge {
     async handleInbound(event, opts = {}) {
         // 小满：主人发来显式纠正/撤回口令（不对/等等/别回/我说错了…）时，取消正在生成的回合并吞掉这条口令。
         if (opts.injected !== true) {
+            // Even an intercepted correction/new incoming owner message revokes
+            // the previous in-flight source view before any new dispatch.
+            const uid = normalizeQqUserId(event?.user_id);
+            if (uid && event?.message_type === 'private' &&
+                normalizeQqUserId(event?.self_id) === normalizeQqUserId(this.deps.connection?.selfId) &&
+                this._isOwnerLifePrivateChat('private:' + uid)) {
+                const agent = this.chats.get('private:' + uid)?.agent;
+                this._agreementTurnTrackers?.get(agent?.ctx)?.clear();
+            }
             try {
                 if (this._maybeCancelByCorrection(event))
                     return;
@@ -890,6 +901,12 @@ export class ChatBridge {
         }
         // T7 (PR port): 连发合并开关开启时入站走排队+合并（注入直通不合并）；
         // 开关关闭（默认）走既有路径——不构造调度器，行为与上游逐字节等价。
+        if (opts.injected !== true && !currentInjectRound()) {
+            markOwnerTransportEvent(event, {
+                ownerId: this.deps.policy?.lifeOwnerQQ, botId: this.deps.connection?.selfId,
+                generation: this.deps.connection?.accountGeneration,
+            });
+        }
         if (this.inboundQueue !== undefined)
             return this.inboundQueue.push(event, opts);
         const run = () => this.handleInboundOnce(event, opts.injected === true);
@@ -918,6 +935,13 @@ export class ChatBridge {
                     this.deps.log('debug', '非聊天消息事件，不处理（post_type=' + String(event.post_type) + '）');
                     scope?.emit('normalize', { ok: false, reason: TRACE_REASONS.inboundNotChat });
                     return;
+                }
+                // No source ticket for injected, synthetic, quoted or expanded messages.
+                if (injected === false && !currentInjectRound()) {
+                    markDirectOwnerInput(inbound, event, {
+                        ownerId: this.deps.policy?.lifeOwnerQQ, botId: this.deps.connection?.selfId,
+                        generation: this.deps.connection?.accountGeneration,
+                    });
                 }
                 await this.processInbound(inbound);
             });
@@ -1035,10 +1059,30 @@ export class ChatBridge {
         // Plugin-originated user message: the session log attributes QQ inbound
         // messages to this plugin's own producer-owned source kind, keeping them
         // distinguishable from host/web UI inputs.
-        chat.agent.followup(createUserMessage({
+        const hostMessage = createUserMessage({
             content: [{ type: 'text', text: final }],
             source: { kind: 'plugin:dsh-onebot' },
-        }));
+        });
+        const tracker = this._agreementTurnTrackers?.get(chat.agent.ctx);
+        tracker?.clear();
+        const source = !isBystander && !options?.queued && !currentInjectRound() &&
+            chat.agent.status === 'idle' ? takeDirectOwnerDispatch(options?.message, text, {
+                chatId, ownerId: this.deps.policy?.lifeOwnerQQ, botId: this.deps.connection?.selfId,
+                generation: this.deps.connection?.accountGeneration,
+            }) : null;
+        if (source && tracker) {
+            const channel = readQQChannel();
+            const current = () => !this.stopping && this.chats.get(chatId) === chat &&
+                this._isOwnerLifePrivateChat(chatId) &&
+                this.deps.policy?.adminUsers?.map(String).includes(source.owner) === true &&
+                this.deps.connection?.connected === true &&
+                normalizeQqUserId(this.deps.connection?.selfId) === source.bot &&
+                this.deps.connection?.accountGeneration === source.generation &&
+                readQQChannel() === channel && channel?.getOwnerId() === source.owner;
+            tracker.prepare(source, hostMessage, current);
+        }
+        try { chat.agent.followup(hostMessage); }
+        catch (error) { tracker?.clear(); throw error; }
         // W1 cross-stream join: the turn's session events arrive on a different
         // async chain, so record this dispatch's traceId per chat for
         // onSessionEvent to pick up (runs inside the inbound ALS scope — command
@@ -1769,6 +1813,7 @@ export class ChatBridge {
         const chat = this.chats.get(chatId);
         if (chat === undefined)
             return false;
+        this._agreementTurnTrackers?.get(chat.agent.ctx)?.clear();
         chat.agent.steer(createUserMessage({
             content: [{ type: 'text', text }],
             source: { kind: 'plugin:dsh-onebot' },
@@ -2035,6 +2080,7 @@ export class ChatBridge {
             return;
         }
         if (event.type === 'turn/end') {
+            this._agreementTurnTrackers?.get(chat.agent.ctx)?.clear();
             const reason = event.data.reason;
             // T4 (P3): a message-turn fault mints ONE MF- reference before any
             // consumer runs — the trace event (data.ref), the structured log line,
@@ -2218,6 +2264,19 @@ export class ChatBridge {
      * not) push messages to QQ.
      */
     installChannelScope(agentCtx, chatId) {
+        // Prepare the source/claim binding, without mounting an agreement tool.
+        // If the host does not supply an exact ID/claim, capture remains null.
+        if (this._isOwnerLifePrivateChat(chatId)) {
+            const tracker = createQQAgreementTurnTracker();
+            (this._agreementTurnTrackers ??= new WeakMap()).set(agentCtx, tracker);
+            agentCtx.on('agent/inbox/inserted', payload => { tracker.inserted(payload); });
+            agentCtx.on('agent/inbox/claimed', payload => { tracker.claim(payload); });
+            // Only this owner-private Agent may receive the Life-owned tool.
+            // The execution path captures a fresh claimed-turn proof; registration
+            // itself conveys no authority and does not create local agreement state.
+            registerOwnerAgreementTool(agentCtx, this, this._lifeOwnerBridge());
+        }
+
         // T03 P0: guard the complete DSH execution pipeline for this QQ Agent,
         // not only the qq_* tools registered below. Native tools (read/write/
         // edit/apply_patch/pwsh/job_*) are denied to members by the same live
@@ -2281,6 +2340,30 @@ export class ChatBridge {
             abandonForegroundWaits: chatId => this.abandonForegroundWaits?.(chatId),
             log: (level, message) => this.deps.log(level, message),
         });
+    }
+    captureAgreementOwnerTurn(agent) {
+        if (!agent || agent.status !== 'running') return null;
+        const captured = this._agreementTurnTrackers?.get(agent.ctx)?.capture();
+        return captured?.() === true ? Object.assign(() => agent.status === 'running' && captured() === true, captured) : null;
+    }
+    invokeOwnerAgreement(args, agent, channel) {
+        try {
+            if (!agent || agent.status !== 'running' || !channel ||
+                this._lifeOwnerBridge() !== channel) {
+                return { ok: false, reason: 'owner-agreement-context-unavailable' };
+            }
+            const chatId = this.chatForSession(String(agent.session?.id ?? ''));
+            if (!this._isOwnerLifePrivateChat(chatId)) {
+                return { ok: false, reason: 'owner-agreement-context-unavailable' };
+            }
+            const ownerTurn = this.captureAgreementOwnerTurn(agent);
+            if (!ownerTurn || ownerTurn() !== true) {
+                return { ok: false, reason: 'owner-agreement-context-unavailable' };
+            }
+            return channel.applyOwnerAgreement(args, ownerTurn);
+        } catch {
+            return { ok: false, reason: 'owner-agreement-context-unavailable' };
+        }
     }
     _isOwnerLifePrivateChat(chatId) {
         return isConfiguredLifeOwnerChat(chatId, String(this.deps.policy?.lifeOwnerQQ ?? '').trim());

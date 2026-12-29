@@ -63,6 +63,19 @@ function isCompactCalendarDate(value) {
   return date.getUTCFullYear() === year && date.getUTCMonth() === month - 1 && date.getUTCDate() === day
 }
 
+// Verified public Actions URLs identify run/job records, not QQ accounts.
+// Exempt only digit spans inside the exact repository route, never other
+// numbers on the same line, query params, or lookalike hosts.
+function isGitHubActionsId(line,index,value){
+  const pattern=/https:\/\/github\.com\/pka666666\/dsh-xiaoman-life-kit\/actions\/runs\/([1-9]\d{6,11})(?:\/job\/([1-9]\d{6,11}))?(?=$|[\s)>"'])/g
+  for(const m of line.matchAll(pattern)){
+    const runStart=m.index+m[0].indexOf('/runs/')+6
+    const jobStart=m[2]?m.index+m[0].lastIndexOf('/job/')+5:-1
+    if(index===runStart&&value===m[1]||index===jobStart&&value===m[2])return true
+  }
+  return false
+}
+
 export function scanText(rel, text) {
   const findings = []
   const docsOnly = isDocsPath(rel)
@@ -78,6 +91,7 @@ export function scanText(rel, text) {
         if (rule.allow && rule.allow(m[1] ?? m[0])) continue
         // Compact YYYYMMDD date tokens in dated document/branch references are not QQ IDs.
         if (rule.id === 'numeric-qq-in-docs' && isCompactCalendarDate(m[1] ?? m[0])) continue
+        if (rule.id === 'numeric-qq-in-docs' && isGitHubActionsId(line,m.index,m[1] ?? m[0])) continue
         // 文档里明确写成占位/示例的片段不报
         if (rule.id === 'numeric-qq-in-docs' && /(?:示例|占位|placeholder|example|fake|虚构|测试)/i.test(line)) continue
         findings.push({ rule: rule.id, description: rule.description, file: rel.replaceAll('\\', '/'), line: i + 1, match: String(m[0]).slice(0, 24) + (String(m[0]).length > 24 ? '…' : '') , length: String(m[0]).length })

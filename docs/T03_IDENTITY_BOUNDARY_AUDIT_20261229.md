@@ -122,4 +122,4 @@ CI #744 已通过全部离线门禁与两套 npm 发行补丁 parity；OneBot se
 
 ### Windows CI 复核（代码候选 e1d38f057ed5）
 
-[Windows Node 24 CI #767](https://github.com/pka666666/dsh-xiaoman-life-kit/actions/runs/52504573648) 已完成 SUCCESS。读取实际 job #162434797703 日志确认：282/282 PASS、0 FAIL；全部 check-all 门禁通过；Life 50/50、OneBot 31/31 精确 npm patch parity，native ESM memory runtime 与 Session rebind probe PASS。前一段 Linux 路径失败为目标平台差异，保留原结果，不修改 Windows 用例。现仅待独立隔离真实 Host M09、诊断 ZIP canary 和受影响路径复验；仍不宣称 T03 通过。
+[Windows Node 24 CI #767](https://github.com/pka666666/dsh-xiaoman-life-kit/actions/runs/52504573648) 已完成 SUCCESS。读取[实际 job 日志](https://github.com/pka666666/dsh-xiaoman-life-kit/actions/runs/52504573648/job/162434797703)确认：282/282 PASS、0 FAIL；全部 check-all 门禁通过；Life 50/50、OneBot 31/31 精确 npm patch parity，native ESM memory runtime 与 Session rebind probe PASS。前一段 Linux 路径失败为目标平台差异，保留原结果，不修改 Windows 用例。现仅待独立隔离真实 Host M09、诊断 ZIP canary 和受影响路径复验；仍不宣称 T03 通过。

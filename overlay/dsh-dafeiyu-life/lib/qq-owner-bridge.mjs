@@ -10,6 +10,7 @@ import { cleanExtractionText, parseExtractionResponse, verifyMemoryEvidence, val
 import { readQQChannel } from '../../../../../shared/qq-bridge-channel.mjs'
 import { createProactiveOutbox } from './qq-proactive-outbox.mjs'
 import { readLifeGroupInterestProfile } from './qq-group-interest-profile.mjs'
+import { createQQOwnerAgreementGate } from './qq-owner-agreement-gate.mjs'
 export { buildLifeGroupInterestProfile, readLifeGroupInterestProfile } from './qq-group-interest-profile.mjs'
 
 const MAX_TURNS = 40, MAX_GROUP_TURNS = 20, MAX_CHARS = 1600
@@ -40,7 +41,7 @@ function buildOwnerVoiceStyleCandidates(store, chatId, turn, user, reply) {
   }
   return [...unique.values()].slice(-12)
 }
-export function createQQOwnerBridge({ dataDir, getConfig = () => ({}), refreshConfig, getVoice, getLongTermMemory, getMemoryRetriever, getEpisodeRecall, getMemoryGuard, invokeModel, onMood, onVoiceStyleProposals, recordEpisode, sendOwnerPrivate, getTransport, getOwnerId, describeQqImage: describeQqImageImpl, storeOptions = {}, logger = console, now = () => Date.now() } = {}) {
+export function createQQOwnerBridge({ dataDir, getConfig = () => ({}), refreshConfig, getVoice, getLongTermMemory, getMemoryRetriever, getEpisodeRecall, getMemoryGuard, invokeModel, onMood, onVoiceStyleProposals, recordEpisode, sendOwnerPrivate, getTransport, getOwnerId, describeQqImage: describeQqImageImpl, ownerAgreement, ownerAgreementTool, storeOptions = {}, logger = console, now = () => Date.now() } = {}) {
   if (!dataDir) throw new TypeError('QQ 桥需要 dataDir')
   const policyDir = path.join(dataDir, 'memory-policy')
   const legacy = {
@@ -365,10 +366,21 @@ export function createQQOwnerBridge({ dataDir, getConfig = () => ({}), refreshCo
     try { return await describeQqImageImpl({ ...input, chatId }) }
     catch (error) { stats.errors++; warn('QQ 图片识别失败：' + clean(error?.message || error, 100)); return { ok: false, reason: 'vision-failed' } }
   }
+  // T04: expose only the existing Life-owned agreement application through the
+  // same in-process channel. QQ supplies an exact, live claimed-turn closure;
+  // this bridge never accepts caller-supplied identity or creates another store.
+  function getOwnerAgreementTool() {
+    return typeof ownerAgreement === 'function' && ownerAgreementTool?.name === 'dafeiyu_owner_agreement'
+      ? ownerAgreementTool : null
+  }
+  const applyOwnerAgreement = createQQOwnerAgreementGate({
+    isEnabled: enabled, isClosed: () => closed, getOwnerId: boundOwner, isOwnerChat,
+    apply: (args, ownerTurn) => ownerAgreement(args, ownerTurn),
+  })
   function status() {
     return { installed: !closed, enabled: enabled(), storage: 'sqlite-wal', storeFile: store.file, journalFile: store.file, groupFile: store.file, outboxFile: store.file, journalTurns: store.ownerCount(), groupCount: store.groupCount(), pendingProactive: store.outboxPendingCount(), lastProactiveAt: store.getMetaNumber('outbox.lastSentAt', 0), cachedRecallChars: legacyTurnKey ? (recallByTurn.get(legacyTurnKey) || '').length : 0, ...stats, errors: stats.errors, durable: store.stats() }
   }
-  return { version: 'xiaoman-qq-owner-bridge/3', isOwnerChat, isGroupChat, isSharedChat, lifeContext, groupContext, getPromptContext, getGroupInterestProfile: groupInterestProfile, describeQqImage, prepareOwnerTurn, prepareTurn, recordOwnerTurn, recordGroupTurn, recordTurn, analyzeOwnerTurn, queueProactive, notifyLifeReflection, flushProactive, status, close }
+  return { version: 'xiaoman-qq-owner-bridge/3', isOwnerChat, isGroupChat, isSharedChat, lifeContext, groupContext, getPromptContext, getGroupInterestProfile: groupInterestProfile, describeQqImage, getOwnerAgreementTool, applyOwnerAgreement, prepareOwnerTurn, prepareTurn, recordOwnerTurn, recordGroupTurn, recordTurn, analyzeOwnerTurn, queueProactive, notifyLifeReflection, flushProactive, status, close }
 }
 
 export const __test = { cleanQqText, looksLikeStableOwnerFact, MAX_TURNS, MAX_GROUP_TURNS, MAX_CHARS, verifyMemoryEvidence, validateMood, validateEpisodeSummary, buildOwnerVoiceStyleCandidates, validateOwnerVoiceStyleProposals }

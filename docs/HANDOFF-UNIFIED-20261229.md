@@ -394,4 +394,56 @@ PR #15 最新 head `3632a430b121a38e0062d6d01297b0f715a86925` 已通过 Windows 
 
 ### Windows CI 复核（代码候选 e1d38f057ed5）
 
-[Windows Node 24 CI #767](https://github.com/pka666666/dsh-xiaoman-life-kit/actions/runs/52504573648) 已完成 SUCCESS。读取实际 job #162434797703 日志确认：282/282 PASS、0 FAIL；全部 check-all 门禁通过；Life 50/50、OneBot 31/31 精确 npm patch parity，native ESM memory runtime 与 Session rebind probe PASS。前一段 Linux 路径失败为目标平台差异，保留原结果，不修改 Windows 用例。现仅待独立隔离真实 Host M09、诊断 ZIP canary 和受影响路径复验；仍不宣称 T03 通过。
+[Windows Node 24 CI #767](https://github.com/pka666666/dsh-xiaoman-life-kit/actions/runs/52504573648) 已完成 SUCCESS。读取[实际 job 日志](https://github.com/pka666666/dsh-xiaoman-life-kit/actions/runs/52504573648/job/162434797703)确认：282/282 PASS、0 FAIL；全部 check-all 门禁通过；Life 50/50、OneBot 31/31 精确 npm patch parity，native ESM memory runtime 与 Session rebind probe PASS。前一段 Linux 路径失败为目标平台差异，保留原结果，不修改 Windows 用例。现仅待独立隔离真实 Host M09、诊断 ZIP canary 和受影响路径复验；仍不宣称 T03 通过。
+
+## T04 独立隔离推进（2026-12-29）
+
+- **候选分支** `codex/t04-current-state-agreements-20261229`，PR #22 Draft，基线 `79296a625bb9`；T03 Host 独立复验并行且保留其自身分支。候选 `b0fbec2cefae`，详细记录见 [T04 专项](T04_CURRENT_AGREEMENT_20261229.md)。
+- 实际新增一条有条件的被动素材约定内核和主 Session 当轮自选工具；原待办执行器、记忆、人格、自主生活频率、模型、推理及高权限规则不变。一次改口保留未修改条件，撤销后旧候选/旧事件无法恢复。无额外模型调用、无外部动作。
+- 回归：6/6 模块；pinned Life 52/52、OneBot 31/31 及受控主 Session/真实上游事务锁探针通过。全量初次发现继承报告 CI 号误报及旧接线断言，修正后语法/覆盖/隐私通过，Linux 287/289（两项既有 Windows 路径用例），Windows CI 待核验。
+- 仍缺 QQ 可信原始纯文本/Host claim 绑定、记忆与任务引用、T05 模拟/实测机会留存与全链静默、实际双端模型验收、T13 备份/恢复。T04 部分完成；T05 仅接口准备。不要把标题/字幕/Whisper 当作音频证据，不提前开放 QQ 写约定、发送或其他生产路径。
+
+- Windows CI #771 对 `bdb181ec9a1a` 实际日志 289/289 PASS、精确 npm parity、受控约定运行与 Session rebind PASS。后续复核发现撤回素材不能解除独立静默限制，已将静默截止跨撤回/重新接受保留，专项 7/7、实际 npm parity/受控探针再次 PASS，新候选 Windows CI 尚需核验。具体见 T04 专项补充。
+- Windows CI #772 对最新静默修复代码 `c48493838d78` 实际日志 290/290、全门禁与精确 npm parity/受控探针 PASS；Linux 288/290，仅既有平台差异。T04 仍非完整验收通过。
+
+### T04 增量：QQ 原始来源绑定 / 实机复验暂缓
+按所有者要求继续开发。真实 handleInbound 在合并前签发 WeakMap 来源，正常派发绑定 Host 消息 ID/内容/producer origin，agent scope 的 exact claim 形成当轮可失效视图；绑定账号代际、主人和连接，拒绝不明来源。只新增内部 captureAgreementOwnerTurn，未挂载 QQ 工具、未接通跨插件或产生约定写入。4/4 模块自检、语法/patch coverage/privacy 通过；真实 Host 事件时序、实际 ID、停止/重载、Windows 全量与联合验收延后。详见 T04 专项增量。T05 独立 PR #24 已有候选持久留存增量，未整合；不得合并 main 或部署。
+
+
+## 2026-12-29 T04 Windows CI 修复交接
+
+- 当前开发分支：`codex/t04-current-state-agreements-20261229`；当前 head `b337ec9d19ac1cd0a3db5ed6b3b963e1b3ba3249`；PR #22 Draft。
+- Windows CI #781（head `30e00937029b`）测试失败根因：临时 InboundPipeline 沙箱未复制新 helper；旧身份边界断言不再符合新增的 Life owner + adminUsers + 账号代际 + QQ channel 绑定校验。已由 `ef4070aa46eb`、`b337ec9d19ac` 修复，未修改运行时权限。
+- Windows CI #782（[run](https://github.com/pka666666/dsh-xiaoman-life-kit/actions/runs/52518874620)，[job log](https://github.com/pka666666/dsh-xiaoman-life-kit/actions/runs/52518874620/job/162482924648)）SUCCESS，测试、语法、隐私、patch coverage、Life/OneBot pinned parity 通过。
+- 后续：仍需把 QQ 的可信 claim 视图接入与主 Session 相同的 T04 ownerAgreement application，并完成真实 Host 验证。当前只做了来源票据和 claim tracker 准备；没有 QQ 约定工具，没有真实双端验收，没有部署或 main 合并。
+
+
+## 2026-12-29 T04 跨渠道幂等与文档隐私扫描交接
+
+- 当前候选代码 head：`b902932d1c094a5649670b074b85a79d549e9d7b`。`createOwnerAgreementApplication` 按可信 turn 来源区分 `main:` / `qq:` 事件键；同数值 message ID 不跨渠道去重。新增回归并同步 Life overlay patch 元数据。
+- Windows CI #785 的测试阶段通过，失败点是 `docs/PROJECT_PROGRESS.md` 裸写 Actions run/job 数字触发隐私扫描；已改为精确 Actions URL 引用。#785 不能记作完整通过；最新 head 的新 CI 待确认。
+- T04 仍未接通 QQ ownerAgreement 工具，也未做真实 Host claim/ID/撤权/重连验证；不部署、不合并 main。
+
+
+## 2026-12-29 T04 CI #786 后续交接
+
+- T04 当前代码候选 `11e02220e5503101efb6c3280958db08c2553477` 的 Windows Node 24 CI [run](https://github.com/pka666666/dsh-xiaoman-life-kit/actions/runs/52519552149) SUCCESS；实际 [job log](https://github.com/pka666666/dsh-xiaoman-life-kit/actions/runs/52519552149/job/162485215633) 的测试、语法、隐私、patch coverage 和 pinned overlay parity 门禁均成功。
+- 进度与专项报告已更新。文档更新会产生新的 HEAD 并触发新 CI；必须以分支当前 HEAD 的最新 Actions 结果为准，不把代码提交 CI 自动套用到后续文档提交。
+- 当前仍未完成：QQ 侧尚未注册窄 `dafeiyu_owner_agreement` 工具，也未调用 Life 侧同一个 `ownerAgreement` application；不可在 QQ 侧另建状态或存储。下一步先设计并实现通过 Symbol 通道的最小能力传递、owner Agent scope 工具注册与离线契约测试，所有未知 Host claim 一律 fail-closed。
+- 真实 DSH Host/QQ 实机复验按用户安排暂缓；不部署、不合并 main，不修改锁定的第 01、02 册。
+
+
+## T04/T05/T06 分支依赖复核（2026-12-29）
+
+- 复核 PR #22/#24/#23 后发现：T05 PR #24 与 T06 PR #23 的共同 merge-base 仍为 `80a857e500ecd259487271a8b7ef3828ce036358`，而当前 T04 HEAD 已推进到 `0ee641773f895f221fdd9c4b1fd39d56daa18c61`；两条子分支相对当前 T04 均为 diverged，T05 ahead 4 / behind 16，T06 ahead 3 / behind 16，GitHub 当前 mergeable=false。
+- T05 修改 `life-agreement-kernel.mjs` 与 Life overlay sync patch；T04 也持续修改 Life agreement 相关代码/patch。T06 修改 OneBot `async-task-runner.js` 与 OneBot overlay sync patch；T04 也修改 OneBot overlay sync patch。不能直接合并这两个 Draft PR，也不能只改 PR base 假装已完成 rebase。
+- 下一步应在独立集成分支上以最新 T04 为基底，逐文件三方合并 T05/T06 的实现与发行 patch，再运行全量 Windows CI、Life/OneBot pinned npm parity 和专项回归；保留各原分支作为证据，不 force-push 覆盖历史。
+- 这属于分支集成/发行补丁一致性风险，不是 T05/T06 功能测试已失败。PR #24/#23 当前各自旧基线 CI 成功，不可视为与最新 T04 联合通过。
+
+## T04 QQ ownerAgreement 受控接线交接（2026-12-29）
+
+- 当前实现：Life 持有唯一 ownerAgreement schema/application/kernel；QQ owner-private Agent scope 注册窄工具；每次调用重新 capture 精确 claimed-turn closure，经 QQ bridge 与 Life bridge 双重 fail-closed 校验后委托同一 Life application。
+- 当前代码提交 3d85d36801bfc401555cd29493372841ec20177e 的 Windows Node 24 [CI run](https://github.com/pka666666/dsh-xiaoman-life-kit/actions/runs/52529956141) SUCCESS：299/299 离线测试，Life 2.8.7 53 文件、OneBot 0.12.1 33 文件 pinned patch parity，agreement/memory/Session rebind runtime probes PASS。
+- T04 仍部分完成：真实 Host inbox/claimed 唯一关联、Steer/合并/重试/重连场景、QQ status/accept/revise/revoke 端到端与即时撤权仍需 Windows 实机复验。不得把 CI 结果写成实机通过。
+- 下一步先核对 PR #22 最新 head 与当前 CI，再准备一份本地 AI 实机复验指令；实机验证未完成前不开放真实约定写入、不部署、不合并 main。
+- T05/T06 仍从旧 T04 merge-base 分叉，继续保持隔离；先完成 T04 真实 Host 验证，再在新集成分支按文件三方合并，重新运行 Windows 全量门禁与 pinned npm parity。

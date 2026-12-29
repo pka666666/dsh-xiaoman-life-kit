@@ -9,6 +9,7 @@ import { defineTool } from '@deepseek-ai/dsh-tools';
 import { fileToBase64, isUrl } from './media.js';
 import { splitChatId } from './chat.js';
 import { authorizeToolInvocation } from './xiaoman-qq-authority.js';
+import { buildOwnerAgreementTool } from './qq-owner-agreement-tool.js';
 // T2 (PR port): 出站清洗单一入口——与 outbound 主路径（sendToChat）共用
 // 同一个 cleanOutboundText，避免主路径与工具两侧各抄一份、规则漂移。
 import { cleanOutboundText } from './outbound.js';
@@ -487,4 +488,24 @@ export function registerTools(ctx, bridge, connection, limits, log) {
         for (const dispose of disposers)
             dispose();
     };
+}
+/** T04: register the Life-owned passive-agreement tool only inside the
+ * configured owner's private QQ Agent. Execution delegates to ChatBridge,
+ * which captures the exact claimed Host turn again at invocation time.
+ */
+export function registerOwnerAgreementTool(ctx, bridge, channel) {
+    const spec = channel?.getOwnerAgreementTool?.();
+    const raw = buildOwnerAgreementTool({
+        spec,
+        invoke: (args, agent) => bridge.invokeOwnerAgreement(args, agent, channel),
+    });
+    if (!raw) return null;
+    const tool = defineTool({
+        ...raw,
+        output: {
+            schema: { type: 'json' },
+            render: (_args, value) => [{ type: 'text', text: JSON.stringify(value) }],
+        },
+    });
+    return ctx.tools.register(tool);
 }

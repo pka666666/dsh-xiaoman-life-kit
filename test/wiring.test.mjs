@@ -10,7 +10,7 @@ const read = rel => fs.readFileSync(path.join(repoRoot, rel), 'utf8')
 test('life 主入口：导入并安装 Symbol 通道，不再挂 globalThis.__xiaomanLifeQQBridge', () => {
   const src = read('overlay/dsh-dafeiyu-life/index.js')
   // 0.3.0：通道唯一实现在 <DSH_HOME>/shared/qq-bridge-channel.mjs，插件旧路径只留 re-export 垫片。
-  assert.match(src, /import \{ createQQChannel, installQQChannel \} from '\.\.\/\.\.\/\.\.\/\.\.\/shared\/qq-bridge-channel\.mjs'/)
+  assert.match(src, /import \{ createQQChannel, installQQChannel, readQQChannel \} from '\.\.\/\.\.\/\.\.\/\.\.\/shared\/qq-bridge-channel\.mjs'/)
   assert.match(src, /createQQChannel\(\)/)
   assert.match(src, /installQQChannel\(qqChannel\)/)
   assert.match(src, /getTransport:\(\)=>qqChannel,getOwnerId:\(\)=>qqChannel\.getOwnerId\(\)/)

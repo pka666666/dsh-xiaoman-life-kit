@@ -37,6 +37,13 @@ test('隐私扫描：占位符、空值、测试环境变量、文档里的 GitH
 })
 
 
+test('隐私扫描：仅精确 GitHub Actions run/job URL 数字段不误报',()=>{
+  const url='https://github.com/pka666666/dsh-xiaoman-life-kit/actions/runs/52504573648/job/162434797703'
+  assert.deepEqual(scanText('docs/a.md','[CI]( '+url+' )'),[])
+  assert.deepEqual(scanText('docs/a.md',url+' QQ 123456789').map(x=>x.match),['123456789'])
+  assert.equal(scanText('docs/a.md',url.replace('github.com','github.com.bad')).length,2)
+  assert.equal(scanText('docs/a.md',url+'?qq=123456789').length,3)
+})
 test('隐私扫描：文件读取失败必须作为不完整扫描返回，不能静默视为通过', () => {
   const result = scanFile('docs/unreadable.md', 'ignored', () => { throw new Error('access denied') })
   assert.deepEqual(result.findings, [])

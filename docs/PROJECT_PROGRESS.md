@@ -3,8 +3,8 @@
 > **本文件是唯一的滚动进度总览，可以随实际工作灵活更新。**  
 > 产品目标、总体架构和任务验收基线已锁定，见 [锁定记录](xiaoman/设计基线锁定记录.md)。本文件只记录实施事实，不修改任务定义或降低验收标准。
 >
-> 最后核对：2026-12-29（T03 两项实机 FAIL 已修复候选，等待 Windows CI 和独立 Host 复验）
-> 当前开发基线：`codex/t03-identity-boundary-audit-20261229`
+> 最后核对：2026-12-29（T03 仍待独立 Host 复验；T04 当前代码候选 Windows CI 已通过）
+> 当前开发基线：`codex/t04-current-state-agreements-20261229`（T03 独立复验分支不改）
 > 进度维护原则：每次实质性工作后更新；状态必须有证据，未知不猜测。
 
 ## 状态定义
@@ -39,8 +39,8 @@
 | T01 | 目标和边界 | 部分完成（本机安装态已核验；体验对照/场景回放未完成） | 候选修复代码提交 `cb13f0f077ef1ff7f28721cbd75a5f25cd7fc87c`（之后仅有文档/交接更新时需核对 HEAD）；工程差异基线 `0be2e5b972a735ce6443ec6e563a8cbaa9a54d3a`；S01–S16 预期/禁止结果、事实所有权、证据责任与差额责任映射已建立；本机当前安装版本已核验，历史体验对照仍未找到。PR base 不等于体验对照版本 | 保留 DSH 0.3.0-rc.5、Life 2.8.7、OneBot 0.12.1 的只读安装证据；候选未安装，上游包完整性匹配；Life overlay 50 文件 30 同/14 异/6 缺，OneBot 29 文件 21 同/7 异/1 缺。历史完整体验对照未找到；冻结可复现当前对照并回放 S01–S16 后再关闭 T01 |
 | T02 | 基线和计量 | 部分完成 | Life Host 模型调用观测、场景/路由汇总和阶段耗时已有实现与 Windows CI 证据；后台任务有累计用量；QQ 普通前台逐轮计量仍有缺口，真实账单与长期样本不足 | 补 QQ 前台安全计量，固定同 Session/账号代际的计量边界；真实 usage 缺失标未知，不按字符估算 |
 | T03 | 隐私与电脑控制边界 | 待独立复验（历史 2 FAIL，不放行） | 原真实运行层 45/45 PASS、PTC 8/8 PASS、Life 受控 11 PASS；仍有 M09 非法 sender、诊断 ZIP 隐私两个真实 FAIL。本轮候选 `e1d38f057ed5` 已修复两处、同步 /stop 和 connected 残留；Linux 离线 280/282（两项既有 Windows 路径失败在基线复现）；Windows CI #767 282/282；Life50/OneBot31 精确 npm parity PASS | 隔离真实 Host 重跑 M09 和诊断 ZIP canary、原权限回归、/stop/重载，未执行不得判 PASS；仍不部署、不合并 main。见专项审计最新记录 |
-| T04 | 当下状态与约定 | 未启动（新基线验收） | 已有相关记忆、任务和分享机制，但尚无新架构要求的一条跨重启、改口、撤销完整证据 | 选取一条可撤回约定完成端到端验证 |
-| T05 | 一次自主经历与一次接话 | 未启动（新基线验收） | 已有自主生活与主动分享能力记录；缺少按新场景的有匹配、无匹配、仅标题及静默接话联合证据 | 在隔离环境准备三类回放，避免模拟经历写入正式记忆 |
+| T04 | 当下状态与约定 | 部分完成（主 Session 已接线；QQ 来源/claim 隔离候选） | 当前代码 head `11e02220e550`；Windows Node 24 CI #786 SUCCESS，测试/语法/隐私/patch coverage 与 Life/OneBot pinned overlay parity 全部门禁通过；跨渠道 `main:` / `qq:` 幂等隔离已加入。 | QQ 约定工具仍未注册、未接通统一 ownerAgreement use case；真实 Host claim/ID/撤权/重连未验证；后续还需任务引用、可用记忆和 T13 备份恢复；见 [T04 专项](T04_CURRENT_AGREEMENT_20261229.md) |
+| T05 | 一次自主经历与一次接话 | 隔离接口准备 | T04 版本围栏可供候选复查；只读 metadata、标题、Whisper 转写不能证明风声或无配乐，真实视听与候选持久化尚未接入 | 三类标记模拟浏览及真实证据口，留而不发、静默、撤回与跨天去重、QQ 自然接话；不写生产记忆 |
 | T06 | 一次受托任务 | 部分完成 / 局部阻塞 | QQ `/task` slice 的隔离真实宿主和受控验收通过；C01–C10 PASS。D04/D07 文件部分写入报告 FAIL；E01–E08 桌面控制 BLOCKED | 先解决/验证 D04、D07 部分结果保留；排查可信隔离桌面的 CUA helper |
 | T07 | 第一次联合演示 | 未启动 | 尚无覆盖 S01–S06 的完整跨天联合回放 | 等 T02、T05、T06 达到前置条件后联合演示 |
 | T08 | 具体记忆与遗忘 | 部分完成（历史证据待复核） | 有既有 P0 记忆集成证据；新基线下私密摘要、明确记忆、纠正、删除、派生内容与恢复闭环尚未全部复验 | 按 S07/S08 补证，重点核查 private-social 摘要与删除联动 |
@@ -116,4 +116,34 @@
 
 ### Windows CI 复核（代码候选 e1d38f057ed5）
 
-[Windows Node 24 CI #767](https://github.com/pka666666/dsh-xiaoman-life-kit/actions/runs/52504573648) 已完成 SUCCESS。读取实际 job #162434797703 日志确认：282/282 PASS、0 FAIL；全部 check-all 门禁通过；Life 50/50、OneBot 31/31 精确 npm patch parity，native ESM memory runtime 与 Session rebind probe PASS。前一段 Linux 路径失败为目标平台差异，保留原结果，不修改 Windows 用例。现仅待独立隔离真实 Host M09、诊断 ZIP canary 和受影响路径复验；仍不宣称 T03 通过。
+[Windows Node 24 CI #767](https://github.com/pka666666/dsh-xiaoman-life-kit/actions/runs/52504573648) 已完成 SUCCESS。读取[实际 job 日志](https://github.com/pka666666/dsh-xiaoman-life-kit/actions/runs/52504573648/job/162434797703)确认：282/282 PASS、0 FAIL；全部 check-all 门禁通过；Life 50/50、OneBot 31/31 精确 npm patch parity，native ESM memory runtime 与 Session rebind probe PASS。前一段 Linux 路径失败为目标平台差异，保留原结果，不修改 Windows 用例。现仅待独立隔离真实 Host M09、诊断 ZIP canary 和受影响路径复验；仍不宣称 T03 通过。
+
+
+### T04 Windows CI #781/#782 复核（2026-12-29）
+
+- 最新 QQ 来源/Host claim 代码提交 `30e00937029b` 的 Windows CI #781 失败于两处测试层回归：InboundPipeline 临时沙箱未复制新增的 `qq-agreement-owner-turn.js`；身份边界测试仍使用旧断言，错误排斥当前 Life owner 同时满足 `adminUsers` 的实时权限复核。没有发现运行时代码测试失败证据。
+- 测试修复提交：`ef4070aa46eb` 为沙箱补齐真实 helper 依赖；`b337ec9d19ac` 将旧否定断言改为验证 configured Life owner chat、当前 admin membership、accountGeneration 与 QQ channel owner 绑定同时成立。未修改运行时授权规则。
+- Windows CI #782（[run](https://github.com/pka666666/dsh-xiaoman-life-kit/actions/runs/52518874620)，[job log](https://github.com/pka666666/dsh-xiaoman-life-kit/actions/runs/52518874620/job/162482924648)）SUCCESS；测试、语法、隐私、patch coverage 与 pinned overlay parity 均成功。此结果仅覆盖当时提交，不代表真实 Host claim、QQ 约定工具注册或 T04 端到端完成。
+- 当前 head：`b337ec9d19ac1cd0a3db5ed6b3b963e1b3ba3249`。PR #22 继续 Draft；不部署、不合并 main。
+
+
+### T04 跨渠道幂等与 CI 文档扫描修复（2026-12-29）
+
+- `life-agreement-application.mjs` 的幂等事件 ID 现在按可信 turn 来源分命名空间：主 Session 为 `main:`，QQ 为 `qq:`；旧主 Session turn 未提供 channel 时保持 `main:` 兼容。模型参数不能指定该字段，来源只来自 Host/QQ tracker。
+- 新增回归：主 Session 与 QQ 使用相同平台消息 ID `42` 时，QQ 后续改口必须作为新事件处理，不得误判成同一消息重放。同步更新 `dsh-dafeiyu-life-overlay-sync.patch` 的新文件 blob 与 hunk 元数据。
+- Windows CI #785 的代码测试阶段通过，但隐私扫描发现进度文档裸写了 Actions run/job 数字。已将这些数字仅保留在精确 GitHub Actions URL 中，并修正 T04 状态/证据记录；这是文档扫描误报触发，不是运行时代码或测试失败。新 head `b902932d1c094a5649670b074b85a79d549e9d7b` 的 CI 结果待复跑。
+- 保留 #781、#785 历史失败记录，不删除失败证据；PR #22 仍 Draft，不部署、不合并 main。
+
+
+### T04 Windows CI #786 复核（2026-12-29）
+
+- 当前代码候选 `11e02220e5503101efb6c3280958db08c2553477` 的 Windows Node 24 CI [run](https://github.com/pka666666/dsh-xiaoman-life-kit/actions/runs/52519552149) SUCCESS；实际 [job log](https://github.com/pka666666/dsh-xiaoman-life-kit/actions/runs/52519552149/job/162485215633) 显示测试/语法/隐私/patch coverage 与 pinned upstream overlay parity 两个主要门禁均成功。
+- 此结果只验证该提交的代码与发行补丁一致性，不证明真实 DSH Host inbox/claimed 事件、QQ ownerAgreement 工具、撤权/重连或端到端双渠道行为通过。
+- PR #22 保持 Draft；不部署、不合并 main。下一步是在不开放生产写入的前提下，继续完成 QQ 到既有 ownerAgreement application 的受控接线与离线测试；真实 Host 复验按用户安排暂缓。
+
+### T04 QQ 约定工具受控接线（2026-12-29）
+
+- 将 Life 现有 ownerAgreementTool descriptor 通过 Symbol 共享通道暴露给 QQ；只在配置的主人私聊 Agent scope 注册，不向群聊、普通私聊或其他管理员开放。
+- 每次执行都重新绑定当前 Agent 的精确 claimed-turn closure；OneBot 校验当前 session 对应 owner-private chat、Agent 仍 running、channel 实例仍是当前实例，再由 Life bridge 校验当前 owner ID、功能开关和 turn closure，最终调用同一个 Life ownerAgreement application / kernel。QQ 不建立第二份约定状态，不接受模型提供的身份、账号、turn ID 或消息 ID。
+- 新增纯函数 gate/tool descriptor 测试；修复 Windows runtime sandbox 对新 gate 模块的复制。当前 Windows Node 24 CI [完整门禁和发行补丁验证](https://github.com/pka666666/dsh-xiaoman-life-kit/actions/runs/52529956141) SUCCESS：299/299 离线测试；Life 2.8.7 53 文件、OneBot 0.12.1 33 文件 pinned patch parity；主 Session agreement runtime、memory runtime、Session rebind probes 均通过。
+- 此项只证明当前提交的 Windows CI、离线合同和 npm 发行补丁一致，不证明真实 Host inbox/claimed 事件能在所有 Steer/合并/重试/重连场景唯一关联，也不证明真实 QQ 端到端撤权/版本变更行为。T04 仍部分完成；等待安排实机复验。不部署、不合并 main，PR #22 保持 Draft。

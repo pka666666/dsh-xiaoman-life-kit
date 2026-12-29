@@ -58,6 +58,18 @@ export function createQQChannel() {
       try { return bridge && typeof bridge.getGroupInterestProfile === 'function' ? bridge.getGroupInterestProfile() : { source: 'life', high: [], normal: [] } }
       catch { return { source: 'life', high: [], normal: [] } }
     },
+    // T04: narrow, current-turn-only owner agreement capability. The channel
+    // exposes the Life-owned schema and delegates execution without accepting
+    // identity fields from model arguments.
+    getOwnerAgreementTool() {
+      try { return bridge && typeof bridge.getOwnerAgreementTool === 'function' ? bridge.getOwnerAgreementTool() : null }
+      catch { return null }
+    },
+    applyOwnerAgreement(args, ownerTurn) {
+      try { return bridge && typeof bridge.applyOwnerAgreement === 'function'
+        ? bridge.applyOwnerAgreement(args, ownerTurn) : { ok: false, reason: 'bridge-unavailable' } }
+      catch { return { ok: false, reason: 'bridge-unavailable' } }
+    },
     // 本机补丁 2026-12-28：QQ 群聊图片/表情包识别 → 调 Life 的视觉能力（宿主视觉模型）。
     describeQqImage(args) {
       return bridge && typeof bridge.describeQqImage === 'function' ? bridge.describeQqImage(args) : Promise.resolve({ ok: false, reason: 'bridge-unavailable' })
