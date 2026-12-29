@@ -88,7 +88,7 @@ function assistantVisibleText(message) {
 function realDelay(ms) { return new Promise(resolve => { const t = setTimeout(resolve, ms); t.unref?.(); }); }
 
 export class AsyncTaskRunner {
-    constructor({ sendToChat, log, stateFile = '', settings = {}, adminUsers = [], getAdminUsers = () => adminUsers, now = () => Date.now(), newId, launchAgent, canNotify, transitionRuntimeContext } = {}) {
+    constructor({ sendToChat, log, stateFile = '', settings = {}, adminUsers = [], getAdminUsers = () => adminUsers, now = () => Date.now(), newId, launchAgent, canNotify, transitionRuntimeContext, validateEventContext } = {}) {
         this.sendToChat = sendToChat;
         this.log = log ?? (() => {});
         this.stateFile = stateFile;
@@ -99,6 +99,7 @@ export class AsyncTaskRunner {
         this.launchAgent = launchAgent;
         this.canNotify = canNotify;
         this.transitionRuntimeContext = transitionRuntimeContext;
+        this.validateEventContext = validateEventContext;
         this.tasks = new Map();
         this.bySession = new Map();
         this.active = new Map();
@@ -655,6 +656,10 @@ export class AsyncTaskRunner {
         const task = this.tasks.get(id);
         if (!task || task.status !== 'running' || task.cancelRequested || task.authorityLost || this.stopping || !this.isAdminPrivate(task.chatId, task.ownerId)) return;
         const context = task.runtimeContext;
+        if (this.validateEventContext) {
+            try { if (this.validateEventContext(context, task, String(sessionId)) !== true) return; }
+            catch { return; }
+        }
         // Production bridge tasks carry RuntimeContextV1. Keep the runner's
         // isolated unit/adapter contract usable without that optional envelope;
         // bySession still supplies the exact Session correlation in that case.
