@@ -36,7 +36,7 @@ function fixture(mode) {
   const guards = []
   let disposed = 0
   const deps = {
-    config: {}, policy: { adminUsers: ['10001'] }, connection: { selfId: 'bot-01' }, log() {},
+    config: {}, policy: { adminUsers: ['10001'] }, connection: { selfId: 'bot-01', socket: { id: 'socket-1' } }, log() {},
     agents: {
       async create({ sessionId, setup }) {
         const tools = mode === 'no-guard' ? {} : { guard: fn => guards.push(fn) }
@@ -111,6 +111,17 @@ test('bot identity is captured before awaiting preset selection', async () => {
   const handle = await pending
   try { assert.match(f.guards[0]({ agent: handle.agent }), /账号身份/) }
   finally { await handle.dispose() }
+})
+
+test('same QQ account on a replacement WebSocket cannot continue the old task', async () => {
+  const f = fixture()
+  const handle = await f.launch()
+  try {
+    const dispatch = () => f.guards[0]({ agent: handle.agent, signal: new AbortController().signal })
+    assert.equal(dispatch(), undefined)
+    f.deps.connection.socket = { id: 'socket-2' }
+    assert.match(dispatch(), /连接代际/)
+  } finally { await handle.dispose() }
 })
 
 test('setup rejects absent guard registration or absent Agent session', async () => {
