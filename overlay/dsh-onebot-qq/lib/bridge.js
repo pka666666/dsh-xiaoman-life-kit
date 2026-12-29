@@ -289,34 +289,7 @@ export class ChatBridge {
             settings: { enabled: cfg.streamFirstReplyEnabled === true, maxFirstBubbleChars: cfg.streamFirstReplyMaxChars },
         });
         // 显式 /task 通道：独立后台 agent，不碰撞主聊天回合；结果主动回到原会话。
-        this.asyncTasks = new AsyncTaskRunner({
-            sendToChat: (chatId, text, options) => this.sendToChat(chatId, text, options),
-            log: (level, message) => this.deps.log(level, message),
-            stateFile: deps.config.mediaDir ? join(deps.config.mediaDir, 'onebot-async-tasks.json') : '',
-            settings: {
-                enabled: cfg.asyncTasksEnabled === true,
-                maxConcurrent: cfg.asyncTasksMaxConcurrent,
-                maxQueued: cfg.asyncTasksMaxQueued,
-                timeoutMs: cfg.asyncTasksTimeoutMs,
-                maxPromptChars: cfg.asyncTasksMaxPromptChars,
-                maxResultChars: cfg.asyncTasksMaxResultChars,
-            },
-            getAdminUsers: () => this.deps.policy?.adminUsers ?? [],
-            launchAgent: task => this.launchTaskAgent(task),
-            canNotify: () => deps.connection.connected === true,
-            transitionRuntimeContext: transitionRuntimeContextV1,
-            validateEventContext: (context, task, sessionId) => {
-                const connection = this.deps.connection;
-                if (!connection?.connected || !connection.socket || !Number.isSafeInteger(connection.accountGeneration)) return false;
-                const accountId = String(connection.selfId ?? '');
-                if (!accountId) return false;
-                return validateRuntimeContextV1(context, {
-                    channel: 'qq', actorId: task.ownerId, conversationId: task.chatId,
-                    sessionId, sessionGeneration: 1, taskId: task.id, lifecycle: 'running',
-                    accountId, accountGeneration: connection.accountGeneration,
-                }).ok;
-            },
-        });
+        this.asyncTasks = this.createAsyncTaskRunner();
         this.inbound = new InboundPipeline({
             call: (action, params) => this.guardedConnectionCall(action, params),
             selfId: () => this.deps.connection.selfId,
@@ -398,6 +371,39 @@ export class ChatBridge {
             // switched/customized (notices.deferredTimeout).
             notices: deps.config.notices,
             isStopping: () => this.stopping,
+        });
+    }
+    /** Build the explicit `/task` runner with the bridge's live policy and transport scope. */
+    createAsyncTaskRunner() {
+        const cfg = this.deps.config;
+        return new AsyncTaskRunner({
+            sendToChat: (chatId, text, options) => this.sendToChat(chatId, text, options),
+            log: (level, message) => this.deps.log(level, message),
+            stateFile: this.deps.config.mediaDir ? join(this.deps.config.mediaDir, 'onebot-async-tasks.json') : '',
+            settings: {
+                enabled: cfg.asyncTasksEnabled === true,
+                maxConcurrent: cfg.asyncTasksMaxConcurrent,
+                maxQueued: cfg.asyncTasksMaxQueued,
+                timeoutMs: cfg.asyncTasksTimeoutMs,
+                maxPromptChars: cfg.asyncTasksMaxPromptChars,
+                maxResultChars: cfg.asyncTasksMaxResultChars,
+            },
+            getAdminUsers: () => this.deps.policy?.adminUsers ?? [],
+            launchAgent: task => this.launchTaskAgent(task),
+            canNotify: () => this.deps.connection.connected === true,
+            getAccountId: () => String(this.deps.connection?.selfId ?? this.deps.config?.botQQ ?? '').trim(),
+            transitionRuntimeContext: transitionRuntimeContextV1,
+            validateEventContext: (context, task, sessionId) => {
+                const connection = this.deps.connection;
+                if (!connection?.connected || !connection.socket || !Number.isSafeInteger(connection.accountGeneration)) return false;
+                const accountId = String(connection.selfId ?? '');
+                if (!accountId) return false;
+                return validateRuntimeContextV1(context, {
+                    channel: 'qq', actorId: task.ownerId, conversationId: task.chatId,
+                    sessionId, sessionGeneration: 1, taskId: task.id, lifecycle: 'running',
+                    accountId, accountGeneration: connection.accountGeneration,
+                }).ok;
+            },
         });
     }
     /** Start listening: wire connection handlers and the session event feed. */

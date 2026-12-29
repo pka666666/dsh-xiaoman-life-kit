@@ -442,6 +442,22 @@ export class OutboundPipeline {
             return false;
         }
     }
+    /** Optional origin-account fence for account-bound system notifications.
+     * Only callers that supply expectedAccountId opt in; other sends are unchanged. */
+    assertExpectedAccount(options) {
+        const expected = options?.expectedAccountId;
+        if (expected === undefined || expected === null || expected === '')
+            return;
+        let current = '';
+        try {
+            current = String(this.ctx.selfId?.() ?? '').trim();
+        }
+        catch {
+            current = '';
+        }
+        if (current !== String(expected))
+            throw new OneBotActionError('QQ account changed before outbound commit; send cancelled');
+    }
     /**
      * Send plain text to a chat with the full outbound pipeline (forward
      * blocks, Markdown strip, sentence splitting).
@@ -452,6 +468,7 @@ export class OutboundPipeline {
      */
     sendToChat(chatId, text, options = {}) {
         return this.enqueue(chatId, async () => {
+            this.assertExpectedAccount(options);
             if (this.groupOutboundPaused(chatId)) {
                 this.ctx.log('debug', '群聊处于禁言/离群退避或等待显式 @，暂停出站: ' + chatId);
                 this.ctx.trace?.(chatId, { stage: 'outbound', ok: false, reason: '群聊退避中，发送已暂停' });
@@ -768,6 +785,7 @@ export class OutboundPipeline {
     }
     /** Send one message to a chat and return its message id. */
     async sendMsg(chatId, segments, options) {
+        this.assertExpectedAccount(options);
         const ref = splitChatId(chatId);
         const params = {};
         let target;
