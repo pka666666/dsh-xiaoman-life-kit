@@ -21,7 +21,7 @@ import { ChatTails, buildGreetingPrompt } from './chat-tails.js';
 // T7 (PR port 入站连发合并)：排队+合并独立模块（开关关闭时不实例化）。
 import { InboundScheduler } from './inbound-queue.js';
 import { isSilenceText } from './interim.js';
-import { registerTools } from './tools.js';
+import { registerTools, registerOwnerAgreementTool } from './tools.js';
 import { tryHandleCommand as routeCommand, STEER_ACCEPTED_NOTICE } from './commands.js';
 import { resolveNoticeText } from './notices.js';
 import { relayHostCards as relayCards } from './card-relay.js';
@@ -2270,6 +2270,10 @@ export class ChatBridge {
             (this._agreementTurnTrackers ??= new WeakMap()).set(agentCtx, tracker);
             agentCtx.on('agent/inbox/inserted', payload => { tracker.inserted(payload); });
             agentCtx.on('agent/inbox/claimed', payload => { tracker.claim(payload); });
+            // Only this owner-private Agent may receive the Life-owned tool.
+            // The execution path captures a fresh claimed-turn proof; registration
+            // itself conveys no authority and does not create local agreement state.
+            registerOwnerAgreementTool(agentCtx, this, this._lifeOwnerBridge());
         }
 
         // T03 P0: guard the complete DSH execution pipeline for this QQ Agent,
@@ -2340,6 +2344,25 @@ export class ChatBridge {
         if (!agent || agent.status !== 'running') return null;
         const captured = this._agreementTurnTrackers?.get(agent.ctx)?.capture();
         return captured?.() === true ? Object.assign(() => agent.status === 'running' && captured() === true, captured) : null;
+    }
+    invokeOwnerAgreement(args, agent, channel) {
+        try {
+            if (!agent || agent.status !== 'running' || !channel ||
+                this._lifeOwnerBridge() !== channel) {
+                return { ok: false, reason: 'owner-agreement-context-unavailable' };
+            }
+            const chatId = this.chatForSession(String(agent.session?.id ?? ''));
+            if (!this._isOwnerLifePrivateChat(chatId)) {
+                return { ok: false, reason: 'owner-agreement-context-unavailable' };
+            }
+            const ownerTurn = this.captureAgreementOwnerTurn(agent);
+            if (!ownerTurn || ownerTurn() !== true) {
+                return { ok: false, reason: 'owner-agreement-context-unavailable' };
+            }
+            return channel.applyOwnerAgreement(args, ownerTurn);
+        } catch {
+            return { ok: false, reason: 'owner-agreement-context-unavailable' };
+        }
     }
     _isOwnerLifePrivateChat(chatId) {
         return isConfiguredLifeOwnerChat(chatId, String(this.deps.policy?.lifeOwnerQQ ?? '').trim());
