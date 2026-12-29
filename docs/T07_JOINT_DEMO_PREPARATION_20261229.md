@@ -51,3 +51,10 @@ T06 增加了管理员私聊专用的 qq_task_followup 工具和 AsyncTaskRunner
 ### S02 最新集成复核
 
 提交 `e0d355cdf0a7ff7fff181d8c6b036f592961840d` 的 [Windows CI #836](https://github.com/pka666666/dsh-xiaoman-life-kit/actions/runs/52533574581) 已通过：312/312 离线测试，Life 54 文件、OneBot 33 文件发行补丁一致。重复工具注册与私聊 ID 正则修复已通过该候选门禁。真实 Host 任务追加、最终文件排序、撤权与自然语言误触发仍待验收；T07 不放行。下一步优先 T05 可信观察接线，不以标题或 ASR 冒充声学证据，不新增默认模型调用。
+
+## 隔离联合回放 harness（2026-12-29）
+
+- 新增 test/t07-joint-simulation.test.mjs，把同一 owner / 同一临时 Life simulation store / 同一私聊任务串联起来：S01 同一自然句分别进入约定 application 与后台任务入口；S02 对同一活动任务投递“短的放前面”；S03 标题-only 拒绝、明确标记模拟视听证据留候选且不授予发送权；S04 跨日后从 QQ 渠道改口，旧 revision 候选失效。
+- 同一 harness 还验证第二个配置管理员不能通过自己的 private chat 操作第一个管理员的 task ID。S06 的部分写入/重启/通知失败仍由独立 T06 suite 覆盖，不冒充在此单测里重演。
+- 集成候选 Windows Node 24 [CI #839](https://github.com/pka666666/dsh-xiaoman-life-kit/actions/runs/52534212402) SUCCESS：314/314 离线测试；Life 2.8.7 54 文件、OneBot 0.12.1 33 文件 pinned npm patch apply/parity；agreement/memory/Session rebind runtime probes PASS。
+- 这是隔离 harness，不是完整 T07：S01 的自然语言拆意图仍由测试分别调用两个入口，没有证明真实模型会一次正确拆分；S02 没有真实 Host follow-up / 文件输出；S03 是模拟音视频标签，不是真实浏览/声学；S04 没有真实 QQ 自然接话；S05 未覆盖群聊 20 轮和真实电脑控制；S06 未在真实 Windows DSH Host 重演。T07 保持准备中。
