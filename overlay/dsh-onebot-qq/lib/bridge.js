@@ -7,7 +7,7 @@
  * gateway-interaction half onto the dsh headless-runner agent pattern.
  * @module dsh-onebot/bridge
  */
-import { markOwnerTransportEvent, markDirectOwnerInput, takeDirectOwnerDispatch, createQQAgreementTurnTracker, createQQIngressFence, isDirectSourceCurrent } from './qq-agreement-owner-turn.js';
+import { markOwnerTransportEvent, markDirectOwnerInput, takeDirectOwnerDispatch, takeDirectAdminDispatch, createQQAgreementTurnTracker, createQQIngressFence, isDirectSourceCurrent } from './qq-agreement-owner-turn.js';
 import { registerOwnerAgreementTool } from './tools.js';
 import { registerTaskFollowupTool } from './tools.js';
 import { createUserMessage } from '@deepseek-ai/dsh-llm';
@@ -638,7 +638,7 @@ export class ChatBridge {
             },
             followup: async instruction => {
                 const text = String(instruction ?? '').trim();
-                if (disposed || !checkAuthority() || task.status !== 'running' || task.cancelRequested || !text || text.length > 500)
+                if (disposed || !checkAuthority() || task.status !== 'running' || task.cancelRequested || agent.status !== 'running' || !text || text.length > 500)
                     return false;
                 await Promise.resolve(agent.followup(createUserMessage({
                     content: [{ type: 'text', text: '当前任务委托人的补充要求。请在当前任务内处理，不要新建任务，不要扩大操作范围；若与任务无关，不要改变任务目标。\n\n' + text }],
@@ -1097,14 +1097,21 @@ export class ChatBridge {
                 chatId, ownerId: chatId.slice('private:'.length), botId: this.deps.connection?.selfId,
                 generation: this.deps.connection?.accountGeneration,
             }) : null;
-        if (source && tracker) {
-            const current = () => isDirectSourceCurrent(source) && !this.stopping && this.chats.get(chatId) === chat &&
-                chatId === 'private:' + source.owner &&
-                this.deps.policy?.adminUsers?.map(String).includes(source.owner) === true &&
+        const taskSource = !isBystander && !currentInjectRound() && options?.message !== undefined
+            ? takeDirectAdminDispatch(options.message, text, {
+                chatId, ownerId: options.message.senderId, botId: this.deps.connection?.selfId,
+                generation: this.deps.connection?.accountGeneration,
+            }) : null;
+        const proofSource = taskSource ?? source;
+        if (proofSource && tracker) {
+            const current = () => isDirectSourceCurrent(proofSource) && !this.stopping && this.chats.get(chatId) === chat &&
+                chatId === 'private:' + proofSource.owner &&
+                chat.agent.session?.id === chat.sessionId && this.bySession.get(chat.sessionId) === chatId &&
+                this.deps.policy?.adminUsers?.map(String).includes(proofSource.owner) === true &&
                 this.deps.connection?.connected === true &&
-                normalizeQqUserId(this.deps.connection?.selfId) === source.bot &&
-                this.deps.connection?.accountGeneration === source.generation;
-            tracker.prepare(source, hostMessage, current);
+                normalizeQqUserId(this.deps.connection?.selfId) === proofSource.bot &&
+                this.deps.connection?.accountGeneration === proofSource.generation;
+            tracker.prepare(proofSource, hostMessage, current);
         }
         try { chat.agent.followup(hostMessage); }
         catch (error) { tracker?.clear(); throw error; }
@@ -1835,15 +1842,31 @@ export class ChatBridge {
      * the producer-owned source kind (the session-v4 guard counts the source
      * write points; this and dispatchFollowup are the only two). Shared by the 'steer' policy and /steer.
      * Returns false when the chat has no live agent (nothing was steered). */
-    steerMessage(chatId, text) {
+    steerMessage(chatId, text, message) {
         const chat = this.chats.get(chatId);
         if (chat === undefined)
             return false;
-        this._agreementTurnTrackers?.get(chat.agent.ctx)?.clear();
-        chat.agent.steer(createUserMessage({
+        const tracker = this._agreementTurnTrackers?.get(chat.agent.ctx);
+        tracker?.clear();
+        const source = message !== undefined ? takeDirectAdminDispatch(message, text, {
+            chatId, ownerId: message.senderId, botId: this.deps.connection?.selfId,
+            generation: this.deps.connection?.accountGeneration,
+        }) : null;
+        const hostMessage = createUserMessage({
             content: [{ type: 'text', text }],
             source: { kind: 'plugin:dsh-onebot' },
-        }));
+        });
+        if (source && tracker) {
+            const current = () => isDirectSourceCurrent(source) && !this.stopping && this.chats.get(chatId) === chat &&
+                chatId === 'private:' + source.owner && chat.agent.session?.id === chat.sessionId &&
+                this.bySession.get(chat.sessionId) === chatId &&
+                this.deps.policy?.adminUsers?.map(String).includes(source.owner) === true &&
+                this.deps.connection?.connected === true &&
+                normalizeQqUserId(this.deps.connection?.selfId) === source.bot &&
+                this.deps.connection?.accountGeneration === source.generation;
+            tracker.prepareSteer(source, hostMessage, current, chat.turnSequence);
+        }
+        chat.agent.steer(hostMessage);
         return true;
     }
     /**
@@ -1882,7 +1905,7 @@ export class ChatBridge {
         // untouched.
         const autoSteerAllowed = (this.deps.config.autoSteerPolicy ?? 'admin') === 'all' || role === 'admin';
         if ((this.deps.config.newMessagePolicy ?? 'queue') === 'steer' && plain && !restricted && autoSteerAllowed) {
-            this.steerMessage(chatId, text);
+            this.steerMessage(chatId, text, message);
             currentTrace()?.emit('dispatch', { ok: true, reason: TRACE_REASONS.busyTurnSteered });
             // T8/#27: the auto receipt is switchable and customizable
             // (notices.steerAccepted); the steer itself always happens.
@@ -2081,6 +2104,7 @@ export class ChatBridge {
             return;
         }
         if (event.type === 'turn/start') {
+            chat.turnSequence = (chat.turnSequence ?? 0) + 1;
             trace?.emit('agent', { ok: true, reason: '模型回合开始' });
             // 本机补丁：把本轮绑定到之前签发的首泡票据，并清理上一轮的中间态。
             this.streamReply?.onTurnStart(chatId, session.id, event);
@@ -2135,7 +2159,7 @@ export class ChatBridge {
             return;
         }
         if (event.type === 'turn/end') {
-            this._agreementTurnTrackers?.get(chat.agent.ctx)?.clear();
+            this._agreementTurnTrackers?.get(chat.agent.ctx)?.endTurn();
             const reason = event.data.reason;
             // T4 (P3): a message-turn fault mints ONE MF- reference before any
             // consumer runs — the trace event (data.ref), the structured log line,
@@ -2409,9 +2433,9 @@ export class ChatBridge {
     captureAgreementOwnerTurn(agent) {
         return this._captureCurrentTurn(agent, false);
     }
-    invokeOwnerAgreement(args, agent, channel) {
+    invokeOwnerAgreement(args, agent, channel, { signal } = {}) {
         try {
-            if (!agent || agent.status !== 'running' || !channel ||
+            if (signal?.aborted || !agent || agent.status !== 'running' || !channel ||
                 this._lifeOwnerBridge() !== channel) {
                 return { ok: false, reason: 'owner-agreement-context-unavailable' };
             }
@@ -2425,7 +2449,7 @@ export class ChatBridge {
             if (!ownerTurn || ownerTurn() !== true) {
                 return { ok: false, reason: 'owner-agreement-context-unavailable' };
             }
-            return channel.applyOwnerAgreement(args, ownerTurn);
+            return channel.applyOwnerAgreement(args, ownerTurn, { signal });
         } catch {
             return { ok: false, reason: 'owner-agreement-context-unavailable' };
         }
