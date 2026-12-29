@@ -36,7 +36,7 @@
 
 | 任务 | 任务名称 | 当前状态 | 已有证据 / 缺口 | 下一步 |
 |---|---|---|---|---|
-| T01 | 目标和边界 | 部分完成（本机安装态已核验；体验对照/场景回放未完成） | 候选实现提交 `f245b190d415262e08cf936f77dfa31987f366b9`（之后仅有文档/交接更新时需核对 HEAD）；工程差异基线 `0be2e5b972a735ce6443ec6e563a8cbaa9a54d3a`；S01–S16 预期/禁止结果、事实所有权、证据责任与差额责任映射已建立；本机当前安装版本已核验，历史体验对照仍未找到。PR base 不等于体验对照版本 | 保留 DSH 0.3.0-rc.5、Life 2.8.7、OneBot 0.12.1 的只读安装证据；候选未安装，上游包完整性匹配；Life overlay 50 文件 30 同/14 异/6 缺，OneBot 29 文件 21 同/7 异/1 缺。历史完整体验对照未找到；冻结可复现当前对照并回放 S01–S16 后再关闭 T01 |
+| T01 | 目标和边界 | 部分完成（本机安装态已核验；体验对照/场景回放未完成） | 候选修复代码提交 `cb13f0f077ef1ff7f28721cbd75a5f25cd7fc87c`（之后仅有文档/交接更新时需核对 HEAD）；工程差异基线 `0be2e5b972a735ce6443ec6e563a8cbaa9a54d3a`；S01–S16 预期/禁止结果、事实所有权、证据责任与差额责任映射已建立；本机当前安装版本已核验，历史体验对照仍未找到。PR base 不等于体验对照版本 | 保留 DSH 0.3.0-rc.5、Life 2.8.7、OneBot 0.12.1 的只读安装证据；候选未安装，上游包完整性匹配；Life overlay 50 文件 30 同/14 异/6 缺，OneBot 29 文件 21 同/7 异/1 缺。历史完整体验对照未找到；冻结可复现当前对照并回放 S01–S16 后再关闭 T01 |
 | T02 | 基线和计量 | 部分完成 | Life Host 模型调用观测、场景/路由汇总和阶段耗时已有实现与 Windows CI 证据；后台任务有累计用量；QQ 普通前台逐轮计量仍有缺口，真实账单与长期样本不足 | 补 QQ 前台安全计量，固定同 Session/账号代际的计量边界；真实 usage 缺失标未知，不按字符估算 |
 | T03 | 隐私与电脑控制边界 | 部分完成 | 实机报告 37 项：0 PASS、2 FAIL（A5/A6，真实 `ctx.tools.execute` 原生 read 绕过）、0 BLOCKED、35 NOT RUN；触发停止条件后已清理 staging。已在 QQ Agent scope 安装 DSH `ctx.tools.guard()`，覆盖原生工具执行管线；成员未知工具默认拒绝，管理员每次调用实时复核。Life 主动分享 `dm:` 已修为规范 `private:`。CI #761 278/278、CI #760 补丁 parity Life 50/50、OneBot 29/29。真实 Host 原生 read/write/edit/apply_patch/pwsh/job_*、PTC、Life 分享送达、诊断导出、身份矩阵和电脑控制仍待复测 | 先用真实 DSH Host 重跑 A5/A6 原生工具执行层探测，确认成员不能再读取管理员工作区；再按原 37 项清单继续，重点验证 PTC、Life 主人分享、诊断导出、身份矩阵、管理员变化和 Windows 文件/桌面控制；详见 T03 专项报告 |
 | T04 | 当下状态与约定 | 未启动（新基线验收） | 已有相关记忆、任务和分享机制，但尚无新架构要求的一条跨重启、改口、撤销完整证据 | 选取一条可撤回约定完成端到端验证 |
@@ -81,10 +81,11 @@
 
 ## 更新记录
 
-| 2026-12-29 | T03 实机失败根因修复：在 QQ Agent scope 安装 DSH `ctx.tools.guard()`，将权限校验扩展到完整原生工具执行管线；新增原生执行层集成探针和回归测试。Windows CI #756 通过，278/278 测试；OneBot 29/29、Life 50/50 补丁 parity。真实 DSH Host 复测仍待执行 | `docs/T03_IDENTITY_BOUNDARY_AUDIT_20261229.md`、`scripts/verify-qq-tool-guard-host.mjs`、CI #756 |
+| 2026-12-29 | T03 实机报告确认 37 项中 2 项真实原生 read 越权失败、35 项因停止条件未运行；修复后在 QQ Agent scope 安装 DSH `ctx.tools.guard()`，增加原生工具/`run_code` 拒绝测试及 host probe，修正 Life 主人主动分享 `dm:` 前缀。Windows CI #761 278/278；OneBot 29/29、Life 50/50 patch parity 通过。真实 Host 复测仍待执行 | `docs/T03_IDENTITY_BOUNDARY_AUDIT_20261229.md`、`scripts/verify-qq-tool-guard-host.mjs`、CI #756 |
 
 | 日期 | 更新内容 | 依据 |
 |---|---|---|
+| 2026-12-29 | T01 本机安装态核验：生产 DSH 0.3.0-rc.5、Life 2.8.7、OneBot 0.12.1；候选未安装；npm 完整性匹配；Life 50 文件 30 同/14 异/6 缺、OneBot 29 文件 21 同/7 异/1 缺。未找到完整历史体验对照；T01 继续部分完成 | `docs/T01_BASELINE_AUDIT_20261229.md`、本地报告提交 `266452e` |
 | 2026-12-29 | 建立动态进度总览；按锁定的 T01–T16 映射现有证据，明确 R3 P1 的 FAIL/BLOCKED 项和下一步 | 第 02 册、第 03 册、HANDOFF-UNIFIED-20261229、R3_WINDOWS_STAGING_ACCEPTANCE |
 | 2026-12-29 | T03 身份边界审查进入实现阶段：新增 fail-closed Session authority、成员工具目标范围、Life 主人独立绑定和诊断脱敏；Windows CI #744、277/277 离线测试与 Life 50/50、OneBot 29/29 patch parity 通过；真实宿主验收未执行，不计为完成 | `docs/T03_IDENTITY_BOUNDARY_AUDIT_20261229.md`；开发分支 `codex/t03-identity-boundary-audit-20261229` |
 
