@@ -1,6 +1,6 @@
 // QQ 提示词模块路径展开抽离回归（T01 循环依赖解除）：
 // 1) prompt-paths.js 的 expandHome 行为与兼容导出；
-// 2) readMemoryFiles / PromptLoader 的读取、截断、缓存、记忆仅私聊等原有行为不变；
+// 2) readMemoryFiles / PromptLoader 的读取、截断、缓存、记忆仅主人私聊等原有行为不变；
 // 3) 结构回归：prompt.js 不再导入 prompt-setup.js，expandHome 仅一处实现，模块图无循环。
 import test from 'node:test'
 import assert from 'node:assert/strict'
@@ -121,7 +121,7 @@ test('readMemoryFiles：~/ 路径经 prompt-paths 展开后正常读取', async 
   })
 })
 
-test('PromptLoader：私聊/群聊选文件、缩进裁剪、mtime 失效重读、记忆仅私聊且开关默认关', () => {
+test('PromptLoader：私聊/群聊选文件、缩进裁剪、mtime 失效重读、记忆仅显式允许的主人与开关默认关', () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'xiaoman-loader-'))
   try {
     const dm = path.join(dir, 'dm.md')
@@ -133,23 +133,32 @@ test('PromptLoader：私聊/群聊选文件、缩进裁剪、mtime 失效重读�
     const logs = []
     const loader = new setup.PromptLoader({ log: (level, message) => logs.push([level, message]) })
     const config = { dmPromptFile: dm, groupPromptFile: group, memoryFilesEnabled: true, memoryFiles: [mem] }
+    const owner = { allowMemory: true }
 
-    assert.deepEqual(loader.build('private:10001', config), { kind: 'dm', extra: 'DM line 1\nDM line 2', memoryText: 'secret memory' })
-    assert.deepEqual(loader.build('group:20002', config), { kind: 'group', extra: 'GROUP line', memoryText: '' }, '群聊不喂记忆')
+    assert.deepEqual(loader.build('private:10001', config, owner), { kind: 'dm', extra: 'DM line 1\nDM line 2', memoryText: 'secret memory' })
+    assert.deepEqual(loader.build('group:20002', config, owner), { kind: 'group', extra: 'GROUP line', memoryText: '' }, '群聊不喂记忆')
+    // 非主人私聊（无显式 allowMemory、false、非布尔真值）不读记忆，附加提示词仍按私聊选文件。
+    assert.deepEqual(loader.build('private:10002', config), { kind: 'dm', extra: 'DM line 1\nDM line 2', memoryText: '' }, '未显式允许的私聊默认不喂记忆')
+    assert.deepEqual(loader.build('private:10002', config, { allowMemory: false }), { kind: 'dm', extra: 'DM line 1\nDM line 2', memoryText: '' }, '非主人私聊不喂记忆')
+    assert.deepEqual(loader.build('private:10002', config, { allowMemory: 'true' }), { kind: 'dm', extra: 'DM line 1\nDM line 2', memoryText: '' }, 'allowMemory 必须是布尔 true')
+    // 不允许时不读取 memoryFiles（缺失文件也不告警），避免非主人会话触发私有路径读取。
+    const warnCount = logs.length
+    assert.deepEqual(loader.build('private:10002', { dmPromptFile: dm, memoryFilesEnabled: true, memoryFiles: [path.join(dir, 'missing-mem.md')] }), { kind: 'dm', extra: 'DM line 1\nDM line 2', memoryText: '' })
+    assert.equal(logs.length, warnCount, '未允许时不得读取记忆文件')
 
-    // 开关关闭（默认）时私聊也不读记忆；仍读附加提示词。
-    assert.deepEqual(loader.build('private:10001', { ...config, memoryFilesEnabled: false }), { kind: 'dm', extra: 'DM line 1\nDM line 2', memoryText: '' })
-    assert.deepEqual(loader.build('private:10001', { dmPromptFile: dm, memoryFilesEnabled: false, memoryFiles: [mem] }), { kind: 'dm', extra: 'DM line 1\nDM line 2', memoryText: '' })
+    // 开关关闭（默认）时主人私聊也不读记忆；仍读附加提示词。
+    assert.deepEqual(loader.build('private:10001', { ...config, memoryFilesEnabled: false }, owner), { kind: 'dm', extra: 'DM line 1\nDM line 2', memoryText: '' })
+    assert.deepEqual(loader.build('private:10001', { dmPromptFile: dm, memoryFilesEnabled: false, memoryFiles: [mem] }, owner), { kind: 'dm', extra: 'DM line 1\nDM line 2', memoryText: '' })
 
     // mtime 变化后下一次 build 立即读到新内容（评审修正①不得回退）。
     fs.writeFileSync(dm, '  DM updated  \n')
     const future = new Date(Date.now() + 5000)
     fs.utimesSync(dm, future, future)
-    assert.equal(loader.build('private:10001', config).extra, 'DM updated')
+    assert.equal(loader.build('private:10001', config, owner).extra, 'DM updated')
 
     // 读取失败：告警一次并返回空串，不影响记忆段。
     const failed = new setup.PromptLoader({ log: (level, message) => logs.push([level, message]) })
-    assert.deepEqual(failed.build('private:10001', { dmPromptFile: path.join(dir, 'nope.md'), memoryFilesEnabled: true, memoryFiles: [mem] }), { kind: 'dm', extra: '', memoryText: 'secret memory' })
+    assert.deepEqual(failed.build('private:10001', { dmPromptFile: path.join(dir, 'nope.md'), memoryFilesEnabled: true, memoryFiles: [mem] }, owner), { kind: 'dm', extra: '', memoryText: 'secret memory' })
     assert.equal(logs.length, 1)
     assert.equal(logs[0][0], 'warn')
     assert.ok(logs[0][1].startsWith('提示词文件读取失败，已跳过 ' + path.join(dir, 'nope.md') + ': '))
@@ -165,8 +174,15 @@ test('PromptLoader：dmPromptFile 与 memoryFiles 支持 ~/ 展开', async () =>
     const loader = new setup.PromptLoader({ log: () => {} })
     assert.deepEqual(loader.build('private:10001', {
       dmPromptFile: '~/dm.md', memoryFilesEnabled: true, memoryFiles: ['~/mem.md'],
-    }), { kind: 'dm', extra: 'home dm', memoryText: 'home memory' })
+    }, { allowMemory: true }), { kind: 'dm', extra: 'home dm', memoryText: 'home memory' })
   })
+})
+
+test('bridge 注入提示词：仅按实时主人私聊判定传 allowMemory（非主人私聊/群聊不注入记忆）', () => {
+  const bridgeSrc = readOverlay('bridge.js')
+  const call = /const \{ extra, memoryText \} = this\.prompts\.build\(([^;]+)\);/.exec(bridgeSrc)
+  assert.ok(call, 'bridge 的 prompt 组装调用必须保持可识别')
+  assert.equal(call[1], 'chatId, this.deps.config, { allowMemory: this._isOwnerLifePrivateChat(chatId) }')
 })
 
 test('结构回归：prompt.js 不再导入 prompt-setup.js，路径展开只有一处实现', () => {
