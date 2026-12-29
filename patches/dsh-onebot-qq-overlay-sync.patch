@@ -68,15 +68,26 @@ diff --git a/lib/bridge.js b/lib/bridge.js
  import { applyExplicitCorrectionCancel } from './correction-cancel.js';
  import { GroupAvailability } from './group-availability.js';
  import { GroupSendRecovery } from './group-send-recovery.js';
-@@ -443,6 +444,7 @@
+@@ -439,12 +440,17 @@
+      */
+     async launchTaskAgent(task) {
+         const cfg = this.deps.config;
++        const ownerId = String(task?.ownerId ?? '').trim();
++        const chatId = String(task?.chatId ?? '');
++        if (!/^\\d+$/.test(ownerId) || chatId !== 'private:' + ownerId)
++            throw new Error('后台任务来源身份不匹配，拒绝创建执行会话。');
+         const expectedBotId = String(this.deps.connection?.selfId ?? cfg.botQQ ?? '');
          // Bind this task to the authenticated WebSocket instance, not only self_id.
          // Reverse-mode socket replacement can keep the same bot ID and connected flag.
          const expectedConnection = this.deps.connection?.socket;
 +        const expectedAccountGeneration = this.deps.connection?.accountGeneration;
          const origin = Object.freeze({
-             id: task.id, ownerId: task.ownerId, chatId: task.chatId, timeoutAt: task.timeoutAt,
+-            id: task.id, ownerId: task.ownerId, chatId: task.chatId, timeoutAt: task.timeoutAt,
++            id: task.id, ownerId, chatId, timeoutAt: task.timeoutAt,
          });
-@@ -452,6 +454,17 @@
+         const presets = this.deps.agentPresets;
+         const presetId = await resolveTaskAgentPreset(presets, {
+@@ -452,6 +458,17 @@
              chatPreset: cfg.agentPreset,
          });
          const sessionId = makeSessionId('onebot-task-' + Date.now().toString(36) + '-' + randomBytes(6).toString('hex'));
@@ -94,7 +105,7 @@ diff --git a/lib/bridge.js b/lib/bridge.js
          const cwd = this.registry.effectiveCwd(origin.chatId);
          let guard;
          const meta = { cwd };
-@@ -470,6 +483,10 @@
+@@ -470,6 +487,10 @@
                  sessionId: boundSessionId,
                  expectedBotId,
                  expectedConnection,
