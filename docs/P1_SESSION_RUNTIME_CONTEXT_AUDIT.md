@@ -277,3 +277,8 @@ The earlier source audit described the context as implicit. A first QQ-only impl
 - Installer and staging scripts now copy/mirror the shared module at the real `<DSH_HOME>/shared/` path. A OneBot overlay-sync patch carries the updated package files.
 
 Still open: verified inbound `turnId/messageId` propagation; durable or cross-plugin account generation; Life/Bilibili account binding adapters; parent/child context narrowing; cancellation at external side-effect commit points; event/usage correlation by execution ID; and isolated real DSH staging. CI success is not a substitute for those runtime tests.
+
+
+### 11.1 Verification evidence
+
+Windows Node 24 CI passed on the RuntimeContext overlay-sync commit: 127 source files syntax-checked; `check-all` 4/4; 201/201 offline tests with zero failures/skips; privacy scan; both pinned release patches applied and matched all 50 Life and 28 OneBot overlay files exactly; native ESM memory runtime integration and cross-session rebind integration passed. The run did not start a real DSH Desktop instance or use production credentials. The remaining staging and in-flight side-effect tests remain open.
