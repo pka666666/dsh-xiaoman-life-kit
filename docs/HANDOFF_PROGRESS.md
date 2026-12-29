@@ -353,3 +353,12 @@ No implementation is claimed yet. The actual installed 0.3.0-rc.5 package tree m
 - 原因：按 GitHub `v2.8.7` 标签重新生成 Life 补丁后，无法应用到 CI 实际固定的 npm `dsh-dafeiyu-life@2.8.7` 包，说明 GitHub 标签与 npm 发布包不能直接视为同一补丁基线。
 - 已恢复上一轮已验证的 overlay、测试和发行补丁；耗时原型未进入发行代码，不改变模型、人格、记忆或自主生活行为。
 - 上一轮 Windows CI 的 263/263 及固定上游补丁验证只证明旧基线；当前恢复提交仍需重新跑 CI。后续必须先取得 `verify-patch-apply.mjs` 使用的精确 npm tarball/gitHead，再基于该版本制作最小补丁，不能再用 GitHub tag 代替。
+
+
+### 2026-12-29 — 分阶段耗时统计恢复，精确发行补丁通过
+
+- 找到 2.8.7 精确源码基准 `f51b0e4be73e8995395e95dfa8e7a5ee6da63a4a`（该提交 package.json 版本为 2.8.7），不再使用不匹配的标签源码。
+- 修正补丁生成器：文件以换行结尾时，移除 split 产生的虚拟空元素，避免 EOF 上下文多算一行。
+- 恢复被动统计：每条 wrapper journal 记录 UUID、原 scheduler 准入等待、Host helper 准备时间、首个 stream chunk 到达时间、DSH 暴露流完整 wall time。明确不冒充 Provider attempt ID 或 Provider 内部推理耗时；数据可空、有界，不记录 prompt/reply。
+- Windows CI run 583 全部通过：语法 135 文件；补丁覆盖 Life 49 / OneBot 28；隐私扫描无命中；离线测试 **265/265**；固定补丁应用后 Life 50 / OneBot 28 文件逐字节 LF 归一一致。
+- 成功 run 中包含临时诊断输出，随后已删除 `verify-patch-apply.mjs` 的临时代码；最终 head 仍需干净 CI 再验一次。未改模型/推理强度/提示词/调度策略/自主生活/记忆/人格。
