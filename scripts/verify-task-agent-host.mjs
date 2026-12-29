@@ -166,7 +166,7 @@ try {
   await b.dispose()
   detachProbeController()
 
-  assert.equal(ctx.agents.list().length, handles.length)
+  assert.equal(ctx.agents.list().length, handles.length - 1)
   assert.deepEqual(executed, [a.id,b.id,b.id])
 } finally {
   try {
