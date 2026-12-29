@@ -1,8 +1,22 @@
 diff --git a/lib/async-task-runner.js b/lib/async-task-runner.js
-index ce63126..36bb95b 100644
+index ce63126..1b09b3a 100644
 --- a/lib/async-task-runner.js
 +++ b/lib/async-task-runner.js
-@@ -304,7 +304,12 @@ export class AsyncTaskRunner {
+@@ -48,6 +48,13 @@ function effectNotice(task) {
+         ? '实际操作结果待核对：已发起的操作可能部分生效，不能视为已回滚或未执行。请先核对实际结果，再决定是否补做。'
+         : '任务内容尚未开始执行。';
+ }
++// A completed turn only proves the agent stopped. A tool that reported an
++// error may still have committed a partial write (DSH can replace an aborted
++// apply_patch result with a generic error); never present that as clean success.
++function completedCaveat(task) {
++    if (task.status !== 'completed' || !(Number(task.toolErrors) > 0)) return '';
++    return '注意：本次任务执行期间有工具调用报错，相关操作可能未完成或只部分生效；请先核对实际结果，不要仅凭任务文本认定全部成功。';
++}
+ 
+ export const ASYNC_TASK_DEFAULTS = Object.freeze({
+     enabled: true,
+@@ -304,7 +311,12 @@ export class AsyncTaskRunner {
      async flush() { await this.startPromise; await this.writeChain; }
      async _send(chatId, text) {
          try {
@@ -16,7 +30,18 @@ index ce63126..36bb95b 100644
              return Array.isArray(ids) ? ids.length > 0 : ids !== undefined && ids !== null && ids !== false;
          } catch (error) {
              this.log('warn', '后台任务通知发送失败: ' + this._err(error));
-@@ -442,7 +447,12 @@ export class AsyncTaskRunner {
+@@ -396,6 +408,10 @@ export class AsyncTaskRunner {
+         else if (task.status === 'running') lines.push(task.cancelRequested ? '已请求取消，等待当前工具步骤安全停下。' : '独立会话执行中，主对话不受影响。');
+         const effects = effectNotice(task);
+         if (effects) lines.push(effects);
++        else {
++            const caveat = completedCaveat(task);
++            if (caveat) lines.push(caveat);
++        }
+         return lines.join('\n');
+     }
+     async _handleStatus(chatId, id) {
+@@ -442,7 +458,12 @@ export class AsyncTaskRunner {
              [task] = active;
          }
          if (!this._accountAllows(task)) return { ok: false, reason: 'account-changed' };
@@ -30,7 +55,7 @@ index ce63126..36bb95b 100644
          if (typeof handle?.followup !== 'function')
              return { ok: false, reason: 'followup-unavailable' };
          let accepted = false;
-@@ -622,7 +632,8 @@ export class AsyncTaskRunner {
+@@ -622,7 +643,8 @@ export class AsyncTaskRunner {
                  registeredSession = task.sessionId = sid;
                  this.bySession.set(sid, task.id);
              }
@@ -40,7 +65,7 @@ index ce63126..36bb95b 100644
              this.log('info', '后台任务 ' + task.id + ' 开始执行' + (sid ? ' (session ' + sid + ')' : ''));
              const readPromptTokens = async () => {
                  if (typeof handle.readPromptTokens !== 'function') return null;
-@@ -655,7 +666,9 @@ export class AsyncTaskRunner {
+@@ -655,7 +677,9 @@ export class AsyncTaskRunner {
                  // that the host or a tool performed no operation.
                  task._executionDispatched = true;
                  await handle.start();
@@ -51,7 +76,19 @@ index ce63126..36bb95b 100644
                  task.promptTokensEnd = await readPromptTokens();
                  if (task._usageReported && typeof handle.readTokenUsage === 'function') {
                      try {
-@@ -854,7 +867,7 @@ export class AsyncTaskRunner {
+@@ -823,7 +847,10 @@ export class AsyncTaskRunner {
+     }
+     _notificationText(task) {
+         const duration = seconds((task.finishedAt ?? this.now()) - (task.startedAt ?? task.createdAt));
+-        if (task.status === 'completed') return '✅ 后台任务 [' + task.id + '] 已完成（耗时 ' + duration + '）\n\n' + truncate(task.result || '（无文本输出）', this.cfg.maxResultChars);
++        if (task.status === 'completed') {
++            const caveat = completedCaveat(task);
++            return '✅ 后台任务 [' + task.id + '] 已完成（耗时 ' + duration + '）\n\n' + truncate(task.result || '（无文本输出）', this.cfg.maxResultChars) + (caveat ? '\n' + caveat : '');
++        }
+         const effects = effectNotice(task);
+         const suffix = effects ? '\n' + effects : '';
+         if (task.status === 'cancelled') return '🛑 后台任务 [' + task.id + '] 已取消。' + suffix;
+@@ -854,7 +881,7 @@ export class AsyncTaskRunner {
          // a message_id. A thrown error also cannot rule out partial delivery.
          let confirmed = false;
          try {

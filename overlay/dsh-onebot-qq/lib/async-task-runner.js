@@ -48,6 +48,13 @@ function effectNotice(task) {
         ? '实际操作结果待核对：已发起的操作可能部分生效，不能视为已回滚或未执行。请先核对实际结果，再决定是否补做。'
         : '任务内容尚未开始执行。';
 }
+// A completed turn only proves the agent stopped. A tool that reported an
+// error may still have committed a partial write (DSH can replace an aborted
+// apply_patch result with a generic error); never present that as clean success.
+function completedCaveat(task) {
+    if (task.status !== 'completed' || !(Number(task.toolErrors) > 0)) return '';
+    return '注意：本次任务执行期间有工具调用报错，相关操作可能未完成或只部分生效；请先核对实际结果，不要仅凭任务文本认定全部成功。';
+}
 
 export const ASYNC_TASK_DEFAULTS = Object.freeze({
     enabled: true,
@@ -401,6 +408,10 @@ export class AsyncTaskRunner {
         else if (task.status === 'running') lines.push(task.cancelRequested ? '已请求取消，等待当前工具步骤安全停下。' : '独立会话执行中，主对话不受影响。');
         const effects = effectNotice(task);
         if (effects) lines.push(effects);
+        else {
+            const caveat = completedCaveat(task);
+            if (caveat) lines.push(caveat);
+        }
         return lines.join('\n');
     }
     async _handleStatus(chatId, id) {
@@ -836,7 +847,10 @@ export class AsyncTaskRunner {
     }
     _notificationText(task) {
         const duration = seconds((task.finishedAt ?? this.now()) - (task.startedAt ?? task.createdAt));
-        if (task.status === 'completed') return '✅ 后台任务 [' + task.id + '] 已完成（耗时 ' + duration + '）\n\n' + truncate(task.result || '（无文本输出）', this.cfg.maxResultChars);
+        if (task.status === 'completed') {
+            const caveat = completedCaveat(task);
+            return '✅ 后台任务 [' + task.id + '] 已完成（耗时 ' + duration + '）\n\n' + truncate(task.result || '（无文本输出）', this.cfg.maxResultChars) + (caveat ? '\n' + caveat : '');
+        }
         const effects = effectNotice(task);
         const suffix = effects ? '\n' + effects : '';
         if (task.status === 'cancelled') return '🛑 后台任务 [' + task.id + '] 已取消。' + suffix;
