@@ -250,3 +250,11 @@ Validation status: source edits and test assertions committed, but this environm
 - Windows CI run 538 passed all gates on the implementation head: syntax check (135 files), patch coverage (Life 49 patch files; OneBot 28), privacy scan (175 text files; no local paths/private keys/high-confidence tokens/suspected real accounts), offline tests **263/263** across 38 test files, and pinned upstream patch application.
 - Exact patch verification passed: `dsh-dafeiyu-life@2.8.7` **50 files byte-for-byte equal after LF normalization**; `dsh-onebot-qq@0.12.1` **28 files equal**. The passive journal and memeRules changes are now included in the distributable Life patch.
 - This run validates the telemetry source/test/patch slice only. It does not validate real provider billing, live QQ/Bilibili usage, cost pricing, queue-vs-provider timing, or a 24–48 hour observation window. No model, scheduler, autonomy, emotion, interests or memory behavior was changed.
+
+
+### 14.5 — Phase-timing prototype deferred after package parity check (2026-12-29)
+
+- A prototype for wrapper invocation IDs and separate scheduler/Host stream timing was explored, but it was **reverted before acceptance**. Regenerating the whole Life patch against the GitHub `v2.8.7` tag failed `git apply --check` against the actual pinned npm `dsh-dafeiyu-life@2.8.7` package, demonstrating that the GitHub tag is not a safe substitute for the exact published tarball base.
+- Restored the previously CI-validated source, tests, and release patch from the last green baseline. No timing prototype is present in the distributable overlay or tests; no production behavior changed.
+- The prior green Windows result (263/263 offline tests plus exact pinned patch application) remains evidence for that baseline only. The restored current PR head must receive its own CI run before continuing.
+- Do not regenerate release patches from a GitHub tag. Before resuming phase timing, recover the exact npm tarball source/gitHead used by `verify-patch-apply.mjs`, then derive the minimal patch against that exact base and rerun Windows patch-apply equality.
