@@ -8,189 +8,213 @@ import { createForegroundTokenUsageJournal } from '../overlay/dsh-onebot-qq/lib/
 const NOW = Date.UTC(2026, 11, 29, 2, 0, 0)
 const scopeA = 'a'.repeat(32)
 const scopeB = 'b'.repeat(32)
-const baseline = Object.freeze({
-  uncachedInputTokens: 100,
-  outputTokens: 40,
-  cacheReadTokens: 20,
-  cacheWriteTokens: 5,
-})
-const copy = value => ({ ...value })
 const temp = t => {
   const dir = mkdtempSync(join(tmpdir(), 'qq-foreground-usage-'))
   t.after(() => rmSync(dir, { recursive: true, force: true }))
   return dir
 }
-const end = (seq, kind = 'stop') => ({
-  seq, type: 'turn/end', data: { reason: { kind } },
-})
-const start = seq => ({ seq, type: 'turn/start', data: {} })
-const usageEvent = (seq, type = 'assistant/attempt') => ({
-  seq, type, data: { usage: { inputTokens: 1, outputTokens: 1 } },
+const ev = (seq, type, data = {}) => ({ seq, type, data })
+const start = (seq, turn = 1) => ev(seq, 'turn/start', { turn })
+const stepStart = (seq, turn = 1, step = 0) => ev(seq, 'step/start', { turn, step })
+const stepEnd = (seq, turn = 1, step = 0) => ev(seq, 'step/end', { turn, step })
+const end = (seq, turn = 1, kind = 'stop') => ev(seq, 'turn/end', { turn, reason: { kind } })
+const usage = (inputTokens, outputTokens, extra = {}) => ({ inputTokens, outputTokens, ...extra })
+const assistantMessage = (seq, {
+  turn = 1, step = 0, provider = 'deepseek', model = 'DeepSeek-V3.2',
+  usage: usageValue = usage(10, 4), text = 'private assistant response',
+} = {}) => ev(seq, 'assistant/message', {
+  turn, step,
+  ...(usageValue === undefined ? {} : { usage: usageValue }),
+  message: {
+    source: { provider, model },
+    content: [{ type: 'text', text }],
+  },
+  stream: [
+    { type: 'text', text },
+    { type: 'usage', usage: usageValue ?? usage(10, 4) },
+  ],
 })
 
-test('QQ foreground turn records only the monotonic delta of its exact Session projection', async t => {
+test('QQ foreground records exact DSH per-turn usage and strips all conversation content', async t => {
   const dir = temp(t)
   const filePath = join(dir, 'qq-foreground-token-usage.json')
-  let current = copy(baseline)
-  let now = NOW
   const session = { id: 'private-session-secret-10001' }
+  let now = NOW
+  let observedEvents
   const journal = createForegroundTokenUsageJournal({
-    filePath, getAccountScope: () => scopeA, readSessionUsage: () => current, now: () => now,
+    filePath, getAccountScope: () => scopeA, now: () => now,
+    deriveTurnUsage: events => {
+      observedEvents = events
+      return {
+        uncachedInputTokens: 27,
+        outputTokens: 9,
+        totalTokens: 45,
+        cacheReadTokens: 6,
+        cacheWriteTokens: 3,
+        reasoningTokens: 4,
+        routes: [{ provider: 'deepseek', model: 'DeepSeek-V3.2' }],
+      }
+    },
   })
   await journal.load()
-  assert.equal(journal.onSessionEvent(session, start(1)), true)
-  journal.onSessionEvent(session, usageEvent(2))
-  current = {
-    uncachedInputTokens: 127, outputTokens: 49,
-    cacheReadTokens: 26, cacheWriteTokens: 8,
-  }
+  journal.onSessionEvent(session, start(1))
+  journal.onSessionEvent(session, ev(2, 'user/message', { text: 'private user prompt' }))
+  journal.onSessionEvent(session, ev(3, 'tool/call', { arguments: 'private tool arguments' }))
+  journal.onSessionEvent(session, stepStart(4))
+  journal.onSessionEvent(session, assistantMessage(5, { text: 'private assistant response' }))
+  journal.onSessionEvent(session, stepEnd(6))
   now += 1200
-  assert.equal(journal.onSessionEvent(session, end(3)), true)
-  // Duplicate terminal delivery has no active turn and cannot create a second row.
-  assert.equal(journal.onSessionEvent(session, end(3)), false)
+  journal.onSessionEvent(session, end(7))
   await journal.flush()
+  // Duplicate terminal delivery cannot create a second row.
+  assert.equal(journal.onSessionEvent(session, end(7)), false)
+
+  assert.deepEqual(observedEvents.map(event => event.type), [
+    'turn/start', 'step/start', 'assistant/message', 'step/end', 'turn/end',
+  ])
+  const assistant = observedEvents.find(event => event.type === 'assistant/message')
+  assert.equal(assistant.data.message.content, undefined)
+  assert.equal(assistant.data.stream.some(chunk => chunk.type === 'text'), false)
+  assert.equal(assistant.data.stream[0].type, 'usage')
+  assert.deepEqual(assistant.data.message.source, { provider: 'deepseek', model: 'DeepSeek-V3.2' })
 
   const [row] = journal.recent()
   assert.equal(row.usageStatus, 'reported')
   assert.equal(row.result, 'completed')
-  assert.equal(row.granularity, 'turn-aggregate-from-session-projection')
-  assert.equal(row.usageSource, 'dsh-session-tokenUsage-projection')
-  assert.equal(row.cacheBucketSemantics, 'projection-normalized')
+  assert.equal(row.granularity, 'provider-attempts-aggregated-per-turn')
+  assert.equal(row.usageSource, 'dsh-token-meter/client:deriveTurnTokenUsage')
   assert.deepEqual(row.tokenUsage, {
-    uncachedInputTokens: 27, outputTokens: 9, cacheReadTokens: 6, cacheWriteTokens: 3, totalTokens: 45,
+    uncachedInputTokens: 27, outputTokens: 9, totalTokens: 45,
+    cacheReadTokens: 6, cacheWriteTokens: 3, reasoningTokens: 4,
+    routes: [{ provider: 'deepseek', model: 'DeepSeek-V3.2' }],
   })
   const summary = journal.dailySummary('2026-12-29')
   assert.equal(summary.turns, 1)
   assert.equal(summary.reported, 1)
   assert.equal(summary.coverage, 1)
   assert.equal(summary.reportedUsageTotals.totalTokens, 45)
+  assert.equal(summary.reportedUsageTotals.reasoningTokens, 4)
+
+  const raw = readFileSync(filePath, 'utf8')
+  for (const secret of ['private-session-secret', 'private user prompt', 'private tool arguments', 'private assistant response'])
+    assert.equal(raw.includes(secret), false)
+  assert.doesNotMatch(raw, /chatId|ownerId|accessToken|providerAttemptId/i)
 })
 
-test('retries and multiple steps are retained as one turn aggregate, never mislabeled as provider attempts', async t => {
-  const session = { id: 'session-retry-secret' }
-  let current = copy(baseline)
+test('retry and multi-step lifecycle events are passed intact to DSH fold as one turn', async () => {
+  const session = { id: 'retry-session-secret' }
+  let observed
   const journal = createForegroundTokenUsageJournal({
-    getAccountScope: () => scopeA, readSessionUsage: () => current, now: () => NOW,
+    getAccountScope: () => scopeA,
+    deriveTurnUsage: events => {
+      observed = events
+      return {
+        uncachedInputTokens: 80, outputTokens: 32, totalTokens: 130,
+        cacheReadTokens: 14, cacheWriteTokens: 4,
+        routes: [
+          { provider: 'deepseek', model: 'DeepSeek-V3.2' },
+          { provider: 'deepseek', model: 'DeepSeek-R1' },
+        ],
+      }
+    },
+    now: () => NOW,
   })
   journal.onSessionEvent(session, start(1))
-  journal.onSessionEvent(session, usageEvent(2, 'assistant/attempt'))
-  // DSH's projection has already folded a first attempt, retry and second step.
-  current = {
-    uncachedInputTokens: 180, outputTokens: 72,
-    cacheReadTokens: 34, cacheWriteTokens: 9,
-  }
-  journal.onSessionEvent(session, usageEvent(3, 'assistant/message'))
-  journal.onSessionEvent(session, end(4))
+  journal.onSessionEvent(session, stepStart(2, 1, 0))
+  journal.onSessionEvent(session, ev(3, 'assistant/attempt', {
+    turn: 1, step: 0,
+    stream: [{ type: 'text', text: 'hidden retry text' }, { type: 'usage', usage: usage(30, 8) }],
+  }))
+  journal.onSessionEvent(session, ev(4, 'llm/retry', { turn: 1, step: 0 }))
+  journal.onSessionEvent(session, ev(5, 'llm/retry-started', { turn: 1, step: 0 }))
+  journal.onSessionEvent(session, assistantMessage(6, { step: 0, model: 'DeepSeek-V3.2' }))
+  journal.onSessionEvent(session, stepEnd(7, 1, 0))
+  journal.onSessionEvent(session, stepStart(8, 1, 1))
+  journal.onSessionEvent(session, assistantMessage(9, { step: 1, model: 'DeepSeek-R1' }))
+  journal.onSessionEvent(session, stepEnd(10, 1, 1))
+  journal.onSessionEvent(session, end(11))
   await journal.flush()
-  const row = journal.recent()[0]
-  assert.equal(row.granularity, 'turn-aggregate-from-session-projection')
-  assert.deepEqual(row.tokenUsage, {
-    uncachedInputTokens: 80, outputTokens: 32, cacheReadTokens: 14, cacheWriteTokens: 4, totalTokens: 130,
-  })
-  assert.equal(JSON.stringify(row).includes('providerAttemptId'), false)
+
+  assert.deepEqual(observed.map(event => event.type), [
+    'turn/start', 'step/start', 'assistant/attempt', 'llm/retry',
+    'llm/retry-started', 'assistant/message', 'step/end',
+    'step/start', 'assistant/message', 'step/end', 'turn/end',
+  ])
+  assert.equal(observed[2].data.stream.some(chunk => chunk.type === 'text'), false)
+  assert.equal(journal.recent()[0].tokenUsage.totalTokens, 130)
+  assert.equal(journal.recent()[0].tokenUsage.routes.length, 2)
 })
 
-test('missing usage, unavailable baseline, unavailable end projection and reset remain unknown', async t => {
-  const session = { id: 'session-unknown-secret' }
-  let current = copy(baseline)
+test('no usage, incomplete lifecycle and account-scope changes remain explicit unknowns', async () => {
+  const session = { id: 'unknown-session-secret' }
   const journal = createForegroundTokenUsageJournal({
-    getAccountScope: () => scopeA, readSessionUsage: () => current, now: () => NOW,
+    getAccountScope: () => scopeA,
+    deriveTurnUsage: () => undefined,
+    now: () => NOW,
   })
-
   journal.onSessionEvent(session, start(1))
-  // A projection snapshot alone is not evidence that this turn reported usage.
-  current = { ...current }
-  journal.onSessionEvent(session, end(2))
+  journal.onSessionEvent(session, stepStart(2))
+  journal.onSessionEvent(session, assistantMessage(3, { usage: undefined }))
+  journal.onSessionEvent(session, stepEnd(4))
+  journal.onSessionEvent(session, end(5))
   await journal.flush()
   assert.equal(journal.recent()[0].usageStatus, 'not-reported')
 
-  let available = false
-  const missingBaseline = createForegroundTokenUsageJournal({
+  const incomplete = createForegroundTokenUsageJournal({
     getAccountScope: () => scopeA,
-    readSessionUsage: () => available ? current : null,
+    deriveTurnUsage: () => undefined,
     now: () => NOW,
   })
-  missingBaseline.onSessionEvent(session, start(3))
-  available = true
-  current = { ...baseline, uncachedInputTokens: 110 }
-  missingBaseline.onSessionEvent(session, usageEvent(4))
-  missingBaseline.onSessionEvent(session, end(5))
-  await missingBaseline.flush()
-  assert.equal(missingBaseline.recent()[0].usageStatus, 'baseline-unavailable')
+  incomplete.onSessionEvent(session, start(6))
+  incomplete.onSessionEvent(session, stepStart(7))
+  incomplete.onSessionEvent(session, assistantMessage(8))
+  incomplete.onSessionEvent(session, end(9)) // missing step/end
+  await incomplete.flush()
+  assert.equal(incomplete.recent()[0].usageStatus, 'incomplete-lifecycle')
 
-  let endSnapshot = null
-  const missingEnd = createForegroundTokenUsageJournal({
-    getAccountScope: () => scopeA, readSessionUsage: () => endSnapshot, now: () => NOW,
-  })
-  endSnapshot = copy(baseline)
-  missingEnd.onSessionEvent(session, start(6))
-  missingEnd.onSessionEvent(session, usageEvent(7))
-  endSnapshot = null
-  missingEnd.onSessionEvent(session, end(8))
-  await missingEnd.flush()
-  assert.equal(missingEnd.recent()[0].usageStatus, 'projection-unavailable')
-
-  let reset = copy(baseline)
-  const resetJournal = createForegroundTokenUsageJournal({
-    getAccountScope: () => scopeA, readSessionUsage: () => reset, now: () => NOW,
-  })
-  resetJournal.onSessionEvent(session, start(9))
-  resetJournal.onSessionEvent(session, usageEvent(10))
-  reset = { uncachedInputTokens: 2, outputTokens: 1, cacheReadTokens: 0, cacheWriteTokens: 0 }
-  resetJournal.onSessionEvent(session, end(11))
-  await resetJournal.flush()
-  assert.equal(resetJournal.recent()[0].usageStatus, 'counter-reset')
-  assert.equal(Object.hasOwn(resetJournal.recent()[0], 'tokenUsage'), false)
-})
-
-test('account generation change and Session sequence reset cannot attribute stale usage to the new scope', async () => {
-  const session = { id: 'same-session-id-secret' }
   let scope = scopeA
-  let current = copy(baseline)
-  const journal = createForegroundTokenUsageJournal({
-    getAccountScope: () => scope, readSessionUsage: () => current, now: () => NOW,
+  const changed = createForegroundTokenUsageJournal({
+    getAccountScope: () => scope,
+    deriveTurnUsage: () => ({ uncachedInputTokens: 10, outputTokens: 4, totalTokens: 14 }),
+    now: () => NOW,
   })
-  journal.onSessionEvent(session, start(10))
-  journal.onSessionEvent(session, usageEvent(11))
+  changed.onSessionEvent(session, start(10))
+  changed.onSessionEvent(session, stepStart(11))
+  changed.onSessionEvent(session, assistantMessage(12))
+  changed.onSessionEvent(session, stepEnd(13))
   scope = scopeB
-  current = { uncachedInputTokens: 999, outputTokens: 999, cacheReadTokens: 999, cacheWriteTokens: 999 }
-  journal.onSessionEvent(session, end(12))
-  await journal.flush()
-  const row = journal.recent(scopeA)[0]
-  assert.equal(row.accountScope, scopeA)
-  assert.equal(row.usageStatus, 'scope-changed')
-  assert.equal(Object.hasOwn(row, 'tokenUsage'), false)
-
-  // A new Session ID has an independent sequence and projection baseline.
-  const next = { id: 'new-session-secret' }
-  journal.onSessionEvent(next, start(1))
-  assert.equal(journal.onSessionEvent(next, start(1)), false, 'duplicate event sequence is ignored')
+  changed.onSessionEvent(session, end(14))
+  await changed.flush()
+  assert.equal(changed.recent(scopeA)[0].usageStatus, 'scope-changed')
+  assert.equal(Object.hasOwn(changed.recent(scopeA)[0], 'tokenUsage'), false)
 })
 
-test('journal is bounded, contains no platform/session identifiers, and flushes interrupted turns on stop', async t => {
+test('duplicate sequences, bounded retention, account isolation and shutdown flush are safe', async t => {
   const dir = temp(t)
   const filePath = join(dir, 'qq-foreground-token-usage.json')
-  let current = copy(baseline)
   let now = NOW
   const journal = createForegroundTokenUsageJournal({
-    filePath, maxRows: 10, getAccountScope: () => scopeA, readSessionUsage: () => current, now: () => now,
+    filePath, maxRows: 10, getAccountScope: () => scopeA,
+    deriveTurnUsage: () => ({ uncachedInputTokens: 1, outputTokens: 1, totalTokens: 2 }),
+    now: () => now,
   })
   await journal.load()
   for (let i = 0; i < 12; i++) {
     const session = { id: 'qq-private-uid-secret-' + i }
-    journal.onSessionEvent(session, start(i * 3 + 1))
-    journal.onSessionEvent(session, usageEvent(i * 3 + 2))
-    current = {
-      uncachedInputTokens: current.uncachedInputTokens + 1,
-      outputTokens: current.outputTokens + 1,
-      cacheReadTokens: current.cacheReadTokens,
-      cacheWriteTokens: current.cacheWriteTokens,
-    }
-    journal.onSessionEvent(session, end(i * 3 + 3, i === 0 ? 'error' : 'stop'))
+    const base = i * 5
+    journal.onSessionEvent(session, start(base + 1))
+    journal.onSessionEvent(session, stepStart(base + 2))
+    journal.onSessionEvent(session, assistantMessage(base + 3))
+    journal.onSessionEvent(session, stepEnd(base + 4))
+    journal.onSessionEvent(session, end(base + 5, 1, i === 0 ? 'error' : 'stop'))
     now += 1000
   }
+  const duplicate = { id: 'duplicate-session-secret' }
+  journal.onSessionEvent(duplicate, start(100))
+  assert.equal(journal.onSessionEvent(duplicate, start(100)), false)
+
   const active = { id: 'still-running-session-secret' }
-  journal.onSessionEvent(active, start(100))
+  journal.onSessionEvent(active, start(101))
   await journal.stop()
 
   const rows = journal.recent()
@@ -198,8 +222,8 @@ test('journal is bounded, contains no platform/session identifiers, and flushes 
   assert.equal(rows.at(-1).usageStatus, 'interrupted-by-next-turn')
   assert.equal(rows.some(row => row.result === 'failed'), false, 'old failed row was pruned by bounded retention')
   const raw = readFileSync(filePath, 'utf8')
-  for (const secret of ['qq-private-uid-secret', 'still-running-session-secret', 'private-session-secret', 'same-session-id-secret'])
+  for (const secret of ['qq-private-uid-secret', 'still-running-session-secret', 'duplicate-session-secret'])
     assert.equal(raw.includes(secret), false)
-  assert.doesNotMatch(raw, /prompt|reply|chatId|ownerId|providerAttemptId|accessToken/i)
+  assert.doesNotMatch(raw, /prompt|reply|chatId|ownerId|accessToken|tool arguments/i)
   assert.equal(JSON.parse(raw).rows.length, 10)
 })
