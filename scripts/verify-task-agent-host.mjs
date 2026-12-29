@@ -147,7 +147,7 @@ try {
   const detachProbeController = jobs.attachController('xiaoman-task-host-probe')
   let backgroundJobAbortObserved = false
   const backgroundJobId = jobs.start({
-    kind: 'probe', label: 'task-owned background cancellation', owner: b.id,
+    kind: 'probe', label: 'task-owned background cancellation', owner: b.agent.id,
     run() {
       const controller = new AbortController()
       const done = new Promise(resolve => controller.signal.addEventListener('abort', () => {
@@ -157,9 +157,9 @@ try {
       return { cancel: reason => controller.abort(reason), done }
     },
   })
-  assert.equal(jobs.get(backgroundJobId, b.id).status, 'running')
+  assert.equal(jobs.get(backgroundJobId, b.agent.id).status, 'running')
   await b.cancel({ kind: 'user' })
-  const backgroundJob = await jobs.wait(backgroundJobId, 5000, b.id)
+  const backgroundJob = await jobs.wait(backgroundJobId, 5000, b.agent.id)
   assert.equal(backgroundJob.status, 'killed')
   assert.equal(backgroundJobAbortObserved, true)
   assert.equal(tasks.get(b).runtimeContext.lifecycle, 'cancelling')
