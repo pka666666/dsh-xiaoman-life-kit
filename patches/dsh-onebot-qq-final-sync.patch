@@ -1016,6 +1016,31 @@ index dea790a..7bdad31 100644
  export class PromptLoader {
      log;
      fileCache = new Map();
+@@ -55,17 +49,20 @@
+             return '';
+         }
+     }
+-    /** 按 chat 类型（chatId 的 group:/dm: 前缀）挑选文件并组装附加设定/记忆
+-     * 文本。记忆只喂私聊（群聊 memoryText 恒为空串）且开关默认关。 */
+-    build(chatId, config) {
++    /** 按 chat 类型（chatId 的 group:/dm: 前缀）挑选文件并组装附加设定/记忆
++     * 文本。记忆只喂主人私聊：调用方必须以 allowMemory 显式声明该私聊属于
++     * 配置的 Life 主人（bridge 用 lifeOwnerQQ 判定），非主人私聊/群聊一律不
++     * 读 memoryFiles；开关默认关。 */
++    build(chatId, config, options = {}) {
+         const kind = chatId.startsWith('group:') ? 'group' : 'dm';
+         const file = (kind === 'group' ? config.groupPromptFile : config.dmPromptFile) ?? '';
+         const extra = typeof file === 'string' && file.trim() !== ''
+             ? stripPromptIndent(this.readFileCached(expandHome(file)))
+             : '';
+-        const memoryText = kind === 'dm' && config.memoryFilesEnabled === true
++        const allowMemory = options?.allowMemory === true;
++        const memoryText = allowMemory && kind === 'dm' && config.memoryFilesEnabled === true
+             ? readMemoryFiles(config.memoryFiles ?? [], this.log)
+             : '';
+         return { kind, extra, memoryText };
+     }
+ }
 diff --git a/lib/prompt.js b/lib/prompt.js
 index ab91695..9364456 100644
 --- a/lib/prompt.js

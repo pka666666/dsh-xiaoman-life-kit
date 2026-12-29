@@ -2019,7 +2019,7 @@
 -            this.deps.config.permissions?.memberTools ?? 'none', this.deps.config.promptStyle ?? 'tag'),
 +            // 每次组装提示词时重新读文件/共享生活上下文：主人 QQ 私聊可拿到 life 的当前生活状态与记忆。
 +            text: () => {
-+                const { extra, memoryText } = this.prompts.build(chatId, this.deps.config);
++                const { extra, memoryText } = this.prompts.build(chatId, this.deps.config, { allowMemory: this._isOwnerLifePrivateChat(chatId) });
 +                const base = buildPlatformPrompt(this.deps.config.restrictedMemberPrefix, extra, memoryText,
 +                    // 权限分档 A2 (#59): 成员档位工具权限档决定「·成员」段文案。
 +                    this.deps.config.permissions?.memberTools ?? 'none', this.deps.config.promptStyle ?? 'tag',
