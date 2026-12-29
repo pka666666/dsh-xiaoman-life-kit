@@ -5287,7 +5287,8 @@ ${persona ? '你在这个场景下的角色人格与表达方式（真实性和�
         : standalone?mode.mode==='memory-foundation'&&!platformReady():automaticSession.current()
       return generationCurrent&&memoryCurrent&&isCurrent()}
     const work=()=>{if(!stillCurrent()||standalone&&!standaloneMemoryModelReady())throw sessionIntegrationPaused();return invokeMemoryPromptRaw(promptText,maxChars,{standalone,route,consolidation,onUsage,onTiming,onRoute:value=>{attemptedRoute=value}})}
-    try{const output=standalone?await lifeResourceScheduler.runOwnerMemory(async()=>{phaseTimings.schedulerWaitMs=Date.now()-start;return work()},{waitMs:20_000}):await lifeResourceScheduler.run({lane:'background',resources:{model:1},waitMs:20_000},async()=>{phaseTimings.schedulerWaitMs=Date.now()-start;return work()})
+    const schedulerRequestedAt=Date.now()
+    try{const output=standalone?await lifeResourceScheduler.runOwnerMemory(async()=>{phaseTimings.schedulerWaitMs=Date.now()-schedulerRequestedAt;return work()},{waitMs:20_000}):await lifeResourceScheduler.run({lane:'background',resources:{model:1},waitMs:20_000},async()=>{phaseTimings.schedulerWaitMs=Date.now()-schedulerRequestedAt;return work()})
       if(!stillCurrent())throw sessionIntegrationPaused()
       if(accountBinding.generation()===epoch)modelInvocationJournal.record({tokenUsage,scene:route,trigger:'memory',expectedScope,durationMs:Date.now()-start,...phaseTimings,
         provider:attemptedRoute?.provider||'',
@@ -5324,8 +5325,9 @@ ${persona ? '你在这个场景下的角色人格与表达方式（真实性和�
     let attemptedRoute, tokenUsage = null, phaseTimings={}
     const onUsage = usage => { tokenUsage = usage }
     const onTiming = timing => Object.assign(phaseTimings,timing)
+    const schedulerRequestedAt=Date.now()
     try{const output=await lifeResourceScheduler.run({lane,resources:{model:1},waitMs:lane==='social'?15_000:25_000},
-      ()=>{phaseTimings.schedulerWaitMs=Date.now()-start;if(!automaticSession.current()||accountBinding.generation()!==epoch||trustedLifeAccountTag()!==expectedScope)throw sessionIntegrationPaused();return invokeInteractionPromptRaw(promptText,maxChars,{...options,onUsage,onTiming,onRoute:route=>{attemptedRoute=route}})})
+      ()=>{phaseTimings.schedulerWaitMs=Date.now()-schedulerRequestedAt;if(!automaticSession.current()||accountBinding.generation()!==epoch||trustedLifeAccountTag()!==expectedScope)throw sessionIntegrationPaused();return invokeInteractionPromptRaw(promptText,maxChars,{...options,onUsage,onTiming,onRoute:route=>{attemptedRoute=route}})})
       // Provider work already started: discard a stale response, without treating it as an unstarted/refundable admission.
       if(!automaticSession.current()||accountBinding.generation()!==epoch||trustedLifeAccountTag()!==expectedScope)throw Error('life-model-result-scope-changed')
       if(accountBinding.generation()===epoch)modelInvocationJournal.record({tokenUsage,scene:route==='videoSummary'?'video-summary':route,trigger,expectedScope,durationMs:Date.now()-start,...phaseTimings,purpose:options.decisionPurpose,admitted:Boolean(attemptedRoute),
