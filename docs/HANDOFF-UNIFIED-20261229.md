@@ -439,3 +439,11 @@ PR #15 最新 head `3632a430b121a38e0062d6d01297b0f715a86925` 已通过 Windows 
 - T05 修改 `life-agreement-kernel.mjs` 与 Life overlay sync patch；T04 也持续修改 Life agreement 相关代码/patch。T06 修改 OneBot `async-task-runner.js` 与 OneBot overlay sync patch；T04 也修改 OneBot overlay sync patch。不能直接合并这两个 Draft PR，也不能只改 PR base 假装已完成 rebase。
 - 下一步应在独立集成分支上以最新 T04 为基底，逐文件三方合并 T05/T06 的实现与发行 patch，再运行全量 Windows CI、Life/OneBot pinned npm parity 和专项回归；保留各原分支作为证据，不 force-push 覆盖历史。
 - 这属于分支集成/发行补丁一致性风险，不是 T05/T06 功能测试已失败。PR #24/#23 当前各自旧基线 CI 成功，不可视为与最新 T04 联合通过。
+
+## T04 QQ ownerAgreement 受控接线交接（2026-12-29）
+
+- 当前实现：Life 持有唯一 ownerAgreement schema/application/kernel；QQ owner-private Agent scope 注册窄工具；每次调用重新 capture 精确 claimed-turn closure，经 QQ bridge 与 Life bridge 双重 fail-closed 校验后委托同一 Life application。
+- 当前代码提交 3d85d36801bfc401555cd29493372841ec20177e 的 Windows Node 24 [CI run](https://github.com/pka666666/dsh-xiaoman-life-kit/actions/runs/52529956141) SUCCESS：299/299 离线测试，Life 2.8.7 53 文件、OneBot 0.12.1 33 文件 pinned patch parity，agreement/memory/Session rebind runtime probes PASS。
+- T04 仍部分完成：真实 Host inbox/claimed 唯一关联、Steer/合并/重试/重连场景、QQ status/accept/revise/revoke 端到端与即时撤权仍需 Windows 实机复验。不得把 CI 结果写成实机通过。
+- 下一步先核对 PR #22 最新 head 与当前 CI，再准备一份本地 AI 实机复验指令；实机验证未完成前不开放真实约定写入、不部署、不合并 main。
+- T05/T06 仍从旧 T04 merge-base 分叉，继续保持隔离；先完成 T04 真实 Host 验证，再在新集成分支按文件三方合并，重新运行 Windows 全量门禁与 pinned npm parity。
