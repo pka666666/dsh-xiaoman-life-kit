@@ -113,6 +113,15 @@ test('bot identity is captured before awaiting preset selection', async () => {
   finally { await handle.dispose() }
 })
 
+test('socket generation is captured before asynchronous preset resolution', async () => {
+  const f = fixture()
+  const pending = f.launch()
+  f.deps.connection.socket = { id: 'socket-2' }
+  const handle = await pending
+  try { assert.match(f.guards[0]({ agent: handle.agent }), /连接代际/) }
+  finally { await handle.dispose() }
+})
+
 test('same QQ account on a replacement WebSocket cannot continue the old task', async () => {
   const f = fixture()
   const handle = await f.launch()
