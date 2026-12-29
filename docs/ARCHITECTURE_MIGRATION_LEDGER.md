@@ -27,3 +27,15 @@
 ## 门禁实施状态
 
 现有 check-all 执行语法、补丁覆盖、隐私、离线测试；发行 CI 另验安装一致性。完整架构门禁尚未实现。按第 04 册先建立完整依赖图及动态连接清单，再建立有正反例的禁止依赖、循环、锁定指纹检查；状态归属、运行时释放及旧路径退出结合测试与独立审查。禁止用文件行数替代结构证据。
+
+## T01/T04/T06 静态调用链复核（2026-12-29）
+
+基线 CI #856：438 JS 模块、1104 内部边、667 外部引用、6 动态候选、0 已识别相对依赖未解析；三组循环已登记于 scripts/architecture-boundaries.mjs。词法扫描不是完整解析。七个显式分类模块未报告越界。新阻断规则 commit 7678ab2 尚待确认。
+
+| 路径 | 当前决定/写入者 | 注册与释放证据 | 结构结论 |
+|---|---|---|---|
+| T04 QQ 约定 | bridge.invokeOwnerAgreement → captureAgreementOwnerTurn → channel.applyOwnerAgreement → Life application → kernel.save | bridge.installChannelScope 仅主人私聊注册 tracker、inbox inserted/claimed、约定工具；依赖 agentCtx 生命周期，尚未证明重载释放 | 单一约定写入候选可复用；真实 claimed-turn 待验 |
+| T06 任务补充 | tools.registerTaskFollowupTool → runner.followup → bridge.launchTaskAgent 返回的 handle.followup → agent.followup；runner 更新 followupCount 并持久化 | installChannelScope 对 QQ agent 注册；工具注册返回 disposer，调用处未显式保存；宿主 scope 释放待核 | **未通过**：工具从 session 映射 chatId 并推导 userId，未证明当前可信发起轮；模型 instruction 未与真实请求绑定；任务 Agent 与前台 Agent 区分需查证 |
+| T06 执行生命周期 | runner 管理任务、active handle、取消、持久化；bridge 创建宿主 Agent、工作区、执行 guard、释放 | runner dispose 与 bridge handle.dispose 均有防重；真实释放计数及撤权待验 | 可复用 runner 状态所有权，需将宿主执行适配从 QQ bridge 收敛；不能仅移动函数 |
+
+下一步先补任务追加的可信轮次与前台身份边界，复用 T04 tracker 的可共用来源证明但不把所有管理员限制为 Life 主人。未取得真实 Host 证据前不得宣称通过。此记录未确认实际越权已发生。
