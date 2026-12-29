@@ -53,6 +53,9 @@ run('2/4 发行补丁覆盖检查 (verify-patch-coverage)', ['scripts/verify-pat
 // 3) 隐私/凭据扫描
 run('3/4 隐私扫描 (privacy-scan)', ['scripts/privacy-scan.mjs', '--list'])
 
+// Independent design baseline gate; not a substitute for dependency checks.
+run('设计基线锁定检查', ['scripts/verify-design-lock.mjs'])
+
 // 4) 全量离线测试
 const testFiles = list(path.join(repo, 'test'), f => /\.test\.mjs$/.test(f)).sort()
 run(`4/4 离线测试（${testFiles.length} 个测试文件）`, ['--test', ...testFiles])
