@@ -106,6 +106,10 @@ function projectUsage(value) {
   return projected
 }
 
+function hasUsageChunk(stream) {
+  return Array.isArray(stream) && stream.some(record => record?.type === 'chunk' && record.chunk?.type === 'usage')
+}
+
 function usageChunks(stream) {
   if (!Array.isArray(stream)) return undefined
   const matches = stream.filter(record =>
@@ -338,7 +342,7 @@ export function createForegroundTokenUsageJournal({
     }
     if (event.type === 'assistant/attempt' || event.type === 'assistant/message') {
       const data = event.data ?? {}
-      if (data.usage !== undefined || usageChunks(data.stream) !== undefined) turn.usageSeen = true
+      if (data.usage !== undefined || hasUsageChunk(data.stream)) turn.usageSeen = true
     }
     if (event.type !== 'turn/end') return projected !== null
 
