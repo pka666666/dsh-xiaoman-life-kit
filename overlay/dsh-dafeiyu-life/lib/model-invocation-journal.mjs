@@ -121,7 +121,7 @@ export function createModelInvocationJournal({dataDir,getAccountTag,now=Date.now
       if(Number.isSafeInteger(ms)&&ms>=0){
         const timing=out.wrapperDurationMs
         timing.count++
-        timing.sum=count(timing.sum+ms)
+        timing.sum=timing.sum===null?null:count(timing.sum+ms)
         timing.max=Math.max(timing.max,ms)
         const bucket=ms<1000?'lt1s':ms<5000?'1to5s':ms<15000?'5to15s':ms<60000?'15to60s':'gte60s'
         timing.histogram[bucket]++
@@ -133,7 +133,7 @@ export function createModelInvocationJournal({dataDir,getAccountTag,now=Date.now
         if(usage[key]===null)continue
         out.usage.samples[key]++
         const prior=out.usage.totals[key]
-        out.usage.totals[key]=prior===null?null:count((prior??0)+usage[key])
+        out.usage.totals[key]=out.usage.samples[key]===1?usage[key]:prior===null?null:count(prior+usage[key])
       }
     }
     return out
