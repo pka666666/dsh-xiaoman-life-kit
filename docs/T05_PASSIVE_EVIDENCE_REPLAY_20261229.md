@@ -31,3 +31,13 @@ T06 并行风险隔离：PR #23 的代码 `1300983844e5` [Windows CI #774](https
 ## Windows CI 复核 / 并行分支交接
 
 [Windows CI #777](https://github.com/pka666666/dsh-xiaoman-life-kit/actions/runs/52509717804) 针对 T05 代码 `1676795de26a` 的 [实际 job 日志](https://github.com/pka666666/dsh-xiaoman-life-kit/actions/runs/52509717804/job/162452126073) 核对：294/294 PASS、全部门禁、Life53/OneBot31 精确 npm parity、原受控 ESM/Session rebind PASS。T04 代码 `c48493838d78` CI #772 290/290；T04 最新证据文档头 `80a857e500ec`。T06 独立代码 `1300983844e5` CI #774 294/294，最新证据文档头 `acfbed1a3426`，文档头 CI #776 SUCCESS。三个 Draft PR #22/#24/#23 尚无合并、不可直接部署；T03 指定复验分支在最后一次读取未变化。各 CI 均是各自分支证据，不是 T05+T06 联合版本的全量验收。
+
+## 增量：当前版本的候选留存（验收延后）
+
+在 PR #24 的上述候选之后，按所有者要求继续开发，不等待实机复验。将候选引用持久化的决定交回拥有当前约定版本的 T04 内核：沿用既有事务锁和路径校验，原有 version 1 / 无 candidates 的记录仍可读取。准入函数仍只读，仅显式 retention use case 在证据通过后发起留存，内核在实际写入事务中再次检查当前 scope 和 revision；无新增模型调用。
+
+- 每个有效版本最多留存 16 个候选引用（仅观察 ID、视听证据 ID、来源、模拟标记、留存时间），满额明确返回容量不足，不静默覆盖；同一观察重复留存不重复记录，证据引用冲突拒绝。数量限制是首个受控 slice 的保守实现，不是新的用户生活额度。
+- 重开后可按当前版本查询；改口或撤回在同一个约定写入事务中清除旧候选引用，静默结束不自动发送。原始自主经历与其数据仍由原存储负责，不在这里复制；未接入任何发送器或新建投递队列。
+- 模拟内核使用独立的 owner-agreements.simulation.json，且模拟标记无法作为实际留存进入默认 live 内核；测试使用临时目录，不写正式记忆。真实宿主未安装这个版本，真实声学证据仍缺失。
+- 开发自检：T04 内核 + T05 回放 14/14 PASS（7 个既有 T04、4 个原 T05、3 个新增留存回归）；patch coverage、隐私扫描、diff check 通过。Windows 全量 CI、真实 Host 和联合场景尚待独立验收；上一节 294/294 仅属于原代码候选，并非本增量结果。
+- QQ 原消息仍不能从 _lifeTrackUser 的展开文本推断。已定位真正派发入口为 OneBot InboundPipeline 的结构化 message 与 dispatchFollowup 生成的 Host user message；下一步必须把原始 plain-text 来源与确切 Host inbox/claimed 的消息 ID 绑定，并拒绝引用、转发、合成消息、重试及无法唯一关联的合并/steer。未启用 QQ 约定工具。

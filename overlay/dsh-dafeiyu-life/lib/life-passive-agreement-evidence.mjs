@@ -40,3 +40,15 @@ export function createPassiveAgreementEvidence({kernel,readObservation,mode='liv
     }catch{return deny('observation-evidence-unavailable')}
   }
 }
+
+/** Explicit retention use case. Admission by itself remains read-only.
+ * The kernel owns storage and the final revision/identity check. No sender.
+ */
+export function createPassiveAgreementRetention(deps){
+  const assess=createPassiveAgreementEvidence(deps)
+  if(typeof deps?.kernel?.retainOpportunity!=='function')throw TypeError('candidate storage unavailable')
+  return (context,input)=>{
+    const result=assess(context,input)
+    return result.ok?deps.kernel.retainOpportunity(context,result):result
+  }
+}

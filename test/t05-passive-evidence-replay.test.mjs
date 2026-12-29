@@ -4,7 +4,7 @@ import {mkdtempSync,rmSync,readdirSync} from 'node:fs'
 import {tmpdir} from 'node:os'
 import {join} from 'node:path'
 import {agreementScope,createLifeAgreementKernel} from '../overlay/dsh-dafeiyu-life/lib/life-agreement-kernel.mjs'
-import {createPassiveAgreementEvidence} from '../overlay/dsh-dafeiyu-life/lib/life-passive-agreement-evidence.mjs'
+import {createPassiveAgreementEvidence,createPassiveAgreementRetention} from '../overlay/dsh-dafeiyu-life/lib/life-passive-agreement-evidence.mjs'
 
 const scope=agreementScope({accountTag:'a'.repeat(16),characterId:'test-role',ownerUid:'123456',ownerQQ:'789012'})
 const baseTime=new Date(2026,11,29,21).getTime(),midnight=new Date(2026,11,30).getTime()
@@ -15,7 +15,8 @@ function setup(t){
   const dir=mkdtempSync(join(tmpdir(),'xiaoman-t05-isolated-'))
   t.after(()=>rmSync(dir,{recursive:true,force:true}))
   let now=baseTime,live=true,reads=0
-  const kernel=createLifeAgreementKernel({dataDir:dir,withLock:fn=>fn(),validateDataPath:()=>dir,now:()=>now})
+  const makeKernel=(mode='isolated-simulation')=>createLifeAgreementKernel({dataDir:dir,withLock:fn=>fn(),validateDataPath:()=>dir,now:()=>now,mode})
+  const kernel=makeKernel()
   const context={scope,isCurrent:()=>live}
   const accept=kernel.change({...context,eventId:'sim-accept',request:'空站台只有风声无配乐，今晚别推'},
     {action:'accept',expectedRevision:0,subject:'空站台',sound:'风声',excludeMusic:true,quietUntil:midnight,evidence:'空站台只有风声无配乐，今晚别推'})
@@ -24,7 +25,8 @@ function setup(t){
   const readObservation=id=>{reads++;return observations.get(id)}
   const assess=createPassiveAgreementEvidence({kernel,readObservation,mode:'isolated-simulation'})
   const input=id=>({agreementId:accept.id,revision:1,observationId:id})
-  return {dir,kernel,context,observations,assess,input,readObservation,reads:()=>reads,clock:n=>now=n,invalidate:()=>live=false}
+  const retain=createPassiveAgreementRetention({kernel,readObservation,mode:'isolated-simulation'})
+  return {dir,kernel,makeKernel,context,observations,assess,retain,input,readObservation,reads:()=>reads,clock:n=>now=n,invalidate:()=>live=false}
 }
 
 test('S03 isolated simulation: title-only, ASR-only and an entire unmatched batch retain nothing',t=>{
@@ -42,7 +44,7 @@ test('S03 isolated simulation: title-only, ASR-only and an entire unmatched batc
   assert.equal(outcomes[4].reason,'observation-no-match')
   assert.equal(f.kernel.current(f.context).agreement.status,'active')
   // Only current agreement exists in temp home; no memory, queue or task.
-  assert.deepEqual(readdirSync(f.dir),['owner-agreements.json'])
+  assert.deepEqual(readdirSync(f.dir),['owner-agreements.simulation.json'])
 })
 
 test('S03/S04 isolated simulation: qualified candidate may be retained, quiet never grants sending, stale condition rejected',t=>{
@@ -93,4 +95,60 @@ test('T05 evidence provider invalidation between read and version check cannot y
     f.invalidate();return observed(id)
   }})
   assert.equal(assess(f.context,f.input('wind')).ok,false)
+})
+
+test('S03/S04 retained candidate survives reopen without becoming a delivery or production record',t=>{
+  const f=setup(t)
+  f.observations.set('wind',observed('wind'))
+  const retained=f.retain(f.context,f.input('wind'))
+  assert.equal(retained.ok,true)
+  assert.equal(retained.retained,true)
+  assert.equal(retained.quiet,true)
+  assert.equal('maySend' in retained,false)
+  const ref={agreementId:retained.agreementId,revision:retained.revision}
+  const reopened=f.makeKernel()
+  assert.deepEqual(reopened.currentCandidates(f.context,ref).candidates,[retained.candidate])
+  const duplicate=f.retain(f.context,f.input('wind'))
+  assert.equal(duplicate.duplicate,true)
+  assert.equal(reopened.currentCandidates(f.context,ref).candidates.length,1)
+  f.clock(midnight+60_000)
+  assert.equal(reopened.currentCandidates(f.context,ref).quiet,false)
+  assert.equal(reopened.currentCandidates(f.context,ref).candidates.length,1)
+  const production=f.makeKernel('live')
+  assert.equal(production.current(f.context).agreement,null)
+  assert.equal(production.retainOpportunity(f.context,f.assess(f.context,f.input('wind'))).ok,false)
+  assert.deepEqual(readdirSync(f.dir),['owner-agreements.simulation.json'])
+  const other={...f.context,scope:'b'.repeat(64)}
+  assert.equal(reopened.currentCandidates(other,ref).ok,false)
+})
+test('candidate mutation is fenced by current conditions, conflicting evidence and identity',t=>{
+  const f=setup(t)
+  f.observations.set('wind',observed('wind'))
+  const retained=f.retain(f.context,f.input('wind'))
+  const old=f.assess(f.context,f.input('wind'))
+  const ref={agreementId:old.agreementId,revision:old.revision}
+  f.observations.set('wind',{...observed('wind'),audio:{...observed('wind').audio,evidenceId:'changed-audio'}})
+  assert.equal(f.retain(f.context,f.input('wind')).reason,'candidate-evidence-conflict')
+  assert.deepEqual(f.kernel.currentCandidates(f.context,ref).candidates,[retained.candidate])
+  const change=f.kernel.change({...f.context,eventId:'sim-correct',request:'改成雨声'},{action:'revise',expectedRevision:1,sound:'雨声',evidence:'改成雨声'})
+  assert.equal(change.ok,true)
+  assert.equal(f.kernel.retainOpportunity(f.context,old).reason,'agreement-not-current')
+  assert.equal(f.kernel.currentCandidates(f.context,ref).ok,false)
+  assert.deepEqual(f.makeKernel().currentCandidates(f.context,{...ref,revision:2}).candidates,[])
+  f.observations.set('rain',observed('rain','雨声'))
+  const next=f.assess(f.context,{...f.input('rain'),revision:2})
+  f.invalidate()
+  assert.equal(f.kernel.retainOpportunity(f.context,next).ok,false)
+})
+test('a rejected observation writes no candidate and revocation removes retained references',t=>{
+  const f=setup(t)
+  f.observations.set('rain',observed('rain','雨声'))
+  assert.equal(f.retain(f.context,f.input('rain')).ok,false)
+  const ref={agreementId:f.input('rain').agreementId,revision:1}
+  assert.deepEqual(f.kernel.currentCandidates(f.context,ref).candidates,[])
+  f.observations.set('wind',observed('wind'))
+  assert.equal(f.retain(f.context,f.input('wind')).ok,true)
+  assert.equal(f.kernel.change({...f.context,eventId:'sim-revoke',request:'不用留了'},{action:'revoke',expectedRevision:1,evidence:'不用留了'}).ok,true)
+  assert.equal(f.makeKernel().currentCandidates(f.context,ref).ok,false)
+  assert.equal(f.kernel.current(f.context).agreement.quietUntil,midnight)
 })
