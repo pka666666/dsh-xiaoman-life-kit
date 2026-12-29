@@ -607,7 +607,10 @@ export class AsyncTaskRunner {
                 const stopped = await Promise.race([execution.then(() => true), realDelay(2000).then(() => false)]);
                 await Promise.race([dispose(), realDelay(2000)]);
                 if (!this._terminal(task)) {
-                    const cancelled = task.cancelRequested === true;
+                    // A runner-driven timeout asks the bridge handle to cancel, which
+                    // marks cancelRequested for the dispatch guard. That flag must not
+                    // reclassify a deadline as a user cancellation.
+                    const cancelled = task.cancelRequested === true && task.timeoutRequested !== true;
                     await this._finalize(task, cancelled ? 'cancelled' : 'failed', {
                         error: cancelled
                             ? '已请求取消；执行器未能及时结束，已请求释放会话'
