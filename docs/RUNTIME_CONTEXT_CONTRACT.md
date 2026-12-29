@@ -214,3 +214,8 @@ The first concrete RuntimeContextV1 slice is wired to the QQ background-task pat
 - `scripts/install-overlay.mjs` now installs the shared RuntimeContext module to `<DSH_HOME>/shared/`; the offline staging mirror reproduces the actual DSH path. An incremental OneBot overlay-sync patch carries the package-local changes.
 
 Limits: accountGeneration is currently a process-local OneBot transport generation, not a durable account generation shared with Life/Bilibili. Turn identity is null because the `/task` command adapter does not yet pass a verified source message/turn ID. The RuntimeContext does not itself grant permissions; current policy checks remain at the execution boundary. Real DSH staging is still required before claiming host-runtime acceptance.
+
+
+### 11.1 Offline and release-patch verification
+
+The first QQ slice passed Windows Node 24 CI on commit `372ed003e6ca26743af477a5cb6f22a523d9e07c`: 127-file syntax check, all 4 `check-all` gates, 201/201 offline tests (0 failed / 0 skipped), privacy scan, Life 2.8.7 patch application and 50-file exact overlay comparison, OneBot 0.12.1 patch application and 28-file exact overlay comparison, native ESM memory runtime integration, and cross-session rebind integration. This proves the repository's offline and release-patch gates; it does not prove a live DSH Desktop staging run.
