@@ -226,3 +226,10 @@
 ## T01 后续：两项模块职责完成证据分类
 
 在 CI #904 的 AST 图基础上，逐项查看了 `owner-dm-agent.mjs`、QQ `tools.js` 的实际 import/exports 与公开职责，新增两条窄分类：`owner-dm-agent.mjs` → behavior-application（Owner DM agent/use-case orchestration）；`dsh-onebot-qq/lib/tools.js` → channel（OneBot tool registration、协议参数适配与工具调用入口）。新增 `test/architecture-boundaries.test.mjs` 回归锁定这两条记录。分类数由 7 增至 9，未分类由 431 降至 429；这不代表文件内每个函数均完成迁移，也不豁免入口内部的业务判断。Life `index.js`（292 imports/1,072,299 chars）及 `long-term-memory.mjs` 仍混合多个职责，暂不整文件标成 composition root 或 memory kernel/application，需按函数/写入点拆分证据后再定。
+
+
+## 2026-12-29 T01 后续分类候选
+
+- 远端核对：集成分支 HEAD `2697de5`，CI #912 SUCCESS；Windows Node 24 完整门禁、发行补丁应用/Overlay 对比、Acorn AST 审计均通过。#911 也 SUCCESS。
+- 新审查并登记两个模块：`life-passive-agreement-evidence.mjs` 为行为应用层（证据准入/保留用例，内核持有最终状态）；`qq-owner-agreement-gate.mjs` 为 QQ 接入层（当前主人轮次与生命周期适配，不拥有约定状态）。新增分类回归测试。
+- 本次候选提交仅包含分类和测试，待新 CI 结果。历史循环、动态加载契约和剩余 427 个未分类模块仍待审查。未做真实 Host/QQ 实机验收，不放行 T01/T07。
