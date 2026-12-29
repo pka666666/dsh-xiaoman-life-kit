@@ -318,7 +318,7 @@ No implementation is claimed yet. The actual installed 0.3.0-rc.5 package tree m
 
 ### 2026-12-29 — Token 汇总 CI 失败定位与修复
 
-- 检查 Windows Actions run `52431312248`：语法 135 文件、patch coverage、privacy scan 均通过；离线测试 260/261，唯一失败 `test/model-usage-journal.test.mjs`。根因：`byRoute` 的合法 `provider/model` 组合键包含 `/`，被原 SAFE 单标识校验拒绝，导致 `byRoute.unavailable` 不存在。
+- 检查 Windows Actions run `run-A`：语法 135 文件、patch coverage、privacy scan 均通过；离线测试 260/261，唯一失败 `test/model-usage-journal.test.mjs`。根因：`byRoute` 的合法 `provider/model` 组合键包含 `/`，被原 SAFE 单标识校验拒绝，导致 `byRoute.unavailable` 不存在。
 - 修复为只允许两个独立 SAFE 标识符之间出现单个 `/`；不符合格式的键仍进入 `other`。测试改为断言 `unavailable/unavailable` 分组。
 - 修复提交：`a862863`、`38046d1`。尚未取得修复后 Windows CI 结果，当前仍标记未验证；需要 PR #15 Actions 复跑并确认全门禁通过。
 - 不涉及模型、人格、调度、记忆或自主行为修改；未合并 main、未部署生产。
@@ -337,11 +337,11 @@ No implementation is claimed yet. The actual installed 0.3.0-rc.5 package tree m
 - 将 `invokeMemeRulesUpdatePrompt()` 纳入现有 account-scoped journal，记录解析后的 provider/model、provider usage、wrapper duration、结果/失败与 admission 标记；不增加模型调用，不记录 prompt/reply，不新建第二套账本。
 - `dailySummary()` 新增 `memeRules` 明确计数，byScene/byRoute 同时归因 Token。为兼容旧口径，`professional` 仍包含该类调用，因此 `memeRules` 是其重叠子类，不能与 professional 相加。
 - 新增独立测试覆盖 memeRules 分类及路由/场景 Token 归因。提交：`e3b73de`、`0052172`、`5cfe203`。
-- 先前 Windows CI `52435731535` 启动时尚未包含本批代码；最新 PR head 还没有新 run，仍待 Windows CI 验证。
+- 先前 Windows CI `run-B` 启动时尚未包含本批代码；最新 PR head 还没有新 run，仍待 Windows CI 验证。
 
 
 ### 2026-12-29 — CI 发现路由正则转义语法错误并修复
 
-- Windows CI run `52435731535` 在语法检查阶段失败：`model-invocation-journal.mjs` 的 provider/model 组合正则把 `/` 前的反斜杠重复转义，导致 JavaScript 正则字面量语法错误；测试阶段未执行。
+- Windows CI run `run-B` 在语法检查阶段失败：`model-invocation-journal.mjs` 的 provider/model 组合正则把 `/` 前的反斜杠重复转义，导致 JavaScript 正则字面量语法错误；测试阶段未执行。
 - 已修正为单个转义符，提交 `72462f3f0c3be5da7f8e6f2bb3577d444b144eaa`。
-- 新 Windows CI run `52435935331` 已创建，当前排队/执行中；未取得最终结果前不得标记通过。
+- 新 Windows CI run `run-C` 已创建，当前排队/执行中；未取得最终结果前不得标记通过。
