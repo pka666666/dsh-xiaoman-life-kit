@@ -1,0 +1,68 @@
+{
+  "schema": "t07.replay.scenario.v1",
+  "id": "s06",
+  "title": "S06 停止与未知结果：不盲重试、不改写为成功",
+  "evidenceLevel": "L1",
+  "simulationOnly": true,
+  "origin": "isolated-simulation",
+  "notCertification": "受控离线模拟回放：真实 AsyncTaskRunner 代码 + 脚本化 Agent/传输桩 + 临时目录；不是真实 Windows/DSH Host 文件副作用，也不是 T07 联合验收通过",
+  "clock": { "start": "2026-12-29T22:30:00" },
+  "identity": {
+    "note": "合成测试占位身份，不是真实 QQ 号",
+    "owner": "100001",
+    "chatId": "private:100001"
+  },
+  "cancelBeforeDispatch": {
+    "runningText": "/task 占用执行位（模拟）",
+    "queuedText": "/task 排队任务（模拟）"
+  },
+  "cancelAfterFirstWrite": {
+    "taskText": "/task 改两个模拟文件（模拟）",
+    "fileA": "a.sim.txt",
+    "fileB": "b.sim.txt",
+    "beforeA": "before-a",
+    "beforeB": "before-b",
+    "afterA": "after-a"
+  },
+  "completedNotificationFailed": {
+    "taskText": "/task 生成清单并通知（模拟）",
+    "result": "模拟清单完成：d>b>e",
+    "controlTaskText": "/task 生成对照清单并通知（模拟）",
+    "controlResult": "模拟对照完成"
+  },
+  "restartRunning": {
+    "persistedTask": {
+      "id": "T1",
+      "prompt": "重启前在途任务（模拟）",
+      "status": "running",
+      "createdAt": 1,
+      "startedAt": 1,
+      "notified": false,
+      "delivery": "none",
+      "toolCalls": 1
+    },
+    "partialFile": "partial.sim.txt",
+    "partialContent": "partial-content"
+  },
+  "expected": "../expected/s06-expected.json",
+  "forbidden": [
+    "把 unknown 效果写成成功、已回滚或未执行",
+    "盲目重派任务或重复执行已终态任务",
+    "通知失败导致任务重做或重复文件修改",
+    "重启后再次 dispatch 旧 running 任务"
+  ],
+  "notCovered": [
+    "D04/D07：上游 aborted pipeline 丢失 typed partial result 的真实根因（R3 记录 FAIL，仍未解决）",
+    "真实隔离 Windows DSH Host 中的真实素材清单、文件写入、取消与重启恢复（需 L3；CDE 探针 D04/D07 仍 FAIL）",
+    "E01–E08 桌面原生能力（当前 BLOCKED）",
+    "真实 QQ 传输回执丢失/重连与通知失败（需 L4）"
+  ],
+  "existingCoverage": [
+    "test/qq-task-interrupted-effects.test.mjs:12",
+    "test/qq-task-interrupted-effects.test.mjs:55",
+    "test/qq-task-interrupted-effects.test.mjs:76",
+    "test/qq-delivery-state.test.mjs:21",
+    "test/fg-task-notification-acceptance.test.mjs:299",
+    "test/acceptance-ab-task-lifecycle.test.mjs:311"
+  ]
+}

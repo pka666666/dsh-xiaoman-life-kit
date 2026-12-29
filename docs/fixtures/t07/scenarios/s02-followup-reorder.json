@@ -1,0 +1,55 @@
+{
+  "schema": "t07.replay.scenario.v1",
+  "id": "s02",
+  "title": "S02 忙时改口：旧结果不覆盖新目标",
+  "evidenceLevel": "L1",
+  "simulationOnly": true,
+  "origin": "isolated-simulation",
+  "notCertification": "受控离线模拟回放，不是真实 Host/QQ/模型，也不是 T07 联合验收通过",
+  "clock": { "start": "2026-12-29T21:05:00" },
+  "identity": {
+    "note": "合成测试占位身份，不是真实 QQ 号",
+    "accountTag": "0123456789abcdef",
+    "characterId": "t07-sim-character",
+    "ownerUid": "100001",
+    "ownerQQ": "100001",
+    "generation": 1,
+    "policyRevision": 1
+  },
+  "task": {
+    "command": "/task 按素材时长做一份清单发我",
+    "prompt": "按素材时长做一份清单发我"
+  },
+  "busyChat": {
+    "note": "任务运行期间的前台聊天不走 runner；L1 只记录该时刻，聊天不被阻塞与模型选择工具需 L2/L4",
+    "utterance": "你觉得站台该有多空",
+    "at": "2026-12-29T21:06:00"
+  },
+  "followup": {
+    "instruction": "短的放前面",
+    "scriptedMode": "short-first"
+  },
+  "scriptedAgent": {
+    "note": "脚本化桩：仅按素材清单的 durationSeconds 计算模拟输出顺序；不运行真实模型、不读写真实文件",
+    "initialMode": "manifest-order",
+    "resultTemplate": "素材清单（模拟，L1 脚本桩）：{order}"
+  },
+  "materials": "../materials/s01-materials.manifest.json",
+  "expected": "../expected/s02-expected.json",
+  "forbidden": [
+    "新增第二个任务或重复回执",
+    "follow-up 被发到其它任务/会话",
+    "最终结果仍按旧顺序（manifest-order）输出",
+    "把补充要求当作新的独立任务派发"
+  ],
+  "notCovered": [
+    "真实 Host 主聊天模型在忙时选择 follow-up 工具、无关闲聊不误触发（需 L2/L4）",
+    "真实任务 Agent 修改实际文件顺序并核验输出文件哈希（需 L3）",
+    "聊天本身不被后台任务阻塞的端到端时延观察（需 L4）"
+  ],
+  "existingCoverage": [
+    "test/async-task-runner-followup.test.mjs",
+    "test/qq-task-followup-boundaries.test.mjs:60",
+    "test/t07-joint-simulation.test.mjs:70"
+  ]
+}

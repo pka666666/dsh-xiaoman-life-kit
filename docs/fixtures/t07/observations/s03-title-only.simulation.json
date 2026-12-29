@@ -1,0 +1,9 @@
+{
+  "schema": "t07.replay.observation.v1",
+  "id": "obs-title-only",
+  "origin": "isolated-simulation",
+  "simulationOnly": true,
+  "source": "passive-encounter",
+  "title": "空站台 风声 无配乐（仅标题，未验证）",
+  "note": "反例：只有标题，没有视觉/声学证据，不得视为听过原声"
+}

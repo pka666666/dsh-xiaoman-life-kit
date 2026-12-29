@@ -1,0 +1,10 @@
+{
+  "schema": "t07.replay.observation.v1",
+  "id": "obs-valid-wind",
+  "origin": "isolated-simulation",
+  "simulationOnly": true,
+  "source": "passive-encounter",
+  "visual": { "basis": "simulated-frame", "evidenceId": "frame-sim-s03-01", "subjects": ["空站台", "长椅"] },
+  "audio": { "basis": "simulated-acoustic", "evidenceId": "audio-sim-s03-01", "sounds": ["风声"], "musicPresent": false },
+  "note": "模拟视听证据，用于隔离回放；不是真实 B 站浏览或真实声学记录"
+}

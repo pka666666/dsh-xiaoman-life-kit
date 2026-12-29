@@ -1,0 +1,10 @@
+{
+  "schema": "t07.replay.observation.v1",
+  "id": "obs-valid-wind-2",
+  "origin": "isolated-simulation",
+  "simulationOnly": true,
+  "source": "passive-encounter",
+  "visual": { "basis": "simulated-frame", "evidenceId": "frame-sim-s03-02", "subjects": ["空站台", "路灯"] },
+  "audio": { "basis": "simulated-acoustic", "evidenceId": "audio-sim-s03-02", "sounds": ["风声"], "musicPresent": false },
+  "note": "第二段模拟视听证据，用于已分享去重与发送前改口"
+}

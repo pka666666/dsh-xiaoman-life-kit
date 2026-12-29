@@ -269,3 +269,10 @@ CI #870 分类覆盖回归、#875 Acorn 8.15.0 真实解析专项均 SUCCESS。�
 - 真实 DSH 0.3.0-rc.5 隔离 Host（脚本化 LLM）：素材清单任务与运行中取消通过；task-guard/qq-tool-guard/task-agent 探针通过；D04/D07 仍因上游 pipeline 丢弃 typed partial 失败；E01–E08 未重跑保持 BLOCKED。真实模型/QQ 未验，不改变 T06/T07/T11 放行状态。
 - T11 前置仅离线验证（followup 复用、workspace 复用边界、live guard、Skill 只传做法不继承身份权限）；未扩展 Skill 系统、未重构 T11。详见 docs/T06_T11_REAL_HOST_VERIFICATION_20261230.md。
 - 追加（`c48363f`）：核对候选 `593e275` 仍含“已完成/✅”误导文案，未采用；本分支统一文案修复保留。隔离真实 Host 探针新增执行中独立聊天、运行中 followup 改排序+追加、通知离线后重启仅补发一次且不重跑，均通过（脚本化 LLM，非真实模型/QQ）。只读 CUA 握手探针 `verify-t06-cua-handshake.mjs` 在隔离 helper 副本上 `getCapabilities/listApps` 成功，无窗口/输入/截图行为，E01–E08 仍未执行；D04/D07 上游 typed partial 根因不变。
+
+## T07 测试准备 P1：L0/L1 隔离联合回放夹具（分支 codex/t07-replay-fixtures-20261230）
+
+- 基线 `c35dc88fb32d55c561ee4af9accfb380b756acf9`；实现提交 `<待回填>`。详见 `docs/T07_REPLAY_FIXTURES_20261230.md`。
+- **无迁移、无状态写入者/配置归属变化**：未改 overlay、shared、patches、运行时注册/释放或任何生产路径；未新增模块分类、未删除旧路径、未调整依赖图，AST/分类/发行数字与基线一致。
+- 新增仅为测试资产：`docs/fixtures/t07/`（L1 隔离模拟夹具，`simulationOnly:true`）、`scripts/t07-joint-replay.mjs`（只读调用现有约定 kernel/application、T05 证据用例、`AsyncTaskRunner`、QQ durable 存储，输出只写系统临时目录）、`test/t07-replay-fixtures.test.mjs`（纳入 `check-all` 离线门禁）。
+- 旧路径退出条件：不适用（未迁移任何调用者）。已知缺口不变：T05 `createPassiveAgreementRetention` 仍无生产接线；S06 D04/D07 与 E01–E08 未解决。T07 未放行，本记录不改变任何任务状态。

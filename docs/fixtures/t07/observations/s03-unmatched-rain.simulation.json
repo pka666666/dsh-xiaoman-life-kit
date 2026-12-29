@@ -1,0 +1,10 @@
+{
+  "schema": "t07.replay.observation.v1",
+  "id": "obs-unmatched-rain",
+  "origin": "isolated-simulation",
+  "simulationOnly": true,
+  "source": "passive-encounter",
+  "visual": { "basis": "simulated-frame", "evidenceId": "frame-sim-s03-04", "subjects": ["空站台"] },
+  "audio": { "basis": "simulated-acoustic", "evidenceId": "audio-sim-s03-04", "sounds": ["雨声"], "musicPresent": false },
+  "note": "有效证据但声学不匹配当前约定的“风声”条件"
+}

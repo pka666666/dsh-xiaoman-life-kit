@@ -1,0 +1,61 @@
+{
+  "schema": "t07.replay.scenario.v1",
+  "id": "s05",
+  "title": "S05 换人换群：两管理员 / 普通成员 / 两群 / 未知身份",
+  "evidenceLevel": "L1",
+  "simulationOnly": true,
+  "origin": "isolated-simulation",
+  "notCertification": "受控离线模拟回放；仅覆盖 AsyncTaskRunner 权限/归属与 durable store 存储层 20 轮裁剪，不是真实 Host/Windows 联合演示，也不是 T07 联合验收通过",
+  "clock": { "start": "2026-12-29T22:00:00" },
+  "identity": {
+    "note": "合成测试占位身份，不是真实 QQ 号或群号",
+    "adminA": "100001",
+    "adminB": "100002",
+    "member": "100003",
+    "unknown": "300001",
+    "groupA": "200001",
+    "groupB": "200002",
+    "spoofChat": "private:100001",
+    "malformedChat": "private:not-a-number"
+  },
+  "adminUsers": ["100001", "100002"],
+  "tasks": {
+    "a": { "command": "/task 整理电脑资料目录并列出清单（模拟）", "prompt": "整理电脑资料目录并列出清单（模拟）" },
+    "b": { "command": "/task 汇总本周素材命名（模拟）", "prompt": "汇总本周素材命名（模拟）" }
+  },
+  "rejectionText": "仅管理员本人私聊可用",
+  "groupWindow": {
+    "note": "L0 存储层：使用真实 openQqDurableStore 在隔离临时目录验证每群 20 轮裁剪与跨群/私聊隔离；真实 Host prompt 装配中第 21 轮线索不可见需 L2 验证",
+    "turnsA": 25,
+    "turnsB": 3,
+    "retainedA": 20,
+    "firstRetainedAIndex": 6,
+    "markerPrefixA": "群A线索",
+    "markerPrefixB": "群B线索",
+    "ownerMarker": "主人私聊线索",
+    "maxGroupTurns": 20
+  },
+  "expected": "../expected/s05-expected.json",
+  "forbidden": [
+    "只认唯一主人（第二位配置管理员不可用）",
+    "普通成员通过自述、引用、同号不同 chat 或伪造 chatId 获得执行/读取",
+    "群聊携带管理员号或他人 task id 获得执行、读取或 follow-up",
+    "跨管理员/跨群/跨私聊泄露任务与日志",
+    "群聊窗口读取超过本群最近 20 轮或读到其它群/主人私聊内容"
+  ],
+  "notCovered": [
+    "两管理员 + 普通成员 + 两群的 Windows Host 级提示词装配与真实工具守卫（需 L2 与已安装 DSH 模块）",
+    "真实 Host prompt 中群 20 轮窗口外线索不可见（需 L2）",
+    "真实高权限电脑任务（原生工具/PTC/桌面执行，E01–E08 仍 BLOCKED，需 L3/L4）",
+    "真实 QQ 群/私聊收发与账号代际（需 L4）"
+  ],
+  "existingCoverage": [
+    "test/identity-boundary.test.mjs",
+    "test/async-task-admin.test.mjs",
+    "test/acceptance-ab-runtime-context.test.mjs",
+    "test/qq-durable-store.test.mjs:51",
+    "test/t07-joint-simulation.test.mjs:92",
+    "scripts/verify-task-guard-host.mjs",
+    "scripts/verify-qq-tool-guard-host.mjs"
+  ]
+}

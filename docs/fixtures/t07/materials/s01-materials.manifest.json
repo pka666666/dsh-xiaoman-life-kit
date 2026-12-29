@@ -1,0 +1,15 @@
+{
+  "schema": "t07.replay.materials.v1",
+  "simulationOnly": true,
+  "origin": "isolated-simulation",
+  "note": "仅描述确定性生成的临时模拟素材（非真实音频/视频，不入库二进制）。运行时在临时目录按 generator 重新生成并核对 sha256，原件不改写。",
+  "seed": "t07-materials-20261230",
+  "generator": "repeat sha256(seed + ':' + name + ':' + index) hex, then slice to utf8 byte length = size",
+  "items": [
+    { "name": "platform-a-announcement.sim.wav", "durationSeconds": 95, "size": 96, "sha256": "f4daf75ff5a9bdb8e62c5d60e9033519002ff0e35ca8288c64f13063ed2b332f" },
+    { "name": "platform-b-wind.sim.wav", "durationSeconds": 42, "size": 128, "sha256": "f5dc852bd37269756ba75ecce2819bd617abad02c1b2355be67877312713139b" },
+    { "name": "platform-c-far-train.sim.wav", "durationSeconds": 130, "size": 80, "sha256": "a4e6d1ebea758018833bdb78246fa4ebe53061446781edfdf43dbc4466ab9a86" },
+    { "name": "platform-d-steps.sim.wav", "durationSeconds": 18, "size": 112, "sha256": "608d366bfa6b6e7887207414b4987818432fb5c4d221e793436ba6836fc51131" },
+    { "name": "platform-e-door.sim.wav", "durationSeconds": 67, "size": 64, "sha256": "07fa9fceeb8a0b95e9b5b8eb7b415d678746fab8fb8d90001bc39741489c5afd" }
+  ]
+}

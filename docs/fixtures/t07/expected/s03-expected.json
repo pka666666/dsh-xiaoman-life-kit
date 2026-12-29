@@ -1,0 +1,25 @@
+{
+  "schema": "t07.replay.expected.v1",
+  "scenario": "s03",
+  "evidenceLevel": "L1",
+  "simulationOnly": true,
+  "phases": {
+    "title-then-valid": {
+      "candidateCount": 1,
+      "candidateOrigin": "isolated-simulation",
+      "candidateSimulationOnly": true,
+      "candidateKeys": ["audioEvidenceId", "observationId", "origin", "retainedAt", "simulationOnly", "visualEvidenceId"],
+      "quiet": true,
+      "maySendPresent": false,
+      "storeFiles": ["owner-agreements.simulation.json"],
+      "liveModeSeesAgreement": false
+    },
+    "unmatched-night": {
+      "candidateCount": 0,
+      "storeFiles": ["owner-agreements.simulation.json"],
+      "liveModeSeesAgreement": false
+    }
+  },
+  "transportCalls": 0,
+  "sendReceipts": 0
+}

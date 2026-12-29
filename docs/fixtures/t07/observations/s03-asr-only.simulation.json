@@ -1,0 +1,11 @@
+{
+  "schema": "t07.replay.observation.v1",
+  "id": "obs-asr-only",
+  "origin": "isolated-simulation",
+  "simulationOnly": true,
+  "source": "passive-encounter",
+  "title": "空站台 风声 无配乐",
+  "visual": { "basis": "simulated-frame", "evidenceId": "frame-sim-s03-asr-01", "subjects": ["空站台"] },
+  "audio": { "basis": "asr", "evidenceId": "asr-sim-s03-01", "sounds": ["风声"], "musicPresent": false },
+  "note": "反例：ASR 文本不是声学证据，basis 不是 simulated-acoustic"
+}
