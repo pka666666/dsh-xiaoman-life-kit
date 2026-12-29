@@ -465,3 +465,10 @@ PR #15 最新 head `3632a430b121a38e0062d6d01297b0f715a86925` 已通过 Windows 
 - T07 仍未执行。T04–T06 集成候选 Windows CI #821 的 310/310 离线测试和 pinned npm parity 不是联合演示证据。
 - 当前主要缺口：S01 同一自然输入拆分约定与即时任务；S02 正在执行的任务接收自然语言 follow-up 并更新排序；S03/S04 真实观察或明确模拟经历接入现有 QQ 自然接话；S05 两管理员与普通成员跨群隔离联合演示；S06 真实 Windows Host 部分写入/通知失败/重启核对。
 - 按锁定任务依赖，T07 前置 T02/T05/T06 仍未全部达到真实场景结束条件。实机复验暂缓时只准备隔离数据与脚本，不提前宣称 T07 通过，不进入 T08。
+
+## T06/T07 S02 follow-up 路由增量（2026-12-29）
+
+- 新增 AsyncTaskRunner.followup：管理员当前私聊、当前账号、仍运行任务的权限与归属检查；一个活动任务可省略 task_id，多任务时返回 ambiguous-task 并要求明确选择；完成/取消/权限撤销/账号变化均拒绝。
+- task Agent handle 新增 guarded followup，向原 Agent session 投递最多 500 字补充要求，不创建新任务/新 Agent。QQ 主聊天 Agent 注册 admin-gated qq_task_followup 工具，chatId 从当前 session 映射，不接受模型提供的身份/账号/聊天 ID。
+- 新增测试覆盖有效/无效/多任务歧义/指定 task_id。集成分支最新代码 head aa5b1fd759dc3d1533365c692094544fc02f05a4 的 Windows Node 24 [CI #835](https://github.com/pka666666/dsh-xiaoman-life-kit/actions/runs/52533210519) SUCCESS：312/312；Life 2.8.7 54 文件、OneBot 0.12.1 33 文件 pinned npm patch parity；agreement/memory/Session rebind probes PASS。
+- S02 仍需实机：真实 Host 主聊天模型调用工具、follow-up 进入原 task Agent、排序更新落实到文件、无关聊天不误触发。T06 D04/D07 根因仍未解决；T07 尚未执行。
