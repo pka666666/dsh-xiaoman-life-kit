@@ -59,6 +59,7 @@ try {
     connection: { selfId:'bot-01', socket:{ id:'offline-socket-1' }, accountGeneration:1 }, config:{}, log() {},
     workspaceRegistry: { resolveByPath: () => workspace, create() { throw Error('unexpected') } },
   }
+  const originalSocket = deps.connection.socket
   const bridge = Object.assign(Object.create(ChatBridge.prototype), {
     deps, stopping: false, registry: { effectiveCwd: () => cwd, modelWiring: () => ({provider:'offline',model:'probe'}) },
   })
@@ -136,6 +137,7 @@ try {
   deps.connection.accountGeneration--
   deps.connection.socket = { id:'offline-socket-2' }
   await check(b, /连接代际/)
+  deps.connection.socket = originalSocket
   deps.connection.selfId = 'bot-02'
   await check(b, /账号身份/)
   assert.equal(ctx.agents.list().length, handles.length)
