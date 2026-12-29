@@ -41,3 +41,10 @@ T06 并行风险隔离：PR #23 的代码 `1300983844e5` [Windows CI #774](https
 - 模拟内核使用独立的 owner-agreements.simulation.json，且模拟标记无法作为实际留存进入默认 live 内核；测试使用临时目录，不写正式记忆。真实宿主未安装这个版本，真实声学证据仍缺失。
 - 开发自检：T04 内核 + T05 回放 14/14 PASS（7 个既有 T04、4 个原 T05、3 个新增留存回归）；patch coverage、隐私扫描、diff check 通过。Windows 全量 CI、真实 Host 和联合场景尚待独立验收；上一节 294/294 仅属于原代码候选，并非本增量结果。
 - QQ 原消息仍不能从 _lifeTrackUser 的展开文本推断。已定位真正派发入口为 OneBot InboundPipeline 的结构化 message 与 dispatchFollowup 生成的 Host user message；下一步必须把原始 plain-text 来源与确切 Host inbox/claimed 的消息 ID 绑定，并拒绝引用、转发、合成消息、重试及无法唯一关联的合并/steer。未启用 QQ 约定工具。
+
+
+## T04–T06 集成候选复核（2026-12-29）
+
+T05 的 kernel、证据准入模块、隔离回放测试与本报告已移植到 Draft PR [#25](https://github.com/pka666666/dsh-xiaoman-life-kit/pull/25)，基底为最新 T04 ownerAgreement 接线。没有复制旧 T05 分支中会回退 T04 QQ 工具/跨渠道幂等的 index.js 或 application 文件。
+
+Windows Node 24 [CI #821](https://github.com/pka666666/dsh-xiaoman-life-kit/actions/runs/52530754621) SUCCESS：310/310 离线测试；Life 2.8.7 54 文件、OneBot 0.12.1 33 文件 pinned patch apply/parity；agreement/memory/Session rebind runtime probes PASS。T05 仍部分完成：真实声学证据、可信浏览 observation provider、现有自主生活与 QQ 自然接话的实际连接和跨天体验回放尚未完成。模拟观察与 live 存储严格隔离，候选引用不授予发送权。
