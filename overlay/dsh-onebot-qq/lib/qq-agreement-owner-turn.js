@@ -7,6 +7,7 @@ import { normalizeQqUserId } from './xiaoman-qq-authority.js'
 const transportEvents = new WeakMap()
 const original = new WeakMap()
 const dispatched = new WeakMap()
+const taskDispatched = new WeakMap()
 const ingressGuards = new WeakMap()
 const userMessageId = value => {
   if(typeof value==='number'&&!Number.isSafeInteger(value))return ''
@@ -82,8 +83,9 @@ export function markDirectOwnerInput(inbound,event,{ownerId,botId,generation}={}
   original.set(inbound,source)
   return true
 }
-/** The final normal dispatch only; busy, steer, ask/answer and commands do
- * not reach this point. The source is not copied into enumerable metadata.
+/** Called after all inbound gates but before the busy-turn seam. The Life
+ * ticket remains separate from the admin-task ticket; both are weak and
+ * tied to the same exact transport event/rendered Host message.
  */
 export function markDirectOwnerDispatch(inbound,message,rendered){
   const source=original.get(inbound)
@@ -91,6 +93,7 @@ export function markDirectOwnerDispatch(inbound,message,rendered){
   if(!source||!isDirectSourceCurrent(source)||message?.kind!=='private'||message.senderId!==source.owner||
     message.messageId!==source.mid||typeof rendered!=='string'||!rendered)return false
   dispatched.set(message,{source,rendered})
+  if(message.role==='admin'&&message.plain===true)taskDispatched.set(message,{source,rendered})
   return true
 }
 export function takeDirectOwnerDispatch(message,rendered,{chatId,ownerId,botId,generation}={}){
@@ -101,6 +104,20 @@ export function takeDirectOwnerDispatch(message,rendered,{chatId,ownerId,botId,g
     ticket.source.owner!==normalizeQqUserId(ownerId)||ticket.source.bot!==normalizeQqUserId(botId))return null
   return ticket.source
 }
+/** Independent admin proof for a queued/steered busy-turn path. Taking it also
+ * discards the Life-only ticket if the normal idle dispatch did not consume it.
+ */
+export function takeDirectAdminDispatch(message,rendered,{chatId,ownerId,botId,generation}={}){
+  if(!message||typeof message!=='object')return null
+  const ticket=taskDispatched.get(message)
+  taskDispatched.delete(message)
+  dispatched.delete(message)
+  if(!ticket||message.kind!=='private'||message.role!=='admin'||message.plain!==true||
+    !isDirectSourceCurrent(ticket.source)||ticket.source.generation!==generation||ticket.rendered!==rendered||
+    chatId!=='private:'+ticket.source.owner||ticket.source.owner!==normalizeQqUserId(ownerId)||
+    ticket.source.bot!==normalizeQqUserId(botId))return null
+  return ticket.source
+}
 
 /** One tracker per QQ agent context, not a reusable role or identity cache.
  * A new dispatch/claim invalidates the old view; no FIFO guessing.
@@ -109,6 +126,7 @@ export function takeDirectOwnerDispatch(message,rendered,{chatId,ownerId,botId,g
 export function createQQAgreementTurnTracker(){
   let pending=null,active=null
   function clear(){pending=null;active=null}
+  function endTurn(){active=null}
   function prepare(source,message,isCurrent){
     clear()
     const id=hostId(message),text=hostText(message)
@@ -117,32 +135,48 @@ export function createQQAgreementTurnTracker(){
     pending={source,id,text,isCurrent}
     return true
   }
+  function prepareSteer(source,message,isCurrent,turn){
+    clear()
+    const id=hostId(message),text=hostText(message)
+    if(!source||!id||message?.role!=='user'||message.source?.kind!=='plugin:dsh-onebot'||text===null||
+      typeof isCurrent!=='function'||!Number.isSafeInteger(turn)||turn<=0||!currentProof(isCurrent))return false
+    active={source,id,text,isCurrent,turn,steered:true}
+    return true
+  }
   function claim(payload){
-    // A replay of the exact same claim is harmless; a different claim clears it.
+    // Internal Host bookkeeping claims are not evidence that a pending
+    // producer-owned QQ message was replaced. The inserted event is the
+    // authoritative invalidator for a genuinely newer QQ user message.
     const message=payload?.message,turn=payload?.turn
+    if(!Number.isSafeInteger(turn)||turn<=0)return false
     const current=active??pending
-    const matches=current&&Number.isSafeInteger(turn)&&turn>0&&message?.role==='user'&&
-      message.source?.kind==='plugin:dsh-onebot'&&hostId(message)===current.id&&
-      hostText(message)===current.text&&currentProof(current.isCurrent)
-    if(active&&matches&&active.turn===turn)return true
-    if(!pending||!matches){clear();return false}
+    if(!current)return false
+    const matches=message?.role==='user'&&message.source?.kind==='plugin:dsh-onebot'&&
+      hostId(message)===current.id&&hostText(message)===current.text&&currentProof(current.isCurrent)
+    if(active){
+      if(active.steered)return matches
+      if(active.turn===turn&&matches)return true
+      if(active.turn!==turn)clear()
+      return false
+    }
+    if(!matches){
+      if(message?.role==='user'&&message.source?.kind==='plugin:dsh-onebot')clear()
+      return false
+    }
     active={...pending,turn};pending=null
     return true
   }
   function inserted(payload){
     const message=payload?.message??payload
-    if(pending&&hostId(message)===pending.id&&hostText(message)===pending.text&&
-      message?.role==='user'&&message.source?.kind==='plugin:dsh-onebot')return
+    if(message?.role!=='user'||message.source?.kind!=='plugin:dsh-onebot')return
+    const current=active??pending
+    if(current&&hostId(message)===current.id&&hostText(message)===current.text)return
     clear()
   }
   function capture({forTask=false}={}){
     const record=active
     const current=()=>active===record&&currentProof(record?.isCurrent)
     if(!record||!current())return null
-    // It is not a capability by its string fields. The live closure must
-    // still hold at the application transaction boundary.
-    // All captures of the same Host claim share one task admission.
-    // Do not clear Life's independent agreement proof or reset on lost ACK.
     if(forTask)current.claimTaskFollowup=()=>{
       if(!current()||record.taskClaimed)return false
       record.taskClaimed=true
@@ -151,5 +185,5 @@ export function createQQAgreementTurnTracker(){
     return Object.assign(current,{mode:forTask?'task':'life',channel:'qq',messageId:record.source.mid,
       hostMessageId:record.id,ownerId:record.source.owner,botId:record.source.bot,request:record.source.request})
   }
-  return Object.freeze({prepare,claim,inserted,clear,capture})
+  return Object.freeze({prepare,prepareSteer,claim,inserted,endTurn,clear,capture})
 }
