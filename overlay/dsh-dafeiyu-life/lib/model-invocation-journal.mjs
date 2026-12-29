@@ -5,14 +5,11 @@
  */
 import {existsSync,lstatSync,mkdirSync,openSync,closeSync,writeSync,readFileSync,renameSync,constants as fsConstants} from 'node:fs'
 import {join} from 'node:path'
-import {randomUUID} from 'node:crypto'
 import {modelFailureEvidence} from './model-failure-diagnostics.mjs'
 import {dayKey} from './state.mjs'
 import {withRuntimeLogLock} from './runtime-log-retention.mjs'
 
 const fields=['inputTokens','cacheReadTokens','cacheWriteTokens','outputTokens','totalTokens']
-const phaseTimingFields=['schedulerWaitMs','hostPreparationMs','timeToFirstChunkMs','providerStreamMs']
-const safeDuration=v=>Number.isSafeInteger(v)&&v>=0&&v<=1_800_000?v:null
 const counters=()=>Object.fromEntries(fields.map(field=>[field,null]))
 const count=v=>Number.isSafeInteger(v)&&v>=0?v:null
 function safeUsage(raw){
@@ -60,7 +57,7 @@ export function createModelInvocationJournal({dataDir,getAccountTag,now=Date.now
     safeFile(current);safeFile(previous)
     return {current,previous}
   }
-  function record({scene='unknown',provider='',model='',durationMs=0,error=null,at=now(),trigger='host',expectedScope,reasoningEffort,purpose,admitted,tokenUsage,invocationId, schedulerWaitMs,hostPreparationMs,timeToFirstChunkMs,providerStreamMs}={}){
+  function record({scene='unknown',provider='',model='',durationMs=0,error=null,at=now(),trigger='host',expectedScope,reasoningEffort,purpose,admitted,tokenUsage}={}){
     try{return withRuntimeLogLock(dataDir,()=>{
       const account=String(getAccountTag()||'')
       if(expectedScope!==undefined&&String(expectedScope)!==account)return false
@@ -70,11 +67,11 @@ export function createModelInvocationJournal({dataDir,getAccountTag,now=Date.now
       const date=new Date(at)
       if(!Number.isFinite(date.getTime()))return false
       const ms=Number(durationMs)
-      const row={at:date.toISOString(),invocationId:typeof invocationId==='string'&&/^[a-f0-9-]{36}$/i.test(invocationId)?invocationId:randomUUID(),scene:SAFE.test(scene)?scene:'other',
+      const row={at:date.toISOString(),scene:SAFE.test(scene)?scene:'other',
         trigger:SAFE.test(trigger)?trigger:'host',provider:SAFE.test(provider)?provider:'unavailable',
         model:SAFE.test(model)?model:'unavailable',durationMs:Number.isFinite(ms)?Math.max(0,Math.min(1_800_000,Math.floor(ms))):0,
         result:error?'failed':'completed',errorKind:error?failureCategory(error):'',
-        schemaVersion:3,...Object.fromEntries(phaseTimingFields.map(key=>[key,safeDuration(({schedulerWaitMs,hostPreparationMs,timeToFirstChunkMs,providerStreamMs})[key])])),tokenUsage:usage??'not-reported',
+        schemaVersion:2,tokenUsage:usage??'not-reported',
         usageStatus:usage?'reported':error?'unavailable-before-finish':'not-reported',
         usageSource:usage?'provider':null,coverage:'host-model-call'}
       if(['social-decision','expression-review'].includes(purpose))row.purpose=purpose
@@ -114,7 +111,7 @@ export function createModelInvocationJournal({dataDir,getAccountTag,now=Date.now
     try{return (readRows()||[]).slice(-Math.max(1,Math.min(MAX_READ,Math.floor(Number(limit)||40))))}catch{return []}
   }
   function summarizeRows(rows){
-    const out={total:0,completed:0,failed:0,phaseTimings:Object.fromEntries(phaseTimingFields.map(key=>[key,{samples:0,totalMs:0,maxMs:0}])),usage:{reported:0,missing:0,samples:Object.fromEntries(fields.map(key=>[key,0])),totals:counters()},
+    const out={total:0,completed:0,failed:0,usage:{reported:0,missing:0,samples:Object.fromEntries(fields.map(key=>[key,0])),totals:counters()},
       wrapperDurationMs:{count:0,sum:0,max:0,histogram:{'lt1s':0,'1to5s':0,'5to15s':0,'15to60s':0,'gte60s':0}}}
     for(const row of rows){
       out.total++
@@ -129,7 +126,6 @@ export function createModelInvocationJournal({dataDir,getAccountTag,now=Date.now
         const bucket=ms<1000?'lt1s':ms<5000?'1to5s':ms<15000?'5to15s':ms<60000?'15to60s':'gte60s'
         timing.histogram[bucket]++
       }
-      for(const key of phaseTimingFields){const value=safeDuration(row[key]);if(value===null)continue;const timing=out.phaseTimings[key];timing.samples++;timing.totalMs=count(timing.totalMs+value);timing.maxMs=Math.max(timing.maxMs,value)}
       const usage=safeUsage(row.tokenUsage)
       if(!usage){out.usage.missing++;continue}
       out.usage.reported++
