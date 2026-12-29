@@ -393,9 +393,9 @@ PR #15 最新 head `3632a430b121a38e0062d6d01297b0f715a86925` 已通过 Windows 
 
 - OneBot 0.12.1 上游 release commit：`mario841859784/dsh-onebot@39689ee7f9e418edcdc7688aee18728d4def7358`；实际 npm tarball 由 patch parity 检查验证。
 - DSH tag：`dsh-v0.3.0-rc.5`，commit `42235f1263a2e7bd2e07617d27f498dcbb77a261`；`@deepseek-ai/dsh-token-meter/client` 是公开入口。
-- Windows CI #640 已通过语法、patch coverage、privacy scan、269/269 离线测试、Life 50 文件和 OneBot 29 文件 patch parity，并确认 token-meter npm 包导出声明。
-- CI #648 增加了实际 npm runtime import 和原生 turn-fold probe；第一轮发现测试沙箱缺少 dsh-util-crypto，已将该依赖加入临时 runtime 包集合，等待新一轮结果。
-- 任何离线 CI 通过都不代表真实 DSH 宿主 staging 已通过。
+- Windows Node 24 CI #660 已通过：语法、patch coverage、privacy scan、269/269 离线测试、Life 50 文件和 OneBot 29 文件逐字节（LF 归一）patch parity。
+- CI #660 还从 npm pack 加载 DSH 0.3.0-rc.5 的 token-meter、llm、util-values、brand、util-crypto、error 包；在模拟的 OneBot 插件安装路径中执行 helper 默认动态导入，真实调用 `deriveTurnTokenUsage()`，覆盖单回合、重试 attempt、compact usage stream 和 QQ journal 写入，全部通过。
+- 任何离线/合成 runtime probe 通过都不代表真实 DSH 宿主 staging 已通过；真实 Agent Session 事件交付与账号切换仍需隔离 profile 验收。
 
 ### 尚未放行
 
