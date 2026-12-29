@@ -280,3 +280,17 @@ Windows CI run 583 passed on the timing implementation: syntax 135 files; patch 
 - Final clean Windows Node 24 CI run 586 passed after temporary debug output was removed from `verify-patch-apply.mjs`.
 - Results: syntax **135 files**; patch coverage Life **49** / OneBot **28**; privacy scan clean; offline tests **265/265**; exact pinned patch application Life **50 files** and OneBot **28 files**, both byte-identical after LF normalization. No diagnostic-only code remains.
 - Phase timing implementation is now validated at source/test/distribution-patch level. Still not validated: real provider timing/usage, internal provider retry counts, actual cost calculation, QQ foreground per-turn usage, and a 24–48h live observation window.
+
+
+### 14.8 — QQ foreground coverage audit and safe measurement boundary (2026-12-29)
+
+Audited the pinned DSH `dsh-v0.3.0-rc.5` `tokenUsageProjectionDefinition` in `packages/llm/token-meter/src/usage-projection.ts`:
+
+- Its session projection exposes cumulative per-session totals with four disjoint buckets: uncached input, output, cache read and cache write. Missing cache fields are normalized to zero by the upstream projection, not guessed by XiaoMan.
+- `assistant/attempt` and `assistant/message` consume the last usage sample in their stream. A duplicate identical sample for the same turn/step is ignored; a final message sample replaces that step's provisional sample. `llm/retry-started` clears the replacement slot so a retried attempt is counted separately. Therefore the settled projection is a cumulative session total, not a per-turn or per-provider-attempt row.
+- The existing QQ `/task` path reads `sessionProjections.getProjections(agent.session).values.tokenUsage` after its isolated task session becomes idle. That is a task-session cumulative snapshot; it must not be relabeled as a single provider attempt.
+- The main QQ chat path in `ChatBridge.onSessionEvent()` currently tracks user/assistant text and turn lifecycle but does not capture token usage. This is a genuine coverage gap for ordinary QQ foreground conversation.
+
+Safe next design (not yet implemented): take a baseline cumulative projection at `turn/start`, take the settled projection at `turn/end`, and record a delta only when the same session ID/account generation remains active and every bucket is a safe nonnegative integer with no decrease. A missing projection, session rebind, account switch, or decreasing bucket yields unknown usage and resets the baseline; never estimate from prompt size. The record must be a per-turn aggregate with explicit coverage granularity, not a per-provider-attempt claim. Persist only token counters, session-scoped opaque identifiers, timestamp and provider/model only if the host can supply the exact route without exposing personal IDs. A bounded, account-scoped journal and retention policy are required before a 24–48h sample.
+
+No QQ foreground production code was changed in this audit. The exact published npm source base for OneBot 0.12.1 must be established before changing its release patch; do not assume the current GitHub main/tag matches the package tarball.
