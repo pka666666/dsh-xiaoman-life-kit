@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { boundaryViolations, addedCyclePairs } from '../scripts/architecture-boundaries.mjs'
+import { boundaryViolations, addedCyclePairs, classified } from '../scripts/architecture-boundaries.mjs'
 test('classified kernel cannot import channel; application can import kernel',()=>{
  const layers={memory:'memory-kernel',qq:'channel',app:'behavior-application'}
  const bad={from:'memory',to:'qq'}
@@ -32,4 +32,9 @@ test('classification coverage exposes unknown and absent modules without approvi
  assert.deepEqual(classificationCoverage(['known','unknown','toString'],{known:'channel',absent:'memory-kernel'}),{
   classified:[{node:'known',layer:'channel'}],unclassified:['unknown','toString'],missingClassified:['absent'],
  })
+})
+
+test('T01 reviewed use-case and channel tool adapter have explicit layer records',()=>{
+ assert.equal(classified['dsh-dafeiyu-life/lib/owner-dm-agent.mjs'],'behavior-application')
+ assert.equal(classified['dsh-onebot-qq/lib/tools.js'],'channel')
 })
