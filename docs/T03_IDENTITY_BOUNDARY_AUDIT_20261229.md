@@ -10,7 +10,7 @@
 
 - QQ 会话必须同时满足：Session ID 非空、bySession 存在映射、映射后的 chat 对象仍绑定同一个 Session ID。
 - 私聊管理员权限由私聊目标 QQ 与 adminUsers 匹配确认；群聊管理员权限则要求入站 OneBot 消息的 senderId 随派发回合进入 FIFO，并在 turn/start 与角色一起冻结，再按当前 adminUsers 复核。群 ID 本身绝不作为发言人身份。
-- 管理员权限同时检查回合开始时冻结的 activeTurnRole、同一回合的 activeTurnUserId 和当前 adminUsers。管理员被移出名单后在后续工具调用时失权；回合开始后才加入名单的用户不会在当前回合中途升权。/stop 清空待执行角色队列后，下一次派发会同步清理身份队列，防止错位。
+- 管理员权限同时检查回合开始时冻结的 activeTurnRole、同一回合的 activeTurnUserId 和当前 adminUsers。管理员被移出并使新 policy 生效后，后续工具调用即失权；回合开始后才加入名单的用户不会在当前回合中途升权。/stop 清空待执行角色队列后，下一次派发会同步清理身份队列，防止错位。
 - 非 QQ Session 默认拒绝高权限。未来若接入宿主身份适配器，必须由 resolveTrustedHostUserId(sessionId) 返回经过宿主认证的用户 ID，且该 ID 当前仍属于 adminUsers，才可取得管理员权限。单纯的“可信宿主 Session”布尔标记不足以授权。
 
 ### 2. 成员工具与会话范围
@@ -19,7 +19,7 @@
 - memberTools=all 仅开放安全媒体发送及当前群历史读取，不等于管理员。
 - 成员不能通过 chat_id 改投其他私聊或群；群历史读取必须匹配当前群。
 - qq_napcat_api 和 qq_send_forward 始终管理员专用；成员不能跨会话读写或访问管理员工作区。
-- 媒体路径根目录按身份隔离：管理员可使用插件媒体目录及当前私聊工作区；成员仅可使用插件媒体目录；未知身份没有媒体路径根目录。
+- 媒体路径根目录按身份隔离：管理员可使用插件媒体目录及当前会话工作区；成员仅可使用插件媒体目录；未知身份没有媒体路径根目录。
 
 ### 3. Life 主人身份独立绑定
 
