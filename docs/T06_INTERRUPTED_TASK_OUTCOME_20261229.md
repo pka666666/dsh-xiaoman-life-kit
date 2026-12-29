@@ -36,3 +36,12 @@ T03 独立 Host 复验未取得新证据。D04/D07 仍是真实 FAIL，E01–E08
 T06 的 async-task-runner、回归测试与本报告已移植到 Draft PR [#25](https://github.com/pka666666/dsh-xiaoman-life-kit/pull/25)，基底为最新 T04 ownerAgreement 接线。保留 T04 最新 OneBot bridge/tools 和 owner agreement patch，没有复制旧 T06 分支中的过时 OneBot patch。
 
 Windows Node 24 [CI #821](https://github.com/pka666666/dsh-xiaoman-life-kit/actions/runs/52530754621) SUCCESS：310/310 离线测试；Life 2.8.7 54 文件、OneBot 0.12.1 33 文件 pinned patch apply/parity；agreement/memory/Session rebind runtime probes PASS。此结果只证明当前候选离线/发行一致性；D04/D07 文件部分写入真实根因仍未解决，E01–E08 桌面控制仍 BLOCKED。未知副作用不自动重试，不等于已经完成实际恢复。
+
+## T07 S02 前台 follow-up 接线增量（2026-12-29）
+
+- 在 AsyncTaskRunner 增加 followup use case：只允许当前管理员的同一私聊、同一账号下仍运行且未取消的任务；当前仅一个活动任务时可省略 task_id，多个活动任务时返回明确 taskIds 并要求选择；任务已结束、权限撤销、账号变化、handle 不支持 follow-up 均 fail-closed。
+- task Agent handle 增加 followup dispatch，将补充要求送入现有 Agent session，不创建第二个任务、不启动新 Agent。每条要求最多 500 字；不保存原始聊天全文到长期记忆；任务工具不授予新文件/终端权限，仍由原 task runtime guard 逐次复核权限。
+- QQ 主聊天 Agent 新增 admin-gated qq_task_followup 工具。它从当前 Agent session 映射 chatId，不接受模型提供 chat/user/account ID；仅 private chat 可以继续，AsyncTaskRunner 再核验 adminUsers 与任务归属。
+- 新增 follow-up 回归：有效 follow-up 命中唯一任务、普通用户拒绝、超长指令拒绝、任务完成后拒绝、多任务无 task_id 时拒绝歧义、明确 task_id 时仅投递到指定任务。
+- 集成候选 Windows Node 24 [CI #835](https://github.com/pka666666/dsh-xiaoman-life-kit/actions/runs/52533210519) SUCCESS：312/312 离线测试；Life 2.8.7 54 文件、OneBot 0.12.1 33 文件 pinned npm patch apply/parity；agreement/memory/Session rebind runtime probes PASS。
+- S02 仍未实机通过：尚未证明真实 Host 主聊天模型会在合适语境调用该工具、任务 Agent 能正确采用“短的放前面”并生成正确文件、普通闲聊不会误触发 follow-up。T06 D04/D07 部分写入根因仍未解决；E01–E08 仍 BLOCKED。
