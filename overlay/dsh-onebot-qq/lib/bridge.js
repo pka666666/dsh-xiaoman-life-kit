@@ -47,7 +47,7 @@ import { runInjectRound, currentInjectRound, isWriteAction, INTERCEPTED_MESSAGE_
 import { healthReport, exportDiagnostics } from './health.js';
 import { FailureRefRegistry, failureRefSuffix } from './ref.js';
 import { readQQChannel } from '../../../../../shared/qq-bridge-channel.mjs';
-import { createRuntimeContextV1 } from '../../../../../shared/runtime-context.mjs';
+import { createRuntimeContextV1, validateRuntimeContextV1 } from '../../../../../shared/runtime-context.mjs';
 import { applyExplicitCorrectionCancel } from './correction-cancel.js';
 import { GroupAvailability } from './group-availability.js';
 import { GroupSendRecovery } from './group-send-recovery.js';
@@ -484,6 +484,7 @@ export class ChatBridge {
                 expectedBotId,
                 expectedConnection,
                 runtimeContext,
+                validateRuntimeContext: validateRuntimeContextV1,
                 expectedAccountGeneration,
                 getCurrentAccountGeneration: () => this.deps.connection?.accountGeneration,
                 getAdminUsers: () => this.deps.policy?.adminUsers ?? [],
