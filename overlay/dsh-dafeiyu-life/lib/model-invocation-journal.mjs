@@ -110,25 +110,51 @@ export function createModelInvocationJournal({dataDir,getAccountTag,now=Date.now
   function recent(limit=40){
     try{return (readRows()||[]).slice(-Math.max(1,Math.min(MAX_READ,Math.floor(Number(limit)||40))))}catch{return []}
   }
+  function summarizeRows(rows){
+    const out={total:0,completed:0,failed:0,usage:{reported:0,missing:0,samples:counters(),totals:counters()},
+      wrapperDurationMs:{count:0,sum:0,max:0,histogram:{'lt1s':0,'1to5s':0,'5to15s':0,'15to60s':0,'gte60s':0}}}
+    for(const row of rows){
+      out.total++
+      if(row.result==='completed')out.completed++
+      else if(row.result==='failed')out.failed++
+      const ms=Number(row.durationMs)
+      if(Number.isSafeInteger(ms)&&ms>=0){
+        const timing=out.wrapperDurationMs
+        timing.count++
+        timing.sum=count(timing.sum+ms)
+        timing.max=Math.max(timing.max,ms)
+        const bucket=ms<1000?'lt1s':ms<5000?'1to5s':ms<15000?'5to15s':ms<60000?'15to60s':'gte60s'
+        timing.histogram[bucket]++
+      }
+      const usage=safeUsage(row.tokenUsage)
+      if(!usage){out.usage.missing++;continue}
+      out.usage.reported++
+      for(const key of fields){
+        if(usage[key]===null)continue
+        out.usage.samples[key]++
+        const prior=out.usage.totals[key]
+        out.usage.totals[key]=prior===null?null:count((prior??0)+usage[key])
+      }
+    }
+    return out
+  }
   function dailySummary(){
     try{
       const rows=readRows(),date=dayKey(new Date(now()))
       if(!rows)return {available:false,date}
-      const out={available:true,date,coverage:'retained-journal',total:0,completed:0,failed:0,notAdmitted:0,admissionUnknown:0,
-        behaviorDecision:0,dm:0,comment:0,otherInteraction:0,professional:0,socialDecision:0,expressionReview:0,untypedInteraction:0}
-      const summary=out.usage={reported:0,missing:0,coverage:null,totals:counters(),samples:Object.fromEntries(fields.map(k=>[k,0]))}
-      for(const row of rows){
-        const at=new Date(row.at);if(!Number.isFinite(at.getTime())||dayKey(at)!==date)continue
-        out.total++;out[row.result]++
-        const usage=safeUsage(row.tokenUsage)
-        if(usage){
-          summary.reported++
-          for(const key of fields){
-            if(usage[key]===null)continue
-            const previous=summary.samples[key]++===0?0:summary.totals[key]
-            summary.totals[key]=previous===null?null:count(previous+usage[key])
-          }
-        }else summary.missing++
+      const today=rows.filter(row=>{const at=new Date(row.at);return Number.isFinite(at.getTime())&&dayKey(at)===date})
+      const base=summarizeRows(today)
+      const out={available:true,date,coverage:'retained-journal',...base,notAdmitted:0,admissionUnknown:0,
+        behaviorDecision:0,dm:0,comment:0,otherInteraction:0,professional:0,socialDecision:0,expressionReview:0,untypedInteraction:0,
+        byScene:{},byRoute:{}}
+      const addGroup=(map,key,row)=>{
+        const safe=SAFE.test(key)?key:'other'
+        const target=Object.keys(map).includes(safe)?safe:Object.keys(map).length<12?safe:'other'
+        ;(map[target]??=[]).push(row)
+      }
+      for(const row of today){
+        addGroup(out.byScene,row.scene||'other',row)
+        addGroup(out.byRoute,row.provider&&row.model?row.provider+'/'+row.model:'unavailable',row)
         if(row.admitted===false)out.notAdmitted++;else if(row.admitted!==true)out.admissionUnknown++
         if(row.scene==='behaviorDecision')out.behaviorDecision++
         else if(['interaction','ownerDmAgent'].includes(row.scene)){
@@ -138,7 +164,11 @@ export function createModelInvocationJournal({dataDir,getAccountTag,now=Date.now
           else out.untypedInteraction++
         }else out.professional++
       }
-      if(out.total)summary.coverage=summary.reported/out.total
+      for(const map of [out.byScene,out.byRoute]){
+        for(const [key,group] of Object.entries(map))map[key]=summarizeRows(group)
+      }
+      if(out.total)out.usage.coverage=out.usage.reported/out.total
+      else out.usage.coverage=null
       return out
     }catch{return {available:false}}
   }
