@@ -15,7 +15,7 @@
 | 体验对照版本 | 尚未固定；PR base 仅用于代码差异审查，不等于用户当前安装版或合格体验基线 |
 | 目标环境 | Windows x64、Node.js 24、DSH 0.3.0-rc.5；Life 2.8.7、OneBot 0.12.1 精确发行包 |
 | 当前会话可用验证 | GitHub 远端接口；没有本机 Windows、PowerShell、Node 或 DSH staging 执行能力 |
-| 候选 HEAD CI | Windows Node 24 CI #746（run 52474728854）对当前候选 SHA 通过；commit status API 未提供独立 status 项，Actions run 是本次 CI 证据 |
+| 候选 HEAD CI | Windows Node 24 CI #746对当前候选 SHA 通过；commit status API 未提供独立 status 项，Actions run 是本次 CI 证据 |
 
 候选 SHA 由 GitHub 分支 API 直接读取。后续候选版本变化必须重新固定 SHA 并重跑受影响检查。
 
