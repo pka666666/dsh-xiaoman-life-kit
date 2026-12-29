@@ -366,7 +366,7 @@ diff --git a/lib/index.js b/lib/index.js
          log,
      });
      // W3/T4 (P3): connection faults mint QQ-CONN-… references through the
-@@ -803,8 +811,9 @@
+@@ -803,13 +811,14 @@
          console.log('[dsh-onebot] mounted' + mountDetails);
          // QQ 平台说明与 qq_* 工具现按会话 agent 注入（见 ChatBridge.installChannelScope）
          // 小满 life 自主分享出口：只允许发往已配置的管理员（主人）QQ 私聊，不接受群聊或任意用户目标。
@@ -377,6 +377,12 @@ diff --git a/lib/index.js b/lib/index.js
              const body = String(text ?? '').trim();
              if (!body) return { ok: false, error: 'empty-message' };
              if (body.length > 1200) return { ok: false, error: 'message-too-long' };
+             try {
+-                await bridge.sendToChat('dm:' + lifeOwnerQQ, body, { proactive: true });
++                await bridge.sendToChat('private:' + lifeOwnerQQ, body, { proactive: true });
+                 return { ok: true };
+             }
+             catch (error) { return { ok: false, error: describeError(error) }; }
 
 ===================================================================
 diff --git a/lib/xiaoman-qq-authority.js b/lib/xiaoman-qq-authority.js
