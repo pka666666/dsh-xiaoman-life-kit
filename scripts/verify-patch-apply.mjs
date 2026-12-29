@@ -117,6 +117,10 @@ try {
     if (fs.existsSync(overlaySyncPatch)) {
       apply(overlaySyncPatch)
     }
+    const finalSyncPatch = path.join(repo, 'patches', pkg.name + '-final-sync.patch')
+    if (fs.existsSync(finalSyncPatch)) {
+      apply(finalSyncPatch)
+    }
     for (const rel of overlayFiles) {
       const expected = fs.readFileSync(path.join(overlayRoot, rel), 'utf8').replaceAll('\r\n', '\n')
       const actualPath = path.join(packageRoot, rel)
