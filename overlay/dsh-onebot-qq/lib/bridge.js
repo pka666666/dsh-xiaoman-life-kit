@@ -47,7 +47,7 @@ import { runInjectRound, currentInjectRound, isWriteAction, INTERCEPTED_MESSAGE_
 import { healthReport, exportDiagnostics } from './health.js';
 import { FailureRefRegistry, failureRefSuffix } from './ref.js';
 import { readQQChannel } from '../../../../../shared/qq-bridge-channel.mjs';
-import { resolveSessionAuthority, resolveToolTier } from './identity-policy.js';
+import { resolveSessionAuthority, resolveToolTier, resolveMediaRootCandidates } from './identity-policy.js';
 import { createRuntimeContextV1, validateRuntimeContextV1, transitionRuntimeContextV1 } from '../../../../../shared/runtime-context.mjs';
 import { applyExplicitCorrectionCancel } from './correction-cancel.js';
 import { GroupAvailability } from './group-availability.js';
@@ -765,22 +765,17 @@ export class ChatBridge {
         const tier = resolveToolTier(authority, this.deps.config.permissions?.memberTools ?? 'none');
         const isTurnAdmin = authority === 'admin';
         const chatId = typeof sessionId === 'string' ? this.bySession.get(sessionId) : undefined;
-        const candidates = [];
         const mediaDir = this.deps.config.mediaDir;
-        if (typeof mediaDir === 'string' && mediaDir.trim() !== '')
-            candidates.push(mediaDir);
+        let workspace;
         if (isTurnAdmin && chatId !== undefined) {
             try {
-                const cwd = this.effectiveCwd(chatId);
-                if (typeof cwd === 'string' && cwd.trim() !== '')
-                    candidates.push(cwd);
+                workspace = this.effectiveCwd(chatId);
             }
             catch {
-                // A missing workspace is not an authority failure; it simply
-                // contributes no additional media root.
+                // A missing workspace contributes no additional media root.
             }
         }
-        if (tier === 'none') candidates.length = 0;
+        const candidates = resolveMediaRootCandidates({ authority, tier, mediaDir, workspace });
         const roots = [];
         for (const root of candidates) {
             try {
