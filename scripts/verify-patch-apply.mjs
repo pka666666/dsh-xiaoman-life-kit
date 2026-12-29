@@ -105,7 +105,7 @@ try {
       }
     }
     if (pkg.name === 'dsh-dafeiyu-life') {
-      for (const [file, start, end] of [['lib/host-model-call.mjs', 84, 108], ['index.js', 13608, 13624]]) {
+      for (const [file, start, end] of [['lib/host-model-call.mjs', 89, 174], ['index.js', 13590, 13630]]) {
         const lines = fs.readFileSync(path.join(packageRoot, file), 'utf8').replaceAll('\r\n', '\n').split('\n')
         console.log('[upstream-source] ' + file + '\n' + lines.slice(start - 1, end).map((line, i) => (start + i) + ': ' + line).join('\n'))
       }
