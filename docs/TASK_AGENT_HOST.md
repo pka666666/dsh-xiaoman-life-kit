@@ -8,6 +8,9 @@ node scripts/verify-task-agent-host.mjs $temporaryOneBotPackage $dshNodeModules
 
 脚本在独立 Cordis 上下文中加载真实 SessionStore、内存模式的 PersistedSessionDataService、AgentRegistry、AgentLoop、ToolsService 和原生工具注册实现。通过真实 ChatBridge.launchTaskAgent 创建并挂载任务，跳过 QQ 连接、模型请求和真实工作区写入。仅在导入期间为未用到的画布及 WebSocket 接口提供拒绝访问的替身。工具为内存探针，账号、工作区归属和模型服务均为测试数据或最小接口。使用真实 SystemPrompt 和 AgentLoop。模型替身只发出一次固定的 probe_wait 工具请求，不注册外部模型适配器。
 
-预期结果为 5 个 Agent、8 次分发。A 和 B 各成功一次。A 被撤权后再次分发、非管理员、群聊、账号与私聊不一致、连接账号变化共 5 次均被拒绝，未进入工具实现。A 通过 handle.start() 开始真实模型回合，在 probe_wait 进入等待时将 A 从管理员列表中移除。由桥接层每 500 毫秒执行的权限检查触发 Agent.cancel，测试代码不直接调用取消或 AbortController。工具观察到 AbortSignal 后不执行模拟提交。若 2500 毫秒内信号未到，探针会增加内存计数并使验收失败。最后检查所有临时 Agent、Session 和工作区挂载均被释放。
+预期结果为 5 个 Agent、10 次分发。A 和 B 各成功一次。A 被撤权后再次分发、非管理员、群聊、账号与私聊不一致、账号 generation 变化、同账号 socket 替换、bot self_id 变化共 7 次均被拒绝，未进入工具实现。A 通过 handle.start() 开始真实模型回合，在 probe_wait 进入等待时将 A 从管理员列表中移除。由桥接层每 500 毫秒执行的权限检查触发 Agent.cancel，测试代码不直接调用取消或 AbortController。工具观察到 AbortSignal 后不执行模拟提交。若 2500 毫秒内信号未到，探针会增加内存计数并使验收失败。最后检查所有临时 Agent、Session 和工作区挂载均被释放。
 
-本测试覆盖实际创建、作用域授权与工具分发。本次在合成策略源和本地模型替身下验证，未连接真实账号或外部服务，不能推断外部工具也支持取消。轮询检查有延迟，不能撤销已经发生的动作。
+本测试覆盖实际创建、RuntimeContextV1 构造、OneBot 账号代际绑定、作用域授权与工具分发。本次在合成策略源和本地模型替身下验证，未连接真实账号或外部服务，不能推断外部工具也支持取消。轮询检查有延迟，不能撤销已经发生的动作。
+
+
+较低层的 DSH 原生 ToolsService 探针另见 `scripts/verify-task-guard-host.mjs`，它通过共享 RuntimeContextV1 工厂创建最小上下文并验证 guard 在原生分发边界拒绝越权调用。两份脚本均需可信的 DSH 0.3.0-rc.5 安装依赖；不要把合成宿主探针当成真实账号验收。
