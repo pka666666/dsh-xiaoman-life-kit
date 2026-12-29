@@ -88,7 +88,7 @@ test('invocation IDs are unique and phase timings remain separate, bounded measu
   const journal=createModelInvocationJournal({dataDir,getAccountTag:()=>'e'.repeat(16),now:()=>1700000000000})
   assert(journal.record({scene:'interaction',provider:'p',model:'m',durationMs:1800,schedulerWaitMs:1200,hostPreparationMs:40,timeToFirstChunkMs:800,providerStreamMs:760}))
   assert(journal.record({scene:'interaction',provider:'p',model:'m',durationMs:900,schedulerWaitMs:0,hostPreparationMs:30,timeToFirstChunkMs:null,providerStreamMs:500}))
-  const [second,first]=journal.recent()
+  const [first,second]=journal.recent()
   assert.match(first.invocationId,/^[a-f0-9-]{36}$/i)
   assert.match(second.invocationId,/^[a-f0-9-]{36}$/i)
   assert.notEqual(first.invocationId,second.invocationId)
