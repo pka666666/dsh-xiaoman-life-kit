@@ -9,8 +9,8 @@ import {
   resolveMediaRootCandidates,
   resolveLifeOwnerId,
   redactIdentityConfig,
+  authorizeToolInvocation,
 } from '../overlay/dsh-onebot-qq/lib/identity-policy.js'
-import { authorizeToolInvocation } from '../overlay/dsh-onebot-qq/lib/tool-scope.js'
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 
