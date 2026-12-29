@@ -109,3 +109,23 @@ The next safe batch is instrumentation coverage, not autonomy optimization. Keep
 ### Guardrails
 
 No prompt/reply/tool argument/credential/platform personal content in the journal. Unknown remains null; never coerce missing to zero. No price estimate until exact provider/model/effective-date pricing and matching usage semantics are available. Do not collect a live 24–48h sample without explicit authorization and an agreed privacy-safe export. This plan update itself is documentation only; it does not claim implementation or test completion.
+
+
+## 9. Pinned DSH source audit — QQ usage semantics clarified (2026-12-29)
+
+Audited the pinned upstream tag `deepseek-ai/deepseek-harness@dsh-v0.3.0-rc.5` directly:
+
+- `packages/llm/llm/src/types.ts` (blob `75beaf5e7f6ead08d6da96b7dfc63a03ebfe0b73`) defines `TokenUsage` as one model call. Input is uncached input; cache read/write are disjoint; reasoning is an output subset and must not be added again.
+- `packages/llm/token-meter/src/usage-projection.ts` (blob `4efc2d103bbbf9ce916027456575d3b7a0bd7a56`) folds durable `assistant/attempt` and `assistant/message` events. It replaces a stream sample with the final message sample for the same turn/step and clears that replacement slot on `llm/retry-started`, so retries in one step add separate usage rather than being overwritten.
+- `packages/llm/token-meter/src/turn-usage.ts` (blob `56c1adc54bca2673d563da9d4313b5fed2ec6d21`) derives a completed Turn aggregate from durable lifecycle events. It rejects incomplete/ambiguous attempt boundaries, invalid counts and contradictory totals; optional cache/reasoning/route aggregates appear only when all attempts provide them.
+- `packages/llm/token-meter/README.md` (blob `8848121fa6b1891a83fa5fb74a83e8e7ea2529b6`) documents the projection and retry replacement semantics.
+
+### Consequence for XiaoMan
+
+The earlier statement that QQ's available DSH usage is only a cumulative snapshot is not established and must not be repeated as fact. DSH has durable per-attempt events and a turn-level exact fold. What remains unverified in XiaoMan is whether the pinned Life/QQ runtime actually mounts and exposes the token-meter/session projection service on the relevant QQ Agent Sessions, and whether the QQ bridge consumes it with correct task/account-generation correlation. Next implementation should first test service availability and retrieve the durable Turn event slice for the exact Session; use `deriveTurnTokenUsage` only for a complete, validated turn. If that service/package is not mounted, report unavailable rather than synthesize attempt-level accounting from `readTokenUsage()`.
+
+### Retry semantics caveat
+
+The token-meter README describes `llm/retry-started` closing the same-attempt replacement scope; the source fold is authoritative for the pinned tag and additionally handles `assistant/attempt` finish boundaries. Keep tests for stream usage replaced by final message usage, retry adding a second billed attempt, recovered attempts, incomplete lifecycle and missing optional cache buckets. Do not infer provider-internal retries hidden below the adapter unless they emit durable retry/attempt evidence.
+
+This is a source audit and plan correction only. No runtime instrumentation or provider billing collection is claimed by this section.
