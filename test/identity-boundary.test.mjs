@@ -27,6 +27,10 @@ test('unknown and unbound origins fail closed; only explicit host registration c
     sessionId: 'session-1', chatId: 'private:10001',
     chat: { sessionId: 'different-session', activeTurnRole: 'admin' }, currentAdmin: true,
   }), 'none')
+  assert.equal(resolveSessionAuthority({
+    sessionId: 'malformed-session', chatId: 'unknown:10001',
+    chat: { sessionId: 'malformed-session', activeTurnRole: 'admin' }, currentAdmin: true,
+  }), 'none', 'non-canonical chat mappings are not trusted QQ contexts')
 })
 
 test('all configured admins retain private-DM authority; group and stale roles fail closed', () => {
