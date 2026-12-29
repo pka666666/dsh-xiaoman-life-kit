@@ -299,3 +299,10 @@ PR #15 最新 head `3632a430b121a38e0062d6d01297b0f715a86925` 已通过 Windows 
 
 - Windows CI `run-B` failed in syntax validation on `model-invocation-journal.mjs`: the composite route regex had a doubled backslash before `/`, invalid in a JavaScript regex literal. No unit tests ran in that job.
 - Fixed the separator escape and committed `72462f3f0c3be5da7f8e6f2bb3577d444b144eaa`. Fresh Windows CI run `run-C` is queued/in progress. This is not yet a passing validation.
+
+
+## Passive Token observability implementation — Windows CI passed (2026-12-29)
+
+- Final Windows Node 24 CI run 538 passed: syntax 135 files; patch coverage Life 49 / OneBot 28; privacy scan 175 text files clean; offline tests **263/263** across 38 files; pinned upstream patch application succeeded.
+- `dsh-dafeiyu-life@2.8.7` 50 files and `dsh-onebot-qq@0.12.1` 28 files match their overlays byte-for-byte after LF normalization. `patches/dsh-dafeiyu-life.patch` now includes the usage journal aggregation, route grouping hardening and memeRules telemetry changes.
+- This is code-level validation only. Live provider billing and 24–48h real-use measurement remain pending; no production deployment or main merge.
