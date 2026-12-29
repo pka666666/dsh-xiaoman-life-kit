@@ -82,13 +82,13 @@ test('all configured admins retain private-DM authority; group and stale roles f
 })
 
 test('Life private-memory owner is explicit and must also be an administrator', () => {
-  const admins = ['10001', '10002']
-  assert.equal(resolveLifeOwnerId('10001', admins), '10001')
-  assert.equal(resolveLifeOwnerId('10002', admins), '10002')
+  const admins = ['100001', '100002']
+  assert.equal(resolveLifeOwnerId('100001', admins), '100001')
+  assert.equal(resolveLifeOwnerId('100002', admins), '100002')
   assert.equal(resolveLifeOwnerId('', admins), '')
   assert.equal(resolveLifeOwnerId('30003', admins), '')
   assert.equal(resolveLifeOwnerId('abc', admins), '')
-  assert.equal(resolveLifeOwnerId('10001', []), '')
+  assert.equal(resolveLifeOwnerId('100001', []), '')
 })
 
 test('diagnostics config snapshot hides account IDs and local paths', () => {
