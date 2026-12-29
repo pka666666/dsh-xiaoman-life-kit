@@ -273,3 +273,10 @@ The passive phase-timing slice is now present again in overlay, tests and distri
 - Schema v3 retains nullable, bounded measurements and aggregates by day/scene/route. No prompt/reply or stream content is stored. Timing observer errors cannot change call outcomes.
 
 Windows CI run 583 passed on the timing implementation: syntax 135 files; patch coverage Life 49 / OneBot 28; privacy scan clean; offline tests **265/265**; exact patch application Life 50 files and OneBot 28 files byte-identical after LF normalization. That run included temporary source diagnostics in `verify-patch-apply.mjs`, which have since been removed. A clean CI rerun after that diagnostic-only revert is required before calling the final head green.
+
+
+### 14.7 — Clean Windows validation after removing diagnostics (2026-12-29)
+
+- Final clean Windows Node 24 CI run 586 passed after temporary debug output was removed from `verify-patch-apply.mjs`.
+- Results: syntax **135 files**; patch coverage Life **49** / OneBot **28**; privacy scan clean; offline tests **265/265**; exact pinned patch application Life **50 files** and OneBot **28 files**, both byte-identical after LF normalization. No diagnostic-only code remains.
+- Phase timing implementation is now validated at source/test/distribution-patch level. Still not validated: real provider timing/usage, internal provider retry counts, actual cost calculation, QQ foreground per-turn usage, and a 24–48h live observation window.
