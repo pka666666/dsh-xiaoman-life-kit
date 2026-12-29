@@ -5289,11 +5289,11 @@ ${persona ? '你在这个场景下的角色人格与表达方式（真实性和�
     const work=()=>{if(!stillCurrent()||standalone&&!standaloneMemoryModelReady())throw sessionIntegrationPaused();return invokeMemoryPromptRaw(promptText,maxChars,{standalone,route,consolidation,onUsage,onTiming,onRoute:value=>{attemptedRoute=value}})}
     try{const output=standalone?await lifeResourceScheduler.runOwnerMemory(async()=>{phaseTimings.schedulerWaitMs=Date.now()-start;return work()},{waitMs:20_000}):await lifeResourceScheduler.run({lane:'background',resources:{model:1},waitMs:20_000},async()=>{phaseTimings.schedulerWaitMs=Date.now()-start;return work()})
       if(!stillCurrent())throw sessionIntegrationPaused()
-      if(accountBinding.generation()===epoch)modelInvocationJournal.record({tokenUsage,scene:route,trigger:'memory',expectedScope,durationMs:Date.now()-start,
+      if(accountBinding.generation()===epoch)modelInvocationJournal.record({tokenUsage,scene:route,trigger:'memory',expectedScope,durationMs:Date.now()-start,...phaseTimings,
         provider:attemptedRoute?.provider||'',
         model:attemptedRoute?.model||'',reasoningEffort:attemptedRoute?attemptedRoute.reasoningEffort??null:undefined})
       return output
-    }catch(error){if(accountBinding.generation()===epoch)modelInvocationJournal.record({tokenUsage,scene:route,trigger:'memory',expectedScope,durationMs:Date.now()-start,
+    }catch(error){if(accountBinding.generation()===epoch)modelInvocationJournal.record({tokenUsage,scene:route,trigger:'memory',expectedScope,durationMs:Date.now()-start,...phaseTimings,
         provider:attemptedRoute?.provider||'',
         model:attemptedRoute?.model||'',reasoningEffort:attemptedRoute?attemptedRoute.reasoningEffort??null:undefined,error});throw error}
   }
