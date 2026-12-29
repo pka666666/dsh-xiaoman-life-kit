@@ -8,6 +8,8 @@ const hook = registerHooks({
   resolve(spec, context, next) {
     if (spec === 'ws' && context.parentURL?.endsWith('/connection.js'))
       return { shortCircuit: true, url: 'data:text/javascript,' + encodeURIComponent(wsStub) }
+    if (spec === './errors.js' && context.parentURL?.endsWith('/connection.js'))
+      return { shortCircuit: true, url: 'data:text/javascript,' + encodeURIComponent('export const describeError = error => String(error); export const errorStack = () => "";') }
     return next(spec, context)
   }
 })
