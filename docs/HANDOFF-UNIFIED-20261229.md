@@ -229,3 +229,12 @@ PR #15 最新 head `3632a430b121a38e0062d6d01297b0f715a86925` 已通过 Windows 
 - Upstream evidence: `packages/llm/llm/src/types.ts` blob `75beaf5e7f6ead08d6da96b7dfc63a03ebfe0b73`; `packages/llm/token-meter/src/usage-projection.ts` blob `4efc2d103bbbf9ce916027456575d3b7a0bd7a56`; `packages/llm/token-meter/src/turn-usage.ts` blob `56c1adc54bca2673d563da9d4313b5fed2ec6d21`; README blob `8848121fa6b1891a83fa5fb74a83e8e7ea2529b6`.
 - Remaining XiaoMan-specific blocker: verify token-meter/session projection service is mounted and exposed on the QQ Agent Sessions actually created by the pinned DSH runtime, then bind a complete Turn aggregate to task/session/account-generation. Do not infer per-attempt usage from a final cumulative `readTokenUsage()` snapshot. If the durable event/service path is unavailable, keep usage unknown.
 - Plan commit: `7546a0cf83fe755313027684318bc15ac5b6da30`. This is source-audit evidence, not XiaoMan runtime integration or Windows staging evidence.
+
+
+## QQ task usage integration audit correction (2026-12-29)
+
+- Corrected the previous handoff's remaining-blocker description: the QQ task bridge already reads DSH's native `sessionProjections.values.tokenUsage` for the task Agent's own Session. The task runner marks usage on that Session's `assistant/attempt` / `assistant/message` events, then reads cumulative disjoint buckets after idle and derives total. A dedicated Agent Session scopes the cumulative projection to the task; no parallel per-attempt ledger is needed.
+- Source: `overlay/dsh-onebot-qq/lib/bridge.js` blob `4587c3251f4ccbd5efb6055036a1d46d87d79d03`; `overlay/dsh-onebot-qq/lib/async-task-runner.js` blob `b95841b6f95039292ee918fcf47278d92c74eba3`.
+- Existing `test/fg-token-observability-acceptance.test.mjs` covers synthetic Host usage, QQ runner usage after failure/cancel, missing usage, late event rejection after admin/account generation change, and journal scope. It uses a controlled fake task handle, not a real DSH token-meter projection/Agent Session.
+- Remaining validation gap: add a deterministic source-faithful DSH projection test plus bridge Session-isolation test; prove retry sample replacement/addition, multiple-turn aggregation, unknown optional cache buckets, absent projection returns null, and no cross-Session usage contamination. No production code change warranted until tests reveal a defect.
+- Plan update commit: `669f4135387c57d599f98d834935e59c7af51929`. This is code audit and plan correction, not live DSH staging acceptance.
