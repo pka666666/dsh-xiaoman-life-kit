@@ -1,0 +1,9 @@
+{
+  "name": "xiaoman-ast-audit",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "dependencies": {
+    "acorn": "8.15.0"
+  }
+}
