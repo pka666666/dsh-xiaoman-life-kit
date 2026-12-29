@@ -294,3 +294,11 @@ Audited the pinned DSH `dsh-v0.3.0-rc.5` `tokenUsageProjectionDefinition` in `pa
 Safe next design (not yet implemented): take a baseline cumulative projection at `turn/start`, take the settled projection at `turn/end`, and record a delta only when the same session ID/account generation remains active and every bucket is a safe nonnegative integer with no decrease. A missing projection, session rebind, account switch, or decreasing bucket yields unknown usage and resets the baseline; never estimate from prompt size. The record must be a per-turn aggregate with explicit coverage granularity, not a per-provider-attempt claim. Persist only token counters, session-scoped opaque identifiers, timestamp and provider/model only if the host can supply the exact route without exposing personal IDs. A bounded, account-scoped journal and retention policy are required before a 24–48h sample.
 
 No QQ foreground production code was changed in this audit. The exact published npm source base for OneBot 0.12.1 must be established before changing its release patch; do not assume the current GitHub main/tag matches the package tarball.
+
+
+### 14.9 — Final CI after failed-stream timing test and QQ coverage audit (2026-12-29)
+
+- Windows Node 24 CI run 593 passed on the latest source and documentation head after adding a synthetic failure-path timing assertion and recording the QQ projection audit.
+- Results remain: syntax 135 files; patch coverage Life 49 / OneBot 28; privacy scan clean; offline tests **265/265**; pinned patch apply Life 50 / OneBot 28 files byte-identical after LF normalization.
+- The timing tests now cover both successful and failed exposed streams, plus observer isolation, invocation UUID uniqueness, aggregate phase metrics and invalid timing rejection.
+- QQ foreground usage remains an explicit known gap; no live usage or cost data has been collected. Next implementation is the bounded per-turn Session projection delta journal, after recovering the exact OneBot 0.12.1 npm package base.
