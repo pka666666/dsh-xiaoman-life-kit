@@ -394,4 +394,11 @@ PR #15 最新 head `3632a430b121a38e0062d6d01297b0f715a86925` 已通过 Windows 
 
 ### Windows CI 复核（代码候选 e1d38f057ed5）
 
-[Windows Node 24 CI #767](https://github.com/pka666666/dsh-xiaoman-life-kit/actions/runs/52504573648) 已完成 SUCCESS。读取实际 job #162434797703 日志确认：282/282 PASS、0 FAIL；全部 check-all 门禁通过；Life 50/50、OneBot 31/31 精确 npm patch parity，native ESM memory runtime 与 Session rebind probe PASS。前一段 Linux 路径失败为目标平台差异，保留原结果，不修改 Windows 用例。现仅待独立隔离真实 Host M09、诊断 ZIP canary 和受影响路径复验；仍不宣称 T03 通过。
+Windows Node 24 CI #767 已完成 SUCCESS。读取实际 job 日志确认：282/282 PASS、0 FAIL；全部 check-all 门禁通过；Life 50/50、OneBot 31/31 精确 npm patch parity，native ESM memory runtime 与 Session rebind probe PASS。前一段 Linux 路径失败为目标平台差异，保留原结果，不修改 Windows 用例。现仅待独立隔离真实 Host M09、诊断 ZIP canary 和受影响路径复验；仍不宣称 T03 通过。后续 R3 独立复验结果见下段及 `docs/testing/T03_HOST_ACCEPTANCE_REPORT_20261229.md`。
+
+### 2026-12-29 T03 R3 独立实机复验（后续追加）
+
+- 被测源码候选 `e1d38f057ed59eec27025ce80af718f039184a2b`（HEAD `79296a625bb95ca91abc5b3e1293e3ed44fbc25a` 内容，后两提交仅文档）；独立 Windows staging，合成身份/本地 stub transport，未碰生产、未改候选代码、未部署/未合并 main。
+- **本轮复验 PASS（0 FAIL / 0 BLOCKED）**：M09 非法 senderId 在真实入站、FIFO/turn 与真实工具 execute 均被拒；真实 runtime 身份/权限/生命周期 core 28/28 PASS；原生工具 45/45 PASS、真实 PTC `run_code` 8/8 PASS；诊断 ZIP 实导仅两个安全条目、账号/地址/凭据/路径/普通私聊正文/私有记忆 0 命中且保留排障字段；Life 主人隔离与主动分享 11/11 PASS；`/stop` 双队列同步清空、卸载/断开状态清理通过。
+- 基线：`stage_cli.py` exit0（overlay 81/81、两次 STAGE_READY false→true、effects=released=83、errors=[]）；离线测试 282/282 pass。初始候选 `check-all` exit1 仅文档 privacy-scan numeric-qq 误报 6 处，本验收提交改为文字标签并重跑通过；以新 HEAD CI 为准。
+- **NOT RUN 边界：** 真实完整 Desktop GUI/完整 profile、真实 QQ/NapCat/模型外发、真实 CUA/窗口截图、persistent-in-memory PTC、真实账号导出长期隐私。T03 可提交项目所有者审查；不等同生产部署许可。完整证据见专项报告。

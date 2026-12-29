@@ -3,7 +3,7 @@
 > **本文件是唯一的滚动进度总览，可以随实际工作灵活更新。**  
 > 产品目标、总体架构和任务验收基线已锁定，见 [锁定记录](xiaoman/设计基线锁定记录.md)。本文件只记录实施事实，不修改任务定义或降低验收标准。
 >
-> 最后核对：2026-12-29（T03 两项实机 FAIL 已修复候选，等待 Windows CI 和独立 Host 复验）
+> 最后核对：2026-12-29（T03 R3 独立实机复验通过；真实桌面/真实平台外发仍 NOT RUN）
 > 当前开发基线：`codex/t03-identity-boundary-audit-20261229`
 > 进度维护原则：每次实质性工作后更新；状态必须有证据，未知不猜测。
 
@@ -38,7 +38,7 @@
 |---|---|---|---|---|
 | T01 | 目标和边界 | 部分完成（本机安装态已核验；体验对照/场景回放未完成） | 候选修复代码提交 `cb13f0f077ef1ff7f28721cbd75a5f25cd7fc87c`（之后仅有文档/交接更新时需核对 HEAD）；工程差异基线 `0be2e5b972a735ce6443ec6e563a8cbaa9a54d3a`；S01–S16 预期/禁止结果、事实所有权、证据责任与差额责任映射已建立；本机当前安装版本已核验，历史体验对照仍未找到。PR base 不等于体验对照版本 | 保留 DSH 0.3.0-rc.5、Life 2.8.7、OneBot 0.12.1 的只读安装证据；候选未安装，上游包完整性匹配；Life overlay 50 文件 30 同/14 异/6 缺，OneBot 29 文件 21 同/7 异/1 缺。历史完整体验对照未找到；冻结可复现当前对照并回放 S01–S16 后再关闭 T01 |
 | T02 | 基线和计量 | 部分完成 | Life Host 模型调用观测、场景/路由汇总和阶段耗时已有实现与 Windows CI 证据；后台任务有累计用量；QQ 普通前台逐轮计量仍有缺口，真实账单与长期样本不足 | 补 QQ 前台安全计量，固定同 Session/账号代际的计量边界；真实 usage 缺失标未知，不按字符估算 |
-| T03 | 隐私与电脑控制边界 | 待独立复验（历史 2 FAIL，不放行） | 原真实运行层 45/45 PASS、PTC 8/8 PASS、Life 受控 11 PASS；仍有 M09 非法 sender、诊断 ZIP 隐私两个真实 FAIL。本轮候选 `e1d38f057ed5` 已修复两处、同步 /stop 和 connected 残留；Linux 离线 280/282（两项既有 Windows 路径失败在基线复现）；Windows CI #767 282/282；Life50/OneBot31 精确 npm parity PASS | 隔离真实 Host 重跑 M09 和诊断 ZIP canary、原权限回归、/stop/重载，未执行不得判 PASS；仍不部署、不合并 main。见专项审计最新记录 |
+| T03 | 隐私与电脑控制边界 | 本轮独立实机复验 PASS（待所有者审查；真实桌面/真实平台外发 NOT RUN） | R3 在最新候选 `e1d38f057ed5`（HEAD 内容 `79296a6…`）独立复验：M09 非法 senderId 在入站、FIFO/turn、真实工具 execute 均 fail-closed；真实 runtime 身份/权限/生命周期核心 28/28 PASS；原生工具 45/45 PASS、真实 PTC 8/8 PASS（含运行中撤权嵌套 read 拒）；诊断 ZIP 实导仅 2 个安全条目，账号/地址/凭据/路径/正文/私有记忆 0 命中且排障字段保留；Life 主人隔离与主动分享 11/11 PASS；`/stop` 双队列与卸载/断开状态已清。`stage_cli.py` exit0、overlay81/81、清理一致；离线测试282/282。旧 R2 两项 FAIL 已复测消失。完整报告 `docs/testing/T03_HOST_ACCEPTANCE_REPORT_20261229.md` | 真实完整 Desktop GUI、真实 QQ/模型外发、真实 CUA/窗口操作、persistent-in-memory PTC 仍 NOT RUN；不得据此部署或合并 main。先由所有者审阅本轮证据，另安排真实桌面/沙箱外发验收后再决定 T03 全量关闭 |
 | T04 | 当下状态与约定 | 未启动（新基线验收） | 已有相关记忆、任务和分享机制，但尚无新架构要求的一条跨重启、改口、撤销完整证据 | 选取一条可撤回约定完成端到端验证 |
 | T05 | 一次自主经历与一次接话 | 未启动（新基线验收） | 已有自主生活与主动分享能力记录；缺少按新场景的有匹配、无匹配、仅标题及静默接话联合证据 | 在隔离环境准备三类回放，避免模拟经历写入正式记忆 |
 | T06 | 一次受托任务 | 部分完成 / 局部阻塞 | QQ `/task` slice 的隔离真实宿主和受控验收通过；C01–C10 PASS。D04/D07 文件部分写入报告 FAIL；E01–E08 桌面控制 BLOCKED | 先解决/验证 D04、D07 部分结果保留；排查可信隔离桌面的 CUA helper |
@@ -116,4 +116,11 @@
 
 ### Windows CI 复核（代码候选 e1d38f057ed5）
 
-[Windows Node 24 CI #767](https://github.com/pka666666/dsh-xiaoman-life-kit/actions/runs/52504573648) 已完成 SUCCESS。读取实际 job #162434797703 日志确认：282/282 PASS、0 FAIL；全部 check-all 门禁通过；Life 50/50、OneBot 31/31 精确 npm patch parity，native ESM memory runtime 与 Session rebind probe PASS。前一段 Linux 路径失败为目标平台差异，保留原结果，不修改 Windows 用例。现仅待独立隔离真实 Host M09、诊断 ZIP canary 和受影响路径复验；仍不宣称 T03 通过。
+Windows Node 24 CI #767 已完成 SUCCESS。读取实际 job 日志确认：282/282 PASS、0 FAIL；全部 check-all 门禁通过；Life 50/50、OneBot 31/31 精确 npm patch parity，native ESM memory runtime 与 Session rebind probe PASS。前一段 Linux 路径失败为目标平台差异，保留原结果，不修改 Windows 用例。现仅待独立隔离真实 Host M09、诊断 ZIP canary 和受影响路径复验；仍不宣称 T03 通过。
+
+## 2026-12-29 T03 R3 独立实机复验结果
+
+- **范围：T03 的 M09、权限/工具/PTC 回归、诊断 ZIP、`/stop`/卸载状态、Life 主人隔离与主动分享。** 被测源码候选 `e1d38f057ed59eec27025ce80af718f039184a2b`；复验时远端 HEAD 内容 `79296a625bb95ca91abc5b3e1293e3ed44fbc25a`（后两提交仅文档）。独立隔离 runtime/本地 stub transport/合成身份，生产未碰、未改候选代码/未部署/未合并 main。
+- **R3 复验 PASS（0 FAIL / 0 BLOCKED），仍有 NOT RUN 边界：** M09 非法 senderId 在真实入站、FIFO/turn、真实工具 execute 防御注入均被拒（role/tier/authority=none、5 次工具拒、零 transport/ask）；真实 runtime 身份/权限/生命周期 core 28/28 PASS；真实原生工具 45/45 PASS（成员原生 fs/pwsh/jobs/read_image 全拒无副作用，成员安全 QQ 工具/问答保留，ADMIN_A/B 放行与实时撤权）；真实 PTC `run_code` 8/8 PASS（成员直接与程序内 raw-fs/嵌套 write 均拒无副作用，管理员可执行，运行中撤权后嵌套 read 被拒）；诊断 ZIP 实导仅 `health-report.txt` 645B/12行 + `config-snapshot.json` 818B/36行（CRC有效），合成账号/host/凭据/嵌套 sttArgs/绝对路径/私聊正文/私有记忆 0 命中，原始 trace/inbox/actions 未打包且本地原文件保留作阳性对照，12/12 health与17/17 config排障字段保留；Life 主人隔离/主动分享 11/11 PASS（`private:ADMIN_A` 本地 stub 恰好一条 send_msg，负向无发送）；`/stop` 双队列同步清空、卸载后 connected=false/generation递增/registry/旧Agent清空，显式断开后旧活跃Agent无传输且零动作。
+- 基线：`scripts/stage_cli.py` exit0（overlay 81/81、两次 STAGE_READY false→true、effects/released=83、errors=[]、清理一致）；离线语法141文件、补丁覆盖、测试282/282 pass。初始候选 `check-all` 的 exit1 仅因 HANDOFF/PROGRESS/T03 审计 3 份文档含 6 处纯数字 workflow/run/job 标识被 numeric-qq 误报，本报告提交已将标识改为文字标签而不删事实；修复后本地 `check-all.mjs` 重跑通过，最终以新 HEAD CI 为准。
+- **NOT RUN/未验证：** 真实完整 Desktop GUI/完整 profile 端到端、真实 QQ/NapCat/模型外发、真实 Windows CUA/窗口/截图、persistent-in-memory PTC、真实账号导出长期隐私。不得把这些写成 PASS。建议项目所有者独立审查本轮证据后决定 T03 关闭；真实桌面/真实平台外发另安排，不部署、不合并 main。详见 `docs/testing/T03_HOST_ACCEPTANCE_REPORT_20261229.md`。

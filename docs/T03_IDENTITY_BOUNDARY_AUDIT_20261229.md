@@ -122,4 +122,11 @@ CI #744 已通过全部离线门禁与两套 npm 发行补丁 parity；OneBot se
 
 ### Windows CI 复核（代码候选 e1d38f057ed5）
 
-[Windows Node 24 CI #767](https://github.com/pka666666/dsh-xiaoman-life-kit/actions/runs/52504573648) 已完成 SUCCESS。读取实际 job #162434797703 日志确认：282/282 PASS、0 FAIL；全部 check-all 门禁通过；Life 50/50、OneBot 31/31 精确 npm patch parity，native ESM memory runtime 与 Session rebind probe PASS。前一段 Linux 路径失败为目标平台差异，保留原结果，不修改 Windows 用例。现仅待独立隔离真实 Host M09、诊断 ZIP canary 和受影响路径复验；仍不宣称 T03 通过。
+Windows Node 24 CI #767 已完成 SUCCESS。读取实际 job 日志确认：282/282 PASS、0 FAIL；全部 check-all 门禁通过；Life 50/50、OneBot 31/31 精确 npm patch parity，native ESM memory runtime 与 Session rebind probe PASS。前一段 Linux 路径失败为目标平台差异，保留原结果，不修改 Windows 用例。现仅待独立隔离真实 Host M09、诊断 ZIP canary 和受影响路径复验；仍不宣称 T03 通过。
+
+## 2026-12-29 T03 R3 独立实机复验（后续结果）
+
+- 被测候选 `e1d38f057ed59eec27025ce80af718f039184a2b`；复验时远端 HEAD `79296a625bb95ca91abc5b3e1293e3ed44fbc25a`（后两提交仅文档）。独立隔离 Windows runtime/stub transport/合成身份，无生产访问、无候选代码改动、无部署。
+- **R3 复验 PASS，0 FAIL / 0 BLOCKED：** ①M09 非法 senderId：真实入站群/私聊均在规范化阶段丢弃；绕过入站注入真实活跃 FIFO 后 `turn/start` 为 role=none/id=null/tier=none，5 次真实 `tools.execute` 全拒、零 transport/ask；合法 admin/member 矩阵不退化。②真实原生工具 45/45 PASS、真实 PTC `run_code` 8/8 PASS（含运行中撤权后嵌套 read 拒）、管理员 A/B 放行。③诊断实导 ZIP 只有 `health-report.txt` 12行与 `config-snapshot.json` 36行；合成账号/host:port/内嵌凭据/路径/私聊正文/主人私有记忆 0 命中，原始 trace/inbox/actions 不打包但本地保留阳性对照；12/12 health、17/17 config 排障字段保留。④Life 主人隔离/主动分享 11/11 PASS，`private:ADMIN_A` 本地 stub 一条发送且负向无发送。⑤`/stop` roles+ids 同步清零；卸载后 connected=false、generation 1→2、registry/旧 Agent 清空；显式断线后旧 Agent 无传输且零动作。⑥真实 runtime 身份/权限/生命周期回归 core21/21 + send1/1 + tasks3/3 + reload1/1 + disconnect2/2 =28/28 PASS。
+- 基线：`stage_cli.py` exit0、overlay81/81、两次STAGE_READY false→true、effects=released=83、errors=[]；离线测试282/282 pass。初始候选的 `check-all` 唯一失败为三份文档 6 个纯数字工作流标识被 numeric-qq 扫描误报，本验收提交已改为文字标签；本报告与进度/HANDOFF/审计文档更新后本地复跑 `check-all` exit0；以新提交后实际 CI 为准。
+- **仍 NOT RUN/未验证：** 真实完整 Desktop GUI/完整 profile 端到端、真实 QQ/NapCat/模型外发、真实 CUA/窗口/截图、persistent-in-memory PTC、真实账号导出长期隐私。T03 可提交独立审查，但是否标记全量完成由项目所有者决定；仍不部署、不合并 main。完整报告见 `docs/testing/T03_HOST_ACCEPTANCE_REPORT_20261229.md`。
