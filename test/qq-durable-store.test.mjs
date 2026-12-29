@@ -28,7 +28,7 @@ test('旧版 JSON 迁移进 SQLite：主人日志、群日志、outbox 与配额
       { at: 4000, redacted: true, categories: ['private'] },
     ] } }))
     fs.writeFileSync(path.join(pd, 'qq-owner-outbox.json'), JSON.stringify({ version: 1, pending: [{ id: 'old1', text: '旧的待发分享消息', reason: 'life-share', at: 5000 }], lastSentAt: 4000, lastAttemptAt: 4500, day: '2026-12-27', dayCount: 1 }))
-    const f = { getConfig: () => ({ masterEnabled: true }), getVoice: () => 'voice', logger: { warn() {} } }
+    const f = { getConfig: () => ({ masterEnabled: true }), getOwnerId: () => '100010001', getVoice: () => 'voice', logger: { warn() {} } }
     const b = createQQOwnerBridge({ dataDir: d, ...f })
     assert.equal(b.status().storage, 'sqlite-wal')
     assert.equal(b.status().journalTurns, 2)
@@ -106,7 +106,7 @@ test('回合写入幂等：同一 messageId+at+原文只记一次、只调一次
   try {
     const calls = { models: 0, manuals: [] }
     const f = {
-      getConfig: () => ({ masterEnabled: true }), getVoice: () => 'voice', logger: { warn() {} },
+      getConfig: () => ({ masterEnabled: true }), getOwnerId: () => '100010001', getVoice: () => 'voice', logger: { warn() {} },
       invokeModel: async () => { calls.models++; return JSON.stringify({ episodeSummary: '', memories: [], mood: null }) },
       getLongTermMemory: () => ({ addManual(text) { calls.manuals.push(text); return { ok: true, id: 'm' } } }),
       now: () => 5000,
@@ -127,10 +127,10 @@ test('回合写入幂等：同一 messageId+at+原文只记一次、只调一次
   } finally { cleanup(d) }
 })
 
-test('主人私聊键兼容 private:<owner>（dsh-onebot 的 chatId）；未绑定主人时退回格式判断', async () => {
+test('主人私聊键兼容 private:<owner>；必须显式绑定主人身份', async () => {
   const d = dir()
   try {
-    const f = { getConfig: () => ({ masterEnabled: true }), getVoice: () => 'voice', logger: { warn() {} } }
+    const f = { getConfig: () => ({ masterEnabled: true }), getOwnerId: () => '100010001', getVoice: () => 'voice', logger: { warn() {} } }
     const b = createQQOwnerBridge({ dataDir: d, ...f })
     const r = await b.recordOwnerTurn({ chatId: 'private:100010001', messageId: 'p1', userText: '今天天气不错', assistantText: '是呀' })
     assert.equal(r.ok, true); assert.equal(r.journaled, true)
