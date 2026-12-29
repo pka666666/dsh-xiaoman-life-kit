@@ -58,3 +58,15 @@ test('only disjoint numeric counters survive; missing usage stays unknown', t=>{
   assert(journal.record({tokenUsage:{inputTokens:Number.MAX_SAFE_INTEGER}}))
   assert.equal(journal.dailySummary().usage.totals.inputTokens,null)
 })
+
+test('group summaries cap cardinality including overflow and reject prototype-sensitive keys', t=>{
+  const dataDir=mkdtempSync(join(tmpdir(),'model-usage-groups-'))
+  t.after(()=>rmSync(dataDir,{recursive:true,force:true}))
+  const journal=createModelInvocationJournal({dataDir,getAccountTag:()=>'c'.repeat(16),now:()=>1700000000000})
+  for(let i=0;i<20;i++)assert(journal.record({scene:i===0?'__proto__':'scene-'+i,provider:'provider',model:'model-'+i,tokenUsage:{inputTokens:1}}))
+  const summary=journal.dailySummary()
+  assert.equal(Object.keys(summary.byRoute).length,12)
+  assert.equal(summary.byRoute.other.total,9)
+  assert.equal(summary.byScene.other.total,1)
+  assert.equal(Object.keys(summary.byScene).length,12)
+})
