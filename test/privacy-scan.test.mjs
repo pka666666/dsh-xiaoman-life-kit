@@ -42,7 +42,7 @@ test('隐私扫描：仅精确 GitHub Actions run/job URL 数字段不误报',()
   assert.deepEqual(scanText('docs/a.md','[CI]( '+url+' )'),[])
   assert.deepEqual(scanText('docs/a.md',url+' QQ 123456789').map(x=>x.match),['123456789'])
   assert.equal(scanText('docs/a.md',url.replace('github.com','github.com.bad')).length,2)
-  assert.equal(scanText('docs/a.md',url+'?qq=123456789').length,3)
+  assert.deepEqual(scanText('docs/a.md',url+'?qq=123456789').map(x=>x.match),['123456789'])
   const artifact='https://github.com/pka666666/dsh-xiaoman-life-kit/actions/runs/52540707365/artifacts/18153585673'
   assert.deepEqual(scanText('docs/a.md','[双图归档]('+artifact+')'),[])
   assert.deepEqual(scanText('docs/a.md',artifact+'?qq=123456789').map(x=>x.match),['123456789'])
