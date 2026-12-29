@@ -365,3 +365,39 @@ PR #15 最新 head `3632a430b121a38e0062d6d01297b0f715a86925` 已通过 Windows 
 - 下一步先在可运行 Windows Node 24 的隔离工作区确认候选 SHA、精确上游 npm tarball、DSH 版本和 profile；固定合格对照版本；执行无副作用基线回放。
 - 随后按锁定依赖推进 T02 普通 QQ 前台 Token 计量与 T03 身份/隐私矩阵。不得把 Life 周期性自主生活改成事件驱动，不降低模型或推理，不削弱记忆。
 - D04/D07、E01–E08 继续隔离在其专项范围内；不阻断无关只读清单与文档/观测工作。
+
+
+---
+
+## T02 首轮实现交接（2026-12-29）
+
+### 分支与评审
+
+- 实施分支：`codex/t02-qq-foreground-usage-20261229`
+- 目标开发分支：`codex/xiaoman-r3-unified-20261229`
+- Draft PR：#19 — [feat(T02): measure QQ foreground turn usage](https://github.com/pka666666/dsh-xiaoman-life-kit/pull/19)
+- 当前 PR head：`6f897644ad609ebe1a42c5b8efa480e41f61cb0c`
+- Windows Node 24 CI run：#618，run ID `52463318542`；当前状态以 GitHub Actions 实时记录为准。
+
+### 已实施内容
+
+- 新增 `overlay/dsh-onebot-qq/lib/foreground-token-usage.js`：有界、30 天保留、最多 2,000 行的 QQ 前台用量记录器。
+- 在 `ChatBridge` 已有 session/event 通道中记录 turn/start 与 turn/end 的 DSH Session 累计投影差值；只处理已映射的 QQ Agent Session。
+- 只在同 Session、同账号代际、usage-bearing event 存在、起止快照完整且各桶单调不减时记录数值。其他情况明确保留未知状态。
+- 缓存桶语义标记为 projection-normalized；该投影把缺失的可选 cache 桶归一为 0，不宣称是 provider 显式报零。
+- 记录粒度明确为 turn aggregate，不是 provider attempt。未记录提示词、回复、工具参数、QQ/chat/session ID、账号 ID、provider/model route 或错误正文。
+- 新增 `test/qq-foreground-token-usage.test.mjs`，覆盖 delta、重试/多 step 聚合、无 usage、缺失快照、计数回退、账号代际变化、重复事件、保留上限、停止 flush 和隐私。
+- 更新 `docs/TOKEN_COST_OBSERVABILITY_PLAN.md` §15 与 `docs/PROJECT_PROGRESS.md`。
+
+### 上游发行基线
+
+- OneBot 0.12.1 上游 release commit：`mario841859784/dsh-onebot@39689ee7f9e418edcdc7688aee18728d4def7358`，其 package.json 声明版本 0.12.1。
+- 历史 Windows CI #593 曾通过 npm pack 对 pinned OneBot 0.12.1 做 28 文件 patch parity；本次仍必须由 PR #19 的 Windows CI 再次验证实际 npm tarball，不以 GitHub commit 替代 npm 包。
+
+### 尚未放行
+
+- PR #19 的 Windows Node 24 CI 正在运行；在 syntax、offline tests、privacy scan 和实际 npm patch-apply 全部通过前，不把实现标为已验证。
+- 仍需隔离 DSH staging 验证真实前台 Agent Session 是否暴露投影、turn/end 时序是否已稳定、账号切换/重连时是否 fail closed。
+- 该实现不能提供 provider/model 精确路由、provider 内部不可见重试或账单成本。不能将 Life Host journal、QQ foreground turn aggregate、QQ /task Session aggregate 直接相加。
+- 当前账号 scope 在宿主进程重启时轮换；跨重启的观察数据会成为不同 scope。24–48 小时观察期间若发生重启，必须标记样本断点，不能无说明地拼接。
+- 不修改第 01、02 册，不调整模型、推理、Life 自主节律、人格、情绪、兴趣或记忆行为；不部署、不合入 main。
