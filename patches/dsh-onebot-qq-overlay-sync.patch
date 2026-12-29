@@ -147,48 +147,24 @@ diff --git a/lib/task-profile.js b/lib/task-profile.js
 diff --git a/lib/async-task-runner.js b/lib/async-task-runner.js
 --- a/lib/async-task-runner.js
 +++ b/lib/async-task-runner.js
-@@ -1,3 +1,4 @@
-+import { createRuntimeContextV1, validateRuntimeContextV1, transitionRuntimeContextV1 } from '../../../../../shared/runtime-context.mjs';
- /**
-  * Explicit owner-private background tasks (`/task ...`).
-  *
-@@ -175,6 +176,9 @@
-             if (typeof item.sessionId === 'string') task.sessionId = item.sessionId;
-             if (typeof item.receiptMessageId === 'string') task.receiptMessageId = item.receiptMessageId;
-             setDelivery(task, restoredDelivery(item));
-+            if (item.runtimeContext && validateRuntimeContextV1(item.runtimeContext).ok) {
-+                try { task.runtimeContext = createRuntimeContextV1(item.runtimeContext); } catch { /* stale or malformed diagnostic context is ignored */ }
-+            }
-             if (task.status === 'queued' && (task.authorityLost || !this.isAdminPrivate(task.chatId, task.ownerId))) {
-                 task.status = 'cancelled';
-                 task.error = '任务所有者已不再具备管理员权限，恢复时已取消。';
-@@ -210,6 +214,7 @@
-     _plain(task) {
-         return {
-             id: task.id, chatId: task.chatId, ownerId: task.ownerId, prompt: task.prompt, executionMode: task.executionMode || classifyTaskComplexity(task.prompt), status: task.status,
-+            ...(task.runtimeContext ? { runtimeContext: task.runtimeContext } : {}),
-             createdAt: task.createdAt, updatedAt: task.updatedAt, notified: task.notified === true,
-             delivery: task.delivery || 'none', attempts: task.attempts || 0,
-             deliveryState: task.deliveryState ?? 'pending',
-@@ -638,6 +643,11 @@
+@@ -638,6 +638,10 @@
          if (id === undefined) return;
          const task = this.tasks.get(id);
          if (!task || task.status !== 'running') return;
-+        const context = validateRuntimeContextV1(task.runtimeContext, {
-+            channel: 'qq', actorId: task.ownerId, conversationId: task.chatId,
-+            sessionId: String(sessionId), taskId: task.id, lifecycle: 'running',
-+        });
-+        if (!context.ok) return;
++        const context = task.runtimeContext;
++        if (!context || context.version !== 1 || context.channel !== 'qq' || context.lifecycle !== 'running' ||
++            context.actor?.id !== String(task.ownerId) || context.conversation?.id !== task.chatId ||
++            context.session?.id !== String(sessionId) || context.task?.id !== task.id) return;
          // Session event seq is the host's durable event identity. Ignore duplicate
          // callbacks when it is present; older/test adapters without seq still work.
          if (Number.isSafeInteger(event?.seq) && event.seq >= 0) {
-@@ -671,6 +681,10 @@
+@@ -671,6 +675,10 @@
      async _finalize(task, status, { result, error } = {}) {
          if (this._terminal(task)) return;
          task.status = status;
-+        if (task.runtimeContext && ['completed', 'failed', 'cancelled'].includes(status)) {
-+            try { task.runtimeContext = transitionRuntimeContextV1(task.runtimeContext, status); }
-+            catch { /* terminal task state remains authoritative; invalid diagnostic context is not reused */ delete task.runtimeContext; }
++        if (task.runtimeContext && task.runtimeContext.version === 1 && task.runtimeContext.lifecycle === 'running' &&
++            ['completed', 'failed', 'cancelled'].includes(status)) {
++            task.runtimeContext = Object.freeze({ ...task.runtimeContext, lifecycle: status });
 +        }
          task.finishedAt = this.now();
          task.updatedAt = task.finishedAt;
