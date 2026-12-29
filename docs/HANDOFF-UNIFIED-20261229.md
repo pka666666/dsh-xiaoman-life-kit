@@ -378,4 +378,4 @@ PR #15 最新 head `3632a430b121a38e0062d6d01297b0f715a86925` 已通过 Windows 
 - 新增 `test/identity-boundary.test.mjs`，覆盖身份、管理员变更、已验证群管理员、成员工具范围、媒体根目录、主人绑定和诊断脱敏。
 - Windows CI #731 已通过：语法、patch coverage、privacy scan、276/276 离线测试；Life 2.8.7 50/50 与 OneBot 0.12.1 29/29 npm patch parity 通过，session-rebind 集成探针通过。身份与工具范围策略统一放在 xiaoman-qq-authority.js，避免覆盖上游已有的 tool-scope.js。
 - 重要：真实 DSH Host staging、QQ/群/Web 身份矩阵、管理员变化/账号切换、旧配置迁移及 Windows 文件/桌面控制验收尚未完成。不得部署、不得合并 main，也不得将 T03 标为已完成。
-- 下一步：在隔离 DSH profile 验证真实 QQ 私聊/群/Web 身份矩阵、管理员增删、账号切换/重连、lifeOwnerQQ 旧配置迁移及文件/桌面控制边界。
+- 下一步：按 `docs/testing/T03_IDENTITY_HOST_STAGING.md` 在隔离 DSH profile 验证真实 QQ 私聊/群/Web 身份矩阵、管理员增删、账号切换/重连、lifeOwnerQQ 旧配置迁移及文件/桌面控制边界。
