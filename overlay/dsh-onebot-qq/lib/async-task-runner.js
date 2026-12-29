@@ -510,7 +510,7 @@ export class AsyncTaskRunner {
             if (task._token !== token || this._terminal(task)) { await dispose(); return; }
             if (!this.isAdminPrivate(task.chatId, task.ownerId)) {
                 this._transitionContext(task, 'cancelling');
-                try { handle?.cancel?.({ kind: 'user' }); catch { /* best effort */ }
+                try { handle?.cancel?.({ kind: 'user' }); } catch { /* best effort */ }
                 await Promise.race([dispose(), realDelay(2000)]);
                 await this._finalize(task, 'cancelled', { error: '任务创建执行会话期间管理员权限已撤销，未开始执行。' });
                 return;
@@ -578,7 +578,7 @@ export class AsyncTaskRunner {
             const outcome = await Promise.race([execution, deadline, stoppedSignal]);
             if (outcome.kind === 'stopped') {
                 this._transitionContext(task, 'cancelling');
-                try { handle.cancel?.({ kind: 'user' }); catch { /* best effort */ }
+                try { handle.cancel?.({ kind: 'user' }); } catch { /* best effort */ }
                 await Promise.race([dispose(), realDelay(2000)]);
                 if (!this._terminal(task)) await this._finalize(task, 'failed', { error: '宿主停止时任务已中断并释放执行会话。' });
                 return;
