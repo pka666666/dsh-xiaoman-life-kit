@@ -254,3 +254,12 @@ PR #15 最新 head `3632a430b121a38e0062d6d01297b0f715a86925` 已通过 Windows 
 - Checked DSH 0.3.0-rc.5 `packages/llm/token-meter/package.json` and `src/index.ts`: package root exports `TokenMeter` and types, and internally registers the Session `tokenUsage` projection. The exact `deriveTurnTokenUsage` helper lives in `src/turn-usage.ts` but is not exported from the root entrypoint; do not treat it as a supported runtime API or import internal TS source into XiaoMan production code without upstream contract confirmation.
 - `./src/*` package export mapping exists, but it does not establish a stable compiled public API for the helper. Safer direction: keep the QQ Session projection as an explicitly labeled aggregate, or request upstream to expose a tested versioned Turn usage API. Avoid vendoring/copying source into XiaoMan absent a deliberate maintenance decision and parity tests.
 - Plan update commit: c03ff11abea11c360cea5fb6b9e8fb1b9fd0798e. No production code changed; no tests or Windows staging claimed.
+
+
+## Life model-call coverage audit (2026-12-29)
+
+- Audited `index.js` wrappers and planner/reflection call sites. Main Life Host model paths are centralized through `hostText` / `runHostModelText`; memory uses `invokeMemoryPrompt`; social, owner-DM, comment, reflection, behavior-decision and video-summary paths use `invokeInteractionPrompt`. Planner continuations/retries and reflection follow-ups route through these wrappers. They capture usage snapshot, scene/trigger, route, reasoning effort, wrapper duration, admission and account scope.
+- Coverage exceptions/limits: configured-model self-tests are deliberately excluded from normal telemetry; meme-rule update uses low-level `hostText` directly and is not journaled. QQ `/task` has a separate Session aggregate and must not be merged into Host journal without source/granularity-aware deduplication.
+- Existing daily summary has broad category counts and aggregate token totals only. It lacks per-scene/per-route usage summaries and phase-separated scheduler wait vs provider execution. `durationMs` is wrapper duration, not provider-only latency. Retention is bounded (current + one rotated file), so coverage is retained Host-wrapper coverage, not a lifetime/global ledger.
+- Detailed evidence and next passive-only instrumentation slice recorded in `docs/TOKEN_COST_OBSERVABILITY_PLAN.md` section 13. No model route/reasoning/prompt/scheduler/autonomy/memory changes. No runtime code or tests changed in this audit.
+- Plan update commit: `aa8932307040f08dfd85e69a2b25e55b3d5afafb`.
