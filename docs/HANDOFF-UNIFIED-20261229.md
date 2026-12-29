@@ -21,3 +21,15 @@
 3. 成本观测。用真实 SDK 离线流穿过 index.js 到 journal 验证成功、取消、缺失和账号切换。补每次尝试 ID、调用关联、重试拆分、普通 QQ 和视觉覆盖。禁记正文及凭据。获准采样后收集 24–48 小时，区分开发、日常和自主任务，核实价格后再归因。不能用缓存占比直接折算费用。
 4. P2 将统一授权、幂等、执行、回执、取消接入外部副作用入口。P3 梳理认知与行为职责。P4 先以模拟调度器复测暂停日常样例，原 58.292 秒、16 轮、27 次工具。保留备份与核验，减少重复检索和文档编辑。不得操作真实计划任务。
 5. 后续按 ARCHITECTURE_ROADMAP.md 的 P5–P9 推进生命周期、人格成长、记忆、恢复和能力扩展。每批小提交、同步交接和验收证据。上线前备份、核对生产差异和回滚方案，未经用户安排不发布生产。
+
+
+## 本轮接续进展（2026-12-29）
+
+- 已复核指定分支 HEAD 与 PR #13 基线：指定分支从 PR #13 head `8a70630` 建立，未修改 main，也未修改 PR #13 原 head 分支。
+- P1 新发现：原 guard 仅比较 QQ `self_id`，无法识别同一账号的 reverse WebSocket 替换；替换时 `connectedFlag` 可保持 true，状态回调不会必然产生新的 true 边沿。
+- 已在 /task 创建时捕获当前 `connection.socket` 对象，并在每次 Agent 工具 dispatch 时校验仍是同一连接对象；缺失/变化/读取异常均 fail closed。
+- 已新增纯 guard 与 bridge 集成回归，覆盖 self_id 不变但 socket 已替换的场景。
+- 已同步修改 OneBot overlay 和 `patches/dsh-onebot-qq.patch`，未改变上游安装文件的归属方式。
+- 新增 `docs/P1_TRANSPORT_GENERATION_GUARD_20261229.md`；更新架构路线中的 P1 状态。
+- 修正 `TOKEN_COST_OBSERVABILITY_PLAN.md` 过时描述：Life Host usage chunk、schemaVersion 2 账号分区 journal 与相应离线测试已存在；仍缺 provider 内部重试拆分、QQ foreground 完整覆盖、稳定 attempt/call correlation、完整价格表和观测窗口。
+- 当前新增代码尚未由本轮 Windows Node 24 CI 或真实 DSH staging 验证。不得将新增回归测试写成已通过。下一步应先建立增量 Draft PR 触发 Windows CI，再依据失败项修复。
