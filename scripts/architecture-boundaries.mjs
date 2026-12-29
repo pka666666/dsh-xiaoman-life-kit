@@ -8,6 +8,8 @@ export const classified = Object.freeze({
  'dsh-onebot-qq/lib/inbound.js':'channel',
  'dsh-onebot-qq/lib/outbound.js':'channel',
  'dsh-dafeiyu-life/lib/autonomous-planner.mjs':'behavior-application',
+ 'dsh-dafeiyu-life/lib/owner-dm-agent.mjs':'behavior-application',
+ 'dsh-onebot-qq/lib/tools.js':'channel',
 })
 export function boundaryViolations(graph, layers=classified) {
  return graph.edges.filter(({from,to})=>{
