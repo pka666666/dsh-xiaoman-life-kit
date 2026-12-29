@@ -314,3 +314,11 @@ No implementation is claimed yet. The actual installed 0.3.0-rc.5 package tree m
 - 提交：`f768922`、`50a3add`、`b7141cd`、`becadb8`、`ad3d116`；方案文档 `137a104`；统一交接 `1d5fc9a`。
 - 尚未在本环境执行 Node 测试或 Windows CI，当前标记为“已实现、未验证”。wrapperDurationMs 包含调度等待与调用后检查，不代表 Provider 纯执行时间。QQ Session 用量仍单独统计。
 - 未调整模型、推理强度、调度、Life 自主节奏、情绪兴趣或记忆策略；未部署生产。
+
+
+### 2026-12-29 — Token 汇总 CI 失败定位与修复
+
+- 检查 Windows Actions run `52431312248`：语法 135 文件、patch coverage、privacy scan 均通过；离线测试 260/261，唯一失败 `test/model-usage-journal.test.mjs`。根因：`byRoute` 的合法 `provider/model` 组合键包含 `/`，被原 SAFE 单标识校验拒绝，导致 `byRoute.unavailable` 不存在。
+- 修复为只允许两个独立 SAFE 标识符之间出现单个 `/`；不符合格式的键仍进入 `other`。测试改为断言 `unavailable/unavailable` 分组。
+- 修复提交：`a862863`、`38046d1`。尚未取得修复后 Windows CI 结果，当前仍标记未验证；需要 PR #15 Actions 复跑并确认全门禁通过。
+- 不涉及模型、人格、调度、记忆或自主行为修改；未合并 main、未部署生产。
