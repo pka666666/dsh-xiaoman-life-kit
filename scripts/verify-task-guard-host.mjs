@@ -1,3 +1,4 @@
+import { createRuntimeContextV1, validateRuntimeContextV1 } from '../shared/runtime-context.mjs'
 #!/usr/bin/env node
 import assert from 'node:assert/strict'
 import { join } from 'node:path'
@@ -21,16 +22,30 @@ const scopes = []
 const executed = []
 const cleanup = []
 let admins = ['10001', '20002']
+const connection = { selfId: 'bot-01', socket: { id: 'probe-socket-1' }, accountGeneration: 1 }
 let sequence = 0
 function setup(ownerId) {
   const sessionId = 'onebot-task-' + ownerId
   const agent = { id: sessionId, session: { id: sessionId } }
   const scope = createScope(ctx, agent)
   scopes.push(scope)
+  const createdAt = Date.now()
   const task = { id: 'job-' + ownerId, ownerId, chatId: 'private:' + ownerId,
-    status: 'running', cancelRequested: false, timeoutAt: Date.now() + 60_000 }
+    status: 'running', cancelRequested: false, createdAt, timeoutAt: createdAt + 60_000 }
+  const runtimeContext = createRuntimeContextV1({
+    actor: { id: ownerId, source: 'qq-private' }, channel: 'qq',
+    conversation: { id: task.chatId, kind: 'private' },
+    account: { id: connection.selfId, generation: connection.accountGeneration },
+    session: { id: sessionId, generation: 1 }, turn: null,
+    task: { id: task.id, createdAt, deadlineAt: task.timeoutAt }, lifecycle: 'running',
+  })
   scope.ctx.get('tools').guard(createTaskRuntimeGuard({
-    task, sessionId, expectedBotId: 'bot-01', getCurrentBotId: () => 'bot-01',
+    task, sessionId, expectedBotId: connection.selfId, expectedConnection: connection.socket,
+    runtimeContext, validateRuntimeContext: validateRuntimeContextV1,
+    expectedAccountGeneration: connection.accountGeneration,
+    getCurrentAccountGeneration: () => connection.accountGeneration,
+    getCurrentConnection: () => connection.socket,
+    getCurrentBotId: () => connection.selfId,
     getAdminUsers: () => admins, isStopping: () => false,
   }))
   return agent
