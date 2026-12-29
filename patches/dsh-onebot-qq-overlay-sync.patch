@@ -1288,7 +1288,6 @@ index 0000000..bc78f43
 +    }
 +  }
 +}
-
 diff --git a/shared/qq-bridge-channel.mjs b/shared/qq-bridge-channel.mjs
 --- a/shared/qq-bridge-channel.mjs
 +++ b/shared/qq-bridge-channel.mjs
@@ -1311,7 +1310,6 @@ diff --git a/shared/qq-bridge-channel.mjs b/shared/qq-bridge-channel.mjs
      // 本机补丁 2026-12-28：QQ 群聊图片/表情包识别 → 调 Life 的视觉能力（宿主视觉模型）。
      describeQqImage(args) {
        return bridge && typeof bridge.describeQqImage === 'function' ? bridge.describeQqImage(args) : Promise.resolve({ ok: false, reason: 'bridge-unavailable' })
-
 diff --git a/lib/tools.js b/lib/tools.js
 --- a/lib/tools.js
 +++ b/lib/tools.js
@@ -1338,7 +1336,6 @@ diff --git a/lib/tools.js b/lib/tools.js
 +    });
 +    return ctx.tools.register(tool);
 +}
-
 diff --git a/lib/bridge.js b/lib/bridge.js
 --- a/lib/bridge.js
 +++ b/lib/bridge.js
