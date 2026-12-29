@@ -463,9 +463,6 @@ export function apply(ctx, config) {
     const napcatRules = configureNapcatApi({ allow: config.napcatApiAllow, fileRoots: config.napcatApiFileRoots });
     const mediaDir = config.mediaDir !== '' ? config.mediaDir : defaultMediaDir();
     const policy = resolvePolicy(config);
-    if (!policy.lifeOwnerQQ) {
-        log('warn', 'Life QQ 私有记忆通道未绑定：请单独配置 lifeOwnerQQ，且该 QQ 必须属于 adminUsers；管理员名单顺序不会再决定主人身份。');
-    }
     /** Console log line callback (level, message) — shared by the bridge deps,
      * the connection log port and the host-ready boot gate below (M2-C5b). */
     const log = (level, message) => {
@@ -479,6 +476,9 @@ export function apply(ctx, config) {
         else
             console.log(prefix + message);
     };
+    if (!policy.lifeOwnerQQ) {
+        log('warn', 'Life QQ 私有记忆通道未绑定：请单独配置 lifeOwnerQQ，且该 QQ 必须属于 adminUsers；管理员名单顺序不会再决定主人身份。');
+    }
     // T3 方案 B: the host exposes no queryable default workspace —
     // WorkspaceRegistry has no default getter and the session controller's
     // defaultCwd is assembly-internal — so the unconfigured fallback stays the
