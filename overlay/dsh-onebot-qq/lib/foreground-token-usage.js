@@ -89,10 +89,20 @@ function cleanRow(row) {
   }
 }
 
+function projectUsage(value) {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return {}
+  const projected = {}
+  for (const key of ['inputTokens', 'outputTokens', 'totalTokens', 'cacheReadTokens', 'cacheWriteTokens', 'reasoningTokens']) {
+    if (value[key] !== undefined) projected[key] = value[key]
+  }
+  return projected
+}
+
 function usageChunks(stream) {
   if (!Array.isArray(stream)) return undefined
   const matches = stream.filter(chunk => chunk?.type === 'usage')
-  return matches.length ? [matches[matches.length - 1]] : undefined
+  if (!matches.length) return undefined
+  return [{ type: 'usage', usage: projectUsage(matches[matches.length - 1].usage) }]
 }
 
 /**
@@ -122,7 +132,7 @@ function projectTurnEvent(event) {
       data: {
         turn: data.turn,
         step: data.step,
-        ...(data.usage === undefined ? {} : { usage: data.usage }),
+        ...(data.usage === undefined ? {} : { usage: projectUsage(data.usage) }),
         ...(stream ? { stream } : {}),
         message: {
           source: {
