@@ -74,3 +74,15 @@ test('T06 task follow-up uses admin turn trust independently of Life owner-chann
   assert.ok(bridge.includes('const configuredOwner = String(this.deps.policy?.lifeOwnerQQ ?? \'\').trim()'))
   assert.ok(bridge.includes('channel.getOwnerId() !== configuredOwner'), 'Life agreement retains its separate owner binding')
 })
+
+
+test('QQ settings panel accepts host primitives only as a complete compatible surface', () => {
+  const client = read('overlay/dsh-onebot-qq/lib/client.js')
+  const required = ['Switch', 'Checkbox', 'Tag', 'Button', 'SegmentedControl', 'SegmentedTabs', 'Input']
+  assert.match(client, /requiredPrimitiveNames\.every\(function \(name\)/)
+  for (const name of required) {
+    assert.ok(client.includes('"'+name+'"'), 'host primitive contract missing: '+name)
+    assert.ok(client.includes(name+': hostPrimitives.'+name), 'host UI mapping missing: '+name)
+  }
+  assert.match(client, /: fallbackUi\(React\)/, 'partial or absent host seed must use the complete local fallback')
+})
