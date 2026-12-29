@@ -150,10 +150,12 @@ export function authorizeToolInvocation({ tier, toolName, args, currentChatId } 
   if (tier === 'send' && !SEND_TIER_TOOLS.has(toolName)) {
     return denied('当前会话仅允许在本会话发送文本、分段消息或图片')
   }
-  if (tier === 'member-all' && !MEMBER_ALL_TOOLS.has(toolName)) {
+  if (tier === 'member-all' && !MEMBER_ALL_TOOLS.has(toolName) && toolName !== 'ask_user_question') {
     return denied('该工具不在普通成员的安全工具范围内')
   }
+  if (tier === 'send' && toolName === 'ask_user_question') return { ok: true }
   if (tier !== 'send' && tier !== 'member-all') return denied('当前会话没有 QQ 工具权限')
+  if (toolName === 'ask_user_question') return { ok: true }
   if (typeof currentChatId !== 'string' || currentChatId === '') {
     return denied('无法确认当前 QQ 会话，已拒绝工具调用')
   }
@@ -188,3 +190,36 @@ export const memberToolNames = Object.freeze({
   all: Object.freeze([...MEMBER_ALL_TOOLS]),
   adminOnly: Object.freeze([...ADMIN_ONLY_TOOLS]),
 })
+
+
+/**
+ * Create a monotonic DSH tools.guard callback for one QQ Agent scope.
+ * The guard is deliberately broader than the qq_* wrappers: every native
+ * DSH tool call made by a member QQ Agent is checked, and unknown tool names
+ * fail closed. Identity and admin membership are re-resolved for every call.
+ */
+export function createQqToolExecutionGuard({ getTier, getChatId } = {}) {
+  if (typeof getTier !== 'function' || typeof getChatId !== 'function') {
+    throw new TypeError('QQ tool execution guard requires live identity resolvers')
+  }
+  return execution => {
+    try {
+      const sessionId = execution?.agent?.session?.id
+      if (typeof sessionId !== 'string' || sessionId === '') {
+        return '无法验证当前 QQ Agent 身份，已拒绝工具调用'
+      }
+      const tier = getTier(sessionId)
+      const currentChatId = getChatId(sessionId)
+      const authorization = authorizeToolInvocation({
+        tier,
+        toolName: execution?.name,
+        args: execution?.arguments,
+        currentChatId,
+      })
+      return authorization.ok ? undefined : authorization.reason
+    }
+    catch {
+      return 'QQ 工具权限校验失败，已拒绝工具调用'
+    }
+  }
+}
