@@ -47,3 +47,21 @@ export function resolveLifeOwnerId(configuredOwner, adminUsers) {
   if (!Array.isArray(adminUsers) || !adminUsers.map(String).includes(owner)) return ''
   return owner
 }
+
+/** Remove private account identifiers and local paths before diagnostics export. */
+export function redactIdentityConfig(config) {
+  const out = { ...config }
+  const redactList = value => Array.isArray(value) && value.length > 0 ? ['[REDACTED]'] : []
+  const redactConfigured = value => typeof value === 'string' && value !== '' ? '已配置' : '未配置'
+  for (const key of ['adminUsers', 'allowFrom', 'groupAllowFrom']) out[key] = redactList(config?.[key])
+  for (const key of ['botQQ', 'lifeOwnerQQ', 'ownerQQ', 'ownerId', 'ownerUid', 'dmOwnerUid']) {
+    if (key in out) out[key] = redactConfigured(config?.[key])
+  }
+  for (const key of ['mediaDir', 'workspacePath', 'groupWorkspacePath', 'url', 'host']) {
+    if (key in out) out[key] = redactConfigured(config?.[key])
+  }
+  for (const key of ['napcatApiFileRoots', 'fileRefRoots']) {
+    if (key in out) out[key] = redactList(config?.[key])
+  }
+  return out
+}
