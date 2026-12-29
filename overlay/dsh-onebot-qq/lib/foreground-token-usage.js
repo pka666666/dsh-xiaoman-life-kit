@@ -141,6 +141,7 @@ function projectTurnEvent(event) {
         ...(stream ? { stream } : {}),
         message: {
           source: {
+            kind: 'model',
             provider: typeof source.provider === 'string' ? source.provider : '',
             model: typeof source.model === 'string' ? source.model : '',
           },
