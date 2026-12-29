@@ -488,3 +488,22 @@ export function registerTools(ctx, bridge, connection, limits, log) {
             dispose();
     };
 }
+/** T04: register the Life-owned passive-agreement tool only inside the
+ * configured owner's private QQ Agent. Execution delegates to ChatBridge,
+ * which captures the exact claimed Host turn again at invocation time.
+ */
+export function registerOwnerAgreementTool(ctx, bridge, channel) {
+    const spec = channel?.getOwnerAgreementTool?.();
+    if (!spec || spec.name !== 'dafeiyu_owner_agreement' ||
+        typeof spec.description !== 'string' || !spec.parameters ||
+        typeof channel?.applyOwnerAgreement !== 'function') return null;
+    const tool = defineTool({
+        ...spec,
+        output: {
+            schema: { type: 'json' },
+            render: (_args, value) => [{ type: 'text', text: JSON.stringify(value) }],
+        },
+        execute: async (args, exec) => bridge.invokeOwnerAgreement(args, exec?.agent, channel),
+    });
+    return ctx.tools.register(tool);
+}
