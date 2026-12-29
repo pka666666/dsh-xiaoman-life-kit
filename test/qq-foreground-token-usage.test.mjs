@@ -152,7 +152,7 @@ test('account generation change and Session sequence reset cannot attribute stal
   current = { uncachedInputTokens: 999, outputTokens: 999, cacheReadTokens: 999, cacheWriteTokens: 999 }
   journal.onSessionEvent(session, end(12))
   await journal.flush()
-  const row = journal.recent()[0]
+  const row = journal.recent(scopeA)[0]
   assert.equal(row.accountScope, scopeA)
   assert.equal(row.usageStatus, 'scope-changed')
   assert.equal(Object.hasOwn(row, 'tokenUsage'), false)
