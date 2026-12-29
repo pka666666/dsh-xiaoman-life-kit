@@ -272,3 +272,10 @@ PR #15 最新 head `3632a430b121a38e0062d6d01297b0f715a86925` 已通过 Windows 
 - Added assertions in `test/model-usage-journal.test.mjs` for grouping and duration histogram. Commits: `f768922` initial aggregation, `50a3add` sample counter initialization, `b7141cd` tests, `becadb8` default scene expectation, `ad3d116` overflow safety. Plan documentation commit `137a104`.
 - Validation is NOT complete: GitHub source updates succeeded, but Node tests/Windows CI have not been run in this environment. Do not claim passing tests until CI result is checked. Current duration metric is wrapper duration, not provider-only execution or queue wait. QQ task Session aggregate remains a separate source and must not be added into this Host journal summary.
 - No changes to prompts, model route/reasoning effort, scheduler/admission, Life autonomy cadence, emotions/interests, memory or production deployment.
+
+
+## CI failure found and route-key fix (2026-12-29)
+
+- Checked Windows Actions run `52431312248` for the previous PR merge head: syntax 135 files, patch coverage and privacy scan passed; offline tests were 260/261. The sole failure was `test/model-usage-journal.test.mjs`: `byRoute.unavailable` was undefined because the composite `provider/model` key contains `/`, while grouping validation only allowed the single-identifier SAFE pattern.
+- Fixed grouping validation to accept a slash only as a separator between two independently SAFE provider/model identifiers; unsafe arbitrary strings still fold into `other`. Updated the test to expect the explicit `unavailable/unavailable` route bucket. Commits: `a862863` (route-key validator), `38046d1` (test expectation).
+- These fixes are not yet CI-verified. Re-run Windows PR CI and require all gates green before treating the summary implementation as validated. The failure was in the new test/aggregation key validation, not existing Life behavior. No main merge or deployment.
