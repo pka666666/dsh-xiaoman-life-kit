@@ -110,6 +110,32 @@ try {
         console.log('[upstream-source] ' + file + '\n' + lines.slice(start - 1, end).map((line, i) => (start + i) + ': ' + line).join('\n'))
       }
     }
+    if (pkg.name === 'dsh-dafeiyu-life') {
+      const patchLines = fs.readFileSync(path.join(repo, 'patches', pkg.name + '.patch'), 'utf8').split('\n')
+      for (const rel of ['lib/host-model-call.mjs', 'index.js']) {
+        const fileLines = fs.readFileSync(path.join(packageRoot, rel), 'utf8').split('\n')
+        const section = patchLines.findIndex(line => line === '--- a/' + rel)
+        const sectionEnd = patchLines.findIndex((line, index) => index > section && line.startsWith('==================================================================='))
+        let mismatch = null, hunkCount = 0
+        for (let index = section; index >= 0 && index < (sectionEnd < 0 ? patchLines.length : sectionEnd); index++) {
+          const header = patchLines[index].match(/^@@ -(\d+),(\d+) \+(\d+),(\d+) @@/)
+          if (!header) continue
+          hunkCount++
+          const start = Number(header[1]) - 1
+          const oldLines = []
+          for (let j = index + 1; j < (sectionEnd < 0 ? patchLines.length : sectionEnd) && !patchLines[j].startsWith('@@ '); j++) {
+            if (patchLines[j].startsWith(' ') || patchLines[j].startsWith('-')) oldLines.push(patchLines[j].slice(1))
+          }
+          const actual = fileLines.slice(start, start + oldLines.length)
+          const diffAt = oldLines.findIndex((line, j) => line !== actual[j])
+          if (diffAt >= 0 || actual.length !== oldLines.length) {
+            mismatch = { header: patchLines[index], at: start + diffAt + 1, expected: oldLines[diffAt], actual: actual[diffAt] }
+            break
+          }
+        }
+        console.log('[patch-hunk-check] ' + rel + ' hunks=' + hunkCount + ' mismatch=' + JSON.stringify(mismatch))
+      }
+    }
     const patch = path.join(repo, 'patches', pkg.name + '.patch')
     const apply = file => {
       const args = ['-c', 'core.autocrlf=false', 'apply']
