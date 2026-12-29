@@ -188,3 +188,12 @@
 ### 管理纠偏决定（2026-12-29）
 
 所有者批准补充独立架构审查、功能/结构双重验收、迁移台账和自动化架构门禁。保留锁定设计及原任务依赖。现有 CI #836 的 312/312 仅为对应离线和发行证据；不能证明架构迁移完成。先补 T01 完整依赖/注册/归属基线，再复核 T03–T06；T05 新功能暂缓至相关结构路径核查，T07 未放行。详见 [工作约定](PROJECT_WORK_RULES.md) 和 [迁移台账](ARCHITECTURE_MIGRATION_LEDGER.md)。本次管理变更未实现新架构 CI 门禁。
+
+
+## 2026-12-29 T01 发行依赖图 AST 审计进展（集成分支）
+
+- 本分支 HEAD 后续提交已推进至 `4ad943f83bcba976cc26494763a267297a42c63c`；此处记录的代码状态与原 R3 历史交接分支不同，不能把旧表中的候选 SHA 当作当前 HEAD。
+- Windows Node 24 CI #878（代码 `a8e3be5`）SUCCESS。实际发行包 Life 2.8.7、OneBot 0.12.1 与 shared 扫描：词法 438 nodes/1104 edges/667 external/0 unresolved/6 dynamic/3 cycles；Acorn 8.15.0 AST 438/1105/666/0/4/3。AST 已分类禁止边 0、循环扩张 0；分类覆盖 7 classified、431 unclassified、0 missing。双图产物已归档，artifact 18153585673。
+- CI #870 分类覆盖回归 SUCCESS；CI #875 Acorn 真实解析专项 SUCCESS。提交 `62f6ed2` 增加 AST 图解析、循环与 fail-closed 测试；提交 `4ad943f` 增加逐条差异输出，CI #882 查询时仍运行中，未判结果。
+- T01 仍进行中：差异清单尚未审查；431 模块职责未分类；包级/exports/动态注入、require 遮蔽、状态唯一写入者、配置唯一来源、注册/释放、旧路径退出均未完成；独立架构审查未执行。AST 仅覆盖静态语法可见依赖，不等于完整运行时图。
+- Acorn 固定直接版本 8.15.0，但尚无提交的 package-lock/integrity lock；CI 以 npm install 安装，供应链可复现性仍待补齐。实机复验按所有者指示暂缓，独立工作继续。T07/T08 不放行。
