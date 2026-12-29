@@ -653,7 +653,7 @@ export class AsyncTaskRunner {
         const id = this.bySession.get(String(sessionId));
         if (id === undefined) return;
         const task = this.tasks.get(id);
-        if (!task || task.status !== 'running') return;
+        if (!task || task.status !== 'running' || task.cancelRequested || task.authorityLost || this.stopping || !this.isAdminPrivate(task.chatId, task.ownerId)) return;
         const context = task.runtimeContext;
         // Production bridge tasks carry RuntimeContextV1. Keep the runner's
         // isolated unit/adapter contract usable without that optional envelope;
