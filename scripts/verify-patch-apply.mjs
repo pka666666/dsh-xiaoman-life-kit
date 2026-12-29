@@ -74,6 +74,36 @@ function extractTarGz(archive, destination) {
     fs.writeFileSync(target, body)
   }
 }
+function verifyDshTurnUsageClient() {
+  const name = '@deepseek-ai/dsh-token-meter'
+  const version = '0.3.0-rc.5'
+  const packDir = path.join(temp, 'dsh-token-meter')
+  fs.mkdirSync(packDir, { recursive: true })
+  const archive = local
+    ? path.join(local, 'token-meter-' + version + '.tgz')
+    : path.join(packDir, JSON.parse(run(npm, ['pack', name + '@' + version, '--json', '--pack-destination', packDir], repo))[0].filename)
+  if (local && !fs.existsSync(archive)) {
+    console.log('[dsh-api] 本地离线归档未提供 token-meter；跳过 npm 客户端导出检查')
+    return
+  }
+  const packageRoot = path.join(temp, 'dsh-token-meter-package')
+  extractTarGz(archive, packageRoot)
+  const manifest = JSON.parse(fs.readFileSync(path.join(packageRoot, 'package.json'), 'utf8'))
+  if (manifest.name !== name || manifest.version !== version) throw new Error('Wrong DSH token-meter package: ' + archive)
+  const clientExport = manifest.exports?.['./client']
+  const clientTarget = typeof clientExport === 'string' ? clientExport : clientExport?.default
+  if (typeof clientTarget !== 'string' || clientTarget === '') throw new Error('Pinned DSH token-meter package has no public ./client runtime export')
+  const clientPath = path.resolve(packageRoot, clientTarget)
+  if (!clientPath.startsWith(packageRoot + path.sep) || !fs.existsSync(clientPath)) {
+    throw new Error('Pinned DSH token-meter ./client export target is missing: ' + clientTarget)
+  }
+  const clientSource = fs.readFileSync(clientPath, 'utf8')
+  if (!clientSource.includes('deriveTurnTokenUsage')) {
+    throw new Error('Pinned DSH token-meter ./client export does not expose deriveTurnTokenUsage')
+  }
+  console.log('[dsh-api] 通过: ' + name + '@' + version + ' exposes deriveTurnTokenUsage via ./client')
+}
+
 const mismatches = []
 const patchedRoots = new Map()
 const packages = [
@@ -136,6 +166,7 @@ try {
       if (output) console.log(output)
     }
   }
+  if (!local) verifyDshTurnUsageClient()
   if (mismatches.length) throw new Error('patch result differs from overlay:\n' + mismatches.join('\n'))
   const result = run(process.execPath, [
     path.join(repo, 'scripts', 'verify-session-rebind.mjs'),
