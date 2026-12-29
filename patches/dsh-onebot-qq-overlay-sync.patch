@@ -3,17 +3,15 @@ diff --git a/lib/bridge.js b/lib/bridge.js
 index 4587c32..f10a8fc 100755
 --- a/lib/bridge.js
 +++ b/lib/bridge.js
-@@ -7,6 +7,7 @@
+@@ -7,6 +7,8 @@
   * gateway-interaction half onto the dsh headless-runner agent pattern.
   * @module dsh-onebot/bridge
   */
 +import { markOwnerTransportEvent, markDirectOwnerInput, takeDirectOwnerDispatch, createQQAgreementTurnTracker } from './qq-agreement-owner-turn.js';
++import { registerOwnerAgreementTool } from './tools.js';
  import { createUserMessage } from '@deepseek-ai/dsh-llm';
  import { installModelSelection } from '@deepseek-ai/dsh-agent';
  import { SessionId as makeSessionId } from '@deepseek-ai/dsh-session';
-@@ -24,1 +24,1 @@
--import { registerTools } from './tools.js';
-+import { registerTools, registerOwnerAgreementTool } from './tools.js';
 @@ -47,6 +48,7 @@ import { runInjectRound, currentInjectRound, isWriteAction, INTERCEPTED_MESSAGE_
  import { healthReport, exportDiagnostics } from './health.js';
  import { FailureRefRegistry, failureRefSuffix } from './ref.js';
