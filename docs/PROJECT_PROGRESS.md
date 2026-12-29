@@ -169,3 +169,7 @@
 - 在集成分支新增 admin-private qq_task_followup，调用 AsyncTaskRunner.followup，将补充要求投递给原任务 Agent；不创建新任务、不接收模型提供的身份或账号 ID；多活动任务必须指定 task_id。
 - 新增两项回归覆盖唯一任务、权限拒绝、超长文本、完成后拒绝、多任务歧义与精确 task_id 选择。Windows Node 24 [CI #835](https://github.com/pka666666/dsh-xiaoman-life-kit/actions/runs/52533210519) SUCCESS：312/312 PASS，Life 54 文件、OneBot 33 文件 pinned npm parity。
 - S02 仍未实机通过：需要确认主聊天模型何时调用、真实 task Agent 是否采用新要求并产出正确文件、无关闲聊不误触发。T07 不因此放行。
+
+### S02 最新集成复核
+
+提交 `e0d355cdf0a7ff7fff181d8c6b036f592961840d` 的 [Windows CI #836](https://github.com/pka666666/dsh-xiaoman-life-kit/actions/runs/52533574581) 已通过：312/312 离线测试，Life 54 文件、OneBot 33 文件发行补丁一致。重复工具注册与私聊 ID 正则修复已通过该候选门禁。真实 Host 任务追加、最终文件排序、撤权与自然语言误触发仍待验收；T07 不放行。下一步优先 T05 可信观察接线，不以标题或 ASR 冒充声学证据，不新增默认模型调用。
