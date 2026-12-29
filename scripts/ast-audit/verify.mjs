@@ -25,3 +25,21 @@ assert.equal(extractAstDependencies("return require('./legacy.cjs')", (source, o
   parse(source, {...options, allowReturnOutsideFunction: options.sourceType === 'script'})
 ).literals[0].spec, './legacy.cjs')
 console.log('[ast-audit] Acorn extraction fixtures passed')
+
+import fs from 'node:fs'
+import os from 'node:os'
+import path from 'node:path'
+import { scanDependencies, findCycles } from '../dependency-inventory.mjs'
+const root = fs.mkdtempSync(path.join(os.tmpdir(), 'ast-graph-'))
+try {
+  fs.writeFileSync(path.join(root,'a.mjs'), "// import './ghost.mjs'\nimport {\n b\n} from './b.mjs';\nimport(target)")
+  fs.writeFileSync(path.join(root,'b.mjs'), "import './a.mjs'; export const b=1")
+  const graph = scanDependencies([['fixture',root]], source => extractAstDependencies(source,parse))
+  assert.deepEqual(graph.edges.map(({from,to})=>[from,to]), [['fixture/a.mjs','fixture/b.mjs'],['fixture/b.mjs','fixture/a.mjs']])
+  assert.deepEqual(graph.unresolved, [])
+  assert.equal(graph.dynamic.length,1)
+  assert.deepEqual(findCycles(graph), [['fixture/a.mjs','fixture/b.mjs']])
+  fs.writeFileSync(path.join(root,'broken.mjs'), 'import {')
+  assert.throws(()=>scanDependencies([['fixture',root]],source=>extractAstDependencies(source,parse)),AggregateError)
+} finally { fs.rmSync(root,{recursive:true,force:true}) }
+console.log('[ast-audit] graph integration fixtures passed')
