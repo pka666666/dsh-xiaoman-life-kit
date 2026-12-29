@@ -2319,8 +2319,8 @@
 +++ b/lib/model-invocation-journal.mjs
 @@ -1,119 +1,180 @@
  /** Local, account-scoped diagnostic journal for Host model calls only.
-+ * No prompts, replies, platform UIDs, raw errors, access tokens or credentials are saved.
 - * No prompts, replies, platform UIDs, raw errors, tokens or credentials are saved.
++ * No prompts, replies, platform UIDs, raw errors, access tokens or credentials are saved.
   * The retained rows are not a complete provider billing ledger.
   * All failures in telemetry are swallowed: diagnostics never break a model call.
   */
@@ -2367,9 +2367,9 @@
  
  export function createModelInvocationJournal({dataDir,getAccountTag,now=Date.now}={}){
    if(!dataDir||typeof getAccountTag!=='function')throw TypeError('model journal requires local dataDir and account scope')
-+  const paths=(account=String(getAccountTag()||''))=>{
 -  const paths=()=>{
 -    const account=String(getAccountTag()||'')
++  const paths=(account=String(getAccountTag()||''))=>{
      if(!ACCOUNT.test(account))return null
      const dir=join(dataDir,'model-invocations')
      if(existsSync(dir)){
@@ -2380,15 +2380,15 @@
      safeFile(current);safeFile(previous)
      return {current,previous}
    }
-+  function record({scene='unknown',provider='',model='',durationMs=0,error=null,at=now(),trigger='host',expectedScope,reasoningEffort,purpose,admitted,tokenUsage}={}){
 -  function record({scene='unknown',provider='',model='',durationMs=0,error=null,at=now(),trigger='host',expectedScope,reasoningEffort,purpose,admitted}={}){
++  function record({scene='unknown',provider='',model='',durationMs=0,error=null,at=now(),trigger='host',expectedScope,reasoningEffort,purpose,admitted,tokenUsage}={}){
      try{return withRuntimeLogLock(dataDir,()=>{
+-      if(expectedScope!==undefined&&String(expectedScope)!==String(getAccountTag()||''))return false
+-      const files=paths()
 +      const account=String(getAccountTag()||'')
 +      if(expectedScope!==undefined&&String(expectedScope)!==account)return false
 +      const files=paths(account)
 +      const usage=safeUsage(tokenUsage)
--      if(expectedScope!==undefined&&String(expectedScope)!==String(getAccountTag()||''))return false
--      const files=paths()
        if(!files)return false
        const date=new Date(at)
        if(!Number.isFinite(date.getTime()))return false
@@ -2397,10 +2397,10 @@
          trigger:SAFE.test(trigger)?trigger:'host',provider:SAFE.test(provider)?provider:'unavailable',
          model:SAFE.test(model)?model:'unavailable',durationMs:Number.isFinite(ms)?Math.max(0,Math.min(1_800_000,Math.floor(ms))):0,
          result:error?'failed':'completed',errorKind:error?failureCategory(error):'',
+-        tokenUsage:'not-reported',coverage:'host-model-call'}
 +        schemaVersion:2,tokenUsage:usage??'not-reported',
 +        usageStatus:usage?'reported':error?'unavailable-before-finish':'not-reported',
 +        usageSource:usage?'provider':null,coverage:'host-model-call'}
--        tokenUsage:'not-reported',coverage:'host-model-call'}
        if(['social-decision','expression-review'].includes(purpose))row.purpose=purpose
        if(typeof admitted==='boolean')row.admitted=admitted
        if(reasoningEffort===null)row.reasoningEffort=null
@@ -2469,6 +2469,11 @@
      try{
        const rows=readRows(),date=dayKey(new Date(now()))
        if(!rows)return {available:false,date}
+-      const out={available:true,date,coverage:'retained-journal',total:0,completed:0,failed:0,notAdmitted:0,admissionUnknown:0,
+-        behaviorDecision:0,dm:0,comment:0,otherInteraction:0,professional:0,socialDecision:0,expressionReview:0,untypedInteraction:0}
+-      for(const row of rows){
+-        const at=new Date(row.at);if(!Number.isFinite(at.getTime())||dayKey(at)!==date)continue
+-        out.total++;out[row.result]++
 +      const today=rows.filter(row=>{const at=new Date(row.at);return Number.isFinite(at.getTime())&&dayKey(at)===date})
 +      const base=summarizeRows(today)
 +      const out={available:true,date,coverage:'retained-journal',...base,notAdmitted:0,admissionUnknown:0,
@@ -2485,11 +2490,6 @@
 +      for(const row of today){
 +        addGroup(out.byScene,row.scene||'other',row)
 +        addGroup(out.byRoute,row.provider&&row.model?row.provider+'/'+row.model:'unavailable',row)
--      const out={available:true,date,coverage:'retained-journal',total:0,completed:0,failed:0,notAdmitted:0,admissionUnknown:0,
--        behaviorDecision:0,dm:0,comment:0,otherInteraction:0,professional:0,socialDecision:0,expressionReview:0,untypedInteraction:0}
--      for(const row of rows){
--        const at=new Date(row.at);if(!Number.isFinite(at.getTime())||dayKey(at)!==date)continue
--        out.total++;out[row.result]++
          if(row.admitted===false)out.notAdmitted++;else if(row.admitted!==true)out.admissionUnknown++
          if(row.scene==='behaviorDecision')out.behaviorDecision++
          else if(['interaction','ownerDmAgent'].includes(row.scene)){
@@ -2497,12 +2497,12 @@
            if(row.purpose==='social-decision')out.socialDecision++
            else if(row.purpose==='expression-review')out.expressionReview++
            else out.untypedInteraction++
+-        }else out.professional++
 +        }else {out.professional++;if(row.scene==='memeRules')out.memeRules++}
-+      }
+       }
 +      for(const map of [out.byScene,out.byRoute]){
 +        for(const [key,group] of Object.entries(map))map[key]=summarizeRows(group)
--        }else out.professional++
-       }
++      }
 +      if(out.total)out.usage.coverage=out.usage.reported/out.total
 +      else out.usage.coverage=null
        return out
