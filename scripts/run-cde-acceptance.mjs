@@ -3,6 +3,10 @@
 // it copies the read-only upstream onebot package into a disposable scratch tree, overlays the
 // worktree files, launches a child with private HOME/DSH_HOME/TEMP, preserves logs, verifies no
 // recorded probe PID survives, and removes only that scratch tree.
+// It runs unchanged from either a lane worktree (r3-acceptance/lanes/<lane>/scripts) or the
+// integrated acceptance checkout (r3-acceptance/repo/scripts): sources come from the parent of
+// this script's directory, and the acceptance root is the nearest ancestor that owns the
+// extracted upstream package and the artifacts directory.
 import { cpSync, existsSync, mkdirSync, writeFileSync, readFileSync, rmSync, statSync, readdirSync } from 'node:fs'
 import { createHash } from 'node:crypto'
 import { spawn } from 'node:child_process'
@@ -12,7 +16,16 @@ import { setTimeout as delay } from 'node:timers/promises'
 
 const SCRIPT_DIR = dirname(fileURLToPath(import.meta.url))
 const LANE = resolve(SCRIPT_DIR, '..')
-const R3 = resolve(LANE, '..', '..')
+function findAcceptanceRoot(start) {
+  let dir = resolve(start)
+  for (;;) {
+    if (existsSync(join(dir, 'upstream', 'onebot-0.12.1', 'package')) && existsSync(join(dir, 'artifacts'))) return dir
+    const parent = dirname(dir)
+    if (parent === dir) throw new Error(`acceptance root not found above ${LANE}: expected an ancestor with upstream/onebot-0.12.1/package and artifacts/`)
+    dir = parent
+  }
+}
+const R3 = findAcceptanceRoot(LANE)
 const argv = process.argv.slice(2)
 const arg = k => { const i = argv.indexOf('--' + k); return i >= 0 ? argv[i + 1] : undefined }
 const groups = (arg('groups') ?? 'C,D').split(',').map(s => s.trim().toUpperCase()).filter(Boolean)
