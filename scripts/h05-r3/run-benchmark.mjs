@@ -449,7 +449,7 @@ async function main() {
   const dataset = readJson(DATASET_PATH)
   const summary = {
     schema: 'h05-r3.summary.v1',
-    status: 'measured-on-windows-github-hosted-runner',
+    status: platform() !== 'win32' ? 'measured-on-non-windows-host' : (process.env.GITHUB_ACTIONS === 'true' ? 'measured-on-windows-github-hosted-runner' : 'measured-on-owner-windows-workstation'),
     model: {
       repository: assetManifest.repository,
       revision: assetManifest.revision,
@@ -460,7 +460,7 @@ async function main() {
       labelCount: assetManifest.labelCount,
       license: assetManifest.license.declaredByModelCard,
     },
-    runtime: { ...assetManifest.runtime, installedPackage: 'sherpa-onnx-node@1.13.8 (verified from temporary npm install)' },
+    runtime: { ...assetManifest.runtime, installedPackage: 'sherpa-onnx-node@1.13.8 (verified from temporary npm install)', windowsNativePackage: 'sherpa-onnx-win-x64@1.13.8 (verified from temporary npm install)' },
     environment: workerResults[0].environment,
     dataset: {
       total: dataset.rows.length,
@@ -470,8 +470,10 @@ async function main() {
       naturalFieldRecordings: dataset.rows.filter(row => row.isFieldRecording === true).length,
       ownerSuppliedAudioRows: dataset.rows.filter(row => row.ownerSupplied === true).length,
       thirdPartyAudioDownloaded: false,
-      locallyGeneratedSpeech: dataset.rows.filter(row => row.expectedLabels.includes('speech')).length,
-      localOriginalMusicOnly: true,
+      speechPositiveRows: dataset.rows.filter(row => row.expectedLabels.includes('speech')).length,
+      locallyGeneratedSpeechRows: dataset.rows.filter(row => row.scenario === 'windows-sapi-locally-generated-speech').length,
+      syntheticOriginalMusicRows: dataset.rows.filter(row => row.expectedLabels.includes('music') && row.syntheticOriginal === true && row.scenario !== 'weak-background-music').length,
+      ownerSuppliedMusicRows: dataset.rows.filter(row => row.ownerSupplied === true && row.expectedLabels.includes('music')).length,
     },
     calibrationThresholds: thresholds,
     evaluations,
@@ -494,7 +496,7 @@ async function main() {
     limits: [
       'This dataset is original synthetic audio plus locally generated Windows SAPI speech; it contains no real field recordings or owner-supplied private audio.',
       'No negative music conclusion is emitted. A low Music score remains unknown.',
-      'This Windows runner is a GitHub-hosted Windows environment, not the owner workstation.',
+      process.env.GITHUB_ACTIONS === 'true' ? 'This run uses a GitHub-hosted Windows environment, not the owner workstation.' : 'This run uses the local Windows workstation that executed the script.',
       'No cooperative cancellation API is exposed by the tested synchronous Node AudioTagging wrapper; only worker-process hard termination is exercised.',
       'No production integration, Bilibili access, external audio transfer, paid API, or additional model runtime is used.',
     ],
