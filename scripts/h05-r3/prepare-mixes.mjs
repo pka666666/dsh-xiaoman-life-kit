@@ -119,7 +119,7 @@ if (ownerManifestPath) {
   if (ownerManifest.schema !== 'h05-r3.owner-audio.v1' || !Array.isArray(ownerManifest.rows)) {
     throw new Error('invalid owner audio manifest schema')
   }
-  const allowedLabels = new Set(['wind', 'rain', 'stream', 'speech', 'music', 'other'])
+  const allowedLabels = new Set(['wind', 'rain', 'stream', 'water', 'speech', 'music', 'other'])
   for (const item of ownerManifest.rows) {
     if (!/^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$/.test(item.id || '')) throw new Error('invalid owner audio id')
     if (!['calibration', 'test'].includes(item.split)) throw new Error('owner audio split must be calibration or test')
