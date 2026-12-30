@@ -54,7 +54,7 @@ management/status 已登记所有者在 2026-12-30 批准：
 
 ## 3. 测试素材与划分
 
-本轮未发现可供执行环境读取的所有者本地音频附件，也未取得可直接下载且许可文件可固定的真实田野录音。因此使用本地原创确定性音频生成器和 Windows SAPI 语音合成，不把它们冒充真实现场录音。为后续所有者素材留有 H05_R3_OWNER_AUDIO_MANIFEST 入口：每条本地 WAV 必须声明许可、人工标签、校准/测试 split 和 SHA-256；脚本验证后仅复制到本地临时目录，不上传原始音频。
+本轮未发现可供执行环境读取的所有者本地音频附件，也未取得可直接下载且许可文件可固定的真实田野录音。因此使用本地原创确定性音频生成器和 Windows SAPI 语音合成，不把它们冒充真实现场录音。为后续所有者素材留有 H05_R3_OWNER_AUDIO_MANIFEST 入口：每条本地 WAV 必须声明许可、人工标签复核（humanReviewed: true）、校准/测试 split 和 SHA-256；脚本验证后仅复制到本地临时目录，不上传原始音频。
 
 | 类别 | 素材来源 | 目标 |
 |---|---|---|
@@ -134,7 +134,7 @@ sherpa-onnx-node 的 Node AudioTagging 包装层是同步 compute()，没有合�
 | 取消/异常/重复调用稳定性 | 未执行 |
 | 所有者工作站本机性能 | 未执行；本轮没有访问所有者 Windows 工作站 |
 
-为使所有者能在真实 Windows 主机上完成已授权实测，已增加 scripts/h05-r3/run-local.ps1、README.md 和可选 owner-audio-manifest.example.json。脚本只在临时目录下载模型/标签/许可证、安装固定 sherpa-onnx-node@1.13.8、生成原创音频、执行分类和输出原始结果；不会修改项目依赖或上传音频。
+为使所有者能在真实 Windows 主机上完成已授权实测，已增加 scripts/h05-r3/run-local.ps1、README.md 和可选 owner-audio-manifest.example.json；本地脚本仅允许清理专用 xiaoman-h05-r3 临时目录，拒绝根目录、重解析点/联接目录，并校验 Windows x64 与 Node x64。脚本只在临时目录下载模型/标签/许可证、安装固定 sherpa-onnx-node@1.13.8、生成原创音频、执行分类和输出原始结果；不会修改项目依赖或上传音频。
 
 ## 6. 正式接入可行性判定规则
 
