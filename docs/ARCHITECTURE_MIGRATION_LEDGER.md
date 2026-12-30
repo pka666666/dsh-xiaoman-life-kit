@@ -255,3 +255,8 @@ CI #870 分类覆盖回归、#875 Acorn 8.15.0 真实解析专项均 SUCCESS。�
 
 - 新增三个 `behavior-application` 模块并在 `scripts/architecture-boundaries.mjs` 分类：`life-passive-observation-ledger.mjs`（受信本地投影，live/simulation 文件分离、scope/current 读取门、原子写与损坏围栏）、`life-passive-observation-source.mjs`（仅 verified-frame + verified-acoustic 显式构件构造 live 观察，标题/ASR/模型文本不可替代）、`life-passive-agreement-runtime.mjs`（无约定无操作；准入成功后才写投影并调用内核留存候选；无发送/模型/网络）。Life `index.js` 唯一装配，`autonomous-planner.mjs` 仅在真实视觉回执成功后调用；无新循环、无禁止边。
 - 门禁：`check-all` 59 文件 379/379；`verify-patch-apply --local-archives` Life 57 / OneBot 36 一致，运行时探针通过，词法 AST 库存 nodes=443/edges=1110/external=671/dynamic=6/cycles=2，分类 135/308/0；`XIAOMAN_AST_AUDIT=1` 因本机缺 acorn 未运行，待 Windows CI。真实 DSH Host 探针 7/7（新增真实内核/T05 端口用例，临时数据目录、无生产 profile/模型/网络）。live 真实声学来源与 B站自主观察→候选仍未接通，T05 未放行；T04 真实 QQ 端到端 revise/revoke 与进程级热重载仍待验。
+
+
+### 2026-12-30 T05 A02 独立候选（非正式迁移验收）
+
+T04 kernel 仍是约定状态唯一写入者。T05 观察投影由 life-passive-observation-ledger 持有不可变观察与首次绑定 revision 收据，不是第二个当前约定源；runtime 只在当前证据准入后写投影并交回 kernel 复核。账号 tag → agreementScope 通过 bindPassiveObservationContext 统一并复查 generation/policyRevision/owner。无新增动态依赖、发送、调度或模型调用；同版本重试与跨版拒绝隔离测试通过，真实证据生产与最终组合发行/AST/回退仍待验收。见 docs/testing/T05_REVISION_REPLAY_FIX_20261230.md。
