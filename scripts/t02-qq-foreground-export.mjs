@@ -9,19 +9,14 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { createHash } from 'node:crypto'
 import { pathToFileURL } from 'node:url'
+import { adaptQqRow, COUNTER_FIELDS } from './t02-metering-compare.mjs'
+import { readRetainedSnapshot, RETAINED_BOUNDARY, isRecord, isCounter, pickCounters } from './t02-retained-snapshot.mjs'
 
 const LEDGER_DIR = 'qq-foreground-usage'
 const MAX_FILE = 2 * 1024 * 1024
 const TAG = /^[a-f0-9]{16}$/
 const ALLOWED_KEYS = Object.freeze(['at', 'generation', 'writer', 'sample', 'coverage', 'status', 'outcome', 'durationMs', 'usage', 'cost', 'costStatus'])
 const accountTagOf = account => createHash('sha256').update('xiaoman-qq-foreground-v1\0' + String(account)).digest('hex').slice(0, 16)
-
-function safeFile(file) {
-  const stat = fs.lstatSync(file, { throwIfNoEntry: false })
-  if (!stat) return false
-  if (!stat.isFile() || stat.isSymbolicLink() || stat.size > MAX_FILE) throw Error('不安全的账本文件: ' + path.basename(file))
-  return true
-}
 
 export function exportQqForegroundLedger({ dataDir, account, tag, generation } = {}) {
   if (typeof dataDir !== 'string' || !dataDir) throw Error('缺少 --data-dir')
@@ -38,26 +33,35 @@ export function exportQqForegroundLedger({ dataDir, account, tag, generation } =
   if (!dirStat.isDirectory() || dirStat.isSymbolicLink()) throw Error('账本目录不是普通目录')
   const current = path.join(dir, resolvedTag + '.jsonl'), previous = current + '.old'
   const rows = []
-  let filesRead = 0
-  for (const filename of [previous, current]) {
-    if (!safeFile(filename)) continue
-    filesRead += 1
-    for (const line of fs.readFileSync(filename, 'utf8').split('\n')) {
-      if (!line) continue
+  const snapshots = readRetainedSnapshot([previous, current], MAX_FILE)
+  for (const snapshot of snapshots) {
+    let lineNumber=0
+    for (const line of snapshot.split('\n')) {
+      lineNumber++
+      if (!line.trim()) continue
       let row
-      try { row = JSON.parse(line) } catch { continue }
-      if (!row || row.coverage !== 'qq-foreground-projection-delta' || row.accountTag !== resolvedTag) continue
+      try { row = JSON.parse(line) } catch { throw Error(`QQ 账本第 ${lineNumber} 行解析失败`) }
+      if (!isRecord(row) || row.accountTag !== resolvedTag) throw Error(`QQ 账本第 ${lineNumber} 行账号或结构不一致`)
+      if (adaptQqRow(row).error || !Number.isSafeInteger(row.generation) || row.generation<=0 || !/^[a-f0-9]{8}$/.test(String(row.writer)) || typeof row.writer!=='string' || !isCounter(row.sample) || row.sample<=0) throw Error(`QQ 账本第 ${lineNumber} 行计量结构非法`)
       if (generation !== undefined && row.generation !== generation) continue
-      const safe = {}
-      for (const key of ALLOWED_KEYS) if (Object.prototype.hasOwnProperty.call(row, key)) safe[key] = row[key]
+      const safe = {accountTag:resolvedTag,coverageBoundary:RETAINED_BOUNDARY}
+      for (const key of ALLOWED_KEYS) if (Object.prototype.hasOwnProperty.call(row, key)) {
+        const value=row[key]
+        if(key==='usage') safe[key]=value===null?null:pickCounters(value,COUNTER_FIELDS)
+        else if(key==='at') {if(typeof value!=='string'||!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/.test(value)||!Number.isFinite(Date.parse(value)))throw Error('QQ 账本时间字段非法');safe[key]=value}
+        else if(key==='durationMs') {if(value!==null&&!isCounter(value))throw Error('QQ 账本耗时非法');safe[key]=value}
+        else if(key==='costStatus') {if(value!=='price-and-route-unverified')throw Error('QQ 账本费用状态非法');safe[key]=value}
+        else safe[key]=value
+      }
       rows.push(safe)
     }
   }
-  if (!filesRead || !rows.length) throw Error('该账号没有可导出的保留计量记录')
+  if (!snapshots.length || !rows.length) throw Error('该账号没有可导出的保留计量记录')
   return {
     kind: 'qq-foreground-usage',
     schema: 1,
     evidence: 'local-retained-ledger',
+    coverageBoundary: RETAINED_BOUNDARY,
     note: '来自 QQ 前台有界保留账本的脱敏导出；仅含投影差值样本，不是完整账单，费用未知。',
     rows,
   }
@@ -93,3 +97,4 @@ export function main(argv = process.argv.slice(2)) {
 if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) {
   process.exitCode = main()
 }
+
