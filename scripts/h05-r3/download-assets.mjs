@@ -52,6 +52,8 @@ const license = await ensureAsset(
   'https://www.apache.org/licenses/LICENSE-2.0.txt',
 )
 
+const readmeText = readFileSync(readme.path, 'utf8')
+if (!/license:\s*apache-2\.0/i.test(readmeText)) throw new Error('model card does not declare Apache-2.0')
 const labelText = readFileSync(labels.path, 'utf8').replace(/^\uFEFF/, '')
 const labelRows = labelText.trim().split(/\r?\n/).length - 1
 if (labelRows < 500 || !labelText.startsWith('index,mid,display_name')) {
