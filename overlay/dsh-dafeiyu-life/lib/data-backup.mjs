@@ -17,6 +17,7 @@ import {withDurableFileLock} from './durable-file-lock.mjs'
 import {safeLifeOutboxDiagnostic} from './life-memory-coordinator.mjs'
 import {validGeneralExperienceEpisode,normalizeGeneralExperience,validEmotionImprint} from './life-general-experience.mjs'
 import {desiredStage,verifyOriginalPublicWatch,readRetentionWitness} from './life-memory-gateway.mjs'
+import {mergeIdentityMemoryDeletionTombstones} from './identity-memory-restore.mjs'
 
 export const FORMAT = 'dsh-dafeiyu-life-backup'
 export const SCHEMA = 2
@@ -852,6 +853,16 @@ export function restorePortableSettingsFiles(root,backup,{expected}={}){
  return restoreBackupFiles(root,backup,{reconcileDetails:false})
 }
 
+function restoreIdentityWithCurrentDeletions(path,content){
+  const current=validateIdentityBackupContent(readFileSync(path,'utf8'))
+  const incoming=validateIdentityBackupContent(content)
+  const merged=mergeIdentityMemoryDeletionTombstones(current,incoming).memory
+  // Validate the exact merged image before any restore file is staged.
+  const restoredContent=JSON.stringify(merged,null,2)+'\n'
+  validateIdentityBackupContent(restoredContent)
+  return restoredContent
+}
+
 export function restoreBackupFiles(root, backup, {includePrivate=false,reconcileDetails=true}={}) {
  assertColdRestoreClear(root)
   validateRestoreIdentity(root,backup)
@@ -875,7 +886,8 @@ export function restoreBackupFiles(root, backup, {includePrivate=false,reconcile
       mkdirSync(base,{recursive:true})
       if(existsSync(path)&&(!lstatSync(path).isFile()||lstatSync(path).isSymbolicLink()))throw Error('拒绝符号链接/非法目标文件：'+name)
       const previous=name==='life-memory/episodic.json'?(readAuthoritativeEpisodicSnapshot(path,{allowMissing:true})?.text??null):existsSync(path)?readFileSync(path,'utf8'):null
-      const newContent=name==='detail-protection/revocations-v1.json'?mergeDetailRevocations(path,content):
+      const newContent=name==='long-term-memory/dafeiyu.json'&&existsSync(path)?restoreIdentityWithCurrentDeletions(path,content):
+        name==='detail-protection/revocations-v1.json'?mergeDetailRevocations(path,content):
         name==='life-memory/episodic.json'?mergeFadedEpisodes(path,content,{includePrivate,root}):
         name==='life-memory/event-outbox.json'?mergePrivateLifeOutbox(path,content,{includePrivate}):
         name==='personality-evolution/v1.json'&&!includePrivate?preservePrivatePersonality(path,content):content
@@ -963,12 +975,7 @@ export function protectMemoryRollbackFiles(root,files){
    const live=validateIdentityBackupContent(readFileSync(path,'utf8'))
    if(live.deleted.length){
     const incoming=validateIdentityBackupContent(target[identityName])
-    const id=row=>typeof row?.id==='string'&&row.id?row.id:null
-    const currentDeleted=new Set(live.deleted.map(id).filter(Boolean))
-    const deleted=[...incoming.deleted.filter(row=>!currentDeleted.has(id(row))),...live.deleted]
-    const deletedIds=new Set(deleted.map(id).filter(Boolean))
-    const memories=incoming.memories.filter(row=>!deletedIds.has(id(row)))
-    const content=JSON.stringify({...incoming,memories,deleted},null,2)+'\n'
+    const content=JSON.stringify(mergeIdentityMemoryDeletionTombstones(live,incoming).memory,null,2)+'\n'
     // Reuse the existing limits; never silently truncate deletion evidence.
     validateIdentityBackupContent(content)
     target[identityName]=content

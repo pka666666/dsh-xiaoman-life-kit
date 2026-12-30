@@ -223,6 +223,13 @@ async function main(stage) {
       let ledger = JSON.parse(fs.readFileSync(path.join(dataDir, 'detail-protection', 'revocations-v1.json'), 'utf8'))
       assert(ledger.ids.includes('e-aaaaaaaaaaaaaaaaaa'), 'revocation lost by ordinary restore')
 
+      // 普通人生记忆恢复入口也必须重放当前身份记忆删除账本；只验证撤销账本不足以证明删除不复活。
+      dataBackup.restoreLifeMemoryBackup(dataDir, oldBundle)
+      const ordinaryIdentity = JSON.parse(fs.readFileSync(identityPath, 'utf8'))
+      assert(ordinaryIdentity.memories.some(m => m.id === 'mem-deleted-1') === false, 'deleted identity memory resurrected by ordinary restoreLifeMemoryBackup')
+      assert(ordinaryIdentity.deleted.some(m => m.id === 'mem-deleted-1'), 'ordinary restore lost current deletion tombstone')
+      assert(ordinaryIdentity.memories.some(m => m.id === 'mem-keep-1'), 'ordinary restore lost kept memory')
+
       // 冷回退（生产记忆回退路径）：protectMemoryRollbackFiles 把当前删除决定合入旧快照后再落盘。
       const protectedFiles = dataBackup.protectMemoryRollbackFiles(dataDir, { ...oldBundle.files })
       const protectedIdentity = JSON.parse(protectedFiles['long-term-memory/dafeiyu.json'])

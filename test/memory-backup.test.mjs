@@ -9,7 +9,7 @@ import { DatabaseSync } from 'node:sqlite'
 import { pathToFileURL, fileURLToPath } from 'node:url'
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const mod = await import(pathToFileURL(path.join(repoRoot, 'scripts', 'memory-backup.mjs')).href)
-const { runBackup, normalizeBackupConfig, formatBackupStamp, buildWrapperContent, BACKUP_DIR_RE, pruneMemoryBackups, pruneStaleBackupStaging, latestBackupSummary } = mod
+const { runBackup, normalizeBackupConfig, formatBackupStamp, buildWrapperContent, BACKUP_DIR_RE, pruneMemoryBackups, pruneStaleBackupStaging, latestBackupSummary, releaseMemoryBackupLock } = mod
 const dir = () => fs.mkdtempSync(path.join(os.tmpdir(), 'xiaoman-membak-'))
 const cleanup = d => { try { fs.rmSync(d, { recursive: true, force: true, maxRetries: 3, retryDelay: 50 }) } catch { /* ignore */ } }
 const sha = f => crypto.createHash('sha256').update(fs.readFileSync(f)).digest('hex')
@@ -154,7 +154,7 @@ test('同秒超过 9 次备份：后缀按数值排序，latestBackupSummary 指
     const stamp = formatBackupStamp(now)
     for (let i = 1; i <= 10; i++) {
       const r = await runBackup({ config, now })
-      assert.equal(r.ok, true)
+      assert.equal(r.ok, true, JSON.stringify(r))
       assert.equal(path.basename(r.backupDir), i === 1 ? stamp : `${stamp}-${i}`)
     }
     assert.equal(latestBackupSummary({ destination: dest }).name, `${stamp}-10`)
@@ -180,6 +180,36 @@ test('错误恢复：mkdtemp 不复用残留暂存目录；超过陈旧阈值的
     assert.deepEqual(pruneStaleBackupStaging({ destination: dest }), [path.basename(stale)])
     assert.equal(fs.existsSync(stale), false)
   } finally { cleanup(d) }
+})
+
+test('锁释放所有权：旧备份不能删除继任所有者锁，自己的锁可释放', () => {
+  const d = dir()
+  try {
+    const lock = path.join(d, '.memory-backup.lock')
+    fs.writeFileSync(lock, JSON.stringify({ token: 'owner-a' }))
+    assert.equal(releaseMemoryBackupLock({ lockFile: lock, token: 'owner-b' }), false)
+    assert.equal(fs.existsSync(lock), true)
+    assert.equal(releaseMemoryBackupLock({ lockFile: lock, token: 'owner-a' }), true)
+    assert.equal(fs.existsSync(lock), false)
+  } finally { cleanup(d) }
+})
+
+test('提交失败诊断：记录 phase/errorCode，清理暂存并仅释放自己的锁', async () => {
+  const d = dir()
+  const originalRename = fs.renameSync
+  try {
+    const src = path.join(d, 'src'); fs.mkdirSync(src); fs.writeFileSync(path.join(src, 'a.txt'), 'a')
+    const dest = path.join(d, 'out')
+    const config = { time: '04:00', destination: dest, sources: [{ path: src, as: 'src' }] }
+    fs.renameSync = () => { throw Object.assign(new Error('injected rename failure'), { code: 'EPERM' }) }
+    const r = await runBackup({ config })
+    assert.equal(r.ok, false)
+    assert.equal(r.phase, 'commit')
+    assert.equal(r.errorCode, 'EPERM')
+    assert.match(r.error, /injected rename failure/)
+    assert.equal(fs.existsSync(path.join(dest, '.memory-backup.lock')), false)
+    assert.equal(fs.readdirSync(dest).some(name => name.startsWith('.staging-')), false)
+  } finally { fs.renameSync = originalRename; cleanup(d) }
 })
 
 test('计划任务 wrapper：带引号调用 node/脚本/配置并把输出追加到日志', () => {

@@ -22,6 +22,17 @@ const STALE_LOCK_MS = 6 * 3600 * 1000
 
 const USER_ERROR = message => Object.assign(new Error(message), { userError: true })
 
+/** Remove only the lock owned by this backup invocation; never delete a replacement owner's lock. */
+export function releaseMemoryBackupLock({ lockFile, token } = {}) {
+  if (!lockFile || !token) return false
+  try {
+    const current = JSON.parse(fs.readFileSync(lockFile, 'utf8'))
+    if (current?.token !== token) return false
+    fs.unlinkSync(lockFile)
+    return true
+  } catch { return false }
+}
+
 export function isValidTime(value) {
   return typeof value === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(value.trim())
 }
@@ -182,25 +193,31 @@ export async function runBackup({ config: rawConfig, now = new Date(), log = () 
   fs.mkdirSync(destination, { recursive: true })
   const lockFile = path.join(destination, '.memory-backup.lock')
   let lockFd = null
+  let lockToken = ''
   let stagingCreated = null
+  let phase = 'lock'
   try {
     try {
       lockFd = fs.openSync(lockFile, 'wx', 0o600)
-      fs.writeSync(lockFd, JSON.stringify({ pid: process.pid, startedAt: new Date().toISOString() }))
+      lockToken = crypto.randomUUID()
+      fs.writeSync(lockFd, JSON.stringify({ pid: process.pid, startedAt: new Date().toISOString(), token: lockToken }))
     } catch (error) {
       if (error?.code !== 'EEXIST') throw error
       let stat = null; try { stat = fs.statSync(lockFile) } catch { /* race */ }
       if (stat && Date.now() - stat.mtimeMs > STALE_LOCK_MS) {
         try { fs.unlinkSync(lockFile) } catch { /* ignore */ }
         lockFd = fs.openSync(lockFile, 'wx', 0o600)
-        fs.writeSync(lockFd, JSON.stringify({ pid: process.pid, startedAt: new Date().toISOString(), staleLockReplaced: true }))
+        lockToken = crypto.randomUUID()
+        fs.writeSync(lockFd, JSON.stringify({ pid: process.pid, startedAt: new Date().toISOString(), token: lockToken, staleLockReplaced: true }))
       } else return { ok: false, busy: true, reason: 'another-backup-running', lockFile }
     }
+    phase = 'select-name'
     const stamp = formatBackupStamp(now)
     let name = stamp; let n = 1
     while (fs.existsSync(path.join(destination, name))) { n++; name = `${stamp}-${n}` }
     if (dryRun) return { ok: true, dryRun: true, backupDir: path.join(destination, name), sources: config.sources.map(s => ({ ...s })) }
     // mkdtemp 保证本次暂存目录是全新空目录，绝不复用上次崩溃留下的 .staging-* 内容。
+    phase = 'create-staging'
     const stagingDir = fs.mkdtempSync(path.join(destination, `.staging-${name}-${process.pid}-`))
     stagingCreated = stagingDir
     const filesRoot = path.join(stagingDir, 'files')
@@ -226,6 +243,7 @@ export async function runBackup({ config: rawConfig, now = new Date(), log = () 
       files.push({ path: path.posix.join('files', asRel), source: srcFile, bytes, sha256, method, ...(sourceRoot ? { sourceRel: relPosix } : {}) })
     }
 
+    phase = 'backup'
     for (const source of config.sources) {
       let st
       try { st = fs.statSync(source.path) } catch (error) {
@@ -270,9 +288,12 @@ export async function runBackup({ config: rawConfig, now = new Date(), log = () 
       files, skipped, errors,
       restoreHint: '恢复前先完全退出 DSH；把 files/.dsh/ 下的内容覆盖回 <数据目录>/.dsh/，把 files/workspace/ 下的内容覆盖回对应工作区文件即可；SQLite 快照是完整单文件库，恢复时请同时移除旧的 -wal/-shm。',
     }
+    phase = 'manifest'
     fs.writeFileSync(path.join(stagingDir, 'manifest.json'), JSON.stringify(manifest, null, 2), { encoding: 'utf8', mode: 0o600 })
+    phase = 'commit'
     fs.renameSync(stagingDir, finalDir)
     stagingCreated = null
+    phase = 'prune'
     const pruned = pruneMemoryBackups({ destination, keepDays: config.keepDays, now: finishedAt, log })
     const cleanedStaging = pruneStaleBackupStaging({ destination, now: finishedAt.getTime(), log })
     log(`[memory-backup] ${finalName} -> ${finalDir} files=${files.length} bytes=${totalBytes} sqlite=${manifest.totals.sqliteSnapshots} skipped=${skipped.length} errors=${errors.length} duration=${manifest.durationMs}ms`)
@@ -281,12 +302,12 @@ export async function runBackup({ config: rawConfig, now = new Date(), log = () 
     return { ok: true, backupDir: finalDir, manifest, pruned, cleanedStaging, exitCode: errors.length ? 1 : 0 }
   } catch (error) {
     log(`[memory-backup] 备份失败: ${error?.stack || error}`)
-    return { ok: false, reason: 'exception', error: String(error?.message || error), exitCode: 2 }
+    return { ok: false, reason: 'exception', phase, errorCode: String(error?.code || 'E_UNKNOWN'), error: String(error?.message || error), exitCode: 2 }
   } finally {
     if (stagingCreated) { try { fs.rmSync(stagingCreated, { recursive: true, force: true }) } catch { /* ignore */ } }
     if (lockFd !== null) {
       try { fs.closeSync(lockFd) } catch { /* ignore */ }
-      try { fs.unlinkSync(lockFile) } catch { /* ignore */ }
+      releaseMemoryBackupLock({ lockFile, token: lockToken })
     }
   }
 }

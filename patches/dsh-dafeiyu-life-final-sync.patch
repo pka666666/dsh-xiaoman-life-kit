@@ -21,7 +21,7 @@ diff --git a/lib/qq-proactive-outbox.mjs b/lib/qq-proactive-outbox.mjs
 index 56cdd2e..3b3fdd6 100644
 --- a/lib/qq-proactive-outbox.mjs
 +++ b/lib/qq-proactive-outbox.mjs
-@@ -80,13 +80,17 @@ export function createProactiveOutbox({
+@@ -80,12 +80,16 @@ export function createProactiveOutbox({
          return { ok: true, sent: 1, pending: store.outboxPendingCount() }
        }
        stats.errors++
@@ -42,4 +42,175 @@ index 56cdd2e..3b3fdd6 100644
 +      return { ok: false, reason: 'outcome-unknown', pending: store.outboxPendingCount() }
      } finally { flushing = false }
    }
+diff --git a/lib/data-backup.mjs b/lib/data-backup.mjs
+index faff560..4619fc2 100644
+--- a/lib/data-backup.mjs
++++ b/lib/data-backup.mjs
+@@ -17,6 +17,7 @@ import {withDurableFileLock} from './durable-file-lock.mjs'
+ import {safeLifeOutboxDiagnostic} from './life-memory-coordinator.mjs'
+ import {validGeneralExperienceEpisode,normalizeGeneralExperience,validEmotionImprint} from './life-general-experience.mjs'
+ import {desiredStage,verifyOriginalPublicWatch,readRetentionWitness} from './life-memory-gateway.mjs'
++import {mergeIdentityMemoryDeletionTombstones} from './identity-memory-restore.mjs'
  
+ export const FORMAT = 'dsh-dafeiyu-life-backup'
+ export const SCHEMA = 2
+@@ -852,6 +853,16 @@ export function restorePortableSettingsFiles(root,backup,{expected}={}){
+  return restoreBackupFiles(root,backup,{reconcileDetails:false})
+ }
+ 
++function restoreIdentityWithCurrentDeletions(path,content){
++  const current=validateIdentityBackupContent(readFileSync(path,'utf8'))
++  const incoming=validateIdentityBackupContent(content)
++  const merged=mergeIdentityMemoryDeletionTombstones(current,incoming).memory
++  // Validate the exact merged image before any restore file is staged.
++  const restoredContent=JSON.stringify(merged,null,2)+'\n'
++  validateIdentityBackupContent(restoredContent)
++  return restoredContent
++}
++
+ export function restoreBackupFiles(root, backup, {includePrivate=false,reconcileDetails=true}={}) {
+  assertColdRestoreClear(root)
+   validateRestoreIdentity(root,backup)
+@@ -875,7 +886,8 @@ export function restoreBackupFiles(root, backup, {includePrivate=false,reconcile
+       mkdirSync(base,{recursive:true})
+       if(existsSync(path)&&(!lstatSync(path).isFile()||lstatSync(path).isSymbolicLink()))throw Error('拒绝符号链接/非法目标文件：'+name)
+       const previous=name==='life-memory/episodic.json'?(readAuthoritativeEpisodicSnapshot(path,{allowMissing:true})?.text??null):existsSync(path)?readFileSync(path,'utf8'):null
+-      const newContent=name==='detail-protection/revocations-v1.json'?mergeDetailRevocations(path,content):
++      const newContent=name==='long-term-memory/dafeiyu.json'&&existsSync(path)?restoreIdentityWithCurrentDeletions(path,content):
++        name==='detail-protection/revocations-v1.json'?mergeDetailRevocations(path,content):
+         name==='life-memory/episodic.json'?mergeFadedEpisodes(path,content,{includePrivate,root}):
+         name==='life-memory/event-outbox.json'?mergePrivateLifeOutbox(path,content,{includePrivate}):
+         name==='personality-evolution/v1.json'&&!includePrivate?preservePrivatePersonality(path,content):content
+@@ -963,12 +975,7 @@ export function protectMemoryRollbackFiles(root,files){
+    const live=validateIdentityBackupContent(readFileSync(path,'utf8'))
+    if(live.deleted.length){
+     const incoming=validateIdentityBackupContent(target[identityName])
+-    const id=row=>typeof row?.id==='string'&&row.id?row.id:null
+-    const currentDeleted=new Set(live.deleted.map(id).filter(Boolean))
+-    const deleted=[...incoming.deleted.filter(row=>!currentDeleted.has(id(row))),...live.deleted]
+-    const deletedIds=new Set(deleted.map(id).filter(Boolean))
+-    const memories=incoming.memories.filter(row=>!deletedIds.has(id(row)))
+-    const content=JSON.stringify({...incoming,memories,deleted},null,2)+'\n'
++    const content=JSON.stringify(mergeIdentityMemoryDeletionTombstones(live,incoming).memory,null,2)+'\n'
+     // Reuse the existing limits; never silently truncate deletion evidence.
+     validateIdentityBackupContent(content)
+     target[identityName]=content
+diff --git a/lib/identity-memory-restore.mjs b/lib/identity-memory-restore.mjs
+new file mode 100644
+index 0000000..d833061
+--- /dev/null
++++ b/lib/identity-memory-restore.mjs
+@@ -0,0 +1,20 @@
++// Merge irreversible identity-memory deletion decisions into a restored snapshot.
++// Pure and storage-agnostic so ordinary restore and cold rollback share one rule.
++const normalizeText = value => String(value || '').trim().replace(/\s+/g, ' ').toLowerCase()
++const rowKey = row => row?.id ? 'id:' + String(row.id) : 'text:' + normalizeText(row?.text)
++
++export function mergeIdentityMemoryDeletionTombstones(current, incoming) {
++  const tombstones = new Map()
++  for (const row of [...(Array.isArray(current?.deleted) ? current.deleted : []), ...(Array.isArray(incoming?.deleted) ? incoming.deleted : [])]) {
++    if (!row || (!row.id && !normalizeText(row.text))) continue
++    const key = rowKey(row)
++    if (!tombstones.has(key)) tombstones.set(key, row)
++  }
++  const deleted = [...tombstones.values()]
++  const deletedIds = new Set(deleted.map(row => String(row.id || '')).filter(Boolean))
++  const deletedTexts = new Set(deleted.map(row => normalizeText(row.text)).filter(Boolean))
++  const memories = (Array.isArray(incoming?.memories) ? incoming.memories : []).filter(row => row &&
++    !deletedIds.has(String(row.id || '')) &&
++    !(normalizeText(row.text) && deletedTexts.has(normalizeText(row.text))))
++  return { memory: { ...incoming, memories, deleted }, removedCount: (incoming?.memories?.length || 0) - memories.length }
++}
+diff --git a/lib/memory-files-backup.mjs b/lib/memory-files-backup.mjs
+index 7cb331a..19460ac 100644
+--- a/lib/memory-files-backup.mjs
++++ b/lib/memory-files-backup.mjs
+@@ -22,6 +22,17 @@ const STALE_LOCK_MS = 6 * 3600 * 1000
+ 
+ const USER_ERROR = message => Object.assign(new Error(message), { userError: true })
+ 
++/** Remove only the lock owned by this backup invocation; never delete a replacement owner's lock. */
++export function releaseMemoryBackupLock({ lockFile, token } = {}) {
++  if (!lockFile || !token) return false
++  try {
++    const current = JSON.parse(fs.readFileSync(lockFile, 'utf8'))
++    if (current?.token !== token) return false
++    fs.unlinkSync(lockFile)
++    return true
++  } catch { return false }
++}
++
+ export function isValidTime(value) {
+   return typeof value === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(value.trim())
+ }
+@@ -182,25 +193,31 @@ export async function runBackup({ config: rawConfig, now = new Date(), log = ()
+   fs.mkdirSync(destination, { recursive: true })
+   const lockFile = path.join(destination, '.memory-backup.lock')
+   let lockFd = null
++  let lockToken = ''
+   let stagingCreated = null
++  let phase = 'lock'
+   try {
+     try {
+       lockFd = fs.openSync(lockFile, 'wx', 0o600)
+-      fs.writeSync(lockFd, JSON.stringify({ pid: process.pid, startedAt: new Date().toISOString() }))
++      lockToken = crypto.randomUUID()
++      fs.writeSync(lockFd, JSON.stringify({ pid: process.pid, startedAt: new Date().toISOString(), token: lockToken }))
+     } catch (error) {
+       if (error?.code !== 'EEXIST') throw error
+       let stat = null; try { stat = fs.statSync(lockFile) } catch { /* race */ }
+       if (stat && Date.now() - stat.mtimeMs > STALE_LOCK_MS) {
+         try { fs.unlinkSync(lockFile) } catch { /* ignore */ }
+         lockFd = fs.openSync(lockFile, 'wx', 0o600)
+-        fs.writeSync(lockFd, JSON.stringify({ pid: process.pid, startedAt: new Date().toISOString(), staleLockReplaced: true }))
++        lockToken = crypto.randomUUID()
++        fs.writeSync(lockFd, JSON.stringify({ pid: process.pid, startedAt: new Date().toISOString(), token: lockToken, staleLockReplaced: true }))
+       } else return { ok: false, busy: true, reason: 'another-backup-running', lockFile }
+     }
++    phase = 'select-name'
+     const stamp = formatBackupStamp(now)
+     let name = stamp; let n = 1
+     while (fs.existsSync(path.join(destination, name))) { n++; name = `${stamp}-${n}` }
+     if (dryRun) return { ok: true, dryRun: true, backupDir: path.join(destination, name), sources: config.sources.map(s => ({ ...s })) }
+     // mkdtemp 保证本次暂存目录是全新空目录，绝不复用上次崩溃留下的 .staging-* 内容。
++    phase = 'create-staging'
+     const stagingDir = fs.mkdtempSync(path.join(destination, `.staging-${name}-${process.pid}-`))
+     stagingCreated = stagingDir
+     const filesRoot = path.join(stagingDir, 'files')
+@@ -226,6 +243,7 @@ export async function runBackup({ config: rawConfig, now = new Date(), log = () =>
+       files.push({ path: path.posix.join('files', asRel), source: srcFile, bytes, sha256, method, ...(sourceRoot ? { sourceRel: relPosix } : {}) })
+     }
+ 
++    phase = 'backup'
+     for (const source of config.sources) {
+       let st
+       try { st = fs.statSync(source.path) } catch (error) {
+@@ -270,9 +288,12 @@ export async function runBackup({ config: rawConfig, now = new Date(), log = () =>
+       files, skipped, errors,
+       restoreHint: '恢复前先完全退出 DSH；把 files/.dsh/ 下的内容覆盖回 <数据目录>/.dsh/，把 files/workspace/ 下的内容覆盖回对应工作区文件即可；SQLite 快照是完整单文件库，恢复时请同时移除旧的 -wal/-shm。',
+     }
++    phase = 'manifest'
+     fs.writeFileSync(path.join(stagingDir, 'manifest.json'), JSON.stringify(manifest, null, 2), { encoding: 'utf8', mode: 0o600 })
++    phase = 'commit'
+     fs.renameSync(stagingDir, finalDir)
+     stagingCreated = null
++    phase = 'prune'
+     const pruned = pruneMemoryBackups({ destination, keepDays: config.keepDays, now: finishedAt, log })
+     const cleanedStaging = pruneStaleBackupStaging({ destination, now: finishedAt.getTime(), log })
+     log(`[memory-backup] ${finalName} -> ${finalDir} files=${files.length} bytes=${totalBytes} sqlite=${manifest.totals.sqliteSnapshots} skipped=${skipped.length} errors=${errors.length} duration=${manifest.durationMs}ms`)
+@@ -281,12 +302,12 @@ export async function runBackup({ config: rawConfig, now = new Date(), log = () =>
+     return { ok: true, backupDir: finalDir, manifest, pruned, cleanedStaging, exitCode: errors.length ? 1 : 0 }
+   } catch (error) {
+     log(`[memory-backup] 备份失败: ${error?.stack || error}`)
+-    return { ok: false, reason: 'exception', error: String(error?.message || error), exitCode: 2 }
++    return { ok: false, reason: 'exception', phase, errorCode: String(error?.code || 'E_UNKNOWN'), error: String(error?.message || error), exitCode: 2 }
+   } finally {
+     if (stagingCreated) { try { fs.rmSync(stagingCreated, { recursive: true, force: true }) } catch { /* ignore */ } }
+     if (lockFd !== null) {
+       try { fs.closeSync(lockFd) } catch { /* ignore */ }
+-      try { fs.unlinkSync(lockFile) } catch { /* ignore */ }
++      releaseMemoryBackupLock({ lockFile, token: lockToken })
+     }
+   }
+ }
+
