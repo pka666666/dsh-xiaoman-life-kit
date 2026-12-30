@@ -62,9 +62,18 @@ try {
   node scripts/h05-r3/download-assets.mjs
   if ($LASTEXITCODE -ne 0) { throw 'model asset download or SHA-256 verification failed' }
 
-  '{"private":true}' | Set-Content -LiteralPath (Join-Path $env:H05_R3_RUNTIME_DIR 'package.json') -Encoding ASCII
-  npm install --prefix "$env:H05_R3_RUNTIME_DIR" --no-save --no-audit --no-fund --package-lock=true sherpa-onnx-node@1.13.8
+  $runtimePackage = [ordered]@{
+    name = 'xiaoman-h05-r3-runtime'
+    private = $true
+    dependencies = [ordered]@{ 'sherpa-onnx-node' = '1.13.8' }
+  }
+  $runtimePackage | ConvertTo-Json -Depth 4 | Set-Content -LiteralPath (Join-Path $env:H05_R3_RUNTIME_DIR 'package.json') -Encoding ASCII
+  npm install --prefix "$env:H05_R3_RUNTIME_DIR" --no-audit --no-fund --package-lock=true
   if ($LASTEXITCODE -ne 0) { throw 'isolated sherpa-onnx-node@1.13.8 install failed' }
+  $runtimeLockPath = Join-Path $env:H05_R3_RUNTIME_DIR 'package-lock.json'
+  if (-not (Test-Path -LiteralPath $runtimeLockPath)) {
+    throw 'isolated runtime root package-lock.json was not generated; refusing to run without root lock integrity verification'
+  }
 
   node scripts/h05-r3/generate-audio.mjs
   if ($LASTEXITCODE -ne 0) { throw 'original audio generation failed' }

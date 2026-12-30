@@ -8,6 +8,7 @@ import { join } from 'node:path'
 const MODEL_REPO = 'k2-fsa/sherpa-onnx-zipformer-small-audio-tagging-2024-04-15'
 const REVISION = 'c24f9d0fdf7d0b8c0c4f9733aa0cac51fda10c95'
 const MODEL_SHA256 = '69304b8a1b96bbe6b7d16c24079f0732c65faf3568a14cb82a8238c709afe76c'
+const LABELS_SHA256 = 'cdd1049833c4b86127c2773ac0d14a2754b6a6d0d1798002ed5c66e699708429'
 const WORK_DIR = process.env.H05_R3_WORK_DIR || join(tmpdir(), 'xiaoman-h05-r3')
 const MODEL_DIR = join(WORK_DIR, 'model')
 const RESULTS_DIR = process.env.H05_R3_RESULTS_DIR || join(WORK_DIR, 'results')
@@ -56,7 +57,7 @@ mkdirSync(RESULTS_DIR, { recursive: true })
 
 const base = 'https://huggingface.co/' + MODEL_REPO + '/resolve/' + REVISION + '/'
 const model = await ensureAsset('model.int8.onnx', base + 'model.int8.onnx', MODEL_SHA256)
-const labels = await ensureAsset('class_labels_indices.csv', base + 'class_labels_indices.csv')
+const labels = await ensureAsset('class_labels_indices.csv', base + 'class_labels_indices.csv', LABELS_SHA256)
 const readme = await ensureAsset('README.md', base + 'README.md')
 const license = await ensureAsset(
   'LICENSE-2.0.txt',
