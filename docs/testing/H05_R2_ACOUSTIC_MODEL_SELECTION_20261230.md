@@ -6,7 +6,7 @@
 项目基线：main 6b0334f1da00e45d6a168dfe432693d242286093  
 设计基线：XM-20261229-A
 
-> 结论先行：当前仓库没有已授权的声学分类权重或真实音频测试集，不能声称完成实际分类准确率测试。发现 DSH Host 已固定依赖 sherpa-onnx-node@1.13.8，且该版本确实暴露 AudioTagging Node API。最值得先验证的是 sherpa-onnx Zipformer-small AudioSet 模型；但该模型权重未找到独立明确许可证，因此本轮不下载、不加载、不接入。模型授权确认前，推荐方案是“复用已有 sherpa 运行时 + 待授权 Zipformer 模型 + 确定性解码/质量检查 + 多标签分类/校准”；若权重授权无法取得，则以 Apache-2.0 的 YAMNet + 新 LiteRT 运行时作为替代研究基线，需另行批准新依赖。
+> 结论先行：项目当前没有已下载的声学分类权重或获准的真实音频测试集，不能声称完成实际分类准确率测试。发现 DSH Host 已固定依赖 sherpa-onnx-node@1.13.8，且该版本确实暴露 AudioTagging Node API。最值得优先验证的是 sherpa-onnx Zipformer-small AudioSet 模型；其 Hugging Face 模型仓库声明 Apache-2.0，但模型权重尚未存在于本地，本轮也未获准下载和建立模型缓存。首选研究路线是“复用已有 sherpa 运行时 + Zipformer-small + 确定性解码/质量检查 + 多标签分类/校准”；若目标场景验证表现不足或不采用该模型，再考虑 Apache-2.0 的 YAMNet + 新 LiteRT 运行时，并另行批准新依赖。
 
 ## 1. 范围、版本与执行边界
 
@@ -150,7 +150,7 @@ sherpa-onnx 也提供 CED AudioTagging，但在官方许可讨论中，维护者
 
 ### 3.5 现有运行时的复现模板
 
-在模型权重许可证确认、素材授权并完成隔离环境准备后，可使用 Host 已固定的 sherpa-onnx-node@1.13.8 按以下方式复现。模型路径和 WAV 路径仅为占位符，本轮没有下载或执行：
+在模型仓库 revision、文件 SHA-256 固定、所有者批准研究下载、素材授权并完成隔离环境准备后，可使用 Host 已固定的 sherpa-onnx-node@1.13.8 按以下方式复现。模型路径和 WAV 路径仅为占位符，本轮没有下载或执行：
 
 ~~~js
 const sherpa = require('sherpa-onnx-node')
@@ -236,7 +236,7 @@ OpenAI 当前公开的 Audio Understanding 文档显示，Responses API 中 GPT-
 
 | 路线 | CPU / GPU | 存储与内存 | 延迟/费用 | 隐私与维护 |
 |---|---|---|---|---|
-| sherpa Zipformer-small | CPU 单线程已有公开示例；GPU 尚未实测 | 权重 26 MB INT8；运行内存未知 | 官方示例 RTF 约 0.03；无按次 API 费 | 本地处理；模型授权待确认 |
+| sherpa Zipformer-small | CPU 单线程已有公开示例；GPU 尚未实测 | 权重 26 MB INT8；运行内存未知 | 官方示例 RTF 约 0.03；无按次 API 费 | 本地处理；模型仓库 Apache-2.0，下载与本机验证待批准 |
 | YAMNet + LiteRT | CPU 可行；Windows 有官方运行时 | 3.7M 参数，模型较小 | 未取得本机实测 | 本地；需新运行时和部署维护 |
 | PANNs CNN14 | CPU/GPU 可行，需实测 | 约 359 MB 16 kHz 权重 | 比轻量模型更重 | 本地；CC-BY-4.0 署名 |
 | Qwen3-Omni Captioner | 重型 GPU / 服务化路线 | 30B-A3B 模型族，资源开销高 | 本地硬件成本或云 API 成本 | 本地可不外传；部署维护高 |
@@ -271,9 +271,9 @@ OpenAI 当前公开的 Audio Understanding 文档显示，Responses API 中 GPT-
 
 ## 8. 推荐接入方案与决策请求
 
-### 8.1 首选：现有 sherpa 运行时 + Zipformer-small（待授权）
+### 8.1 首选：现有 sherpa 运行时 + Zipformer-small（待研究下载与素材批准）
 
-若模型权重授权得到书面确认：
+若所有者批准固定模型仓库 revision 并下载权重，且提供或批准独立标注测试素材：
 
 - 不新增 ONNX Runtime；
 - 在受控的独立音频分类适配器中调用 AudioTagging；
@@ -285,7 +285,7 @@ OpenAI 当前公开的 Audio Understanding 文档显示，Responses API 中 GPT-
 
 ### 8.2 备选：YAMNet + LiteRT
 
-如果 Zipformer 权重授权不能确认：
+如果 Zipformer 在目标素材上的表现不足，或所有者不批准该模型资产：
 - 采用 Apache-2.0 YAMNet 做轻量基线；
 - 单独批准 ai-edge-litert 或 C++ LiteRT 运行时；
 - 先在隔离环境测量 Windows CPU 资源及分类表现；
