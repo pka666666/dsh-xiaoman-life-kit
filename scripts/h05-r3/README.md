@@ -38,7 +38,7 @@ Owner-provided files are copied only into the local temporary test directory. Th
 
 The temporary results directory contains:
 - assets-manifest.json: pinned revision, model/label/license hashes and file sizes; it intentionally contains no local filesystem paths.
-- worker-1-threads.json, worker-2-threads.json, worker-4-threads.json: full raw class events, per-sample scores, timing, CPU and RSS.
+- worker-1-threads.json, worker-2-threads.json, worker-4-threads.json: full raw class events, per-sample scores, timing, CPU/RSS and native prototype/release-method inventory.
 - scores.csv: category-level scores and quality outcomes.
 - raw-events.csv: raw per-class model scores.
 - summary.json: calibration thresholds, matched/missing model label names, independent test metrics, PR-AUC, weak-music miss rates, mixed-scene metrics, performance and cancellation results.
