@@ -1,0 +1,16 @@
+threads,db,total,detected,missed,below_threshold,unknown_score,quality_rejected,threshold_unavailable,recall,miss_rate,unknown_score_treated_as_absence
+1,-12,4,0,4,4,0,0,0,0,1,false
+1,-18,4,0,4,4,0,0,0,0,1,false
+1,-24,4,0,4,4,0,0,0,0,1,false
+1,-30,4,0,4,4,0,0,0,0,1,false
+1,-36,4,0,4,4,0,0,0,0,1,false
+2,-12,4,0,4,4,0,0,0,0,1,false
+2,-18,4,0,4,4,0,0,0,0,1,false
+2,-24,4,0,4,4,0,0,0,0,1,false
+2,-30,4,0,4,4,0,0,0,0,1,false
+2,-36,4,0,4,4,0,0,0,0,1,false
+4,-12,4,0,4,4,0,0,0,0,1,false
+4,-18,4,0,4,4,0,0,0,0,1,false
+4,-24,4,0,4,4,0,0,0,0,1,false
+4,-30,4,0,4,4,0,0,0,0,1,false
+4,-36,4,0,4,4,0,0,0,0,1,false

@@ -4,6 +4,7 @@ on:
   push:
     branches: [main, 'codex/r4-h05-r3-zipformer-isolated-20261230']
   pull_request:
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -43,14 +44,14 @@ jobs:
 
   h05-r3-acoustic:
     name: H05-R3 acoustic tagging (isolated Windows)
-    if: ${{ (github.event_name == 'pull_request' && contains(github.event.pull_request.title, 'R4-H05-R3')) || (github.event_name == 'push' && github.ref == 'refs/heads/codex/r4-h05-r3-zipformer-isolated-20261230') }}
+    if: ${{ github.event_name == 'workflow_dispatch' || (github.event_name == 'pull_request' && contains(github.event.pull_request.title, 'R4-H05-R3')) || (github.event_name == 'push' && github.ref == 'refs/heads/codex/r4-h05-r3-zipformer-isolated-20261230') }}
     runs-on: windows-latest
     timeout-minutes: 35
     env:
-      H05_R3_WORK_DIR: ${{ runner.temp }}/h05-r3
-      H05_R3_AUDIO_DIR: ${{ runner.temp }}/h05-r3/audio
-      H05_R3_RESULTS_DIR: ${{ runner.temp }}/h05-r3/results
-      H05_R3_RUNTIME_DIR: ${{ runner.temp }}/h05-r3-runtime
+      H05_R3_WORK_DIR: ${{ github.workspace }}/.h05-r3/xiaoman-h05-r3
+      H05_R3_AUDIO_DIR: ${{ github.workspace }}/.h05-r3/xiaoman-h05-r3/audio
+      H05_R3_RESULTS_DIR: ${{ github.workspace }}/.h05-r3/xiaoman-h05-r3/results
+      H05_R3_RUNTIME_DIR: ${{ github.workspace }}/.h05-r3/xiaoman-h05-r3/runtime
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -70,6 +71,8 @@ jobs:
           node --check scripts/h05-r3/generate-audio.mjs
           node --check scripts/h05-r3/prepare-mixes.mjs
           node --check scripts/h05-r3/run-benchmark.mjs
+          node --check scripts/h05-r3/run-stability.mjs
+          node --check scripts/h05-r3/run-worker-lifecycle.mjs
           $tokens = $null
           $parseErrors = $null
           foreach ($path in @('scripts/h05-r3/generate-speech.ps1', 'scripts/h05-r3/run-local.ps1')) {
@@ -99,11 +102,15 @@ jobs:
         run: node scripts/h05-r3/prepare-mixes.mjs
       - name: Run 1/2/4-thread classification and resource benchmark
         run: node scripts/h05-r3/run-benchmark.mjs
+      - name: Run repeated worker lifecycle and resource recycling check
+        run: node scripts/h05-r3/run-worker-lifecycle.mjs --cycles 4 --inferences-per-worker 2 --output "$env:H05_R3_RESULTS_DIR/worker-lifecycle.json"
+      - name: Run bounded long-stability entry smoke (5 inferences)
+        run: node scripts/h05-r3/run-stability.mjs --iterations 5 --max-hours 0 --interval-ms 25 --output "$env:H05_R3_RESULTS_DIR/stability-smoke.json"
       - name: Upload raw scores and measurements (model/audio excluded)
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: h05-r3-acoustic-results
-          path: ${{ runner.temp }}/h05-r3/results
+          path: ${{ github.workspace }}/.h05-r3/xiaoman-h05-r3/results
           if-no-files-found: warn
           retention-days: 30

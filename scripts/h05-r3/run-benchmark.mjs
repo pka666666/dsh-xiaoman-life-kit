@@ -40,7 +40,7 @@ export const GROUP_LABELS = {
 }
 export const GROUPS = Object.keys(GROUP_LABELS)
 
-function readJson(path) {
+export function readJson(path) {
   return JSON.parse(readFileSync(path, 'utf8').replace(/^\uFEFF/, ''))
 }
 
@@ -111,7 +111,10 @@ export function validateNativeEvents(events) {
       throw new NativeOutputValidationError('duplicate-event-name', 'native compute returned a duplicate label name')
     }
     names.add(event.name)
-    const prob = Number(event.prob)
+    if (typeof event.prob !== 'number') {
+      throw new NativeOutputValidationError('invalid-probability-type', 'native compute returned a non-numeric probability')
+    }
+    const prob = event.prob
     if (!Number.isFinite(prob)) {
       throw new NativeOutputValidationError('non-finite-probability', 'native compute returned a non-finite probability')
     }
@@ -125,6 +128,41 @@ export function validateNativeEvents(events) {
     normalized.push({ index, name: event.name, prob })
   }
   return normalized
+}
+
+export function validateCompleteEvents(events, labelIndex) {
+  if (!labelIndex || !Number.isInteger(labelIndex.labelCount) || !Array.isArray(labelIndex.namesByIndex)) {
+    throw new NativeOutputValidationError('invalid-label-index', 'complete event validation requires a validated label index')
+  }
+  const normalized = validateNativeEvents(events)
+  if (normalized.length !== labelIndex.labelCount) {
+    throw new NativeOutputValidationError(
+      'incomplete-events',
+      'native compute returned ' + normalized.length + ' of ' + labelIndex.labelCount + ' expected class scores',
+    )
+  }
+  const seenIndexes = new Set()
+  const byIndex = new Array(labelIndex.labelCount)
+  for (const event of normalized) {
+    if (event.index >= labelIndex.labelCount) {
+      throw new NativeOutputValidationError('class-index-out-of-range', 'native compute returned class index ' + event.index + ' outside 0..' + (labelIndex.labelCount - 1))
+    }
+    if (seenIndexes.has(event.index)) {
+      throw new NativeOutputValidationError('duplicate-event-index', 'native compute returned duplicate class index ' + event.index)
+    }
+    seenIndexes.add(event.index)
+    const expectedName = labelIndex.namesByIndex[event.index]
+    if (event.name !== expectedName) {
+      throw new NativeOutputValidationError('label-name-index-mismatch', 'native compute returned label ' + event.name + ' for class index ' + event.index + '; expected ' + expectedName)
+    }
+    byIndex[event.index] = event
+  }
+  for (let index = 0; index < labelIndex.labelCount; index += 1) {
+    if (!byIndex[index]) {
+      throw new NativeOutputValidationError('missing-class-index', 'native compute did not return class index ' + index)
+    }
+  }
+  return byIndex
 }
 
 export function computeRtf(computeMs, durationSeconds) {
@@ -151,7 +189,7 @@ function replaceInsensitive(source, search, replacement) {
   return result + source.slice(cursor)
 }
 
-function redactLocalPaths(value) {
+export function redactLocalPaths(value) {
   let output = String(value || '')
   const roots = [WORK_DIR, MODEL_DIR, AUDIO_DIR, RESULTS_DIR, RUNTIME_DIR].filter(Boolean).sort((a, b) => b.length - a.length)
   for (const root of roots) {
@@ -172,13 +210,13 @@ function directoryBytes(path) {
   return total
 }
 
-function assertWindowsX64() {
+export function assertWindowsX64() {
   if (platform() !== 'win32' || arch() !== 'x64') {
     throw new Error('H05-R3 model benchmark requires Windows x64; observed ' + platform() + '/' + arch())
   }
 }
 
-function verifyAssets() {
+export function verifyAssets() {
   const manifest = readJson(join(RESULTS_DIR, 'assets-manifest.json'))
   if (manifest.repository !== EXPECTED_MODEL_REPOSITORY || manifest.revision !== EXPECTED_MODEL_REVISION) {
     throw new Error('model repository/revision does not match the approved pin')
@@ -222,10 +260,58 @@ function parseCsvRow(line) {
   return fields
 }
 
-function validateLabelCoverage() {
-  const lines = readFileSync(LABELS_PATH, 'utf8').replace(/^\uFEFF/, '').trim().split(/\r?\n/)
-  const labelRows = lines.slice(1).map(parseCsvRow)
-  const available = new Set(labelRows.map(row => row[2]).filter(Boolean))
+function parseLabelRows(text) {
+  const lines = String(text).replace(/^\uFEFF/, '').trim().split(/\r?\n/)
+  if (!lines.length || lines[0].trim() !== 'index,mid,display_name') {
+    throw new Error('unexpected AudioSet label file header')
+  }
+  return lines.slice(1).map((line, position) => {
+    const fields = parseCsvRow(line)
+    if (fields.length !== 3) throw new Error('invalid label row ' + (position + 2) + ': expected 3 fields')
+    const rawIndex = fields[0].trim()
+    if (!/^(0|[1-9][0-9]*)$/.test(rawIndex)) throw new Error('invalid label index in row ' + (position + 2))
+    const mid = fields[1].trim()
+    const name = fields[2].trim()
+    if (!mid || !name) throw new Error('empty label mid/name in row ' + (position + 2))
+    return { index: Number(rawIndex), mid, name }
+  })
+}
+
+export function buildLabelIndex(rows) {
+  if (!Array.isArray(rows) || rows.length === 0) throw new Error('label index is empty')
+  const byIndex = new Array(rows.length)
+  const names = new Set()
+  const mids = new Set()
+  for (const row of rows) {
+    if (!row || !Number.isInteger(row.index) || row.index < 0 || row.index >= rows.length) {
+      throw new Error('label index out of range or not an integer: ' + row?.index)
+    }
+    if (byIndex[row.index]) throw new Error('duplicate label index: ' + row.index)
+    if (typeof row.name !== 'string' || !row.name) throw new Error('empty label name for index ' + row.index)
+    if (typeof row.mid !== 'string' || !row.mid) throw new Error('empty label mid for index ' + row.index)
+    if (names.has(row.name)) throw new Error('duplicate label display name: ' + row.name)
+    if (mids.has(row.mid)) throw new Error('duplicate label mid: ' + row.mid)
+    names.add(row.name)
+    mids.add(row.mid)
+    byIndex[row.index] = { index: row.index, mid: row.mid, name: row.name }
+  }
+  for (let index = 0; index < rows.length; index += 1) {
+    if (!byIndex[index]) throw new Error('missing label index: ' + index)
+  }
+  return {
+    labelCount: rows.length,
+    byIndex,
+    namesByIndex: byIndex.map(row => row.name),
+    indexByName: new Map(byIndex.map(row => [row.name, row.index])),
+  }
+}
+
+export function loadLabelIndex() {
+  return buildLabelIndex(parseLabelRows(readFileSync(LABELS_PATH, 'utf8')))
+}
+
+function validateLabelCoverage(labelIndex = loadLabelIndex()) {
+  const available = new Set(labelIndex.namesByIndex)
   const groups = Object.fromEntries(GROUPS.map(group => {
     const matched = GROUP_LABELS[group].filter(label => available.has(label))
     const missing = GROUP_LABELS[group].filter(label => !available.has(label))
@@ -233,10 +319,10 @@ function validateLabelCoverage() {
   }))
   const emptyGroups = Object.entries(groups).filter(([, value]) => value.matched.length === 0).map(([group]) => group)
   if (emptyGroups.length) throw new Error('no model labels matched required groups: ' + emptyGroups.join(', '))
-  return { labelCount: available.size, groups }
+  return { labelCount: labelIndex.labelCount, groups }
 }
 
-function requireRuntime() {
+export function requireRuntime() {
   if (!RUNTIME_DIR) throw new Error('H05_R3_RUNTIME_DIR is required')
   const runtimePackagePath = join(RUNTIME_DIR, 'node_modules', 'sherpa-onnx-node', 'package.json')
   const runtimePackage = readJson(runtimePackagePath)
@@ -269,7 +355,7 @@ function requireRuntime() {
   return sherpa
 }
 
-function createTagger(sherpa, threads) {
+export function createTagger(sherpa, threads) {
   return new sherpa.AudioTagging({
     model: {
       zipformer: { model: MODEL_PATH },
@@ -319,24 +405,42 @@ export function qualityOf(samples, sampleRate) {
 }
 
 export function scoreGroups(events, labelCount = null) {
-  const byName = new Map(events.map(event => [event.name, Number(event.prob)]))
+  const safeEvents = Array.isArray(events) ? events : []
+  const byName = new Map()
+  const invalidNames = new Set()
+  for (const event of safeEvents) {
+    if (!event || typeof event.name !== 'string' || !event.name) continue
+    const prob = typeof event.prob === 'number' ? event.prob : NaN
+    if (!Number.isFinite(prob) || prob < -1e-6 || prob > 1.000001) {
+      invalidNames.add(event.name)
+      byName.delete(event.name)
+      continue
+    }
+    if (!invalidNames.has(event.name)) byName.set(event.name, prob)
+  }
   const scores = {}
   const scoreStatus = {}
   const unknownScoreGroups = []
   const unreturnedLabels = {}
   for (const [group, labels] of Object.entries(GROUP_LABELS)) {
+    const invalidLabels = labels.filter(label => invalidNames.has(label))
     const returnedLabels = labels.filter(label => byName.has(label))
     unreturnedLabels[group] = labels.filter(label => !byName.has(label))
-    if (returnedLabels.length === 0) {
+    if (invalidLabels.length > 0) {
+      scores[group] = null
+      scoreStatus[group] = 'invalid-score-in-output'
+      unknownScoreGroups.push(group)
+    } else if (returnedLabels.length === 0) {
       scores[group] = null
       scoreStatus[group] = 'not-returned-in-top-k'
       unknownScoreGroups.push(group)
     } else {
       scores[group] = Number(Math.max(...returnedLabels.map(label => byName.get(label))).toFixed(8))
-      scoreStatus[group] = 'observed-in-top-k'
+      scoreStatus[group] = 'observed-in-returned-events'
     }
   }
-  const returnedEventCount = events.length
+  const returnedEventCount = safeEvents.length
+  const completeClassScores = labelCount !== null && returnedEventCount === labelCount && invalidNames.size === 0 && new Set(safeEvents.map(event => event?.name)).size === returnedEventCount
   return {
     scores,
     scoreStatus,
@@ -344,18 +448,34 @@ export function scoreGroups(events, labelCount = null) {
     unreturnedLabels,
     returnedEventCount,
     topKTruncated: labelCount === null ? null : returnedEventCount < labelCount,
+    completeClassScores,
   }
 }
 
-function computeOne(tagger, sherpa, samples, sampleRate) {
-  assertComputeInput(samples, sampleRate)
-  const stream = tagger.createStream()
-  stream.acceptWaveform({ sampleRate, samples })
-  const events = tagger.compute(stream, -1)
-  return validateNativeEvents(events)
+function unknownScoreResult(status) {
+  return {
+    scores: Object.fromEntries(GROUPS.map(group => [group, null])),
+    scoreStatus: Object.fromEntries(GROUPS.map(group => [group, status])),
+    unknownScoreGroups: [...GROUPS],
+    unreturnedLabels: {},
+    returnedEventCount: 0,
+    topKTruncated: true,
+    completeClassScores: false,
+  }
 }
 
-function percentile(values, fraction) {
+export function computeOne(tagger, sherpa, samples, sampleRate, labelIndex) {
+  assertComputeInput(samples, sampleRate)
+  if (!labelIndex || !Number.isInteger(labelIndex.labelCount)) {
+    throw new Error('computeOne requires a validated label index')
+  }
+  const stream = tagger.createStream()
+  stream.acceptWaveform({ sampleRate, samples })
+  const events = tagger.compute(stream, labelIndex.labelCount)
+  return validateCompleteEvents(events, labelIndex)
+}
+
+export function percentile(values, fraction) {
   if (!values.length) return null
   const sorted = [...values].sort((a, b) => a - b)
   const index = Math.min(sorted.length - 1, Math.max(0, Math.ceil(fraction * sorted.length) - 1))
@@ -611,7 +731,7 @@ export function evaluate(rows, thresholds) {
       recall: subset.length ? Number((detected / subset.length).toFixed(4)) : null,
       missRate: subset.length ? Number((missed / subset.length).toFixed(4)) : null,
       unknownScoreTreatedAsAbsence: false,
-      note: 'A not-detected row includes unknown Music scores outside returned top-K; it is not evidence that music is absent.',
+      note: 'A not-detected row includes unknown Music scores (missing/invalid output or quality-rejected); it is not evidence that music is absent.',
     }
   }
   const multiLabelRows = testRows.filter(row => expectedGroups(row).length > 1 && row.quality.ok)
@@ -664,7 +784,7 @@ export function buildLimits(datasetCounts, options = {}) {
     datasetCounts.ownerSuppliedAudioRows === 0
       ? 'No owner-supplied local audio rows are included in this run.'
       : 'Includes ' + datasetCounts.ownerSuppliedAudioRows + ' owner-supplied local audio rows; source WAVs remain local and are not uploaded.',
-    'Model compute returns top-K truncated events per row. Labels or groups absent from the returned events have unknown score (null), not probability zero; a missing or low Music score is never evidence that music is absent.',
+    'Full label-count scores (topK = 527 model classes) are requested per row. A top-K truncated list is never accepted as complete: missing, duplicate, mismatched or non-finite class scores fail closed to unknown (null), not probability zero; a missing or low Music score is never evidence that music is absent.',
     'No negative music conclusion is emitted. A low or unknown Music score remains unknown.',
     githubActions
       ? 'This run uses a GitHub-hosted Windows environment, not the owner workstation.'
@@ -677,7 +797,8 @@ export function buildLimits(datasetCounts, options = {}) {
 async function worker(threads) {
   assertWindowsX64()
   verifyAssets()
-  const labelCoverage = validateLabelCoverage()
+  const labelIndex = loadLabelIndex()
+  const labelCoverage = validateLabelCoverage(labelIndex)
   const preflightCases = [
     { name: 'empty-samples', samples: new Float32Array(0), sampleRate: SAMPLE_RATE },
     { name: 'one-sample', samples: new Float32Array([0.1]), sampleRate: SAMPLE_RATE },
@@ -730,7 +851,17 @@ async function worker(threads) {
   const warmRow = rows.find(row => row.id === 'wind-test-01')
   if (!warmRow) throw new Error('dataset is missing warm-up row wind-test-01')
   const warm = sherpa.readWave(warmRow.file)
-  computeOne(tagger, sherpa, warm.samples, warm.sampleRate)
+  let warmupRejection = null
+  try {
+    computeOne(tagger, sherpa, warm.samples, warm.sampleRate, labelIndex)
+  } catch (error) {
+    if (!(error instanceof InputValidationError) && !(error instanceof NativeOutputValidationError)) throw error
+    warmupRejection = {
+      code: error.code || 'invalid-model-output',
+      errorName: error.name,
+      message: error.message,
+    }
+  }
 
   for (const row of rows) {
     const decodeStart = process.hrtime.bigint()
@@ -745,7 +876,7 @@ async function worker(threads) {
     try {
       const cpuBefore = process.cpuUsage()
       const start = process.hrtime.bigint()
-      events = computeOne(tagger, sherpa, wave.samples, wave.sampleRate)
+      events = computeOne(tagger, sherpa, wave.samples, wave.sampleRate, labelIndex)
       computeMs = Number(process.hrtime.bigint() - start) / 1e6
       const cpu = process.cpuUsage(cpuBefore)
       cpuMs = (cpu.user + cpu.system) / 1000
@@ -763,14 +894,7 @@ async function worker(threads) {
     let scored
     if (computeRejection) {
       const status = computeRejection.rejectedBeforeNativeCompute ? 'unknown-input-rejected' : 'unknown-model-output-rejected'
-      scored = {
-        scores: Object.fromEntries(GROUPS.map(group => [group, null])),
-        scoreStatus: Object.fromEntries(GROUPS.map(group => [group, status])),
-        unknownScoreGroups: [...GROUPS],
-        unreturnedLabels: {},
-        returnedEventCount: 0,
-        topKTruncated: true,
-      }
+      scored = unknownScoreResult(status)
     } else {
       scored = scoreGroups(events, labelCoverage.labelCount)
     }
@@ -794,6 +918,7 @@ async function worker(threads) {
       rssBytes: rss,
       returnedEventCount: scored.returnedEventCount,
       topKTruncated: scored.topKTruncated,
+      completeClassScores: scored.completeClassScores,
       unknownScoreGroups: scored.unknownScoreGroups,
       scoreStatus: scored.scoreStatus,
       scores: scored.scores,
@@ -810,7 +935,7 @@ async function worker(threads) {
   const repeatWallStart = process.hrtime.bigint()
   for (let i = 0; i < 20; i += 1) {
     const begin = process.hrtime.bigint()
-    computeOne(tagger, sherpa, referenceWave.samples, referenceWave.sampleRate)
+    computeOne(tagger, sherpa, referenceWave.samples, referenceWave.sampleRate, labelIndex)
     repeatedLatencies.push(Number(process.hrtime.bigint() - begin) / 1e6)
     const rss = process.memoryUsage().rss
     repeatedRss.push(rss)
@@ -831,10 +956,24 @@ async function worker(threads) {
       const segment = wave.samples.subarray(offset, offset + windowSamples)
       const windowCpuBefore = process.cpuUsage()
       const windowStart = process.hrtime.bigint()
-      const events = computeOne(tagger, sherpa, segment, wave.sampleRate)
+      let events = []
+      let windowRejection = null
+      try {
+        events = computeOne(tagger, sherpa, segment, wave.sampleRate, labelIndex)
+      } catch (error) {
+        if (!(error instanceof InputValidationError) && !(error instanceof NativeOutputValidationError)) throw error
+        windowRejection = {
+          code: error.code || 'invalid-model-output',
+          errorName: error.name,
+          rejectedBeforeNativeCompute: error instanceof InputValidationError,
+          message: error.message,
+        }
+      }
       const computeMs = Number(process.hrtime.bigint() - windowStart) / 1e6
       const windowCpu = process.cpuUsage(windowCpuBefore)
-      const scored = scoreGroups(events, labelCoverage.labelCount)
+      const scored = windowRejection
+        ? unknownScoreResult(windowRejection.rejectedBeforeNativeCompute ? 'unknown-input-rejected' : 'unknown-model-output-rejected')
+        : scoreGroups(events, labelCoverage.labelCount)
       windowCoverage.push({
         id: sourceRow.id,
         split: sourceRow.split,
@@ -848,8 +987,10 @@ async function worker(threads) {
         computeMs: Number(computeMs.toFixed(3)),
         cpuMs: Number(((windowCpu.user + windowCpu.system) / 1000).toFixed(3)),
         quality: qualityOf(segment, wave.sampleRate),
+        computeRejection: windowRejection,
         returnedEventCount: scored.returnedEventCount,
         topKTruncated: scored.topKTruncated,
+        completeClassScores: scored.completeClassScores,
         unknownScoreGroups: scored.unknownScoreGroups,
         scoreStatus: scored.scoreStatus,
         scores: scored.scores,
@@ -878,14 +1019,21 @@ async function worker(threads) {
     nativeLifecycle,
     labelCoverage,
     preflightChecks,
+    warmupRejection,
     scoreSemantics: {
-      nativeComputeCall: 'AudioTagging.compute(stream, -1)',
+      nativeComputeCall: 'AudioTagging.compute(stream, labelCount)',
+      requestedTopK: labelIndex.labelCount,
       labelCount: labelCoverage.labelCount,
+      expectedReturnedEventCount: labelCoverage.labelCount,
       returnedEventCountsObserved,
-      topKTruncated: returnedEventCountsObserved.some(count => count < labelCoverage.labelCount),
+      completeClassScoresObserved: computedResults.length > 0 && computedResults.every(row => row.completeClassScores === true),
+      topKTruncated: computedResults.some(row => row.topKTruncated !== false),
       rowsWithTruncatedEvents: computedResults.filter(row => row.topKTruncated).length,
-      absentLabelScoreMeaning: 'unknown; labels outside returned top-K events are never coerced to probability 0',
-      groupScoreRule: 'maximum probability among labels from that group present in returned events; null if none present',
+      rowsWithIncompleteOrInvalidScores: results.filter(row => row.computeSkipped).length,
+      classIndexUniquenessAndCompletenessValidated: true,
+      classIndexValidationRule: 'every inference must return exactly one event for each class index 0..labelCount-1 with matching label name; missing, duplicate, out-of-range, mismatched or non-finite scores reject the row to unknown',
+      absentLabelScoreMeaning: 'unknown; missing or invalid scores are never coerced to probability 0',
+      groupScoreRule: 'maximum probability among labels from that group present in returned events; null if none present or any returned score for the group is invalid',
       unknownScoreEncoding: 'null in JSON; empty cell in scores.csv; group listed in unknown_score_groups',
       lowOrMissingMusicScoreIsNotAbsence: true,
       noMusicConclusionEmitted: true,
@@ -940,7 +1088,7 @@ async function worker(threads) {
     output.errorRecovery = { invalidInputRejected: false, subsequentValidInference: false }
   } catch (error) {
     const check = sherpa.readWave(referenceRow.file)
-    computeOne(tagger, sherpa, check.samples, check.sampleRate)
+    computeOne(tagger, sherpa, check.samples, check.sampleRate, labelIndex)
     output.errorRecovery = {
       invalidInputRejected: true,
       subsequentValidInference: true,
@@ -1055,6 +1203,9 @@ async function main() {
   const dataset = readJson(DATASET_PATH)
   const datasetCounts = buildDatasetCounts(dataset)
   const returnedEventCountsObserved = [...new Set(workerResults.flatMap(result => result.scoreSemantics.returnedEventCountsObserved))].sort((a, b) => a - b)
+  const completeClassScoresObserved = workerResults.every(result => result.scoreSemantics.completeClassScoresObserved === true)
+  const rowsWithTruncatedEvents = workerResults.reduce((sum, result) => sum + result.scoreSemantics.rowsWithTruncatedEvents, 0)
+  const rowsWithIncompleteOrInvalidScores = workerResults.reduce((sum, result) => sum + result.scoreSemantics.rowsWithIncompleteOrInvalidScores, 0)
   const summary = {
     schema: 'h05-r3.summary.v1',
     status: platform() !== 'win32' ? 'measured-on-non-windows-host' : (process.env.GITHUB_ACTIONS === 'true' ? 'measured-on-windows-github-hosted-runner' : 'measured-on-local-windows-workstation'),
@@ -1073,8 +1224,10 @@ async function main() {
     scoreSemantics: {
       ...workerResults[0].scoreSemantics,
       returnedEventCountsObserved,
-      topKTruncated: returnedEventCountsObserved.some(count => count < workerResults[0].labelCoverage.labelCount),
-      rowsWithTruncatedEvents: workerResults.reduce((sum, result) => sum + result.scoreSemantics.rowsWithTruncatedEvents, 0),
+      completeClassScoresObserved,
+      topKTruncated: !completeClassScoresObserved,
+      rowsWithTruncatedEvents,
+      rowsWithIncompleteOrInvalidScores,
     },
     preflightChecks: workerResults.map(result => ({
       threads: result.threads,
@@ -1164,17 +1317,60 @@ async function main() {
   }, null, 2))
 }
 
+function lifecycleWorker(threads, inferences) {
+  assertWindowsX64()
+  verifyAssets()
+  const labelIndex = loadLabelIndex()
+  const sherpa = requireRuntime()
+  const tagger = createTagger(sherpa, threads)
+  const taggerMethods = Object.getOwnPropertyNames(Object.getPrototypeOf(tagger))
+    .filter(name => name !== 'constructor')
+    .sort()
+  const releaseMethodNames = ['close', 'destroy', 'dispose', 'free', 'delete', 'release']
+  const dataset = readJson(DATASET_PATH)
+  const row = dataset.rows.find(item => item.id === 'wind-test-01') || dataset.rows.find(item => Number.isFinite(item.durationSeconds) && item.durationSeconds >= MIN_COMPUTE_DURATION_SECONDS)
+  if (!row) throw new Error('dataset has no usable reference row for lifecycle worker')
+  const wave = sherpa.readWave(row.file)
+  let peakSampledRssBytes = process.memoryUsage().rss
+  const returnedEventCounts = []
+  for (let index = 0; index < inferences; index += 1) {
+    const events = computeOne(tagger, sherpa, wave.samples, wave.sampleRate, labelIndex)
+    returnedEventCounts.push(events.length)
+    peakSampledRssBytes = Math.max(peakSampledRssBytes, process.memoryUsage().rss)
+  }
+  const currentRssBytes = process.memoryUsage().rss
+  const maxRssRaw = process.resourceUsage().maxRSS
+  process.stdout.write('H05_LIFECYCLE ' + JSON.stringify({
+    pid: process.pid,
+    threads,
+    inferences,
+    labelCount: labelIndex.labelCount,
+    returnedEventCounts,
+    allInferencesReturnedCompleteClasses: returnedEventCounts.length === inferences && returnedEventCounts.every(count => count === labelIndex.labelCount),
+    rssBytesAtExit: currentRssBytes,
+    peakSampledRssBytes,
+    processMaxRssBytes: maxRssToBytes(maxRssRaw),
+    processMaxRssRaw: maxRssRaw,
+    taggerPrototypeMethods: taggerMethods,
+    explicitReleaseMethods: taggerMethods.filter(name => releaseMethodNames.includes(name)),
+    releaseMechanism: 'worker-process-exit',
+  }) + '\n')
+}
+
 if (IS_DIRECT_ENTRY) {
   if (process.argv[2] === '--worker') {
     await worker(Number(process.argv[3]))
+  } else if (process.argv[2] === '--lifecycle-worker') {
+    lifecycleWorker(Number(process.argv[3]) || 1, Math.max(1, Number(process.argv[4]) || 2))
   } else if (process.argv[2] === '--cancel-worker') {
     assertWindowsX64()
     verifyAssets()
+    const labelIndex = loadLabelIndex()
     const sherpa = requireRuntime()
     const tagger = createTagger(sherpa, 1)
     const wave = sherpa.readWave(join(AUDIO_DIR, 'cancel-60s.wav'))
     process.stdout.write('READY\n')
-    const events = computeOne(tagger, sherpa, wave.samples, wave.sampleRate)
+    const events = computeOne(tagger, sherpa, wave.samples, wave.sampleRate, labelIndex)
     process.stdout.write('DONE ' + events.length + '\n')
   } else {
     await main()

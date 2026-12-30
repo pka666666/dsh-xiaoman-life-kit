@@ -1,0 +1,4 @@
+threads,module_load_ms,model_init_ms,cold_start_total_ms,repeated_10s_p50_ms,repeated_10s_p95_ms,repeated_10s_rtf_p50,repeated_10s_rtf_p95,peak_sampled_rss_bytes,process_max_rss_bytes,process_max_rss_raw_kb,repeated_rss_growth_bytes_20,cpu_single_core_equivalent_percent,cpu_machine_normalized_percent
+1,10.759,460.512,471.271,139.679,147.294,0.0139679,0.0147294,559476736,660037632,644568,7741440,100.08,5
+2,9.608,471.586,481.194,84.177,90.085,0.0084177,0.0090085,559570944,660893696,645404,7340032,200.14,10.01
+4,9.437,497.372,506.809,78.85,82.947,0.007885,0.0082947,561012736,660996096,645504,8245248,398.42,19.92
