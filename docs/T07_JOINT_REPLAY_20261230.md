@@ -40,6 +40,9 @@
 - `node scripts/check-all.mjs`：4/4 门禁通过；**65 个测试文件 407/407 PASS**（含新增 `test/t07-replay-fixtures.test.mjs` 与各候选自带回归）。
 - `XIAOMAN_AST_AUDIT=1 node scripts/verify-patch-apply.mjs --local-archives <pinned-tgz-dir>`：通过；Life 2.8.7 **57 文件**、OneBot 0.12.1 **36 文件**逐字节 LF 归一一致；agreement runtime / memory runtime / Session rebind 探针通过；AST 443 节点 / 1111 边 / 0 未解析 / 4 动态 / 2 SCC，禁止边与扩张循环为空，分类 135/308/0。
 - `node scripts/t07-joint-replay.mjs --json --cleanup`：S01–S06 **6/6 PASS**，断言合计 **407 项**（S01 44、S02 32、S03 129、S04 83、S05 51、S06 68），全部产物标记 `simulationOnly:true`、`layer:L1`、`origin:isolated-simulation`，临时目录内无 `owner-agreements.json`；manifest `testedCandidates` 含上表 5 个候选 SHA。
+- **远端 CI**（Draft PR #31，Windows `windows-latest` + Node 24，[CI run](https://github.com/pka666666/dsh-xiaoman-life-kit/actions/runs/52654802341)，head `c5b3399`）：
+  - 首次执行（attempt 1）：`check-all` 语法/补丁覆盖/隐私扫描/设计锁定均通过，离线测试 407 项中 **1 项失败**——`test/memory-backup.test.mjs:147`「同秒超过 9 次备份…」在循环内 `assert.equal(r.ok, true)` 处得到 `false`（T13/基础设施候选新增用例，非 T07 夹具；本机 Node 22.23.4、DSH Node 24.22.3 全量/定向/1000 次压力循环均未能复现，属 Windows runner 偶发）。
+  - 未改代码重跑（attempt 2）：**全部 9 个步骤 success**（`check-all` 407/407、`verify-patch-apply` 逐字节对比、AST 解析器安装/真实 AST 提取/AST 依赖图审计、产物上传均通过）。该偶发已记录在 §4 交 T13 跟进，未以重跑结果掩盖首次失败。
 
 ### 3.2 L2/L3 受控真实 Host / 真实 Windows 探针（同一组合安装树）
 
@@ -66,6 +69,7 @@
 | 无真实 `verified-acoustic` 验证器/B站 live 观察来源，T05 live 路径在证据构造处 fail-closed | T05 | 生产 live 候选不可产生；S03/S04 保持模拟 | `docs/T05_PASSIVE_EVIDENCE_REPLAY_20261229.md` 增量节 |
 | 真实 QQ 端到端 revise/revoke、进程级热重载下同一 Agent 连续会话未实机覆盖 | T04/T13 | 属 L4/共用 Host 验证范围，不影响隔离证据 | `docs/T04_REAL_HOST_ACCEPTANCE_20261230.md` §8 |
 | 真实模型意图拆分/工具选择/跨天自然接话、真实 B站浏览、真实 QQ 收发与费用 | T07 L4 / T02/T05/T12/T14 | **NOT RUN**；无真实模型/账号/账单证据，不得写成通过 | 本文件 §3 各 `notCovered` |
+| CI 偶发：`test/memory-backup.test.mjs:147` 同秒 10 次备份循环内 `r.ok` 偶为 `false`（Windows runner attempt 1 失败、attempt 2 全绿） | T13/基础设施（`d4f18d0`/`0f4853bf` 新增用例与 `runBackup` 恢复加固） | 根因未定位；本机 Node 22/24 定向 40 次、全量 4 次、1000 次压力循环均通过，怀疑为 Windows runner 上 `rename`/锁清理瞬时失败，需 T13 增加失败原因诊断（返回 `reason`/`error`）并判断是否重试 | CI [CI run](https://github.com/pka666666/dsh-xiaoman-life-kit/actions/runs/52654802341) attempt 1 日志；用例位于 `test/memory-backup.test.mjs:147-160` |
 | 正式 T07 放行 | 独立验收 AI | 保持未放行，等待批量独立验收 | 本文件与 `docs/T07_REPLAY_FIXTURES_20261230.md` |
 
 本轮组合与探针未发现其他新的运行时代码缺陷；不需要新的架构决策，未修改核心存储/状态机/权限内核。
@@ -99,7 +103,7 @@ node scripts/verify-recovery.mjs --upstream <unpacked-pinned-upstream>
 |---|---|
 | 分支 | `codex/t07-joint-replay-20261230`（基于 `c095870`，组合上述 5 个候选；最终 SHA 见远端分支 HEAD 与 `candidate-matrix.json` 指针） |
 | 变更范围与设计依据 | 仅组合候选测试 worktree + T07 L0/L1 夹具/运行器增量（S03 trustedPort、S04 revoke、manifest 候选 SHA、文档）；依据 `docs/PREP_T07_T14_20261230.md` 与锁定 T07 S01–S06 顺序；未改核心运行时/权限/状态机 |
-| CI/证据 | 本机 L0/L1：check-all 65 文件 407/407、L1 6/6 407 断言、补丁重放 Life57/OneBot36；L2/L3 探针见 §3.2；未触发远端 CI（本地无 gh/API 令牌），待推送后由托管 CI 复核 |
+| CI/证据 | Draft PR #31：https://github.com/pka666666/dsh-xiaoman-life-kit/pull/31；远端 CI [CI run](https://github.com/pka666666/dsh-xiaoman-life-kit/actions/runs/52654802341)（Windows + Node 24，head `c5b3399`）：attempt 1 离线测试 1 项 T13 备份用例偶发失败，attempt 2 **全部 9 步 success**（check-all 407/407、补丁逐字节对比、AST 提取与依赖图审计、产物上传）。本机 L0/L1：check-all 65 文件 407/407、L1 6/6 407 断言、补丁重放 Life57/OneBot36；L2/L3 探针见 §3.2；L4 未执行 |
 | 未解决问题 | D04/D07、E01–E08、T05 live 声学/B站源、L4 真实 QQ/B站/模型未执行；详见 §4 |
 | 是否需要架构决策 | 否（仅保留 T06 上游 typed partial 契约根因证据） |
 | 验收方法 | 见 §5；T07 正式放行留待独立验收 |
