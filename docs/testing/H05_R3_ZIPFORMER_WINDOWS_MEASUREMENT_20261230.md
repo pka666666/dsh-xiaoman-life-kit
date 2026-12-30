@@ -117,7 +117,7 @@ sherpa-onnx-node 的 Node AudioTagging 包装层是同步 compute()，没有合�
 
 ### 5.1 当前执行结果与未执行项
 
-本轮没有获得可用的 Windows runner 作业。PR 分支的 GitHub Actions 尝试生成了 [push workflow run #1005](https://github.com/pka666666/dsh-xiaoman-life-kit/actions/runs/52734960324)、[#1007](https://github.com/pka666666/dsh-xiaoman-life-kit/actions/runs/52735140205)、[#1031](https://github.com/pka666666/dsh-xiaoman-life-kit/actions/runs/52738757003)、[#1034](https://github.com/pka666666/dsh-xiaoman-life-kit/actions/runs/52739135305) 和 [#1035](https://github.com/pka666666/dsh-xiaoman-life-kit/actions/runs/52739217904)，每个 run 的 job 列表均为空；PR 事件也没有返回可用 workflow run。空 run 不构成测试通过。本轮没有通过 Actions 下载模型或执行 Windows 原生推理。
+本轮没有获得可用的 Windows runner 作业。PR 分支的 GitHub Actions 尝试生成了 [push workflow run #1005](https://github.com/pka666666/dsh-xiaoman-life-kit/actions/runs/52734960324)、[#1007](https://github.com/pka666666/dsh-xiaoman-life-kit/actions/runs/52735140205)、[#1031](https://github.com/pka666666/dsh-xiaoman-life-kit/actions/runs/52738757003)、[#1034](https://github.com/pka666666/dsh-xiaoman-life-kit/actions/runs/52739135305)、[#1035](https://github.com/pka666666/dsh-xiaoman-life-kit/actions/runs/52739217904) 和 [#1091](https://github.com/pka666666/dsh-xiaoman-life-kit/actions/runs/52744024992)，每个 run 的 job 列表均为空；PR 事件也没有返回可用 workflow run。空 run 不构成测试通过。本轮没有通过 Actions 下载模型或执行 Windows 原生推理。
 
 当前实际执行环境：Linux x86_64 容器，Node v22.16.0，5 个逻辑 CPU，容器可见内存约 5.81 GiB。它不是 Windows，且低于本测试脚本要求的 Node 24；因此不能加载 Windows x64 sherpa 原生包，也不能替代目标 Windows 性能数据。
 
