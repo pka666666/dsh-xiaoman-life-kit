@@ -18,6 +18,8 @@ const LABELS_PATH = join(MODEL_DIR, 'class_labels_indices.csv')
 const EXPECTED_MODEL_REPOSITORY = 'k2-fsa/sherpa-onnx-zipformer-small-audio-tagging-2024-04-15'
 const EXPECTED_MODEL_REVISION = 'c24f9d0fdf7d0b8c0c4f9733aa0cac51fda10c95'
 const EXPECTED_MODEL_SHA256 = '69304b8a1b96bbe6b7d16c24079f0732c65faf3568a14cb82a8238c709afe76c'
+const EXPECTED_RUNTIME_INTEGRITY = 'sha512-MsDMBdhLFTZ1GwvcGSSQhnS7g/EA8OMH6IYysCVUOM7j8Icty9KRc0E6YT1A5fWBsZwRfKOeh88QC95aRvS8ag=='
+const EXPECTED_WINDOWS_NATIVE_INTEGRITY = 'sha512-oZF1c9VPOKtMwn83Bboc5XSWL+76BRoyB3eUuVnCknBKxwSULZU2Foia9VHWzU+n4I12rPsP6z6H9Rp1hD9o8g=='
 const DATASET_PATH = join(AUDIO_DIR, 'dataset.json')
 
 const GROUP_LABELS = {
@@ -84,6 +86,15 @@ function requireRuntime() {
   const nativePackage = readJson(nativePackagePath)
   if (nativePackage.name !== 'sherpa-onnx-win-x64' || nativePackage.version !== '1.13.8') {
     throw new Error('unexpected sherpa-onnx-win-x64 package: ' + nativePackage.name + '@' + nativePackage.version)
+  }
+  const runtimeLock = readJson(join(RUNTIME_DIR, 'package-lock.json'))
+  const runtimeLockEntry = runtimeLock.packages?.['node_modules/sherpa-onnx-node']
+  const nativeLockEntry = runtimeLock.packages?.['node_modules/sherpa-onnx-win-x64']
+  if (runtimeLockEntry?.integrity !== EXPECTED_RUNTIME_INTEGRITY) {
+    throw new Error('sherpa-onnx-node tarball integrity does not match the DSH Host lockfile')
+  }
+  if (nativeLockEntry?.integrity !== EXPECTED_WINDOWS_NATIVE_INTEGRITY) {
+    throw new Error('sherpa-onnx-win-x64 tarball integrity does not match the DSH Host lockfile')
   }
   const localRequire = createRequire(join(RUNTIME_DIR, 'package.json'))
   const sherpa = localRequire('sherpa-onnx-node')
