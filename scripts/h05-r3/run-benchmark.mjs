@@ -465,6 +465,7 @@ async function main() {
       test: dataset.rows.filter(row => row.split === 'test').length,
       support: dataset.rows.filter(row => row.split === 'support').length,
       naturalFieldRecordings: 0,
+      ownerSuppliedAudioRows: dataset.rows.filter(row => row.ownerSupplied === true).length,
       thirdPartyAudioDownloaded: false,
       locallyGeneratedSpeech: dataset.rows.filter(row => row.expectedLabels.includes('speech')).length,
       localOriginalMusicOnly: true,
