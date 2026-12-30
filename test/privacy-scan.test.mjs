@@ -31,3 +31,34 @@ test('隐私扫描：占位符、空值、测试环境变量、文档里的 GitH
   assert.ok(scanText('docs\\x.md', '真实群号 123456789 在文档里未脱敏').some(f => f.rule === 'numeric-qq-in-docs'))
   assert.deepEqual(scanText('examples/x.json', '{"owner": 123456789, "note": "示例占位"}'), [])
 })
+
+test('已核实的历史数字误报仅豁免原文精确位置，不豁免同形账号、文件或其他规则', async () => {
+  const { readFileSync } = await import('node:fs')
+  const cases = [
+    ['docs/current/design/小满-01-总体架构设计.md', 3, '20261229'],
+    ['docs/current/design/小满-02-整体任务与验收.md', 3, '20261229'],
+    ['docs/current/design/小满-02-整体任务与验收.md', 248, '20261229'],
+    ['docs/current/design/小满-04-分层架构与模块化改造实施规范.md', 4, '20261229'],
+    ['docs/current/design/设计基线锁定记录.md', 3, '20261229'],
+    ['docs/current/design/设计基线锁定记录.md', 5, '20261229'],
+    ['docs/archive/2026-12-29/audits/T01_BASELINE_AUDIT_20261229.md', 4, '20261229'],
+    ['docs/archive/2026-12-29/audits/T01_BASELINE_AUDIT_20261229.md', 11, '20261229'],
+    ['docs/archive/2026-12-29/handoffs/小满-03-项目进度与执行交接.md', 3, '20261229'],
+    ['docs/archive/2026-12-29/handoffs/小满-03-项目进度与执行交接.md', 36, '20261229'],
+    ['docs/archive/releases/CHANGELOG.md', 14, '1800000'],
+    ['docs/archive/releases/CHANGELOG.md', 16, '86400000'],
+    ['docs/archive/releases/CHANGELOG.md', 68, '20261227'],
+  ]
+  const numeric = (file, content) => scanText(file, content).filter(f => f.rule === 'numeric-qq-in-docs')
+  for (const [file, lineNo, number] of cases) {
+    const line = readFileSync(path.join(repoRoot, file), 'utf8').split(/\r?\n/)[lineNo - 1]
+    assert.ok(line.includes(number), file + ':' + lineNo)
+    assert.deepEqual(numeric(file, line), [], file + ':' + lineNo)
+    assert.deepEqual(numeric(file.replaceAll('/', '\\'), line), [])
+    assert.ok(numeric('docs/unrelated.md', line).some(f => f.match === number))
+    assert.ok(numeric(file, line + ' QQ 123456789').some(f => f.match === '123456789'))
+    assert.ok(numeric(file, 'QQ ' + number).some(f => f.match === number))
+    assert.ok(numeric(file, line + ' ').some(f => f.match === number))
+    assert.ok(scanText(file, line + ' sk-' + 'a'.repeat(32)).some(f => f.rule === 'api-token'))
+  }
+})
