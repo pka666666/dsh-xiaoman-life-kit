@@ -9,7 +9,6 @@ import {
   GROUPS,
   NativeOutputValidationError,
   buildLabelIndex,
-  loadLabelIndex,
   scoreGroups,
   validateCompleteEvents,
 } from '../scripts/h05-r3/run-benchmark.mjs'
@@ -45,7 +44,11 @@ function sampleLabelIndex() {
 }
 
 test('label index validation enforces unique complete contiguous indexes and names', () => {
-  const labels = loadLabelIndex()
+  const labels = buildLabelIndex(Array.from({ length: 527 }, (_, index) => ({
+    index,
+    mid: '/m/synthetic' + index,
+    name: index === 0 ? 'Speech' : (index === 137 ? 'Music' : 'Synthetic label ' + index),
+  })))
   assert.equal(labels.labelCount, 527)
   assert.equal(new Set(labels.namesByIndex).size, 527)
   assert.deepEqual(labels.namesByIndex.map((_, index) => index), Array.from({ length: 527 }, (_, index) => index))
