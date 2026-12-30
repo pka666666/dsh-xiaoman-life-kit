@@ -138,6 +138,13 @@ export function adaptLifeRow(row) {
   if (own(row, 'cost') && row.cost !== null) return { error: 'non-null-cost' }
   if (own(row, 'costStatus') && row.costStatus !== null && row.costStatus !== 'price-and-route-unverified') return { error: 'non-null-cost' }
   if (row.result !== 'completed' && row.result !== 'failed') return { error: 'unknown-result' }
+  // 已知 Life 日志版本：2（无阶段耗时）与 3（当前）。无版本字段时保留历史兼容：
+  // 精确旧格式（tokenUsage:'not-reported'）或带已识别 usageStatus 的既有兼容形状；
+  // 显式未知版本（如未来 schemaVersion:999）拒绝，不能静默按当前字段语义汇总。
+  const KNOWN_LIFE_SCHEMA_VERSIONS = new Set([2, 3])
+  if (own(row, 'schemaVersion') && !(Number.isSafeInteger(row.schemaVersion) && KNOWN_LIFE_SCHEMA_VERSIONS.has(row.schemaVersion))) {
+    return { error: 'unsupported-schema-version' }
+  }
   const usageStatus = row.usageStatus
   // 旧版 Life 日志（无 schemaVersion/usageStatus/invocationId）只有字符串 tokenUsage:'not-reported'。
   // 仅这一精确形状映射为已声明的未上报，不把其他缺字段形状猜测为未上报或零。
@@ -149,6 +156,7 @@ export function adaptLifeRow(row) {
   else if (legacyFormat) status = 'usage-not-reported'
   else return { error: 'unknown-usage-status' }
   let usage = null
+  let usageInconsistent = false
   if (status === 'observed-delta') {
     if (!isPlainObject(row.tokenUsage)) return { error: 'usage-status-inconsistent' }
     usage = {}
@@ -160,6 +168,12 @@ export function adaptLifeRow(row) {
       else return { error: 'malformed-usage' }
     }
     if (COUNTER_FIELDS.every(field => usage[field] === null)) return { error: 'empty-reported-usage' }
+    // DSH provider 口径：inputTokens 为未缓存输入，cacheRead/cacheWrite 与之互斥；totalTokens 应等于四分量之和。
+    // 四分量与 total 同时已知却不相等时标记不一致，由聚合与导出显式阻断（绝不静默按总量接受）。
+    if (COMPONENT_FIELDS.every(field => isCounter(usage[field])) && isCounter(usage.totalTokens)) {
+      const parts = COMPONENT_FIELDS.reduce((sum, field) => sum + usage[field], 0)
+      if (!Number.isSafeInteger(parts) || parts !== usage.totalTokens) usageInconsistent = true
+    }
   } else if (isPlainObject(row.tokenUsage)) {
     return { error: 'usage-status-inconsistent' }
   }
@@ -180,14 +194,21 @@ export function adaptLifeRow(row) {
       dedupScopeStatus: scope.status,
       dedupScopeKey: scope.key,
       legacyFormat,
+      usageInconsistent,
     },
   }
 }
 
-function parseJsonText(text, label) {
+function parseJsonText(text) {
   try { return { ok: true, value: JSON.parse(text) } } catch (error) {
     return { ok: false, error }
   }
+}
+// Only echo structural identifiers/versions that look like bounded labels; never echo raw content snippets.
+function safeEcho(value) {
+  if (typeof value === 'number' && Number.isFinite(value)) return String(value)
+  if (typeof value === 'string' && /^[A-Za-z0-9._-]{1,64}$/.test(value)) return value
+  return '(非标识符)'
 }
 
 /** 解析一个文件文本为行记录。仅接受已知版本/结构的 JSON 计量文档或逐行对象的 JSONL；未知格式抛错而非零记录。 */
@@ -196,30 +217,30 @@ export function parseDocument(text, { sourceName } = {}) {
   const trimmed = String(text ?? '').replace(/^\uFEFF/, '').trim()
   if (!trimmed) throw Error(`计量文档为空或结构非法${where}：不能解析为零记录`)
   if (trimmed.startsWith('[')) {
-    const parsed = parseJsonText(trimmed, 'JSON 数组')
-    if (!parsed.ok) throw Error(`计量文档 JSON 数组解析失败${where}: ${parsed.error.message}`)
+    const parsed = parseJsonText(trimmed)
+    if (!parsed.ok) throw Error(`计量文档 JSON 数组解析失败${where}：内容不是合法 JSON`)
     if (!Array.isArray(parsed.value)) throw Error(`计量文档 JSON 数组格式无效${where}`)
     return { rows: parsed.value, unparsedLines: 0 }
   }
   if (trimmed.startsWith('{')) {
-    const whole = parseJsonText(trimmed, 'JSON 对象')
+    const whole = parseJsonText(trimmed)
     if (whole.ok) {
       const parsed = whole.value
       if (!isPlainObject(parsed)) throw Error(`不支持的 JSON 计量文档结构${where}：顶层不是对象`)
       if (own(parsed, 'kind')) {
         if (typeof parsed.kind !== 'string') throw Error(`不支持的计量文档 kind${where}：kind 不是字符串`)
-        if (!own(SUPPORTED_JSON_KINDS, parsed.kind)) throw Error(`不支持的计量文档 kind${where}: ${parsed.kind}`)
+        if (!own(SUPPORTED_JSON_KINDS, parsed.kind)) throw Error(`不支持的计量文档 kind${where}: ${safeEcho(parsed.kind)}`)
         const expectedSchema = SUPPORTED_JSON_KINDS[parsed.kind]
         if (!own(parsed, 'schema') && !own(parsed, 'version')) throw Error(`不支持的计量文档版本${where}: 缺少 schema/version（期望 ${expectedSchema}）`)
         const version = own(parsed, 'schema') ? parsed.schema : parsed.version
-        if (version !== expectedSchema) throw Error(`不支持的计量文档版本${where}: kind=${parsed.kind} version=${String(version)}（期望 ${expectedSchema}）`)
+        if (version !== expectedSchema) throw Error(`不支持的计量文档版本${where}: kind=${parsed.kind} version=${safeEcho(version)}（期望 ${expectedSchema}）`)
         if (!Array.isArray(parsed.rows)) throw Error(`计量文档结构非法${where}: kind=${parsed.kind} 缺少 rows 数组`)
         const retainedWindow=parsed.coverageBoundary===RETAINED_BOUNDARY||['local-retained-ledger','local-journal-export'].includes(parsed.evidence)
         return { rows: retainedWindow?parsed.rows.map(row=>isPlainObject(row)?{...row,coverageBoundary:RETAINED_BOUNDARY}:row):parsed.rows, unparsedLines: 0, ...(retainedWindow?{retainedWindow:true}:{}) }
       }
       if (own(parsed, 'schema') || own(parsed, 'version')) {
         const version = own(parsed, 'schema') ? parsed.schema : parsed.version
-        if (version !== 1) throw Error(`不支持的计量文档版本${where}: ${String(version)}（期望 1）`)
+        if (version !== 1) throw Error(`不支持的计量文档版本${where}: ${safeEcho(version)}（期望 1）`)
       }
       if (Array.isArray(parsed.rows)) return { rows: parsed.rows, unparsedLines: 0 }
       if (Array.isArray(parsed.records)) return { rows: parsed.records, unparsedLines: 0 }
@@ -233,8 +254,8 @@ export function parseDocument(text, { sourceName } = {}) {
   for (let index = 0; index < lines.length; index++) {
     const item = lines[index].trim()
     if (!item) continue
-    const parsed = parseJsonText(item, 'JSONL')
-    if (!parsed.ok) throw Error(`计量文档 JSONL 第 ${index + 1} 行解析失败${where}: ${parsed.error.message}`)
+    const parsed = parseJsonText(item)
+    if (!parsed.ok) throw Error(`计量文档 JSONL 第 ${index + 1} 行解析失败${where}：内容不是合法 JSON`)
     if (!isPlainObject(parsed.value)) throw Error(`计量文档 JSONL 第 ${index + 1} 行结构非法${where}：不是对象`)
     rows.push(parsed.value)
   }
@@ -269,6 +290,14 @@ const emptyStatusCounts = (value = 0) => Object.fromEntries(CANONICAL_STATUSES.m
 const emptyOutcomes = (value = 0) => ({ completed: value, cancelled: value, error: value, failed: value, unknown: value })
 const nullTotals = () => Object.fromEntries(COUNTER_FIELDS.map(field => [field, null]))
 
+function usageTotalMismatch(sample) {
+  if (!sample?.usage) return false
+  if (sample.usageInconsistent === true) return true
+  if (!COMPONENT_FIELDS.every(field => isCounter(sample.usage[field])) || !isCounter(sample.usage.totalTokens)) return false
+  const parts = COMPONENT_FIELDS.reduce((sum, field) => sum + sample.usage[field], 0)
+  return !Number.isSafeInteger(parts) || parts !== sample.usage.totalTokens
+}
+
 function summarizeSamples(samples, { deterministic }) {
   const statusCounts = emptyStatusCounts()
   const outcomes = emptyOutcomes()
@@ -289,14 +318,7 @@ function summarizeSamples(samples, { deterministic }) {
     fieldStats[field] = { knownSamples: known, totalSamples: observedSamples.length, complete }
     observedTotals[field] = complete ? sum : null
   }
-  let totalMismatchSamples = 0
-  for (const sample of observedSamples) {
-    if (!sample.usage) continue
-    if (COMPONENT_FIELDS.every(field => isCounter(sample.usage[field])) && isCounter(sample.usage.totalTokens)) {
-      const parts = COMPONENT_FIELDS.reduce((n, field) => n + sample.usage[field], 0)
-      if (parts !== sample.usage.totalTokens) totalMismatchSamples += 1
-    }
-  }
+  const totalMismatchSamples = observedSamples.filter(usageTotalMismatch).length
   const cacheSample = (field, list) => list.filter(sample => isCounter(sample.usage?.[field])).length
   const cacheReadKnown = cacheSample('cacheReadTokens', observedSamples)
   const cacheWriteKnown = cacheSample('cacheWriteTokens', observedSamples)
@@ -333,6 +355,7 @@ function buildTargetTotal(summary, { deterministic, gaps, fieldStats }) {
   if (gaps.unparsedLines > 0) reasons.push('unparsed-lines-present')
   if (summary.coverage.observed + summary.coverage.unknown === 0) reasons.push('no-samples')
   if (summary.coverage.unknown > 0) reasons.push('coverage-gaps-unknown')
+  if (summary.totalMismatchSamples > 0) reasons.push('total-usage-inconsistent')
   const completeCoverage = reasons.length === 0 && summary.coverage.observed > 0 && summary.coverage.observed === summary.coverage.observed + summary.coverage.unknown
   const value = {}
   for (const field of COUNTER_FIELDS) {
@@ -399,10 +422,13 @@ function finalizeGroup(bucket, { sideInvalidRecords, unparsedLines, retainedWind
   const samples = [...uniqueMap.values()].map(entry => entry.sample)
   const qqScopes=bucket.source===SOURCE_QQ?bucket.samples.filter(s=>s.dedupScopeStatus==='valid').map(s=>s.dedupScopeKey.includes('|accountTag=')):[]
   const mixedAccountScope=qqScopes.includes(true)&&qqScopes.includes(false)
-  const deterministic = conflictKeys.length === 0 && dedupScopeUnknownRecords === 0 && !mixedAccountScope
+  const totalMismatchSamples = samples.filter(usageTotalMismatch).length
+  const deterministic = conflictKeys.length === 0 && dedupScopeUnknownRecords === 0 && !mixedAccountScope && identityMissingRecords === 0 && totalMismatchSamples === 0
   const inconclusiveReasons = []
   if (conflictKeys.length > 0) inconclusiveReasons.push('duplicate-conflict')
   if (dedupScopeUnknownRecords > 0) inconclusiveReasons.push('dedup-scope-unknown')
+  if (identityMissingRecords > 0) inconclusiveReasons.push('record-identity-missing')
+  if (totalMismatchSamples > 0) inconclusiveReasons.push('usage-total-inconsistent')
   if(mixedAccountScope)inconclusiveReasons.push('mixed-tagged-and-legacy-qq-scope')
   const summary = summarizeSamples(samples, { deterministic })
   const targetTotal = buildTargetTotal(summary, {
@@ -627,7 +653,7 @@ export function diffMetrics(left, right) {
   }
   const reasons = [...new Set([...(left.inconclusiveReasons ?? []), ...(right.inconclusiveReasons ?? [])])]
   return {
-    status: 'comparable',
+    status: deterministic ? 'comparable' : 'inconclusive',
     deterministic,
     inconclusiveReasons: reasons,
     inputRecords: deltaNum(left.inputRecords, right.inputRecords),
@@ -873,8 +899,8 @@ function readProofFile(file) {
   let parsed
   try {
     parsed = JSON.parse(fs.readFileSync(file, 'utf8'))
-  } catch (error) {
-    throw Error(`不重叠证明文件解析失败（${path.basename(file)}）: ${error.message}`)
+  } catch {
+    throw Error(`不重叠证明文件解析失败（${path.basename(file)}）：内容不是合法 JSON`)
   }
   return parsed
 }
