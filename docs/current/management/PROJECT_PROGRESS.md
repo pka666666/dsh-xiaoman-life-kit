@@ -14,7 +14,7 @@
 | T02 | T01 | 部分完成 | C02；Windows CI 已通过；V02独立验收退回，保留已验证增量并修复错误回显、用量不一致、缺身份重复及未知版本口径；联合版和真实账单/样本未证 |
 | T03 | T01 | 部分完成 | C03；受控真实宿主权限矩阵有实施者 11/11 记录，真实渠道及对应整体/组合边界待核 |
 | T04 | T03 | 部分完成 | C04；真实宿主注册及实施者 QQ accept 落账记录，热重载、撤回、改口、跨重启及完整联动待证 |
-| T05 | T04 | 部分完成 | C05a、C05b；撤销重建与读取原绑定是不同修复，尚未验证统一候选、真实声学/浏览及自然接话；不得部署 |
+| T05 | T04 | 部分完成 | C05a/C05b固定候选均有限离线验收通过，可仅在新隔离分支逐段组合、复验；真实声学生产者尚无可靠方案，实测弱音乐漏检20/20、自然素材0；真实浏览及自然接话未证，不放行 |
 | T06 | T03 | 部分完成 / 局部阻塞 | C06/C06c；H06-R2 发行链已修复、Windows CI及隔离Host专项有实施者成功证据；独立验收待办，E01–E08/真实QQ/模型未证 |
 | T07 | T02、T05、T06 | 部分完成 / 放行阻塞 | C07、C05a、C05b；联合准备、A02 合流候选与 CI 不等于 S01–S06 完整联合验证；等前置与 A01/A03 等证据 |
 | T08 | T07 | 部分完成（仅准备） | C06b独立验收退回（误删、锁清理、隐私门禁、公开恢复入口）；C08 A04 限定接受，G3提案退回；未放行 |
@@ -39,10 +39,10 @@
 | C03 | [权限矩阵报告](https://github.com/pka666666/dsh-xiaoman-life-kit/blob/82f70551aadfdaaf1a53103d3865bfee8c498aab/docs/testing/T03_HOST_ACCEPTANCE_REPORT_20261230.md) `82f70551aadfdaaf1a53103d3865bfee8c498aab`；03 | 受控真实 DSH 宿主（合成身份、无网络/模型），做组合负例，真渠道待核 |
 | C04 | [T04/T05 分支](https://github.com/pka666666/dsh-xiaoman-life-kit/tree/a44b0292c8860793f2efbbb38fa478e51272864f) `a44b0292c8860793f2efbbb38fa478e51272864f`；04/05 | 既有接线/约定测试候选，log 中的独立真实 QQ 报告不等于当前联合候选端到端通过 |
 | C05a | [#34 A02 联合](https://github.com/pka666666/dsh-xiaoman-life-kit/pull/34) `bf3fa64e68220dcd629c0b763d96f3dd6f05435b`；07-R2 | 限定独立验收通过 18/18、S01–S06 6/6（473/473）；最终 CI success；[验收报告](https://github.com/pka666666/dsh-xiaoman-life-kit/blob/29cdce8eec0df368080e2955e8b47a4155d909e8/docs/testing/T07_R2_A02_INDEPENDENT_ACCEPTANCE_20261230.md)；无 T07 放行 |
-| C05b | [#35 原读绑定](https://github.com/pka666666/dsh-xiaoman-life-kit/pull/35) `95a391128a93027a5d4c8ba380340651ddecf0f3`；主模型 | 候选完成；Linux 定向 25/25，L1 6/6，全量 411/413（两项基线 Windows 路径差异），[Windows CI success](https://github.com/pka666666/dsh-xiaoman-life-kit/actions/runs/52685330172)；独立/真实验收及与C05a合流待核；原验收记录丢失，所有者已安排重验，主控代录已撤回 |
+| C05b | [#35 原读绑定](https://github.com/pka666666/dsh-xiaoman-life-kit/pull/35) `95a391128a93027a5d4c8ba380340651ddecf0f3`；主模型 | [V35重新独立验收](https://github.com/pka666666/dsh-xiaoman-life-kit/pull/35#issuecomment-8223409066) 已正式上传；Windows 10/10独立、25/25定向、413/413全门禁，允许仅C05a+C05b隔离合流。5文件冲突、observedAt夹具/语义失配、两层补丁需重生成；约定revision不在port原读绑定范围，V35-04允许匹配新revision，合流必须核对A02及锁定设计的旧观察/改约边界。无真实生产者/Host/渠道证据；代录旧报告仍撤回。 |
 | C05c | [#38 H05 声学证据原型](https://github.com/pka666666/dsh-xiaoman-life-kit/pull/38) `cab861f43a0a0f3b0368a6c9a377a659177baa78`，基线 C05b | 只新增两个 test/support 文件（10 focused cases），原型只解析 PCM/WAV 并返回未知，不具声学分类；读起始revision围栏为测试原型。固定SHA [Windows CI success](https://github.com/pka666666/dsh-xiaoman-life-kit/actions/runs/52722259809)，开发者报告首轮偶发备份失败后复跑通过。真实媒体/Host/生产者未证，未改运行时或发行补丁。待独立审查/方案决策，不直接合流。 |
 | C05d | [#38 H05-R2 选型报告](https://github.com/pka666666/dsh-xiaoman-life-kit/blob/0e688538f9339c6563e923e1a8ae7a27295f6ce2/docs/testing/H05_R2_ACOUSTIC_MODEL_SELECTION_20261230.md) `0e688538f9339c6563e923e1a8ae7a27295f6ce2`，基线 C05c | 仅新增报告（360行），[Windows CI success](https://github.com/pka666666/dsh-xiaoman-life-kit/actions/runs/52729321187)；实施者核对已有sherpa-onnx AudioTagging运行时，建议Zipformer-small INT8，未下载权重/实际素材、未跑分类及资源测试、未改生产。待所有者批准隔离权重下载、合法测试素材及后续本地音频接口；不作为声学验收证据。 |
-| C05e | [#39 H05-R3 Zipformer 隔离实测候选](https://github.com/pka666666/dsh-xiaoman-life-kit/pull/39) `f9a239b717c1022727f251c9f3886dd7ffbff3c1`，基线 C05d | 测试脚本、Windows 本地 runner、owner WAV manifest 入口及报告已交付；固定 Zipformer-small revision/model SHA。实际权重未下载、标签 SHA 未生成、模型推理与 Windows 性能未执行：Actions 多次尝试无 jobs（最新 PR #39 HEAD 未见 pull_request CI）；当前容器为 Linux/Node22，只完成 76 个原创 WAV 生成器 smoke test。所有者 Windows runner 和合法自然环境录音/所有者素材待执行；PR Draft，不产生 verified-acoustic，不放行 T05/T07。 |
+| C05e | [#39 H05-R3 Zipformer隔离实测候选](https://github.com/pka666666/dsh-xiaoman-life-kit/pull/39) `f9a239b717c1022727f251c9f3886dd7ffbff3c1`，基线C05d | [本地Windows报告](https://github.com/pka666666/dsh-xiaoman-life-kit/blob/e81c7f924f7cfdc65bf8ee1dce75d3cf777d680f/docs/testing/H05_R3_ZIPFORMER_WINDOWS_LOCAL_RESULTS_20261230.md)及脱敏证据分支固定 `e81c7f924f7cfdc65bf8ee1dce75d3cf777d680f`；候选未改，2次npm根lock缺失失败、隔离shim后2次成功。模型/标签实测hash已记录、127行（测试87、自然及owner 0）、风雨other无阈值、music recall 25%、弱音乐20/20漏检、top-5缺失非零概率；空/单样本原生崩溃、NaN输出，暂不推荐生产，需独立审查。主控核对原始summary及runner发现RTF单位错误（127.754ms/10s=0.0127754，而报告称12.7754倍慢）；CPU忙时与间隔占用不能混同，maxRSS单位及其他runner缺陷也待修。 |
 | C06 | [T06 专项](https://github.com/pka666666/dsh-xiaoman-life-kit/blob/84f78480b7163d023b0026421b729e56a870d2c1/docs/T06_T11_REAL_HOST_VERIFICATION_20261230.md) `84f78480b7163d023b0026421b729e56a870d2c1`；06 | 受控真实 Host+脚本模型候选，保留 D04/D07、E01–E08 缺口；A03/备份偶发协查 |
 | C06b | [S06备份恢复候选](https://github.com/pka666666/dsh-xiaoman-life-kit/blob/3b5b6b55d97a9341cb021d7d66b38d3c030a3f69/docs/S06_BACKUP_RECOVERY_20261230.md) `3b5b6b55d97a9341cb021d7d66b38d3c030a3f69`；06-R2 | [V06退回](https://github.com/pka666666/dsh-xiaoman-life-kit/blob/141ee9b4ad732aa39f2906a8c5cd776f38ca99e5/docs/current/testing/R4_V06_INDEPENDENT_ACCEPTANCE_20261230.md)（PR #40为验收报告/探针，不是产品候选）；普通恢复主缺陷已修复，F4/F6同文不同ID误删、B7锁残留、F7公开facade复活、隐私扫描失败；388/388和发行重放通过不等于check-all通过。旧CI偶发根因未证，待R4-D06-R2。 |
 | C06c | [#37 H06部分执行回执](https://github.com/pka666666/dsh-xiaoman-life-kit/pull/37) `2b5b2b52367c17ebcb15b478d497f3ae26cb755d`，基线C06，旧候选 `4a36595ab328eb689e12119139cd89c105caef33` | [H06-R2实施者交付](https://github.com/pka666666/dsh-xiaoman-life-kit/pull/37#issuecomment-8223218893)仅补正式final-sync两段；[常规Windows CI success](https://github.com/pka666666/dsh-xiaoman-life-kit/actions/runs/52764618346)（386/386、90文件发行一致、AST通过）；[专项隔离Host success](https://github.com/pka666666/dsh-xiaoman-life-kit/actions/runs/52764612078)报告6场景/9定向通过。待R4-VH06固定HEAD独立验收；未关闭真实QQ/模型、E01–E08或整项T06。 |
@@ -66,7 +66,7 @@
 |---|---|---|
 | R4-V02 | C02 PR #32，候选见表，基线 PR #30 对应父提交 | 验收已完成，[退回报告](https://github.com/pka666666/dsh-xiaoman-life-kit/pull/32#issuecomment-8212075231)：原4项修复有效，5项负例失败；准备中难脚本限定返工，待主控转发及签收，不重复执行旧验收 |
 | R4-V06 | C06b，基线 `0f4853bf9f7ce2001dd99f496f145f3d6c8024fc` | 已交付[独立验收退回](https://github.com/pka666666/dsh-xiaoman-life-kit/blob/141ee9b4ad732aa39f2906a8c5cd776f38ca99e5/docs/current/testing/R4_V06_INDEPENDENT_ACCEPTANCE_20261230.md)，F4/F6/F7/B7及隐私门禁待返工；报告和探针存PR #40，原候选不动。 |
-| R4-V35 | C05b PR #35，基线 `10500d91d68b29c2de23053006ed30a5e01c387a` | 所有者确认原验收会话记录丢失，已安排其重做；原主控代录已撤回，不作为验收依据。等待新报告及可复现证据，不重复派工、不假定通过；不合流 |
+| R4-V35 | C05b PR #35，基线 `10500d91d68b29c2de23053006ed30a5e01c387a` | [重新独立验收正式评论](https://github.com/pka666666/dsh-xiaoman-life-kit/pull/35#issuecomment-8223409066) 已核对固定候选；限定通过，允许C05a+C05b新隔离候选逐hunk合流并重新验收。原代录仍撤回；不放行T05/T07。 |
 | R4-D08 | C08，代码基线候选见表，原08续作或签收新执行者 | 开发者已报告交付，远端 C08 新 HEAD 已核实；A04 已实施，G3/T12 三项仅候选补丁。暂结束本轮开发并转 R4-V08，不重复派工，不将候选提案视为修复 |
 | R4-V08 | C08 `cc63507703268756d1e9bd59f92fba08698e53ba` | 已交付[独立报告](https://github.com/pka666666/dsh-xiaoman-life-kit/blob/fe3472f7a6edf6239a8e490d679abf0e73308330/docs/testing/R4_V08_INDEPENDENT_ACCEPTANCE_20261230.md)：A04限定接受，T12-A提案接受待实施，G3/T12-B提案退回；其余RED、AST/实机未验；不重派旧验收。 |
 | R4-H06 | C06，固定候选见表 | 所有者确认开发候选已交付；原会话找不到，R4-H06-R2 由新会话接手修复常规CI发行链并复验，先核对远端与工作区，不重复原开发。上游契约仅提议；E01–E08/T06不放行 |
@@ -74,10 +74,10 @@
 | R4-H05-R2 | C05d PR #38 `0e688538f9339c6563e923e1a8ae7a27295f6ce2`，基线 C05c | 选型报告完成、远端与CI核实。已有运行时，建议本地Zipformer-small；未实测权重和目标素材。所有者已批准 R3 隔离模型下载和合法素材实测；后续生产接入、其他运行时及云端传输仍未批准。独立审查待安排。 |
 | R4-H05-R3 | C05d PR #38 `0e688538f9339c6563e923e1a8ae7a27295f6ce2`；增量候选 C05e PR #39 `f9a239b717c1022727f251c9f3886dd7ffbff3c1` | 开发会话已签收并交付隔离测试脚本、Windows 本地 runner、owner WAV manifest 入口及报告。所有者已批准下载 Zipformer-small 权重/标签和 Windows 隔离测试；模型 revision/SHA 已固定，但本轮未下载权重、未生成标签 SHA、未执行模型推理或 Windows 性能测试：Actions 多次尝试无 jobs，当前环境为 Linux/Node22，仅生成器 smoke test 76 WAVs、SHA 全唯一；修正 PCM16 量化导致极低雨声变静音的问题，-82.47 dBFS 仍应 unknown。须在所有者 Windows 10/11 x64 运行 scripts/h05-r3/run-local.ps1，并使用独立授权自然环境录音/所有者素材补做分类验证；校准与测试集分离。未获准生产/B站接入、外部传输、云端/付费调用或新增运行时；不改核心接口/节律，不产生 verified-acoustic，不合并/部署/放行 T05/T07。独立验收待主控安排，保留20%额度。 |
 | R4-H06-R2 | PR #37，新HEAD `2b5b2b52367c17ebcb15b478d497f3ae26cb755d`，父 `4a36595ab328eb689e12119139cd89c105caef33` | 开发者已交付[证据](https://github.com/pka666666/dsh-xiaoman-life-kit/pull/37#issuecomment-8223218893)，常规WindowsCI已核实success，专项Host报告成功。转R4-VH06，不再派原修复。 |
-| R4-H05-R3-WIN | [PR #39](https://github.com/pka666666/dsh-xiaoman-life-kit/pull/39) `f9a239b717c1022727f251c9f3886dd7ffbff3c1`；基线 C05d | 所有者指定本地AI执行已授权Windows隔离实测，待签收。先核对HEAD/Node24 x64/PowerShell5.1及独立新临时目录，使用 scripts/h05-r3/run-local.ps1；固定权重和标签哈希、复用固定版本运行时/隔离临时安装，保存实际推理指标、弱音乐漏检、unknown、资源与异常/取消结果；合法自然环境素材/所有者合法本地素材单独标注，不上传原音频，不把合成结果当自然泛化。缺素材/权限/网络/环境如实记BLOCKED，不擅自安装其他运行时、付费调用、外传、接真实B站或生产。仅交付脱敏报告和可复现证据，独立验收另安排，不放行T05/T07。 |
-| R4-H07 | C05a PR #34 为隔离基线，C05b/C01/C02/C06b 见表 | 高难开发会话；可先只读冲突盘点；V35 等对应独立验收及主控确认后，逐 hunk 创建新隔离候选并复验，C08仅在批准范围内纳入；不得向既有集成分支合流、部署或放行 T07 |
+| R4-H05-R3-WIN | [PR #39](https://github.com/pka666666/dsh-xiaoman-life-kit/pull/39) `f9a239b717c1022727f251c9f3886dd7ffbff3c1` | [本地实测已交付](https://github.com/pka666666/dsh-xiaoman-life-kit/pull/39#issuecomment-8223519343)；报告与原始数据固定证据 `e81c7f924f7cfdc65bf8ee1dce75d3cf777d680f`，仅合成语料，原runner失败两次、shim后两次成功，不建议接入生产。转R4-VH05-R3独立复核和R4-D05-R4隔离runner修复；当前未获准其他模型/运行时、生产接入或真实外发。 |
+| R4-H07 | C05a PR #34 `bf3fa64e68220dcd629c0b763d96f3dd6f05435b` + C05b PR #35 `95a391128a93027a5d4c8ba380340651ddecf0f3`，共同基线 `10500d91d68b29c2de23053006ed30a5e01c387a` | 主控允许仅C05a+C05b隔离组合实施，待高难会话签收（H08-B如在途先完成/交接）。逐hunk，单一port入口，#34 runtime/ledger及observedAt语义与#35原读绑定均保留；复核改约、撤销重建、读中及结算前revision/代次、A→B→A旧观察，若锁定规范不明确停报不得自行选语义。重生成两层Life补丁、Windows CI/AST/固定上游重放、独立复验。不得纳入C01/C02/C06b/C08/H05未批准增量或接生产，不放行T07。 |
 
-V02/V06/V35 与 D08/H06 可并行；H06/H05/H07 同一高难会话按序处理；所有者允许等待中低难任务期间开展 H05 独立原型，H06 在途收尾先核对。H07 组合实施等待各输入验收及主控确认。原01-R2/07-R2 已验收子范围不重复派工；通过只对固定 SHA。D04/D07、E01–E08、真实渠道及真实成本缺口仍保留。主控复核证据及决策，至少保留20%额度。所有状态待签收和实际回报，不据计划提升 T 状态。
+V02/V06/V35 与 D08/H06 可并行；H06/H05/H07 同一高难会话按序处理；所有者允许等待中低难任务期间开展 H05 独立原型，H06 在途收尾先核对。H07 已允许仅C05a+C05b隔离组合实施，其余输入仍待验收及主控确认。原01-R2/07-R2 已验收子范围不重复派工；通过只对固定 SHA。D04/D07、E01–E08、真实渠道及真实成本缺口仍保留。主控复核证据及决策，至少保留20%额度。所有状态待签收和实际回报，不据计划提升 T 状态。
 
 ## 调度批次 R5（2026-12-30，待所有者转发与执行者签收）
 
@@ -91,7 +91,16 @@ V02/V06/V35 与 D08/H06 可并行；H06/H05/H07 同一高难会话按序处理�
 | R4-VH06 | PR #37 `2b5b2b52367c17ebcb15b478d497f3ae26cb755d`，C06 `84f78480b7163d023b0026421b729e56a870d2c1` | 独立高能力验收者（非H06实施者）；核对常规Windows CI tree/pinned重放/AST、专项真实隔离Host artifact；部分/取消/未知/通知恢复不重派、完整回执、权限与session负例，独立新反例及基线对照；明确真实QQ/模型/E01–E08未验。只读候选。 |
 | R4-H08-B | C08 `cc63507703268756d1e9bd59f92fba08698e53ba`；[V08](https://github.com/pka666666/dsh-xiaoman-life-kit/blob/fe3472f7a6edf6239a8e490d679abf0e73308330/docs/testing/R4_V08_INDEPENDENT_ACCEPTANCE_20261230.md) §5 | 高难开发会话；仅T12-B切号/代次覆盖，写操作/工具链、considerSilence、异步probe后及每次实际发送前/多气泡的调用绑定；不跨账号执行，不盲重试不虚报已成功。保留合法路径与原权限，独立候选同步Life发行补丁和负例/门禁。不碰T12-A/G3或H05/H07入口。 |
 
-后续（不派工）：G3需高难实施前确定稳定依据身份及读取失败/已发送不可撤销语义，跨渠道账本所有权单独设计审查；保留G-REJECT-FEEDBACK/G-CROSS-CHANNEL/T12-REJECT RED，不能把展示文本当身份或拒收等同删除记忆。R4-V35及R4-H05-R3-WIN已由所有者转发，未见新GitHub报告，不重复派发；H07只读盘点可继续，组合仍待输入验收与主控确认。R4-H08-B与H07同一高难开发会话按序执行。R4-D02、D06-R2、D08-A各自分支，VH06只读被测候选可并行。
+后续（不派工）：G3需高难实施前确定稳定依据身份及读取失败/已发送不可撤销语义，跨渠道账本所有权单独设计审查；保留G-REJECT-FEEDBACK/G-CROSS-CHANNEL/T12-REJECT RED，不能把展示文本当身份或拒收等同删除记忆。R4-V35与R4-H05-R3-WIN均已返回正式报告，不重复派发。H07仅允许C05a+C05b隔离组合，其他输入仍待确认。R4-H08-B与H07同一高难开发会话按序执行。R4-D02、D06-R2、D08-A各自分支，VH06只读被测候选可并行。
+
+## R5追加调度（2026-12-30，待签收）
+
+| 任务卡 | 对象 / 固定候选 | 角色与完成条件 |
+|---|---|---|
+| R4-VH05-R3 | PR #39 `f9a239b717c1022727f251c9f3886dd7ffbff3c1`；证据 `e81c7f924f7cfdc65bf8ee1dce75d3cf777d680f`、[报告](https://github.com/pka666666/dsh-xiaoman-life-kit/blob/e81c7f924f7cfdc65bf8ee1dce75d3cf777d680f/docs/testing/H05_R3_ZIPFORMER_WINDOWS_LOCAL_RESULTS_20261230.md) | 独立验收者非原实施/实测者；核对原始raw JSON/CSV、两轮重跑、npm失败与shim、模型/标签/运行时完整性、校准与测试去重、top-5截断、weak music 20/20、崩溃/取消及单位。重算RTF（ms→s）、CPU间隔占用与maxRSS，区分实际复跑与静态复核；不得用合成数据认定自然泛化/生产可用。输出证据可信度、runner缺陷、生产接入建议及下一选型测试条件。不修改候选。 |
+| R4-D05-R4 | PR #39 `f9a239b717c1022727f251c9f3886dd7ffbff3c1`，参考实测证据 `e81c7f924f7cfdc65bf8ee1dce75d3cf777d680f` | 中难开发；仅修隔离脚本：根lock与固定integrity校验、实际标签hash pin、RTF单位/maxRSS、limits/SAPI duration、top-K截断字段及无分数不等同无音乐、空/非有限/极短输入前置拒绝与独立进程取消。保留原失败证据；不调整阈值制造通过，Windows无shim复跑、固定新HEAD。VH05可独立在旧HEAD做证据复核；不新增模型/运行时/生产接入。 |
+
+R4-H07仅C05a+C05b隔离组合，独立于声学验证而可先做；实际留存正路径仍阻塞。Zipformer-small不批准作为 verified-acoustic 生产者；自然素材、完整分数可取性与替代方案评估等候独立报告和主控决策。禁止用低音乐分数直接声称无配乐；不得为节约成本损失真实体验或改生活节律。
 
 ## 任务卡试行索引
 
