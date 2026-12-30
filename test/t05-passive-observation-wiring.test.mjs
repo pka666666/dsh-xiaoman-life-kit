@@ -255,3 +255,18 @@ test('T05 production port binding: planner account tag maps to composite agreeme
   assert.equal(context.isCurrent(),false)
   assert.equal(bindPassiveObservationContext(deps),null)
 })
+
+test('T05 A02: committed receipt can recover the same revision after an interrupted retain, but stale identity cannot write', t => {
+  const f=setup(t)
+  const obs=liveObservation(f).observation
+  const agreementRef={agreementId:f.accept.id,revision:1}
+  let checks=0
+  assert.equal(f.ledger.record(obs,{agreementRef,isCurrent:()=>++checks<3}).reason,'owner-context-changed')
+  assert.equal(f.ledger.read(obs.id,{scope,isCurrent:()=>true}),null)
+  assert.ok(!readdirSync(f.dir).includes(PASSIVE_OBSERVATION_FILE))
+  assert.equal(f.ledger.record(obs,{agreementRef,isCurrent:f.context.isCurrent}).ok,true)
+  assert.deepEqual(f.kernel.currentCandidates(f.context,agreementRef).candidates,[])
+  const reopened=createPassiveObservationLedger({dataDir:f.dir,withLock:fn=>fn(),validateDataPath:()=>f.dir,now:f.now})
+  assert.equal(createPassiveAgreementRuntime({kernel:f.kernel,ledger:reopened}).observe(f.context,obs).retained,true)
+  assert.equal(f.kernel.currentCandidates(f.context,agreementRef).candidates.length,1)
+})
