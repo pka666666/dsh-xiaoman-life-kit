@@ -1,0 +1,515 @@
+import { createRequire } from 'node:module'
+import { spawn } from 'node:child_process'
+import { createHash } from 'node:crypto'
+import { mkdirSync, readFileSync, writeFileSync, existsSync } from 'node:fs'
+import { join } from 'node:path'
+import { tmpdir, cpus, totalmem, platform, release, arch } from 'node:os'
+import { fileURLToPath } from 'node:url'
+
+const SCRIPT = fileURLToPath(import.meta.url)
+const WORK_DIR = process.env.H05_R3_WORK_DIR || join(tmpdir(), 'xiaoman-h05-r3')
+const MODEL_DIR = join(WORK_DIR, 'model')
+const AUDIO_DIR = process.env.H05_R3_AUDIO_DIR || join(WORK_DIR, 'audio')
+const RESULTS_DIR = process.env.H05_R3_RESULTS_DIR || join(WORK_DIR, 'results')
+const RUNTIME_DIR = process.env.H05_R3_RUNTIME_DIR
+const MODEL_PATH = join(MODEL_DIR, 'model.int8.onnx')
+const LABELS_PATH = join(MODEL_DIR, 'class_labels_indices.csv')
+const DATASET_PATH = join(AUDIO_DIR, 'dataset.json')
+
+const GROUP_LABELS = {
+  wind: ['Wind', 'Wind noise (microphone)', 'Rustling leaves'],
+  rain: ['Rain', 'Raindrop', 'Rain on surface'],
+  water: ['Water', 'Stream', 'Waterfall', 'Ocean', 'Waves, surf', 'Gurgling', 'Trickle, dribble', 'Liquid'],
+  speech: ['Speech', 'Conversation', 'Narration, monologue', 'Male speech, man speaking', 'Female speech, woman speaking', 'Child speech, kid speaking'],
+  music: ['Music', 'Background music', 'Song', 'Soundtrack music', 'Musical instrument', 'Piano', 'Guitar', 'Pop music', 'Rock music', 'Classical music'],
+  other: ['Typing', 'Footsteps', 'Walk, footsteps', 'Door', 'Knock', 'Engine', 'Mechanical fan', 'Clapping', 'Applause'],
+}
+const GROUPS = Object.keys(GROUP_LABELS)
+
+function readJson(path) {
+  return JSON.parse(readFileSync(path, 'utf8').replace(/^\uFEFF/, ''))
+}
+
+function digest(path) {
+  return createHash('sha256').update(readFileSync(path)).digest('hex')
+}
+
+function requireRuntime() {
+  if (!RUNTIME_DIR) throw new Error('H05_R3_RUNTIME_DIR is required')
+  const localRequire = createRequire(join(RUNTIME_DIR, 'package.json'))
+  return localRequire('sherpa-onnx-node')
+}
+
+function createTagger(sherpa, threads) {
+  return new sherpa.AudioTagging({
+    model: {
+      zipformer: { model: MODEL_PATH },
+      numThreads: threads,
+      debug: false,
+    },
+    labels: LABELS_PATH,
+    topK: -1,
+  })
+}
+
+function qualityOf(samples, sampleRate) {
+  let sum = 0
+  let peak = 0
+  let clipped = 0
+  for (const sample of samples) {
+    const value = Math.abs(sample)
+    if (value > peak) peak = value
+    if (value >= 0.985) clipped += 1
+    sum += sample * sample
+  }
+  const rms = Math.sqrt(sum / Math.max(1, samples.length))
+  const dbfs = rms > 0 ? 20 * Math.log10(rms) : -Infinity
+  const duration = samples.length / sampleRate
+  const clippedRatio = clipped / Math.max(1, samples.length)
+  const reasons = []
+  if (sampleRate !== 16000) reasons.push('sample-rate-not-16khz')
+  if (duration < 1) reasons.push('duration-under-1s')
+  if (dbfs < -66) reasons.push('signal-below-quality-floor')
+  if (clippedRatio > 0.01) reasons.push('clipping-over-1-percent')
+  return {
+    ok: reasons.length === 0,
+    reasons,
+    durationSeconds: Number(duration.toFixed(3)),
+    rmsDbfs: Number.isFinite(dbfs) ? Number(dbfs.toFixed(2)) : null,
+    peak: Number(peak.toFixed(5)),
+    clippedRatio: Number(clippedRatio.toFixed(6)),
+  }
+}
+
+function scoreGroups(events) {
+  const byName = new Map(events.map(event => [event.name, Number(event.prob)]))
+  const scores = {}
+  for (const [group, labels] of Object.entries(GROUP_LABELS)) {
+    scores[group] = Number(Math.max(0, ...labels.map(label => byName.get(label) || 0)).toFixed(8))
+  }
+  return scores
+}
+
+function computeOne(tagger, sherpa, samples, sampleRate) {
+  const stream = tagger.createStream()
+  stream.acceptWaveform({ sampleRate, samples })
+  return tagger.compute(stream, -1)
+}
+
+function percentile(values, fraction) {
+  if (!values.length) return null
+  const sorted = [...values].sort((a, b) => a - b)
+  const index = Math.min(sorted.length - 1, Math.max(0, Math.ceil(fraction * sorted.length) - 1))
+  return Number(sorted[index].toFixed(3))
+}
+
+function groupIsExpected(row, group) {
+  if (group === 'water') return row.expectedLabels.includes('stream') || row.expectedLabels.includes('water')
+  return row.expectedLabels.includes(group)
+}
+
+function calibrateThreshold(rows, group) {
+  const samples = rows.filter(row => row.split === 'calibration' && row.quality.ok)
+  const positives = samples.filter(row => groupIsExpected(row, group)).length
+  const negatives = samples.length - positives
+  if (positives < 3 || negatives < 6) {
+    return { threshold: null, reason: 'insufficient-calibration-support', positives, negatives }
+  }
+  const candidates = [...new Set(samples.map(row => row.scores[group]))].sort((a, b) => a - b)
+  candidates.push(1.000001)
+  let best = null
+  for (const threshold of candidates) {
+    let tp = 0
+    let fp = 0
+    let fn = 0
+    for (const row of samples) {
+      const predicted = row.scores[group] >= threshold
+      const expected = groupIsExpected(row, group)
+      if (predicted && expected) tp += 1
+      else if (predicted && !expected) fp += 1
+      else if (!predicted && expected) fn += 1
+    }
+    const precision = tp + fp ? tp / (tp + fp) : 0
+    const recall = tp + fn ? tp / (tp + fn) : 0
+    if (precision >= 0.9 && tp > 0 && (!best || recall > best.recall || (recall === best.recall && threshold < best.threshold))) {
+      best = { threshold, precision, recall, tp, fp, fn }
+    }
+  }
+  return best
+    ? { threshold: Number(best.threshold.toFixed(8)), calibrationPrecision: Number(best.precision.toFixed(4)), calibrationRecall: Number(best.recall.toFixed(4)), positives, negatives, rule: 'highest-recall threshold with calibration precision >= 0.90' }
+    : { threshold: null, reason: 'no-threshold-meets-calibration-precision-0.90', positives, negatives }
+}
+
+function evaluate(rows, thresholds) {
+  const testRows = rows.filter(row => row.split === 'test')
+  const metrics = {}
+  for (const group of GROUPS) {
+    let tp = 0
+    let fp = 0
+    let fn = 0
+    let tn = 0
+    for (const row of testRows) {
+      const expected = groupIsExpected(row, group)
+      const threshold = thresholds[group]?.threshold
+      const predicted = row.quality.ok && threshold !== null && threshold !== undefined && row.scores[group] >= threshold
+      if (predicted && expected) tp += 1
+      else if (predicted && !expected) fp += 1
+      else if (!predicted && expected) fn += 1
+      else tn += 1
+    }
+    const precision = tp + fp ? tp / (tp + fp) : 0
+    const recall = tp + fn ? tp / (tp + fn) : 0
+    metrics[group] = {
+      threshold: thresholds[group]?.threshold ?? null,
+      tp, fp, fn, tn,
+      precision: Number(precision.toFixed(4)),
+      recall: Number(recall.toFixed(4)),
+      f1: Number((precision + recall ? 2 * precision * recall / (precision + recall) : 0).toFixed(4)),
+      support: tp + fn,
+    }
+  }
+  const unknownRows = testRows.filter(row => row.expectedLabels.length === 0 || row.scenario.includes('low-quality') || row.scenario === 'digital-silence')
+  const unknownRejected = unknownRows.filter(row => {
+    if (!row.quality.ok) return true
+    return !GROUPS.some(group => thresholds[group]?.threshold !== null && thresholds[group]?.threshold !== undefined && row.scores[group] >= thresholds[group].threshold)
+  })
+  const weakMusic = testRows.filter(row => row.scenario === 'weak-background-music')
+  const weakMusicByDb = {}
+  for (const db of [-12, -18, -24, -30, -36]) {
+    const subset = weakMusic.filter(row => row.musicToBackgroundDb === db)
+    const threshold = thresholds.music?.threshold
+    const detected = subset.filter(row => threshold !== null && threshold !== undefined && row.quality.ok && row.scores.music >= threshold).length
+    weakMusicByDb[String(db)] = { detected, total: subset.length, recall: subset.length ? Number((detected / subset.length).toFixed(4)) : null }
+  }
+  const multiLabelRows = testRows.filter(row => row.expectedLabels.length > 1 && row.quality.ok)
+  const multiLabelBothDetected = multiLabelRows.filter(row => row.expectedLabels.every(group => {
+    const threshold = thresholds[group]?.threshold
+    return threshold !== null && threshold !== undefined && row.scores[group] >= threshold
+  })).length
+  return {
+    perGroup: metrics,
+    unknown: {
+      evaluated: unknownRows.length,
+      rejectedOrUnknown: unknownRejected.length,
+      rejectionRate: unknownRows.length ? Number((unknownRejected.length / unknownRows.length).toFixed(4)) : null,
+      noMusicConclusionEmitted: true,
+    },
+    weakBackgroundMusic: weakMusicByDb,
+    mixedScenes: {
+      evaluated: multiLabelRows.length,
+      bothExpectedGroupsDetected: multiLabelBothDetected,
+      bothDetectedRate: multiLabelRows.length ? Number((multiLabelBothDetected / multiLabelRows.length).toFixed(4)) : null,
+    },
+  }
+}
+
+async function worker(threads) {
+  const startLoad = process.hrtime.bigint()
+  const sherpa = requireRuntime()
+  const moduleLoadMs = Number(process.hrtime.bigint() - startLoad) / 1e6
+  const modelStart = process.hrtime.bigint()
+  const tagger = createTagger(sherpa, threads)
+  const modelInitMs = Number(process.hrtime.bigint() - modelStart) / 1e6
+  const dataset = readJson(DATASET_PATH)
+  const rows = dataset.rows.filter(row => row.split === 'calibration' || row.split === 'test')
+  const results = []
+  const latencies = []
+  const cpuSamples = []
+  let peakRssBytes = process.memoryUsage().rss
+
+  const warm = sherpa.readWave(rows.find(row => row.id === 'wind-test-01').file)
+  computeOne(tagger, sherpa, warm.samples, warm.sampleRate)
+
+  for (const row of rows) {
+    const decodeStart = process.hrtime.bigint()
+    const wave = sherpa.readWave(row.file)
+    const decodeMs = Number(process.hrtime.bigint() - decodeStart) / 1e6
+    const quality = qualityOf(wave.samples, wave.sampleRate)
+    const cpuBefore = process.cpuUsage()
+    const start = process.hrtime.bigint()
+    const events = computeOne(tagger, sherpa, wave.samples, wave.sampleRate)
+    const computeMs = Number(process.hrtime.bigint() - start) / 1e6
+    const cpu = process.cpuUsage(cpuBefore)
+    const cpuMs = (cpu.user + cpu.system) / 1000
+    const rss = process.memoryUsage().rss
+    peakRssBytes = Math.max(peakRssBytes, rss)
+    latencies.push(computeMs)
+    cpuSamples.push({ wallMs: computeMs, cpuMs })
+    results.push({
+      id: row.id,
+      split: row.split,
+      scenario: row.scenario,
+      expectedLabels: row.expectedLabels,
+      durationSeconds: row.durationSeconds,
+      musicToBackgroundDb: row.musicToBackgroundDb ?? null,
+      quality,
+      decodeMs: Number(decodeMs.toFixed(3)),
+      computeMs: Number(computeMs.toFixed(3)),
+      cpuMs: Number(cpuMs.toFixed(3)),
+      rtf: Number((computeMs / Math.max(0.001, row.durationSeconds)).toFixed(5)),
+      rssBytes: rss,
+      scores: scoreGroups(events),
+      events: events.map(event => ({ index: event.index, name: event.name, prob: Number(event.prob) })),
+    })
+  }
+
+  const referenceRow = rows.find(row => row.id === 'wind-test-01')
+  const referenceWave = sherpa.readWave(referenceRow.file)
+  const repeatedLatencies = []
+  const repeatedRss = []
+  const repeatCpuBefore = process.cpuUsage()
+  const repeatWallStart = process.hrtime.bigint()
+  for (let i = 0; i < 20; i += 1) {
+    const begin = process.hrtime.bigint()
+    computeOne(tagger, sherpa, referenceWave.samples, referenceWave.sampleRate)
+    repeatedLatencies.push(Number(process.hrtime.bigint() - begin) / 1e6)
+    const rss = process.memoryUsage().rss
+    repeatedRss.push(rss)
+    peakRssBytes = Math.max(peakRssBytes, rss)
+  }
+  const repeatWallMs = Number(process.hrtime.bigint() - repeatWallStart) / 1e6
+  const repeatCpu = process.cpuUsage(repeatCpuBefore)
+  const repeatCpuMs = (repeatCpu.user + repeatCpu.system) / 1000
+
+  const durationRows = results.filter(row => row.id.startsWith('wind-duration-'))
+  const totalComputeMs = latencies.reduce((sum, value) => sum + value, 0) + repeatedLatencies.reduce((sum, value) => sum + value, 0)
+  const totalCpuMs = cpuSamples.reduce((sum, value) => sum + value.cpuMs, 0) + repeatCpuMs
+  const totalWallMs = totalComputeMs
+  const maxRssRaw = process.resourceUsage().maxRSS
+  const maxRssBytes = platform() === 'win32' ? maxRssRaw : maxRssRaw * 1024
+  const output = {
+    schema: 'h05-r3.worker-result.v1',
+    threads,
+    environment: {
+      platform: platform(),
+      osRelease: release(),
+      arch: arch(),
+      node: process.version,
+      cpuModel: cpus()[0]?.model || null,
+      logicalCpuCount: cpus().length,
+      totalMemoryBytes: totalmem(),
+    },
+    timing: {
+      moduleLoadMs: Number(moduleLoadMs.toFixed(3)),
+      modelInitMs: Number(modelInitMs.toFixed(3)),
+      datasetComputeP50Ms: percentile(latencies, 0.5),
+      datasetComputeP95Ms: percentile(latencies, 0.95),
+      repeated10sP50Ms: percentile(repeatedLatencies, 0.5),
+      repeated10sP95Ms: percentile(repeatedLatencies, 0.95),
+      repeated10sRtfP50: Number((percentile(repeatedLatencies, 0.5) / referenceRow.durationSeconds).toFixed(5)),
+      repeated10sRtfP95: Number((percentile(repeatedLatencies, 0.95) / referenceRow.durationSeconds).toFixed(5)),
+      repeated20WallMs: Number(repeatWallMs.toFixed(3)),
+    },
+    resources: {
+      currentRssBytes: process.memoryUsage().rss,
+      peakSampledRssBytes: peakRssBytes,
+      processMaxRssBytes: maxRssBytes,
+      processMaxRssRaw: maxRssRaw,
+      processMaxRssUnit: platform() === 'win32' ? 'bytes' : 'kilobytes',
+      computeCpuMs: Number(totalCpuMs.toFixed(3)),
+      computeWallMs: Number(totalWallMs.toFixed(3)),
+      cpuSingleCoreEquivalentPercent: totalWallMs ? Number((totalCpuMs / totalWallMs * 100).toFixed(2)) : null,
+      cpuMachineNormalizedPercent: totalWallMs ? Number((totalCpuMs / totalWallMs / cpus().length * 100).toFixed(2)) : null,
+      repeatedRssGrowthBytes: repeatedRss.length ? repeatedRss[repeatedRss.length - 1] - repeatedRss[0] : null,
+      repeatedRssSamplesBytes: repeatedRss,
+    },
+    durationCoverage: durationRows.map(row => ({
+      id: row.id,
+      durationSeconds: row.durationSeconds,
+      quality: row.quality,
+      scores: row.scores,
+      rtf: row.rtf,
+    })),
+    rows: results,
+    errorRecovery: null,
+  }
+
+  try {
+    sherpa.readWave(join(AUDIO_DIR, 'missing-intentionally-invalid.wav'))
+    output.errorRecovery = { invalidInputRejected: false, subsequentValidInference: false }
+  } catch (error) {
+    const check = sherpa.readWave(referenceRow.file)
+    computeOne(tagger, sherpa, check.samples, check.sampleRate)
+    output.errorRecovery = {
+      invalidInputRejected: true,
+      subsequentValidInference: true,
+      errorName: error?.name || 'Error',
+    }
+  }
+
+  const resultPath = join(RESULTS_DIR, 'worker-' + threads + '-threads.json')
+  writeFileSync(resultPath, JSON.stringify(output, null, 2) + '\n')
+  console.log('worker ' + threads + ' threads complete; p50=' + output.timing.repeated10sP50Ms + 'ms p95=' + output.timing.repeated10sP95Ms + 'ms')
+}
+
+function spawnWorker(threads) {
+  return new Promise((resolve, reject) => {
+    const child = spawn(process.execPath, [SCRIPT, '--worker', String(threads)], {
+      env: process.env,
+      stdio: ['ignore', 'inherit', 'inherit'],
+      windowsHide: true,
+    })
+    child.once('error', reject)
+    child.once('exit', code => code === 0 ? resolve() : reject(new Error('worker ' + threads + ' exited ' + code)))
+  })
+}
+
+function spawnCancelWorker() {
+  return new Promise(resolve => {
+    const child = spawn(process.execPath, [SCRIPT, '--cancel-worker'], {
+      env: process.env,
+      stdio: ['ignore', 'pipe', 'pipe'],
+      windowsHide: true,
+    })
+    let ready = false
+    let done = false
+    let stdout = ''
+    let stderr = ''
+    let killRequested = false
+    const timeout = setTimeout(() => {
+      if (!child.killed) {
+        killRequested = child.kill()
+      }
+    }, 15000)
+    child.stdout.on('data', chunk => {
+      stdout += chunk.toString()
+      if (!ready && stdout.includes('READY')) {
+        ready = true
+        setTimeout(() => {
+          if (!child.killed) killRequested = child.kill()
+        }, 40)
+      }
+      if (stdout.includes('DONE')) done = true
+    })
+    child.stderr.on('data', chunk => { stderr += chunk.toString() })
+    child.once('exit', (code, signal) => {
+      clearTimeout(timeout)
+      resolve({
+        ready,
+        doneBeforeTermination: done,
+        killRequested,
+        exitCode: code,
+        signal,
+        stderr: stderr.slice(-2000),
+        outcome: done ? 'completed-before-hard-cancel' : (killRequested ? 'hard-process-termination-requested' : 'child-exited-without-cancel'),
+        cooperativeCancelApi: false,
+      })
+    })
+  })
+}
+
+async function main() {
+  mkdirSync(RESULTS_DIR, { recursive: true })
+  for (const threads of [1, 2, 4]) await spawnWorker(threads)
+
+  const workerResults = [1, 2, 4].map(threads => readJson(join(RESULTS_DIR, 'worker-' + threads + '-threads.json')))
+  const reference = workerResults[0].rows
+  const thresholds = {}
+  for (const group of GROUPS) thresholds[group] = calibrateThreshold(reference, group)
+  const evaluations = {}
+  for (const workerResult of workerResults) {
+    evaluations[String(workerResult.threads)] = evaluate(workerResult.rows, thresholds)
+  }
+
+  const cancellation = await spawnCancelWorker()
+  const assetManifest = readJson(join(RESULTS_DIR, 'assets-manifest.json'))
+  const dataset = readJson(DATASET_PATH)
+  const summary = {
+    schema: 'h05-r3.summary.v1',
+    status: 'measured-on-windows-github-hosted-runner',
+    model: {
+      repository: assetManifest.repository,
+      revision: assetManifest.revision,
+      modelSha256: assetManifest.assets.model.sha256,
+      labelsSha256: assetManifest.assets.labels.sha256,
+      modelBytes: assetManifest.assets.model.bytes,
+      labelsBytes: assetManifest.assets.labels.bytes,
+      labelCount: assetManifest.labelCount,
+      license: assetManifest.license.declaredByModelCard,
+    },
+    runtime: assetManifest.runtime,
+    environment: workerResults[0].environment,
+    dataset: {
+      total: dataset.rows.length,
+      calibration: dataset.rows.filter(row => row.split === 'calibration').length,
+      test: dataset.rows.filter(row => row.split === 'test').length,
+      support: dataset.rows.filter(row => row.split === 'support').length,
+      naturalFieldRecordings: 0,
+      thirdPartyAudioDownloaded: false,
+      locallyGeneratedSpeech: dataset.rows.filter(row => row.expectedLabels.includes('speech')).length,
+      localOriginalMusicOnly: true,
+    },
+    calibrationThresholds: thresholds,
+    evaluations,
+    performance: workerResults.map(result => ({
+      threads: result.threads,
+      moduleLoadMs: result.timing.moduleLoadMs,
+      modelInitMs: result.timing.modelInitMs,
+      repeated10sP50Ms: result.timing.repeated10sP50Ms,
+      repeated10sP95Ms: result.timing.repeated10sP95Ms,
+      repeated10sRtfP50: result.timing.repeated10sRtfP50,
+      repeated10sRtfP95: result.timing.repeated10sRtfP95,
+      peakSampledRssBytes: result.resources.peakSampledRssBytes,
+      processMaxRssBytes: result.resources.processMaxRssBytes,
+      cpuSingleCoreEquivalentPercent: result.resources.cpuSingleCoreEquivalentPercent,
+      cpuMachineNormalizedPercent: result.resources.cpuMachineNormalizedPercent,
+      repeatedRssGrowthBytes: result.resources.repeatedRssGrowthBytes,
+      errorRecovery: result.errorRecovery,
+    })),
+    cancellation,
+    limits: [
+      'This dataset is original synthetic audio plus locally generated Windows SAPI speech; it contains no real field recordings or owner-supplied private audio.',
+      'No negative music conclusion is emitted. A low Music score remains unknown.',
+      'This Windows runner is a GitHub-hosted Windows environment, not the owner workstation.',
+      'No cooperative cancellation API is exposed by the tested synchronous Node AudioTagging wrapper; only worker-process hard termination is exercised.',
+      'No production integration, Bilibili access, external audio transfer, paid API, or additional model runtime is used.',
+    ],
+  }
+  writeFileSync(join(RESULTS_DIR, 'summary.json'), JSON.stringify(summary, null, 2) + '\n')
+
+  const csv = ['threads,id,split,scenario,duration_seconds,quality_ok,quality_reasons,expected_labels,wind,rain,water,speech,music,other,compute_ms,cpu_ms,rtf']
+  for (const result of workerResults) {
+    for (const row of result.rows) {
+      csv.push([
+        result.threads, row.id, row.split, row.scenario, row.durationSeconds, row.quality.ok,
+        '"' + row.quality.reasons.join(';') + '"',
+        '"' + row.expectedLabels.join(';') + '"',
+        row.scores.wind, row.scores.rain, row.scores.water, row.scores.speech, row.scores.music, row.scores.other,
+        row.computeMs, row.cpuMs, row.rtf,
+      ].join(','))
+    }
+  }
+  writeFileSync(join(RESULTS_DIR, 'scores.csv'), csv.join('\n') + '\n')
+
+  const raw = []
+  for (const result of workerResults) {
+    for (const row of result.rows) {
+      for (const event of row.events) {
+        raw.push([result.threads, row.id, row.split, event.index, '"' + String(event.name).replace(/"/g, '""') + '"', event.prob].join(','))
+      }
+    }
+  }
+  writeFileSync(join(RESULTS_DIR, 'raw-events.csv'), ['threads,id,split,class_index,class_name,score', ...raw].join('\n') + '\n')
+  console.log(JSON.stringify({
+    event: 'h05-r3-benchmark-complete',
+    resultDir: RESULTS_DIR,
+    thresholds,
+    performance: summary.performance,
+    evaluationThread1: evaluations['1'],
+    cancellation,
+    note: 'A low Music score is not evidence of music absence.',
+  }, null, 2))
+}
+
+if (process.argv[2] === '--worker') {
+  await worker(Number(process.argv[3]))
+} else if (process.argv[2] === '--cancel-worker') {
+  const sherpa = requireRuntime()
+  const tagger = createTagger(sherpa, 1)
+  const wave = sherpa.readWave(join(AUDIO_DIR, 'cancel-60s.wav'))
+  process.stdout.write('READY\n')
+  const events = computeOne(tagger, sherpa, wave.samples, wave.sampleRate)
+  process.stdout.write('DONE ' + events.length + '\n')
+} else {
+  await main()
+}
