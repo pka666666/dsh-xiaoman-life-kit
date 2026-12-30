@@ -144,6 +144,7 @@ function validVisualProof(proof, start) {
 
 function inspectFreshAudio({ audioBytes, audioReceipt, start, now }) {
   if (audioBytes === undefined || audioBytes === null) {
+    if (audioReceipt && !['cached-asr'].includes(audioReceipt.kind)) return deny('audio-source-receipt-invalid')
     return {
       ok: true,
       source: {
@@ -168,7 +169,7 @@ function inspectFreshAudio({ audioBytes, audioReceipt, start, now }) {
         'sha256', 'byteLength', 'observedAtMs',
       ].includes(key)) ||
       receipt.kind !== 'fresh-audio' ||
-      !['synthetic-test', 'approved-local-media'].includes(receipt.sourceKind) ||
+      receipt.sourceKind !== 'synthetic-test' ||
       receipt.readId !== start.readId || receipt.accountTag !== start.accountTag ||
       receipt.bvid !== start.bvid || String(receipt.cid ?? '') !== start.cid ||
       receipt.sha256 !== media.source.sha256 || receipt.byteLength !== media.source.byteLength ||
@@ -256,23 +257,28 @@ export function createH05ReadProbe({ getBinding, getAgreement, scopeOf, now = Da
 
   function begin(read, { isReadCurrent = () => true, isOwnerCurrent = () => true } = {}) {
     const start = capture(read)
-    if (!start || typeof isReadCurrent !== 'function' || typeof isOwnerCurrent !== 'function' ||
-        isReadCurrent() !== true || isOwnerCurrent() !== true) return null
+    if (!start || typeof isReadCurrent !== 'function' || typeof isOwnerCurrent !== 'function') return null
+    try {
+      if (isReadCurrent() !== true || isOwnerCurrent() !== true) return null
+    } catch {
+      return null
+    }
     let finished = false
 
     function finish({ result, proof, audioBytes = null, audioReceipt = null, indirect = {} } = {}) {
       if (finished) return deny('read-already-finished')
       finished = true
-      if (isReadCurrent() !== true || isOwnerCurrent() !== true || !matches(start, read)) {
-        return deny('read-context-changed-before-finish')
-      }
-      if (!validReaderResult(result, start) || !validVisualProof(proof, start)) {
-        return deny('reader-proof-mismatch')
-      }
-      const media = inspectFreshAudio({ audioBytes, audioReceipt, start, now })
-      if (!media.ok) return media
+      try {
+        if (isReadCurrent() !== true || isOwnerCurrent() !== true || !matches(start, read)) {
+          return deny('read-context-changed-before-finish')
+        }
+        if (!validReaderResult(result, start) || !validVisualProof(proof, start)) {
+          return deny('reader-proof-mismatch')
+        }
+        const media = inspectFreshAudio({ audioBytes, audioReceipt, start, now })
+        if (!media.ok) return media
 
-      const hasAudio = media.waveform !== null
+        const hasAudio = media.waveform !== null
       const attemptId = 'h05-attempt-' + createHash('sha256')
         .update(JSON.stringify([start.readId, start.bvid, start.cid, media.source.sha256, media.source.observedAtMs]))
         .digest('hex').slice(0, 32)
@@ -332,22 +338,29 @@ export function createH05ReadProbe({ getBinding, getAgreement, scopeOf, now = Da
         uncertain: ['musicPresent', 'sounds'],
         admission: { ok: false, reason: 'trusted-acoustic-classifier-unavailable' },
       }
-      receipts.set(result, { start, proofKey: proofKey(proof), attempt })
-      return { ok: true, attempt }
+        receipts.set(result, { start, proofKey: proofKey(proof), attempt })
+        return { ok: true, attempt }
+      } catch {
+        return deny('read-probe-unavailable')
+      }
     }
 
     function settle(result, proof) {
-      const receipt = result && typeof result === 'object' ? receipts.get(result) : null
-      if (!receipt) return deny('read-receipt-unavailable')
-      receipts.delete(result)
-      if (receipt.proofKey !== proofKey(proof)) return deny('read-proof-mismatch')
-      if (isOwnerCurrent() !== true || !matches(receipt.start, read)) {
+      try {
+        const receipt = result && typeof result === 'object' ? receipts.get(result) : null
+        if (!receipt) return deny('read-receipt-unavailable')
+        receipts.delete(result)
+        if (receipt.proofKey !== proofKey(proof)) return deny('read-proof-mismatch')
+        if (isOwnerCurrent() !== true || !matches(receipt.start, read)) {
+          return deny('read-binding-or-agreement-changed')
+        }
+        return {
+          ok: true,
+          attempt: receipt.attempt,
+          agreementRef: { ...receipt.start.agreementRef },
+        }
+      } catch {
         return deny('read-binding-or-agreement-changed')
-      }
-      return {
-        ok: true,
-        attempt: receipt.attempt,
-        agreementRef: { ...receipt.start.agreementRef },
       }
     }
 
