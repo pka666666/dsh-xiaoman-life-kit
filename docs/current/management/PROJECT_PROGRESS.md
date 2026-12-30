@@ -42,6 +42,7 @@
 | C05b | [#35 原读绑定](https://github.com/pka666666/dsh-xiaoman-life-kit/pull/35) `95a391128a93027a5d4c8ba380340651ddecf0f3`；主模型 | 候选完成；Linux 定向 25/25，L1 6/6，全量 411/413（两项基线 Windows 路径差异），[Windows CI success](https://github.com/pka666666/dsh-xiaoman-life-kit/actions/runs/52685330172)；独立/真实验收和与 C05a 合流待核 |
 | C06 | [T06 专项](https://github.com/pka666666/dsh-xiaoman-life-kit/blob/84f78480b7163d023b0026421b729e56a870d2c1/docs/T06_T11_REAL_HOST_VERIFICATION_20261230.md) `84f78480b7163d023b0026421b729e56a870d2c1`；06 | 受控真实 Host+脚本模型候选，保留 D04/D07、E01–E08 缺口；A03/备份偶发协查 |
 | C06b | [S06 备份恢复报告](https://github.com/pka666666/dsh-xiaoman-life-kit/blob/3b5b6b55d97a9341cb021d7d66b38d3c030a3f69/docs/S06_BACKUP_RECOVERY_20261230.md) `3b5b6b55d97a9341cb021d7d66b38d3c030a3f69`；06-R2 | A03 普通恢复修复候选完成，实施者 388/388、压力 1000/1000；未见候选 CI，旧偶发根因未知，独立验收待执行 |
+| C06c | [#37 H06 部分执行回执](https://github.com/pka666666/dsh-xiaoman-life-kit/pull/37) `4a36595ab328eb689e12119139cd89c105caef33`，基线 C06 | 实施者隔离 Windows Host 6 场景通过，[专项 CI success](https://github.com/pka666666/dsh-xiaoman-life-kit/actions/runs/52698996808)；[常规 CI failure](https://github.com/pka666666/dsh-xiaoman-life-kit/actions/runs/52699002050) 于 pinned patch 重放/overlay 比较步骤。待修正发行链并独立验收；不宣告 D04/D07 全面关闭 |
 | C07 | [#31 初次组合](https://github.com/pka666666/dsh-xiaoman-life-kit/pull/31) `10500d91d68b29c2de23053006ed30a5e01c387a`；07 | 初始组合独立验收仅认可准备；首次 CI 备份偶发、重跑成功；后续候选不能视为自动继承 |
 | C08 | [D08 续作报告](https://github.com/pka666666/dsh-xiaoman-life-kit/blob/cc63507703268756d1e9bd59f92fba08698e53ba/docs/T08_T12_FOLLOWUP_A04_G3_T12_20261230.md) `cc63507703268756d1e9bd59f92fba08698e53ba`；08/R4-D08，基线 `1372fdd8b900a9cf7529ecb71e2e894f82fa9854` | 候选交付；A04 入 overlay/发行补丁，G3 和两项 T12 身份修复仅临时镜像建议补丁，仍有5 RED；实施者 61/61、436/436，未见 CI，未验真实环境。R4-V08 独立验收待签收；不纳入联合候选前须确认范围 |
 
@@ -65,7 +66,7 @@
 | R4-V35 | C05b PR #35，基线 `10500d91d68b29c2de23053006ed30a5e01c387a` | 独立高能力验收模型（非原作者）；旧读取票据、账号/对象/revision/代际及合法负例，与 A02 的关系；不合流 |
 | R4-D08 | C08，代码基线候选见表，原08续作或签收新执行者 | 开发者已报告交付，远端 C08 新 HEAD 已核实；A04 已实施，G3/T12 三项仅候选补丁。暂结束本轮开发并转 R4-V08，不重复派工，不将候选提案视为修复 |
 | R4-V08 | C08 `cc63507703268756d1e9bd59f92fba08698e53ba`，基线 `1372fdd8b900a9cf7529ecb71e2e894f82fa9854` | 独立高能力验收者（非D08开发者，待签收）；核验 A04 改写+无关新证据绕过/真正独立事实，G3 文本替代身份、读取失败和发送竞态，两项 T12 撤权/切号候选；原5 RED与临时补丁分别复验，输出各补丁采纳/退回/待决，未应用补丁不认定修复，不合流 |
-| R4-H06 | C06，固定候选见表 | 高难开发会话；D04/D07 只做隔离真实文件/回执复现与候选局部补偿方案或上游契约方案、反例和原型；不修改安装态/上游远端、无授权不改跨模块契约，不宣称 E01–E08 或 T06 完成 |
+| R4-H06 | C06，固定候选见表 | 高难开发会话已提交 C06c PR #37；专项Windows Host CI成功，常规CI发行链失败，原会话核查并修复后才进入独立验收。上游契约仅提议；E01–E08/T06不放行 |
 | R4-H07 | C05a PR #34 为隔离基线，C05b/C01/C02/C06b 见表 | 高难开发会话；可先只读冲突盘点；V35 等对应独立验收及主控确认后，逐 hunk 创建新隔离候选并复验，C08仅在批准范围内纳入；不得向既有集成分支合流、部署或放行 T07 |
 
 V02/V06/V35 与 D08/H06 可并行；H06/H07 同一高难会话按序处理。H07 组合实施等待各输入验收及主控确认。原01-R2/07-R2 已验收子范围不重复派工；通过只对固定 SHA。D04/D07、E01–E08、真实渠道及真实成本缺口仍保留。主控复核证据及决策，至少保留20%额度。所有状态待签收和实际回报，不据计划提升 T 状态。
