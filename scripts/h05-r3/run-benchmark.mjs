@@ -242,7 +242,8 @@ function evaluate(rows, thresholds) {
       f1: Number((precision + recall ? 2 * precision * recall / (precision + recall) : 0).toFixed(4)),
       brierScore: confidenceRows.length ? Number((brierSum / confidenceRows.length).toFixed(6)) : null,
       expectedCalibrationError: ece === null ? null : Number(ece.toFixed(6)),
-      calibrationSupport: confidenceRows.length,
+      testConfidenceSupport: confidenceRows.length,
+      calibrationRowsUsed: rows.filter(row => row.split === 'calibration' && row.quality.ok).length,
       reliabilityBins: bins.map(bin => ({
         lower: bin.lower,
         upper: bin.upper,
@@ -253,7 +254,7 @@ function evaluate(rows, thresholds) {
       support: tp + fn,
     }
   }
-  const unknownRows = testRows.filter(row => expectedGroups(row).length === 0 || row.scenario.includes('low-quality') || row.scenario === 'digital-silence')
+  const unknownRows = testRows.filter(row => expectedGroups(row).length === 0 || !row.quality.ok || row.scenario === 'digital-silence')
   const unknownRejected = unknownRows.filter(row => {
     if (!row.quality.ok) return true
     return !GROUPS.some(group => thresholds[group]?.threshold !== null && thresholds[group]?.threshold !== undefined && row.scores[group] >= thresholds[group].threshold)
