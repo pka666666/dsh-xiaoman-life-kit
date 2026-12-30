@@ -42,7 +42,6 @@ function requireRuntime() {
   if (runtimePackage.version !== '1.13.8') throw new Error('unexpected sherpa-onnx-node version: ' + runtimePackage.version)
   const localRequire = createRequire(join(RUNTIME_DIR, 'package.json'))
   const sherpa = localRequire('sherpa-onnx-node')
-  sherpa.__h05R3RuntimePackage = { name: runtimePackage.name, version: runtimePackage.version }
   return sherpa
 }
 
@@ -54,7 +53,6 @@ function createTagger(sherpa, threads) {
       debug: false,
     },
     labels: LABELS_PATH,
-    topK: -1,
   })
 }
 
