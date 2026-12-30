@@ -12,6 +12,7 @@ const MODEL_DIR = join(WORK_DIR, 'model')
 const AUDIO_DIR = process.env.H05_R3_AUDIO_DIR || join(WORK_DIR, 'audio')
 const RESULTS_DIR = process.env.H05_R3_RESULTS_DIR || join(WORK_DIR, 'results')
 const RUNTIME_DIR = process.env.H05_R3_RUNTIME_DIR
+const SAMPLE_RATE = 16000
 const MODEL_PATH = join(MODEL_DIR, 'model.int8.onnx')
 const LABELS_PATH = join(MODEL_DIR, 'class_labels_indices.csv')
 const DATASET_PATH = join(AUDIO_DIR, 'dataset.json')
