@@ -337,6 +337,7 @@ OpenAI 当前公开的 Audio Understanding 文档显示，Responses API 中 GPT-
 - [Life v2.8.7 ASR](https://github.com/minedalang/dsh-dafeiyu-life/blob/v2.8.7/lib/asr.py)
 - [Life v2.8.7 audio handoff](https://github.com/minedalang/dsh-dafeiyu-life/blob/v2.8.7/lib/video-perception-handoff.mjs)
 - [DSH Host pinned voice-input bundle](https://github.com/deepseek-ai/deepseek-harness/blob/117cb77b465be1c91f2d2c3010c2a4cbfe15aa28/packages/experimental/voice-input-bundle/README.zh.md)
+- [DSH Host pinned dependency lockfile](https://github.com/deepseek-ai/deepseek-harness/blob/117cb77b465be1c91f2d2c3010c2a4cbfe15aa28/pnpm-lock.yaml)
 - [DSH Host pinned SenseVoice provider](https://github.com/deepseek-ai/deepseek-harness/blob/117cb77b465be1c91f2d2c3010c2a4cbfe15aa28/packages/experimental/speech-to-text-sensevoice/README.zh.md)
 - [DSH Host pinned attachment behavior](https://github.com/deepseek-ai/deepseek-harness/blob/117cb77b465be1c91f2d2c3010c2a4cbfe15aa28/packages/attachment/attachment/README.zh.md)
 - [sherpa-onnx v1.13.8 Node Zipformer example](https://github.com/k2-fsa/sherpa-onnx/blob/v1.13.8/nodejs-addon-examples/test_audio_tagging_zipformer.js)
@@ -351,6 +352,7 @@ OpenAI 当前公开的 Audio Understanding 文档显示，Responses API 中 GPT-
 - [LiteRT Windows / Python install](https://developers.google.com/edge/litert/overview)
 - [sherpa CED model license discussion](https://github.com/k2-fsa/sherpa-onnx/issues/2674)
 - [AudioSet ontology](https://research.google.com/audioset/ontology/)
+- [T07 S01 simulation-only materials manifest](https://github.com/pka666666/dsh-xiaoman-life-kit/blob/cab861f43a0a0f3b0368a6c9a377a659177baa78/docs/fixtures/t07/materials/s01-materials.manifest.json)
 
 ### 高能力音频理解
 - [Qwen3-Omni model card](https://huggingface.co/Qwen/Qwen3-Omni-30B-A3B-Captioner)
