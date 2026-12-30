@@ -18,7 +18,7 @@ export const OWNER_DM_AGENT_STUBS = [
   'ownerDmReciprocityInstruction', 'ownerDmLimitBackToBackQuestions', 'extractBiliShareLinks',
 ]
 
-export async function loadOwnerDmAgent({ filePath } = {}) {
+export async function loadOwnerDmAgent({ filePath, realisticBurst = false } = {}) {
   const file = filePath || path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..', '..', 'overlay', 'dsh-dafeiyu-life', 'lib', 'owner-dm-agent.mjs')
   const src = fs.readFileSync(file, 'utf8')
     .split(/\r?\n/)
@@ -41,7 +41,7 @@ export async function loadOwnerDmAgent({ filePath } = {}) {
     lifeFactsFromOwnerReads: () => [],
     validateOwnerAiTodo: () => ({ ok: false }),
     relevantSearchVideo: () => false,
-    verifyOutboundVideoLinks: x => x,
+    verifyOutboundVideoLinks: x => realisticBurst ? {ok:true} : x,
     unsupportedVideoAuthorship: () => false,
     unsupportedVideoExperience: () => false,
     groundedOwnerAnswer: () => '好。',
@@ -66,7 +66,7 @@ export async function loadOwnerDmAgent({ filePath } = {}) {
         confirmed++
         confirmedMessages.push(messages[i])
         receipts.push('r-' + i)
-        await onConfirmed?.({ text: messages[i], index: i })
+        await onConfirmed?.({ text: messages[i], index: i, confirmed })
       }
       return { status: confirmed === messages.length ? 'confirmed' : confirmed ? 'partial' : 'not-sent', confirmed, confirmedMessages, receipts }
     },
