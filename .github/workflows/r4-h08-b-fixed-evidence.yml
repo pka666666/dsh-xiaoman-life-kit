@@ -1,0 +1,53 @@
+name: R4-H08-B fixed candidate evidence
+on:
+  push:
+    branches: [codex/r4-h08-b-gates-evidence-20261230]
+  pull_request:
+    branches: [codex/r4-h08-b-account-generation-20261230]
+permissions:
+  contents: read
+jobs:
+  check-fixed:
+    runs-on: windows-latest
+    env:
+      TZ: Asia/Shanghai
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: '178989c0fe482fc8de782eadb0f188375a25a5ad'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Verify fixed checkout and environment
+        shell: pwsh
+        run: |
+          if ((git rev-parse HEAD) -ne '178989c0fe482fc8de782eadb0f188375a25a5ad') { throw 'wrong candidate' }
+          node -e "console.log(process.version, Intl.DateTimeFormat().resolvedOptions().timeZone)"
+      - name: Full check-all in fixture timezone
+        run: node scripts/check-all.mjs
+      - name: Original T12-B reproduction now green
+        if: always()
+        run: node --test test/repro/t12-bili-account-switch-inflight.repro.mjs
+      - name: Pinned upstream release replay
+        if: always()
+        run: node scripts/verify-patch-apply.mjs
+      - name: Install AST audit parser
+        if: always()
+        run: npm install --prefix scripts/ast-audit --ignore-scripts --no-audit --no-fund --package-lock=false
+      - name: Verify AST extraction
+        if: always()
+        run: node scripts/ast-audit/verify.mjs
+      - name: AST dependency audit of pinned releases
+        if: always()
+        env:
+          XIAOMAN_AST_AUDIT: '1'
+        run: node scripts/verify-patch-apply.mjs
+      - name: Preserve evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: r4-h08-b-dependency-inventory
+          path: |
+            dependency-inventory.json
+            dependency-inventory-ast.json
+          if-no-files-found: warn
