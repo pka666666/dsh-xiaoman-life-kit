@@ -7,6 +7,7 @@ This is a research-only harness. It does not modify production configuration, Ho
 - Windows 10/11 x64.
 - Windows PowerShell 5.1 (powershell.exe), because local speech fixtures use System.Speech.
 - Node.js 24+ and npm.
+- The temporary runtime package lock must match the exact npm tarball integrity values pinned in the DSH Host lockfile.
 - Network access only for the pinned model, labels, model card, Apache-2.0 license text, and the exact npm package sherpa-onnx-node@1.13.8.
 - Enough temporary disk space for the approximately 26 MB model, labels, generated test WAVs, and runtime package.
 - The runner clears only four child directories under a dedicated WorkDir named exactly `xiaoman-h05-r3`; if overriding WorkDir, use a dedicated directory with that final folder name. Symbolic links and junctions are rejected.
