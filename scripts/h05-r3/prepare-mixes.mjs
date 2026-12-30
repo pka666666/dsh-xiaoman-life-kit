@@ -152,6 +152,15 @@ if (ownerManifestPath) {
     })
   }
 }
+const seenIds = new Set()
+const seenHashes = new Map()
+for (const row of rows) {
+  if (seenIds.has(row.id)) throw new Error('duplicate dataset id: ' + row.id)
+  seenIds.add(row.id)
+  const prior = seenHashes.get(row.sha256)
+  if (prior) throw new Error('duplicate audio bytes across dataset rows: ' + prior + ' and ' + row.id)
+  seenHashes.set(row.sha256, row.id)
+}
 const byId = new Map(rows.map(row => [row.id, row]))
 const newRows = []
 
