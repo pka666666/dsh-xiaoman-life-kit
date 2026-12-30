@@ -72,8 +72,8 @@ management/status 已登记所有者在 2026-12-30 批准：
 
 - 校准和测试使用互不重叠的确定性随机种子及独立文件 ID；数据集构建脚本还会拒绝重复 ID 和重复 WAV SHA-256，防止同一音频字节跨校准/测试泄漏。
 - 每个类别的阈值只从 calibration 行选取；测试集只用于一次性报告。
-- 阈值选择规则：在校准集 precision 不低于 0.90 的候选阈值中，选择 recall 最高者；没有满足条件的阈值则该类别不建立可用阈值。
-- 测试集单独计算 precision、recall、F1、FPR/FNR、TP/FP/FN/TN、混淆矩阵和 PR-AUC/average precision，并对原始类别分数计算 Brier score、ECE 和 10-bin reliability diagnostics。Brier/ECE 仅是目标素材上的诊断，不把模型原始分数直接当成校准概率；输出分别记录测试置信样本数和校准样本数。
+- 阈值选择规则：在校准集 precision 不低于 0.90 的候选阈值中，选择 recall 最高者；没有满足条件的阈值则该类别不建立可用阈值。**0.90 仅为本轮探索性诊断门槛，不是所有者批准的正式阈值或接入验收标准。**正式阈值和可接受漏检率仍须由所有者另行批准。
+- 测试集单独计算 precision、recall、F1、FPR/FNR、TP/FP/FN/TN、混淆矩阵、PR-AUC 和 average precision，并对原始类别分数计算 Brier score、ECE 和 10-bin reliability diagnostics。Brier/ECE 仅是目标素材上的诊断，不把模型原始分数直接当成校准概率；输出分别记录测试置信样本数和校准样本数。
 - 混合音频的每个预期类别分别计分，不要求模型只给一个 Top-1；将人工标签 stream 统一映射到模型分组 water 后再计算多标签命中率。
 - 弱背景音乐按相对背景电平 -12、-18、-24、-30、-36 dB 分层，逐层输出检出数、漏检数、recall 和 miss rate。
 - 另外比较 0.5、2、5、10、20 秒音频及仅在独立测试集上计算的 10 秒窗口/5 秒步长（50% 重叠）局部结果；专门生成前半段风声、后半段音乐和前风后音乐样本，检查时间覆盖变化。
