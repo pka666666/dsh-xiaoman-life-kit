@@ -9,6 +9,7 @@ This is a research-only harness. It does not modify production configuration, Ho
 - Node.js 24+ and npm.
 - Network access only for the pinned model, labels, model card, Apache-2.0 license text, and the exact npm package sherpa-onnx-node@1.13.8.
 - Enough temporary disk space for the approximately 26 MB model, labels, generated test WAVs, and runtime package.
+- The runner clears only four child directories under a dedicated WorkDir named exactly `xiaoman-h05-r3`; if overriding WorkDir, use a dedicated directory with that final folder name. Symbolic links and junctions are rejected.
 
 ## Run on the owner Windows workstation
 
@@ -22,7 +23,7 @@ Optional owner-provided licensed WAVs:
 
 1. Use mono PCM16 WAV at 16 kHz.
 2. Prepare a manifest based on owner-audio-manifest.example.json.
-3. Record the actual SHA-256, license/ownership attestation, human-reviewed expected labels, and a disjoint calibration/test split.
+3. Record the actual SHA-256, license/ownership attestation, `humanReviewed: true`, human-reviewed expected labels, and a disjoint calibration/test split.
 4. Keep source WAVs and the manifest outside the temporary WorkDir on the local machine; the runner clears its own audio/model/runtime/results subdirectories before each run.
 5. Run:
 
@@ -51,4 +52,6 @@ Model weights and WAV files are not uploaded or committed. If results need to be
 - The default synthetic corpus is a reproducibility/stress suite, not a substitute for natural field recordings.
 - A Windows GitHub-hosted runner is not the owner's workstation; use this script for owner-machine performance measurements.
 - AudioTagging.compute() is synchronous. Cancellation is tested by hard-terminating an isolated worker process; no cooperative cancel API is claimed.
+- The benchmark verifies the downloaded model and label SHA-256 again immediately before each worker loads the runtime.
+- Local Windows runs are labelled as local workstation measurements; the harness does not infer or attest the operator's identity.
 - No verified-acoustic evidence or production integration is produced.
