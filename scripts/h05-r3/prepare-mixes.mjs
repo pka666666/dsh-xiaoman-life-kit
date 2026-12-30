@@ -205,6 +205,9 @@ const finalHashes = new Set()
 for (const row of rows) {
   if (finalIds.has(row.id)) throw new Error('duplicate final dataset id: ' + row.id)
   if (finalHashes.has(row.sha256)) throw new Error('duplicate final dataset audio bytes: ' + row.id)
+  if (!Number.isFinite(row.durationSeconds) || row.durationSeconds <= 0) {
+    throw new Error('dataset row is missing a positive finite durationSeconds: ' + row.id)
+  }
   finalIds.add(row.id)
   finalHashes.add(row.sha256)
 }

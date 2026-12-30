@@ -4,6 +4,7 @@ on:
   push:
     branches: [main, 'codex/r4-h05-r3-zipformer-isolated-20261230']
   pull_request:
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -43,14 +44,14 @@ jobs:
 
   h05-r3-acoustic:
     name: H05-R3 acoustic tagging (isolated Windows)
-    if: ${{ (github.event_name == 'pull_request' && contains(github.event.pull_request.title, 'R4-H05-R3')) || (github.event_name == 'push' && github.ref == 'refs/heads/codex/r4-h05-r3-zipformer-isolated-20261230') }}
+    if: ${{ github.event_name == 'workflow_dispatch' || (github.event_name == 'pull_request' && contains(github.event.pull_request.title, 'R4-H05-R3')) || (github.event_name == 'push' && github.ref == 'refs/heads/codex/r4-h05-r3-zipformer-isolated-20261230') }}
     runs-on: windows-latest
     timeout-minutes: 35
     env:
-      H05_R3_WORK_DIR: ${{ runner.temp }}/h05-r3
-      H05_R3_AUDIO_DIR: ${{ runner.temp }}/h05-r3/audio
-      H05_R3_RESULTS_DIR: ${{ runner.temp }}/h05-r3/results
-      H05_R3_RUNTIME_DIR: ${{ runner.temp }}/h05-r3-runtime
+      H05_R3_WORK_DIR: ${{ github.workspace }}/.h05-r3/xiaoman-h05-r3
+      H05_R3_AUDIO_DIR: ${{ github.workspace }}/.h05-r3/xiaoman-h05-r3/audio
+      H05_R3_RESULTS_DIR: ${{ github.workspace }}/.h05-r3/xiaoman-h05-r3/results
+      H05_R3_RUNTIME_DIR: ${{ github.workspace }}/.h05-r3/xiaoman-h05-r3/runtime
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -62,7 +63,7 @@ jobs:
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force -Path $env:H05_R3_WORK_DIR, $env:H05_R3_AUDIO_DIR, $env:H05_R3_RESULTS_DIR, $env:H05_R3_RUNTIME_DIR | Out-Null
-          '{"private":true}' | Set-Content -LiteralPath (Join-Path $env:H05_R3_RUNTIME_DIR 'package.json') -Encoding ASCII
+          '{"name":"xiaoman-h05-r3-runtime","private":true,"dependencies":{"sherpa-onnx-node":"1.13.8"}}' | Set-Content -LiteralPath (Join-Path $env:H05_R3_RUNTIME_DIR 'package.json') -Encoding ASCII
       - name: Check isolated test script syntax
         shell: powershell
         run: |
@@ -70,6 +71,8 @@ jobs:
           node --check scripts/h05-r3/generate-audio.mjs
           node --check scripts/h05-r3/prepare-mixes.mjs
           node --check scripts/h05-r3/run-benchmark.mjs
+          node --check scripts/h05-r3/run-stability.mjs
+          node --check scripts/h05-r3/run-worker-lifecycle.mjs
           $tokens = $null
           $parseErrors = $null
           foreach ($path in @('scripts/h05-r3/generate-speech.ps1', 'scripts/h05-r3/run-local.ps1')) {
@@ -80,7 +83,16 @@ jobs:
         run: node scripts/h05-r3/download-assets.mjs
       - name: Install pinned sherpa-onnx-node runtime in temporary test workspace
         shell: pwsh
-        run: npm install --prefix "$env:H05_R3_RUNTIME_DIR" --no-save --no-audit --no-fund --package-lock=true sherpa-onnx-node@1.13.8
+        run: |
+          Push-Location $env:H05_R3_RUNTIME_DIR
+          try {
+            npm install --no-audit --no-fund --package-lock=true
+            if ($LASTEXITCODE -ne 0) { throw 'isolated sherpa-onnx-node@1.13.8 install failed' }
+            if (-not (Test-Path -LiteralPath (Join-Path $env:H05_R3_RUNTIME_DIR 'package-lock.json'))) { throw 'isolated runtime root package-lock.json was not generated' }
+          }
+          finally {
+            Pop-Location
+          }
       - name: Generate original synthetic environment and music corpus
         run: node scripts/h05-r3/generate-audio.mjs
       - name: Generate local Windows SAPI speech samples
@@ -90,11 +102,15 @@ jobs:
         run: node scripts/h05-r3/prepare-mixes.mjs
       - name: Run 1/2/4-thread classification and resource benchmark
         run: node scripts/h05-r3/run-benchmark.mjs
+      - name: Run repeated worker lifecycle and resource recycling check
+        run: node scripts/h05-r3/run-worker-lifecycle.mjs --cycles 4 --inferences-per-worker 2 --output "$env:H05_R3_RESULTS_DIR/worker-lifecycle.json"
+      - name: Run bounded long-stability entry smoke (5 inferences)
+        run: node scripts/h05-r3/run-stability.mjs --iterations 5 --max-hours 0 --interval-ms 25 --output "$env:H05_R3_RESULTS_DIR/stability-smoke.json"
       - name: Upload raw scores and measurements (model/audio excluded)
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: h05-r3-acoustic-results
-          path: ${{ runner.temp }}/h05-r3/results
+          path: ${{ github.workspace }}/.h05-r3/xiaoman-h05-r3/results
           if-no-files-found: warn
           retention-days: 30

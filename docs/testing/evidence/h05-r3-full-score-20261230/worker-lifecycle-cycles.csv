@@ -1,0 +1,7 @@
+cycle,pid,exit_code,signal,timeout_fired,duration_ms,pid_absent_after_exit,pid_reclaimed_after_ms,telemetry_valid,label_count,child_rss_bytes_at_exit,child_peak_sampled_rss_bytes,child_process_max_rss_bytes,parent_rss_bytes_after_cycle,explicit_release_methods,tagger_prototype_methods
+1,48104,0,,false,824,true,0,true,527,259280896,259280896,259280896,38379520,,compute;createStream
+2,52780,0,,false,861,true,0,true,527,259297280,259297280,259297280,39268352,,compute;createStream
+3,64676,0,,false,879,true,0,true,527,258932736,258932736,258932736,39460864,,compute;createStream
+4,44492,0,,false,859,true,0,true,527,259461120,259461120,259461120,39591936,,compute;createStream
+5,65184,0,,false,809,true,0,true,527,259399680,259399680,259399680,39796736,,compute;createStream
+6,61872,0,,false,799,true,0,true,527,259301376,259301376,259301376,39874560,,compute;createStream

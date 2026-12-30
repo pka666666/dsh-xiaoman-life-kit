@@ -1,0 +1,12 @@
+field,value
+cycles_completed,6
+all_exit_zero,true
+all_pids_absent_after_exit,true
+all_telemetry_valid,true
+parent_rss_before_bytes,36958208
+parent_rss_after_bytes,39874560
+parent_rss_growth_bytes,2916352
+max_parent_growth_bytes,67108864
+parent_growth_within_limit,true
+verdict,pass
+status,executed-on-local-windows-workstation

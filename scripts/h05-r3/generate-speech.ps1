@@ -7,6 +7,32 @@ $ErrorActionPreference = 'Stop'
 New-Item -ItemType Directory -Force -Path $OutputDir | Out-Null
 Add-Type -AssemblyName System.Speech
 
+function Get-PcmWavDurationSeconds([string]$Path) {
+  $bytes = [System.IO.File]::ReadAllBytes($Path)
+  if ($bytes.Length -lt 12 -or [System.Text.Encoding]::ASCII.GetString($bytes, 0, 4) -ne 'RIFF' -or [System.Text.Encoding]::ASCII.GetString($bytes, 8, 4) -ne 'WAVE') {
+    throw ('Generated speech file is not a RIFF/WAVE file: ' + $Path)
+  }
+  $offset = 12
+  $byteRate = $null
+  $dataSize = $null
+  while ($offset + 8 -le $bytes.Length) {
+    $chunkId = [System.Text.Encoding]::ASCII.GetString($bytes, $offset, 4)
+    $chunkSize = [BitConverter]::ToUInt32($bytes, $offset + 4)
+    $chunkStart = $offset + 8
+    if ($chunkStart + $chunkSize -gt $bytes.Length) { throw ('Truncated generated speech WAV chunk: ' + $Path) }
+    if ($chunkId -eq 'fmt ') {
+      if ($chunkSize -lt 16) { throw ('Invalid generated speech WAV fmt chunk: ' + $Path) }
+      $byteRate = [BitConverter]::ToUInt32($bytes, $chunkStart + 8)
+    }
+    if ($chunkId -eq 'data') { $dataSize = $chunkSize }
+    $offset = $chunkStart + $chunkSize + ($chunkSize % 2)
+  }
+  if (-not $byteRate -or $byteRate -le 0 -or $null -eq $dataSize) {
+    throw ('Generated speech WAV is missing fmt/data duration fields: ' + $Path)
+  }
+  return [Math]::Round(([double]$dataSize / [double]$byteRate), 6)
+}
+
 $format = [System.Speech.AudioFormat.SpeechAudioFormatInfo]::new(
   16000,
   [System.Speech.AudioFormat.AudioBitsPerSample]::Sixteen,
@@ -42,6 +68,7 @@ foreach ($item in $cases) {
   }
   $file = Get-Item -LiteralPath $path
   $hash = (Get-FileHash -Algorithm SHA256 -LiteralPath $path).Hash.ToLowerInvariant()
+  $durationSeconds = Get-PcmWavDurationSeconds $path
   $rows += [pscustomobject]@{
     id = $item.Id
     file = $path
@@ -50,6 +77,7 @@ foreach ($item in $cases) {
     split = $item.Split
     expectedLabels = @('speech')
     scenario = 'windows-sapi-locally-generated-speech'
+    durationSeconds = $durationSeconds
     sampleRate = 16000
     channels = 1
     syntheticOriginal = $true

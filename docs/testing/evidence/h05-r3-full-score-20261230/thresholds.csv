@@ -1,0 +1,7 @@
+group,threshold,calibration_precision,calibration_recall,positives,negatives,unknown_score_rows,observed_score_rows,reason_or_rule
+wind,,,,10,27,0,37,no-threshold-meets-exploratory-calibration-precision-floor
+rain,,,,10,27,0,37,no-threshold-meets-exploratory-calibration-precision-floor
+water,0.12311965,1,1,4,33,0,37,exploratory-only highest-recall threshold with calibration precision >= 0.9
+speech,0.91589057,1,1,7,30,0,37,exploratory-only highest-recall threshold with calibration precision >= 0.9
+music,0.35380375,1,0.7143,7,30,0,37,exploratory-only highest-recall threshold with calibration precision >= 0.9
+other,0.0047237,1,0.75,4,33,0,37,exploratory-only highest-recall threshold with calibration precision >= 0.9
