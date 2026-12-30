@@ -393,3 +393,5 @@
 ## 2026-12-30 主模型独立开发 T02 计量证据完整性
 
 - 会话01/06/07/08继续收敛修复期间，主模型在会话02候选基础上开发独立离线计量修复：[Draft PR #32](https://github.com/pka666666/dsh-xiaoman-life-kit/pull/32)，分支 `codex/t02-retained-evidence-integrity-20261230` HEAD `2b6a1e2629e01cd1bb6526c5f731065ba949ea44`，代码 `c1aa25e90a935757e97c468806cad5059adba718`。修复损坏记录静默丢失、嵌套脱敏、滚动保留窗口错误声明完整目标、QQ账号去重范围；补读取期间轮转与非法数据反例。Windows Node24 自测 30/30（8新增），远端代码 blob 逐一复核一致；[CI #52659468395](https://github.com/pka666666/dsh-xiaoman-life-kit/actions/runs/52659468395) 启动。仅 scripts/测试/进度，无运行时补丁、设计、生产、main 或集成变动；无真实成本证据。待 CI/独立验收及统一合流，T07 不放行。
+
+- 随后复核 PR #32 对应 HEAD `2b6a1e2629e01cd1bb6526c5f731065ba949ea44` 的 [Windows CI](https://github.com/pka666666/dsh-xiaoman-life-kit/actions/runs/52659468395) 已 SUCCESS；Node24 check-all（语法、补丁覆盖、隐私、离线测试）、pinned 补丁/overlay 一致性、真实 AST 提取/依赖图及产物留档步骤全部 success。仍待独立验收、联合版本及真实数据证据。
