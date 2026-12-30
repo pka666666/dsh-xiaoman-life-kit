@@ -1,0 +1,4 @@
+dist.shasum = 'fa24d24791b68743f7103ad8b393104c4c2d96cd'
+dist.integrity = 'sha512-abeCBPZCF61E27fyDhGF3dm6qE04rHH+ApSuo8v7DX5EuCOqosL2XT/5oHWKP7yQE2BffzdS1958oq2ZPOIE2A=='
+dist.shasum = '698b194de38629ceacbf0fc3fd20a612bbf502f5'
+dist.integrity = 'sha512-ftfx+zQ5T1TH5Q57lR0WcfBnkzAEeUELf3+Oc7y2X+riY+O+1g7JuU4DmFBFfG6rV/dmSljdhOkjL5JjefSrEw=='

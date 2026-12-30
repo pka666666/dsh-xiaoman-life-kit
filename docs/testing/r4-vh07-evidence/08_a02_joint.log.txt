@@ -1,0 +1,60 @@
+TAP version 13
+# (node:66488) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: T07/A02 joint: revoke -> same-condition rebuild rejects persisted old observation across restart; fresh receipt accepted
+ok 1 - T07/A02 joint: revoke -> same-condition rebuild rejects persisted old observation across restart; fresh receipt accepted
+  ---
+  duration_ms: 39.1487
+  type: 'test'
+  ...
+# Subtest: T07/A02 joint: revise away and revise back to identical text still changes revision and fences old receipt
+ok 2 - T07/A02 joint: revise away and revise back to identical text still changes revision and fences old receipt
+  ---
+  duration_ms: 22.5522
+  type: 'test'
+  ...
+# Subtest: T07/A02 joint: interrupted retain after ledger commit recovers same revision, rejects after revision change
+ok 3 - T07/A02 joint: interrupted retain after ledger commit recovers same revision, rejects after revision change
+  ---
+  duration_ms: 42.4621
+  type: 'test'
+  ...
+# Subtest: T07/A02 joint: ledger pre-rename identity fence preserves prior file bytes and leaves no temp files
+ok 4 - T07/A02 joint: ledger pre-rename identity fence preserves prior file bytes and leaves no temp files
+  ---
+  duration_ms: 17.1437
+  type: 'test'
+  ...
+# Subtest: T07/A02 joint: legacy unbound v1 rows stay readable but cannot be claimed by a revision; forged agreementRef rejected
+ok 5 - T07/A02 joint: legacy unbound v1 rows stay readable but cannot be claimed by a revision; forged agreementRef rejected
+  ---
+  duration_ms: 12.7577
+  type: 'test'
+  ...
+# Subtest: T07/A02 joint: account, owner, generation, policy and live/simulation isolation
+ok 6 - T07/A02 joint: account, owner, generation, policy and live/simulation isolation
+  ---
+  duration_ms: 16.4271
+  type: 'test'
+  ...
+# Subtest: T07/A02 joint: live builder uses trusted acoustic observedAt and never refreshes stale artifacts
+ok 7 - T07/A02 joint: live builder uses trusted acoustic observedAt and never refreshes stale artifacts
+  ---
+  duration_ms: 8.2842
+  type: 'test'
+  ...
+# Subtest: T07/A02 joint negative control: tampering S04 A02 rebuild expectation fails the replay gate
+ok 8 - T07/A02 joint negative control: tampering S04 A02 rebuild expectation fails the replay gate
+  ---
+  duration_ms: 279.6374
+  type: 'test'
+  ...
+1..8
+# tests 8
+# suites 0
+# pass 8
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 521.5184

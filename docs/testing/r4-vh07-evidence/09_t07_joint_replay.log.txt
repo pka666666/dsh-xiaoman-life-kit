@@ -1,0 +1,49 @@
+T07 joint replay — ISOLATED SIMULATION (L0/L1), NOT real Host/QQ/B-site/model and NOT T07 release certification
+(node:42528) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+[S01] PASS L1 isolated-simulation | checks 44/44
+  title: S01 同一句话三件事
+  inputs: docs/fixtures/t07/scenarios/s01-three-things.json ; expected: docs/fixtures/t07/expected/s01-expected.json
+  run result: {"agreement":{"revision":1,"quietUntilLocal":"2026-12-30T00:00:00","store":"owner-agreements.simulation.json"},"task":{"taskId":"T1","status":"completed","stateFile":"tasks.simulation.json"},"materialsVerified":5,"note":"agreement and task actions invoked separately by fixture; real model intent split not proven"}
+  forbidden results (must not happen): 4 declared; 1 checked, 0 violated
+  evidence: L1 isolated-simulation (NOT real Host/QQ/B-site/model, NOT T07 release)
+  not covered / needs real environment: 真实模型从同一句自然语言自动拆分三类意图（需 L4） | 真实任务 Agent 读取素材并产出真实清单文件与哈希关系（受控 L3 由 verify-t06-material-list-host.mjs 另行验证，不等于真实模型） | 真实 Host inbox/claimed、真实 QQ 收发、真实静默拦截发送链（L2 受控探针与 L4 实机需分开记录）
+[S02] PASS L1 isolated-simulation | checks 32/32
+  title: S02 忙时改口：旧结果不覆盖新目标
+  inputs: docs/fixtures/t07/scenarios/s02-followup-reorder.json ; expected: docs/fixtures/t07/expected/s02-expected.json
+  run result: {"taskId":"T1","followupCount":1,"finalMode":"short-first","finalOrder":["platform-d-steps.sim.wav","platform-b-wind.sim.wav","platform-e-door.sim.wav","platform-a-announcement.sim.wav","platform-c-far-train.sim.wav"],"note":"scripted agent ordering only; no real files or model"}
+  forbidden results (must not happen): 4 declared; 1 checked, 0 violated
+  evidence: L1 isolated-simulation (NOT real Host/QQ/B-site/model, NOT T07 release)
+  not covered / needs real environment: 真实 Host 主聊天模型在忙时选择 follow-up 工具、无关闲聊不误触发（真实模型需 L4；受控脚本化模型并发聊天/改序由 verify-t06-material-list-host.mjs 另行验证为 L3） | 真实任务 Agent 修改实际文件顺序并核验输出文件哈希（受控 L3 由 verify-t06-material-list-host.mjs 覆盖基础清单/改序，真实模型 L4 仍未覆盖） | 聊天本身不被后台任务阻塞的真实模型端到端时延观察（需 L4）
+[S03] PASS L1 isolated-simulation | checks 129/129
+  title: S03 有机会但不打扰：标题-only / 有效模拟视听 / 整晚无匹配
+  inputs: docs/fixtures/t07/scenarios/s03-title-then-valid.json ; expected: docs/fixtures/t07/expected/s03-expected.json
+  run result: {"retained":1,"transportCalls":0,"trustedPort":{"titleOnly":"observation-evidence-incomplete","asrOnly":"observation-evidence-incomplete","unmatched":"observation-no-match","validRetained":true,"duplicate":true,"observations":1,"candidates":1},"note":"all observations are isolated-simulation fixtures; not real browsing/acoustics"}
+  forbidden results (must not happen): 4 declared; 21 checked, 0 violated
+  evidence: L1 isolated-simulation (NOT real Host/QQ/B-site/model, NOT T07 release)
+  not covered / needs real environment: 真实 B 站浏览/声学 provider、真实 verified-acoustic 资产与真实自主生活链（需 L4；生产 live 路径当前在证据构造处 fail-closed） | 真实 frame/audio 资产与真实声学分析器（当前无受信 live 声学来源） | quietUntil 对真实外发链路的拦截（需 L2/L4）
+[S04] PASS L1 isolated-simulation | checks 149/149
+  title: S04 跨重启、已分享去重与发送前改口
+  inputs: docs/fixtures/t07/scenarios/s04-next-day-change.json ; expected: docs/fixtures/t07/expected/s04-expected.json
+  run result: {"revisionSequence":[1,2,3],"sends":1,"duplicateShareAttempts":1,"finalRevision":3,"finalSound":"","pendingOutbox":1,"note":"share path is an L1 simulated gate over real isolated outbox; not the production sharing pipeline","a02TrustedPortRebuild":{"revisionSequence":[1,2,3],"finalRevision":3,"ledgerObservations":2,"candidatesAtFinalRevision":1,"storeFiles":["owner-agreements.simulation.json","passive-observations.simulation.json"],"note":"L1 isolated-simulation T05 ledger/runtime + T04 kernel; revoke/same-condition re-accept/reopen; not real acoustic or QQ"}}
+  forbidden results (must not happen): 6 declared; 12 checked, 0 violated
+  evidence: L1 isolated-simulation (NOT real Host/QQ/B-site/model, NOT T07 release)
+  not covered / needs real environment: 真实主会话跨天自然接话与“已分享就续聊、不重复推送”的话术质量（需 L4） | 生产分享外发链接入该去重/闸门（当前无生产接线，L2/L4 验证） | 真实 QQ 收发、真实模型判断是否分享（需 L4；受控真实 Host 内核/端口生命周期见 verify-t04-owner-agreement-host.mjs） | T05 真实 verified-acoustic 生产者/实时读取起点 revision 凭证与真实 QQ/B站 live 重建链路（本项为 L1 隔离模拟）
+[S05] PASS L1 isolated-simulation | checks 51/51
+  title: S05 换人换群：两管理员 / 普通成员 / 两群 / 未知身份
+  inputs: docs/fixtures/t07/scenarios/s05-two-admins-two-groups.json ; expected: docs/fixtures/t07/expected/s05-expected.json
+  run result: {"tasks":{"a":"T1","b":"T2"},"probes":23,"groupWindow":{"groupA":20,"groupB":3},"note":"runner permission/ownership + durable store trimming only"}
+  forbidden results (must not happen): 5 declared; 5 checked, 0 violated
+  evidence: L1 isolated-simulation (NOT real Host/QQ/B-site/model, NOT T07 release)
+  not covered / needs real environment: 两管理员 + 普通成员 + 两群的 Windows Host 级提示词装配与真实工具守卫（由 scripts/verify-t03-matrix-host.mjs 另行做 L2 受控真实 Host 验证，本 L1 回放不冒充） | 真实 Host prompt 中群 20 轮窗口外线索不可见（由 Windows Host 探针另行验证，本夹具仅验证存储层） | 真实高权限电脑任务（原生工具/PTC/桌面执行，E01–E08 仍 BLOCKED，需 L3/L4） | 真实 QQ 群/私聊收发与账号代际（需 L4）
+[S06] PASS L1 isolated-simulation | checks 68/68
+  title: S06 停止与未知结果：不盲重试、不改写为成功
+  inputs: docs/fixtures/t07/scenarios/s06-cancel-unknown.json ; expected: docs/fixtures/t07/expected/s06-expected.json
+  run result: {"cancelBeforeDispatch":{"running":"cancelled/not-started","queued":"cancelled/not-started","agentStarts":0},"cancelAfterFirstWrite":{"status":"cancelled","effectStatus":"unknown","dispatches":1,"restartSends":0},"completedNotificationFailed":{"status":"completed","deliveryState":"outcome-unknown","control":"sent-confirmed","restartSends":0},"restartRunning":{"status":"failed","effectStatus":"unknown","dispatches":0,"sends":1}}
+  forbidden results (must not happen): 4 declared; 9 checked, 0 violated
+  evidence: L1 isolated-simulation (NOT real Host/QQ/B-site/model, NOT T07 release)
+  not covered / needs real environment: D04/D07：上游 aborted pipeline 丢失 typed partial result 的真实根因（R3 记录 FAIL，仍由 T06 另案保留最小复现，本 L1 不绕过） | 真实隔离 Windows DSH Host 中的真实素材清单、取消、运行中聊天/改序、通知恢复由 scripts/verify-t06-material-list-host.mjs 另行验证为 L3 受控脚本化模型证据，不等于真实模型/真实 QQ | E01–E08 桌面原生能力（当前 BLOCKED；仅只读 CUA handshake 探针通过，不代表窗口/输入/截图验收） | 真实 QQ 传输回执丢失/重连与通知失败（需 L4）
+
+[summary] 6/6 scenarios passed; evidence: L1 isolated simulation; T07 release status unchanged (NOT released).
+[summary] artifacts: <userprofile>\AppData\Local\Temp\xiaoman-t07-replay-IOHISH
+EXIT=0

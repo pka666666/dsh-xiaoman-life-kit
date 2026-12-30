@@ -1,0 +1,130 @@
+TAP version 13
+# Subtest: T05 live port: only a verified visual+acoustic match is retained; title/subtitle/ASR and unmatched write nothing
+ok 1 - T05 live port: only a verified visual+acoustic match is retained; title/subtitle/ASR and unmatched write nothing
+  ---
+  duration_ms: 25.8989
+  type: 'test'
+  ...
+# Subtest: T05 no active agreement is a silent no-op and creates no observation file
+ok 2 - T05 no active agreement is a silent no-op and creates no observation file
+  ---
+  duration_ms: 2.3417
+  type: 'test'
+  ...
+# Subtest: T05 revise/revoke invalidate old candidate references and older evidence cannot revive them
+ok 3 - T05 revise/revoke invalidate old candidate references and older evidence cannot revive them
+  ---
+  duration_ms: 30.3511
+  type: 'test'
+  ...
+# Subtest: T05 live and isolated simulation storage/authority stay disjoint and mismatched modes fail closed
+ok 4 - T05 live and isolated simulation storage/authority stay disjoint and mismatched modes fail closed
+  ---
+  duration_ms: 17.6811
+  type: 'test'
+  ...
+# Subtest: T05 observation ledger fences identity, bounds, corruption and expiry without overwriting damage
+ok 5 - T05 observation ledger fences identity, bounds, corruption and expiry without overwriting damage
+  ---
+  duration_ms: 17.5328
+  type: 'test'
+  ...
+# Subtest: T05 A02: same revision idempotency; old receipt cannot be claimed after same-condition revision/revoke/reaccept or reload
+ok 6 - T05 A02: same revision idempotency; old receipt cannot be claimed after same-condition revision/revoke/reaccept or reload
+  ---
+  duration_ms: 40.8929
+  type: 'test'
+  ...
+# Subtest: T05 A02: previously unbound v1 rows remain readable without allowing new claims; old verifier timestamps never refresh
+ok 7 - T05 A02: previously unbound v1 rows remain readable without allowing new claims; old verifier timestamps never refresh
+  ---
+  duration_ms: 13.4174
+  type: 'test'
+  ...
+# Subtest: T05 production port binding: planner account tag maps to composite agreement scope, current identity and generations remain mandatory
+ok 8 - T05 production port binding: planner account tag maps to composite agreement scope, current identity and generations remain mandatory
+  ---
+  duration_ms: 0.368
+  type: 'test'
+  ...
+# Subtest: T05 A02: committed receipt can recover the same revision after an interrupted retain, but stale identity cannot write
+ok 9 - T05 A02: committed receipt can recover the same revision after an interrupted retain, but stale identity cannot write
+  ---
+  duration_ms: 19.8136
+  type: 'test'
+  ...
+# Subtest: T05 production port translates the platform account tag into the captured agreement scope
+ok 10 - T05 production port translates the platform account tag into the captured agreement scope
+  ---
+  duration_ms: 19.6086
+  type: 'test'
+  ...
+# Subtest: T05 exact-result and exact-proof fences reject reconstructed and cross-account results
+ok 11 - T05 exact-result and exact-proof fences reject reconstructed and cross-account results
+  ---
+  duration_ms: 18.1834
+  type: 'test'
+  ...
+# Subtest: T05 rebind during read, account-generation and policy changes at settlement cannot retain
+ok 12 - T05 rebind during read, account-generation and policy changes at settlement cannot retain
+  ---
+  duration_ms: 102.6915
+  type: 'test'
+  ...
+# Subtest: T05 revoked read, serialized metadata, cached/global mismatch and missing acoustic remain unavailable
+ok 13 - T05 revoked read, serialized metadata, cached/global mismatch and missing acoustic remain unavailable
+  ---
+  duration_ms: 11.4545
+  type: 'test'
+  ...
+# Subtest: T05 completed visual receipt may close the original read gate without revoking settlement
+ok 14 - T05 completed visual receipt may close the original read gate without revoking settlement
+  ---
+  duration_ms: 17.3891
+  type: 'test'
+  ...
+# Subtest: T05 cancelled read before completion cannot seal a receipt
+ok 15 - T05 cancelled read before completion cannot seal a receipt
+  ---
+  duration_ms: 7.3174
+  type: 'test'
+  ...
+# Subtest: H07: only new generation of evidence after mid-read revise enters new revision
+ok 16 - H07: only new generation of evidence after mid-read revise enters new revision
+  ---
+  duration_ms: 19.8132
+  type: 'test'
+  ...
+# Subtest: H07: evidence issued before revision changes cannot bind or settle in new revision
+ok 17 - H07: evidence issued before revision changes cannot bind or settle in new revision
+  ---
+  duration_ms: 11.7077
+  type: 'test'
+  ...
+# Subtest: H07: seal before same-condition revoke and rebuild cannot re-enter new revision
+ok 18 - H07: seal before same-condition revoke and rebuild cannot re-enter new revision
+  ---
+  duration_ms: 14.7027
+  type: 'test'
+  ...
+# Subtest: H07: old acoustic time and un-ticketed evidence cannot seal a fresh result
+ok 19 - H07: old acoustic time and un-ticketed evidence cannot seal a fresh result
+  ---
+  duration_ms: 7.4985
+  type: 'test'
+  ...
+# Subtest: H07: same channel A -> B -> A is detected from actual transport generation
+ok 20 - H07: same channel A -> B -> A is detected from actual transport generation
+  ---
+  duration_ms: 8.4271
+  type: 'test'
+  ...
+1..20
+# tests 20
+# suites 0
+# pass 20
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 484.3974
