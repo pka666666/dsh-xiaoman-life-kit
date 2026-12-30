@@ -67,7 +67,11 @@ test('T02 Life 日志导出：从文件名取账号作用域、白名单字段�
     assert.equal(g.statusCounts['observed-delta'], 1)
     assert.equal(g.statusCounts['usage-not-reported'], 2)
     assert.equal(g.statusCounts['unavailable-before-finish'], 1)
-    assert.equal(g.observedUsage.totals.totalTokens, 19)
+    // 旧格式行缺少 invocationId（旧格式兼容），组内存在缺身份记录时不得输出确定合计
+    assert.equal(g.identityMissingRecords, 2)
+    assert.equal(g.deterministic, false)
+    assert.ok(g.inconclusiveReasons.includes('record-identity-missing'))
+    assert.equal(g.observedUsage.totals.totalTokens, null)
     assert.equal(g.targetTotal.status, 'unknown')
     assert.equal(g.targetTotal.completeCoverage, false)
     assert.equal(g.targetTotal.value.totalTokens, null)

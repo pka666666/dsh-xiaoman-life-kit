@@ -66,7 +66,10 @@ export function exportLifeJournal({ journalDir, tag } = {}) {
       if (Object.prototype.hasOwnProperty.call(parsed, 'accountTag') && parsed.accountTag !== resolvedTag) {
         throw Error(`Life 调用日志第 ${lineNumber} 行 accountTag 与文件名不一致`)
       }
-      if(adaptLifeRow(parsed).error)throw Error(`Life 调用日志第 ${lineNumber} 行计量结构非法`)
+      const adapted=adaptLifeRow(parsed)
+      if(adapted.error==='unsupported-schema-version')throw Error(`Life 调用日志第 ${lineNumber} 行 schemaVersion 不受支持`)
+      if(adapted.error)throw Error(`Life 调用日志第 ${lineNumber} 行计量结构非法`)
+      if(adapted.sample.usageInconsistent)throw Error(`Life 调用日志第 ${lineNumber} 行 tokenUsage 与总量不一致`)
       const safe = { accountTag: resolvedTag, coverageBoundary: RETAINED_BOUNDARY }
       for (const key of ALLOWED_KEYS) {
         if (!Object.prototype.hasOwnProperty.call(parsed,key))continue
