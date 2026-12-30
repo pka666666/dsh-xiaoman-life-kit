@@ -97,7 +97,7 @@ management/status 已登记所有者在 2026-12-30 批准：
 
 ## 5. Windows 测试环境与资源测量
 
-专用 GitHub Actions job 使用 windows-latest，与常规项目 Windows CI 分离，只有 PR 标题含 R4-H05-R3 才运行。runner 记录 Windows 版本、CPU 型号、逻辑核数、物理内存、Node 版本和架构。
+专用 GitHub Actions job 使用 windows-latest，与常规项目 Windows CI 分离，仅在 R3 候选分支 push 或 PR 标题含 R4-H05-R3 时运行。runner 记录 Windows 版本、CPU 型号、逻辑核数、物理内存、Node 版本和架构。
 
 对 numThreads=1/2/4 分别启动独立 Node 子进程，避免不同模型实例的内存互相污染，记录：
 - npm 安装的 sherpa-onnx-node 实际版本；
