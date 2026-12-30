@@ -1,0 +1,19 @@
+FULL-SCORE calibration (precision floor 0.9):
+  wind: threshold=None calRecall=None tp/fp=None/None; positive range=0.0018..0.0047; max negative=0.0491
+  rain: threshold=None calRecall=None tp/fp=None/None; positive range=0.0012..0.0041; max negative=0.0208
+  water: threshold=0.12311965227127075 calRecall=1.0 tp/fp=4/0; positive range=0.1231..0.2522; max negative=0.0553
+  speech: threshold=0.9158905744552612 calRecall=1.0 tp/fp=7/0; positive range=0.9159..0.9914; max negative=0.0644
+  music: threshold=0.35380375385284424 calRecall=0.7142857142857143 tp/fp=5/0; positive range=0.2264..0.8154; max negative=0.2994
+  other: threshold=0.004723697900772095 calRecall=0.75 tp/fp=3/0; positive range=0.0022..0.013; max negative=0.0034
+FULL-SCORE test metrics:
+  wind: thr=None TP=0 FP=0 FN=21 TN=66 P=0 R=0.0 AP(full)=0.2407
+  rain: thr=None TP=0 FP=0 FN=34 TN=53 P=0 R=0.0 AP(full)=0.5989
+  water: thr=0.12311965227127075 TP=6 FP=0 FN=0 TN=81 P=1.0 R=1.0 AP(full)=1.0
+  speech: thr=0.9158905744552612 TP=8 FP=0 FN=2 TN=77 P=1.0 R=0.8 AP(full)=1.0
+  music: thr=0.35380375385284424 TP=8 FP=0 FN=24 TN=55 P=1.0 R=0.25 AP(full)=0.7378
+  other: thr=0.004723697900772095 TP=6 FP=3 FN=0 TN=78 P=0.6667 R=1.0 AP(full)=0.9306
+weak music full Music score by dB: {-12: [0.0182, 0.0447, 0.0538, 0.0383], -18: [0.0051, 0.0055, 0.0039, 0.0107], -24: [0.0039, 0.0027, 0.0037, 0.003], -30: [0.0032, 0.0025, 0.0043, 0.003], -36: [0.0031, 0.0025, 0.0044, 0.0031]}
+group-scores changed by truncation: 747 of 756 ; (row,group) pairs where truncated 0 but full >0.05: 4
+test rows with any detection (full): 31 of 87
+mean compute ms (527, t1): 138.0 max 334.537
+weak-12dB full top-5: [('Static', 0.6240215301513672), ('White noise', 0.5530908703804016), ('Noise', 0.2922095060348511), ('Pink noise', 0.08406820893287659), ('Inside, small room', 0.062025368213653564)]

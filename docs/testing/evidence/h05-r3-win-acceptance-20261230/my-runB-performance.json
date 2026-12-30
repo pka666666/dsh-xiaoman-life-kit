@@ -1,0 +1,86 @@
+{
+ "run": "acceptor run B (candidate f9a239b unmodified, npm shim dropping --no-save only)",
+ "wallSeconds": 84.5,
+ "node": "v24.22.3",
+ "cpu": "i5-14600KF 20 logical",
+ "perThread": {
+  "1": {
+   "timing": {
+    "moduleLoadMs": 122.088,
+    "modelInitMs": 466.526,
+    "coldStartTotalMs": 588.614,
+    "datasetComputeP50Ms": 127.805,
+    "datasetComputeP95Ms": 194.833,
+    "repeated10sP50Ms": 127.337,
+    "repeated10sP95Ms": 129.992,
+    "repeated10sRtfP50": 12.7337,
+    "repeated10sRtfP95": 12.9992,
+    "repeated20WallMs": 2554.088
+   },
+   "trueRtfP50": 0.0127337,
+   "trueRtfP95": 0.012999199999999999,
+   "cpuSingleCoreDuringCompute": 99.18,
+   "cpuMachineDuringCompute": 4.96,
+   "processMaxRssRawKB": 623384,
+   "processMaxRssMiB": 608.8,
+   "peakSampledRssMiB": 527.9,
+   "currentRssMiB": 608.8,
+   "rssRow0MiB": 260.0,
+   "rssRow125MiB": 520.0,
+   "repeatedRssGrowthMiB": 7.04,
+   "rssRowIncrements": 124
+  },
+  "2": {
+   "timing": {
+    "moduleLoadMs": 12.379,
+    "modelInitMs": 473.001,
+    "coldStartTotalMs": 485.38,
+    "datasetComputeP50Ms": 86.381,
+    "datasetComputeP95Ms": 122.63,
+    "repeated10sP50Ms": 85.265,
+    "repeated10sP95Ms": 97.174,
+    "repeated10sRtfP50": 8.5265,
+    "repeated10sRtfP95": 9.7174,
+    "repeated20WallMs": 1757.307
+   },
+   "trueRtfP50": 0.0085265,
+   "trueRtfP95": 0.009717400000000001,
+   "cpuSingleCoreDuringCompute": 199.76,
+   "cpuMachineDuringCompute": 9.99,
+   "processMaxRssRawKB": 623424,
+   "processMaxRssMiB": 608.8,
+   "peakSampledRssMiB": 527.6,
+   "currentRssMiB": 608.8,
+   "rssRow0MiB": 260.0,
+   "rssRow125MiB": 519.7,
+   "repeatedRssGrowthMiB": 6.67,
+   "rssRowIncrements": 123
+  },
+  "4": {
+   "timing": {
+    "moduleLoadMs": 12.257,
+    "modelInitMs": 496.256,
+    "coldStartTotalMs": 508.513,
+    "datasetComputeP50Ms": 65.787,
+    "datasetComputeP95Ms": 96.623,
+    "repeated10sP50Ms": 64.431,
+    "repeated10sP95Ms": 69.721,
+    "repeated10sRtfP50": 6.4431,
+    "repeated10sRtfP95": 6.9721,
+    "repeated20WallMs": 1320.483
+   },
+   "trueRtfP50": 0.006443099999999999,
+   "trueRtfP95": 0.0069721,
+   "cpuSingleCoreDuringCompute": 397.96,
+   "cpuMachineDuringCompute": 19.9,
+   "processMaxRssRawKB": 624984,
+   "processMaxRssMiB": 610.3,
+   "peakSampledRssMiB": 529.1,
+   "currentRssMiB": 610.3,
+   "rssRow0MiB": 260.2,
+   "rssRow125MiB": 521.3,
+   "repeatedRssGrowthMiB": 6.84,
+   "rssRowIncrements": 124
+  }
+ }
+}

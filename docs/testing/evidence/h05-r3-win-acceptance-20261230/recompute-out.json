@@ -1,0 +1,2116 @@
+{
+ "mismatches": [],
+ "notes": [
+  "run3 t1 speech-cal-01: durationSeconds missing in row (SAPI); true RTF=0.01334",
+  "run3 t1 speech-cal-02: durationSeconds missing in row (SAPI); true RTF=0.01306",
+  "run3 t1 speech-cal-03: durationSeconds missing in row (SAPI); true RTF=0.01300",
+  "run3 t1 speech-cal-04: durationSeconds missing in row (SAPI); true RTF=0.01275",
+  "run3 t1 speech-test-01: durationSeconds missing in row (SAPI); true RTF=0.01355",
+  "run3 t1 speech-test-02: durationSeconds missing in row (SAPI); true RTF=0.01316",
+  "run3 t1 speech-test-03: durationSeconds missing in row (SAPI); true RTF=0.01393",
+  "run3 t1 speech-test-04: durationSeconds missing in row (SAPI); true RTF=0.01309",
+  "run3 t1 speech-test-05: durationSeconds missing in row (SAPI); true RTF=0.01380",
+  "run3 t1 speech-test-06: durationSeconds missing in row (SAPI); true RTF=0.01263",
+  "run3 t2 speech-cal-01: durationSeconds missing in row (SAPI); true RTF=0.00881",
+  "run3 t2 speech-cal-02: durationSeconds missing in row (SAPI); true RTF=0.00826",
+  "run3 t2 speech-cal-03: durationSeconds missing in row (SAPI); true RTF=0.00795",
+  "run3 t2 speech-cal-04: durationSeconds missing in row (SAPI); true RTF=0.00811",
+  "run3 t2 speech-test-01: durationSeconds missing in row (SAPI); true RTF=0.00829",
+  "run3 t2 speech-test-02: durationSeconds missing in row (SAPI); true RTF=0.00812",
+  "run3 t2 speech-test-03: durationSeconds missing in row (SAPI); true RTF=0.00803",
+  "run3 t2 speech-test-04: durationSeconds missing in row (SAPI); true RTF=0.00809",
+  "run3 t2 speech-test-05: durationSeconds missing in row (SAPI); true RTF=0.00900",
+  "run3 t2 speech-test-06: durationSeconds missing in row (SAPI); true RTF=0.00799",
+  "run3 t4 speech-cal-01: durationSeconds missing in row (SAPI); true RTF=0.00619",
+  "run3 t4 speech-cal-02: durationSeconds missing in row (SAPI); true RTF=0.00655",
+  "run3 t4 speech-cal-03: durationSeconds missing in row (SAPI); true RTF=0.00630",
+  "run3 t4 speech-cal-04: durationSeconds missing in row (SAPI); true RTF=0.00617",
+  "run3 t4 speech-test-01: durationSeconds missing in row (SAPI); true RTF=0.00655",
+  "run3 t4 speech-test-02: durationSeconds missing in row (SAPI); true RTF=0.00676",
+  "run3 t4 speech-test-03: durationSeconds missing in row (SAPI); true RTF=0.00638",
+  "run3 t4 speech-test-04: durationSeconds missing in row (SAPI); true RTF=0.00644",
+  "run3 t4 speech-test-05: durationSeconds missing in row (SAPI); true RTF=0.00677",
+  "run3 t4 speech-test-06: durationSeconds missing in row (SAPI); true RTF=0.00639",
+  "run4 t1 speech-cal-01: durationSeconds missing in row (SAPI); true RTF=0.01743",
+  "run4 t1 speech-cal-02: durationSeconds missing in row (SAPI); true RTF=0.01674",
+  "run4 t1 speech-cal-03: durationSeconds missing in row (SAPI); true RTF=0.01433",
+  "run4 t1 speech-cal-04: durationSeconds missing in row (SAPI); true RTF=0.01335",
+  "run4 t1 speech-test-01: durationSeconds missing in row (SAPI); true RTF=0.01482",
+  "run4 t1 speech-test-02: durationSeconds missing in row (SAPI); true RTF=0.01492",
+  "run4 t1 speech-test-03: durationSeconds missing in row (SAPI); true RTF=0.01470",
+  "run4 t1 speech-test-04: durationSeconds missing in row (SAPI); true RTF=0.01376",
+  "run4 t1 speech-test-05: durationSeconds missing in row (SAPI); true RTF=0.01516",
+  "run4 t1 speech-test-06: durationSeconds missing in row (SAPI); true RTF=0.01309",
+  "run4 t2 speech-cal-01: durationSeconds missing in row (SAPI); true RTF=0.00850",
+  "run4 t2 speech-cal-02: durationSeconds missing in row (SAPI); true RTF=0.00874",
+  "run4 t2 speech-cal-03: durationSeconds missing in row (SAPI); true RTF=0.00840",
+  "run4 t2 speech-cal-04: durationSeconds missing in row (SAPI); true RTF=0.00844",
+  "run4 t2 speech-test-01: durationSeconds missing in row (SAPI); true RTF=0.00920",
+  "run4 t2 speech-test-02: durationSeconds missing in row (SAPI); true RTF=0.00865",
+  "run4 t2 speech-test-03: durationSeconds missing in row (SAPI); true RTF=0.00914",
+  "run4 t2 speech-test-04: durationSeconds missing in row (SAPI); true RTF=0.01122",
+  "run4 t2 speech-test-05: durationSeconds missing in row (SAPI); true RTF=0.01029",
+  "run4 t2 speech-test-06: durationSeconds missing in row (SAPI); true RTF=0.00979",
+  "run4 t4 speech-cal-01: durationSeconds missing in row (SAPI); true RTF=0.00645",
+  "run4 t4 speech-cal-02: durationSeconds missing in row (SAPI); true RTF=0.00628",
+  "run4 t4 speech-cal-03: durationSeconds missing in row (SAPI); true RTF=0.00682",
+  "run4 t4 speech-cal-04: durationSeconds missing in row (SAPI); true RTF=0.00666",
+  "run4 t4 speech-test-01: durationSeconds missing in row (SAPI); true RTF=0.00698",
+  "run4 t4 speech-test-02: durationSeconds missing in row (SAPI); true RTF=0.00711",
+  "run4 t4 speech-test-03: durationSeconds missing in row (SAPI); true RTF=0.00643",
+  "run4 t4 speech-test-04: durationSeconds missing in row (SAPI); true RTF=0.00838",
+  "run4 t4 speech-test-05: durationSeconds missing in row (SAPI); true RTF=0.00686",
+  "run4 t4 speech-test-06: durationSeconds missing in row (SAPI); true RTF=0.00710"
+ ],
+ "run3": {
+  "events_per_row_values": [
+   5
+  ],
+  "event_rows": 378,
+  "event_total": 1890,
+  "class_index_name_conflicts": 0,
+  "t1": {
+   "rows": 126,
+   "max_group_score_dev_from_raw_events": 4.9807739321838795e-09,
+   "thresholds": {
+    "wind": {
+     "threshold": null,
+     "pos": 10,
+     "neg": 27
+    },
+    "rain": {
+     "threshold": null,
+     "pos": 10,
+     "neg": 27
+    },
+    "water": {
+     "threshold": 0.12311965,
+     "precision": 1.0,
+     "recall": 1.0,
+     "pos": 4,
+     "neg": 33,
+     "tp": 4,
+     "fp": 0,
+     "fn": 0
+    },
+    "speech": {
+     "threshold": 0.91589057,
+     "precision": 1.0,
+     "recall": 1.0,
+     "pos": 7,
+     "neg": 30,
+     "tp": 7,
+     "fp": 0,
+     "fn": 0
+    },
+    "music": {
+     "threshold": 0.35380375,
+     "precision": 1.0,
+     "recall": 0.7143,
+     "pos": 7,
+     "neg": 30,
+     "tp": 5,
+     "fp": 0,
+     "fn": 2
+    },
+    "other": {
+     "threshold": null,
+     "pos": 4,
+     "neg": 33
+    }
+   },
+   "eval": {
+    "wind": {
+     "threshold": null,
+     "tp": 0,
+     "fp": 0,
+     "fn": 21,
+     "tn": 66,
+     "precision": 0.0,
+     "recall": 0.0,
+     "f1": 0.0,
+     "fpr": 0.0,
+     "prAuc": 0.623457,
+     "averagePrecision": 0.246914,
+     "brier": 0.246914,
+     "ece": 0.246914,
+     "support": 21,
+     "confSupport": 81
+    },
+    "rain": {
+     "threshold": null,
+     "tp": 0,
+     "fp": 0,
+     "fn": 34,
+     "tn": 53,
+     "precision": 0.0,
+     "recall": 0.0,
+     "f1": 0.0,
+     "fpr": 0.0,
+     "prAuc": 0.709877,
+     "averagePrecision": 0.419753,
+     "brier": 0.419753,
+     "ece": 0.419753,
+     "support": 34,
+     "confSupport": 81
+    },
+    "water": {
+     "threshold": 0.12311965,
+     "tp": 6,
+     "fp": 0,
+     "fn": 0,
+     "tn": 81,
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0,
+     "fpr": 0.0,
+     "prAuc": 1.0,
+     "averagePrecision": 1.0,
+     "brier": 0.044546,
+     "ece": 0.058,
+     "support": 6,
+     "confSupport": 81
+    },
+    "speech": {
+     "threshold": 0.91589057,
+     "tp": 8,
+     "fp": 0,
+     "fn": 2,
+     "tn": 77,
+     "precision": 1.0,
+     "recall": 0.8,
+     "f1": 0.8889,
+     "fpr": 0.0,
+     "prAuc": 1.0,
+     "averagePrecision": 1.0,
+     "brier": 0.000523,
+     "ece": 0.007817,
+     "support": 10,
+     "confSupport": 81
+    },
+    "music": {
+     "threshold": 0.35380375,
+     "tp": 8,
+     "fp": 0,
+     "fn": 24,
+     "tn": 55,
+     "precision": 1.0,
+     "recall": 0.25,
+     "f1": 0.4,
+     "fpr": 0.0,
+     "prAuc": 0.638224,
+     "averagePrecision": 0.599319,
+     "brier": 0.290891,
+     "ece": 0.299364,
+     "support": 32,
+     "confSupport": 81
+    },
+    "other": {
+     "threshold": null,
+     "tp": 0,
+     "fp": 0,
+     "fn": 6,
+     "tn": 81,
+     "precision": 0.0,
+     "recall": 0.0,
+     "f1": 0.0,
+     "fpr": 0.0,
+     "prAuc": 0.537037,
+     "averagePrecision": 0.074074,
+     "brier": 0.074074,
+     "ece": 0.074074,
+     "support": 6,
+     "confSupport": 81
+    }
+   },
+   "perf": {
+    "recomputed_datasetComputeP50": 123.768,
+    "recomputed_datasetComputeP95": 182.769,
+    "reported_datasetComputeP50": 123.768,
+    "reported_datasetComputeP95": 182.769,
+    "sum_dataset_compute_ms": 16525.339,
+    "repeated_p50_ms": 127.754,
+    "repeated_p95_ms": 142.916,
+    "TRUE_rtf_p50": 0.012775400000000001,
+    "TRUE_rtf_p95": 0.014291599999999998,
+    "reported_rtf_p50": 12.7754,
+    "reported_rtf_p95": 14.2916,
+    "speedup_vs_realtime_p50": 78.28,
+    "repeated20_wall_ms": 2604.878,
+    "implied_avg_compute_ms_over_20_repeats": 130.244,
+    "coldStartTotalMs": 543.737,
+    "moduleLoad+modelInit": 543.737,
+    "computeCpuMs": 19062,
+    "computeWallMs": 19129.562,
+    "recomputed_cpuSingleCorePct": 99.65,
+    "recomputed_cpuMachinePct": 4.98,
+    "reported_cpuSingleCorePct": 99.65,
+    "reported_cpuMachinePct": 4.98,
+    "processMaxRssRaw": 621572,
+    "processMaxRssUnitReported": "bytes",
+    "processMaxRss_KiB_if_KB": 607.0,
+    "processMaxRss_MiB_if_KB": 607.0,
+    "peakSampledRss_MiB": 525.6,
+    "currentRss_MiB": 607.0,
+    "repeatedRssGrowth_MiB": 6.98,
+    "repeatedRss_first_MiB": 518.7,
+    "repeatedRss_last_MiB": 525.6,
+    "row0_rss_MiB": 256.1,
+    "row_last_rss_MiB": 517.7,
+    "rss_samples_count": 20,
+    "steady_state_avg_cpu_cores_if_continuous": 0.0127,
+    "steady_state_avg_cpu_machine_pct_if_continuous": 0.064,
+    "summary_performance_entry": {
+     "threads": 1,
+     "moduleLoadMs": 113.055,
+     "modelInitMs": 430.682,
+     "coldStartTotalMs": 543.737,
+     "repeated10sP50Ms": 127.754,
+     "repeated10sP95Ms": 142.916,
+     "repeated10sRtfP50": 12.7754,
+     "repeated10sRtfP95": 14.2916,
+     "peakSampledRssBytes": 551178240,
+     "processMaxRssBytes": 621572,
+     "cpuSingleCoreEquivalentPercent": 99.65,
+     "cpuMachineNormalizedPercent": 4.98,
+     "repeatedRssGrowthBytes": 7315456,
+     "errorRecovery": {
+      "invalidInputRejected": true,
+      "subsequentValidInference": true,
+      "errorName": "TypeError"
+     }
+    }
+   }
+  },
+  "t2": {
+   "rows": 126,
+   "max_group_score_dev_from_raw_events": 4.9807739321838795e-09,
+   "thresholds": {
+    "wind": {
+     "threshold": null,
+     "pos": 10,
+     "neg": 27
+    },
+    "rain": {
+     "threshold": null,
+     "pos": 10,
+     "neg": 27
+    },
+    "water": {
+     "threshold": 0.12311965,
+     "precision": 1.0,
+     "recall": 1.0,
+     "pos": 4,
+     "neg": 33,
+     "tp": 4,
+     "fp": 0,
+     "fn": 0
+    },
+    "speech": {
+     "threshold": 0.91589057,
+     "precision": 1.0,
+     "recall": 1.0,
+     "pos": 7,
+     "neg": 30,
+     "tp": 7,
+     "fp": 0,
+     "fn": 0
+    },
+    "music": {
+     "threshold": 0.35380375,
+     "precision": 1.0,
+     "recall": 0.7143,
+     "pos": 7,
+     "neg": 30,
+     "tp": 5,
+     "fp": 0,
+     "fn": 2
+    },
+    "other": {
+     "threshold": null,
+     "pos": 4,
+     "neg": 33
+    }
+   },
+   "eval": {
+    "wind": {
+     "threshold": null,
+     "tp": 0,
+     "fp": 0,
+     "fn": 21,
+     "tn": 66,
+     "precision": 0.0,
+     "recall": 0.0,
+     "f1": 0.0,
+     "fpr": 0.0,
+     "prAuc": 0.623457,
+     "averagePrecision": 0.246914,
+     "brier": 0.246914,
+     "ece": 0.246914,
+     "support": 21,
+     "confSupport": 81
+    },
+    "rain": {
+     "threshold": null,
+     "tp": 0,
+     "fp": 0,
+     "fn": 34,
+     "tn": 53,
+     "precision": 0.0,
+     "recall": 0.0,
+     "f1": 0.0,
+     "fpr": 0.0,
+     "prAuc": 0.709877,
+     "averagePrecision": 0.419753,
+     "brier": 0.419753,
+     "ece": 0.419753,
+     "support": 34,
+     "confSupport": 81
+    },
+    "water": {
+     "threshold": 0.12311965,
+     "tp": 6,
+     "fp": 0,
+     "fn": 0,
+     "tn": 81,
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0,
+     "fpr": 0.0,
+     "prAuc": 1.0,
+     "averagePrecision": 1.0,
+     "brier": 0.044546,
+     "ece": 0.058,
+     "support": 6,
+     "confSupport": 81
+    },
+    "speech": {
+     "threshold": 0.91589057,
+     "tp": 8,
+     "fp": 0,
+     "fn": 2,
+     "tn": 77,
+     "precision": 1.0,
+     "recall": 0.8,
+     "f1": 0.8889,
+     "fpr": 0.0,
+     "prAuc": 1.0,
+     "averagePrecision": 1.0,
+     "brier": 0.000524,
+     "ece": 0.007833,
+     "support": 10,
+     "confSupport": 81
+    },
+    "music": {
+     "threshold": 0.35380375,
+     "tp": 8,
+     "fp": 0,
+     "fn": 24,
+     "tn": 55,
+     "precision": 1.0,
+     "recall": 0.25,
+     "f1": 0.4,
+     "fpr": 0.0,
+     "prAuc": 0.638224,
+     "averagePrecision": 0.599319,
+     "brier": 0.290891,
+     "ece": 0.299364,
+     "support": 32,
+     "confSupport": 81
+    },
+    "other": {
+     "threshold": null,
+     "tp": 0,
+     "fp": 0,
+     "fn": 6,
+     "tn": 81,
+     "precision": 0.0,
+     "recall": 0.0,
+     "f1": 0.0,
+     "fpr": 0.0,
+     "prAuc": 0.537037,
+     "averagePrecision": 0.074074,
+     "brier": 0.074074,
+     "ece": 0.074074,
+     "support": 6,
+     "confSupport": 81
+    }
+   },
+   "perf": {
+    "recomputed_datasetComputeP50": 80.267,
+    "recomputed_datasetComputeP95": 117.299,
+    "reported_datasetComputeP50": 80.267,
+    "reported_datasetComputeP95": 117.299,
+    "sum_dataset_compute_ms": 10889.024,
+    "repeated_p50_ms": 97.594,
+    "repeated_p95_ms": 118.721,
+    "TRUE_rtf_p50": 0.0097594,
+    "TRUE_rtf_p95": 0.0118721,
+    "reported_rtf_p50": 9.7594,
+    "reported_rtf_p95": 11.8721,
+    "speedup_vs_realtime_p50": 102.47,
+    "repeated20_wall_ms": 1942.924,
+    "implied_avg_compute_ms_over_20_repeats": 97.146,
+    "coldStartTotalMs": 442.444,
+    "moduleLoad+modelInit": 442.444,
+    "computeCpuMs": 25702,
+    "computeWallMs": 12831.605,
+    "recomputed_cpuSingleCorePct": 200.3,
+    "recomputed_cpuMachinePct": 10.02,
+    "reported_cpuSingleCorePct": 200.3,
+    "reported_cpuMachinePct": 10.02,
+    "processMaxRssRaw": 621800,
+    "processMaxRssUnitReported": "bytes",
+    "processMaxRss_KiB_if_KB": 607.2,
+    "processMaxRss_MiB_if_KB": 607.2,
+    "peakSampledRss_MiB": 526.2,
+    "currentRss_MiB": 607.3,
+    "repeatedRssGrowth_MiB": 7.01,
+    "repeatedRss_first_MiB": 519.2,
+    "repeatedRss_last_MiB": 526.2,
+    "row0_rss_MiB": 256.3,
+    "row_last_rss_MiB": 518.2,
+    "rss_samples_count": 20,
+    "steady_state_avg_cpu_cores_if_continuous": 0.0195,
+    "steady_state_avg_cpu_machine_pct_if_continuous": 0.098,
+    "summary_performance_entry": {
+     "threads": 2,
+     "moduleLoadMs": 12.639,
+     "modelInitMs": 429.805,
+     "coldStartTotalMs": 442.444,
+     "repeated10sP50Ms": 97.594,
+     "repeated10sP95Ms": 118.721,
+     "repeated10sRtfP50": 9.7594,
+     "repeated10sRtfP95": 11.8721,
+     "peakSampledRssBytes": 551755776,
+     "processMaxRssBytes": 621800,
+     "cpuSingleCoreEquivalentPercent": 200.3,
+     "cpuMachineNormalizedPercent": 10.02,
+     "repeatedRssGrowthBytes": 7352320,
+     "errorRecovery": {
+      "invalidInputRejected": true,
+      "subsequentValidInference": true,
+      "errorName": "TypeError"
+     }
+    }
+   }
+  },
+  "t4": {
+   "rows": 126,
+   "max_group_score_dev_from_raw_events": 4.9807739321838795e-09,
+   "thresholds": {
+    "wind": {
+     "threshold": null,
+     "pos": 10,
+     "neg": 27
+    },
+    "rain": {
+     "threshold": null,
+     "pos": 10,
+     "neg": 27
+    },
+    "water": {
+     "threshold": 0.12311965,
+     "precision": 1.0,
+     "recall": 1.0,
+     "pos": 4,
+     "neg": 33,
+     "tp": 4,
+     "fp": 0,
+     "fn": 0
+    },
+    "speech": {
+     "threshold": 0.91589057,
+     "precision": 1.0,
+     "recall": 1.0,
+     "pos": 7,
+     "neg": 30,
+     "tp": 7,
+     "fp": 0,
+     "fn": 0
+    },
+    "music": {
+     "threshold": 0.35380375,
+     "precision": 1.0,
+     "recall": 0.7143,
+     "pos": 7,
+     "neg": 30,
+     "tp": 5,
+     "fp": 0,
+     "fn": 2
+    },
+    "other": {
+     "threshold": null,
+     "pos": 4,
+     "neg": 33
+    }
+   },
+   "eval": {
+    "wind": {
+     "threshold": null,
+     "tp": 0,
+     "fp": 0,
+     "fn": 21,
+     "tn": 66,
+     "precision": 0.0,
+     "recall": 0.0,
+     "f1": 0.0,
+     "fpr": 0.0,
+     "prAuc": 0.623457,
+     "averagePrecision": 0.246914,
+     "brier": 0.246914,
+     "ece": 0.246914,
+     "support": 21,
+     "confSupport": 81
+    },
+    "rain": {
+     "threshold": null,
+     "tp": 0,
+     "fp": 0,
+     "fn": 34,
+     "tn": 53,
+     "precision": 0.0,
+     "recall": 0.0,
+     "f1": 0.0,
+     "fpr": 0.0,
+     "prAuc": 0.709877,
+     "averagePrecision": 0.419753,
+     "brier": 0.419753,
+     "ece": 0.419753,
+     "support": 34,
+     "confSupport": 81
+    },
+    "water": {
+     "threshold": 0.12311965,
+     "tp": 6,
+     "fp": 0,
+     "fn": 0,
+     "tn": 81,
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0,
+     "fpr": 0.0,
+     "prAuc": 1.0,
+     "averagePrecision": 1.0,
+     "brier": 0.044546,
+     "ece": 0.058,
+     "support": 6,
+     "confSupport": 81
+    },
+    "speech": {
+     "threshold": 0.91589057,
+     "tp": 8,
+     "fp": 0,
+     "fn": 2,
+     "tn": 77,
+     "precision": 1.0,
+     "recall": 0.8,
+     "f1": 0.8889,
+     "fpr": 0.0,
+     "prAuc": 1.0,
+     "averagePrecision": 1.0,
+     "brier": 0.000524,
+     "ece": 0.007833,
+     "support": 10,
+     "confSupport": 81
+    },
+    "music": {
+     "threshold": 0.35380375,
+     "tp": 8,
+     "fp": 0,
+     "fn": 24,
+     "tn": 55,
+     "precision": 1.0,
+     "recall": 0.25,
+     "f1": 0.4,
+     "fpr": 0.0,
+     "prAuc": 0.638224,
+     "averagePrecision": 0.599319,
+     "brier": 0.290891,
+     "ece": 0.299364,
+     "support": 32,
+     "confSupport": 81
+    },
+    "other": {
+     "threshold": null,
+     "tp": 0,
+     "fp": 0,
+     "fn": 6,
+     "tn": 81,
+     "precision": 0.0,
+     "recall": 0.0,
+     "f1": 0.0,
+     "fpr": 0.0,
+     "prAuc": 0.537037,
+     "averagePrecision": 0.074074,
+     "brier": 0.074074,
+     "ece": 0.074074,
+     "support": 6,
+     "confSupport": 81
+    }
+   },
+   "perf": {
+    "recomputed_datasetComputeP50": 62.315,
+    "recomputed_datasetComputeP95": 84.849,
+    "reported_datasetComputeP50": 62.315,
+    "reported_datasetComputeP95": 84.849,
+    "sum_dataset_compute_ms": 8236.673,
+    "repeated_p50_ms": 68.105,
+    "repeated_p95_ms": 75.592,
+    "TRUE_rtf_p50": 0.0068105,
+    "TRUE_rtf_p95": 0.007559199999999999,
+    "reported_rtf_p50": 6.8105,
+    "reported_rtf_p95": 7.5592,
+    "speedup_vs_realtime_p50": 146.83,
+    "repeated20_wall_ms": 1387.484,
+    "implied_avg_compute_ms_over_20_repeats": 69.374,
+    "coldStartTotalMs": 480.302,
+    "moduleLoad+modelInit": 480.302,
+    "computeCpuMs": 38807,
+    "computeWallMs": 9623.821,
+    "recomputed_cpuSingleCorePct": 403.24,
+    "recomputed_cpuMachinePct": 20.16,
+    "reported_cpuSingleCorePct": 403.24,
+    "reported_cpuMachinePct": 20.16,
+    "processMaxRssRaw": 622176,
+    "processMaxRssUnitReported": "bytes",
+    "processMaxRss_KiB_if_KB": 607.6,
+    "processMaxRss_MiB_if_KB": 607.6,
+    "peakSampledRss_MiB": 526.6,
+    "currentRss_MiB": 607.6,
+    "repeatedRssGrowth_MiB": 6.98,
+    "repeatedRss_first_MiB": 519.6,
+    "repeatedRss_last_MiB": 526.6,
+    "row0_rss_MiB": 256.7,
+    "row_last_rss_MiB": 518.7,
+    "rss_samples_count": 20,
+    "steady_state_avg_cpu_cores_if_continuous": 0.0275,
+    "steady_state_avg_cpu_machine_pct_if_continuous": 0.137,
+    "summary_performance_entry": {
+     "threads": 4,
+     "moduleLoadMs": 10.225,
+     "modelInitMs": 470.077,
+     "coldStartTotalMs": 480.302,
+     "repeated10sP50Ms": 68.105,
+     "repeated10sP95Ms": 75.592,
+     "repeated10sRtfP50": 6.8105,
+     "repeated10sRtfP95": 7.5592,
+     "peakSampledRssBytes": 552140800,
+     "processMaxRssBytes": 622176,
+     "cpuSingleCoreEquivalentPercent": 403.24,
+     "cpuMachineNormalizedPercent": 20.16,
+     "repeatedRssGrowthBytes": 7315456,
+     "errorRecovery": {
+      "invalidInputRejected": true,
+      "subsequentValidInference": true,
+      "errorName": "TypeError"
+     }
+    }
+   }
+  },
+  "weak_music": {
+   "rows": 20,
+   "music_score_values": [
+    0
+   ],
+   "top1": [
+    "Static",
+    "White noise"
+   ],
+   "top1_prob_range": [
+    0.5281718969345093,
+    0.8452070951461792
+   ],
+   "any_music_label_in_top5": false,
+   "5th_event_prob_range": [
+    0.04257851839065552,
+    0.06353402137756348
+   ],
+   "by_db": {
+    "-12": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "-18": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "-24": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "-30": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "-36": [
+     0,
+     0,
+     0,
+     0
+    ]
+   }
+  },
+  "scenario_counts": {
+   "calibration/digital-silence": 2,
+   "calibration/mixed-rain-speech": 3,
+   "calibration/mixed-wind-music": 3,
+   "calibration/mixed-wind-rain": 3,
+   "calibration/music-synthetic": 4,
+   "calibration/other-synthetic": 4,
+   "calibration/rain-synthetic": 4,
+   "calibration/stream-synthetic": 4,
+   "calibration/unknown_noise-synthetic": 4,
+   "calibration/wind-synthetic": 4,
+   "calibration/windows-sapi-locally-generated-speech": 4,
+   "test/clipped-low-quality": 1,
+   "test/digital-silence": 3,
+   "test/duration-coverage": 5,
+   "test/localized-music-last-half": 1,
+   "test/localized-wind-first-half": 1,
+   "test/localized-wind-then-music": 1,
+   "test/mixed-rain-speech": 4,
+   "test/mixed-wind-music": 4,
+   "test/mixed-wind-rain": 4,
+   "test/music-synthetic": 6,
+   "test/other-synthetic": 6,
+   "test/rain-synthetic": 6,
+   "test/stream-synthetic": 6,
+   "test/unknown_noise-synthetic": 6,
+   "test/very-low-level-quality": 1,
+   "test/weak-background-music": 20,
+   "test/wind-synthetic": 6,
+   "test/windows-sapi-locally-generated-speech": 6
+  },
+  "split_counts": {
+   "calibration": 39,
+   "test": 87,
+   "support": 0
+  },
+  "test_quality_fail": [
+   [
+    "silence-test-1",
+    [
+     "signal-below-quality-floor"
+    ]
+   ],
+   [
+    "silence-test-2",
+    [
+     "signal-below-quality-floor"
+    ]
+   ],
+   [
+    "silence-test-3",
+    [
+     "signal-below-quality-floor"
+    ]
+   ],
+   [
+    "wind-duration-0.5s",
+    [
+     "duration-under-1s"
+    ]
+   ],
+   [
+    "wind-clipped",
+    [
+     "clipping-over-1-percent"
+    ]
+   ],
+   [
+    "rain-very-quiet",
+    [
+     "signal-below-quality-floor"
+    ]
+   ]
+  ],
+  "test_rows_with_any_detection": 22,
+  "test_unknown_pct": 74.71,
+  "speech_test_scores": {
+   "test-rain-speech-01": 0.9024,
+   "test-rain-speech-02": 0.9184,
+   "test-rain-speech-03": 0.9628,
+   "test-rain-speech-04": 0.9072
+  },
+  "water_test_scores": {
+   "stream-test-01": 0.1803,
+   "stream-test-02": 0.2175,
+   "stream-test-03": 0.2363,
+   "stream-test-04": 0.3942,
+   "stream-test-05": 0.1638,
+   "stream-test-06": 0.1802
+  },
+  "water_label_hits_in_test_stream": 6,
+  "music_test_scores": {
+   "music-test-01": 0.8265,
+   "music-test-02": 0.8082,
+   "music-test-03": 0.8051,
+   "music-test-04": 0.819,
+   "music-test-05": 0.8007,
+   "music-test-06": 0.8127,
+   "test-wind-music-01": 0.283,
+   "test-wind-music-02": 0.3174,
+   "test-wind-music-03": 0.2598,
+   "test-wind-music-04": 0.3878
+  },
+  "digital_silence": {
+   "silence-cal-1": [
+    [
+     "Silence",
+     0.9094
+    ],
+    [
+     "Music",
+     0.101
+    ],
+    [
+     "Speech",
+     0.054
+    ]
+   ],
+   "silence-cal-2": [
+    [
+     "Silence",
+     0.9229
+    ],
+    [
+     "Music",
+     0.0788
+    ],
+    [
+     "Speech",
+     0.0403
+    ]
+   ],
+   "silence-test-1": [
+    [
+     "Silence",
+     0.9285
+    ],
+    [
+     "Music",
+     0.0883
+    ],
+    [
+     "Speech",
+     0.0426
+    ]
+   ],
+   "silence-test-2": [
+    [
+     "Music",
+     0.3665
+    ],
+    [
+     "Silence",
+     0.2722
+    ],
+    [
+     "Speech",
+     0.0648
+    ]
+   ],
+   "silence-test-3": [
+    [
+     "Silence",
+     0.8741
+    ],
+    [
+     "Music",
+     0.1179
+    ],
+    [
+     "Speech",
+     0.0592
+    ]
+   ]
+  },
+  "summary_keys": [
+   "schema",
+   "status",
+   "model",
+   "runtime",
+   "labelCoverage",
+   "environment",
+   "storage",
+   "dataset",
+   "thresholdPolicy",
+   "calibrationThresholds",
+   "evaluations",
+   "performance",
+   "cancellation",
+   "limits"
+  ],
+  "summary_eval1_keys": [
+   "perGroup",
+   "unknown",
+   "weakBackgroundMusic",
+   "mixedScenes"
+  ],
+  "summary_unknown": {
+   "evaluated": 12,
+   "rejectedOrUnknown": 12,
+   "rejectionRate": 1,
+   "noMusicConclusionEmitted": true
+  },
+  "summary_weak": {
+   "-12": {
+    "detected": 0,
+    "missed": 4,
+    "total": 4,
+    "recall": 0,
+    "missRate": 1
+   },
+   "-18": {
+    "detected": 0,
+    "missed": 4,
+    "total": 4,
+    "recall": 0,
+    "missRate": 1
+   },
+   "-24": {
+    "detected": 0,
+    "missed": 4,
+    "total": 4,
+    "recall": 0,
+    "missRate": 1
+   },
+   "-30": {
+    "detected": 0,
+    "missed": 4,
+    "total": 4,
+    "recall": 0,
+    "missRate": 1
+   },
+   "-36": {
+    "detected": 0,
+    "missed": 4,
+    "total": 4,
+    "recall": 0,
+    "missRate": 1
+   }
+  },
+  "summary_mixed": {
+   "evaluated": 33,
+   "bothExpectedGroupsDetected": 0,
+   "bothDetectedRate": 0
+  },
+  "summary_calibrationThresholds": {
+   "wind": {
+    "threshold": null,
+    "reason": "no-threshold-meets-exploratory-calibration-precision-floor",
+    "positives": 10,
+    "negatives": 27
+   },
+   "rain": {
+    "threshold": null,
+    "reason": "no-threshold-meets-exploratory-calibration-precision-floor",
+    "positives": 10,
+    "negatives": 27
+   },
+   "water": {
+    "threshold": 0.12311965,
+    "calibrationPrecision": 1,
+    "calibrationRecall": 1,
+    "positives": 4,
+    "negatives": 33,
+    "rule": "exploratory-only highest-recall threshold with calibration precision >= 0.9"
+   },
+   "speech": {
+    "threshold": 0.91589057,
+    "calibrationPrecision": 1,
+    "calibrationRecall": 1,
+    "positives": 7,
+    "negatives": 30,
+    "rule": "exploratory-only highest-recall threshold with calibration precision >= 0.9"
+   },
+   "music": {
+    "threshold": 0.35380375,
+    "calibrationPrecision": 1,
+    "calibrationRecall": 0.7143,
+    "positives": 7,
+    "negatives": 30,
+    "rule": "exploratory-only highest-recall threshold with calibration precision >= 0.9"
+   },
+   "other": {
+    "threshold": null,
+    "reason": "no-threshold-meets-exploratory-calibration-precision-floor",
+    "positives": 4,
+    "negatives": 33
+   }
+  },
+  "summary_performance_type": "list",
+  "summary_cancellation": {
+   "ready": true,
+   "doneBeforeTermination": false,
+   "killRequested": true,
+   "startupTimeoutFired": false,
+   "startupTimeoutMs": 120000,
+   "cancelDelayAfterReadyMs": 40,
+   "exitCode": null,
+   "signal": "SIGTERM",
+   "stderr": "",
+   "outcome": "hard-process-termination-requested",
+   "cooperativeCancelApi": false
+  },
+  "summary_dataset": {
+   "total": 127,
+   "calibration": 39,
+   "test": 87,
+   "support": 1,
+   "naturalFieldRecordings": 0,
+   "ownerSuppliedAudioRows": 0,
+   "thirdPartyAudioDownloaded": false,
+   "speechPositiveRows": 17,
+   "locallyGeneratedSpeechRows": 10,
+   "syntheticOriginalMusicRows": 19,
+   "ownerSuppliedMusicRows": 0
+  },
+  "summary_limits": [
+   "Includes undefined owner-declared natural field recording rows; their human labels and provenance remain owner-attested.",
+   "Includes undefined owner-supplied local audio rows; source WAVs remain local and are not uploaded.",
+   "No negative music conclusion is emitted. A low Music score remains unknown.",
+   "This run uses a local Windows workstation; the harness does not independently verify the operator identity.",
+   "No cooperative cancellation API is exposed by the tested synchronous Node AudioTagging wrapper; only worker-process hard termination is exercised.",
+   "No production integration, Bilibili access, external audio transfer, paid API, or additional model runtime is used."
+  ],
+  "summary_cancel": null,
+  "summary_schema": "h05-r3.summary.v1"
+ },
+ "run4": {
+  "events_per_row_values": [
+   5
+  ],
+  "event_rows": 378,
+  "event_total": 1890,
+  "class_index_name_conflicts": 0,
+  "t1": {
+   "rows": 126,
+   "max_group_score_dev_from_raw_events": 4.9807739321838795e-09,
+   "thresholds": {
+    "wind": {
+     "threshold": null,
+     "pos": 10,
+     "neg": 27
+    },
+    "rain": {
+     "threshold": null,
+     "pos": 10,
+     "neg": 27
+    },
+    "water": {
+     "threshold": 0.12311965,
+     "precision": 1.0,
+     "recall": 1.0,
+     "pos": 4,
+     "neg": 33,
+     "tp": 4,
+     "fp": 0,
+     "fn": 0
+    },
+    "speech": {
+     "threshold": 0.91589057,
+     "precision": 1.0,
+     "recall": 1.0,
+     "pos": 7,
+     "neg": 30,
+     "tp": 7,
+     "fp": 0,
+     "fn": 0
+    },
+    "music": {
+     "threshold": 0.35380375,
+     "precision": 1.0,
+     "recall": 0.7143,
+     "pos": 7,
+     "neg": 30,
+     "tp": 5,
+     "fp": 0,
+     "fn": 2
+    },
+    "other": {
+     "threshold": null,
+     "pos": 4,
+     "neg": 33
+    }
+   },
+   "eval": {
+    "wind": {
+     "threshold": null,
+     "tp": 0,
+     "fp": 0,
+     "fn": 21,
+     "tn": 66,
+     "precision": 0.0,
+     "recall": 0.0,
+     "f1": 0.0,
+     "fpr": 0.0,
+     "prAuc": 0.623457,
+     "averagePrecision": 0.246914,
+     "brier": 0.246914,
+     "ece": 0.246914,
+     "support": 21,
+     "confSupport": 81
+    },
+    "rain": {
+     "threshold": null,
+     "tp": 0,
+     "fp": 0,
+     "fn": 34,
+     "tn": 53,
+     "precision": 0.0,
+     "recall": 0.0,
+     "f1": 0.0,
+     "fpr": 0.0,
+     "prAuc": 0.709877,
+     "averagePrecision": 0.419753,
+     "brier": 0.419753,
+     "ece": 0.419753,
+     "support": 34,
+     "confSupport": 81
+    },
+    "water": {
+     "threshold": 0.12311965,
+     "tp": 6,
+     "fp": 0,
+     "fn": 0,
+     "tn": 81,
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0,
+     "fpr": 0.0,
+     "prAuc": 1.0,
+     "averagePrecision": 1.0,
+     "brier": 0.044546,
+     "ece": 0.058,
+     "support": 6,
+     "confSupport": 81
+    },
+    "speech": {
+     "threshold": 0.91589057,
+     "tp": 8,
+     "fp": 0,
+     "fn": 2,
+     "tn": 77,
+     "precision": 1.0,
+     "recall": 0.8,
+     "f1": 0.8889,
+     "fpr": 0.0,
+     "prAuc": 1.0,
+     "averagePrecision": 1.0,
+     "brier": 0.000523,
+     "ece": 0.007817,
+     "support": 10,
+     "confSupport": 81
+    },
+    "music": {
+     "threshold": 0.35380375,
+     "tp": 8,
+     "fp": 0,
+     "fn": 24,
+     "tn": 55,
+     "precision": 1.0,
+     "recall": 0.25,
+     "f1": 0.4,
+     "fpr": 0.0,
+     "prAuc": 0.638224,
+     "averagePrecision": 0.599319,
+     "brier": 0.290891,
+     "ece": 0.299364,
+     "support": 32,
+     "confSupport": 81
+    },
+    "other": {
+     "threshold": null,
+     "tp": 0,
+     "fp": 0,
+     "fn": 6,
+     "tn": 81,
+     "precision": 0.0,
+     "recall": 0.0,
+     "f1": 0.0,
+     "fpr": 0.0,
+     "prAuc": 0.537037,
+     "averagePrecision": 0.074074,
+     "brier": 0.074074,
+     "ece": 0.074074,
+     "support": 6,
+     "confSupport": 81
+    }
+   },
+   "perf": {
+    "recomputed_datasetComputeP50": 128.773,
+    "recomputed_datasetComputeP95": 207.217,
+    "reported_datasetComputeP50": 128.773,
+    "reported_datasetComputeP95": 207.217,
+    "sum_dataset_compute_ms": 17469.274,
+    "repeated_p50_ms": 133.593,
+    "repeated_p95_ms": 158.683,
+    "TRUE_rtf_p50": 0.0133593,
+    "TRUE_rtf_p95": 0.0158683,
+    "reported_rtf_p50": 13.3593,
+    "reported_rtf_p95": 15.8683,
+    "speedup_vs_realtime_p50": 74.85,
+    "repeated20_wall_ms": 2778.657,
+    "implied_avg_compute_ms_over_20_repeats": 138.933,
+    "coldStartTotalMs": 550.369,
+    "moduleLoad+modelInit": 550.369,
+    "computeCpuMs": 20093,
+    "computeWallMs": 20247.591,
+    "recomputed_cpuSingleCorePct": 99.24,
+    "recomputed_cpuMachinePct": 4.96,
+    "reported_cpuSingleCorePct": 99.24,
+    "reported_cpuMachinePct": 4.96,
+    "processMaxRssRaw": 621540,
+    "processMaxRssUnitReported": "bytes",
+    "processMaxRss_KiB_if_KB": 607.0,
+    "processMaxRss_MiB_if_KB": 607.0,
+    "peakSampledRss_MiB": 525.8,
+    "currentRss_MiB": 607.0,
+    "repeatedRssGrowth_MiB": 6.71,
+    "repeatedRss_first_MiB": 519.1,
+    "repeatedRss_last_MiB": 525.8,
+    "row0_rss_MiB": 255.7,
+    "row_last_rss_MiB": 517.8,
+    "rss_samples_count": 20,
+    "steady_state_avg_cpu_cores_if_continuous": 0.0133,
+    "steady_state_avg_cpu_machine_pct_if_continuous": 0.066,
+    "summary_performance_entry": {
+     "threads": 1,
+     "moduleLoadMs": 83.281,
+     "modelInitMs": 467.088,
+     "coldStartTotalMs": 550.369,
+     "repeated10sP50Ms": 133.593,
+     "repeated10sP95Ms": 158.683,
+     "repeated10sRtfP50": 13.3593,
+     "repeated10sRtfP95": 15.8683,
+     "peakSampledRssBytes": 551305216,
+     "processMaxRssBytes": 621540,
+     "cpuSingleCoreEquivalentPercent": 99.24,
+     "cpuMachineNormalizedPercent": 4.96,
+     "repeatedRssGrowthBytes": 7036928,
+     "errorRecovery": {
+      "invalidInputRejected": true,
+      "subsequentValidInference": true,
+      "errorName": "TypeError"
+     }
+    }
+   }
+  },
+  "t2": {
+   "rows": 126,
+   "max_group_score_dev_from_raw_events": 4.9807739321838795e-09,
+   "thresholds": {
+    "wind": {
+     "threshold": null,
+     "pos": 10,
+     "neg": 27
+    },
+    "rain": {
+     "threshold": null,
+     "pos": 10,
+     "neg": 27
+    },
+    "water": {
+     "threshold": 0.12311965,
+     "precision": 1.0,
+     "recall": 1.0,
+     "pos": 4,
+     "neg": 33,
+     "tp": 4,
+     "fp": 0,
+     "fn": 0
+    },
+    "speech": {
+     "threshold": 0.91589057,
+     "precision": 1.0,
+     "recall": 1.0,
+     "pos": 7,
+     "neg": 30,
+     "tp": 7,
+     "fp": 0,
+     "fn": 0
+    },
+    "music": {
+     "threshold": 0.35380375,
+     "precision": 1.0,
+     "recall": 0.7143,
+     "pos": 7,
+     "neg": 30,
+     "tp": 5,
+     "fp": 0,
+     "fn": 2
+    },
+    "other": {
+     "threshold": null,
+     "pos": 4,
+     "neg": 33
+    }
+   },
+   "eval": {
+    "wind": {
+     "threshold": null,
+     "tp": 0,
+     "fp": 0,
+     "fn": 21,
+     "tn": 66,
+     "precision": 0.0,
+     "recall": 0.0,
+     "f1": 0.0,
+     "fpr": 0.0,
+     "prAuc": 0.623457,
+     "averagePrecision": 0.246914,
+     "brier": 0.246914,
+     "ece": 0.246914,
+     "support": 21,
+     "confSupport": 81
+    },
+    "rain": {
+     "threshold": null,
+     "tp": 0,
+     "fp": 0,
+     "fn": 34,
+     "tn": 53,
+     "precision": 0.0,
+     "recall": 0.0,
+     "f1": 0.0,
+     "fpr": 0.0,
+     "prAuc": 0.709877,
+     "averagePrecision": 0.419753,
+     "brier": 0.419753,
+     "ece": 0.419753,
+     "support": 34,
+     "confSupport": 81
+    },
+    "water": {
+     "threshold": 0.12311965,
+     "tp": 6,
+     "fp": 0,
+     "fn": 0,
+     "tn": 81,
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0,
+     "fpr": 0.0,
+     "prAuc": 1.0,
+     "averagePrecision": 1.0,
+     "brier": 0.044546,
+     "ece": 0.058,
+     "support": 6,
+     "confSupport": 81
+    },
+    "speech": {
+     "threshold": 0.91589057,
+     "tp": 8,
+     "fp": 0,
+     "fn": 2,
+     "tn": 77,
+     "precision": 1.0,
+     "recall": 0.8,
+     "f1": 0.8889,
+     "fpr": 0.0,
+     "prAuc": 1.0,
+     "averagePrecision": 1.0,
+     "brier": 0.000524,
+     "ece": 0.007833,
+     "support": 10,
+     "confSupport": 81
+    },
+    "music": {
+     "threshold": 0.35380375,
+     "tp": 8,
+     "fp": 0,
+     "fn": 24,
+     "tn": 55,
+     "precision": 1.0,
+     "recall": 0.25,
+     "f1": 0.4,
+     "fpr": 0.0,
+     "prAuc": 0.638224,
+     "averagePrecision": 0.599319,
+     "brier": 0.290891,
+     "ece": 0.299364,
+     "support": 32,
+     "confSupport": 81
+    },
+    "other": {
+     "threshold": null,
+     "tp": 0,
+     "fp": 0,
+     "fn": 6,
+     "tn": 81,
+     "precision": 0.0,
+     "recall": 0.0,
+     "f1": 0.0,
+     "fpr": 0.0,
+     "prAuc": 0.537037,
+     "averagePrecision": 0.074074,
+     "brier": 0.074074,
+     "ece": 0.074074,
+     "support": 6,
+     "confSupport": 81
+    }
+   },
+   "perf": {
+    "recomputed_datasetComputeP50": 88.729,
+    "recomputed_datasetComputeP95": 127.04,
+    "reported_datasetComputeP50": 88.729,
+    "reported_datasetComputeP95": 127.04,
+    "sum_dataset_compute_ms": 11999.618,
+    "repeated_p50_ms": 112.646,
+    "repeated_p95_ms": 120.776,
+    "TRUE_rtf_p50": 0.0112646,
+    "TRUE_rtf_p95": 0.012077599999999999,
+    "reported_rtf_p50": 11.2646,
+    "reported_rtf_p95": 12.0776,
+    "speedup_vs_realtime_p50": 88.77,
+    "repeated20_wall_ms": 2227.814,
+    "implied_avg_compute_ms_over_20_repeats": 111.391,
+    "coldStartTotalMs": 466.039,
+    "moduleLoad+modelInit": 466.039,
+    "computeCpuMs": 28189,
+    "computeWallMs": 14227.071,
+    "recomputed_cpuSingleCorePct": 198.14,
+    "recomputed_cpuMachinePct": 9.91,
+    "reported_cpuSingleCorePct": 198.14,
+    "reported_cpuMachinePct": 9.91,
+    "processMaxRssRaw": 623036,
+    "processMaxRssUnitReported": "bytes",
+    "processMaxRss_KiB_if_KB": 608.4,
+    "processMaxRss_MiB_if_KB": 608.4,
+    "peakSampledRss_MiB": 527.0,
+    "currentRss_MiB": 608.4,
+    "repeatedRssGrowth_MiB": 7.3,
+    "repeatedRss_first_MiB": 519.7,
+    "repeatedRss_last_MiB": 527.0,
+    "row0_rss_MiB": 256.8,
+    "row_last_rss_MiB": 518.9,
+    "rss_samples_count": 20,
+    "steady_state_avg_cpu_cores_if_continuous": 0.0223,
+    "steady_state_avg_cpu_machine_pct_if_continuous": 0.112,
+    "summary_performance_entry": {
+     "threads": 2,
+     "moduleLoadMs": 10.732,
+     "modelInitMs": 455.307,
+     "coldStartTotalMs": 466.039,
+     "repeated10sP50Ms": 112.646,
+     "repeated10sP95Ms": 120.776,
+     "repeated10sRtfP50": 11.2646,
+     "repeated10sRtfP95": 12.0776,
+     "peakSampledRssBytes": 552644608,
+     "processMaxRssBytes": 623036,
+     "cpuSingleCoreEquivalentPercent": 198.14,
+     "cpuMachineNormalizedPercent": 9.91,
+     "repeatedRssGrowthBytes": 7655424,
+     "errorRecovery": {
+      "invalidInputRejected": true,
+      "subsequentValidInference": true,
+      "errorName": "TypeError"
+     }
+    }
+   }
+  },
+  "t4": {
+   "rows": 126,
+   "max_group_score_dev_from_raw_events": 4.9807739321838795e-09,
+   "thresholds": {
+    "wind": {
+     "threshold": null,
+     "pos": 10,
+     "neg": 27
+    },
+    "rain": {
+     "threshold": null,
+     "pos": 10,
+     "neg": 27
+    },
+    "water": {
+     "threshold": 0.12311965,
+     "precision": 1.0,
+     "recall": 1.0,
+     "pos": 4,
+     "neg": 33,
+     "tp": 4,
+     "fp": 0,
+     "fn": 0
+    },
+    "speech": {
+     "threshold": 0.91589057,
+     "precision": 1.0,
+     "recall": 1.0,
+     "pos": 7,
+     "neg": 30,
+     "tp": 7,
+     "fp": 0,
+     "fn": 0
+    },
+    "music": {
+     "threshold": 0.35380375,
+     "precision": 1.0,
+     "recall": 0.7143,
+     "pos": 7,
+     "neg": 30,
+     "tp": 5,
+     "fp": 0,
+     "fn": 2
+    },
+    "other": {
+     "threshold": null,
+     "pos": 4,
+     "neg": 33
+    }
+   },
+   "eval": {
+    "wind": {
+     "threshold": null,
+     "tp": 0,
+     "fp": 0,
+     "fn": 21,
+     "tn": 66,
+     "precision": 0.0,
+     "recall": 0.0,
+     "f1": 0.0,
+     "fpr": 0.0,
+     "prAuc": 0.623457,
+     "averagePrecision": 0.246914,
+     "brier": 0.246914,
+     "ece": 0.246914,
+     "support": 21,
+     "confSupport": 81
+    },
+    "rain": {
+     "threshold": null,
+     "tp": 0,
+     "fp": 0,
+     "fn": 34,
+     "tn": 53,
+     "precision": 0.0,
+     "recall": 0.0,
+     "f1": 0.0,
+     "fpr": 0.0,
+     "prAuc": 0.709877,
+     "averagePrecision": 0.419753,
+     "brier": 0.419753,
+     "ece": 0.419753,
+     "support": 34,
+     "confSupport": 81
+    },
+    "water": {
+     "threshold": 0.12311965,
+     "tp": 6,
+     "fp": 0,
+     "fn": 0,
+     "tn": 81,
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0,
+     "fpr": 0.0,
+     "prAuc": 1.0,
+     "averagePrecision": 1.0,
+     "brier": 0.044546,
+     "ece": 0.058,
+     "support": 6,
+     "confSupport": 81
+    },
+    "speech": {
+     "threshold": 0.91589057,
+     "tp": 8,
+     "fp": 0,
+     "fn": 2,
+     "tn": 77,
+     "precision": 1.0,
+     "recall": 0.8,
+     "f1": 0.8889,
+     "fpr": 0.0,
+     "prAuc": 1.0,
+     "averagePrecision": 1.0,
+     "brier": 0.000524,
+     "ece": 0.007833,
+     "support": 10,
+     "confSupport": 81
+    },
+    "music": {
+     "threshold": 0.35380375,
+     "tp": 8,
+     "fp": 0,
+     "fn": 24,
+     "tn": 55,
+     "precision": 1.0,
+     "recall": 0.25,
+     "f1": 0.4,
+     "fpr": 0.0,
+     "prAuc": 0.638224,
+     "averagePrecision": 0.599319,
+     "brier": 0.290891,
+     "ece": 0.299364,
+     "support": 32,
+     "confSupport": 81
+    },
+    "other": {
+     "threshold": null,
+     "tp": 0,
+     "fp": 0,
+     "fn": 6,
+     "tn": 81,
+     "precision": 0.0,
+     "recall": 0.0,
+     "f1": 0.0,
+     "fpr": 0.0,
+     "prAuc": 0.537037,
+     "averagePrecision": 0.074074,
+     "brier": 0.074074,
+     "ece": 0.074074,
+     "support": 6,
+     "confSupport": 81
+    }
+   },
+   "perf": {
+    "recomputed_datasetComputeP50": 66.236,
+    "recomputed_datasetComputeP95": 88.334,
+    "reported_datasetComputeP50": 66.236,
+    "reported_datasetComputeP95": 88.334,
+    "sum_dataset_compute_ms": 8831.952,
+    "repeated_p50_ms": 79.763,
+    "repeated_p95_ms": 84.345,
+    "TRUE_rtf_p50": 0.0079763,
+    "TRUE_rtf_p95": 0.008434500000000001,
+    "reported_rtf_p50": 7.9763,
+    "reported_rtf_p95": 8.4345,
+    "speedup_vs_realtime_p50": 125.37,
+    "repeated20_wall_ms": 1602.7,
+    "implied_avg_compute_ms_over_20_repeats": 80.135,
+    "coldStartTotalMs": 482.213,
+    "moduleLoad+modelInit": 482.213,
+    "computeCpuMs": 41468,
+    "computeWallMs": 10434.281,
+    "recomputed_cpuSingleCorePct": 397.42,
+    "recomputed_cpuMachinePct": 19.87,
+    "reported_cpuSingleCorePct": 397.42,
+    "reported_cpuMachinePct": 19.87,
+    "processMaxRssRaw": 623260,
+    "processMaxRssUnitReported": "bytes",
+    "processMaxRss_KiB_if_KB": 608.7,
+    "processMaxRss_MiB_if_KB": 608.7,
+    "peakSampledRss_MiB": 527.5,
+    "currentRss_MiB": 608.7,
+    "repeatedRssGrowth_MiB": 6.68,
+    "repeatedRss_first_MiB": 520.8,
+    "repeatedRss_last_MiB": 527.5,
+    "row0_rss_MiB": 256.5,
+    "row_last_rss_MiB": 519.6,
+    "rss_samples_count": 20,
+    "steady_state_avg_cpu_cores_if_continuous": 0.0317,
+    "steady_state_avg_cpu_machine_pct_if_continuous": 0.158,
+    "summary_performance_entry": {
+     "threads": 4,
+     "moduleLoadMs": 9.779,
+     "modelInitMs": 472.434,
+     "coldStartTotalMs": 482.213,
+     "repeated10sP50Ms": 79.763,
+     "repeated10sP95Ms": 84.345,
+     "repeated10sRtfP50": 7.9763,
+     "repeated10sRtfP95": 8.4345,
+     "peakSampledRssBytes": 553140224,
+     "processMaxRssBytes": 623260,
+     "cpuSingleCoreEquivalentPercent": 397.42,
+     "cpuMachineNormalizedPercent": 19.87,
+     "repeatedRssGrowthBytes": 7008256,
+     "errorRecovery": {
+      "invalidInputRejected": true,
+      "subsequentValidInference": true,
+      "errorName": "TypeError"
+     }
+    }
+   }
+  },
+  "weak_music": {
+   "rows": 20,
+   "music_score_values": [
+    0
+   ],
+   "top1": [
+    "Static",
+    "White noise"
+   ],
+   "top1_prob_range": [
+    0.5281718969345093,
+    0.8452070951461792
+   ],
+   "any_music_label_in_top5": false,
+   "5th_event_prob_range": [
+    0.04257851839065552,
+    0.06353402137756348
+   ],
+   "by_db": {
+    "-12": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "-18": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "-24": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "-30": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "-36": [
+     0,
+     0,
+     0,
+     0
+    ]
+   }
+  },
+  "scenario_counts": {
+   "calibration/digital-silence": 2,
+   "calibration/mixed-rain-speech": 3,
+   "calibration/mixed-wind-music": 3,
+   "calibration/mixed-wind-rain": 3,
+   "calibration/music-synthetic": 4,
+   "calibration/other-synthetic": 4,
+   "calibration/rain-synthetic": 4,
+   "calibration/stream-synthetic": 4,
+   "calibration/unknown_noise-synthetic": 4,
+   "calibration/wind-synthetic": 4,
+   "calibration/windows-sapi-locally-generated-speech": 4,
+   "test/clipped-low-quality": 1,
+   "test/digital-silence": 3,
+   "test/duration-coverage": 5,
+   "test/localized-music-last-half": 1,
+   "test/localized-wind-first-half": 1,
+   "test/localized-wind-then-music": 1,
+   "test/mixed-rain-speech": 4,
+   "test/mixed-wind-music": 4,
+   "test/mixed-wind-rain": 4,
+   "test/music-synthetic": 6,
+   "test/other-synthetic": 6,
+   "test/rain-synthetic": 6,
+   "test/stream-synthetic": 6,
+   "test/unknown_noise-synthetic": 6,
+   "test/very-low-level-quality": 1,
+   "test/weak-background-music": 20,
+   "test/wind-synthetic": 6,
+   "test/windows-sapi-locally-generated-speech": 6
+  },
+  "split_counts": {
+   "calibration": 39,
+   "test": 87,
+   "support": 0
+  },
+  "test_quality_fail": [
+   [
+    "silence-test-1",
+    [
+     "signal-below-quality-floor"
+    ]
+   ],
+   [
+    "silence-test-2",
+    [
+     "signal-below-quality-floor"
+    ]
+   ],
+   [
+    "silence-test-3",
+    [
+     "signal-below-quality-floor"
+    ]
+   ],
+   [
+    "wind-duration-0.5s",
+    [
+     "duration-under-1s"
+    ]
+   ],
+   [
+    "wind-clipped",
+    [
+     "clipping-over-1-percent"
+    ]
+   ],
+   [
+    "rain-very-quiet",
+    [
+     "signal-below-quality-floor"
+    ]
+   ]
+  ],
+  "test_rows_with_any_detection": 22,
+  "test_unknown_pct": 74.71,
+  "speech_test_scores": {
+   "test-rain-speech-01": 0.9024,
+   "test-rain-speech-02": 0.9184,
+   "test-rain-speech-03": 0.9628,
+   "test-rain-speech-04": 0.9072
+  },
+  "water_test_scores": {
+   "stream-test-01": 0.1803,
+   "stream-test-02": 0.2175,
+   "stream-test-03": 0.2363,
+   "stream-test-04": 0.3942,
+   "stream-test-05": 0.1638,
+   "stream-test-06": 0.1802
+  },
+  "water_label_hits_in_test_stream": 6,
+  "music_test_scores": {
+   "music-test-01": 0.8265,
+   "music-test-02": 0.8082,
+   "music-test-03": 0.8051,
+   "music-test-04": 0.819,
+   "music-test-05": 0.8007,
+   "music-test-06": 0.8127,
+   "test-wind-music-01": 0.283,
+   "test-wind-music-02": 0.3174,
+   "test-wind-music-03": 0.2598,
+   "test-wind-music-04": 0.3878
+  },
+  "digital_silence": {
+   "silence-cal-1": [
+    [
+     "Silence",
+     0.9094
+    ],
+    [
+     "Music",
+     0.101
+    ],
+    [
+     "Speech",
+     0.054
+    ]
+   ],
+   "silence-cal-2": [
+    [
+     "Silence",
+     0.9229
+    ],
+    [
+     "Music",
+     0.0788
+    ],
+    [
+     "Speech",
+     0.0403
+    ]
+   ],
+   "silence-test-1": [
+    [
+     "Silence",
+     0.9285
+    ],
+    [
+     "Music",
+     0.0883
+    ],
+    [
+     "Speech",
+     0.0426
+    ]
+   ],
+   "silence-test-2": [
+    [
+     "Music",
+     0.3665
+    ],
+    [
+     "Silence",
+     0.2722
+    ],
+    [
+     "Speech",
+     0.0648
+    ]
+   ],
+   "silence-test-3": [
+    [
+     "Silence",
+     0.8741
+    ],
+    [
+     "Music",
+     0.1179
+    ],
+    [
+     "Speech",
+     0.0592
+    ]
+   ]
+  },
+  "summary_keys": [
+   "schema",
+   "status",
+   "model",
+   "runtime",
+   "labelCoverage",
+   "environment",
+   "storage",
+   "dataset",
+   "thresholdPolicy",
+   "calibrationThresholds",
+   "evaluations",
+   "performance",
+   "cancellation",
+   "limits"
+  ],
+  "summary_eval1_keys": [
+   "perGroup",
+   "unknown",
+   "weakBackgroundMusic",
+   "mixedScenes"
+  ],
+  "summary_unknown": {
+   "evaluated": 12,
+   "rejectedOrUnknown": 12,
+   "rejectionRate": 1,
+   "noMusicConclusionEmitted": true
+  },
+  "summary_weak": {
+   "-12": {
+    "detected": 0,
+    "missed": 4,
+    "total": 4,
+    "recall": 0,
+    "missRate": 1
+   },
+   "-18": {
+    "detected": 0,
+    "missed": 4,
+    "total": 4,
+    "recall": 0,
+    "missRate": 1
+   },
+   "-24": {
+    "detected": 0,
+    "missed": 4,
+    "total": 4,
+    "recall": 0,
+    "missRate": 1
+   },
+   "-30": {
+    "detected": 0,
+    "missed": 4,
+    "total": 4,
+    "recall": 0,
+    "missRate": 1
+   },
+   "-36": {
+    "detected": 0,
+    "missed": 4,
+    "total": 4,
+    "recall": 0,
+    "missRate": 1
+   }
+  },
+  "summary_mixed": {
+   "evaluated": 33,
+   "bothExpectedGroupsDetected": 0,
+   "bothDetectedRate": 0
+  },
+  "summary_calibrationThresholds": {
+   "wind": {
+    "threshold": null,
+    "reason": "no-threshold-meets-exploratory-calibration-precision-floor",
+    "positives": 10,
+    "negatives": 27
+   },
+   "rain": {
+    "threshold": null,
+    "reason": "no-threshold-meets-exploratory-calibration-precision-floor",
+    "positives": 10,
+    "negatives": 27
+   },
+   "water": {
+    "threshold": 0.12311965,
+    "calibrationPrecision": 1,
+    "calibrationRecall": 1,
+    "positives": 4,
+    "negatives": 33,
+    "rule": "exploratory-only highest-recall threshold with calibration precision >= 0.9"
+   },
+   "speech": {
+    "threshold": 0.91589057,
+    "calibrationPrecision": 1,
+    "calibrationRecall": 1,
+    "positives": 7,
+    "negatives": 30,
+    "rule": "exploratory-only highest-recall threshold with calibration precision >= 0.9"
+   },
+   "music": {
+    "threshold": 0.35380375,
+    "calibrationPrecision": 1,
+    "calibrationRecall": 0.7143,
+    "positives": 7,
+    "negatives": 30,
+    "rule": "exploratory-only highest-recall threshold with calibration precision >= 0.9"
+   },
+   "other": {
+    "threshold": null,
+    "reason": "no-threshold-meets-exploratory-calibration-precision-floor",
+    "positives": 4,
+    "negatives": 33
+   }
+  },
+  "summary_performance_type": "list",
+  "summary_cancellation": {
+   "ready": true,
+   "doneBeforeTermination": false,
+   "killRequested": true,
+   "startupTimeoutFired": false,
+   "startupTimeoutMs": 120000,
+   "cancelDelayAfterReadyMs": 40,
+   "exitCode": null,
+   "signal": "SIGTERM",
+   "stderr": "",
+   "outcome": "hard-process-termination-requested",
+   "cooperativeCancelApi": false
+  },
+  "summary_dataset": {
+   "total": 127,
+   "calibration": 39,
+   "test": 87,
+   "support": 1,
+   "naturalFieldRecordings": 0,
+   "ownerSuppliedAudioRows": 0,
+   "thirdPartyAudioDownloaded": false,
+   "speechPositiveRows": 17,
+   "locallyGeneratedSpeechRows": 10,
+   "syntheticOriginalMusicRows": 19,
+   "ownerSuppliedMusicRows": 0
+  },
+  "summary_limits": [
+   "Includes undefined owner-declared natural field recording rows; their human labels and provenance remain owner-attested.",
+   "Includes undefined owner-supplied local audio rows; source WAVs remain local and are not uploaded.",
+   "No negative music conclusion is emitted. A low Music score remains unknown.",
+   "This run uses a local Windows workstation; the harness does not independently verify the operator identity.",
+   "No cooperative cancellation API is exposed by the tested synchronous Node AudioTagging wrapper; only worker-process hard termination is exercised.",
+   "No production integration, Bilibili access, external audio transfer, paid API, or additional model runtime is used."
+  ],
+  "summary_cancel": null,
+  "summary_schema": "h05-r3.summary.v1"
+ },
+ "run3_run4_evaluations_identical": true,
+ "run3_run4_scores_csv_diff_rows": 378,
+ "run3_run4_raw_events_csv_identical": true
+}

@@ -1,0 +1,907 @@
+{
+ "node": "v24.22.3",
+ "note": "Acceptor probe; each case in its own child process; 0xC0000409 = 3221226505. The case named inf-160000 was a scripting slip and is a duplicate of one-sample (1 sample); ignore its label.",
+ "cases": [
+  {
+   "case": "wind-test-01 topK=-1",
+   "exitCode": 0,
+   "ok": true,
+   "count": 5,
+   "events": [
+    [
+     "White noise",
+     0.8902456760406494
+    ],
+    [
+     "Pink noise",
+     0.5642067193984985
+    ],
+    [
+     "Static",
+     0.5572035908699036
+    ],
+    [
+     "Noise",
+     0.5193253755569458
+    ],
+    [
+     "Inside, small room",
+     0.023276448249816895
+    ]
+   ]
+  },
+  {
+   "case": "wind-test-01 topK=5",
+   "exitCode": 0,
+   "ok": true,
+   "count": 5,
+   "events": [
+    [
+     "White noise",
+     0.8902456760406494
+    ],
+    [
+     "Pink noise",
+     0.5642067193984985
+    ],
+    [
+     "Static",
+     0.5572035908699036
+    ],
+    [
+     "Noise",
+     0.5193253755569458
+    ],
+    [
+     "Inside, small room",
+     0.023276448249816895
+    ]
+   ]
+  },
+  {
+   "case": "wind-test-01 topK=527",
+   "exitCode": 0,
+   "ok": true,
+   "count": 527,
+   "sumOfProbabilities": 2.7093,
+   "top10": [
+    [
+     "White noise",
+     0.890246
+    ],
+    [
+     "Pink noise",
+     0.564207
+    ],
+    [
+     "Static",
+     0.557204
+    ],
+    [
+     "Noise",
+     0.519325
+    ],
+    [
+     "Inside, small room",
+     0.023276
+    ],
+    [
+     "Radio",
+     0.01379
+    ],
+    [
+     "Outside, rural or natural",
+     0.013375
+    ],
+    [
+     "Hum",
+     0.011809
+    ],
+    [
+     "Sound effect",
+     0.010354
+    ],
+    [
+     "Speech",
+     0.009662
+    ]
+   ],
+   "groupScores": {
+    "wind": 0.001881,
+    "rain": 0.000787,
+    "music": 0.001733
+   }
+  },
+  {
+   "case": "wind-test-01 topK=600",
+   "exitCode": 0,
+   "ok": true,
+   "count": 527,
+   "sumOfProbabilities": 2.7093,
+   "top10": [
+    [
+     "White noise",
+     0.890246
+    ],
+    [
+     "Pink noise",
+     0.564207
+    ],
+    [
+     "Static",
+     0.557204
+    ],
+    [
+     "Noise",
+     0.519325
+    ],
+    [
+     "Inside, small room",
+     0.023276
+    ],
+    [
+     "Radio",
+     0.01379
+    ],
+    [
+     "Outside, rural or natural",
+     0.013375
+    ],
+    [
+     "Hum",
+     0.011809
+    ],
+    [
+     "Sound effect",
+     0.010354
+    ],
+    [
+     "Speech",
+     0.009662
+    ]
+   ],
+   "groupScores": {
+    "wind": 0.001881,
+    "rain": 0.000787,
+    "music": 0.001733
+   }
+  },
+  {
+   "case": "wind-test-01 topK=0",
+   "exitCode": 0,
+   "ok": true,
+   "count": 0
+  },
+  {
+   "case": "wind-test-01 topK=50",
+   "exitCode": 0,
+   "ok": true,
+   "count": 50,
+   "events": [
+    [
+     "White noise",
+     0.8902456760406494
+    ],
+    [
+     "Pink noise",
+     0.5642067193984985
+    ],
+    [
+     "Static",
+     0.5572035908699036
+    ],
+    [
+     "Noise",
+     0.5193253755569458
+    ],
+    [
+     "Inside, small room",
+     0.023276448249816895
+    ],
+    [
+     "Radio",
+     0.01379019021987915
+    ],
+    [
+     "Outside, rural or natural",
+     0.01337498426437378
+    ],
+    [
+     "Hum",
+     0.011808723211288452
+    ],
+    [
+     "Sound effect",
+     0.01035374402999878
+    ],
+    [
+     "Speech",
+     0.009661674499511719
+    ],
+    [
+     "Waterfall",
+     0.009286373853683472
+    ],
+    [
+     "Vehicle",
+     0.007103413343429565
+    ],
+    [
+     "Spray",
+     0.005812287330627441
+    ],
+    [
+     "Silence",
+     0.005692929029464722
+    ],
+    [
+     "Inside, large room or hall",
+     0.004793494939804077
+    ],
+    [
+     "Outside, urban or manmade",
+     0.004334002733230591
+    ],
+    [
+     "Rustle",
+     0.0035759806632995605
+    ],
+    [
+     "Beep, bleep",
+     0.003236144781112671
+    ],
+    [
+     "Hiss",
+     0.0025514960289001465
+    ],
+    [
+     "Aircraft",
+     0.0022431910037994385
+    ],
+    [
+     "Stream",
+     0.002054661512374878
+    ],
+    [
+     "Cacophony",
+     0.0018965601921081543
+    ],
+    [
+     "Wind noise (microphone)",
+     0.0018807053565979004
+    ],
+    [
+     "Music",
+     0.0017334222793579102
+    ],
+    [
+     "Fixed-wing aircraft, airplane",
+     0.0015678703784942627
+    ],
+    [
+     "Wind",
+     0.0014500916004180908
+    ],
+    [
+     "Steam",
+     0.001396864652633667
+    ],
+    [
+     "Vibration",
+     0.001126706600189209
+    ],
+    [
+     "Car",
+     0.0009907782077789307
+    ],
+    [
+     "Engine",
+     0.0009493231773376465
+    ],
+    [
+     "Microwave oven",
+     0.0009032785892486572
+    ],
+    [
+     "Sampler",
+     0.000851064920425415
+    ],
+    [
+     "Rain",
+     0.0007872879505157471
+    ],
+    [
+     "Throbbing",
+     0.0007789134979248047
+    ],
+    [
+     "Rustling leaves",
+     0.0006163418292999268
+    ],
+    [
+     "Guitar",
+     0.0006079375743865967
+    ],
+    [
+     "Fire alarm",
+     0.0006021261215209961
+    ],
+    [
+     "Television",
+     0.0005986392498016357
+    ],
+    [
+     "Jet engine",
+     0.0005458295345306396
+    ],
+    [
+     "Mechanical fan",
+     0.0005150139331817627
+    ],
+    [
+     "Harmonic",
+     0.0005087852478027344
+    ],
+    [
+     "Angry music",
+     0.0005080699920654297
+    ],
+    [
+     "Snicker",
+     0.0004858076572418213
+    ],
+    [
+     "Mains hum",
+     0.00047397613525390625
+    ],
+    [
+     "Bus",
+     0.0004590451717376709
+    ],
+    [
+     "Rain on surface",
+     0.0004265010356903076
+    ],
+    [
+     "Whoop",
+     0.0004158914089202881
+    ],
+    [
+     "Whoosh, swoosh, swish",
+     0.0003921985626220703
+    ],
+    [
+     "Motor vehicle (road)",
+     0.00038763880729675293
+    ],
+    [
+     "Synthesizer",
+     0.0003712177276611328
+    ]
+   ]
+  },
+  {
+   "case": "rain-test-01 topK=527",
+   "exitCode": 0,
+   "ok": true,
+   "count": 527,
+   "sumOfProbabilities": 1.8178,
+   "top10": [
+    [
+     "Static",
+     0.800697
+    ],
+    [
+     "White noise",
+     0.578519
+    ],
+    [
+     "Noise",
+     0.08846
+    ],
+    [
+     "Radio",
+     0.049044
+    ],
+    [
+     "Pink noise",
+     0.038391
+    ],
+    [
+     "Spray",
+     0.033536
+    ],
+    [
+     "Inside, small room",
+     0.032152
+    ],
+    [
+     "Hum",
+     0.014826
+    ],
+    [
+     "Waterfall",
+     0.014411
+    ],
+    [
+     "Sound effect",
+     0.013898
+    ]
+   ],
+   "groupScores": {
+    "wind": 0.00397,
+    "rain": 0.001935,
+    "music": 0.002643
+   }
+  },
+  {
+   "case": "weak-12db-01 topK=527",
+   "exitCode": 0,
+   "ok": true,
+   "count": 527,
+   "sumOfProbabilities": 1.9826,
+   "top10": [
+    [
+     "Static",
+     0.624022
+    ],
+    [
+     "White noise",
+     0.553091
+    ],
+    [
+     "Noise",
+     0.29221
+    ],
+    [
+     "Pink noise",
+     0.084068
+    ],
+    [
+     "Inside, small room",
+     0.062025
+    ],
+    [
+     "Radio",
+     0.06139
+    ],
+    [
+     "Speech",
+     0.023171
+    ],
+    [
+     "Hum",
+     0.023009
+    ],
+    [
+     "Music",
+     0.0182
+    ],
+    [
+     "Waterfall",
+     0.016963
+    ]
+   ],
+   "groupScores": {
+    "wind": 0.005088,
+    "rain": 0.004628,
+    "music": 0.0182
+   }
+  },
+  {
+   "case": "weak-12db-04 topK=527",
+   "exitCode": 0,
+   "ok": true,
+   "count": 527,
+   "sumOfProbabilities": 1.8127,
+   "top10": [
+    [
+     "White noise",
+     0.589464
+    ],
+    [
+     "Static",
+     0.457086
+    ],
+    [
+     "Noise",
+     0.263635
+    ],
+    [
+     "Pink noise",
+     0.098624
+    ],
+    [
+     "Inside, small room",
+     0.048639
+    ],
+    [
+     "Music",
+     0.038251
+    ],
+    [
+     "Radio",
+     0.025904
+    ],
+    [
+     "Sound effect",
+     0.022622
+    ],
+    [
+     "Synthesizer",
+     0.018072
+    ],
+    [
+     "Sampler",
+     0.016263
+    ]
+   ],
+   "groupScores": {
+    "wind": 0.004468,
+    "rain": 0.003696,
+    "music": 0.038251
+   }
+  },
+  {
+   "case": "weak-24db-02 topK=527",
+   "exitCode": 0,
+   "ok": true,
+   "count": 527,
+   "sumOfProbabilities": 1.9437,
+   "top10": [
+    [
+     "Static",
+     0.807359
+    ],
+    [
+     "White noise",
+     0.552518
+    ],
+    [
+     "Noise",
+     0.112214
+    ],
+    [
+     "Pink noise",
+     0.097339
+    ],
+    [
+     "Spray",
+     0.042686
+    ],
+    [
+     "Radio",
+     0.042128
+    ],
+    [
+     "Inside, small room",
+     0.036878
+    ],
+    [
+     "Waterfall",
+     0.033949
+    ],
+    [
+     "Hum",
+     0.0202
+    ],
+    [
+     "Speech",
+     0.011738
+    ]
+   ],
+   "groupScores": {
+    "wind": 0.006997,
+    "rain": 0.002785,
+    "music": 0.002668
+   }
+  },
+  {
+   "case": "weak-36db-01 topK=527",
+   "exitCode": 0,
+   "ok": true,
+   "count": 527,
+   "sumOfProbabilities": 1.9019,
+   "top10": [
+    [
+     "Static",
+     0.805179
+    ],
+    [
+     "White noise",
+     0.581679
+    ],
+    [
+     "Noise",
+     0.106109
+    ],
+    [
+     "Pink noise",
+     0.070695
+    ],
+    [
+     "Radio",
+     0.051472
+    ],
+    [
+     "Inside, small room",
+     0.03991
+    ],
+    [
+     "Spray",
+     0.026218
+    ],
+    [
+     "Hum",
+     0.017205
+    ],
+    [
+     "Waterfall",
+     0.016401
+    ],
+    [
+     "Sound effect",
+     0.01376
+    ]
+   ],
+   "groupScores": {
+    "wind": 0.005607,
+    "rain": 0.002472,
+    "music": 0.003121
+   }
+  },
+  {
+   "case": "music-test-01 topK=527",
+   "exitCode": 0,
+   "ok": true,
+   "count": 527,
+   "sumOfProbabilities": 2.4806,
+   "top10": [
+    [
+     "Music",
+     0.826531
+    ],
+    [
+     "Synthesizer",
+     0.580141
+    ],
+    [
+     "Musical instrument",
+     0.311649
+    ],
+    [
+     "Keyboard (musical)",
+     0.202828
+    ],
+    [
+     "Sampler",
+     0.151459
+    ],
+    [
+     "Piano",
+     0.111566
+    ],
+    [
+     "Electric piano",
+     0.109095
+    ],
+    [
+     "Theremin",
+     0.069517
+    ],
+    [
+     "Inside, small room",
+     0.016438
+    ],
+    [
+     "Effects unit",
+     0.01432
+    ]
+   ],
+   "groupScores": {
+    "wind": 7.4e-05,
+    "rain": 2.2e-05,
+    "music": 0.826531
+   }
+  },
+  {
+   "case": "speech-test-01 topK=527",
+   "exitCode": 0,
+   "ok": true,
+   "count": 527,
+   "sumOfProbabilities": 1.0041,
+   "top10": [
+    [
+     "Speech",
+     0.948378
+    ],
+    [
+     "Narration, monologue",
+     0.030463
+    ],
+    [
+     "Female speech, woman speaking",
+     0.011712
+    ],
+    [
+     "Speech synthesizer",
+     0.007244
+    ],
+    [
+     "Inside, small room",
+     0.003361
+    ],
+    [
+     "Male speech, man speaking",
+     0.000524
+    ],
+    [
+     "Music",
+     0.000279
+    ],
+    [
+     "Conversation",
+     0.000176
+    ],
+    [
+     "Inside, large room or hall",
+     0.000125
+    ],
+    [
+     "Mantra",
+     0.000123
+    ]
+   ],
+   "groupScores": {
+    "wind": 1e-05,
+    "rain": 1e-06,
+    "music": 0.000279
+   }
+  },
+  {
+   "case": "silence-test-2 topK=527",
+   "exitCode": 0,
+   "ok": true,
+   "count": 527,
+   "sumOfProbabilities": 0.8723,
+   "top10": [
+    [
+     "Music",
+     0.366458
+    ],
+    [
+     "Silence",
+     0.272247
+    ],
+    [
+     "Speech",
+     0.064787
+    ],
+    [
+     "Vehicle",
+     0.012148
+    ],
+    [
+     "Inside, small room",
+     0.009891
+    ],
+    [
+     "Outside, rural or natural",
+     0.007418
+    ],
+    [
+     "Outside, urban or manmade",
+     0.006932
+    ],
+    [
+     "Musical instrument",
+     0.006549
+    ],
+    [
+     "Electronic music",
+     0.005076
+    ],
+    [
+     "Guitar",
+     0.004209
+    ]
+   ],
+   "groupScores": {
+    "wind": 0.00027,
+    "rain": 9.3e-05,
+    "music": 0.366458
+   }
+  },
+  {
+   "case": "empty-samples",
+   "exitCode": 3221226505,
+   "ok": null,
+   "count": null,
+   "stderrTail": "quential_executor.cc:671 onnxruntime::ExecuteKernel] Non-zero status code returned while running Conv node. Name:'/encoder_embed/conv/0/Conv_output_0_nchwc' Status Message: Invalid input shape: {0,80}"
+  },
+  {
+   "case": "compute-empty-stream",
+   "exitCode": 3221226505,
+   "ok": null,
+   "count": null,
+   "stderrTail": "quential_executor.cc:671 onnxruntime::ExecuteKernel] Non-zero status code returned while running Conv node. Name:'/encoder_embed/conv/0/Conv_output_0_nchwc' Status Message: Invalid input shape: {0,80}"
+  },
+  {
+   "case": "one-sample",
+   "exitCode": 3221226505,
+   "ok": null,
+   "count": null,
+   "stderrTail": "quential_executor.cc:671 onnxruntime::ExecuteKernel] Non-zero status code returned while running Conv node. Name:'/encoder_embed/conv/0/Conv_output_0_nchwc' Status Message: Invalid input shape: {0,80}"
+  },
+  {
+   "case": "two-samples",
+   "exitCode": 3221226505,
+   "ok": null,
+   "count": null,
+   "stderrTail": "quential_executor.cc:671 onnxruntime::ExecuteKernel] Non-zero status code returned while running Conv node. Name:'/encoder_embed/conv/0/Conv_output_0_nchwc' Status Message: Invalid input shape: {0,80}"
+  },
+  {
+   "case": "nan-16000",
+   "exitCode": 0,
+   "ok": true,
+   "count": 5,
+   "events": [
+    [
+     "Child speech, kid speaking",
+     "NaN"
+    ],
+    [
+     "Conversation",
+     "NaN"
+    ],
+    [
+     "Male speech, man speaking",
+     "NaN"
+    ],
+    [
+     "Speech",
+     "NaN"
+    ],
+    [
+     "Female speech, woman speaking",
+     "NaN"
+    ]
+   ]
+  },
+  {
+   "case": "nan-160000",
+   "exitCode": 0,
+   "ok": true,
+   "count": 5,
+   "events": [
+    [
+     "Child speech, kid speaking",
+     "NaN"
+    ],
+    [
+     "Conversation",
+     "NaN"
+    ],
+    [
+     "Male speech, man speaking",
+     "NaN"
+    ],
+    [
+     "Speech",
+     "NaN"
+    ],
+    [
+     "Female speech, woman speaking",
+     "NaN"
+    ]
+   ]
+  },
+  {
+   "case": "inf-160000",
+   "exitCode": 3221226505,
+   "ok": null,
+   "count": null,
+   "stderrTail": "quential_executor.cc:671 onnxruntime::ExecuteKernel] Non-zero status code returned while running Conv node. Name:'/encoder_embed/conv/0/Conv_output_0_nchwc' Status Message: Invalid input shape: {0,80}"
+  }
+ ]
+}
