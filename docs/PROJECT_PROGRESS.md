@@ -395,3 +395,8 @@
 - 会话01/06/07/08继续收敛修复期间，主模型在会话02候选基础上开发独立离线计量修复：[Draft PR #32](https://github.com/pka666666/dsh-xiaoman-life-kit/pull/32)，分支 `codex/t02-retained-evidence-integrity-20261230` HEAD `2b6a1e2629e01cd1bb6526c5f731065ba949ea44`，代码 `c1aa25e90a935757e97c468806cad5059adba718`。修复损坏记录静默丢失、嵌套脱敏、滚动保留窗口错误声明完整目标、QQ账号去重范围；补读取期间轮转与非法数据反例。Windows Node24 自测 30/30（8新增），远端代码 blob 逐一复核一致；[CI #52659468395](https://github.com/pka666666/dsh-xiaoman-life-kit/actions/runs/52659468395) 启动。仅 scripts/测试/进度，无运行时补丁、设计、生产、main 或集成变动；无真实成本证据。待 CI/独立验收及统一合流，T07 不放行。
 
 - 随后复核 PR #32 对应 HEAD `2b6a1e2629e01cd1bb6526c5f731065ba949ea44` 的 [Windows CI](https://github.com/pka666666/dsh-xiaoman-life-kit/actions/runs/52659468395) 已 SUCCESS；Node24 check-all（语法、补丁覆盖、隐私、离线测试）、pinned 补丁/overlay 一致性、真实 AST 提取/依赖图及产物留档步骤全部 success。仍待独立验收、联合版本及真实数据证据。
+
+
+## 2026-12-30 01-R2 独立验收
+
+- [A01 R2 独立验收报告](testing/T01_A01_R2_INDEPENDENT_REVIEW_20261230.md) 固定 HEAD `fb9d10801eb045afe824ef7fcdd2cafb82879440` PR #33。Windows Node24 独立 22/22 通过，最终 HEAD CI #52680475121 success，合法零 SCC 误拒已修。新增合成反例 A01-R 0/1：同步在可编辑清单登记新增 SCC 为 planned，即可获得历史豁免，清单与 real-release gate 均接受；原 c64c67c 引入，R2 接续未发现，未改变生产实际 SCC。门禁退回，要求固定批准历史上限与开放清单双约束、增加同步改清单/扩张/复发反例，复验后才整合。R2 接续规范合格，可负责受限开发及隔离测试；不自行合并或改变核心边界。无 main/集成/生产改动。
