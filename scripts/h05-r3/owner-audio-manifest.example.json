@@ -17,6 +17,7 @@
       "file": "C:\\approved-audio\\music-rain-01.wav",
       "sha256": "REPLACE_WITH_64_HEX_SHA256",
       "license": "owner-created",
+      "humanReviewed": true,
       "split": "test",
       "expectedLabels": ["rain", "music"],
       "isFieldRecording": true,
