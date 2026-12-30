@@ -1,0 +1,310 @@
+=== dataset composition ===
+calibration|wind-synthetic: n=4 expected=wind dur=10..10s
+test|wind-synthetic: n=6 expected=wind dur=10..10s
+calibration|rain-synthetic: n=4 expected=rain dur=10..10s
+test|rain-synthetic: n=6 expected=rain dur=10..10s
+calibration|stream-synthetic: n=4 expected=stream dur=10..10s
+test|stream-synthetic: n=6 expected=stream dur=10..10s
+calibration|music-synthetic: n=4 expected=music dur=10..10s
+test|music-synthetic: n=6 expected=music dur=10..10s
+calibration|other-synthetic: n=4 expected=other dur=10..10s
+test|other-synthetic: n=6 expected=other dur=10..10s
+calibration|unknown_noise-synthetic: n=4 expected= dur=10..10s
+test|unknown_noise-synthetic: n=6 expected= dur=10..10s
+calibration|digital-silence: n=2 expected= dur=9..11s
+test|digital-silence: n=3 expected= dur=8..12s
+test|duration-coverage: n=5 expected=wind dur=0.5..20s
+test|localized-wind-first-half: n=1 expected=wind dur=20..20s
+test|localized-music-last-half: n=1 expected=music dur=20..20s
+test|localized-wind-then-music: n=1 expected=wind+music dur=20..20s
+test|clipped-low-quality: n=1 expected= dur=10..10s
+test|very-low-level-quality: n=1 expected= dur=10..10s
+support|hard-cancel-support: n=1 expected= dur=60..60s
+calibration|windows-sapi-locally-generated-speech: n=4 expected=speech dur=NaN..NaNs
+test|windows-sapi-locally-generated-speech: n=6 expected=speech dur=NaN..NaNs
+calibration|mixed-wind-rain: n=3 expected=wind+rain dur=10..10s
+calibration|mixed-rain-speech: n=3 expected=rain+speech dur=10..10s
+calibration|mixed-wind-music: n=3 expected=wind+music dur=10..10s
+test|mixed-wind-rain: n=4 expected=wind+rain dur=10..10s
+test|mixed-rain-speech: n=4 expected=rain+speech dur=10..10s
+test|mixed-wind-music: n=4 expected=wind+music dur=10..10s
+test|weak-background-music: n=20 expected=rain+music dur=10..10s
+
+=== quality / unknown rows (support + non-ok in test/cal) ===
+silence-cal-1 split=calibration sc=digital-silence exp= dur=9 qok=false q=signal-below-quality-floor rms=null cfg=- scores={"wind":0,"rain":0,"water":0,"speech":0.05403435,"music":0.10098958,"other":0} top=Silence:0.909 | Music:0.101 | Speech:0.054 | Vehicle:0.022
+silence-cal-2 split=calibration sc=digital-silence exp= dur=11 qok=false q=signal-below-quality-floor rms=null cfg=- scores={"wind":0,"rain":0,"water":0,"speech":0.04031986,"music":0.07877457,"other":0} top=Silence:0.923 | Music:0.079 | Speech:0.040 | Vehicle:0.023
+silence-test-1 split=test sc=digital-silence exp= dur=8 qok=false q=signal-below-quality-floor rms=null cfg=- scores={"wind":0,"rain":0,"water":0,"speech":0.04259154,"music":0.08831435,"other":0} top=Silence:0.929 | Music:0.088 | Speech:0.043 | Vehicle:0.019
+silence-test-2 split=test sc=digital-silence exp= dur=10 qok=false q=signal-below-quality-floor rms=null cfg=- scores={"wind":0,"rain":0,"water":0,"speech":0.06478676,"music":0.36645821,"other":0} top=Music:0.366 | Silence:0.272 | Speech:0.065 | Vehicle:0.012
+silence-test-3 split=test sc=digital-silence exp= dur=12 qok=false q=signal-below-quality-floor rms=null cfg=- scores={"wind":0,"rain":0,"water":0,"speech":0.05924219,"music":0.11788929,"other":0} top=Silence:0.874 | Music:0.118 | Speech:0.059 | Vehicle:0.023
+wind-duration-0.5s split=test sc=duration-coverage exp=wind dur=0.5 qok=false q=duration-under-1s rms=-22.5 cfg=- scores={"wind":0,"rain":0,"water":0,"speech":0,"music":0,"other":0} top=Sound effect:0.043 | Vehicle:0.035 | White noise:0.035 | Static:0.029
+wind-clipped split=test sc=clipped-low-quality exp= dur=10 qok=false q=clipping-over-1-percent rms=-3.06 cfg=- scores={"wind":0,"rain":0,"water":0,"speech":0,"music":0,"other":0} top=Static:0.843 | White noise:0.557 | Pink noise:0.269 | Noise:0.172
+rain-very-quiet split=test sc=very-low-level-quality exp= dur=10 qok=false q=signal-below-quality-floor rms=-82.47 cfg=- scores={"wind":0,"rain":0,"water":0,"speech":0.02851185,"music":0.09569144,"other":0} top=Silence:0.731 | Music:0.096 | Speech:0.029 | Inside, small room:0.022
+
+=== test rows by scenario: correctness per group ===
+wind-synthetic [wind]: n=6 detected={}
+    wind: min=0.0000 med=0.0000 max=0.0000 thr=null
+    rain: min=0.0000 med=0.0000 max=0.0000 thr=null
+    water: min=0.0000 med=0.0000 max=0.0000 thr=0.12311965
+    speech: min=0.0000 med=0.0000 max=0.0000 thr=0.91589057
+    music: min=0.0000 med=0.0000 max=0.0000 thr=0.35380375
+    other: min=0.0000 med=0.0000 max=0.0000 thr=null
+rain-synthetic [rain]: n=6 detected={}
+    wind: min=0.0000 med=0.0000 max=0.0000 thr=null
+    rain: min=0.0000 med=0.0000 max=0.0000 thr=null
+    water: min=0.0000 med=0.0000 max=0.0000 thr=0.12311965
+    speech: min=0.0000 med=0.0000 max=0.0000 thr=0.91589057
+    music: min=0.0000 med=0.0000 max=0.0000 thr=0.35380375
+    other: min=0.0000 med=0.0000 max=0.0000 thr=null
+stream-synthetic [stream]: n=6 detected={"water":6}
+    wind: min=0.0000 med=0.0000 max=0.0000 thr=null
+    rain: min=0.0000 med=0.0000 max=0.0000 thr=null
+    water: min=0.1638 med=0.2175 max=0.3942 thr=0.12311965
+    speech: min=0.0000 med=0.0000 max=0.0000 thr=0.91589057
+    music: min=0.0000 med=0.2215 max=0.2967 thr=0.35380375
+    other: min=0.0000 med=0.0000 max=0.0000 thr=null
+music-synthetic [music]: n=6 detected={"music":6}
+    wind: min=0.0000 med=0.0000 max=0.0000 thr=null
+    rain: min=0.0000 med=0.0000 max=0.0000 thr=null
+    water: min=0.0000 med=0.0000 max=0.0000 thr=0.12311965
+    speech: min=0.0000 med=0.0000 max=0.0000 thr=0.91589057
+    music: min=0.8007 med=0.8127 max=0.8265 thr=0.35380375
+    other: min=0.0000 med=0.0000 max=0.0000 thr=null
+other-synthetic [other]: n=6 detected={}
+    wind: min=0.0000 med=0.0000 max=0.0000 thr=null
+    rain: min=0.0000 med=0.0000 max=0.0000 thr=null
+    water: min=0.0000 med=0.0000 max=0.0000 thr=0.12311965
+    speech: min=0.0000 med=0.0000 max=0.0734 thr=0.91589057
+    music: min=0.1271 med=0.2194 max=0.2720 thr=0.35380375
+    other: min=0.0000 med=0.0000 max=0.0000 thr=null
+unknown_noise-synthetic []: n=6 detected={}
+    wind: min=0.0000 med=0.0000 max=0.0000 thr=null
+    rain: min=0.0000 med=0.0000 max=0.0000 thr=null
+    water: min=0.0000 med=0.0000 max=0.0000 thr=0.12311965
+    speech: min=0.0000 med=0.0000 max=0.0000 thr=0.91589057
+    music: min=0.0000 med=0.0000 max=0.0000 thr=0.35380375
+    other: min=0.0000 med=0.0000 max=0.0000 thr=null
+digital-silence []: n=3 detected={}
+    wind: min=0.0000 med=0.0000 max=0.0000 thr=null
+    rain: min=0.0000 med=0.0000 max=0.0000 thr=null
+    water: min=0.0000 med=0.0000 max=0.0000 thr=0.12311965
+    speech: min=0.0426 med=0.0592 max=0.0648 thr=0.91589057
+    music: min=0.0883 med=0.1179 max=0.3665 thr=0.35380375
+    other: min=0.0000 med=0.0000 max=0.0000 thr=null
+duration-coverage [wind]: n=5 detected={}
+    wind: min=0.0000 med=0.0000 max=0.0000 thr=null
+    rain: min=0.0000 med=0.0000 max=0.0000 thr=null
+    water: min=0.0000 med=0.0000 max=0.0406 thr=0.12311965
+    speech: min=0.0000 med=0.0000 max=0.0000 thr=0.91589057
+    music: min=0.0000 med=0.0000 max=0.0000 thr=0.35380375
+    other: min=0.0000 med=0.0000 max=0.0000 thr=null
+localized-wind-first-half [wind]: n=1 detected={}
+    wind: min=0.0000 med=0.0000 max=0.0000 thr=null
+    rain: min=0.0000 med=0.0000 max=0.0000 thr=null
+    water: min=0.0000 med=0.0000 max=0.0000 thr=0.12311965
+    speech: min=0.0000 med=0.0000 max=0.0000 thr=0.91589057
+    music: min=0.0000 med=0.0000 max=0.0000 thr=0.35380375
+    other: min=0.0000 med=0.0000 max=0.0000 thr=null
+localized-music-last-half [music]: n=1 detected={"music":1}
+    wind: min=0.0000 med=0.0000 max=0.0000 thr=null
+    rain: min=0.0000 med=0.0000 max=0.0000 thr=null
+    water: min=0.0000 med=0.0000 max=0.0000 thr=0.12311965
+    speech: min=0.0000 med=0.0000 max=0.0000 thr=0.91589057
+    music: min=0.6087 med=0.6087 max=0.6087 thr=0.35380375
+    other: min=0.0000 med=0.0000 max=0.0000 thr=null
+localized-wind-then-music [wind+music]: n=1 detected={}
+    wind: min=0.0000 med=0.0000 max=0.0000 thr=null
+    rain: min=0.0000 med=0.0000 max=0.0000 thr=null
+    water: min=0.0000 med=0.0000 max=0.0000 thr=0.12311965
+    speech: min=0.0000 med=0.0000 max=0.0000 thr=0.91589057
+    music: min=0.0932 med=0.0932 max=0.0932 thr=0.35380375
+    other: min=0.0000 med=0.0000 max=0.0000 thr=null
+clipped-low-quality []: n=1 detected={}
+    wind: min=0.0000 med=0.0000 max=0.0000 thr=null
+    rain: min=0.0000 med=0.0000 max=0.0000 thr=null
+    water: min=0.0000 med=0.0000 max=0.0000 thr=0.12311965
+    speech: min=0.0000 med=0.0000 max=0.0000 thr=0.91589057
+    music: min=0.0000 med=0.0000 max=0.0000 thr=0.35380375
+    other: min=0.0000 med=0.0000 max=0.0000 thr=null
+very-low-level-quality []: n=1 detected={}
+    wind: min=0.0000 med=0.0000 max=0.0000 thr=null
+    rain: min=0.0000 med=0.0000 max=0.0000 thr=null
+    water: min=0.0000 med=0.0000 max=0.0000 thr=0.12311965
+    speech: min=0.0285 med=0.0285 max=0.0285 thr=0.91589057
+    music: min=0.0957 med=0.0957 max=0.0957 thr=0.35380375
+    other: min=0.0000 med=0.0000 max=0.0000 thr=null
+windows-sapi-locally-generated-speech [speech]: n=6 detected={"speech":6}
+    wind: min=0.0000 med=0.0000 max=0.0000 thr=null
+    rain: min=0.0000 med=0.0000 max=0.0000 thr=null
+    water: min=0.0000 med=0.0000 max=0.0000 thr=0.12311965
+    speech: min=0.9484 med=0.9742 max=0.9837 thr=0.91589057
+    music: min=0.0000 med=0.0000 max=0.0000 thr=0.35380375
+    other: min=0.0000 med=0.0000 max=0.0000 thr=null
+mixed-wind-rain [wind+rain]: n=4 detected={}
+    wind: min=0.0000 med=0.0000 max=0.0000 thr=null
+    rain: min=0.0000 med=0.0000 max=0.0000 thr=null
+    water: min=0.0000 med=0.0000 max=0.0000 thr=0.12311965
+    speech: min=0.0000 med=0.0000 max=0.0000 thr=0.91589057
+    music: min=0.0000 med=0.0000 max=0.0000 thr=0.35380375
+    other: min=0.0000 med=0.0000 max=0.0000 thr=null
+mixed-rain-speech [rain+speech]: n=4 detected={"speech":2}
+    wind: min=0.0000 med=0.0000 max=0.0000 thr=null
+    rain: min=0.0000 med=0.0000 max=0.0000 thr=null
+    water: min=0.0000 med=0.0000 max=0.0298 thr=0.12311965
+    speech: min=0.9024 med=0.9184 max=0.9628 thr=0.91589057
+    music: min=0.0000 med=0.0000 max=0.0000 thr=0.35380375
+    other: min=0.0000 med=0.0000 max=0.0000 thr=null
+mixed-wind-music [wind+music]: n=4 detected={"music":1}
+    wind: min=0.0000 med=0.0000 max=0.0000 thr=null
+    rain: min=0.0000 med=0.0000 max=0.0000 thr=null
+    water: min=0.0000 med=0.0000 max=0.0000 thr=0.12311965
+    speech: min=0.0000 med=0.0000 max=0.0000 thr=0.91589057
+    music: min=0.2598 med=0.3174 max=0.3878 thr=0.35380375
+    other: min=0.0000 med=0.0000 max=0.0000 thr=null
+weak-background-music [rain+music]: n=20 detected={}
+    wind: min=0.0000 med=0.0000 max=0.0000 thr=null
+    rain: min=0.0000 med=0.0000 max=0.0000 thr=null
+    water: min=0.0000 med=0.0000 max=0.0000 thr=0.12311965
+    speech: min=0.0000 med=0.0000 max=0.0000 thr=0.91589057
+    music: min=0.0000 med=0.0000 max=0.0000 thr=0.35380375
+    other: min=0.0000 med=0.0000 max=0.0000 thr=null
+
+=== weak background music per-row (thread1) ===
+weak-music-rain--12db-01 split=test sc=weak-background-music exp=rain+music dur=10 qok=true q=- rms=-25.97 cfg=-12 scores={"wind":0,"rain":0,"water":0,"speech":0,"music":0,"other":0} top=Static:0.624 | White noise:0.553 | Noise:0.292 | Pink noise:0.084
+weak-music-rain--12db-02 split=test sc=weak-background-music exp=rain+music dur=10 qok=true q=- rms=-25.98 cfg=-12 scores={"wind":0,"rain":0,"water":0,"speech":0,"music":0,"other":0} top=White noise:0.528 | Static:0.443 | Noise:0.375 | Pink noise:0.111
+weak-music-rain--12db-03 split=test sc=weak-background-music exp=rain+music dur=10 qok=true q=- rms=-25.97 cfg=-12 scores={"wind":0,"rain":0,"water":0,"speech":0,"music":0,"other":0} top=Static:0.636 | White noise:0.609 | Noise:0.320 | Pink noise:0.155
+weak-music-rain--12db-04 split=test sc=weak-background-music exp=rain+music dur=10 qok=true q=- rms=-25.97 cfg=-12 scores={"wind":0,"rain":0,"water":0,"speech":0,"music":0,"other":0} top=White noise:0.589 | Static:0.457 | Noise:0.264 | Pink noise:0.099
+weak-music-rain--18db-01 split=test sc=weak-background-music exp=rain+music dur=10 qok=true q=- rms=-26.17 cfg=-18 scores={"wind":0,"rain":0,"water":0,"speech":0,"music":0,"other":0} top=Static:0.742 | White noise:0.528 | Pink noise:0.115 | Noise:0.115
+weak-music-rain--18db-02 split=test sc=weak-background-music exp=rain+music dur=10 qok=true q=- rms=-26.18 cfg=-18 scores={"wind":0,"rain":0,"water":0,"speech":0,"music":0,"other":0} top=Static:0.746 | White noise:0.592 | Pink noise:0.169 | Noise:0.149
+weak-music-rain--18db-03 split=test sc=weak-background-music exp=rain+music dur=10 qok=true q=- rms=-26.17 cfg=-18 scores={"wind":0,"rain":0,"water":0,"speech":0,"music":0,"other":0} top=Static:0.823 | White noise:0.585 | Noise:0.174 | Pink noise:0.108
+weak-music-rain--18db-04 split=test sc=weak-background-music exp=rain+music dur=10 qok=true q=- rms=-26.17 cfg=-18 scores={"wind":0,"rain":0,"water":0,"speech":0,"music":0,"other":0} top=Static:0.745 | White noise:0.615 | Pink noise:0.157 | Noise:0.157
+weak-music-rain--24db-01 split=test sc=weak-background-music exp=rain+music dur=10 qok=true q=- rms=-26.22 cfg=-24 scores={"wind":0,"rain":0,"water":0,"speech":0,"music":0,"other":0} top=Static:0.779 | White noise:0.539 | Noise:0.097 | Pink noise:0.072
+weak-music-rain--24db-02 split=test sc=weak-background-music exp=rain+music dur=10 qok=true q=- rms=-26.23 cfg=-24 scores={"wind":0,"rain":0,"water":0,"speech":0,"music":0,"other":0} top=Static:0.807 | White noise:0.553 | Noise:0.112 | Pink noise:0.097
+weak-music-rain--24db-03 split=test sc=weak-background-music exp=rain+music dur=10 qok=true q=- rms=-26.22 cfg=-24 scores={"wind":0,"rain":0,"water":0,"speech":0,"music":0,"other":0} top=Static:0.841 | White noise:0.559 | Noise:0.161 | Pink noise:0.066
+weak-music-rain--24db-04 split=test sc=weak-background-music exp=rain+music dur=10 qok=true q=- rms=-26.22 cfg=-24 scores={"wind":0,"rain":0,"water":0,"speech":0,"music":0,"other":0} top=Static:0.836 | White noise:0.614 | Noise:0.123 | Pink noise:0.083
+weak-music-rain--30db-01 split=test sc=weak-background-music exp=rain+music dur=10 qok=true q=- rms=-26.24 cfg=-30 scores={"wind":0,"rain":0,"water":0,"speech":0,"music":0,"other":0} top=Static:0.794 | White noise:0.572 | Noise:0.099 | Pink noise:0.070
+weak-music-rain--30db-02 split=test sc=weak-background-music exp=rain+music dur=10 qok=true q=- rms=-26.24 cfg=-30 scores={"wind":0,"rain":0,"water":0,"speech":0,"music":0,"other":0} top=Static:0.807 | White noise:0.549 | Noise:0.116 | Pink noise:0.088
+weak-music-rain--30db-03 split=test sc=weak-background-music exp=rain+music dur=10 qok=true q=- rms=-26.24 cfg=-30 scores={"wind":0,"rain":0,"water":0,"speech":0,"music":0,"other":0} top=Static:0.826 | White noise:0.541 | Noise:0.155 | Pink noise:0.065
+weak-music-rain--30db-04 split=test sc=weak-background-music exp=rain+music dur=10 qok=true q=- rms=-26.24 cfg=-30 scores={"wind":0,"rain":0,"water":0,"speech":0,"music":0,"other":0} top=Static:0.845 | White noise:0.633 | Noise:0.131 | Pink noise:0.076
+weak-music-rain--36db-01 split=test sc=weak-background-music exp=rain+music dur=10 qok=true q=- rms=-26.24 cfg=-36 scores={"wind":0,"rain":0,"water":0,"speech":0,"music":0,"other":0} top=Static:0.805 | White noise:0.582 | Noise:0.106 | Pink noise:0.071
+weak-music-rain--36db-02 split=test sc=weak-background-music exp=rain+music dur=10 qok=true q=- rms=-26.24 cfg=-36 scores={"wind":0,"rain":0,"water":0,"speech":0,"music":0,"other":0} top=Static:0.805 | White noise:0.553 | Noise:0.116 | Pink noise:0.092
+weak-music-rain--36db-03 split=test sc=weak-background-music exp=rain+music dur=10 qok=true q=- rms=-26.24 cfg=-36 scores={"wind":0,"rain":0,"water":0,"speech":0,"music":0,"other":0} top=Static:0.824 | White noise:0.535 | Noise:0.164 | Pink noise:0.067
+weak-music-rain--36db-04 split=test sc=weak-background-music exp=rain+music dur=10 qok=true q=- rms=-26.24 cfg=-36 scores={"wind":0,"rain":0,"water":0,"speech":0,"music":0,"other":0} top=Static:0.839 | White noise:0.623 | Noise:0.129 | Pink noise:0.078
+
+=== mixed scenes per-row (thread1) ===
+coverage-wind-then-music split=test sc=localized-wind-then-music exp=wind+music dur=20 qok=true q=- rms=-21.64 cfg=- scores={"wind":0,"rain":0,"water":0,"speech":0,"music":0.09322798,"other":0} top=White noise:0.127 | Music:0.093 | Synthesizer:0.033 | Sound effect:0.028
+test-wind-rain-01 split=test sc=mixed-wind-rain exp=wind+rain dur=10 qok=true q=- rms=-23.31 cfg=- scores={"wind":0,"rain":0,"water":0,"speech":0,"music":0,"other":0} top=Static:0.807 | White noise:0.784 | Noise:0.398 | Pink noise:0.182
+test-rain-speech-01 split=test sc=mixed-rain-speech exp=rain+speech dur=10 qok=true q=- rms=-24.75 cfg=- scores={"wind":0,"rain":0,"water":0,"speech":0.90242606,"music":0,"other":0} top=Speech:0.902 | White noise:0.170 | Static:0.169 | Female speech, woman speaking:0.030
+test-wind-music-01 split=test sc=mixed-wind-music exp=wind+music dur=10 qok=true q=- rms=-24.48 cfg=- scores={"wind":0,"rain":0,"water":0,"speech":0,"music":0.28299215,"other":0} top=Music:0.283 | Theremin:0.192 | Humming:0.085 | Singing:0.056
+test-wind-rain-02 split=test sc=mixed-wind-rain exp=wind+rain dur=10 qok=true q=- rms=-23.12 cfg=- scores={"wind":0,"rain":0,"water":0,"speech":0,"music":0,"other":0} top=White noise:0.764 | Static:0.743 | Noise:0.350 | Pink noise:0.236
+test-rain-speech-02 split=test sc=mixed-rain-speech exp=rain+speech dur=10 qok=true q=- rms=-24.75 cfg=- scores={"wind":0,"rain":0,"water":0,"speech":0.91842341,"music":0,"other":0} top=Speech:0.918 | Static:0.158 | White noise:0.141 | Female speech, woman speaking:0.033
+test-wind-music-02 split=test sc=mixed-wind-music exp=wind+music dur=10 qok=true q=- rms=-24.48 cfg=- scores={"wind":0,"rain":0,"water":0,"speech":0,"music":0.31735697,"other":0} top=Music:0.317 | Theremin:0.251 | White noise:0.053 | Opera:0.038
+test-wind-rain-03 split=test sc=mixed-wind-rain exp=wind+rain dur=10 qok=true q=- rms=-23.22 cfg=- scores={"wind":0,"rain":0,"water":0,"speech":0,"music":0,"other":0} top=Static:0.855 | White noise:0.796 | Noise:0.408 | Pink noise:0.133
+test-rain-speech-03 split=test sc=mixed-rain-speech exp=rain+speech dur=10 qok=true q=- rms=-24.75 cfg=- scores={"wind":0,"rain":0,"water":0,"speech":0.96280098,"music":0,"other":0} top=Speech:0.963 | White noise:0.015 | Female speech, woman speaking:0.010 | Inside, small room:0.010
+test-wind-music-03 split=test sc=mixed-wind-music exp=wind+music dur=10 qok=true q=- rms=-24.47 cfg=- scores={"wind":0,"rain":0,"water":0,"speech":0,"music":0.25976688,"other":0} top=Theremin:0.313 | Music:0.260 | White noise:0.090 | Humming:0.045
+test-wind-rain-04 split=test sc=mixed-wind-rain exp=wind+rain dur=10 qok=true q=- rms=-23.26 cfg=- scores={"wind":0,"rain":0,"water":0,"speech":0,"music":0,"other":0} top=White noise:0.787 | Static:0.785 | Noise:0.404 | Pink noise:0.201
+test-rain-speech-04 split=test sc=mixed-rain-speech exp=rain+speech dur=10 qok=true q=- rms=-24.76 cfg=- scores={"wind":0,"rain":0,"water":0.02980921,"speech":0.90720153,"music":0,"other":0} top=Speech:0.907 | White noise:0.142 | Static:0.100 | Inside, small room:0.037
+test-wind-music-04 split=test sc=mixed-wind-music exp=wind+music dur=10 qok=true q=- rms=-24.48 cfg=- scores={"wind":0,"rain":0,"water":0,"speech":0,"music":0.38784051,"other":0} top=Music:0.388 | Theremin:0.170 | Singing:0.053 | Humming:0.038
+weak-music-rain--12db-01 split=test sc=weak-background-music exp=rain+music dur=10 qok=true q=- rms=-25.97 cfg=-12 scores={"wind":0,"rain":0,"water":0,"speech":0,"music":0,"other":0} top=Static:0.624 | White noise:0.553 | Noise:0.292 | Pink noise:0.084
+weak-music-rain--12db-02 split=test sc=weak-background-music exp=rain+music dur=10 qok=true q=- rms=-25.98 cfg=-12 scores={"wind":0,"rain":0,"water":0,"speech":0,"music":0,"other":0} top=White noise:0.528 | Static:0.443 | Noise:0.375 | Pink noise:0.111
+weak-music-rain--12db-03 split=test sc=weak-background-music exp=rain+music dur=10 qok=true q=- rms=-25.97 cfg=-12 scores={"wind":0,"rain":0,"water":0,"speech":0,"music":0,"other":0} top=Static:0.636 | White noise:0.609 | Noise:0.320 | Pink noise:0.155
+weak-music-rain--12db-04 split=test sc=weak-background-music exp=rain+music dur=10 qok=true q=- rms=-25.97 cfg=-12 scores={"wind":0,"rain":0,"water":0,"speech":0,"music":0,"other":0} top=White noise:0.589 | Static:0.457 | Noise:0.264 | Pink noise:0.099
+weak-music-rain--18db-01 split=test sc=weak-background-music exp=rain+music dur=10 qok=true q=- rms=-26.17 cfg=-18 scores={"wind":0,"rain":0,"water":0,"speech":0,"music":0,"other":0} top=Static:0.742 | White noise:0.528 | Pink noise:0.115 | Noise:0.115
+weak-music-rain--18db-02 split=test sc=weak-background-music exp=rain+music dur=10 qok=true q=- rms=-26.18 cfg=-18 scores={"wind":0,"rain":0,"water":0,"speech":0,"music":0,"other":0} top=Static:0.746 | White noise:0.592 | Pink noise:0.169 | Noise:0.149
+weak-music-rain--18db-03 split=test sc=weak-background-music exp=rain+music dur=10 qok=true q=- rms=-26.17 cfg=-18 scores={"wind":0,"rain":0,"water":0,"speech":0,"music":0,"other":0} top=Static:0.823 | White noise:0.585 | Noise:0.174 | Pink noise:0.108
+weak-music-rain--18db-04 split=test sc=weak-background-music exp=rain+music dur=10 qok=true q=- rms=-26.17 cfg=-18 scores={"wind":0,"rain":0,"water":0,"speech":0,"music":0,"other":0} top=Static:0.745 | White noise:0.615 | Pink noise:0.157 | Noise:0.157
+weak-music-rain--24db-01 split=test sc=weak-background-music exp=rain+music dur=10 qok=true q=- rms=-26.22 cfg=-24 scores={"wind":0,"rain":0,"water":0,"speech":0,"music":0,"other":0} top=Static:0.779 | White noise:0.539 | Noise:0.097 | Pink noise:0.072
+weak-music-rain--24db-02 split=test sc=weak-background-music exp=rain+music dur=10 qok=true q=- rms=-26.23 cfg=-24 scores={"wind":0,"rain":0,"water":0,"speech":0,"music":0,"other":0} top=Static:0.807 | White noise:0.553 | Noise:0.112 | Pink noise:0.097
+weak-music-rain--24db-03 split=test sc=weak-background-music exp=rain+music dur=10 qok=true q=- rms=-26.22 cfg=-24 scores={"wind":0,"rain":0,"water":0,"speech":0,"music":0,"other":0} top=Static:0.841 | White noise:0.559 | Noise:0.161 | Pink noise:0.066
+weak-music-rain--24db-04 split=test sc=weak-background-music exp=rain+music dur=10 qok=true q=- rms=-26.22 cfg=-24 scores={"wind":0,"rain":0,"water":0,"speech":0,"music":0,"other":0} top=Static:0.836 | White noise:0.614 | Noise:0.123 | Pink noise:0.083
+weak-music-rain--30db-01 split=test sc=weak-background-music exp=rain+music dur=10 qok=true q=- rms=-26.24 cfg=-30 scores={"wind":0,"rain":0,"water":0,"speech":0,"music":0,"other":0} top=Static:0.794 | White noise:0.572 | Noise:0.099 | Pink noise:0.070
+weak-music-rain--30db-02 split=test sc=weak-background-music exp=rain+music dur=10 qok=true q=- rms=-26.24 cfg=-30 scores={"wind":0,"rain":0,"water":0,"speech":0,"music":0,"other":0} top=Static:0.807 | White noise:0.549 | Noise:0.116 | Pink noise:0.088
+weak-music-rain--30db-03 split=test sc=weak-background-music exp=rain+music dur=10 qok=true q=- rms=-26.24 cfg=-30 scores={"wind":0,"rain":0,"water":0,"speech":0,"music":0,"other":0} top=Static:0.826 | White noise:0.541 | Noise:0.155 | Pink noise:0.065
+weak-music-rain--30db-04 split=test sc=weak-background-music exp=rain+music dur=10 qok=true q=- rms=-26.24 cfg=-30 scores={"wind":0,"rain":0,"water":0,"speech":0,"music":0,"other":0} top=Static:0.845 | White noise:0.633 | Noise:0.131 | Pink noise:0.076
+weak-music-rain--36db-01 split=test sc=weak-background-music exp=rain+music dur=10 qok=true q=- rms=-26.24 cfg=-36 scores={"wind":0,"rain":0,"water":0,"speech":0,"music":0,"other":0} top=Static:0.805 | White noise:0.582 | Noise:0.106 | Pink noise:0.071
+weak-music-rain--36db-02 split=test sc=weak-background-music exp=rain+music dur=10 qok=true q=- rms=-26.24 cfg=-36 scores={"wind":0,"rain":0,"water":0,"speech":0,"music":0,"other":0} top=Static:0.805 | White noise:0.553 | Noise:0.116 | Pink noise:0.092
+weak-music-rain--36db-03 split=test sc=weak-background-music exp=rain+music dur=10 qok=true q=- rms=-26.24 cfg=-36 scores={"wind":0,"rain":0,"water":0,"speech":0,"music":0,"other":0} top=Static:0.824 | White noise:0.535 | Noise:0.164 | Pink noise:0.067
+weak-music-rain--36db-04 split=test sc=weak-background-music exp=rain+music dur=10 qok=true q=- rms=-26.24 cfg=-36 scores={"wind":0,"rain":0,"water":0,"speech":0,"music":0,"other":0} top=Static:0.839 | White noise:0.623 | Noise:0.129 | Pink noise:0.078
+
+=== all test music-positive rows (thread1) ===
+music-test-01 split=test sc=music-synthetic exp=music dur=10 qok=true q=- rms=-20.92 cfg=- scores={"wind":0,"rain":0,"water":0,"speech":0,"music":0.82653093,"other":0} top=Music:0.827 | Synthesizer:0.580 | Musical instrument:0.312 | Keyboard (musical):0.203
+music-test-02 split=test sc=music-synthetic exp=music dur=10 qok=true q=- rms=-20.92 cfg=- scores={"wind":0,"rain":0,"water":0,"speech":0,"music":0.80820107,"other":0} top=Music:0.808 | Synthesizer:0.558 | Musical instrument:0.288 | Keyboard (musical):0.176
+music-test-03 split=test sc=music-synthetic exp=music dur=10 qok=true q=- rms=-20.92 cfg=- scores={"wind":0,"rain":0,"water":0,"speech":0,"music":0.80514503,"other":0} top=Music:0.805 | Synthesizer:0.566 | Musical instrument:0.293 | Keyboard (musical):0.174
+music-test-04 split=test sc=music-synthetic exp=music dur=10 qok=true q=- rms=-20.92 cfg=- scores={"wind":0,"rain":0,"water":0,"speech":0,"music":0.81904757,"other":0} top=Music:0.819 | Synthesizer:0.557 | Musical instrument:0.308 | Keyboard (musical):0.182
+music-test-05 split=test sc=music-synthetic exp=music dur=10 qok=true q=- rms=-20.92 cfg=- scores={"wind":0,"rain":0,"water":0,"speech":0,"music":0.80069196,"other":0} top=Music:0.801 | Synthesizer:0.611 | Musical instrument:0.314 | Keyboard (musical):0.207
+music-test-06 split=test sc=music-synthetic exp=music dur=10 qok=true q=- rms=-20.92 cfg=- scores={"wind":0,"rain":0,"water":0,"speech":0,"music":0.81267369,"other":0} top=Music:0.813 | Synthesizer:0.588 | Musical instrument:0.305 | Keyboard (musical):0.199
+coverage-music-last-half split=test sc=localized-music-last-half exp=music dur=20 qok=true q=- rms=-23.93 cfg=- scores={"wind":0,"rain":0,"water":0,"speech":0,"music":0.60865772,"other":0} top=Music:0.609 | Synthesizer:0.405 | Musical instrument:0.186 | Theremin:0.148
+coverage-wind-then-music split=test sc=localized-wind-then-music exp=wind+music dur=20 qok=true q=- rms=-21.64 cfg=- scores={"wind":0,"rain":0,"water":0,"speech":0,"music":0.09322798,"other":0} top=White noise:0.127 | Music:0.093 | Synthesizer:0.033 | Sound effect:0.028
+test-wind-music-01 split=test sc=mixed-wind-music exp=wind+music dur=10 qok=true q=- rms=-24.48 cfg=- scores={"wind":0,"rain":0,"water":0,"speech":0,"music":0.28299215,"other":0} top=Music:0.283 | Theremin:0.192 | Humming:0.085 | Singing:0.056
+test-wind-music-02 split=test sc=mixed-wind-music exp=wind+music dur=10 qok=true q=- rms=-24.48 cfg=- scores={"wind":0,"rain":0,"water":0,"speech":0,"music":0.31735697,"other":0} top=Music:0.317 | Theremin:0.251 | White noise:0.053 | Opera:0.038
+test-wind-music-03 split=test sc=mixed-wind-music exp=wind+music dur=10 qok=true q=- rms=-24.47 cfg=- scores={"wind":0,"rain":0,"water":0,"speech":0,"music":0.25976688,"other":0} top=Theremin:0.313 | Music:0.260 | White noise:0.090 | Humming:0.045
+test-wind-music-04 split=test sc=mixed-wind-music exp=wind+music dur=10 qok=true q=- rms=-24.48 cfg=- scores={"wind":0,"rain":0,"water":0,"speech":0,"music":0.38784051,"other":0} top=Music:0.388 | Theremin:0.170 | Singing:0.053 | Humming:0.038
+weak-music-rain--12db-01 split=test sc=weak-background-music exp=rain+music dur=10 qok=true q=- rms=-25.97 cfg=-12 scores={"wind":0,"rain":0,"water":0,"speech":0,"music":0,"other":0} top=Static:0.624 | White noise:0.553 | Noise:0.292 | Pink noise:0.084
+weak-music-rain--12db-02 split=test sc=weak-background-music exp=rain+music dur=10 qok=true q=- rms=-25.98 cfg=-12 scores={"wind":0,"rain":0,"water":0,"speech":0,"music":0,"other":0} top=White noise:0.528 | Static:0.443 | Noise:0.375 | Pink noise:0.111
+weak-music-rain--12db-03 split=test sc=weak-background-music exp=rain+music dur=10 qok=true q=- rms=-25.97 cfg=-12 scores={"wind":0,"rain":0,"water":0,"speech":0,"music":0,"other":0} top=Static:0.636 | White noise:0.609 | Noise:0.320 | Pink noise:0.155
+weak-music-rain--12db-04 split=test sc=weak-background-music exp=rain+music dur=10 qok=true q=- rms=-25.97 cfg=-12 scores={"wind":0,"rain":0,"water":0,"speech":0,"music":0,"other":0} top=White noise:0.589 | Static:0.457 | Noise:0.264 | Pink noise:0.099
+weak-music-rain--18db-01 split=test sc=weak-background-music exp=rain+music dur=10 qok=true q=- rms=-26.17 cfg=-18 scores={"wind":0,"rain":0,"water":0,"speech":0,"music":0,"other":0} top=Static:0.742 | White noise:0.528 | Pink noise:0.115 | Noise:0.115
+weak-music-rain--18db-02 split=test sc=weak-background-music exp=rain+music dur=10 qok=true q=- rms=-26.18 cfg=-18 scores={"wind":0,"rain":0,"water":0,"speech":0,"music":0,"other":0} top=Static:0.746 | White noise:0.592 | Pink noise:0.169 | Noise:0.149
+weak-music-rain--18db-03 split=test sc=weak-background-music exp=rain+music dur=10 qok=true q=- rms=-26.17 cfg=-18 scores={"wind":0,"rain":0,"water":0,"speech":0,"music":0,"other":0} top=Static:0.823 | White noise:0.585 | Noise:0.174 | Pink noise:0.108
+weak-music-rain--18db-04 split=test sc=weak-background-music exp=rain+music dur=10 qok=true q=- rms=-26.17 cfg=-18 scores={"wind":0,"rain":0,"water":0,"speech":0,"music":0,"other":0} top=Static:0.745 | White noise:0.615 | Pink noise:0.157 | Noise:0.157
+weak-music-rain--24db-01 split=test sc=weak-background-music exp=rain+music dur=10 qok=true q=- rms=-26.22 cfg=-24 scores={"wind":0,"rain":0,"water":0,"speech":0,"music":0,"other":0} top=Static:0.779 | White noise:0.539 | Noise:0.097 | Pink noise:0.072
+weak-music-rain--24db-02 split=test sc=weak-background-music exp=rain+music dur=10 qok=true q=- rms=-26.23 cfg=-24 scores={"wind":0,"rain":0,"water":0,"speech":0,"music":0,"other":0} top=Static:0.807 | White noise:0.553 | Noise:0.112 | Pink noise:0.097
+weak-music-rain--24db-03 split=test sc=weak-background-music exp=rain+music dur=10 qok=true q=- rms=-26.22 cfg=-24 scores={"wind":0,"rain":0,"water":0,"speech":0,"music":0,"other":0} top=Static:0.841 | White noise:0.559 | Noise:0.161 | Pink noise:0.066
+weak-music-rain--24db-04 split=test sc=weak-background-music exp=rain+music dur=10 qok=true q=- rms=-26.22 cfg=-24 scores={"wind":0,"rain":0,"water":0,"speech":0,"music":0,"other":0} top=Static:0.836 | White noise:0.614 | Noise:0.123 | Pink noise:0.083
+weak-music-rain--30db-01 split=test sc=weak-background-music exp=rain+music dur=10 qok=true q=- rms=-26.24 cfg=-30 scores={"wind":0,"rain":0,"water":0,"speech":0,"music":0,"other":0} top=Static:0.794 | White noise:0.572 | Noise:0.099 | Pink noise:0.070
+weak-music-rain--30db-02 split=test sc=weak-background-music exp=rain+music dur=10 qok=true q=- rms=-26.24 cfg=-30 scores={"wind":0,"rain":0,"water":0,"speech":0,"music":0,"other":0} top=Static:0.807 | White noise:0.549 | Noise:0.116 | Pink noise:0.088
+weak-music-rain--30db-03 split=test sc=weak-background-music exp=rain+music dur=10 qok=true q=- rms=-26.24 cfg=-30 scores={"wind":0,"rain":0,"water":0,"speech":0,"music":0,"other":0} top=Static:0.826 | White noise:0.541 | Noise:0.155 | Pink noise:0.065
+weak-music-rain--30db-04 split=test sc=weak-background-music exp=rain+music dur=10 qok=true q=- rms=-26.24 cfg=-30 scores={"wind":0,"rain":0,"water":0,"speech":0,"music":0,"other":0} top=Static:0.845 | White noise:0.633 | Noise:0.131 | Pink noise:0.076
+weak-music-rain--36db-01 split=test sc=weak-background-music exp=rain+music dur=10 qok=true q=- rms=-26.24 cfg=-36 scores={"wind":0,"rain":0,"water":0,"speech":0,"music":0,"other":0} top=Static:0.805 | White noise:0.582 | Noise:0.106 | Pink noise:0.071
+weak-music-rain--36db-02 split=test sc=weak-background-music exp=rain+music dur=10 qok=true q=- rms=-26.24 cfg=-36 scores={"wind":0,"rain":0,"water":0,"speech":0,"music":0,"other":0} top=Static:0.805 | White noise:0.553 | Noise:0.116 | Pink noise:0.092
+weak-music-rain--36db-03 split=test sc=weak-background-music exp=rain+music dur=10 qok=true q=- rms=-26.24 cfg=-36 scores={"wind":0,"rain":0,"water":0,"speech":0,"music":0,"other":0} top=Static:0.824 | White noise:0.535 | Noise:0.164 | Pink noise:0.067
+weak-music-rain--36db-04 split=test sc=weak-background-music exp=rain+music dur=10 qok=true q=- rms=-26.24 cfg=-36 scores={"wind":0,"rain":0,"water":0,"speech":0,"music":0,"other":0} top=Static:0.839 | White noise:0.623 | Noise:0.129 | Pink noise:0.078
+
+=== all test speech-positive rows (thread1) ===
+speech-test-01 split=test sc=windows-sapi-locally-generated-speech exp=speech dur=undefined qok=true q=- rms=-28.86 cfg=- scores={"wind":0,"rain":0,"water":0,"speech":0.94837815,"music":0,"other":0} top=Speech:0.948 | Narration, monologue:0.030 | Female speech, woman speaking:0.012 | Speech synthesizer:0.007
+speech-test-02 split=test sc=windows-sapi-locally-generated-speech exp=speech dur=undefined qok=true q=- rms=-28.74 cfg=- scores={"wind":0,"rain":0,"water":0,"speech":0.97964305,"music":0,"other":0} top=Speech:0.980 | Narration, monologue:0.017 | Female speech, woman speaking:0.009 | Speech synthesizer:0.008
+speech-test-03 split=test sc=windows-sapi-locally-generated-speech exp=speech dur=undefined qok=true q=- rms=-29.76 cfg=- scores={"wind":0,"rain":0,"water":0,"speech":0.98367488,"music":0,"other":0} top=Speech:0.984 | Narration, monologue:0.012 | Speech synthesizer:0.008 | Female speech, woman speaking:0.007
+speech-test-04 split=test sc=windows-sapi-locally-generated-speech exp=speech dur=undefined qok=true q=- rms=-28.02 cfg=- scores={"wind":0,"rain":0,"water":0,"speech":0.97258216,"music":0,"other":0} top=Speech:0.973 | Narration, monologue:0.025 | Speech synthesizer:0.010 | Female speech, woman speaking:0.007
+speech-test-05 split=test sc=windows-sapi-locally-generated-speech exp=speech dur=undefined qok=true q=- rms=-28.82 cfg=- scores={"wind":0,"rain":0,"water":0,"speech":0.9742099,"music":0,"other":0} top=Speech:0.974 | Narration, monologue:0.020 | Speech synthesizer:0.005 | Female speech, woman speaking:0.005
+speech-test-06 split=test sc=windows-sapi-locally-generated-speech exp=speech dur=undefined qok=true q=- rms=-29.26 cfg=- scores={"wind":0,"rain":0,"water":0,"speech":0.9528051,"music":0,"other":0} top=Speech:0.953 | Narration, monologue:0.026 | Speech synthesizer:0.014 | Female speech, woman speaking:0.007
+test-rain-speech-01 split=test sc=mixed-rain-speech exp=rain+speech dur=10 qok=true q=- rms=-24.75 cfg=- scores={"wind":0,"rain":0,"water":0,"speech":0.90242606,"music":0,"other":0} top=Speech:0.902 | White noise:0.170 | Static:0.169 | Female speech, woman speaking:0.030
+test-rain-speech-02 split=test sc=mixed-rain-speech exp=rain+speech dur=10 qok=true q=- rms=-24.75 cfg=- scores={"wind":0,"rain":0,"water":0,"speech":0.91842341,"music":0,"other":0} top=Speech:0.918 | Static:0.158 | White noise:0.141 | Female speech, woman speaking:0.033
+test-rain-speech-03 split=test sc=mixed-rain-speech exp=rain+speech dur=10 qok=true q=- rms=-24.75 cfg=- scores={"wind":0,"rain":0,"water":0,"speech":0.96280098,"music":0,"other":0} top=Speech:0.963 | White noise:0.015 | Female speech, woman speaking:0.010 | Inside, small room:0.010
+test-rain-speech-04 split=test sc=mixed-rain-speech exp=rain+speech dur=10 qok=true q=- rms=-24.76 cfg=- scores={"wind":0,"rain":0,"water":0.02980921,"speech":0.90720153,"music":0,"other":0} top=Speech:0.907 | White noise:0.142 | Static:0.100 | Inside, small room:0.037
+
+=== duration coverage (thread1) ===
+{"id":"wind-duration-0.5s","durationSeconds":0.5,"quality":{"ok":false,"reasons":["duration-under-1s"],"durationSeconds":0.5,"rmsDbfs":-22.5,"peak":0.27216,"clippedRatio":0},"scores":{"wind":0,"rain":0,"water":0,"speech":0,"music":0,"other":0},"rtf":20.033}
+{"id":"wind-duration-2s","durationSeconds":2,"quality":{"ok":true,"reasons":[],"durationSeconds":2,"rmsDbfs":-22.5,"peak":0.33514,"clippedRatio":0},"scores":{"wind":0,"rain":0,"water":0.04055861,"speech":0,"music":0,"other":0},"rtf":12.72115}
+{"id":"wind-duration-5s","durationSeconds":5,"quality":{"ok":true,"reasons":[],"durationSeconds":5,"rmsDbfs":-22.5,"peak":0.35654,"clippedRatio":0},"scores":{"wind":0,"rain":0,"water":0,"speech":0,"music":0,"other":0},"rtf":12.20576}
+{"id":"wind-duration-10s","durationSeconds":10,"quality":{"ok":true,"reasons":[],"durationSeconds":10,"rmsDbfs":-22.5,"peak":0.38184,"clippedRatio":0},"scores":{"wind":0,"rain":0,"water":0,"speech":0,"music":0,"other":0},"rtf":12.77492}
+{"id":"wind-duration-20s","durationSeconds":20,"quality":{"ok":true,"reasons":[],"durationSeconds":20,"rmsDbfs":-22.5,"peak":0.39313,"clippedRatio":0},"scores":{"wind":0,"rain":0,"water":0,"speech":0,"music":0,"other":0},"rtf":15.13494}
+
+=== window coverage (thread1): n=85 ===
+wind-synthetic [wind]: n=6 detected={}
+rain-synthetic [rain]: n=6 detected={}
+stream-synthetic [stream]: n=6 detected={"water":6}
+music-synthetic [music]: n=6 detected={"music":6}
+other-synthetic [other]: n=6 detected={}
+unknown_noise-synthetic []: n=6 detected={}
+digital-silence []: n=2 detected={}
+duration-coverage [wind]: n=4 detected={}
+localized-wind-first-half [wind]: n=3 detected={}
+localized-music-last-half [music]: n=3 detected={"music":2}
+localized-wind-then-music [wind+music]: n=3 detected={"music":1}
+clipped-low-quality []: n=1 detected={}
+very-low-level-quality []: n=1 detected={}
+mixed-wind-rain [wind+rain]: n=4 detected={}
+mixed-rain-speech [rain+speech]: n=4 detected={"speech":2}
+mixed-wind-music [wind+music]: n=4 detected={"music":1}
+weak-background-music [rain+music]: n=20 detected={}
+
+=== repeated 10s RSS samples (bytes) & latency ===
+threads=1 rss=[543862784,544763904,545026048,545292288,545824768,546160640,546426880,546762752,547295232,547631104,547905536,548241408,548773888,549109760,549376000,549711872,550244352,550580224,550846464,551178240] growth=7315456 wall=2604.878 cpuMs=19062 wallMs=19129.562
+threads=2 rss=[544403456,545050624,545316864,545902592,546168832,546504704,546770944,547303424,547639296,547905536,548241408,548782080,549117952,549384192,549986304,550252544,550621184,550887424,551489536,551755776] growth=7352320 wall=1942.924 cpuMs=25702 wallMs=12831.605
+threads=4 rss=[544825344,545304576,545574912,546181120,546451456,546791424,547061760,547667968,547938304,548278272,548560896,549167104,549437440,549777408,550047744,550584320,550924288,551194624,551800832,552140800] growth=7315456 wall=1387.484 cpuMs=38807 wallMs=9623.821
+
+=== thread consistency (scores identical across threads?) ===
+diffs=15 maxDiff=0.0022281999999999996
+
+=== native lifecycle & errorRecovery ===
+{"audioTaggingPrototypeMethods":["compute","createStream"],"offlineStreamPrototypeMethods":["acceptWaveform","setOption"],"audioTaggingExplicitReleaseMethods":[],"offlineStreamExplicitReleaseMethods":[],"computeIsSynchronous":true}
+errorRecovery thread1={"invalidInputRejected":true,"subsequentValidInference":true,"errorName":"TypeError"}

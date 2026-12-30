@@ -1,0 +1,92 @@
+{
+    "schema":  "h05-r3.windows-local-environment.v1",
+    "measuredDateLocal":  "2026-12-30",
+    "operatingSystem":  {
+                            "caption":  "Microsoft Windows 11 家庭中文版",
+                            "version":  "10.0.26100",
+                            "build":  "26100",
+                            "workerOsRelease":  "10.0.26100"
+                        },
+    "windowsPowerShell":  {
+                              "path":  "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe",
+                              "edition":  "Desktop",
+                              "version":  "5.1.26100.1591"
+                          },
+    "node":  {
+                 "version":  "v24.22.3",
+                 "arch":  "x64",
+                 "platform":  "win32",
+                 "resolution":  "reused DSH primary runtime node.exe (no global install)"
+             },
+    "npm":  {
+                "versionUsedForPassingRuns":  "11.21.3",
+                "firstAttemptVersion":  "12.2.3",
+                "note":  "npm was not on PATH; npm tarballs were unpacked into an isolated tools directory and invoked through a shim; see report section on runner/npm defect"
+            },
+    "cpu":  {
+                "model":  "Intel(R) Core(TM) i5-14600KF",
+                "physicalCores":  14,
+                "logicalProcessors":  20,
+                "workerReportedLogicalCpuCount":  20
+            },
+    "memory":  {
+                   "totalBytes":  34138931200,
+                   "workerReportedTotalBytes":  34138931200
+               },
+    "candidate":  {
+                      "branch":  "codex/r4-h05-r3-zipformer-isolated-20261230",
+                      "pr":  39,
+                      "headSha":  "f9a239b717c1022727f251c9f3886dd7ffbff3c1",
+                      "worktreeCleanBeforeAndAfter":  true,
+                      "modifiedByMeasurement":  false
+                  },
+    "model":  {
+                  "model":  {
+                                "name":  "model.int8.onnx",
+                                "sha256":  "69304b8a1b96bbe6b7d16c24079f0732c65faf3568a14cb82a8238c709afe76c",
+                                "bytes":  27038066,
+                                "expectedSha256":  "69304b8a1b96bbe6b7d16c24079f0732c65faf3568a14cb82a8238c709afe76c"
+                            },
+                  "labels":  {
+                                 "name":  "class_labels_indices.csv",
+                                 "sha256":  "cdd1049833c4b86127c2773ac0d14a2754b6a6d0d1798002ed5c66e699708429",
+                                 "bytes":  14675,
+                                 "expectedSha256":  null
+                             },
+                  "readme":  {
+                                 "name":  "README.md",
+                                 "sha256":  "a00e3521a62cf6d6fc6fc9b0ce1779cf637ffab77b017e7cf48851cb187909a6",
+                                 "bytes":  243,
+                                 "expectedSha256":  null
+                             },
+                  "license":  {
+                                  "name":  "LICENSE-2.0.txt",
+                                  "sha256":  "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+                                  "bytes":  11358,
+                                  "expectedSha256":  null
+                              }
+              },
+    "runtimeIntegrity":  {
+                             "package":  "sherpa-onnx-node",
+                             "version":  "1.13.8",
+                             "sourceLockfile":  "DSH Host 0.3.0-rc.5 pinned pnpm-lock.yaml",
+                             "runtimeIntegrity":  "sha512-MsDMBdhLFTZ1GwvcGSSQhnS7g/EA8OMH6IYysCVUOM7j8Icty9KRc0E6YT1A5fWBsZwRfKOeh88QC95aRvS8ag==",
+                             "windowsX64OptionalDependencyIntegrity":  "sha512-oZF1c9VPOKtMwn83Bboc5XSWL+76BRoyB3eUuVnCknBKxwSULZU2Foia9VHWzU+n4I12rPsP6z6H9Rp1hD9o8g=="
+                         },
+    "resultDirs":  {
+                       "workDirLeaf":  "xiaoman-h05-r3",
+                       "workDirTotalBytes":  94858032,
+                       "resultsDirBytes":  897793,
+                       "evidenceBeforeDeliveryBytes":  2035369,
+                       "toolsDirBytes":  30869917
+                   },
+    "runs":  {
+                 "run1":  "FAILED before inference: npm 12.2.3 --no-save did not write runtime/package-lock.json",
+                 "run2":  "FAILED before inference: npm 11.21.3 --no-save still did not write root lock",
+                 "run3":  "PASS exit 0, full candidate harness, 1/2/4 threads",
+                 "run4":  "PASS exit 0, full candidate harness repeat, ~90.5 s"
+             },
+    "resourceProbe":  {
+                          "note":  "processMaxRssBytes from worker JSON is the raw process.resourceUsage().maxRSS value (Windows kilobytes), not bytes; 621572 KB = 607.0 MiB. peakSampledRssBytes is bytes."
+                      }
+}

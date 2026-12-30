@@ -1,0 +1,1891 @@
+threads,id,split,class_index,class_name,score
+1,wind-cal-01,calibration,520,"White noise",0.837064266204834
+1,wind-cal-01,calibration,515,"Static",0.5427590012550354
+1,wind-cal-01,calibration,521,"Pink noise",0.39577579498291016
+1,wind-cal-01,calibration,513,"Noise",0.21045058965682983
+1,wind-cal-01,calibration,506,"Inside, small room",0.014391899108886719
+1,wind-cal-02,calibration,520,"White noise",0.8792828321456909
+1,wind-cal-02,calibration,515,"Static",0.7463787794113159
+1,wind-cal-02,calibration,521,"Pink noise",0.48313766717910767
+1,wind-cal-02,calibration,513,"Noise",0.42752042412757874
+1,wind-cal-02,calibration,525,"Radio",0.016900837421417236
+1,wind-cal-03,calibration,520,"White noise",0.9014269113540649
+1,wind-cal-03,calibration,515,"Static",0.7146676182746887
+1,wind-cal-03,calibration,521,"Pink noise",0.5427365899085999
+1,wind-cal-03,calibration,513,"Noise",0.4688705801963806
+1,wind-cal-03,calibration,506,"Inside, small room",0.019939959049224854
+1,wind-cal-04,calibration,520,"White noise",0.868352472782135
+1,wind-cal-04,calibration,515,"Static",0.7479289174079895
+1,wind-cal-04,calibration,513,"Noise",0.4535631835460663
+1,wind-cal-04,calibration,521,"Pink noise",0.438446968793869
+1,wind-cal-04,calibration,525,"Radio",0.02085939049720764
+1,wind-test-01,test,520,"White noise",0.8902456760406494
+1,wind-test-01,test,521,"Pink noise",0.5642067193984985
+1,wind-test-01,test,515,"Static",0.5572035908699036
+1,wind-test-01,test,513,"Noise",0.5193253755569458
+1,wind-test-01,test,506,"Inside, small room",0.023276448249816895
+1,wind-test-02,test,520,"White noise",0.8929150104522705
+1,wind-test-02,test,515,"Static",0.6679034233093262
+1,wind-test-02,test,521,"Pink noise",0.5363660454750061
+1,wind-test-02,test,513,"Noise",0.5017627477645874
+1,wind-test-02,test,506,"Inside, small room",0.018858134746551514
+1,wind-test-03,test,520,"White noise",0.9046581387519836
+1,wind-test-03,test,515,"Static",0.6929563879966736
+1,wind-test-03,test,513,"Noise",0.5760932564735413
+1,wind-test-03,test,521,"Pink noise",0.5433651208877563
+1,wind-test-03,test,506,"Inside, small room",0.019831925630569458
+1,wind-test-04,test,520,"White noise",0.9031993746757507
+1,wind-test-04,test,515,"Static",0.6701903939247131
+1,wind-test-04,test,513,"Noise",0.5492647886276245
+1,wind-test-04,test,521,"Pink noise",0.47244691848754883
+1,wind-test-04,test,506,"Inside, small room",0.021974414587020874
+1,wind-test-05,test,520,"White noise",0.9068824052810669
+1,wind-test-05,test,515,"Static",0.7411245703697205
+1,wind-test-05,test,513,"Noise",0.49511975049972534
+1,wind-test-05,test,521,"Pink noise",0.462504506111145
+1,wind-test-05,test,525,"Radio",0.02273586392402649
+1,wind-test-06,test,520,"White noise",0.9075230956077576
+1,wind-test-06,test,515,"Static",0.6357944011688232
+1,wind-test-06,test,513,"Noise",0.5595659017562866
+1,wind-test-06,test,521,"Pink noise",0.5106514692306519
+1,wind-test-06,test,506,"Inside, small room",0.022580713033676147
+1,rain-cal-01,calibration,515,"Static",0.7727299928665161
+1,rain-cal-01,calibration,520,"White noise",0.5697611570358276
+1,rain-cal-01,calibration,513,"Noise",0.1100759208202362
+1,rain-cal-01,calibration,525,"Radio",0.06021696329116821
+1,rain-cal-01,calibration,521,"Pink noise",0.05015832185745239
+1,rain-cal-02,calibration,515,"Static",0.8165611028671265
+1,rain-cal-02,calibration,520,"White noise",0.6034829616546631
+1,rain-cal-02,calibration,513,"Noise",0.0862014889717102
+1,rain-cal-02,calibration,525,"Radio",0.043535083532333374
+1,rain-cal-02,calibration,506,"Inside, small room",0.03905990719795227
+1,rain-cal-03,calibration,515,"Static",0.7755223512649536
+1,rain-cal-03,calibration,520,"White noise",0.6146005392074585
+1,rain-cal-03,calibration,513,"Noise",0.10144761204719543
+1,rain-cal-03,calibration,521,"Pink noise",0.09027448296546936
+1,rain-cal-03,calibration,525,"Radio",0.04557862877845764
+1,rain-cal-04,calibration,515,"Static",0.8110372424125671
+1,rain-cal-04,calibration,520,"White noise",0.6255177855491638
+1,rain-cal-04,calibration,513,"Noise",0.11857569217681885
+1,rain-cal-04,calibration,525,"Radio",0.05326765775680542
+1,rain-cal-04,calibration,521,"Pink noise",0.04785904288291931
+1,rain-test-01,test,515,"Static",0.8006972670555115
+1,rain-test-01,test,520,"White noise",0.5785186886787415
+1,rain-test-01,test,513,"Noise",0.08845952153205872
+1,rain-test-01,test,525,"Radio",0.04904377460479736
+1,rain-test-01,test,521,"Pink noise",0.038391321897506714
+1,rain-test-02,test,515,"Static",0.7931955456733704
+1,rain-test-02,test,520,"White noise",0.5700709819793701
+1,rain-test-02,test,513,"Noise",0.10252127051353455
+1,rain-test-02,test,521,"Pink noise",0.052688390016555786
+1,rain-test-02,test,453,"Spray",0.050177037715911865
+1,rain-test-03,test,515,"Static",0.816464900970459
+1,rain-test-03,test,520,"White noise",0.5610628128051758
+1,rain-test-03,test,513,"Noise",0.13327211141586304
+1,rain-test-03,test,525,"Radio",0.051869332790374756
+1,rain-test-03,test,521,"Pink noise",0.039483457803726196
+1,rain-test-04,test,515,"Static",0.8394439220428467
+1,rain-test-04,test,520,"White noise",0.6486695408821106
+1,rain-test-04,test,513,"Noise",0.1254655122756958
+1,rain-test-04,test,525,"Radio",0.05607488751411438
+1,rain-test-04,test,521,"Pink noise",0.050180673599243164
+1,rain-test-05,test,515,"Static",0.7778454422950745
+1,rain-test-05,test,520,"White noise",0.5085523128509521
+1,rain-test-05,test,513,"Noise",0.0719587504863739
+1,rain-test-05,test,525,"Radio",0.07049888372421265
+1,rain-test-05,test,506,"Inside, small room",0.0395524799823761
+1,rain-test-06,test,515,"Static",0.7926347255706787
+1,rain-test-06,test,520,"White noise",0.5449250340461731
+1,rain-test-06,test,513,"Noise",0.09223917126655579
+1,rain-test-06,test,525,"Radio",0.06516233086585999
+1,rain-test-06,test,506,"Inside, small room",0.035887330770492554
+1,stream-cal-01,calibration,521,"Pink noise",0.31847816705703735
+1,stream-cal-01,calibration,520,"White noise",0.2593124508857727
+1,stream-cal-01,calibration,137,"Music",0.19708621501922607
+1,stream-cal-01,calibration,293,"Waterfall",0.1947936713695526
+1,stream-cal-01,calibration,284,"Rustling leaves",0.049066513776779175
+1,stream-cal-02,calibration,521,"Pink noise",0.4409600496292114
+1,stream-cal-02,calibration,520,"White noise",0.27801311016082764
+1,stream-cal-02,calibration,293,"Waterfall",0.2521919012069702
+1,stream-cal-02,calibration,137,"Music",0.2196706235408783
+1,stream-cal-02,calibration,515,"Static",0.05742928385734558
+1,stream-cal-03,calibration,520,"White noise",0.47174072265625
+1,stream-cal-03,calibration,521,"Pink noise",0.43759816884994507
+1,stream-cal-03,calibration,293,"Waterfall",0.12311965227127075
+1,stream-cal-03,calibration,137,"Music",0.10168862342834473
+1,stream-cal-03,calibration,513,"Noise",0.07289355993270874
+1,stream-cal-04,calibration,520,"White noise",0.7118493318557739
+1,stream-cal-04,calibration,521,"Pink noise",0.6710614562034607
+1,stream-cal-04,calibration,513,"Noise",0.15446755290031433
+1,stream-cal-04,calibration,293,"Waterfall",0.146018385887146
+1,stream-cal-04,calibration,515,"Static",0.11409345269203186
+1,stream-test-01,test,521,"Pink noise",0.5387002229690552
+1,stream-test-01,test,520,"White noise",0.25743773579597473
+1,stream-test-01,test,137,"Music",0.2485264539718628
+1,stream-test-01,test,293,"Waterfall",0.18032443523406982
+1,stream-test-01,test,510,"Outside, rural or natural",0.07149505615234375
+1,stream-test-02,test,521,"Pink noise",0.7080435752868652
+1,stream-test-02,test,520,"White noise",0.5722696185112
+1,stream-test-02,test,293,"Waterfall",0.21752965450286865
+1,stream-test-02,test,137,"Music",0.1198822557926178
+1,stream-test-02,test,513,"Noise",0.10744702816009521
+1,stream-test-03,test,521,"Pink noise",0.6164694428443909
+1,stream-test-03,test,520,"White noise",0.4158644378185272
+1,stream-test-03,test,293,"Waterfall",0.23630660772323608
+1,stream-test-03,test,137,"Music",0.2214597463607788
+1,stream-test-03,test,515,"Static",0.07639291882514954
+1,stream-test-04,test,521,"Pink noise",0.548410952091217
+1,stream-test-04,test,520,"White noise",0.42098701000213623
+1,stream-test-04,test,293,"Waterfall",0.39417389035224915
+1,stream-test-04,test,137,"Music",0.09383243322372437
+1,stream-test-04,test,510,"Outside, rural or natural",0.07371670007705688
+1,stream-test-05,test,520,"White noise",0.607206404209137
+1,stream-test-05,test,521,"Pink noise",0.5763156414031982
+1,stream-test-05,test,293,"Waterfall",0.16384217143058777
+1,stream-test-05,test,515,"Static",0.13005071878433228
+1,stream-test-05,test,513,"Noise",0.1201634407043457
+1,stream-test-06,test,521,"Pink noise",0.5804281234741211
+1,stream-test-06,test,520,"White noise",0.350310742855072
+1,stream-test-06,test,137,"Music",0.29670894145965576
+1,stream-test-06,test,293,"Waterfall",0.1801566481590271
+1,stream-test-06,test,510,"Outside, rural or natural",0.069394052028656
+1,music-cal-01,calibration,137,"Music",0.8112478256225586
+1,music-cal-01,calibration,158,"Synthesizer",0.5870705246925354
+1,music-cal-01,calibration,138,"Musical instrument",0.3049980700016022
+1,music-cal-01,calibration,152,"Keyboard (musical)",0.19460907578468323
+1,music-cal-01,calibration,159,"Sampler",0.1407909393310547
+1,music-cal-02,calibration,137,"Music",0.8000252842903137
+1,music-cal-02,calibration,158,"Synthesizer",0.5902436971664429
+1,music-cal-02,calibration,138,"Musical instrument",0.3032277822494507
+1,music-cal-02,calibration,152,"Keyboard (musical)",0.195943683385849
+1,music-cal-02,calibration,159,"Sampler",0.14925986528396606
+1,music-cal-03,calibration,137,"Music",0.8071514368057251
+1,music-cal-03,calibration,158,"Synthesizer",0.5799875855445862
+1,music-cal-03,calibration,138,"Musical instrument",0.3004302978515625
+1,music-cal-03,calibration,152,"Keyboard (musical)",0.18576183915138245
+1,music-cal-03,calibration,159,"Sampler",0.14362719655036926
+1,music-cal-04,calibration,137,"Music",0.8153890371322632
+1,music-cal-04,calibration,158,"Synthesizer",0.5595431923866272
+1,music-cal-04,calibration,138,"Musical instrument",0.29687729477882385
+1,music-cal-04,calibration,152,"Keyboard (musical)",0.17824068665504456
+1,music-cal-04,calibration,159,"Sampler",0.13447165489196777
+1,music-test-01,test,137,"Music",0.826530933380127
+1,music-test-01,test,158,"Synthesizer",0.5801414251327515
+1,music-test-01,test,138,"Musical instrument",0.3116491138935089
+1,music-test-01,test,152,"Keyboard (musical)",0.20282796025276184
+1,music-test-01,test,159,"Sampler",0.15145936608314514
+1,music-test-02,test,137,"Music",0.8082010746002197
+1,music-test-02,test,158,"Synthesizer",0.5576876997947693
+1,music-test-02,test,138,"Musical instrument",0.2878461480140686
+1,music-test-02,test,152,"Keyboard (musical)",0.17613288760185242
+1,music-test-02,test,159,"Sampler",0.13898736238479614
+1,music-test-03,test,137,"Music",0.8051450252532959
+1,music-test-03,test,158,"Synthesizer",0.5660077929496765
+1,music-test-03,test,138,"Musical instrument",0.29343390464782715
+1,music-test-03,test,152,"Keyboard (musical)",0.17424771189689636
+1,music-test-03,test,159,"Sampler",0.13913264870643616
+1,music-test-04,test,137,"Music",0.8190475702285767
+1,music-test-04,test,158,"Synthesizer",0.5569286346435547
+1,music-test-04,test,138,"Musical instrument",0.30785590410232544
+1,music-test-04,test,152,"Keyboard (musical)",0.18239706754684448
+1,music-test-04,test,159,"Sampler",0.1405707597732544
+1,music-test-05,test,137,"Music",0.8006919622421265
+1,music-test-05,test,158,"Synthesizer",0.610645055770874
+1,music-test-05,test,138,"Musical instrument",0.3143167495727539
+1,music-test-05,test,152,"Keyboard (musical)",0.20686310529708862
+1,music-test-05,test,159,"Sampler",0.14966759085655212
+1,music-test-06,test,137,"Music",0.8126736879348755
+1,music-test-06,test,158,"Synthesizer",0.5882986783981323
+1,music-test-06,test,138,"Musical instrument",0.3050776720046997
+1,music-test-06,test,152,"Keyboard (musical)",0.1988663375377655
+1,music-test-06,test,159,"Sampler",0.14663618803024292
+1,other-cal-01,calibration,442,"Chink, clink",0.2985813617706299
+1,other-cal-01,calibration,137,"Music",0.27666205167770386
+1,other-cal-01,calibration,0,"Speech",0.0643872618675232
+1,other-cal-01,calibration,92,"Cowbell",0.05893683433532715
+1,other-cal-01,calibration,173,"Wood block",0.05608469247817993
+1,other-cal-02,calibration,137,"Music",0.1400376856327057
+1,other-cal-02,calibration,442,"Chink, clink",0.08718279004096985
+1,other-cal-02,calibration,506,"Inside, small room",0.04647153615951538
+1,other-cal-02,calibration,500,"Silence",0.04032149910926819
+1,other-cal-02,calibration,161,"Percussion",0.037425071001052856
+1,other-cal-03,calibration,137,"Music",0.1779564619064331
+1,other-cal-03,calibration,0,"Speech",0.03281620144844055
+1,other-cal-03,calibration,407,"Tick",0.02395138144493103
+1,other-cal-03,calibration,510,"Outside, rural or natural",0.018081694841384888
+1,other-cal-03,calibration,161,"Percussion",0.01757025718688965
+1,other-cal-04,calibration,137,"Music",0.2993904650211334
+1,other-cal-04,calibration,173,"Wood block",0.18076565861701965
+1,other-cal-04,calibration,442,"Chink, clink",0.08239537477493286
+1,other-cal-04,calibration,161,"Percussion",0.08132374286651611
+1,other-cal-04,calibration,510,"Outside, rural or natural",0.061388105154037476
+1,other-test-01,test,442,"Chink, clink",0.3066493272781372
+1,other-test-01,test,137,"Music",0.1270570158958435
+1,other-test-01,test,506,"Inside, small room",0.08392831683158875
+1,other-test-01,test,418,"Tools",0.05430319905281067
+1,other-test-01,test,364,"Dishes, pots, and pans",0.049684375524520874
+1,other-test-02,test,442,"Chink, clink",0.44580379128456116
+1,other-test-02,test,137,"Music",0.18437400460243225
+1,other-test-02,test,500,"Silence",0.08494797348976135
+1,other-test-02,test,441,"Glass",0.06890720129013062
+1,other-test-02,test,364,"Dishes, pots, and pans",0.06720864772796631
+1,other-test-03,test,137,"Music",0.16815567016601562
+1,other-test-03,test,407,"Tick",0.08828261494636536
+1,other-test-03,test,173,"Wood block",0.07621458172798157
+1,other-test-03,test,442,"Chink, clink",0.07591515779495239
+1,other-test-03,test,0,"Speech",0.06192007660865784
+1,other-test-04,test,137,"Music",0.2720283269882202
+1,other-test-04,test,173,"Wood block",0.08770346641540527
+1,other-test-04,test,407,"Tick",0.08235543966293335
+1,other-test-04,test,0,"Speech",0.07341113686561584
+1,other-test-04,test,161,"Percussion",0.06604069471359253
+1,other-test-05,test,442,"Chink, clink",0.48409491777420044
+1,other-test-05,test,137,"Music",0.2193584144115448
+1,other-test-05,test,441,"Glass",0.14628654718399048
+1,other-test-05,test,364,"Dishes, pots, and pans",0.06867250800132751
+1,other-test-05,test,506,"Inside, small room",0.061959028244018555
+1,other-test-06,test,137,"Music",0.2213972508907318
+1,other-test-06,test,173,"Wood block",0.18289592862129211
+1,other-test-06,test,161,"Percussion",0.10496318340301514
+1,other-test-06,test,442,"Chink, clink",0.06914174556732178
+1,other-test-06,test,407,"Tick",0.06207543611526489
+1,unknown_noise-cal-01,calibration,515,"Static",0.8224780559539795
+1,unknown_noise-cal-01,calibration,520,"White noise",0.7967748045921326
+1,unknown_noise-cal-01,calibration,513,"Noise",0.24998021125793457
+1,unknown_noise-cal-01,calibration,521,"Pink noise",0.10131698846817017
+1,unknown_noise-cal-01,calibration,453,"Spray",0.07452818751335144
+1,unknown_noise-cal-02,calibration,520,"White noise",0.7473101615905762
+1,unknown_noise-cal-02,calibration,515,"Static",0.7287266254425049
+1,unknown_noise-cal-02,calibration,513,"Noise",0.24258440732955933
+1,unknown_noise-cal-02,calibration,521,"Pink noise",0.12025818228721619
+1,unknown_noise-cal-02,calibration,453,"Spray",0.07220494747161865
+1,unknown_noise-cal-03,calibration,515,"Static",0.7778978943824768
+1,unknown_noise-cal-03,calibration,520,"White noise",0.7699640393257141
+1,unknown_noise-cal-03,calibration,513,"Noise",0.24263796210289001
+1,unknown_noise-cal-03,calibration,453,"Spray",0.09793418645858765
+1,unknown_noise-cal-03,calibration,521,"Pink noise",0.0767461359500885
+1,unknown_noise-cal-04,calibration,515,"Static",0.8107970952987671
+1,unknown_noise-cal-04,calibration,520,"White noise",0.7967681884765625
+1,unknown_noise-cal-04,calibration,513,"Noise",0.21350368857383728
+1,unknown_noise-cal-04,calibration,453,"Spray",0.09988081455230713
+1,unknown_noise-cal-04,calibration,521,"Pink noise",0.09516510367393494
+1,unknown_noise-test-01,test,515,"Static",0.790300726890564
+1,unknown_noise-test-01,test,520,"White noise",0.7630949020385742
+1,unknown_noise-test-01,test,513,"Noise",0.2855137586593628
+1,unknown_noise-test-01,test,521,"Pink noise",0.08784595131874084
+1,unknown_noise-test-01,test,453,"Spray",0.06616055965423584
+1,unknown_noise-test-02,test,515,"Static",0.7599402666091919
+1,unknown_noise-test-02,test,520,"White noise",0.7502478361129761
+1,unknown_noise-test-02,test,513,"Noise",0.23144134879112244
+1,unknown_noise-test-02,test,521,"Pink noise",0.09361836314201355
+1,unknown_noise-test-02,test,453,"Spray",0.06773805618286133
+1,unknown_noise-test-03,test,515,"Static",0.7606626749038696
+1,unknown_noise-test-03,test,520,"White noise",0.735476016998291
+1,unknown_noise-test-03,test,513,"Noise",0.2093440592288971
+1,unknown_noise-test-03,test,453,"Spray",0.09711781144142151
+1,unknown_noise-test-03,test,521,"Pink noise",0.09155669808387756
+1,unknown_noise-test-04,test,515,"Static",0.7913904786109924
+1,unknown_noise-test-04,test,520,"White noise",0.7498064637184143
+1,unknown_noise-test-04,test,513,"Noise",0.22148612141609192
+1,unknown_noise-test-04,test,453,"Spray",0.10891059041023254
+1,unknown_noise-test-04,test,521,"Pink noise",0.09917452931404114
+1,unknown_noise-test-05,test,515,"Static",0.802253246307373
+1,unknown_noise-test-05,test,520,"White noise",0.783474326133728
+1,unknown_noise-test-05,test,513,"Noise",0.24869069457054138
+1,unknown_noise-test-05,test,453,"Spray",0.09098425507545471
+1,unknown_noise-test-05,test,521,"Pink noise",0.08036452531814575
+1,unknown_noise-test-06,test,515,"Static",0.7912828326225281
+1,unknown_noise-test-06,test,520,"White noise",0.7507519721984863
+1,unknown_noise-test-06,test,513,"Noise",0.23185575008392334
+1,unknown_noise-test-06,test,521,"Pink noise",0.10612869262695312
+1,unknown_noise-test-06,test,453,"Spray",0.0657501220703125
+1,silence-cal-1,calibration,500,"Silence",0.9093874096870422
+1,silence-cal-1,calibration,137,"Music",0.10098958015441895
+1,silence-cal-1,calibration,0,"Speech",0.05403435230255127
+1,silence-cal-1,calibration,300,"Vehicle",0.021690160036087036
+1,silence-cal-1,calibration,510,"Outside, rural or natural",0.005132943391799927
+1,silence-cal-2,calibration,500,"Silence",0.922935962677002
+1,silence-cal-2,calibration,137,"Music",0.07877457141876221
+1,silence-cal-2,calibration,0,"Speech",0.040319859981536865
+1,silence-cal-2,calibration,300,"Vehicle",0.023340284824371338
+1,silence-cal-2,calibration,510,"Outside, rural or natural",0.005234390497207642
+1,silence-test-1,test,500,"Silence",0.9285182952880859
+1,silence-test-1,test,137,"Music",0.08831435441970825
+1,silence-test-1,test,0,"Speech",0.04259154200553894
+1,silence-test-1,test,300,"Vehicle",0.018676310777664185
+1,silence-test-1,test,510,"Outside, rural or natural",0.004974931478500366
+1,silence-test-2,test,137,"Music",0.3664582073688507
+1,silence-test-2,test,500,"Silence",0.27224668860435486
+1,silence-test-2,test,0,"Speech",0.06478676199913025
+1,silence-test-2,test,300,"Vehicle",0.012147843837738037
+1,silence-test-2,test,506,"Inside, small room",0.00989106297492981
+1,silence-test-3,test,500,"Silence",0.8741482496261597
+1,silence-test-3,test,137,"Music",0.11788928508758545
+1,silence-test-3,test,0,"Speech",0.059242188930511475
+1,silence-test-3,test,300,"Vehicle",0.022879987955093384
+1,silence-test-3,test,510,"Outside, rural or natural",0.006656438112258911
+1,wind-duration-0.5s,test,504,"Sound effect",0.043304622173309326
+1,wind-duration-0.5s,test,300,"Vehicle",0.03532269597053528
+1,wind-duration-0.5s,test,520,"White noise",0.03493878245353699
+1,wind-duration-0.5s,test,515,"Static",0.0286523699760437
+1,wind-duration-0.5s,test,500,"Silence",0.023261845111846924
+1,wind-duration-2s,test,520,"White noise",0.7745411396026611
+1,wind-duration-2s,test,521,"Pink noise",0.5377286076545715
+1,wind-duration-2s,test,515,"Static",0.3215354084968567
+1,wind-duration-2s,test,513,"Noise",0.12217438220977783
+1,wind-duration-2s,test,293,"Waterfall",0.04055860638618469
+1,wind-duration-5s,test,515,"Static",0.7785303592681885
+1,wind-duration-5s,test,520,"White noise",0.7540022730827332
+1,wind-duration-5s,test,521,"Pink noise",0.4021471440792084
+1,wind-duration-5s,test,513,"Noise",0.06200575828552246
+1,wind-duration-5s,test,453,"Spray",0.0511624813079834
+1,wind-duration-10s,test,520,"White noise",0.8865414261817932
+1,wind-duration-10s,test,515,"Static",0.6480940580368042
+1,wind-duration-10s,test,513,"Noise",0.49544674158096313
+1,wind-duration-10s,test,521,"Pink noise",0.41170838475227356
+1,wind-duration-10s,test,506,"Inside, small room",0.02635347843170166
+1,wind-duration-20s,test,515,"Static",0.8471590280532837
+1,wind-duration-20s,test,520,"White noise",0.8346117734909058
+1,wind-duration-20s,test,513,"Noise",0.23732656240463257
+1,wind-duration-20s,test,521,"Pink noise",0.23479914665222168
+1,wind-duration-20s,test,453,"Spray",0.03046870231628418
+1,coverage-wind-first-half,test,515,"Static",0.8356333374977112
+1,coverage-wind-first-half,test,520,"White noise",0.6493814587593079
+1,coverage-wind-first-half,test,521,"Pink noise",0.22088298201560974
+1,coverage-wind-first-half,test,513,"Noise",0.15340733528137207
+1,coverage-wind-first-half,test,500,"Silence",0.03487303853034973
+1,coverage-music-last-half,test,137,"Music",0.608657717704773
+1,coverage-music-last-half,test,158,"Synthesizer",0.4048771858215332
+1,coverage-music-last-half,test,138,"Musical instrument",0.1855354905128479
+1,coverage-music-last-half,test,213,"Theremin",0.1478254497051239
+1,coverage-music-last-half,test,152,"Keyboard (musical)",0.11644452810287476
+1,coverage-wind-then-music,test,520,"White noise",0.12668177485466003
+1,coverage-wind-then-music,test,137,"Music",0.09322798252105713
+1,coverage-wind-then-music,test,158,"Synthesizer",0.03336101770401001
+1,coverage-wind-then-music,test,504,"Sound effect",0.027822434902191162
+1,coverage-wind-then-music,test,213,"Theremin",0.020276159048080444
+1,wind-clipped,test,515,"Static",0.8433457612991333
+1,wind-clipped,test,520,"White noise",0.5571465492248535
+1,wind-clipped,test,521,"Pink noise",0.2691846787929535
+1,wind-clipped,test,513,"Noise",0.17201343178749084
+1,wind-clipped,test,506,"Inside, small room",0.03621643781661987
+1,rain-very-quiet,test,500,"Silence",0.730813205242157
+1,rain-very-quiet,test,137,"Music",0.09569144248962402
+1,rain-very-quiet,test,0,"Speech",0.028511852025985718
+1,rain-very-quiet,test,506,"Inside, small room",0.022379755973815918
+1,rain-very-quiet,test,300,"Vehicle",0.010288447141647339
+1,speech-cal-01,calibration,0,"Speech",0.9746172428131104
+1,speech-cal-01,calibration,5,"Narration, monologue",0.017274677753448486
+1,speech-cal-01,calibration,7,"Speech synthesizer",0.011148959398269653
+1,speech-cal-01,calibration,2,"Female speech, woman speaking",0.009052693843841553
+1,speech-cal-01,calibration,506,"Inside, small room",0.003040313720703125
+1,speech-cal-02,calibration,0,"Speech",0.9352982640266418
+1,speech-cal-02,calibration,5,"Narration, monologue",0.03296270966529846
+1,speech-cal-02,calibration,2,"Female speech, woman speaking",0.004452615976333618
+1,speech-cal-02,calibration,506,"Inside, small room",0.004383116960525513
+1,speech-cal-02,calibration,7,"Speech synthesizer",0.002720087766647339
+1,speech-cal-03,calibration,0,"Speech",0.9913579225540161
+1,speech-cal-03,calibration,5,"Narration, monologue",0.005672931671142578
+1,speech-cal-03,calibration,2,"Female speech, woman speaking",0.004922360181808472
+1,speech-cal-03,calibration,7,"Speech synthesizer",0.0034836232662200928
+1,speech-cal-03,calibration,506,"Inside, small room",0.0027201175689697266
+1,speech-cal-04,calibration,0,"Speech",0.9799399375915527
+1,speech-cal-04,calibration,5,"Narration, monologue",0.017717182636260986
+1,speech-cal-04,calibration,7,"Speech synthesizer",0.009803354740142822
+1,speech-cal-04,calibration,2,"Female speech, woman speaking",0.006077021360397339
+1,speech-cal-04,calibration,506,"Inside, small room",0.004178047180175781
+1,speech-test-01,test,0,"Speech",0.9483781456947327
+1,speech-test-01,test,5,"Narration, monologue",0.030463367700576782
+1,speech-test-01,test,2,"Female speech, woman speaking",0.01171177625656128
+1,speech-test-01,test,7,"Speech synthesizer",0.007243722677230835
+1,speech-test-01,test,506,"Inside, small room",0.003360837697982788
+1,speech-test-02,test,0,"Speech",0.9796430468559265
+1,speech-test-02,test,5,"Narration, monologue",0.017264574766159058
+1,speech-test-02,test,2,"Female speech, woman speaking",0.009060710668563843
+1,speech-test-02,test,7,"Speech synthesizer",0.008447140455245972
+1,speech-test-02,test,506,"Inside, small room",0.003242671489715576
+1,speech-test-03,test,0,"Speech",0.9836748838424683
+1,speech-test-03,test,5,"Narration, monologue",0.012422382831573486
+1,speech-test-03,test,7,"Speech synthesizer",0.0077076256275177
+1,speech-test-03,test,2,"Female speech, woman speaking",0.006921917200088501
+1,speech-test-03,test,506,"Inside, small room",0.0030728578567504883
+1,speech-test-04,test,0,"Speech",0.9725821614265442
+1,speech-test-04,test,5,"Narration, monologue",0.02466079592704773
+1,speech-test-04,test,7,"Speech synthesizer",0.009501039981842041
+1,speech-test-04,test,2,"Female speech, woman speaking",0.0071638524532318115
+1,speech-test-04,test,506,"Inside, small room",0.004287123680114746
+1,speech-test-05,test,0,"Speech",0.9742099046707153
+1,speech-test-05,test,5,"Narration, monologue",0.02034705877304077
+1,speech-test-05,test,7,"Speech synthesizer",0.005204737186431885
+1,speech-test-05,test,2,"Female speech, woman speaking",0.005004167556762695
+1,speech-test-05,test,506,"Inside, small room",0.003227412700653076
+1,speech-test-06,test,0,"Speech",0.9528051018714905
+1,speech-test-06,test,5,"Narration, monologue",0.025817453861236572
+1,speech-test-06,test,7,"Speech synthesizer",0.01371067762374878
+1,speech-test-06,test,2,"Female speech, woman speaking",0.007272154092788696
+1,speech-test-06,test,506,"Inside, small room",0.004215717315673828
+1,calibration-wind-rain-01,calibration,520,"White noise",0.8177189826965332
+1,calibration-wind-rain-01,calibration,515,"Static",0.7866910696029663
+1,calibration-wind-rain-01,calibration,513,"Noise",0.33630526065826416
+1,calibration-wind-rain-01,calibration,521,"Pink noise",0.22624507546424866
+1,calibration-wind-rain-01,calibration,525,"Radio",0.04555654525756836
+1,calibration-rain-speech-01,calibration,0,"Speech",0.9273096323013306
+1,calibration-rain-speech-01,calibration,515,"Static",0.09637066721916199
+1,calibration-rain-speech-01,calibration,520,"White noise",0.08814764022827148
+1,calibration-rain-speech-01,calibration,506,"Inside, small room",0.02686336636543274
+1,calibration-rain-speech-01,calibration,2,"Female speech, woman speaking",0.02680191397666931
+1,calibration-wind-music-01,calibration,137,"Music",0.35380375385284424
+1,calibration-wind-music-01,calibration,213,"Theremin",0.16699865460395813
+1,calibration-wind-music-01,calibration,27,"Singing",0.06983470916748047
+1,calibration-wind-music-01,calibration,33,"Female singing",0.059193313121795654
+1,calibration-wind-music-01,calibration,37,"Humming",0.05138498544692993
+1,calibration-wind-rain-02,calibration,515,"Static",0.822161078453064
+1,calibration-wind-rain-02,calibration,520,"White noise",0.8218660950660706
+1,calibration-wind-rain-02,calibration,513,"Noise",0.35543006658554077
+1,calibration-wind-rain-02,calibration,521,"Pink noise",0.18912357091903687
+1,calibration-wind-rain-02,calibration,506,"Inside, small room",0.043100982904434204
+1,calibration-rain-speech-02,calibration,0,"Speech",0.9396151304244995
+1,calibration-rain-speech-02,calibration,515,"Static",0.04793265461921692
+1,calibration-rain-speech-02,calibration,520,"White noise",0.03999939560890198
+1,calibration-rain-speech-02,calibration,2,"Female speech, woman speaking",0.014005273580551147
+1,calibration-rain-speech-02,calibration,506,"Inside, small room",0.010324358940124512
+1,calibration-wind-music-02,calibration,137,"Music",0.22643494606018066
+1,calibration-wind-music-02,calibration,213,"Theremin",0.22153908014297485
+1,calibration-wind-music-02,calibration,37,"Humming",0.10207554697990417
+1,calibration-wind-music-02,calibration,27,"Singing",0.08049583435058594
+1,calibration-wind-music-02,calibration,33,"Female singing",0.05933824181556702
+1,calibration-wind-rain-03,calibration,520,"White noise",0.8398899435997009
+1,calibration-wind-rain-03,calibration,515,"Static",0.7654935717582703
+1,calibration-wind-rain-03,calibration,513,"Noise",0.48959437012672424
+1,calibration-wind-rain-03,calibration,521,"Pink noise",0.28649431467056274
+1,calibration-wind-rain-03,calibration,506,"Inside, small room",0.0536784827709198
+1,calibration-rain-speech-03,calibration,0,"Speech",0.9158905744552612
+1,calibration-rain-speech-03,calibration,520,"White noise",0.23785793781280518
+1,calibration-rain-speech-03,calibration,515,"Static",0.19802260398864746
+1,calibration-rain-speech-03,calibration,521,"Pink noise",0.0887489914894104
+1,calibration-rain-speech-03,calibration,293,"Waterfall",0.0552612841129303
+1,calibration-wind-music-03,calibration,137,"Music",0.26207536458969116
+1,calibration-wind-music-03,calibration,213,"Theremin",0.17510095238685608
+1,calibration-wind-music-03,calibration,37,"Humming",0.08120831847190857
+1,calibration-wind-music-03,calibration,27,"Singing",0.07796350121498108
+1,calibration-wind-music-03,calibration,33,"Female singing",0.07762202620506287
+1,test-wind-rain-01,test,515,"Static",0.8065940141677856
+1,test-wind-rain-01,test,520,"White noise",0.7839318513870239
+1,test-wind-rain-01,test,513,"Noise",0.3980904519557953
+1,test-wind-rain-01,test,521,"Pink noise",0.18167394399642944
+1,test-wind-rain-01,test,525,"Radio",0.04760059714317322
+1,test-rain-speech-01,test,0,"Speech",0.9024260640144348
+1,test-rain-speech-01,test,520,"White noise",0.16961002349853516
+1,test-rain-speech-01,test,515,"Static",0.16858795285224915
+1,test-rain-speech-01,test,2,"Female speech, woman speaking",0.030203670263290405
+1,test-rain-speech-01,test,506,"Inside, small room",0.023394793272018433
+1,test-wind-music-01,test,137,"Music",0.2829921543598175
+1,test-wind-music-01,test,213,"Theremin",0.19232842326164246
+1,test-wind-music-01,test,37,"Humming",0.08525639772415161
+1,test-wind-music-01,test,27,"Singing",0.055855244398117065
+1,test-wind-music-01,test,520,"White noise",0.05203169584274292
+1,test-wind-rain-02,test,520,"White noise",0.7643657922744751
+1,test-wind-rain-02,test,515,"Static",0.7428845167160034
+1,test-wind-rain-02,test,513,"Noise",0.35009291768074036
+1,test-wind-rain-02,test,521,"Pink noise",0.23619487881660461
+1,test-wind-rain-02,test,525,"Radio",0.048484623432159424
+1,test-rain-speech-02,test,0,"Speech",0.9184234142303467
+1,test-rain-speech-02,test,515,"Static",0.15784847736358643
+1,test-rain-speech-02,test,520,"White noise",0.14130190014839172
+1,test-rain-speech-02,test,2,"Female speech, woman speaking",0.033034324645996094
+1,test-rain-speech-02,test,5,"Narration, monologue",0.03194385766983032
+1,test-wind-music-02,test,137,"Music",0.31735697388648987
+1,test-wind-music-02,test,213,"Theremin",0.2509244680404663
+1,test-wind-music-02,test,520,"White noise",0.05304920673370361
+1,test-wind-music-02,test,238,"Opera",0.037880122661590576
+1,test-wind-music-02,test,37,"Humming",0.02756643295288086
+1,test-wind-rain-03,test,515,"Static",0.8553082942962646
+1,test-wind-rain-03,test,520,"White noise",0.7959792613983154
+1,test-wind-rain-03,test,513,"Noise",0.4077876806259155
+1,test-wind-rain-03,test,521,"Pink noise",0.1326705813407898
+1,test-wind-rain-03,test,525,"Radio",0.04435986280441284
+1,test-rain-speech-03,test,0,"Speech",0.9628009796142578
+1,test-rain-speech-03,test,520,"White noise",0.014974862337112427
+1,test-rain-speech-03,test,2,"Female speech, woman speaking",0.010138750076293945
+1,test-rain-speech-03,test,506,"Inside, small room",0.009993910789489746
+1,test-rain-speech-03,test,5,"Narration, monologue",0.008947908878326416
+1,test-wind-music-03,test,213,"Theremin",0.3129984736442566
+1,test-wind-music-03,test,137,"Music",0.2597668766975403
+1,test-wind-music-03,test,520,"White noise",0.09038737416267395
+1,test-wind-music-03,test,37,"Humming",0.04537484049797058
+1,test-wind-music-03,test,27,"Singing",0.03590649366378784
+1,test-wind-rain-04,test,520,"White noise",0.7870779037475586
+1,test-wind-rain-04,test,515,"Static",0.7852665185928345
+1,test-wind-rain-04,test,513,"Noise",0.4044207036495209
+1,test-wind-rain-04,test,521,"Pink noise",0.20140472054481506
+1,test-wind-rain-04,test,506,"Inside, small room",0.04537251591682434
+1,test-rain-speech-04,test,0,"Speech",0.9072015285491943
+1,test-rain-speech-04,test,520,"White noise",0.14217689633369446
+1,test-rain-speech-04,test,515,"Static",0.09955227375030518
+1,test-rain-speech-04,test,506,"Inside, small room",0.03726211190223694
+1,test-rain-speech-04,test,293,"Waterfall",0.02980920672416687
+1,test-wind-music-04,test,137,"Music",0.38784050941467285
+1,test-wind-music-04,test,213,"Theremin",0.1700407862663269
+1,test-wind-music-04,test,27,"Singing",0.05286073684692383
+1,test-wind-music-04,test,37,"Humming",0.038392603397369385
+1,test-wind-music-04,test,33,"Female singing",0.037879109382629395
+1,weak-music-rain--12db-01,test,515,"Static",0.6240215301513672
+1,weak-music-rain--12db-01,test,520,"White noise",0.5530908703804016
+1,weak-music-rain--12db-01,test,513,"Noise",0.2922095060348511
+1,weak-music-rain--12db-01,test,521,"Pink noise",0.08406820893287659
+1,weak-music-rain--12db-01,test,506,"Inside, small room",0.062025368213653564
+1,weak-music-rain--12db-02,test,520,"White noise",0.5281718969345093
+1,weak-music-rain--12db-02,test,515,"Static",0.4428651034832001
+1,weak-music-rain--12db-02,test,513,"Noise",0.37523317337036133
+1,weak-music-rain--12db-02,test,521,"Pink noise",0.11067309975624084
+1,weak-music-rain--12db-02,test,506,"Inside, small room",0.0493798553943634
+1,weak-music-rain--12db-03,test,515,"Static",0.6356695890426636
+1,weak-music-rain--12db-03,test,520,"White noise",0.6094048619270325
+1,weak-music-rain--12db-03,test,513,"Noise",0.3199189007282257
+1,weak-music-rain--12db-03,test,521,"Pink noise",0.15465357899665833
+1,weak-music-rain--12db-03,test,525,"Radio",0.06353402137756348
+1,weak-music-rain--12db-04,test,520,"White noise",0.5894637107849121
+1,weak-music-rain--12db-04,test,515,"Static",0.4570859670639038
+1,weak-music-rain--12db-04,test,513,"Noise",0.2636346220970154
+1,weak-music-rain--12db-04,test,521,"Pink noise",0.09862399101257324
+1,weak-music-rain--12db-04,test,506,"Inside, small room",0.048638880252838135
+1,weak-music-rain--18db-01,test,515,"Static",0.7422753572463989
+1,weak-music-rain--18db-01,test,520,"White noise",0.5284684300422668
+1,weak-music-rain--18db-01,test,521,"Pink noise",0.11502248048782349
+1,weak-music-rain--18db-01,test,513,"Noise",0.1149912178516388
+1,weak-music-rain--18db-01,test,506,"Inside, small room",0.05798649787902832
+1,weak-music-rain--18db-02,test,515,"Static",0.745520830154419
+1,weak-music-rain--18db-02,test,520,"White noise",0.5918747186660767
+1,weak-music-rain--18db-02,test,521,"Pink noise",0.16933777928352356
+1,weak-music-rain--18db-02,test,513,"Noise",0.14853113889694214
+1,weak-music-rain--18db-02,test,506,"Inside, small room",0.05342137813568115
+1,weak-music-rain--18db-03,test,515,"Static",0.8229202628135681
+1,weak-music-rain--18db-03,test,520,"White noise",0.5848724842071533
+1,weak-music-rain--18db-03,test,513,"Noise",0.1736663281917572
+1,weak-music-rain--18db-03,test,521,"Pink noise",0.10762733221054077
+1,weak-music-rain--18db-03,test,525,"Radio",0.05174019932746887
+1,weak-music-rain--18db-04,test,515,"Static",0.7451592683792114
+1,weak-music-rain--18db-04,test,520,"White noise",0.614717423915863
+1,weak-music-rain--18db-04,test,521,"Pink noise",0.15706700086593628
+1,weak-music-rain--18db-04,test,513,"Noise",0.15703073143959045
+1,weak-music-rain--18db-04,test,506,"Inside, small room",0.04755386710166931
+1,weak-music-rain--24db-01,test,515,"Static",0.7786375284194946
+1,weak-music-rain--24db-01,test,520,"White noise",0.5390359163284302
+1,weak-music-rain--24db-01,test,513,"Noise",0.0973924994468689
+1,weak-music-rain--24db-01,test,521,"Pink noise",0.07160881161689758
+1,weak-music-rain--24db-01,test,525,"Radio",0.053340911865234375
+1,weak-music-rain--24db-02,test,515,"Static",0.8073593378067017
+1,weak-music-rain--24db-02,test,520,"White noise",0.5525183081626892
+1,weak-music-rain--24db-02,test,513,"Noise",0.11221370100975037
+1,weak-music-rain--24db-02,test,521,"Pink noise",0.09733852744102478
+1,weak-music-rain--24db-02,test,453,"Spray",0.042685866355895996
+1,weak-music-rain--24db-03,test,515,"Static",0.8406264781951904
+1,weak-music-rain--24db-03,test,520,"White noise",0.5588343739509583
+1,weak-music-rain--24db-03,test,513,"Noise",0.16112983226776123
+1,weak-music-rain--24db-03,test,521,"Pink noise",0.06582093238830566
+1,weak-music-rain--24db-03,test,525,"Radio",0.04896622896194458
+1,weak-music-rain--24db-04,test,515,"Static",0.8360932469367981
+1,weak-music-rain--24db-04,test,520,"White noise",0.6144121885299683
+1,weak-music-rain--24db-04,test,513,"Noise",0.12273213267326355
+1,weak-music-rain--24db-04,test,521,"Pink noise",0.08330965042114258
+1,weak-music-rain--24db-04,test,525,"Radio",0.05361384153366089
+1,weak-music-rain--30db-01,test,515,"Static",0.7944819927215576
+1,weak-music-rain--30db-01,test,520,"White noise",0.5719484686851501
+1,weak-music-rain--30db-01,test,513,"Noise",0.09927651286125183
+1,weak-music-rain--30db-01,test,521,"Pink noise",0.07048475742340088
+1,weak-music-rain--30db-01,test,525,"Radio",0.05092209577560425
+1,weak-music-rain--30db-02,test,515,"Static",0.8069666624069214
+1,weak-music-rain--30db-02,test,520,"White noise",0.5485087633132935
+1,weak-music-rain--30db-02,test,513,"Noise",0.11597540974617004
+1,weak-music-rain--30db-02,test,521,"Pink noise",0.08846288919448853
+1,weak-music-rain--30db-02,test,525,"Radio",0.04257851839065552
+1,weak-music-rain--30db-03,test,515,"Static",0.8264539837837219
+1,weak-music-rain--30db-03,test,520,"White noise",0.5412366390228271
+1,weak-music-rain--30db-03,test,513,"Noise",0.15543118119239807
+1,weak-music-rain--30db-03,test,521,"Pink noise",0.06468358635902405
+1,weak-music-rain--30db-03,test,525,"Radio",0.04870530962944031
+1,weak-music-rain--30db-04,test,515,"Static",0.8452070951461792
+1,weak-music-rain--30db-04,test,520,"White noise",0.6331123113632202
+1,weak-music-rain--30db-04,test,513,"Noise",0.13085386157035828
+1,weak-music-rain--30db-04,test,521,"Pink noise",0.07635605335235596
+1,weak-music-rain--30db-04,test,525,"Radio",0.05597010254859924
+1,weak-music-rain--36db-01,test,515,"Static",0.8051786422729492
+1,weak-music-rain--36db-01,test,520,"White noise",0.5816794633865356
+1,weak-music-rain--36db-01,test,513,"Noise",0.10610887408256531
+1,weak-music-rain--36db-01,test,521,"Pink noise",0.07069548964500427
+1,weak-music-rain--36db-01,test,525,"Radio",0.05147162079811096
+1,weak-music-rain--36db-02,test,515,"Static",0.8054426312446594
+1,weak-music-rain--36db-02,test,520,"White noise",0.5533185601234436
+1,weak-music-rain--36db-02,test,513,"Noise",0.11627796292304993
+1,weak-music-rain--36db-02,test,521,"Pink noise",0.0915338397026062
+1,weak-music-rain--36db-02,test,525,"Radio",0.04495760798454285
+1,weak-music-rain--36db-03,test,515,"Static",0.8239951133728027
+1,weak-music-rain--36db-03,test,520,"White noise",0.5353580713272095
+1,weak-music-rain--36db-03,test,513,"Noise",0.1642690896987915
+1,weak-music-rain--36db-03,test,521,"Pink noise",0.06719854474067688
+1,weak-music-rain--36db-03,test,525,"Radio",0.049895644187927246
+1,weak-music-rain--36db-04,test,515,"Static",0.839016854763031
+1,weak-music-rain--36db-04,test,520,"White noise",0.6228535771369934
+1,weak-music-rain--36db-04,test,513,"Noise",0.12912780046463013
+1,weak-music-rain--36db-04,test,521,"Pink noise",0.0782642662525177
+1,weak-music-rain--36db-04,test,525,"Radio",0.05591917037963867
+2,wind-cal-01,calibration,520,"White noise",0.837064266204834
+2,wind-cal-01,calibration,515,"Static",0.5427590012550354
+2,wind-cal-01,calibration,521,"Pink noise",0.39577579498291016
+2,wind-cal-01,calibration,513,"Noise",0.21045058965682983
+2,wind-cal-01,calibration,506,"Inside, small room",0.014391899108886719
+2,wind-cal-02,calibration,520,"White noise",0.8792828321456909
+2,wind-cal-02,calibration,515,"Static",0.7463787794113159
+2,wind-cal-02,calibration,521,"Pink noise",0.48313766717910767
+2,wind-cal-02,calibration,513,"Noise",0.42752042412757874
+2,wind-cal-02,calibration,525,"Radio",0.016900837421417236
+2,wind-cal-03,calibration,520,"White noise",0.9014269113540649
+2,wind-cal-03,calibration,515,"Static",0.7146676182746887
+2,wind-cal-03,calibration,521,"Pink noise",0.5427365899085999
+2,wind-cal-03,calibration,513,"Noise",0.4688705801963806
+2,wind-cal-03,calibration,506,"Inside, small room",0.019939959049224854
+2,wind-cal-04,calibration,520,"White noise",0.868352472782135
+2,wind-cal-04,calibration,515,"Static",0.7479289174079895
+2,wind-cal-04,calibration,513,"Noise",0.4535631835460663
+2,wind-cal-04,calibration,521,"Pink noise",0.438446968793869
+2,wind-cal-04,calibration,525,"Radio",0.02085939049720764
+2,wind-test-01,test,520,"White noise",0.8902456760406494
+2,wind-test-01,test,521,"Pink noise",0.5642067193984985
+2,wind-test-01,test,515,"Static",0.5572035908699036
+2,wind-test-01,test,513,"Noise",0.5193253755569458
+2,wind-test-01,test,506,"Inside, small room",0.023276448249816895
+2,wind-test-02,test,520,"White noise",0.8929150104522705
+2,wind-test-02,test,515,"Static",0.6679034233093262
+2,wind-test-02,test,521,"Pink noise",0.5363660454750061
+2,wind-test-02,test,513,"Noise",0.5017627477645874
+2,wind-test-02,test,506,"Inside, small room",0.018858134746551514
+2,wind-test-03,test,520,"White noise",0.9046581387519836
+2,wind-test-03,test,515,"Static",0.6929563879966736
+2,wind-test-03,test,513,"Noise",0.5760932564735413
+2,wind-test-03,test,521,"Pink noise",0.5433651208877563
+2,wind-test-03,test,506,"Inside, small room",0.019831925630569458
+2,wind-test-04,test,520,"White noise",0.9031993746757507
+2,wind-test-04,test,515,"Static",0.6701903939247131
+2,wind-test-04,test,513,"Noise",0.5492647886276245
+2,wind-test-04,test,521,"Pink noise",0.47244691848754883
+2,wind-test-04,test,506,"Inside, small room",0.021974414587020874
+2,wind-test-05,test,520,"White noise",0.9068824052810669
+2,wind-test-05,test,515,"Static",0.7411245703697205
+2,wind-test-05,test,513,"Noise",0.49511975049972534
+2,wind-test-05,test,521,"Pink noise",0.462504506111145
+2,wind-test-05,test,525,"Radio",0.02273586392402649
+2,wind-test-06,test,520,"White noise",0.9075230956077576
+2,wind-test-06,test,515,"Static",0.6357944011688232
+2,wind-test-06,test,513,"Noise",0.5595659017562866
+2,wind-test-06,test,521,"Pink noise",0.5106514692306519
+2,wind-test-06,test,506,"Inside, small room",0.022580713033676147
+2,rain-cal-01,calibration,515,"Static",0.7727299928665161
+2,rain-cal-01,calibration,520,"White noise",0.5697611570358276
+2,rain-cal-01,calibration,513,"Noise",0.1100759208202362
+2,rain-cal-01,calibration,525,"Radio",0.06021696329116821
+2,rain-cal-01,calibration,521,"Pink noise",0.05015832185745239
+2,rain-cal-02,calibration,515,"Static",0.8165611028671265
+2,rain-cal-02,calibration,520,"White noise",0.6034829616546631
+2,rain-cal-02,calibration,513,"Noise",0.0862014889717102
+2,rain-cal-02,calibration,525,"Radio",0.043535083532333374
+2,rain-cal-02,calibration,506,"Inside, small room",0.03905990719795227
+2,rain-cal-03,calibration,515,"Static",0.7755223512649536
+2,rain-cal-03,calibration,520,"White noise",0.6146005392074585
+2,rain-cal-03,calibration,513,"Noise",0.10144761204719543
+2,rain-cal-03,calibration,521,"Pink noise",0.09027448296546936
+2,rain-cal-03,calibration,525,"Radio",0.04557862877845764
+2,rain-cal-04,calibration,515,"Static",0.8110372424125671
+2,rain-cal-04,calibration,520,"White noise",0.6255177855491638
+2,rain-cal-04,calibration,513,"Noise",0.11857569217681885
+2,rain-cal-04,calibration,525,"Radio",0.05326765775680542
+2,rain-cal-04,calibration,521,"Pink noise",0.04785904288291931
+2,rain-test-01,test,515,"Static",0.8006972670555115
+2,rain-test-01,test,520,"White noise",0.5785186886787415
+2,rain-test-01,test,513,"Noise",0.08845952153205872
+2,rain-test-01,test,525,"Radio",0.04904377460479736
+2,rain-test-01,test,521,"Pink noise",0.038391321897506714
+2,rain-test-02,test,515,"Static",0.7931955456733704
+2,rain-test-02,test,520,"White noise",0.5700709819793701
+2,rain-test-02,test,513,"Noise",0.10252127051353455
+2,rain-test-02,test,521,"Pink noise",0.052688390016555786
+2,rain-test-02,test,453,"Spray",0.050177037715911865
+2,rain-test-03,test,515,"Static",0.816464900970459
+2,rain-test-03,test,520,"White noise",0.5610628128051758
+2,rain-test-03,test,513,"Noise",0.13327211141586304
+2,rain-test-03,test,525,"Radio",0.051869332790374756
+2,rain-test-03,test,521,"Pink noise",0.039483457803726196
+2,rain-test-04,test,515,"Static",0.8394439220428467
+2,rain-test-04,test,520,"White noise",0.6486695408821106
+2,rain-test-04,test,513,"Noise",0.1254655122756958
+2,rain-test-04,test,525,"Radio",0.05607488751411438
+2,rain-test-04,test,521,"Pink noise",0.050180673599243164
+2,rain-test-05,test,515,"Static",0.7778454422950745
+2,rain-test-05,test,520,"White noise",0.5085523128509521
+2,rain-test-05,test,513,"Noise",0.0719587504863739
+2,rain-test-05,test,525,"Radio",0.07049888372421265
+2,rain-test-05,test,506,"Inside, small room",0.0395524799823761
+2,rain-test-06,test,515,"Static",0.7926347255706787
+2,rain-test-06,test,520,"White noise",0.5449250340461731
+2,rain-test-06,test,513,"Noise",0.09223917126655579
+2,rain-test-06,test,525,"Radio",0.06516233086585999
+2,rain-test-06,test,506,"Inside, small room",0.035887330770492554
+2,stream-cal-01,calibration,521,"Pink noise",0.31847816705703735
+2,stream-cal-01,calibration,520,"White noise",0.2593124508857727
+2,stream-cal-01,calibration,137,"Music",0.19708621501922607
+2,stream-cal-01,calibration,293,"Waterfall",0.1947936713695526
+2,stream-cal-01,calibration,284,"Rustling leaves",0.049066513776779175
+2,stream-cal-02,calibration,521,"Pink noise",0.4409600496292114
+2,stream-cal-02,calibration,520,"White noise",0.27801311016082764
+2,stream-cal-02,calibration,293,"Waterfall",0.2521919012069702
+2,stream-cal-02,calibration,137,"Music",0.2196706235408783
+2,stream-cal-02,calibration,515,"Static",0.05742928385734558
+2,stream-cal-03,calibration,520,"White noise",0.47174072265625
+2,stream-cal-03,calibration,521,"Pink noise",0.43759816884994507
+2,stream-cal-03,calibration,293,"Waterfall",0.12311965227127075
+2,stream-cal-03,calibration,137,"Music",0.10168862342834473
+2,stream-cal-03,calibration,513,"Noise",0.07289355993270874
+2,stream-cal-04,calibration,520,"White noise",0.7118493318557739
+2,stream-cal-04,calibration,521,"Pink noise",0.6710614562034607
+2,stream-cal-04,calibration,513,"Noise",0.15446755290031433
+2,stream-cal-04,calibration,293,"Waterfall",0.146018385887146
+2,stream-cal-04,calibration,515,"Static",0.11409345269203186
+2,stream-test-01,test,521,"Pink noise",0.5387002229690552
+2,stream-test-01,test,520,"White noise",0.25743773579597473
+2,stream-test-01,test,137,"Music",0.2485264539718628
+2,stream-test-01,test,293,"Waterfall",0.18032443523406982
+2,stream-test-01,test,510,"Outside, rural or natural",0.07149505615234375
+2,stream-test-02,test,521,"Pink noise",0.7080435752868652
+2,stream-test-02,test,520,"White noise",0.5722696185112
+2,stream-test-02,test,293,"Waterfall",0.21752965450286865
+2,stream-test-02,test,137,"Music",0.1198822557926178
+2,stream-test-02,test,513,"Noise",0.10744702816009521
+2,stream-test-03,test,521,"Pink noise",0.6164694428443909
+2,stream-test-03,test,520,"White noise",0.4158644378185272
+2,stream-test-03,test,293,"Waterfall",0.23630660772323608
+2,stream-test-03,test,137,"Music",0.2214597463607788
+2,stream-test-03,test,515,"Static",0.07639291882514954
+2,stream-test-04,test,521,"Pink noise",0.548410952091217
+2,stream-test-04,test,520,"White noise",0.42098701000213623
+2,stream-test-04,test,293,"Waterfall",0.39417389035224915
+2,stream-test-04,test,137,"Music",0.09383243322372437
+2,stream-test-04,test,510,"Outside, rural or natural",0.07371670007705688
+2,stream-test-05,test,520,"White noise",0.607206404209137
+2,stream-test-05,test,521,"Pink noise",0.5763156414031982
+2,stream-test-05,test,293,"Waterfall",0.16384217143058777
+2,stream-test-05,test,515,"Static",0.13005071878433228
+2,stream-test-05,test,513,"Noise",0.1201634407043457
+2,stream-test-06,test,521,"Pink noise",0.5804281234741211
+2,stream-test-06,test,520,"White noise",0.350310742855072
+2,stream-test-06,test,137,"Music",0.29670894145965576
+2,stream-test-06,test,293,"Waterfall",0.1801566481590271
+2,stream-test-06,test,510,"Outside, rural or natural",0.069394052028656
+2,music-cal-01,calibration,137,"Music",0.8112478256225586
+2,music-cal-01,calibration,158,"Synthesizer",0.5870705246925354
+2,music-cal-01,calibration,138,"Musical instrument",0.3049980700016022
+2,music-cal-01,calibration,152,"Keyboard (musical)",0.19460907578468323
+2,music-cal-01,calibration,159,"Sampler",0.1407909393310547
+2,music-cal-02,calibration,137,"Music",0.8000252842903137
+2,music-cal-02,calibration,158,"Synthesizer",0.5902436971664429
+2,music-cal-02,calibration,138,"Musical instrument",0.3032277822494507
+2,music-cal-02,calibration,152,"Keyboard (musical)",0.195943683385849
+2,music-cal-02,calibration,159,"Sampler",0.14925986528396606
+2,music-cal-03,calibration,137,"Music",0.8071514368057251
+2,music-cal-03,calibration,158,"Synthesizer",0.5799875855445862
+2,music-cal-03,calibration,138,"Musical instrument",0.3004302978515625
+2,music-cal-03,calibration,152,"Keyboard (musical)",0.18576183915138245
+2,music-cal-03,calibration,159,"Sampler",0.14362719655036926
+2,music-cal-04,calibration,137,"Music",0.8153890371322632
+2,music-cal-04,calibration,158,"Synthesizer",0.5595431923866272
+2,music-cal-04,calibration,138,"Musical instrument",0.29687729477882385
+2,music-cal-04,calibration,152,"Keyboard (musical)",0.17824068665504456
+2,music-cal-04,calibration,159,"Sampler",0.13447165489196777
+2,music-test-01,test,137,"Music",0.826530933380127
+2,music-test-01,test,158,"Synthesizer",0.5801414251327515
+2,music-test-01,test,138,"Musical instrument",0.3116491138935089
+2,music-test-01,test,152,"Keyboard (musical)",0.20282796025276184
+2,music-test-01,test,159,"Sampler",0.15145936608314514
+2,music-test-02,test,137,"Music",0.8082010746002197
+2,music-test-02,test,158,"Synthesizer",0.5576876997947693
+2,music-test-02,test,138,"Musical instrument",0.2878461480140686
+2,music-test-02,test,152,"Keyboard (musical)",0.17613288760185242
+2,music-test-02,test,159,"Sampler",0.13898736238479614
+2,music-test-03,test,137,"Music",0.8051450252532959
+2,music-test-03,test,158,"Synthesizer",0.5660077929496765
+2,music-test-03,test,138,"Musical instrument",0.29343390464782715
+2,music-test-03,test,152,"Keyboard (musical)",0.17424771189689636
+2,music-test-03,test,159,"Sampler",0.13913264870643616
+2,music-test-04,test,137,"Music",0.8190475702285767
+2,music-test-04,test,158,"Synthesizer",0.5569286346435547
+2,music-test-04,test,138,"Musical instrument",0.30785590410232544
+2,music-test-04,test,152,"Keyboard (musical)",0.18239706754684448
+2,music-test-04,test,159,"Sampler",0.1405707597732544
+2,music-test-05,test,137,"Music",0.8006919622421265
+2,music-test-05,test,158,"Synthesizer",0.610645055770874
+2,music-test-05,test,138,"Musical instrument",0.3143167495727539
+2,music-test-05,test,152,"Keyboard (musical)",0.20686310529708862
+2,music-test-05,test,159,"Sampler",0.14966759085655212
+2,music-test-06,test,137,"Music",0.8126736879348755
+2,music-test-06,test,158,"Synthesizer",0.5882986783981323
+2,music-test-06,test,138,"Musical instrument",0.3050776720046997
+2,music-test-06,test,152,"Keyboard (musical)",0.1988663375377655
+2,music-test-06,test,159,"Sampler",0.14663618803024292
+2,other-cal-01,calibration,442,"Chink, clink",0.2985813617706299
+2,other-cal-01,calibration,137,"Music",0.27666205167770386
+2,other-cal-01,calibration,0,"Speech",0.0643872618675232
+2,other-cal-01,calibration,92,"Cowbell",0.05893683433532715
+2,other-cal-01,calibration,173,"Wood block",0.05608469247817993
+2,other-cal-02,calibration,137,"Music",0.1400376856327057
+2,other-cal-02,calibration,442,"Chink, clink",0.08718279004096985
+2,other-cal-02,calibration,506,"Inside, small room",0.04647153615951538
+2,other-cal-02,calibration,500,"Silence",0.04032149910926819
+2,other-cal-02,calibration,161,"Percussion",0.037425071001052856
+2,other-cal-03,calibration,137,"Music",0.1779564619064331
+2,other-cal-03,calibration,0,"Speech",0.03281620144844055
+2,other-cal-03,calibration,407,"Tick",0.02395138144493103
+2,other-cal-03,calibration,510,"Outside, rural or natural",0.018081694841384888
+2,other-cal-03,calibration,161,"Percussion",0.01757025718688965
+2,other-cal-04,calibration,137,"Music",0.2993904650211334
+2,other-cal-04,calibration,173,"Wood block",0.18076565861701965
+2,other-cal-04,calibration,442,"Chink, clink",0.08239537477493286
+2,other-cal-04,calibration,161,"Percussion",0.08132374286651611
+2,other-cal-04,calibration,510,"Outside, rural or natural",0.061388105154037476
+2,other-test-01,test,442,"Chink, clink",0.3066493272781372
+2,other-test-01,test,137,"Music",0.1270570158958435
+2,other-test-01,test,506,"Inside, small room",0.08392831683158875
+2,other-test-01,test,418,"Tools",0.05430319905281067
+2,other-test-01,test,364,"Dishes, pots, and pans",0.049684375524520874
+2,other-test-02,test,442,"Chink, clink",0.44580379128456116
+2,other-test-02,test,137,"Music",0.18437400460243225
+2,other-test-02,test,500,"Silence",0.08494797348976135
+2,other-test-02,test,441,"Glass",0.06890720129013062
+2,other-test-02,test,364,"Dishes, pots, and pans",0.06720864772796631
+2,other-test-03,test,137,"Music",0.16815567016601562
+2,other-test-03,test,407,"Tick",0.08828261494636536
+2,other-test-03,test,173,"Wood block",0.07621458172798157
+2,other-test-03,test,442,"Chink, clink",0.07591515779495239
+2,other-test-03,test,0,"Speech",0.06192007660865784
+2,other-test-04,test,137,"Music",0.2720283269882202
+2,other-test-04,test,173,"Wood block",0.08770346641540527
+2,other-test-04,test,407,"Tick",0.08235543966293335
+2,other-test-04,test,0,"Speech",0.07341113686561584
+2,other-test-04,test,161,"Percussion",0.06604069471359253
+2,other-test-05,test,442,"Chink, clink",0.48409491777420044
+2,other-test-05,test,137,"Music",0.2193584144115448
+2,other-test-05,test,441,"Glass",0.14628654718399048
+2,other-test-05,test,364,"Dishes, pots, and pans",0.06867250800132751
+2,other-test-05,test,506,"Inside, small room",0.061959028244018555
+2,other-test-06,test,137,"Music",0.2213972508907318
+2,other-test-06,test,173,"Wood block",0.18289592862129211
+2,other-test-06,test,161,"Percussion",0.10496318340301514
+2,other-test-06,test,442,"Chink, clink",0.06914174556732178
+2,other-test-06,test,407,"Tick",0.06207543611526489
+2,unknown_noise-cal-01,calibration,515,"Static",0.8224780559539795
+2,unknown_noise-cal-01,calibration,520,"White noise",0.7967748045921326
+2,unknown_noise-cal-01,calibration,513,"Noise",0.24998021125793457
+2,unknown_noise-cal-01,calibration,521,"Pink noise",0.10131698846817017
+2,unknown_noise-cal-01,calibration,453,"Spray",0.07452818751335144
+2,unknown_noise-cal-02,calibration,520,"White noise",0.7473101615905762
+2,unknown_noise-cal-02,calibration,515,"Static",0.7287266254425049
+2,unknown_noise-cal-02,calibration,513,"Noise",0.24258440732955933
+2,unknown_noise-cal-02,calibration,521,"Pink noise",0.12025818228721619
+2,unknown_noise-cal-02,calibration,453,"Spray",0.07220494747161865
+2,unknown_noise-cal-03,calibration,515,"Static",0.7778978943824768
+2,unknown_noise-cal-03,calibration,520,"White noise",0.7699640393257141
+2,unknown_noise-cal-03,calibration,513,"Noise",0.24263796210289001
+2,unknown_noise-cal-03,calibration,453,"Spray",0.09793418645858765
+2,unknown_noise-cal-03,calibration,521,"Pink noise",0.0767461359500885
+2,unknown_noise-cal-04,calibration,515,"Static",0.8107970952987671
+2,unknown_noise-cal-04,calibration,520,"White noise",0.7967681884765625
+2,unknown_noise-cal-04,calibration,513,"Noise",0.21350368857383728
+2,unknown_noise-cal-04,calibration,453,"Spray",0.09988081455230713
+2,unknown_noise-cal-04,calibration,521,"Pink noise",0.09516510367393494
+2,unknown_noise-test-01,test,515,"Static",0.790300726890564
+2,unknown_noise-test-01,test,520,"White noise",0.7630949020385742
+2,unknown_noise-test-01,test,513,"Noise",0.2855137586593628
+2,unknown_noise-test-01,test,521,"Pink noise",0.08784595131874084
+2,unknown_noise-test-01,test,453,"Spray",0.06616055965423584
+2,unknown_noise-test-02,test,515,"Static",0.7599402666091919
+2,unknown_noise-test-02,test,520,"White noise",0.7502478361129761
+2,unknown_noise-test-02,test,513,"Noise",0.23144134879112244
+2,unknown_noise-test-02,test,521,"Pink noise",0.09361836314201355
+2,unknown_noise-test-02,test,453,"Spray",0.06773805618286133
+2,unknown_noise-test-03,test,515,"Static",0.7606626749038696
+2,unknown_noise-test-03,test,520,"White noise",0.735476016998291
+2,unknown_noise-test-03,test,513,"Noise",0.2093440592288971
+2,unknown_noise-test-03,test,453,"Spray",0.09711781144142151
+2,unknown_noise-test-03,test,521,"Pink noise",0.09155669808387756
+2,unknown_noise-test-04,test,515,"Static",0.7913904786109924
+2,unknown_noise-test-04,test,520,"White noise",0.7498064637184143
+2,unknown_noise-test-04,test,513,"Noise",0.22148612141609192
+2,unknown_noise-test-04,test,453,"Spray",0.10891059041023254
+2,unknown_noise-test-04,test,521,"Pink noise",0.09917452931404114
+2,unknown_noise-test-05,test,515,"Static",0.802253246307373
+2,unknown_noise-test-05,test,520,"White noise",0.783474326133728
+2,unknown_noise-test-05,test,513,"Noise",0.24869069457054138
+2,unknown_noise-test-05,test,453,"Spray",0.09098425507545471
+2,unknown_noise-test-05,test,521,"Pink noise",0.08036452531814575
+2,unknown_noise-test-06,test,515,"Static",0.7912828326225281
+2,unknown_noise-test-06,test,520,"White noise",0.7507519721984863
+2,unknown_noise-test-06,test,513,"Noise",0.23185575008392334
+2,unknown_noise-test-06,test,521,"Pink noise",0.10612869262695312
+2,unknown_noise-test-06,test,453,"Spray",0.0657501220703125
+2,silence-cal-1,calibration,500,"Silence",0.9093874096870422
+2,silence-cal-1,calibration,137,"Music",0.10098958015441895
+2,silence-cal-1,calibration,0,"Speech",0.05403435230255127
+2,silence-cal-1,calibration,300,"Vehicle",0.021690160036087036
+2,silence-cal-1,calibration,510,"Outside, rural or natural",0.005132943391799927
+2,silence-cal-2,calibration,500,"Silence",0.9255379438400269
+2,silence-cal-2,calibration,137,"Music",0.07654637098312378
+2,silence-cal-2,calibration,0,"Speech",0.038266509771347046
+2,silence-cal-2,calibration,300,"Vehicle",0.022664755582809448
+2,silence-cal-2,calibration,510,"Outside, rural or natural",0.005236238241195679
+2,silence-test-1,test,500,"Silence",0.9285182952880859
+2,silence-test-1,test,137,"Music",0.08831435441970825
+2,silence-test-1,test,0,"Speech",0.04259154200553894
+2,silence-test-1,test,300,"Vehicle",0.018676310777664185
+2,silence-test-1,test,510,"Outside, rural or natural",0.004974931478500366
+2,silence-test-2,test,137,"Music",0.3664582073688507
+2,silence-test-2,test,500,"Silence",0.27224668860435486
+2,silence-test-2,test,0,"Speech",0.06478676199913025
+2,silence-test-2,test,300,"Vehicle",0.012147843837738037
+2,silence-test-2,test,506,"Inside, small room",0.00989106297492981
+2,silence-test-3,test,500,"Silence",0.8741482496261597
+2,silence-test-3,test,137,"Music",0.11788928508758545
+2,silence-test-3,test,0,"Speech",0.059242188930511475
+2,silence-test-3,test,300,"Vehicle",0.022879987955093384
+2,silence-test-3,test,510,"Outside, rural or natural",0.006656438112258911
+2,wind-duration-0.5s,test,504,"Sound effect",0.043304622173309326
+2,wind-duration-0.5s,test,300,"Vehicle",0.03532269597053528
+2,wind-duration-0.5s,test,520,"White noise",0.03493878245353699
+2,wind-duration-0.5s,test,515,"Static",0.0286523699760437
+2,wind-duration-0.5s,test,500,"Silence",0.023261845111846924
+2,wind-duration-2s,test,520,"White noise",0.7745411396026611
+2,wind-duration-2s,test,521,"Pink noise",0.5377286076545715
+2,wind-duration-2s,test,515,"Static",0.3215354084968567
+2,wind-duration-2s,test,513,"Noise",0.12217438220977783
+2,wind-duration-2s,test,293,"Waterfall",0.04055860638618469
+2,wind-duration-5s,test,515,"Static",0.7785303592681885
+2,wind-duration-5s,test,520,"White noise",0.7540022730827332
+2,wind-duration-5s,test,521,"Pink noise",0.4021471440792084
+2,wind-duration-5s,test,513,"Noise",0.06200575828552246
+2,wind-duration-5s,test,453,"Spray",0.0511624813079834
+2,wind-duration-10s,test,520,"White noise",0.8865414261817932
+2,wind-duration-10s,test,515,"Static",0.6480940580368042
+2,wind-duration-10s,test,513,"Noise",0.49544674158096313
+2,wind-duration-10s,test,521,"Pink noise",0.41170838475227356
+2,wind-duration-10s,test,506,"Inside, small room",0.02635347843170166
+2,wind-duration-20s,test,515,"Static",0.8471590280532837
+2,wind-duration-20s,test,520,"White noise",0.8346117734909058
+2,wind-duration-20s,test,513,"Noise",0.23732656240463257
+2,wind-duration-20s,test,521,"Pink noise",0.23479914665222168
+2,wind-duration-20s,test,453,"Spray",0.03046870231628418
+2,coverage-wind-first-half,test,515,"Static",0.8356333374977112
+2,coverage-wind-first-half,test,520,"White noise",0.6493814587593079
+2,coverage-wind-first-half,test,521,"Pink noise",0.22088298201560974
+2,coverage-wind-first-half,test,513,"Noise",0.15340733528137207
+2,coverage-wind-first-half,test,500,"Silence",0.03487303853034973
+2,coverage-music-last-half,test,137,"Music",0.608657717704773
+2,coverage-music-last-half,test,158,"Synthesizer",0.4048771858215332
+2,coverage-music-last-half,test,138,"Musical instrument",0.1855354905128479
+2,coverage-music-last-half,test,213,"Theremin",0.1478254497051239
+2,coverage-music-last-half,test,152,"Keyboard (musical)",0.11644452810287476
+2,coverage-wind-then-music,test,520,"White noise",0.12668177485466003
+2,coverage-wind-then-music,test,137,"Music",0.09322798252105713
+2,coverage-wind-then-music,test,158,"Synthesizer",0.03336101770401001
+2,coverage-wind-then-music,test,504,"Sound effect",0.027822434902191162
+2,coverage-wind-then-music,test,213,"Theremin",0.020276159048080444
+2,wind-clipped,test,515,"Static",0.8433457612991333
+2,wind-clipped,test,520,"White noise",0.5571465492248535
+2,wind-clipped,test,521,"Pink noise",0.2691846787929535
+2,wind-clipped,test,513,"Noise",0.17201343178749084
+2,wind-clipped,test,506,"Inside, small room",0.03621643781661987
+2,rain-very-quiet,test,500,"Silence",0.730813205242157
+2,rain-very-quiet,test,137,"Music",0.09569144248962402
+2,rain-very-quiet,test,0,"Speech",0.028511852025985718
+2,rain-very-quiet,test,506,"Inside, small room",0.022379755973815918
+2,rain-very-quiet,test,300,"Vehicle",0.010288447141647339
+2,speech-cal-01,calibration,0,"Speech",0.9758042693138123
+2,speech-cal-01,calibration,5,"Narration, monologue",0.01790440082550049
+2,speech-cal-01,calibration,7,"Speech synthesizer",0.010788679122924805
+2,speech-cal-01,calibration,2,"Female speech, woman speaking",0.009356498718261719
+2,speech-cal-01,calibration,506,"Inside, small room",0.0029476583003997803
+2,speech-cal-02,calibration,0,"Speech",0.9353680610656738
+2,speech-cal-02,calibration,5,"Narration, monologue",0.0329822301864624
+2,speech-cal-02,calibration,2,"Female speech, woman speaking",0.004450112581253052
+2,speech-cal-02,calibration,506,"Inside, small room",0.004380702972412109
+2,speech-cal-02,calibration,7,"Speech synthesizer",0.002721726894378662
+2,speech-cal-03,calibration,0,"Speech",0.9913579225540161
+2,speech-cal-03,calibration,5,"Narration, monologue",0.005672931671142578
+2,speech-cal-03,calibration,2,"Female speech, woman speaking",0.004922360181808472
+2,speech-cal-03,calibration,7,"Speech synthesizer",0.0034836232662200928
+2,speech-cal-03,calibration,506,"Inside, small room",0.0027201175689697266
+2,speech-cal-04,calibration,0,"Speech",0.9799399375915527
+2,speech-cal-04,calibration,5,"Narration, monologue",0.017717182636260986
+2,speech-cal-04,calibration,7,"Speech synthesizer",0.009803354740142822
+2,speech-cal-04,calibration,2,"Female speech, woman speaking",0.006077021360397339
+2,speech-cal-04,calibration,506,"Inside, small room",0.004178047180175781
+2,speech-test-01,test,0,"Speech",0.9485728740692139
+2,speech-test-01,test,5,"Narration, monologue",0.031547993421554565
+2,speech-test-01,test,2,"Female speech, woman speaking",0.01264217495918274
+2,speech-test-01,test,7,"Speech synthesizer",0.007282465696334839
+2,speech-test-01,test,506,"Inside, small room",0.0033417940139770508
+2,speech-test-02,test,0,"Speech",0.9791654348373413
+2,speech-test-02,test,5,"Narration, monologue",0.01765415072441101
+2,speech-test-02,test,2,"Female speech, woman speaking",0.009124785661697388
+2,speech-test-02,test,7,"Speech synthesizer",0.008152216672897339
+2,speech-test-02,test,506,"Inside, small room",0.0032432973384857178
+2,speech-test-03,test,0,"Speech",0.9836748838424683
+2,speech-test-03,test,5,"Narration, monologue",0.012422382831573486
+2,speech-test-03,test,7,"Speech synthesizer",0.0077076256275177
+2,speech-test-03,test,2,"Female speech, woman speaking",0.006921917200088501
+2,speech-test-03,test,506,"Inside, small room",0.0030728578567504883
+2,speech-test-04,test,0,"Speech",0.9725821614265442
+2,speech-test-04,test,5,"Narration, monologue",0.02466079592704773
+2,speech-test-04,test,7,"Speech synthesizer",0.009501039981842041
+2,speech-test-04,test,2,"Female speech, woman speaking",0.0071638524532318115
+2,speech-test-04,test,506,"Inside, small room",0.004287123680114746
+2,speech-test-05,test,0,"Speech",0.9731978178024292
+2,speech-test-05,test,5,"Narration, monologue",0.021696358919143677
+2,speech-test-05,test,7,"Speech synthesizer",0.005394101142883301
+2,speech-test-05,test,2,"Female speech, woman speaking",0.005058914422988892
+2,speech-test-05,test,506,"Inside, small room",0.0033082664012908936
+2,speech-test-06,test,0,"Speech",0.9528051018714905
+2,speech-test-06,test,5,"Narration, monologue",0.025817453861236572
+2,speech-test-06,test,7,"Speech synthesizer",0.01371067762374878
+2,speech-test-06,test,2,"Female speech, woman speaking",0.007272154092788696
+2,speech-test-06,test,506,"Inside, small room",0.004215717315673828
+2,calibration-wind-rain-01,calibration,520,"White noise",0.8177189826965332
+2,calibration-wind-rain-01,calibration,515,"Static",0.7866910696029663
+2,calibration-wind-rain-01,calibration,513,"Noise",0.33630526065826416
+2,calibration-wind-rain-01,calibration,521,"Pink noise",0.22624507546424866
+2,calibration-wind-rain-01,calibration,525,"Radio",0.04555654525756836
+2,calibration-rain-speech-01,calibration,0,"Speech",0.9273096323013306
+2,calibration-rain-speech-01,calibration,515,"Static",0.09637066721916199
+2,calibration-rain-speech-01,calibration,520,"White noise",0.08814764022827148
+2,calibration-rain-speech-01,calibration,506,"Inside, small room",0.02686336636543274
+2,calibration-rain-speech-01,calibration,2,"Female speech, woman speaking",0.02680191397666931
+2,calibration-wind-music-01,calibration,137,"Music",0.35380375385284424
+2,calibration-wind-music-01,calibration,213,"Theremin",0.16699865460395813
+2,calibration-wind-music-01,calibration,27,"Singing",0.06983470916748047
+2,calibration-wind-music-01,calibration,33,"Female singing",0.059193313121795654
+2,calibration-wind-music-01,calibration,37,"Humming",0.05138498544692993
+2,calibration-wind-rain-02,calibration,515,"Static",0.822161078453064
+2,calibration-wind-rain-02,calibration,520,"White noise",0.8218660950660706
+2,calibration-wind-rain-02,calibration,513,"Noise",0.35543006658554077
+2,calibration-wind-rain-02,calibration,521,"Pink noise",0.18912357091903687
+2,calibration-wind-rain-02,calibration,506,"Inside, small room",0.043100982904434204
+2,calibration-rain-speech-02,calibration,0,"Speech",0.9396151304244995
+2,calibration-rain-speech-02,calibration,515,"Static",0.04793265461921692
+2,calibration-rain-speech-02,calibration,520,"White noise",0.03999939560890198
+2,calibration-rain-speech-02,calibration,2,"Female speech, woman speaking",0.014005273580551147
+2,calibration-rain-speech-02,calibration,506,"Inside, small room",0.010324358940124512
+2,calibration-wind-music-02,calibration,137,"Music",0.22643494606018066
+2,calibration-wind-music-02,calibration,213,"Theremin",0.22153908014297485
+2,calibration-wind-music-02,calibration,37,"Humming",0.10207554697990417
+2,calibration-wind-music-02,calibration,27,"Singing",0.08049583435058594
+2,calibration-wind-music-02,calibration,33,"Female singing",0.05933824181556702
+2,calibration-wind-rain-03,calibration,520,"White noise",0.8398899435997009
+2,calibration-wind-rain-03,calibration,515,"Static",0.7654935717582703
+2,calibration-wind-rain-03,calibration,513,"Noise",0.48959437012672424
+2,calibration-wind-rain-03,calibration,521,"Pink noise",0.28649431467056274
+2,calibration-wind-rain-03,calibration,506,"Inside, small room",0.0536784827709198
+2,calibration-rain-speech-03,calibration,0,"Speech",0.9158905744552612
+2,calibration-rain-speech-03,calibration,520,"White noise",0.23785793781280518
+2,calibration-rain-speech-03,calibration,515,"Static",0.19802260398864746
+2,calibration-rain-speech-03,calibration,521,"Pink noise",0.0887489914894104
+2,calibration-rain-speech-03,calibration,293,"Waterfall",0.0552612841129303
+2,calibration-wind-music-03,calibration,137,"Music",0.26207536458969116
+2,calibration-wind-music-03,calibration,213,"Theremin",0.17510095238685608
+2,calibration-wind-music-03,calibration,37,"Humming",0.08120831847190857
+2,calibration-wind-music-03,calibration,27,"Singing",0.07796350121498108
+2,calibration-wind-music-03,calibration,33,"Female singing",0.07762202620506287
+2,test-wind-rain-01,test,515,"Static",0.8065940141677856
+2,test-wind-rain-01,test,520,"White noise",0.7839318513870239
+2,test-wind-rain-01,test,513,"Noise",0.3980904519557953
+2,test-wind-rain-01,test,521,"Pink noise",0.18167394399642944
+2,test-wind-rain-01,test,525,"Radio",0.04760059714317322
+2,test-rain-speech-01,test,0,"Speech",0.9024260640144348
+2,test-rain-speech-01,test,520,"White noise",0.16961002349853516
+2,test-rain-speech-01,test,515,"Static",0.16858795285224915
+2,test-rain-speech-01,test,2,"Female speech, woman speaking",0.030203670263290405
+2,test-rain-speech-01,test,506,"Inside, small room",0.023394793272018433
+2,test-wind-music-01,test,137,"Music",0.2829921543598175
+2,test-wind-music-01,test,213,"Theremin",0.19232842326164246
+2,test-wind-music-01,test,37,"Humming",0.08525639772415161
+2,test-wind-music-01,test,27,"Singing",0.055855244398117065
+2,test-wind-music-01,test,520,"White noise",0.05203169584274292
+2,test-wind-rain-02,test,520,"White noise",0.7643657922744751
+2,test-wind-rain-02,test,515,"Static",0.7428845167160034
+2,test-wind-rain-02,test,513,"Noise",0.35009291768074036
+2,test-wind-rain-02,test,521,"Pink noise",0.23619487881660461
+2,test-wind-rain-02,test,525,"Radio",0.048484623432159424
+2,test-rain-speech-02,test,0,"Speech",0.9184234142303467
+2,test-rain-speech-02,test,515,"Static",0.15784847736358643
+2,test-rain-speech-02,test,520,"White noise",0.14130190014839172
+2,test-rain-speech-02,test,2,"Female speech, woman speaking",0.033034324645996094
+2,test-rain-speech-02,test,5,"Narration, monologue",0.03194385766983032
+2,test-wind-music-02,test,137,"Music",0.31735697388648987
+2,test-wind-music-02,test,213,"Theremin",0.2509244680404663
+2,test-wind-music-02,test,520,"White noise",0.05304920673370361
+2,test-wind-music-02,test,238,"Opera",0.037880122661590576
+2,test-wind-music-02,test,37,"Humming",0.02756643295288086
+2,test-wind-rain-03,test,515,"Static",0.8553082942962646
+2,test-wind-rain-03,test,520,"White noise",0.7959792613983154
+2,test-wind-rain-03,test,513,"Noise",0.4077876806259155
+2,test-wind-rain-03,test,521,"Pink noise",0.1326705813407898
+2,test-wind-rain-03,test,525,"Radio",0.04435986280441284
+2,test-rain-speech-03,test,0,"Speech",0.9628009796142578
+2,test-rain-speech-03,test,520,"White noise",0.014974862337112427
+2,test-rain-speech-03,test,2,"Female speech, woman speaking",0.010138750076293945
+2,test-rain-speech-03,test,506,"Inside, small room",0.009993910789489746
+2,test-rain-speech-03,test,5,"Narration, monologue",0.008947908878326416
+2,test-wind-music-03,test,213,"Theremin",0.3129984736442566
+2,test-wind-music-03,test,137,"Music",0.2597668766975403
+2,test-wind-music-03,test,520,"White noise",0.09038737416267395
+2,test-wind-music-03,test,37,"Humming",0.04537484049797058
+2,test-wind-music-03,test,27,"Singing",0.03590649366378784
+2,test-wind-rain-04,test,520,"White noise",0.7870779037475586
+2,test-wind-rain-04,test,515,"Static",0.7852665185928345
+2,test-wind-rain-04,test,513,"Noise",0.4044207036495209
+2,test-wind-rain-04,test,521,"Pink noise",0.20140472054481506
+2,test-wind-rain-04,test,506,"Inside, small room",0.04537251591682434
+2,test-rain-speech-04,test,0,"Speech",0.9072015285491943
+2,test-rain-speech-04,test,520,"White noise",0.14217689633369446
+2,test-rain-speech-04,test,515,"Static",0.09955227375030518
+2,test-rain-speech-04,test,506,"Inside, small room",0.03726211190223694
+2,test-rain-speech-04,test,293,"Waterfall",0.02980920672416687
+2,test-wind-music-04,test,137,"Music",0.38784050941467285
+2,test-wind-music-04,test,213,"Theremin",0.1700407862663269
+2,test-wind-music-04,test,27,"Singing",0.05286073684692383
+2,test-wind-music-04,test,37,"Humming",0.038392603397369385
+2,test-wind-music-04,test,33,"Female singing",0.037879109382629395
+2,weak-music-rain--12db-01,test,515,"Static",0.6240215301513672
+2,weak-music-rain--12db-01,test,520,"White noise",0.5530908703804016
+2,weak-music-rain--12db-01,test,513,"Noise",0.2922095060348511
+2,weak-music-rain--12db-01,test,521,"Pink noise",0.08406820893287659
+2,weak-music-rain--12db-01,test,506,"Inside, small room",0.062025368213653564
+2,weak-music-rain--12db-02,test,520,"White noise",0.5281718969345093
+2,weak-music-rain--12db-02,test,515,"Static",0.4428651034832001
+2,weak-music-rain--12db-02,test,513,"Noise",0.37523317337036133
+2,weak-music-rain--12db-02,test,521,"Pink noise",0.11067309975624084
+2,weak-music-rain--12db-02,test,506,"Inside, small room",0.0493798553943634
+2,weak-music-rain--12db-03,test,515,"Static",0.6356695890426636
+2,weak-music-rain--12db-03,test,520,"White noise",0.6094048619270325
+2,weak-music-rain--12db-03,test,513,"Noise",0.3199189007282257
+2,weak-music-rain--12db-03,test,521,"Pink noise",0.15465357899665833
+2,weak-music-rain--12db-03,test,525,"Radio",0.06353402137756348
+2,weak-music-rain--12db-04,test,520,"White noise",0.5894637107849121
+2,weak-music-rain--12db-04,test,515,"Static",0.4570859670639038
+2,weak-music-rain--12db-04,test,513,"Noise",0.2636346220970154
+2,weak-music-rain--12db-04,test,521,"Pink noise",0.09862399101257324
+2,weak-music-rain--12db-04,test,506,"Inside, small room",0.048638880252838135
+2,weak-music-rain--18db-01,test,515,"Static",0.7422753572463989
+2,weak-music-rain--18db-01,test,520,"White noise",0.5284684300422668
+2,weak-music-rain--18db-01,test,521,"Pink noise",0.11502248048782349
+2,weak-music-rain--18db-01,test,513,"Noise",0.1149912178516388
+2,weak-music-rain--18db-01,test,506,"Inside, small room",0.05798649787902832
+2,weak-music-rain--18db-02,test,515,"Static",0.745520830154419
+2,weak-music-rain--18db-02,test,520,"White noise",0.5918747186660767
+2,weak-music-rain--18db-02,test,521,"Pink noise",0.16933777928352356
+2,weak-music-rain--18db-02,test,513,"Noise",0.14853113889694214
+2,weak-music-rain--18db-02,test,506,"Inside, small room",0.05342137813568115
+2,weak-music-rain--18db-03,test,515,"Static",0.8229202628135681
+2,weak-music-rain--18db-03,test,520,"White noise",0.5848724842071533
+2,weak-music-rain--18db-03,test,513,"Noise",0.1736663281917572
+2,weak-music-rain--18db-03,test,521,"Pink noise",0.10762733221054077
+2,weak-music-rain--18db-03,test,525,"Radio",0.05174019932746887
+2,weak-music-rain--18db-04,test,515,"Static",0.7451592683792114
+2,weak-music-rain--18db-04,test,520,"White noise",0.614717423915863
+2,weak-music-rain--18db-04,test,521,"Pink noise",0.15706700086593628
+2,weak-music-rain--18db-04,test,513,"Noise",0.15703073143959045
+2,weak-music-rain--18db-04,test,506,"Inside, small room",0.04755386710166931
+2,weak-music-rain--24db-01,test,515,"Static",0.7786375284194946
+2,weak-music-rain--24db-01,test,520,"White noise",0.5390359163284302
+2,weak-music-rain--24db-01,test,513,"Noise",0.0973924994468689
+2,weak-music-rain--24db-01,test,521,"Pink noise",0.07160881161689758
+2,weak-music-rain--24db-01,test,525,"Radio",0.053340911865234375
+2,weak-music-rain--24db-02,test,515,"Static",0.8073593378067017
+2,weak-music-rain--24db-02,test,520,"White noise",0.5525183081626892
+2,weak-music-rain--24db-02,test,513,"Noise",0.11221370100975037
+2,weak-music-rain--24db-02,test,521,"Pink noise",0.09733852744102478
+2,weak-music-rain--24db-02,test,453,"Spray",0.042685866355895996
+2,weak-music-rain--24db-03,test,515,"Static",0.8406264781951904
+2,weak-music-rain--24db-03,test,520,"White noise",0.5588343739509583
+2,weak-music-rain--24db-03,test,513,"Noise",0.16112983226776123
+2,weak-music-rain--24db-03,test,521,"Pink noise",0.06582093238830566
+2,weak-music-rain--24db-03,test,525,"Radio",0.04896622896194458
+2,weak-music-rain--24db-04,test,515,"Static",0.8360932469367981
+2,weak-music-rain--24db-04,test,520,"White noise",0.6144121885299683
+2,weak-music-rain--24db-04,test,513,"Noise",0.12273213267326355
+2,weak-music-rain--24db-04,test,521,"Pink noise",0.08330965042114258
+2,weak-music-rain--24db-04,test,525,"Radio",0.05361384153366089
+2,weak-music-rain--30db-01,test,515,"Static",0.7944819927215576
+2,weak-music-rain--30db-01,test,520,"White noise",0.5719484686851501
+2,weak-music-rain--30db-01,test,513,"Noise",0.09927651286125183
+2,weak-music-rain--30db-01,test,521,"Pink noise",0.07048475742340088
+2,weak-music-rain--30db-01,test,525,"Radio",0.05092209577560425
+2,weak-music-rain--30db-02,test,515,"Static",0.8069666624069214
+2,weak-music-rain--30db-02,test,520,"White noise",0.5485087633132935
+2,weak-music-rain--30db-02,test,513,"Noise",0.11597540974617004
+2,weak-music-rain--30db-02,test,521,"Pink noise",0.08846288919448853
+2,weak-music-rain--30db-02,test,525,"Radio",0.04257851839065552
+2,weak-music-rain--30db-03,test,515,"Static",0.8264539837837219
+2,weak-music-rain--30db-03,test,520,"White noise",0.5412366390228271
+2,weak-music-rain--30db-03,test,513,"Noise",0.15543118119239807
+2,weak-music-rain--30db-03,test,521,"Pink noise",0.06468358635902405
+2,weak-music-rain--30db-03,test,525,"Radio",0.04870530962944031
+2,weak-music-rain--30db-04,test,515,"Static",0.8452070951461792
+2,weak-music-rain--30db-04,test,520,"White noise",0.6331123113632202
+2,weak-music-rain--30db-04,test,513,"Noise",0.13085386157035828
+2,weak-music-rain--30db-04,test,521,"Pink noise",0.07635605335235596
+2,weak-music-rain--30db-04,test,525,"Radio",0.05597010254859924
+2,weak-music-rain--36db-01,test,515,"Static",0.8051786422729492
+2,weak-music-rain--36db-01,test,520,"White noise",0.5816794633865356
+2,weak-music-rain--36db-01,test,513,"Noise",0.10610887408256531
+2,weak-music-rain--36db-01,test,521,"Pink noise",0.07069548964500427
+2,weak-music-rain--36db-01,test,525,"Radio",0.05147162079811096
+2,weak-music-rain--36db-02,test,515,"Static",0.8054426312446594
+2,weak-music-rain--36db-02,test,520,"White noise",0.5533185601234436
+2,weak-music-rain--36db-02,test,513,"Noise",0.11627796292304993
+2,weak-music-rain--36db-02,test,521,"Pink noise",0.0915338397026062
+2,weak-music-rain--36db-02,test,525,"Radio",0.04495760798454285
+2,weak-music-rain--36db-03,test,515,"Static",0.8239951133728027
+2,weak-music-rain--36db-03,test,520,"White noise",0.5353580713272095
+2,weak-music-rain--36db-03,test,513,"Noise",0.1642690896987915
+2,weak-music-rain--36db-03,test,521,"Pink noise",0.06719854474067688
+2,weak-music-rain--36db-03,test,525,"Radio",0.049895644187927246
+2,weak-music-rain--36db-04,test,515,"Static",0.839016854763031
+2,weak-music-rain--36db-04,test,520,"White noise",0.6228535771369934
+2,weak-music-rain--36db-04,test,513,"Noise",0.12912780046463013
+2,weak-music-rain--36db-04,test,521,"Pink noise",0.0782642662525177
+2,weak-music-rain--36db-04,test,525,"Radio",0.05591917037963867
+4,wind-cal-01,calibration,520,"White noise",0.837064266204834
+4,wind-cal-01,calibration,515,"Static",0.5427590012550354
+4,wind-cal-01,calibration,521,"Pink noise",0.39577579498291016
+4,wind-cal-01,calibration,513,"Noise",0.21045058965682983
+4,wind-cal-01,calibration,506,"Inside, small room",0.014391899108886719
+4,wind-cal-02,calibration,520,"White noise",0.8792828321456909
+4,wind-cal-02,calibration,515,"Static",0.7463787794113159
+4,wind-cal-02,calibration,521,"Pink noise",0.48313766717910767
+4,wind-cal-02,calibration,513,"Noise",0.42752042412757874
+4,wind-cal-02,calibration,525,"Radio",0.016900837421417236
+4,wind-cal-03,calibration,520,"White noise",0.9014269113540649
+4,wind-cal-03,calibration,515,"Static",0.7146676182746887
+4,wind-cal-03,calibration,521,"Pink noise",0.5427365899085999
+4,wind-cal-03,calibration,513,"Noise",0.4688705801963806
+4,wind-cal-03,calibration,506,"Inside, small room",0.019939959049224854
+4,wind-cal-04,calibration,520,"White noise",0.868352472782135
+4,wind-cal-04,calibration,515,"Static",0.7479289174079895
+4,wind-cal-04,calibration,513,"Noise",0.4535631835460663
+4,wind-cal-04,calibration,521,"Pink noise",0.438446968793869
+4,wind-cal-04,calibration,525,"Radio",0.02085939049720764
+4,wind-test-01,test,520,"White noise",0.8902456760406494
+4,wind-test-01,test,521,"Pink noise",0.5642067193984985
+4,wind-test-01,test,515,"Static",0.5572035908699036
+4,wind-test-01,test,513,"Noise",0.5193253755569458
+4,wind-test-01,test,506,"Inside, small room",0.023276448249816895
+4,wind-test-02,test,520,"White noise",0.8929150104522705
+4,wind-test-02,test,515,"Static",0.6679034233093262
+4,wind-test-02,test,521,"Pink noise",0.5363660454750061
+4,wind-test-02,test,513,"Noise",0.5017627477645874
+4,wind-test-02,test,506,"Inside, small room",0.018858134746551514
+4,wind-test-03,test,520,"White noise",0.9046581387519836
+4,wind-test-03,test,515,"Static",0.6929563879966736
+4,wind-test-03,test,513,"Noise",0.5760932564735413
+4,wind-test-03,test,521,"Pink noise",0.5433651208877563
+4,wind-test-03,test,506,"Inside, small room",0.019831925630569458
+4,wind-test-04,test,520,"White noise",0.9031993746757507
+4,wind-test-04,test,515,"Static",0.6701903939247131
+4,wind-test-04,test,513,"Noise",0.5492647886276245
+4,wind-test-04,test,521,"Pink noise",0.47244691848754883
+4,wind-test-04,test,506,"Inside, small room",0.021974414587020874
+4,wind-test-05,test,520,"White noise",0.9068824052810669
+4,wind-test-05,test,515,"Static",0.7411245703697205
+4,wind-test-05,test,513,"Noise",0.49511975049972534
+4,wind-test-05,test,521,"Pink noise",0.462504506111145
+4,wind-test-05,test,525,"Radio",0.02273586392402649
+4,wind-test-06,test,520,"White noise",0.9075230956077576
+4,wind-test-06,test,515,"Static",0.6357944011688232
+4,wind-test-06,test,513,"Noise",0.5595659017562866
+4,wind-test-06,test,521,"Pink noise",0.5106514692306519
+4,wind-test-06,test,506,"Inside, small room",0.022580713033676147
+4,rain-cal-01,calibration,515,"Static",0.7727299928665161
+4,rain-cal-01,calibration,520,"White noise",0.5697611570358276
+4,rain-cal-01,calibration,513,"Noise",0.1100759208202362
+4,rain-cal-01,calibration,525,"Radio",0.06021696329116821
+4,rain-cal-01,calibration,521,"Pink noise",0.05015832185745239
+4,rain-cal-02,calibration,515,"Static",0.8165611028671265
+4,rain-cal-02,calibration,520,"White noise",0.6034829616546631
+4,rain-cal-02,calibration,513,"Noise",0.0862014889717102
+4,rain-cal-02,calibration,525,"Radio",0.043535083532333374
+4,rain-cal-02,calibration,506,"Inside, small room",0.03905990719795227
+4,rain-cal-03,calibration,515,"Static",0.7755223512649536
+4,rain-cal-03,calibration,520,"White noise",0.6146005392074585
+4,rain-cal-03,calibration,513,"Noise",0.10144761204719543
+4,rain-cal-03,calibration,521,"Pink noise",0.09027448296546936
+4,rain-cal-03,calibration,525,"Radio",0.04557862877845764
+4,rain-cal-04,calibration,515,"Static",0.8110372424125671
+4,rain-cal-04,calibration,520,"White noise",0.6255177855491638
+4,rain-cal-04,calibration,513,"Noise",0.11857569217681885
+4,rain-cal-04,calibration,525,"Radio",0.05326765775680542
+4,rain-cal-04,calibration,521,"Pink noise",0.04785904288291931
+4,rain-test-01,test,515,"Static",0.8006972670555115
+4,rain-test-01,test,520,"White noise",0.5785186886787415
+4,rain-test-01,test,513,"Noise",0.08845952153205872
+4,rain-test-01,test,525,"Radio",0.04904377460479736
+4,rain-test-01,test,521,"Pink noise",0.038391321897506714
+4,rain-test-02,test,515,"Static",0.7931955456733704
+4,rain-test-02,test,520,"White noise",0.5700709819793701
+4,rain-test-02,test,513,"Noise",0.10252127051353455
+4,rain-test-02,test,521,"Pink noise",0.052688390016555786
+4,rain-test-02,test,453,"Spray",0.050177037715911865
+4,rain-test-03,test,515,"Static",0.816464900970459
+4,rain-test-03,test,520,"White noise",0.5610628128051758
+4,rain-test-03,test,513,"Noise",0.13327211141586304
+4,rain-test-03,test,525,"Radio",0.051869332790374756
+4,rain-test-03,test,521,"Pink noise",0.039483457803726196
+4,rain-test-04,test,515,"Static",0.8394439220428467
+4,rain-test-04,test,520,"White noise",0.6486695408821106
+4,rain-test-04,test,513,"Noise",0.1254655122756958
+4,rain-test-04,test,525,"Radio",0.05607488751411438
+4,rain-test-04,test,521,"Pink noise",0.050180673599243164
+4,rain-test-05,test,515,"Static",0.7778454422950745
+4,rain-test-05,test,520,"White noise",0.5085523128509521
+4,rain-test-05,test,513,"Noise",0.0719587504863739
+4,rain-test-05,test,525,"Radio",0.07049888372421265
+4,rain-test-05,test,506,"Inside, small room",0.0395524799823761
+4,rain-test-06,test,515,"Static",0.7926347255706787
+4,rain-test-06,test,520,"White noise",0.5449250340461731
+4,rain-test-06,test,513,"Noise",0.09223917126655579
+4,rain-test-06,test,525,"Radio",0.06516233086585999
+4,rain-test-06,test,506,"Inside, small room",0.035887330770492554
+4,stream-cal-01,calibration,521,"Pink noise",0.31847816705703735
+4,stream-cal-01,calibration,520,"White noise",0.2593124508857727
+4,stream-cal-01,calibration,137,"Music",0.19708621501922607
+4,stream-cal-01,calibration,293,"Waterfall",0.1947936713695526
+4,stream-cal-01,calibration,284,"Rustling leaves",0.049066513776779175
+4,stream-cal-02,calibration,521,"Pink noise",0.4409600496292114
+4,stream-cal-02,calibration,520,"White noise",0.27801311016082764
+4,stream-cal-02,calibration,293,"Waterfall",0.2521919012069702
+4,stream-cal-02,calibration,137,"Music",0.2196706235408783
+4,stream-cal-02,calibration,515,"Static",0.05742928385734558
+4,stream-cal-03,calibration,520,"White noise",0.47174072265625
+4,stream-cal-03,calibration,521,"Pink noise",0.43759816884994507
+4,stream-cal-03,calibration,293,"Waterfall",0.12311965227127075
+4,stream-cal-03,calibration,137,"Music",0.10168862342834473
+4,stream-cal-03,calibration,513,"Noise",0.07289355993270874
+4,stream-cal-04,calibration,520,"White noise",0.7118493318557739
+4,stream-cal-04,calibration,521,"Pink noise",0.6710614562034607
+4,stream-cal-04,calibration,513,"Noise",0.15446755290031433
+4,stream-cal-04,calibration,293,"Waterfall",0.146018385887146
+4,stream-cal-04,calibration,515,"Static",0.11409345269203186
+4,stream-test-01,test,521,"Pink noise",0.5387002229690552
+4,stream-test-01,test,520,"White noise",0.25743773579597473
+4,stream-test-01,test,137,"Music",0.2485264539718628
+4,stream-test-01,test,293,"Waterfall",0.18032443523406982
+4,stream-test-01,test,510,"Outside, rural or natural",0.07149505615234375
+4,stream-test-02,test,521,"Pink noise",0.7080435752868652
+4,stream-test-02,test,520,"White noise",0.5722696185112
+4,stream-test-02,test,293,"Waterfall",0.21752965450286865
+4,stream-test-02,test,137,"Music",0.1198822557926178
+4,stream-test-02,test,513,"Noise",0.10744702816009521
+4,stream-test-03,test,521,"Pink noise",0.6164694428443909
+4,stream-test-03,test,520,"White noise",0.4158644378185272
+4,stream-test-03,test,293,"Waterfall",0.23630660772323608
+4,stream-test-03,test,137,"Music",0.2214597463607788
+4,stream-test-03,test,515,"Static",0.07639291882514954
+4,stream-test-04,test,521,"Pink noise",0.548410952091217
+4,stream-test-04,test,520,"White noise",0.42098701000213623
+4,stream-test-04,test,293,"Waterfall",0.39417389035224915
+4,stream-test-04,test,137,"Music",0.09383243322372437
+4,stream-test-04,test,510,"Outside, rural or natural",0.07371670007705688
+4,stream-test-05,test,520,"White noise",0.607206404209137
+4,stream-test-05,test,521,"Pink noise",0.5763156414031982
+4,stream-test-05,test,293,"Waterfall",0.16384217143058777
+4,stream-test-05,test,515,"Static",0.13005071878433228
+4,stream-test-05,test,513,"Noise",0.1201634407043457
+4,stream-test-06,test,521,"Pink noise",0.5804281234741211
+4,stream-test-06,test,520,"White noise",0.350310742855072
+4,stream-test-06,test,137,"Music",0.29670894145965576
+4,stream-test-06,test,293,"Waterfall",0.1801566481590271
+4,stream-test-06,test,510,"Outside, rural or natural",0.069394052028656
+4,music-cal-01,calibration,137,"Music",0.8112478256225586
+4,music-cal-01,calibration,158,"Synthesizer",0.5870705246925354
+4,music-cal-01,calibration,138,"Musical instrument",0.3049980700016022
+4,music-cal-01,calibration,152,"Keyboard (musical)",0.19460907578468323
+4,music-cal-01,calibration,159,"Sampler",0.1407909393310547
+4,music-cal-02,calibration,137,"Music",0.8000252842903137
+4,music-cal-02,calibration,158,"Synthesizer",0.5902436971664429
+4,music-cal-02,calibration,138,"Musical instrument",0.3032277822494507
+4,music-cal-02,calibration,152,"Keyboard (musical)",0.195943683385849
+4,music-cal-02,calibration,159,"Sampler",0.14925986528396606
+4,music-cal-03,calibration,137,"Music",0.8071514368057251
+4,music-cal-03,calibration,158,"Synthesizer",0.5799875855445862
+4,music-cal-03,calibration,138,"Musical instrument",0.3004302978515625
+4,music-cal-03,calibration,152,"Keyboard (musical)",0.18576183915138245
+4,music-cal-03,calibration,159,"Sampler",0.14362719655036926
+4,music-cal-04,calibration,137,"Music",0.8153890371322632
+4,music-cal-04,calibration,158,"Synthesizer",0.5595431923866272
+4,music-cal-04,calibration,138,"Musical instrument",0.29687729477882385
+4,music-cal-04,calibration,152,"Keyboard (musical)",0.17824068665504456
+4,music-cal-04,calibration,159,"Sampler",0.13447165489196777
+4,music-test-01,test,137,"Music",0.826530933380127
+4,music-test-01,test,158,"Synthesizer",0.5801414251327515
+4,music-test-01,test,138,"Musical instrument",0.3116491138935089
+4,music-test-01,test,152,"Keyboard (musical)",0.20282796025276184
+4,music-test-01,test,159,"Sampler",0.15145936608314514
+4,music-test-02,test,137,"Music",0.8082010746002197
+4,music-test-02,test,158,"Synthesizer",0.5576876997947693
+4,music-test-02,test,138,"Musical instrument",0.2878461480140686
+4,music-test-02,test,152,"Keyboard (musical)",0.17613288760185242
+4,music-test-02,test,159,"Sampler",0.13898736238479614
+4,music-test-03,test,137,"Music",0.8051450252532959
+4,music-test-03,test,158,"Synthesizer",0.5660077929496765
+4,music-test-03,test,138,"Musical instrument",0.29343390464782715
+4,music-test-03,test,152,"Keyboard (musical)",0.17424771189689636
+4,music-test-03,test,159,"Sampler",0.13913264870643616
+4,music-test-04,test,137,"Music",0.8190475702285767
+4,music-test-04,test,158,"Synthesizer",0.5569286346435547
+4,music-test-04,test,138,"Musical instrument",0.30785590410232544
+4,music-test-04,test,152,"Keyboard (musical)",0.18239706754684448
+4,music-test-04,test,159,"Sampler",0.1405707597732544
+4,music-test-05,test,137,"Music",0.8006919622421265
+4,music-test-05,test,158,"Synthesizer",0.610645055770874
+4,music-test-05,test,138,"Musical instrument",0.3143167495727539
+4,music-test-05,test,152,"Keyboard (musical)",0.20686310529708862
+4,music-test-05,test,159,"Sampler",0.14966759085655212
+4,music-test-06,test,137,"Music",0.8126736879348755
+4,music-test-06,test,158,"Synthesizer",0.5882986783981323
+4,music-test-06,test,138,"Musical instrument",0.3050776720046997
+4,music-test-06,test,152,"Keyboard (musical)",0.1988663375377655
+4,music-test-06,test,159,"Sampler",0.14663618803024292
+4,other-cal-01,calibration,442,"Chink, clink",0.2985813617706299
+4,other-cal-01,calibration,137,"Music",0.27666205167770386
+4,other-cal-01,calibration,0,"Speech",0.0643872618675232
+4,other-cal-01,calibration,92,"Cowbell",0.05893683433532715
+4,other-cal-01,calibration,173,"Wood block",0.05608469247817993
+4,other-cal-02,calibration,137,"Music",0.1400376856327057
+4,other-cal-02,calibration,442,"Chink, clink",0.08718279004096985
+4,other-cal-02,calibration,506,"Inside, small room",0.04647153615951538
+4,other-cal-02,calibration,500,"Silence",0.04032149910926819
+4,other-cal-02,calibration,161,"Percussion",0.037425071001052856
+4,other-cal-03,calibration,137,"Music",0.1779564619064331
+4,other-cal-03,calibration,0,"Speech",0.03281620144844055
+4,other-cal-03,calibration,407,"Tick",0.02395138144493103
+4,other-cal-03,calibration,510,"Outside, rural or natural",0.018081694841384888
+4,other-cal-03,calibration,161,"Percussion",0.01757025718688965
+4,other-cal-04,calibration,137,"Music",0.2993904650211334
+4,other-cal-04,calibration,173,"Wood block",0.18076565861701965
+4,other-cal-04,calibration,442,"Chink, clink",0.08239537477493286
+4,other-cal-04,calibration,161,"Percussion",0.08132374286651611
+4,other-cal-04,calibration,510,"Outside, rural or natural",0.061388105154037476
+4,other-test-01,test,442,"Chink, clink",0.3066493272781372
+4,other-test-01,test,137,"Music",0.1270570158958435
+4,other-test-01,test,506,"Inside, small room",0.08392831683158875
+4,other-test-01,test,418,"Tools",0.05430319905281067
+4,other-test-01,test,364,"Dishes, pots, and pans",0.049684375524520874
+4,other-test-02,test,442,"Chink, clink",0.44580379128456116
+4,other-test-02,test,137,"Music",0.18437400460243225
+4,other-test-02,test,500,"Silence",0.08494797348976135
+4,other-test-02,test,441,"Glass",0.06890720129013062
+4,other-test-02,test,364,"Dishes, pots, and pans",0.06720864772796631
+4,other-test-03,test,137,"Music",0.16815567016601562
+4,other-test-03,test,407,"Tick",0.08828261494636536
+4,other-test-03,test,173,"Wood block",0.07621458172798157
+4,other-test-03,test,442,"Chink, clink",0.07591515779495239
+4,other-test-03,test,0,"Speech",0.06192007660865784
+4,other-test-04,test,137,"Music",0.2720283269882202
+4,other-test-04,test,173,"Wood block",0.08770346641540527
+4,other-test-04,test,407,"Tick",0.08235543966293335
+4,other-test-04,test,0,"Speech",0.07341113686561584
+4,other-test-04,test,161,"Percussion",0.06604069471359253
+4,other-test-05,test,442,"Chink, clink",0.48409491777420044
+4,other-test-05,test,137,"Music",0.2193584144115448
+4,other-test-05,test,441,"Glass",0.14628654718399048
+4,other-test-05,test,364,"Dishes, pots, and pans",0.06867250800132751
+4,other-test-05,test,506,"Inside, small room",0.061959028244018555
+4,other-test-06,test,137,"Music",0.2213972508907318
+4,other-test-06,test,173,"Wood block",0.18289592862129211
+4,other-test-06,test,161,"Percussion",0.10496318340301514
+4,other-test-06,test,442,"Chink, clink",0.06914174556732178
+4,other-test-06,test,407,"Tick",0.06207543611526489
+4,unknown_noise-cal-01,calibration,515,"Static",0.8224780559539795
+4,unknown_noise-cal-01,calibration,520,"White noise",0.7967748045921326
+4,unknown_noise-cal-01,calibration,513,"Noise",0.24998021125793457
+4,unknown_noise-cal-01,calibration,521,"Pink noise",0.10131698846817017
+4,unknown_noise-cal-01,calibration,453,"Spray",0.07452818751335144
+4,unknown_noise-cal-02,calibration,520,"White noise",0.7473101615905762
+4,unknown_noise-cal-02,calibration,515,"Static",0.7287266254425049
+4,unknown_noise-cal-02,calibration,513,"Noise",0.24258440732955933
+4,unknown_noise-cal-02,calibration,521,"Pink noise",0.12025818228721619
+4,unknown_noise-cal-02,calibration,453,"Spray",0.07220494747161865
+4,unknown_noise-cal-03,calibration,515,"Static",0.7778978943824768
+4,unknown_noise-cal-03,calibration,520,"White noise",0.7699640393257141
+4,unknown_noise-cal-03,calibration,513,"Noise",0.24263796210289001
+4,unknown_noise-cal-03,calibration,453,"Spray",0.09793418645858765
+4,unknown_noise-cal-03,calibration,521,"Pink noise",0.0767461359500885
+4,unknown_noise-cal-04,calibration,515,"Static",0.8107970952987671
+4,unknown_noise-cal-04,calibration,520,"White noise",0.7967681884765625
+4,unknown_noise-cal-04,calibration,513,"Noise",0.21350368857383728
+4,unknown_noise-cal-04,calibration,453,"Spray",0.09988081455230713
+4,unknown_noise-cal-04,calibration,521,"Pink noise",0.09516510367393494
+4,unknown_noise-test-01,test,515,"Static",0.790300726890564
+4,unknown_noise-test-01,test,520,"White noise",0.7630949020385742
+4,unknown_noise-test-01,test,513,"Noise",0.2855137586593628
+4,unknown_noise-test-01,test,521,"Pink noise",0.08784595131874084
+4,unknown_noise-test-01,test,453,"Spray",0.06616055965423584
+4,unknown_noise-test-02,test,515,"Static",0.7680919170379639
+4,unknown_noise-test-02,test,520,"White noise",0.7562673091888428
+4,unknown_noise-test-02,test,513,"Noise",0.2355189323425293
+4,unknown_noise-test-02,test,521,"Pink noise",0.09471678733825684
+4,unknown_noise-test-02,test,453,"Spray",0.06818264722824097
+4,unknown_noise-test-03,test,515,"Static",0.7606626749038696
+4,unknown_noise-test-03,test,520,"White noise",0.735476016998291
+4,unknown_noise-test-03,test,513,"Noise",0.2093440592288971
+4,unknown_noise-test-03,test,453,"Spray",0.09711781144142151
+4,unknown_noise-test-03,test,521,"Pink noise",0.09155669808387756
+4,unknown_noise-test-04,test,515,"Static",0.7913904786109924
+4,unknown_noise-test-04,test,520,"White noise",0.7498064637184143
+4,unknown_noise-test-04,test,513,"Noise",0.22148612141609192
+4,unknown_noise-test-04,test,453,"Spray",0.10891059041023254
+4,unknown_noise-test-04,test,521,"Pink noise",0.09917452931404114
+4,unknown_noise-test-05,test,515,"Static",0.802253246307373
+4,unknown_noise-test-05,test,520,"White noise",0.783474326133728
+4,unknown_noise-test-05,test,513,"Noise",0.24869069457054138
+4,unknown_noise-test-05,test,453,"Spray",0.09098425507545471
+4,unknown_noise-test-05,test,521,"Pink noise",0.08036452531814575
+4,unknown_noise-test-06,test,515,"Static",0.7912828326225281
+4,unknown_noise-test-06,test,520,"White noise",0.7507519721984863
+4,unknown_noise-test-06,test,513,"Noise",0.23185575008392334
+4,unknown_noise-test-06,test,521,"Pink noise",0.10612869262695312
+4,unknown_noise-test-06,test,453,"Spray",0.0657501220703125
+4,silence-cal-1,calibration,500,"Silence",0.9093874096870422
+4,silence-cal-1,calibration,137,"Music",0.10098958015441895
+4,silence-cal-1,calibration,0,"Speech",0.05403435230255127
+4,silence-cal-1,calibration,300,"Vehicle",0.021690160036087036
+4,silence-cal-1,calibration,510,"Outside, rural or natural",0.005132943391799927
+4,silence-cal-2,calibration,500,"Silence",0.9255379438400269
+4,silence-cal-2,calibration,137,"Music",0.07654637098312378
+4,silence-cal-2,calibration,0,"Speech",0.038266509771347046
+4,silence-cal-2,calibration,300,"Vehicle",0.022664755582809448
+4,silence-cal-2,calibration,510,"Outside, rural or natural",0.005236238241195679
+4,silence-test-1,test,500,"Silence",0.9285182952880859
+4,silence-test-1,test,137,"Music",0.08831435441970825
+4,silence-test-1,test,0,"Speech",0.04259154200553894
+4,silence-test-1,test,300,"Vehicle",0.018676310777664185
+4,silence-test-1,test,510,"Outside, rural or natural",0.004974931478500366
+4,silence-test-2,test,137,"Music",0.3664582073688507
+4,silence-test-2,test,500,"Silence",0.27224668860435486
+4,silence-test-2,test,0,"Speech",0.06478676199913025
+4,silence-test-2,test,300,"Vehicle",0.012147843837738037
+4,silence-test-2,test,506,"Inside, small room",0.00989106297492981
+4,silence-test-3,test,500,"Silence",0.8741482496261597
+4,silence-test-3,test,137,"Music",0.11788928508758545
+4,silence-test-3,test,0,"Speech",0.059242188930511475
+4,silence-test-3,test,300,"Vehicle",0.022879987955093384
+4,silence-test-3,test,510,"Outside, rural or natural",0.006656438112258911
+4,wind-duration-0.5s,test,504,"Sound effect",0.043304622173309326
+4,wind-duration-0.5s,test,300,"Vehicle",0.03532269597053528
+4,wind-duration-0.5s,test,520,"White noise",0.03493878245353699
+4,wind-duration-0.5s,test,515,"Static",0.0286523699760437
+4,wind-duration-0.5s,test,500,"Silence",0.023261845111846924
+4,wind-duration-2s,test,520,"White noise",0.7745411396026611
+4,wind-duration-2s,test,521,"Pink noise",0.5377286076545715
+4,wind-duration-2s,test,515,"Static",0.3215354084968567
+4,wind-duration-2s,test,513,"Noise",0.12217438220977783
+4,wind-duration-2s,test,293,"Waterfall",0.04055860638618469
+4,wind-duration-5s,test,515,"Static",0.7785303592681885
+4,wind-duration-5s,test,520,"White noise",0.7540022730827332
+4,wind-duration-5s,test,521,"Pink noise",0.4021471440792084
+4,wind-duration-5s,test,513,"Noise",0.06200575828552246
+4,wind-duration-5s,test,453,"Spray",0.0511624813079834
+4,wind-duration-10s,test,520,"White noise",0.8865414261817932
+4,wind-duration-10s,test,515,"Static",0.6480940580368042
+4,wind-duration-10s,test,513,"Noise",0.49544674158096313
+4,wind-duration-10s,test,521,"Pink noise",0.41170838475227356
+4,wind-duration-10s,test,506,"Inside, small room",0.02635347843170166
+4,wind-duration-20s,test,515,"Static",0.8471590280532837
+4,wind-duration-20s,test,520,"White noise",0.8346117734909058
+4,wind-duration-20s,test,513,"Noise",0.23732656240463257
+4,wind-duration-20s,test,521,"Pink noise",0.23479914665222168
+4,wind-duration-20s,test,453,"Spray",0.03046870231628418
+4,coverage-wind-first-half,test,515,"Static",0.8356333374977112
+4,coverage-wind-first-half,test,520,"White noise",0.6493814587593079
+4,coverage-wind-first-half,test,521,"Pink noise",0.22088298201560974
+4,coverage-wind-first-half,test,513,"Noise",0.15340733528137207
+4,coverage-wind-first-half,test,500,"Silence",0.03487303853034973
+4,coverage-music-last-half,test,137,"Music",0.608657717704773
+4,coverage-music-last-half,test,158,"Synthesizer",0.4048771858215332
+4,coverage-music-last-half,test,138,"Musical instrument",0.1855354905128479
+4,coverage-music-last-half,test,213,"Theremin",0.1478254497051239
+4,coverage-music-last-half,test,152,"Keyboard (musical)",0.11644452810287476
+4,coverage-wind-then-music,test,520,"White noise",0.12668177485466003
+4,coverage-wind-then-music,test,137,"Music",0.09322798252105713
+4,coverage-wind-then-music,test,158,"Synthesizer",0.03336101770401001
+4,coverage-wind-then-music,test,504,"Sound effect",0.027822434902191162
+4,coverage-wind-then-music,test,213,"Theremin",0.020276159048080444
+4,wind-clipped,test,515,"Static",0.8433457612991333
+4,wind-clipped,test,520,"White noise",0.5571465492248535
+4,wind-clipped,test,521,"Pink noise",0.2691846787929535
+4,wind-clipped,test,513,"Noise",0.17201343178749084
+4,wind-clipped,test,506,"Inside, small room",0.03621643781661987
+4,rain-very-quiet,test,500,"Silence",0.730813205242157
+4,rain-very-quiet,test,137,"Music",0.09569144248962402
+4,rain-very-quiet,test,0,"Speech",0.028511852025985718
+4,rain-very-quiet,test,506,"Inside, small room",0.022379755973815918
+4,rain-very-quiet,test,300,"Vehicle",0.010288447141647339
+4,speech-cal-01,calibration,0,"Speech",0.9758042693138123
+4,speech-cal-01,calibration,5,"Narration, monologue",0.01790440082550049
+4,speech-cal-01,calibration,7,"Speech synthesizer",0.010788679122924805
+4,speech-cal-01,calibration,2,"Female speech, woman speaking",0.009356498718261719
+4,speech-cal-01,calibration,506,"Inside, small room",0.0029476583003997803
+4,speech-cal-02,calibration,0,"Speech",0.9353680610656738
+4,speech-cal-02,calibration,5,"Narration, monologue",0.0329822301864624
+4,speech-cal-02,calibration,2,"Female speech, woman speaking",0.004450112581253052
+4,speech-cal-02,calibration,506,"Inside, small room",0.004380702972412109
+4,speech-cal-02,calibration,7,"Speech synthesizer",0.002721726894378662
+4,speech-cal-03,calibration,0,"Speech",0.9916559457778931
+4,speech-cal-03,calibration,5,"Narration, monologue",0.005652904510498047
+4,speech-cal-03,calibration,2,"Female speech, woman speaking",0.004913449287414551
+4,speech-cal-03,calibration,7,"Speech synthesizer",0.0032684803009033203
+4,speech-cal-03,calibration,506,"Inside, small room",0.0027363598346710205
+4,speech-cal-04,calibration,0,"Speech",0.9799399375915527
+4,speech-cal-04,calibration,5,"Narration, monologue",0.017717182636260986
+4,speech-cal-04,calibration,7,"Speech synthesizer",0.009803354740142822
+4,speech-cal-04,calibration,2,"Female speech, woman speaking",0.006077021360397339
+4,speech-cal-04,calibration,506,"Inside, small room",0.004178047180175781
+4,speech-test-01,test,0,"Speech",0.9485728740692139
+4,speech-test-01,test,5,"Narration, monologue",0.031547993421554565
+4,speech-test-01,test,2,"Female speech, woman speaking",0.01264217495918274
+4,speech-test-01,test,7,"Speech synthesizer",0.007282465696334839
+4,speech-test-01,test,506,"Inside, small room",0.0033417940139770508
+4,speech-test-02,test,0,"Speech",0.9791654348373413
+4,speech-test-02,test,5,"Narration, monologue",0.01765415072441101
+4,speech-test-02,test,2,"Female speech, woman speaking",0.009124785661697388
+4,speech-test-02,test,7,"Speech synthesizer",0.008152216672897339
+4,speech-test-02,test,506,"Inside, small room",0.0032432973384857178
+4,speech-test-03,test,0,"Speech",0.9836748838424683
+4,speech-test-03,test,5,"Narration, monologue",0.012422382831573486
+4,speech-test-03,test,7,"Speech synthesizer",0.0077076256275177
+4,speech-test-03,test,2,"Female speech, woman speaking",0.006921917200088501
+4,speech-test-03,test,506,"Inside, small room",0.0030728578567504883
+4,speech-test-04,test,0,"Speech",0.9725821614265442
+4,speech-test-04,test,5,"Narration, monologue",0.02466079592704773
+4,speech-test-04,test,7,"Speech synthesizer",0.009501039981842041
+4,speech-test-04,test,2,"Female speech, woman speaking",0.0071638524532318115
+4,speech-test-04,test,506,"Inside, small room",0.004287123680114746
+4,speech-test-05,test,0,"Speech",0.9731978178024292
+4,speech-test-05,test,5,"Narration, monologue",0.021696358919143677
+4,speech-test-05,test,7,"Speech synthesizer",0.005394101142883301
+4,speech-test-05,test,2,"Female speech, woman speaking",0.005058914422988892
+4,speech-test-05,test,506,"Inside, small room",0.0033082664012908936
+4,speech-test-06,test,0,"Speech",0.9528051018714905
+4,speech-test-06,test,5,"Narration, monologue",0.025817453861236572
+4,speech-test-06,test,7,"Speech synthesizer",0.01371067762374878
+4,speech-test-06,test,2,"Female speech, woman speaking",0.007272154092788696
+4,speech-test-06,test,506,"Inside, small room",0.004215717315673828
+4,calibration-wind-rain-01,calibration,520,"White noise",0.8177189826965332
+4,calibration-wind-rain-01,calibration,515,"Static",0.7866910696029663
+4,calibration-wind-rain-01,calibration,513,"Noise",0.33630526065826416
+4,calibration-wind-rain-01,calibration,521,"Pink noise",0.22624507546424866
+4,calibration-wind-rain-01,calibration,525,"Radio",0.04555654525756836
+4,calibration-rain-speech-01,calibration,0,"Speech",0.9273096323013306
+4,calibration-rain-speech-01,calibration,515,"Static",0.09637066721916199
+4,calibration-rain-speech-01,calibration,520,"White noise",0.08814764022827148
+4,calibration-rain-speech-01,calibration,506,"Inside, small room",0.02686336636543274
+4,calibration-rain-speech-01,calibration,2,"Female speech, woman speaking",0.02680191397666931
+4,calibration-wind-music-01,calibration,137,"Music",0.35380375385284424
+4,calibration-wind-music-01,calibration,213,"Theremin",0.16699865460395813
+4,calibration-wind-music-01,calibration,27,"Singing",0.06983470916748047
+4,calibration-wind-music-01,calibration,33,"Female singing",0.059193313121795654
+4,calibration-wind-music-01,calibration,37,"Humming",0.05138498544692993
+4,calibration-wind-rain-02,calibration,515,"Static",0.822161078453064
+4,calibration-wind-rain-02,calibration,520,"White noise",0.8218660950660706
+4,calibration-wind-rain-02,calibration,513,"Noise",0.35543006658554077
+4,calibration-wind-rain-02,calibration,521,"Pink noise",0.18912357091903687
+4,calibration-wind-rain-02,calibration,506,"Inside, small room",0.043100982904434204
+4,calibration-rain-speech-02,calibration,0,"Speech",0.9396151304244995
+4,calibration-rain-speech-02,calibration,515,"Static",0.04793265461921692
+4,calibration-rain-speech-02,calibration,520,"White noise",0.03999939560890198
+4,calibration-rain-speech-02,calibration,2,"Female speech, woman speaking",0.014005273580551147
+4,calibration-rain-speech-02,calibration,506,"Inside, small room",0.010324358940124512
+4,calibration-wind-music-02,calibration,137,"Music",0.22643494606018066
+4,calibration-wind-music-02,calibration,213,"Theremin",0.22153908014297485
+4,calibration-wind-music-02,calibration,37,"Humming",0.10207554697990417
+4,calibration-wind-music-02,calibration,27,"Singing",0.08049583435058594
+4,calibration-wind-music-02,calibration,33,"Female singing",0.05933824181556702
+4,calibration-wind-rain-03,calibration,520,"White noise",0.8398899435997009
+4,calibration-wind-rain-03,calibration,515,"Static",0.7654935717582703
+4,calibration-wind-rain-03,calibration,513,"Noise",0.48959437012672424
+4,calibration-wind-rain-03,calibration,521,"Pink noise",0.28649431467056274
+4,calibration-wind-rain-03,calibration,506,"Inside, small room",0.0536784827709198
+4,calibration-rain-speech-03,calibration,0,"Speech",0.9158905744552612
+4,calibration-rain-speech-03,calibration,520,"White noise",0.23785793781280518
+4,calibration-rain-speech-03,calibration,515,"Static",0.19802260398864746
+4,calibration-rain-speech-03,calibration,521,"Pink noise",0.0887489914894104
+4,calibration-rain-speech-03,calibration,293,"Waterfall",0.0552612841129303
+4,calibration-wind-music-03,calibration,137,"Music",0.26207536458969116
+4,calibration-wind-music-03,calibration,213,"Theremin",0.17510095238685608
+4,calibration-wind-music-03,calibration,37,"Humming",0.08120831847190857
+4,calibration-wind-music-03,calibration,27,"Singing",0.07796350121498108
+4,calibration-wind-music-03,calibration,33,"Female singing",0.07762202620506287
+4,test-wind-rain-01,test,515,"Static",0.8065940141677856
+4,test-wind-rain-01,test,520,"White noise",0.7839318513870239
+4,test-wind-rain-01,test,513,"Noise",0.3980904519557953
+4,test-wind-rain-01,test,521,"Pink noise",0.18167394399642944
+4,test-wind-rain-01,test,525,"Radio",0.04760059714317322
+4,test-rain-speech-01,test,0,"Speech",0.9024260640144348
+4,test-rain-speech-01,test,520,"White noise",0.16961002349853516
+4,test-rain-speech-01,test,515,"Static",0.16858795285224915
+4,test-rain-speech-01,test,2,"Female speech, woman speaking",0.030203670263290405
+4,test-rain-speech-01,test,506,"Inside, small room",0.023394793272018433
+4,test-wind-music-01,test,137,"Music",0.2829921543598175
+4,test-wind-music-01,test,213,"Theremin",0.19232842326164246
+4,test-wind-music-01,test,37,"Humming",0.08525639772415161
+4,test-wind-music-01,test,27,"Singing",0.055855244398117065
+4,test-wind-music-01,test,520,"White noise",0.05203169584274292
+4,test-wind-rain-02,test,520,"White noise",0.7643657922744751
+4,test-wind-rain-02,test,515,"Static",0.7428845167160034
+4,test-wind-rain-02,test,513,"Noise",0.35009291768074036
+4,test-wind-rain-02,test,521,"Pink noise",0.23619487881660461
+4,test-wind-rain-02,test,525,"Radio",0.048484623432159424
+4,test-rain-speech-02,test,0,"Speech",0.9184234142303467
+4,test-rain-speech-02,test,515,"Static",0.15784847736358643
+4,test-rain-speech-02,test,520,"White noise",0.14130190014839172
+4,test-rain-speech-02,test,2,"Female speech, woman speaking",0.033034324645996094
+4,test-rain-speech-02,test,5,"Narration, monologue",0.03194385766983032
+4,test-wind-music-02,test,137,"Music",0.31735697388648987
+4,test-wind-music-02,test,213,"Theremin",0.2509244680404663
+4,test-wind-music-02,test,520,"White noise",0.05304920673370361
+4,test-wind-music-02,test,238,"Opera",0.037880122661590576
+4,test-wind-music-02,test,37,"Humming",0.02756643295288086
+4,test-wind-rain-03,test,515,"Static",0.8553082942962646
+4,test-wind-rain-03,test,520,"White noise",0.7959792613983154
+4,test-wind-rain-03,test,513,"Noise",0.4077876806259155
+4,test-wind-rain-03,test,521,"Pink noise",0.1326705813407898
+4,test-wind-rain-03,test,525,"Radio",0.04435986280441284
+4,test-rain-speech-03,test,0,"Speech",0.9628009796142578
+4,test-rain-speech-03,test,520,"White noise",0.014974862337112427
+4,test-rain-speech-03,test,2,"Female speech, woman speaking",0.010138750076293945
+4,test-rain-speech-03,test,506,"Inside, small room",0.009993910789489746
+4,test-rain-speech-03,test,5,"Narration, monologue",0.008947908878326416
+4,test-wind-music-03,test,213,"Theremin",0.3129984736442566
+4,test-wind-music-03,test,137,"Music",0.2597668766975403
+4,test-wind-music-03,test,520,"White noise",0.09038737416267395
+4,test-wind-music-03,test,37,"Humming",0.04537484049797058
+4,test-wind-music-03,test,27,"Singing",0.03590649366378784
+4,test-wind-rain-04,test,520,"White noise",0.7870779037475586
+4,test-wind-rain-04,test,515,"Static",0.7852665185928345
+4,test-wind-rain-04,test,513,"Noise",0.4044207036495209
+4,test-wind-rain-04,test,521,"Pink noise",0.20140472054481506
+4,test-wind-rain-04,test,506,"Inside, small room",0.04537251591682434
+4,test-rain-speech-04,test,0,"Speech",0.9072015285491943
+4,test-rain-speech-04,test,520,"White noise",0.14217689633369446
+4,test-rain-speech-04,test,515,"Static",0.09955227375030518
+4,test-rain-speech-04,test,506,"Inside, small room",0.03726211190223694
+4,test-rain-speech-04,test,293,"Waterfall",0.02980920672416687
+4,test-wind-music-04,test,137,"Music",0.38784050941467285
+4,test-wind-music-04,test,213,"Theremin",0.1700407862663269
+4,test-wind-music-04,test,27,"Singing",0.05286073684692383
+4,test-wind-music-04,test,37,"Humming",0.038392603397369385
+4,test-wind-music-04,test,33,"Female singing",0.037879109382629395
+4,weak-music-rain--12db-01,test,515,"Static",0.6240215301513672
+4,weak-music-rain--12db-01,test,520,"White noise",0.5530908703804016
+4,weak-music-rain--12db-01,test,513,"Noise",0.2922095060348511
+4,weak-music-rain--12db-01,test,521,"Pink noise",0.08406820893287659
+4,weak-music-rain--12db-01,test,506,"Inside, small room",0.062025368213653564
+4,weak-music-rain--12db-02,test,520,"White noise",0.5265931487083435
+4,weak-music-rain--12db-02,test,515,"Static",0.4366122782230377
+4,weak-music-rain--12db-02,test,513,"Noise",0.3823230266571045
+4,weak-music-rain--12db-02,test,521,"Pink noise",0.11026877164840698
+4,weak-music-rain--12db-02,test,506,"Inside, small room",0.05021268129348755
+4,weak-music-rain--12db-03,test,515,"Static",0.6356695890426636
+4,weak-music-rain--12db-03,test,520,"White noise",0.6094048619270325
+4,weak-music-rain--12db-03,test,513,"Noise",0.3199189007282257
+4,weak-music-rain--12db-03,test,521,"Pink noise",0.15465357899665833
+4,weak-music-rain--12db-03,test,525,"Radio",0.06353402137756348
+4,weak-music-rain--12db-04,test,520,"White noise",0.5894637107849121
+4,weak-music-rain--12db-04,test,515,"Static",0.4570859670639038
+4,weak-music-rain--12db-04,test,513,"Noise",0.2636346220970154
+4,weak-music-rain--12db-04,test,521,"Pink noise",0.09862399101257324
+4,weak-music-rain--12db-04,test,506,"Inside, small room",0.048638880252838135
+4,weak-music-rain--18db-01,test,515,"Static",0.7422753572463989
+4,weak-music-rain--18db-01,test,520,"White noise",0.5284684300422668
+4,weak-music-rain--18db-01,test,521,"Pink noise",0.11502248048782349
+4,weak-music-rain--18db-01,test,513,"Noise",0.1149912178516388
+4,weak-music-rain--18db-01,test,506,"Inside, small room",0.05798649787902832
+4,weak-music-rain--18db-02,test,515,"Static",0.745520830154419
+4,weak-music-rain--18db-02,test,520,"White noise",0.5918747186660767
+4,weak-music-rain--18db-02,test,521,"Pink noise",0.16933777928352356
+4,weak-music-rain--18db-02,test,513,"Noise",0.14853113889694214
+4,weak-music-rain--18db-02,test,506,"Inside, small room",0.05342137813568115
+4,weak-music-rain--18db-03,test,515,"Static",0.8229202628135681
+4,weak-music-rain--18db-03,test,520,"White noise",0.5848724842071533
+4,weak-music-rain--18db-03,test,513,"Noise",0.1736663281917572
+4,weak-music-rain--18db-03,test,521,"Pink noise",0.10762733221054077
+4,weak-music-rain--18db-03,test,525,"Radio",0.05174019932746887
+4,weak-music-rain--18db-04,test,515,"Static",0.7451592683792114
+4,weak-music-rain--18db-04,test,520,"White noise",0.614717423915863
+4,weak-music-rain--18db-04,test,521,"Pink noise",0.15706700086593628
+4,weak-music-rain--18db-04,test,513,"Noise",0.15703073143959045
+4,weak-music-rain--18db-04,test,506,"Inside, small room",0.04755386710166931
+4,weak-music-rain--24db-01,test,515,"Static",0.7786375284194946
+4,weak-music-rain--24db-01,test,520,"White noise",0.5390359163284302
+4,weak-music-rain--24db-01,test,513,"Noise",0.0973924994468689
+4,weak-music-rain--24db-01,test,521,"Pink noise",0.07160881161689758
+4,weak-music-rain--24db-01,test,525,"Radio",0.053340911865234375
+4,weak-music-rain--24db-02,test,515,"Static",0.8073593378067017
+4,weak-music-rain--24db-02,test,520,"White noise",0.5525183081626892
+4,weak-music-rain--24db-02,test,513,"Noise",0.11221370100975037
+4,weak-music-rain--24db-02,test,521,"Pink noise",0.09733852744102478
+4,weak-music-rain--24db-02,test,453,"Spray",0.042685866355895996
+4,weak-music-rain--24db-03,test,515,"Static",0.8406264781951904
+4,weak-music-rain--24db-03,test,520,"White noise",0.5588343739509583
+4,weak-music-rain--24db-03,test,513,"Noise",0.16112983226776123
+4,weak-music-rain--24db-03,test,521,"Pink noise",0.06582093238830566
+4,weak-music-rain--24db-03,test,525,"Radio",0.04896622896194458
+4,weak-music-rain--24db-04,test,515,"Static",0.8360932469367981
+4,weak-music-rain--24db-04,test,520,"White noise",0.6144121885299683
+4,weak-music-rain--24db-04,test,513,"Noise",0.12273213267326355
+4,weak-music-rain--24db-04,test,521,"Pink noise",0.08330965042114258
+4,weak-music-rain--24db-04,test,525,"Radio",0.05361384153366089
+4,weak-music-rain--30db-01,test,515,"Static",0.7944819927215576
+4,weak-music-rain--30db-01,test,520,"White noise",0.5719484686851501
+4,weak-music-rain--30db-01,test,513,"Noise",0.09927651286125183
+4,weak-music-rain--30db-01,test,521,"Pink noise",0.07048475742340088
+4,weak-music-rain--30db-01,test,525,"Radio",0.05092209577560425
+4,weak-music-rain--30db-02,test,515,"Static",0.8069666624069214
+4,weak-music-rain--30db-02,test,520,"White noise",0.5485087633132935
+4,weak-music-rain--30db-02,test,513,"Noise",0.11597540974617004
+4,weak-music-rain--30db-02,test,521,"Pink noise",0.08846288919448853
+4,weak-music-rain--30db-02,test,525,"Radio",0.04257851839065552
+4,weak-music-rain--30db-03,test,515,"Static",0.8264539837837219
+4,weak-music-rain--30db-03,test,520,"White noise",0.5412366390228271
+4,weak-music-rain--30db-03,test,513,"Noise",0.15543118119239807
+4,weak-music-rain--30db-03,test,521,"Pink noise",0.06468358635902405
+4,weak-music-rain--30db-03,test,525,"Radio",0.04870530962944031
+4,weak-music-rain--30db-04,test,515,"Static",0.8452070951461792
+4,weak-music-rain--30db-04,test,520,"White noise",0.6331123113632202
+4,weak-music-rain--30db-04,test,513,"Noise",0.13085386157035828
+4,weak-music-rain--30db-04,test,521,"Pink noise",0.07635605335235596
+4,weak-music-rain--30db-04,test,525,"Radio",0.05597010254859924
+4,weak-music-rain--36db-01,test,515,"Static",0.8051786422729492
+4,weak-music-rain--36db-01,test,520,"White noise",0.5816794633865356
+4,weak-music-rain--36db-01,test,513,"Noise",0.10610887408256531
+4,weak-music-rain--36db-01,test,521,"Pink noise",0.07069548964500427
+4,weak-music-rain--36db-01,test,525,"Radio",0.05147162079811096
+4,weak-music-rain--36db-02,test,515,"Static",0.8054426312446594
+4,weak-music-rain--36db-02,test,520,"White noise",0.5533185601234436
+4,weak-music-rain--36db-02,test,513,"Noise",0.11627796292304993
+4,weak-music-rain--36db-02,test,521,"Pink noise",0.0915338397026062
+4,weak-music-rain--36db-02,test,525,"Radio",0.04495760798454285
+4,weak-music-rain--36db-03,test,515,"Static",0.8239951133728027
+4,weak-music-rain--36db-03,test,520,"White noise",0.5353580713272095
+4,weak-music-rain--36db-03,test,513,"Noise",0.1642690896987915
+4,weak-music-rain--36db-03,test,521,"Pink noise",0.06719854474067688
+4,weak-music-rain--36db-03,test,525,"Radio",0.049895644187927246
+4,weak-music-rain--36db-04,test,515,"Static",0.839016854763031
+4,weak-music-rain--36db-04,test,520,"White noise",0.6228535771369934
+4,weak-music-rain--36db-04,test,513,"Noise",0.12912780046463013
+4,weak-music-rain--36db-04,test,521,"Pink noise",0.0782642662525177
+4,weak-music-rain--36db-04,test,525,"Radio",0.05591917037963867

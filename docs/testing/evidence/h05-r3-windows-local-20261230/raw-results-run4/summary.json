@@ -1,0 +1,2232 @@
+{
+  "schema": "h05-r3.summary.v1",
+  "status": "measured-on-local-windows-workstation",
+  "model": {
+    "repository": "k2-fsa/sherpa-onnx-zipformer-small-audio-tagging-2024-04-15",
+    "revision": "c24f9d0fdf7d0b8c0c4f9733aa0cac51fda10c95",
+    "modelSha256": "69304b8a1b96bbe6b7d16c24079f0732c65faf3568a14cb82a8238c709afe76c",
+    "labelsSha256": "cdd1049833c4b86127c2773ac0d14a2754b6a6d0d1798002ed5c66e699708429",
+    "modelBytes": 27038066,
+    "labelsBytes": 14675,
+    "labelCount": 527,
+    "license": "Apache-2.0"
+  },
+  "runtime": {
+    "package": "sherpa-onnx-node",
+    "version": "1.13.8",
+    "sourceLockfile": "DSH Host 0.3.0-rc.5 pinned pnpm-lock.yaml",
+    "runtimeIntegrity": "sha512-MsDMBdhLFTZ1GwvcGSSQhnS7g/EA8OMH6IYysCVUOM7j8Icty9KRc0E6YT1A5fWBsZwRfKOeh88QC95aRvS8ag==",
+    "windowsX64OptionalDependencyIntegrity": "sha512-oZF1c9VPOKtMwn83Bboc5XSWL+76BRoyB3eUuVnCknBKxwSULZU2Foia9VHWzU+n4I12rPsP6z6H9Rp1hD9o8g==",
+    "installedPackage": "sherpa-onnx-node@1.13.8 (version and tarball integrity verified)",
+    "windowsNativePackage": "sherpa-onnx-win-x64@1.13.8 (version and tarball integrity verified)"
+  },
+  "labelCoverage": {
+    "labelCount": 527,
+    "groups": {
+      "wind": {
+        "matched": [
+          "Wind",
+          "Wind noise (microphone)",
+          "Rustling leaves"
+        ],
+        "missing": []
+      },
+      "rain": {
+        "matched": [
+          "Rain",
+          "Raindrop",
+          "Rain on surface"
+        ],
+        "missing": []
+      },
+      "water": {
+        "matched": [
+          "Water",
+          "Stream",
+          "Waterfall",
+          "Ocean",
+          "Waves, surf",
+          "Gurgling",
+          "Trickle, dribble",
+          "Liquid"
+        ],
+        "missing": []
+      },
+      "speech": {
+        "matched": [
+          "Speech",
+          "Conversation",
+          "Narration, monologue",
+          "Male speech, man speaking",
+          "Female speech, woman speaking",
+          "Child speech, kid speaking"
+        ],
+        "missing": []
+      },
+      "music": {
+        "matched": [
+          "Music",
+          "Background music",
+          "Song",
+          "Soundtrack music",
+          "Musical instrument",
+          "Piano",
+          "Guitar",
+          "Pop music",
+          "Rock music",
+          "Classical music"
+        ],
+        "missing": []
+      },
+      "other": {
+        "matched": [
+          "Typing",
+          "Walk, footsteps",
+          "Door",
+          "Knock",
+          "Engine",
+          "Mechanical fan",
+          "Clapping",
+          "Applause"
+        ],
+        "missing": [
+          "Footsteps"
+        ]
+      }
+    }
+  },
+  "environment": {
+    "platform": "win32",
+    "osRelease": "10.0.26100",
+    "arch": "x64",
+    "node": "v24.22.3",
+    "cpuModel": "Intel(R) Core(TM) i5-14600KF",
+    "logicalCpuCount": 20,
+    "totalMemoryBytes": 34138931200
+  },
+  "storage": {
+    "modelDirectoryBytes": 27064342,
+    "runtimeDirectoryBytes": 23519072,
+    "audioDirectoryBytes": 43376825
+  },
+  "dataset": {
+    "total": 127,
+    "calibration": 39,
+    "test": 87,
+    "support": 1,
+    "naturalFieldRecordings": 0,
+    "ownerSuppliedAudioRows": 0,
+    "thirdPartyAudioDownloaded": false,
+    "speechPositiveRows": 17,
+    "locallyGeneratedSpeechRows": 10,
+    "syntheticOriginalMusicRows": 19,
+    "ownerSuppliedMusicRows": 0
+  },
+  "thresholdPolicy": {
+    "calibrationPrecisionFloor": 0.9,
+    "purpose": "exploratory diagnostic only; not an owner-approved production threshold or acceptance criterion"
+  },
+  "calibrationThresholds": {
+    "wind": {
+      "threshold": null,
+      "reason": "no-threshold-meets-exploratory-calibration-precision-floor",
+      "positives": 10,
+      "negatives": 27
+    },
+    "rain": {
+      "threshold": null,
+      "reason": "no-threshold-meets-exploratory-calibration-precision-floor",
+      "positives": 10,
+      "negatives": 27
+    },
+    "water": {
+      "threshold": 0.12311965,
+      "calibrationPrecision": 1,
+      "calibrationRecall": 1,
+      "positives": 4,
+      "negatives": 33,
+      "rule": "exploratory-only highest-recall threshold with calibration precision >= 0.9"
+    },
+    "speech": {
+      "threshold": 0.91589057,
+      "calibrationPrecision": 1,
+      "calibrationRecall": 1,
+      "positives": 7,
+      "negatives": 30,
+      "rule": "exploratory-only highest-recall threshold with calibration precision >= 0.9"
+    },
+    "music": {
+      "threshold": 0.35380375,
+      "calibrationPrecision": 1,
+      "calibrationRecall": 0.7143,
+      "positives": 7,
+      "negatives": 30,
+      "rule": "exploratory-only highest-recall threshold with calibration precision >= 0.9"
+    },
+    "other": {
+      "threshold": null,
+      "reason": "no-threshold-meets-exploratory-calibration-precision-floor",
+      "positives": 4,
+      "negatives": 33
+    }
+  },
+  "evaluations": {
+    "1": {
+      "perGroup": {
+        "wind": {
+          "threshold": null,
+          "tp": 0,
+          "fp": 0,
+          "fn": 21,
+          "tn": 66,
+          "confusionMatrix": {
+            "truePositive": 0,
+            "falsePositive": 0,
+            "falseNegative": 21,
+            "trueNegative": 66
+          },
+          "prAuc": 0.623457,
+          "averagePrecision": 0.246914,
+          "rankingSupport": {
+            "positives": 20,
+            "negatives": 61
+          },
+          "precision": 0,
+          "recall": 0,
+          "falsePositiveRate": 0,
+          "falseNegativeRate": 1,
+          "f1": 0,
+          "brierScore": 0.246914,
+          "expectedCalibrationError": 0.246914,
+          "testConfidenceSupport": 81,
+          "calibrationRowsUsed": 37,
+          "reliabilityBins": [
+            {
+              "lower": 0,
+              "upper": 0.1,
+              "count": 81,
+              "meanConfidence": 0,
+              "observedPositiveRate": 0.246914
+            },
+            {
+              "lower": 0.1,
+              "upper": 0.2,
+              "count": 0,
+              "meanConfidence": null,
+              "observedPositiveRate": null
+            },
+            {
+              "lower": 0.2,
+              "upper": 0.3,
+              "count": 0,
+              "meanConfidence": null,
+              "observedPositiveRate": null
+            },
+            {
+              "lower": 0.3,
+              "upper": 0.4,
+              "count": 0,
+              "meanConfidence": null,
+              "observedPositiveRate": null
+            },
+            {
+              "lower": 0.4,
+              "upper": 0.5,
+              "count": 0,
+              "meanConfidence": null,
+              "observedPositiveRate": null
+            },
+            {
+              "lower": 0.5,
+              "upper": 0.6,
+              "count": 0,
+              "meanConfidence": null,
+              "observedPositiveRate": null
+            },
+            {
+              "lower": 0.6,
+              "upper": 0.7,
+              "count": 0,
+              "meanConfidence": null,
+              "observedPositiveRate": null
+            },
+            {
+              "lower": 0.7,
+              "upper": 0.8,
+              "count": 0,
+              "meanConfidence": null,
+              "observedPositiveRate": null
+            },
+            {
+              "lower": 0.8,
+              "upper": 0.9,
+              "count": 0,
+              "meanConfidence": null,
+              "observedPositiveRate": null
+            },
+            {
+              "lower": 0.9,
+              "upper": 1,
+              "count": 0,
+              "meanConfidence": null,
+              "observedPositiveRate": null
+            }
+          ],
+          "support": 21
+        },
+        "rain": {
+          "threshold": null,
+          "tp": 0,
+          "fp": 0,
+          "fn": 34,
+          "tn": 53,
+          "confusionMatrix": {
+            "truePositive": 0,
+            "falsePositive": 0,
+            "falseNegative": 34,
+            "trueNegative": 53
+          },
+          "prAuc": 0.709877,
+          "averagePrecision": 0.419753,
+          "rankingSupport": {
+            "positives": 34,
+            "negatives": 47
+          },
+          "precision": 0,
+          "recall": 0,
+          "falsePositiveRate": 0,
+          "falseNegativeRate": 1,
+          "f1": 0,
+          "brierScore": 0.419753,
+          "expectedCalibrationError": 0.419753,
+          "testConfidenceSupport": 81,
+          "calibrationRowsUsed": 37,
+          "reliabilityBins": [
+            {
+              "lower": 0,
+              "upper": 0.1,
+              "count": 81,
+              "meanConfidence": 0,
+              "observedPositiveRate": 0.419753
+            },
+            {
+              "lower": 0.1,
+              "upper": 0.2,
+              "count": 0,
+              "meanConfidence": null,
+              "observedPositiveRate": null
+            },
+            {
+              "lower": 0.2,
+              "upper": 0.3,
+              "count": 0,
+              "meanConfidence": null,
+              "observedPositiveRate": null
+            },
+            {
+              "lower": 0.3,
+              "upper": 0.4,
+              "count": 0,
+              "meanConfidence": null,
+              "observedPositiveRate": null
+            },
+            {
+              "lower": 0.4,
+              "upper": 0.5,
+              "count": 0,
+              "meanConfidence": null,
+              "observedPositiveRate": null
+            },
+            {
+              "lower": 0.5,
+              "upper": 0.6,
+              "count": 0,
+              "meanConfidence": null,
+              "observedPositiveRate": null
+            },
+            {
+              "lower": 0.6,
+              "upper": 0.7,
+              "count": 0,
+              "meanConfidence": null,
+              "observedPositiveRate": null
+            },
+            {
+              "lower": 0.7,
+              "upper": 0.8,
+              "count": 0,
+              "meanConfidence": null,
+              "observedPositiveRate": null
+            },
+            {
+              "lower": 0.8,
+              "upper": 0.9,
+              "count": 0,
+              "meanConfidence": null,
+              "observedPositiveRate": null
+            },
+            {
+              "lower": 0.9,
+              "upper": 1,
+              "count": 0,
+              "meanConfidence": null,
+              "observedPositiveRate": null
+            }
+          ],
+          "support": 34
+        },
+        "water": {
+          "threshold": 0.12311965,
+          "tp": 6,
+          "fp": 0,
+          "fn": 0,
+          "tn": 81,
+          "confusionMatrix": {
+            "truePositive": 6,
+            "falsePositive": 0,
+            "falseNegative": 0,
+            "trueNegative": 81
+          },
+          "prAuc": 1,
+          "averagePrecision": 1,
+          "rankingSupport": {
+            "positives": 6,
+            "negatives": 75
+          },
+          "precision": 1,
+          "recall": 1,
+          "falsePositiveRate": 0,
+          "falseNegativeRate": 0,
+          "f1": 1,
+          "brierScore": 0.044546,
+          "expectedCalibrationError": 0.058,
+          "testConfidenceSupport": 81,
+          "calibrationRowsUsed": 37,
+          "reliabilityBins": [
+            {
+              "lower": 0,
+              "upper": 0.1,
+              "count": 75,
+              "meanConfidence": 0.000938,
+              "observedPositiveRate": 0
+            },
+            {
+              "lower": 0.1,
+              "upper": 0.2,
+              "count": 3,
+              "meanConfidence": 0.174774,
+              "observedPositiveRate": 1
+            },
+            {
+              "lower": 0.2,
+              "upper": 0.3,
+              "count": 2,
+              "meanConfidence": 0.226918,
+              "observedPositiveRate": 1
+            },
+            {
+              "lower": 0.3,
+              "upper": 0.4,
+              "count": 1,
+              "meanConfidence": 0.394174,
+              "observedPositiveRate": 1
+            },
+            {
+              "lower": 0.4,
+              "upper": 0.5,
+              "count": 0,
+              "meanConfidence": null,
+              "observedPositiveRate": null
+            },
+            {
+              "lower": 0.5,
+              "upper": 0.6,
+              "count": 0,
+              "meanConfidence": null,
+              "observedPositiveRate": null
+            },
+            {
+              "lower": 0.6,
+              "upper": 0.7,
+              "count": 0,
+              "meanConfidence": null,
+              "observedPositiveRate": null
+            },
+            {
+              "lower": 0.7,
+              "upper": 0.8,
+              "count": 0,
+              "meanConfidence": null,
+              "observedPositiveRate": null
+            },
+            {
+              "lower": 0.8,
+              "upper": 0.9,
+              "count": 0,
+              "meanConfidence": null,
+              "observedPositiveRate": null
+            },
+            {
+              "lower": 0.9,
+              "upper": 1,
+              "count": 0,
+              "meanConfidence": null,
+              "observedPositiveRate": null
+            }
+          ],
+          "support": 6
+        },
+        "speech": {
+          "threshold": 0.91589057,
+          "tp": 8,
+          "fp": 0,
+          "fn": 2,
+          "tn": 77,
+          "confusionMatrix": {
+            "truePositive": 8,
+            "falsePositive": 0,
+            "falseNegative": 2,
+            "trueNegative": 77
+          },
+          "prAuc": 1,
+          "averagePrecision": 1,
+          "rankingSupport": {
+            "positives": 10,
+            "negatives": 71
+          },
+          "precision": 1,
+          "recall": 0.8,
+          "falsePositiveRate": 0,
+          "falseNegativeRate": 0.2,
+          "f1": 0.8889,
+          "brierScore": 0.000523,
+          "expectedCalibrationError": 0.007817,
+          "testConfidenceSupport": 81,
+          "calibrationRowsUsed": 37,
+          "reliabilityBins": [
+            {
+              "lower": 0,
+              "upper": 0.1,
+              "count": 71,
+              "meanConfidence": 0.001906,
+              "observedPositiveRate": 0
+            },
+            {
+              "lower": 0.1,
+              "upper": 0.2,
+              "count": 0,
+              "meanConfidence": null,
+              "observedPositiveRate": null
+            },
+            {
+              "lower": 0.2,
+              "upper": 0.3,
+              "count": 0,
+              "meanConfidence": null,
+              "observedPositiveRate": null
+            },
+            {
+              "lower": 0.3,
+              "upper": 0.4,
+              "count": 0,
+              "meanConfidence": null,
+              "observedPositiveRate": null
+            },
+            {
+              "lower": 0.4,
+              "upper": 0.5,
+              "count": 0,
+              "meanConfidence": null,
+              "observedPositiveRate": null
+            },
+            {
+              "lower": 0.5,
+              "upper": 0.6,
+              "count": 0,
+              "meanConfidence": null,
+              "observedPositiveRate": null
+            },
+            {
+              "lower": 0.6,
+              "upper": 0.7,
+              "count": 0,
+              "meanConfidence": null,
+              "observedPositiveRate": null
+            },
+            {
+              "lower": 0.7,
+              "upper": 0.8,
+              "count": 0,
+              "meanConfidence": null,
+              "observedPositiveRate": null
+            },
+            {
+              "lower": 0.8,
+              "upper": 0.9,
+              "count": 0,
+              "meanConfidence": null,
+              "observedPositiveRate": null
+            },
+            {
+              "lower": 0.9,
+              "upper": 1,
+              "count": 10,
+              "meanConfidence": 0.950215,
+              "observedPositiveRate": 1
+            }
+          ],
+          "support": 10
+        },
+        "music": {
+          "threshold": 0.35380375,
+          "tp": 8,
+          "fp": 0,
+          "fn": 24,
+          "tn": 55,
+          "confusionMatrix": {
+            "truePositive": 8,
+            "falsePositive": 0,
+            "falseNegative": 24,
+            "trueNegative": 55
+          },
+          "prAuc": 0.638224,
+          "averagePrecision": 0.599319,
+          "rankingSupport": {
+            "positives": 32,
+            "negatives": 49
+          },
+          "precision": 1,
+          "recall": 0.25,
+          "falsePositiveRate": 0,
+          "falseNegativeRate": 0.75,
+          "f1": 0.4,
+          "brierScore": 0.290891,
+          "expectedCalibrationError": 0.299364,
+          "testConfidenceSupport": 81,
+          "calibrationRowsUsed": 37,
+          "reliabilityBins": [
+            {
+              "lower": 0,
+              "upper": 0.1,
+              "count": 60,
+              "meanConfidence": 0.003118,
+              "observedPositiveRate": 0.35
+            },
+            {
+              "lower": 0.1,
+              "upper": 0.2,
+              "count": 4,
+              "meanConfidence": 0.149867,
+              "observedPositiveRate": 0
+            },
+            {
+              "lower": 0.2,
+              "upper": 0.3,
+              "count": 8,
+              "meanConfidence": 0.25278,
+              "observedPositiveRate": 0.25
+            },
+            {
+              "lower": 0.3,
+              "upper": 0.4,
+              "count": 2,
+              "meanConfidence": 0.352599,
+              "observedPositiveRate": 1
+            },
+            {
+              "lower": 0.4,
+              "upper": 0.5,
+              "count": 0,
+              "meanConfidence": null,
+              "observedPositiveRate": null
+            },
+            {
+              "lower": 0.5,
+              "upper": 0.6,
+              "count": 0,
+              "meanConfidence": null,
+              "observedPositiveRate": null
+            },
+            {
+              "lower": 0.6,
+              "upper": 0.7,
+              "count": 1,
+              "meanConfidence": 0.608658,
+              "observedPositiveRate": 1
+            },
+            {
+              "lower": 0.7,
+              "upper": 0.8,
+              "count": 0,
+              "meanConfidence": null,
+              "observedPositiveRate": null
+            },
+            {
+              "lower": 0.8,
+              "upper": 0.9,
+              "count": 6,
+              "meanConfidence": 0.812048,
+              "observedPositiveRate": 1
+            },
+            {
+              "lower": 0.9,
+              "upper": 1,
+              "count": 0,
+              "meanConfidence": null,
+              "observedPositiveRate": null
+            }
+          ],
+          "support": 32
+        },
+        "other": {
+          "threshold": null,
+          "tp": 0,
+          "fp": 0,
+          "fn": 6,
+          "tn": 81,
+          "confusionMatrix": {
+            "truePositive": 0,
+            "falsePositive": 0,
+            "falseNegative": 6,
+            "trueNegative": 81
+          },
+          "prAuc": 0.537037,
+          "averagePrecision": 0.074074,
+          "rankingSupport": {
+            "positives": 6,
+            "negatives": 75
+          },
+          "precision": 0,
+          "recall": 0,
+          "falsePositiveRate": 0,
+          "falseNegativeRate": 1,
+          "f1": 0,
+          "brierScore": 0.074074,
+          "expectedCalibrationError": 0.074074,
+          "testConfidenceSupport": 81,
+          "calibrationRowsUsed": 37,
+          "reliabilityBins": [
+            {
+              "lower": 0,
+              "upper": 0.1,
+              "count": 81,
+              "meanConfidence": 0,
+              "observedPositiveRate": 0.074074
+            },
+            {
+              "lower": 0.1,
+              "upper": 0.2,
+              "count": 0,
+              "meanConfidence": null,
+              "observedPositiveRate": null
+            },
+            {
+              "lower": 0.2,
+              "upper": 0.3,
+              "count": 0,
+              "meanConfidence": null,
+              "observedPositiveRate": null
+            },
+            {
+              "lower": 0.3,
+              "upper": 0.4,
+              "count": 0,
+              "meanConfidence": null,
+              "observedPositiveRate": null
+            },
+            {
+              "lower": 0.4,
+              "upper": 0.5,
+              "count": 0,
+              "meanConfidence": null,
+              "observedPositiveRate": null
+            },
+            {
+              "lower": 0.5,
+              "upper": 0.6,
+              "count": 0,
+              "meanConfidence": null,
+              "observedPositiveRate": null
+            },
+            {
+              "lower": 0.6,
+              "upper": 0.7,
+              "count": 0,
+              "meanConfidence": null,
+              "observedPositiveRate": null
+            },
+            {
+              "lower": 0.7,
+              "upper": 0.8,
+              "count": 0,
+              "meanConfidence": null,
+              "observedPositiveRate": null
+            },
+            {
+              "lower": 0.8,
+              "upper": 0.9,
+              "count": 0,
+              "meanConfidence": null,
+              "observedPositiveRate": null
+            },
+            {
+              "lower": 0.9,
+              "upper": 1,
+              "count": 0,
+              "meanConfidence": null,
+              "observedPositiveRate": null
+            }
+          ],
+          "support": 6
+        }
+      },
+      "unknown": {
+        "evaluated": 12,
+        "rejectedOrUnknown": 12,
+        "rejectionRate": 1,
+        "noMusicConclusionEmitted": true
+      },
+      "weakBackgroundMusic": {
+        "-12": {
+          "detected": 0,
+          "missed": 4,
+          "total": 4,
+          "recall": 0,
+          "missRate": 1
+        },
+        "-18": {
+          "detected": 0,
+          "missed": 4,
+          "total": 4,
+          "recall": 0,
+          "missRate": 1
+        },
+        "-24": {
+          "detected": 0,
+          "missed": 4,
+          "total": 4,
+          "recall": 0,
+          "missRate": 1
+        },
+        "-30": {
+          "detected": 0,
+          "missed": 4,
+          "total": 4,
+          "recall": 0,
+          "missRate": 1
+        },
+        "-36": {
+          "detected": 0,
+          "missed": 4,
+          "total": 4,
+          "recall": 0,
+          "missRate": 1
+        }
+      },
+      "mixedScenes": {
+        "evaluated": 33,
+        "bothExpectedGroupsDetected": 0,
+        "bothDetectedRate": 0
+      }
+    },
+    "2": {
+      "perGroup": {
+        "wind": {
+          "threshold": null,
+          "tp": 0,
+          "fp": 0,
+          "fn": 21,
+          "tn": 66,
+          "confusionMatrix": {
+            "truePositive": 0,
+            "falsePositive": 0,
+            "falseNegative": 21,
+            "trueNegative": 66
+          },
+          "prAuc": 0.623457,
+          "averagePrecision": 0.246914,
+          "rankingSupport": {
+            "positives": 20,
+            "negatives": 61
+          },
+          "precision": 0,
+          "recall": 0,
+          "falsePositiveRate": 0,
+          "falseNegativeRate": 1,
+          "f1": 0,
+          "brierScore": 0.246914,
+          "expectedCalibrationError": 0.246914,
+          "testConfidenceSupport": 81,
+          "calibrationRowsUsed": 37,
+          "reliabilityBins": [
+            {
+              "lower": 0,
+              "upper": 0.1,
+              "count": 81,
+              "meanConfidence": 0,
+              "observedPositiveRate": 0.246914
+            },
+            {
+              "lower": 0.1,
+              "upper": 0.2,
+              "count": 0,
+              "meanConfidence": null,
+              "observedPositiveRate": null
+            },
+            {
+              "lower": 0.2,
+              "upper": 0.3,
+              "count": 0,
+              "meanConfidence": null,
+              "observedPositiveRate": null
+            },
+            {
+              "lower": 0.3,
+              "upper": 0.4,
+              "count": 0,
+              "meanConfidence": null,
+              "observedPositiveRate": null
+            },
+            {
+              "lower": 0.4,
+              "upper": 0.5,
+              "count": 0,
+              "meanConfidence": null,
+              "observedPositiveRate": null
+            },
+            {
+              "lower": 0.5,
+              "upper": 0.6,
+              "count": 0,
+              "meanConfidence": null,
+              "observedPositiveRate": null
+            },
+            {
+              "lower": 0.6,
+              "upper": 0.7,
+              "count": 0,
+              "meanConfidence": null,
+              "observedPositiveRate": null
+            },
+            {
+              "lower": 0.7,
+              "upper": 0.8,
+              "count": 0,
+              "meanConfidence": null,
+              "observedPositiveRate": null
+            },
+            {
+              "lower": 0.8,
+              "upper": 0.9,
+              "count": 0,
+              "meanConfidence": null,
+              "observedPositiveRate": null
+            },
+            {
+              "lower": 0.9,
+              "upper": 1,
+              "count": 0,
+              "meanConfidence": null,
+              "observedPositiveRate": null
+            }
+          ],
+          "support": 21
+        },
+        "rain": {
+          "threshold": null,
+          "tp": 0,
+          "fp": 0,
+          "fn": 34,
+          "tn": 53,
+          "confusionMatrix": {
+            "truePositive": 0,
+            "falsePositive": 0,
+            "falseNegative": 34,
+            "trueNegative": 53
+          },
+          "prAuc": 0.709877,
+          "averagePrecision": 0.419753,
+          "rankingSupport": {
+            "positives": 34,
+            "negatives": 47
+          },
+          "precision": 0,
+          "recall": 0,
+          "falsePositiveRate": 0,
+          "falseNegativeRate": 1,
+          "f1": 0,
+          "brierScore": 0.419753,
+          "expectedCalibrationError": 0.419753,
+          "testConfidenceSupport": 81,
+          "calibrationRowsUsed": 37,
+          "reliabilityBins": [
+            {
+              "lower": 0,
+              "upper": 0.1,
+              "count": 81,
+              "meanConfidence": 0,
+              "observedPositiveRate": 0.419753
+            },
+            {
+              "lower": 0.1,
+              "upper": 0.2,
+              "count": 0,
+              "meanConfidence": null,
+              "observedPositiveRate": null
+            },
+            {
+              "lower": 0.2,
+              "upper": 0.3,
+              "count": 0,
+              "meanConfidence": null,
+              "observedPositiveRate": null
+            },
+            {
+              "lower": 0.3,
+              "upper": 0.4,
+              "count": 0,
+              "meanConfidence": null,
+              "observedPositiveRate": null
+            },
+            {
+              "lower": 0.4,
+              "upper": 0.5,
+              "count": 0,
+              "meanConfidence": null,
+              "observedPositiveRate": null
+            },
+            {
+              "lower": 0.5,
+              "upper": 0.6,
+              "count": 0,
+              "meanConfidence": null,
+              "observedPositiveRate": null
+            },
+            {
+              "lower": 0.6,
+              "upper": 0.7,
+              "count": 0,
+              "meanConfidence": null,
+              "observedPositiveRate": null
+            },
+            {
+              "lower": 0.7,
+              "upper": 0.8,
+              "count": 0,
+              "meanConfidence": null,
+              "observedPositiveRate": null
+            },
+            {
+              "lower": 0.8,
+              "upper": 0.9,
+              "count": 0,
+              "meanConfidence": null,
+              "observedPositiveRate": null
+            },
+            {
+              "lower": 0.9,
+              "upper": 1,
+              "count": 0,
+              "meanConfidence": null,
+              "observedPositiveRate": null
+            }
+          ],
+          "support": 34
+        },
+        "water": {
+          "threshold": 0.12311965,
+          "tp": 6,
+          "fp": 0,
+          "fn": 0,
+          "tn": 81,
+          "confusionMatrix": {
+            "truePositive": 6,
+            "falsePositive": 0,
+            "falseNegative": 0,
+            "trueNegative": 81
+          },
+          "prAuc": 1,
+          "averagePrecision": 1,
+          "rankingSupport": {
+            "positives": 6,
+            "negatives": 75
+          },
+          "precision": 1,
+          "recall": 1,
+          "falsePositiveRate": 0,
+          "falseNegativeRate": 0,
+          "f1": 1,
+          "brierScore": 0.044546,
+          "expectedCalibrationError": 0.058,
+          "testConfidenceSupport": 81,
+          "calibrationRowsUsed": 37,
+          "reliabilityBins": [
+            {
+              "lower": 0,
+              "upper": 0.1,
+              "count": 75,
+              "meanConfidence": 0.000938,
+              "observedPositiveRate": 0
+            },
+            {
+              "lower": 0.1,
+              "upper": 0.2,
+              "count": 3,
+              "meanConfidence": 0.174774,
+              "observedPositiveRate": 1
+            },
+            {
+              "lower": 0.2,
+              "upper": 0.3,
+              "count": 2,
+              "meanConfidence": 0.226918,
+              "observedPositiveRate": 1
+            },
+            {
+              "lower": 0.3,
+              "upper": 0.4,
+              "count": 1,
+              "meanConfidence": 0.394174,
+              "observedPositiveRate": 1
+            },
+            {
+              "lower": 0.4,
+              "upper": 0.5,
+              "count": 0,
+              "meanConfidence": null,
+              "observedPositiveRate": null
+            },
+            {
+              "lower": 0.5,
+              "upper": 0.6,
+              "count": 0,
+              "meanConfidence": null,
+              "observedPositiveRate": null
+            },
+            {
+              "lower": 0.6,
+              "upper": 0.7,
+              "count": 0,
+              "meanConfidence": null,
+              "observedPositiveRate": null
+            },
+            {
+              "lower": 0.7,
+              "upper": 0.8,
+              "count": 0,
+              "meanConfidence": null,
+              "observedPositiveRate": null
+            },
+            {
+              "lower": 0.8,
+              "upper": 0.9,
+              "count": 0,
+              "meanConfidence": null,
+              "observedPositiveRate": null
+            },
+            {
+              "lower": 0.9,
+              "upper": 1,
+              "count": 0,
+              "meanConfidence": null,
+              "observedPositiveRate": null
+            }
+          ],
+          "support": 6
+        },
+        "speech": {
+          "threshold": 0.91589057,
+          "tp": 8,
+          "fp": 0,
+          "fn": 2,
+          "tn": 77,
+          "confusionMatrix": {
+            "truePositive": 8,
+            "falsePositive": 0,
+            "falseNegative": 2,
+            "trueNegative": 77
+          },
+          "prAuc": 1,
+          "averagePrecision": 1,
+          "rankingSupport": {
+            "positives": 10,
+            "negatives": 71
+          },
+          "precision": 1,
+          "recall": 0.8,
+          "falsePositiveRate": 0,
+          "falseNegativeRate": 0.2,
+          "f1": 0.8889,
+          "brierScore": 0.000524,
+          "expectedCalibrationError": 0.007833,
+          "testConfidenceSupport": 81,
+          "calibrationRowsUsed": 37,
+          "reliabilityBins": [
+            {
+              "lower": 0,
+              "upper": 0.1,
+              "count": 71,
+              "meanConfidence": 0.001906,
+              "observedPositiveRate": 0
+            },
+            {
+              "lower": 0.1,
+              "upper": 0.2,
+              "count": 0,
+              "meanConfidence": null,
+              "observedPositiveRate": null
+            },
+            {
+              "lower": 0.2,
+              "upper": 0.3,
+              "count": 0,
+              "meanConfidence": null,
+              "observedPositiveRate": null
+            },
+            {
+              "lower": 0.3,
+              "upper": 0.4,
+              "count": 0,
+              "meanConfidence": null,
+              "observedPositiveRate": null
+            },
+            {
+              "lower": 0.4,
+              "upper": 0.5,
+              "count": 0,
+              "meanConfidence": null,
+              "observedPositiveRate": null
+            },
+            {
+              "lower": 0.5,
+              "upper": 0.6,
+              "count": 0,
+              "meanConfidence": null,
+              "observedPositiveRate": null
+            },
+            {
+              "lower": 0.6,
+              "upper": 0.7,
+              "count": 0,
+              "meanConfidence": null,
+              "observedPositiveRate": null
+            },
+            {
+              "lower": 0.7,
+              "upper": 0.8,
+              "count": 0,
+              "meanConfidence": null,
+              "observedPositiveRate": null
+            },
+            {
+              "lower": 0.8,
+              "upper": 0.9,
+              "count": 0,
+              "meanConfidence": null,
+              "observedPositiveRate": null
+            },
+            {
+              "lower": 0.9,
+              "upper": 1,
+              "count": 10,
+              "meanConfidence": 0.950085,
+              "observedPositiveRate": 1
+            }
+          ],
+          "support": 10
+        },
+        "music": {
+          "threshold": 0.35380375,
+          "tp": 8,
+          "fp": 0,
+          "fn": 24,
+          "tn": 55,
+          "confusionMatrix": {
+            "truePositive": 8,
+            "falsePositive": 0,
+            "falseNegative": 24,
+            "trueNegative": 55
+          },
+          "prAuc": 0.638224,
+          "averagePrecision": 0.599319,
+          "rankingSupport": {
+            "positives": 32,
+            "negatives": 49
+          },
+          "precision": 1,
+          "recall": 0.25,
+          "falsePositiveRate": 0,
+          "falseNegativeRate": 0.75,
+          "f1": 0.4,
+          "brierScore": 0.290891,
+          "expectedCalibrationError": 0.299364,
+          "testConfidenceSupport": 81,
+          "calibrationRowsUsed": 37,
+          "reliabilityBins": [
+            {
+              "lower": 0,
+              "upper": 0.1,
+              "count": 60,
+              "meanConfidence": 0.003118,
+              "observedPositiveRate": 0.35
+            },
+            {
+              "lower": 0.1,
+              "upper": 0.2,
+              "count": 4,
+              "meanConfidence": 0.149867,
+              "observedPositiveRate": 0
+            },
+            {
+              "lower": 0.2,
+              "upper": 0.3,
+              "count": 8,
+              "meanConfidence": 0.25278,
+              "observedPositiveRate": 0.25
+            },
+            {
+              "lower": 0.3,
+              "upper": 0.4,
+              "count": 2,
+              "meanConfidence": 0.352599,
+              "observedPositiveRate": 1
+            },
+            {
+              "lower": 0.4,
+              "upper": 0.5,
+              "count": 0,
+              "meanConfidence": null,
+              "observedPositiveRate": null
+            },
+            {
+              "lower": 0.5,
+              "upper": 0.6,
+              "count": 0,
+              "meanConfidence": null,
+              "observedPositiveRate": null
+            },
+            {
+              "lower": 0.6,
+              "upper": 0.7,
+              "count": 1,
+              "meanConfidence": 0.608658,
+              "observedPositiveRate": 1
+            },
+            {
+              "lower": 0.7,
+              "upper": 0.8,
+              "count": 0,
+              "meanConfidence": null,
+              "observedPositiveRate": null
+            },
+            {
+              "lower": 0.8,
+              "upper": 0.9,
+              "count": 6,
+              "meanConfidence": 0.812048,
+              "observedPositiveRate": 1
+            },
+            {
+              "lower": 0.9,
+              "upper": 1,
+              "count": 0,
+              "meanConfidence": null,
+              "observedPositiveRate": null
+            }
+          ],
+          "support": 32
+        },
+        "other": {
+          "threshold": null,
+          "tp": 0,
+          "fp": 0,
+          "fn": 6,
+          "tn": 81,
+          "confusionMatrix": {
+            "truePositive": 0,
+            "falsePositive": 0,
+            "falseNegative": 6,
+            "trueNegative": 81
+          },
+          "prAuc": 0.537037,
+          "averagePrecision": 0.074074,
+          "rankingSupport": {
+            "positives": 6,
+            "negatives": 75
+          },
+          "precision": 0,
+          "recall": 0,
+          "falsePositiveRate": 0,
+          "falseNegativeRate": 1,
+          "f1": 0,
+          "brierScore": 0.074074,
+          "expectedCalibrationError": 0.074074,
+          "testConfidenceSupport": 81,
+          "calibrationRowsUsed": 37,
+          "reliabilityBins": [
+            {
+              "lower": 0,
+              "upper": 0.1,
+              "count": 81,
+              "meanConfidence": 0,
+              "observedPositiveRate": 0.074074
+            },
+            {
+              "lower": 0.1,
+              "upper": 0.2,
+              "count": 0,
+              "meanConfidence": null,
+              "observedPositiveRate": null
+            },
+            {
+              "lower": 0.2,
+              "upper": 0.3,
+              "count": 0,
+              "meanConfidence": null,
+              "observedPositiveRate": null
+            },
+            {
+              "lower": 0.3,
+              "upper": 0.4,
+              "count": 0,
+              "meanConfidence": null,
+              "observedPositiveRate": null
+            },
+            {
+              "lower": 0.4,
+              "upper": 0.5,
+              "count": 0,
+              "meanConfidence": null,
+              "observedPositiveRate": null
+            },
+            {
+              "lower": 0.5,
+              "upper": 0.6,
+              "count": 0,
+              "meanConfidence": null,
+              "observedPositiveRate": null
+            },
+            {
+              "lower": 0.6,
+              "upper": 0.7,
+              "count": 0,
+              "meanConfidence": null,
+              "observedPositiveRate": null
+            },
+            {
+              "lower": 0.7,
+              "upper": 0.8,
+              "count": 0,
+              "meanConfidence": null,
+              "observedPositiveRate": null
+            },
+            {
+              "lower": 0.8,
+              "upper": 0.9,
+              "count": 0,
+              "meanConfidence": null,
+              "observedPositiveRate": null
+            },
+            {
+              "lower": 0.9,
+              "upper": 1,
+              "count": 0,
+              "meanConfidence": null,
+              "observedPositiveRate": null
+            }
+          ],
+          "support": 6
+        }
+      },
+      "unknown": {
+        "evaluated": 12,
+        "rejectedOrUnknown": 12,
+        "rejectionRate": 1,
+        "noMusicConclusionEmitted": true
+      },
+      "weakBackgroundMusic": {
+        "-12": {
+          "detected": 0,
+          "missed": 4,
+          "total": 4,
+          "recall": 0,
+          "missRate": 1
+        },
+        "-18": {
+          "detected": 0,
+          "missed": 4,
+          "total": 4,
+          "recall": 0,
+          "missRate": 1
+        },
+        "-24": {
+          "detected": 0,
+          "missed": 4,
+          "total": 4,
+          "recall": 0,
+          "missRate": 1
+        },
+        "-30": {
+          "detected": 0,
+          "missed": 4,
+          "total": 4,
+          "recall": 0,
+          "missRate": 1
+        },
+        "-36": {
+          "detected": 0,
+          "missed": 4,
+          "total": 4,
+          "recall": 0,
+          "missRate": 1
+        }
+      },
+      "mixedScenes": {
+        "evaluated": 33,
+        "bothExpectedGroupsDetected": 0,
+        "bothDetectedRate": 0
+      }
+    },
+    "4": {
+      "perGroup": {
+        "wind": {
+          "threshold": null,
+          "tp": 0,
+          "fp": 0,
+          "fn": 21,
+          "tn": 66,
+          "confusionMatrix": {
+            "truePositive": 0,
+            "falsePositive": 0,
+            "falseNegative": 21,
+            "trueNegative": 66
+          },
+          "prAuc": 0.623457,
+          "averagePrecision": 0.246914,
+          "rankingSupport": {
+            "positives": 20,
+            "negatives": 61
+          },
+          "precision": 0,
+          "recall": 0,
+          "falsePositiveRate": 0,
+          "falseNegativeRate": 1,
+          "f1": 0,
+          "brierScore": 0.246914,
+          "expectedCalibrationError": 0.246914,
+          "testConfidenceSupport": 81,
+          "calibrationRowsUsed": 37,
+          "reliabilityBins": [
+            {
+              "lower": 0,
+              "upper": 0.1,
+              "count": 81,
+              "meanConfidence": 0,
+              "observedPositiveRate": 0.246914
+            },
+            {
+              "lower": 0.1,
+              "upper": 0.2,
+              "count": 0,
+              "meanConfidence": null,
+              "observedPositiveRate": null
+            },
+            {
+              "lower": 0.2,
+              "upper": 0.3,
+              "count": 0,
+              "meanConfidence": null,
+              "observedPositiveRate": null
+            },
+            {
+              "lower": 0.3,
+              "upper": 0.4,
+              "count": 0,
+              "meanConfidence": null,
+              "observedPositiveRate": null
+            },
+            {
+              "lower": 0.4,
+              "upper": 0.5,
+              "count": 0,
+              "meanConfidence": null,
+              "observedPositiveRate": null
+            },
+            {
+              "lower": 0.5,
+              "upper": 0.6,
+              "count": 0,
+              "meanConfidence": null,
+              "observedPositiveRate": null
+            },
+            {
+              "lower": 0.6,
+              "upper": 0.7,
+              "count": 0,
+              "meanConfidence": null,
+              "observedPositiveRate": null
+            },
+            {
+              "lower": 0.7,
+              "upper": 0.8,
+              "count": 0,
+              "meanConfidence": null,
+              "observedPositiveRate": null
+            },
+            {
+              "lower": 0.8,
+              "upper": 0.9,
+              "count": 0,
+              "meanConfidence": null,
+              "observedPositiveRate": null
+            },
+            {
+              "lower": 0.9,
+              "upper": 1,
+              "count": 0,
+              "meanConfidence": null,
+              "observedPositiveRate": null
+            }
+          ],
+          "support": 21
+        },
+        "rain": {
+          "threshold": null,
+          "tp": 0,
+          "fp": 0,
+          "fn": 34,
+          "tn": 53,
+          "confusionMatrix": {
+            "truePositive": 0,
+            "falsePositive": 0,
+            "falseNegative": 34,
+            "trueNegative": 53
+          },
+          "prAuc": 0.709877,
+          "averagePrecision": 0.419753,
+          "rankingSupport": {
+            "positives": 34,
+            "negatives": 47
+          },
+          "precision": 0,
+          "recall": 0,
+          "falsePositiveRate": 0,
+          "falseNegativeRate": 1,
+          "f1": 0,
+          "brierScore": 0.419753,
+          "expectedCalibrationError": 0.419753,
+          "testConfidenceSupport": 81,
+          "calibrationRowsUsed": 37,
+          "reliabilityBins": [
+            {
+              "lower": 0,
+              "upper": 0.1,
+              "count": 81,
+              "meanConfidence": 0,
+              "observedPositiveRate": 0.419753
+            },
+            {
+              "lower": 0.1,
+              "upper": 0.2,
+              "count": 0,
+              "meanConfidence": null,
+              "observedPositiveRate": null
+            },
+            {
+              "lower": 0.2,
+              "upper": 0.3,
+              "count": 0,
+              "meanConfidence": null,
+              "observedPositiveRate": null
+            },
+            {
+              "lower": 0.3,
+              "upper": 0.4,
+              "count": 0,
+              "meanConfidence": null,
+              "observedPositiveRate": null
+            },
+            {
+              "lower": 0.4,
+              "upper": 0.5,
+              "count": 0,
+              "meanConfidence": null,
+              "observedPositiveRate": null
+            },
+            {
+              "lower": 0.5,
+              "upper": 0.6,
+              "count": 0,
+              "meanConfidence": null,
+              "observedPositiveRate": null
+            },
+            {
+              "lower": 0.6,
+              "upper": 0.7,
+              "count": 0,
+              "meanConfidence": null,
+              "observedPositiveRate": null
+            },
+            {
+              "lower": 0.7,
+              "upper": 0.8,
+              "count": 0,
+              "meanConfidence": null,
+              "observedPositiveRate": null
+            },
+            {
+              "lower": 0.8,
+              "upper": 0.9,
+              "count": 0,
+              "meanConfidence": null,
+              "observedPositiveRate": null
+            },
+            {
+              "lower": 0.9,
+              "upper": 1,
+              "count": 0,
+              "meanConfidence": null,
+              "observedPositiveRate": null
+            }
+          ],
+          "support": 34
+        },
+        "water": {
+          "threshold": 0.12311965,
+          "tp": 6,
+          "fp": 0,
+          "fn": 0,
+          "tn": 81,
+          "confusionMatrix": {
+            "truePositive": 6,
+            "falsePositive": 0,
+            "falseNegative": 0,
+            "trueNegative": 81
+          },
+          "prAuc": 1,
+          "averagePrecision": 1,
+          "rankingSupport": {
+            "positives": 6,
+            "negatives": 75
+          },
+          "precision": 1,
+          "recall": 1,
+          "falsePositiveRate": 0,
+          "falseNegativeRate": 0,
+          "f1": 1,
+          "brierScore": 0.044546,
+          "expectedCalibrationError": 0.058,
+          "testConfidenceSupport": 81,
+          "calibrationRowsUsed": 37,
+          "reliabilityBins": [
+            {
+              "lower": 0,
+              "upper": 0.1,
+              "count": 75,
+              "meanConfidence": 0.000938,
+              "observedPositiveRate": 0
+            },
+            {
+              "lower": 0.1,
+              "upper": 0.2,
+              "count": 3,
+              "meanConfidence": 0.174774,
+              "observedPositiveRate": 1
+            },
+            {
+              "lower": 0.2,
+              "upper": 0.3,
+              "count": 2,
+              "meanConfidence": 0.226918,
+              "observedPositiveRate": 1
+            },
+            {
+              "lower": 0.3,
+              "upper": 0.4,
+              "count": 1,
+              "meanConfidence": 0.394174,
+              "observedPositiveRate": 1
+            },
+            {
+              "lower": 0.4,
+              "upper": 0.5,
+              "count": 0,
+              "meanConfidence": null,
+              "observedPositiveRate": null
+            },
+            {
+              "lower": 0.5,
+              "upper": 0.6,
+              "count": 0,
+              "meanConfidence": null,
+              "observedPositiveRate": null
+            },
+            {
+              "lower": 0.6,
+              "upper": 0.7,
+              "count": 0,
+              "meanConfidence": null,
+              "observedPositiveRate": null
+            },
+            {
+              "lower": 0.7,
+              "upper": 0.8,
+              "count": 0,
+              "meanConfidence": null,
+              "observedPositiveRate": null
+            },
+            {
+              "lower": 0.8,
+              "upper": 0.9,
+              "count": 0,
+              "meanConfidence": null,
+              "observedPositiveRate": null
+            },
+            {
+              "lower": 0.9,
+              "upper": 1,
+              "count": 0,
+              "meanConfidence": null,
+              "observedPositiveRate": null
+            }
+          ],
+          "support": 6
+        },
+        "speech": {
+          "threshold": 0.91589057,
+          "tp": 8,
+          "fp": 0,
+          "fn": 2,
+          "tn": 77,
+          "confusionMatrix": {
+            "truePositive": 8,
+            "falsePositive": 0,
+            "falseNegative": 2,
+            "trueNegative": 77
+          },
+          "prAuc": 1,
+          "averagePrecision": 1,
+          "rankingSupport": {
+            "positives": 10,
+            "negatives": 71
+          },
+          "precision": 1,
+          "recall": 0.8,
+          "falsePositiveRate": 0,
+          "falseNegativeRate": 0.2,
+          "f1": 0.8889,
+          "brierScore": 0.000524,
+          "expectedCalibrationError": 0.007833,
+          "testConfidenceSupport": 81,
+          "calibrationRowsUsed": 37,
+          "reliabilityBins": [
+            {
+              "lower": 0,
+              "upper": 0.1,
+              "count": 71,
+              "meanConfidence": 0.001906,
+              "observedPositiveRate": 0
+            },
+            {
+              "lower": 0.1,
+              "upper": 0.2,
+              "count": 0,
+              "meanConfidence": null,
+              "observedPositiveRate": null
+            },
+            {
+              "lower": 0.2,
+              "upper": 0.3,
+              "count": 0,
+              "meanConfidence": null,
+              "observedPositiveRate": null
+            },
+            {
+              "lower": 0.3,
+              "upper": 0.4,
+              "count": 0,
+              "meanConfidence": null,
+              "observedPositiveRate": null
+            },
+            {
+              "lower": 0.4,
+              "upper": 0.5,
+              "count": 0,
+              "meanConfidence": null,
+              "observedPositiveRate": null
+            },
+            {
+              "lower": 0.5,
+              "upper": 0.6,
+              "count": 0,
+              "meanConfidence": null,
+              "observedPositiveRate": null
+            },
+            {
+              "lower": 0.6,
+              "upper": 0.7,
+              "count": 0,
+              "meanConfidence": null,
+              "observedPositiveRate": null
+            },
+            {
+              "lower": 0.7,
+              "upper": 0.8,
+              "count": 0,
+              "meanConfidence": null,
+              "observedPositiveRate": null
+            },
+            {
+              "lower": 0.8,
+              "upper": 0.9,
+              "count": 0,
+              "meanConfidence": null,
+              "observedPositiveRate": null
+            },
+            {
+              "lower": 0.9,
+              "upper": 1,
+              "count": 10,
+              "meanConfidence": 0.950085,
+              "observedPositiveRate": 1
+            }
+          ],
+          "support": 10
+        },
+        "music": {
+          "threshold": 0.35380375,
+          "tp": 8,
+          "fp": 0,
+          "fn": 24,
+          "tn": 55,
+          "confusionMatrix": {
+            "truePositive": 8,
+            "falsePositive": 0,
+            "falseNegative": 24,
+            "trueNegative": 55
+          },
+          "prAuc": 0.638224,
+          "averagePrecision": 0.599319,
+          "rankingSupport": {
+            "positives": 32,
+            "negatives": 49
+          },
+          "precision": 1,
+          "recall": 0.25,
+          "falsePositiveRate": 0,
+          "falseNegativeRate": 0.75,
+          "f1": 0.4,
+          "brierScore": 0.290891,
+          "expectedCalibrationError": 0.299364,
+          "testConfidenceSupport": 81,
+          "calibrationRowsUsed": 37,
+          "reliabilityBins": [
+            {
+              "lower": 0,
+              "upper": 0.1,
+              "count": 60,
+              "meanConfidence": 0.003118,
+              "observedPositiveRate": 0.35
+            },
+            {
+              "lower": 0.1,
+              "upper": 0.2,
+              "count": 4,
+              "meanConfidence": 0.149867,
+              "observedPositiveRate": 0
+            },
+            {
+              "lower": 0.2,
+              "upper": 0.3,
+              "count": 8,
+              "meanConfidence": 0.25278,
+              "observedPositiveRate": 0.25
+            },
+            {
+              "lower": 0.3,
+              "upper": 0.4,
+              "count": 2,
+              "meanConfidence": 0.352599,
+              "observedPositiveRate": 1
+            },
+            {
+              "lower": 0.4,
+              "upper": 0.5,
+              "count": 0,
+              "meanConfidence": null,
+              "observedPositiveRate": null
+            },
+            {
+              "lower": 0.5,
+              "upper": 0.6,
+              "count": 0,
+              "meanConfidence": null,
+              "observedPositiveRate": null
+            },
+            {
+              "lower": 0.6,
+              "upper": 0.7,
+              "count": 1,
+              "meanConfidence": 0.608658,
+              "observedPositiveRate": 1
+            },
+            {
+              "lower": 0.7,
+              "upper": 0.8,
+              "count": 0,
+              "meanConfidence": null,
+              "observedPositiveRate": null
+            },
+            {
+              "lower": 0.8,
+              "upper": 0.9,
+              "count": 6,
+              "meanConfidence": 0.812048,
+              "observedPositiveRate": 1
+            },
+            {
+              "lower": 0.9,
+              "upper": 1,
+              "count": 0,
+              "meanConfidence": null,
+              "observedPositiveRate": null
+            }
+          ],
+          "support": 32
+        },
+        "other": {
+          "threshold": null,
+          "tp": 0,
+          "fp": 0,
+          "fn": 6,
+          "tn": 81,
+          "confusionMatrix": {
+            "truePositive": 0,
+            "falsePositive": 0,
+            "falseNegative": 6,
+            "trueNegative": 81
+          },
+          "prAuc": 0.537037,
+          "averagePrecision": 0.074074,
+          "rankingSupport": {
+            "positives": 6,
+            "negatives": 75
+          },
+          "precision": 0,
+          "recall": 0,
+          "falsePositiveRate": 0,
+          "falseNegativeRate": 1,
+          "f1": 0,
+          "brierScore": 0.074074,
+          "expectedCalibrationError": 0.074074,
+          "testConfidenceSupport": 81,
+          "calibrationRowsUsed": 37,
+          "reliabilityBins": [
+            {
+              "lower": 0,
+              "upper": 0.1,
+              "count": 81,
+              "meanConfidence": 0,
+              "observedPositiveRate": 0.074074
+            },
+            {
+              "lower": 0.1,
+              "upper": 0.2,
+              "count": 0,
+              "meanConfidence": null,
+              "observedPositiveRate": null
+            },
+            {
+              "lower": 0.2,
+              "upper": 0.3,
+              "count": 0,
+              "meanConfidence": null,
+              "observedPositiveRate": null
+            },
+            {
+              "lower": 0.3,
+              "upper": 0.4,
+              "count": 0,
+              "meanConfidence": null,
+              "observedPositiveRate": null
+            },
+            {
+              "lower": 0.4,
+              "upper": 0.5,
+              "count": 0,
+              "meanConfidence": null,
+              "observedPositiveRate": null
+            },
+            {
+              "lower": 0.5,
+              "upper": 0.6,
+              "count": 0,
+              "meanConfidence": null,
+              "observedPositiveRate": null
+            },
+            {
+              "lower": 0.6,
+              "upper": 0.7,
+              "count": 0,
+              "meanConfidence": null,
+              "observedPositiveRate": null
+            },
+            {
+              "lower": 0.7,
+              "upper": 0.8,
+              "count": 0,
+              "meanConfidence": null,
+              "observedPositiveRate": null
+            },
+            {
+              "lower": 0.8,
+              "upper": 0.9,
+              "count": 0,
+              "meanConfidence": null,
+              "observedPositiveRate": null
+            },
+            {
+              "lower": 0.9,
+              "upper": 1,
+              "count": 0,
+              "meanConfidence": null,
+              "observedPositiveRate": null
+            }
+          ],
+          "support": 6
+        }
+      },
+      "unknown": {
+        "evaluated": 12,
+        "rejectedOrUnknown": 12,
+        "rejectionRate": 1,
+        "noMusicConclusionEmitted": true
+      },
+      "weakBackgroundMusic": {
+        "-12": {
+          "detected": 0,
+          "missed": 4,
+          "total": 4,
+          "recall": 0,
+          "missRate": 1
+        },
+        "-18": {
+          "detected": 0,
+          "missed": 4,
+          "total": 4,
+          "recall": 0,
+          "missRate": 1
+        },
+        "-24": {
+          "detected": 0,
+          "missed": 4,
+          "total": 4,
+          "recall": 0,
+          "missRate": 1
+        },
+        "-30": {
+          "detected": 0,
+          "missed": 4,
+          "total": 4,
+          "recall": 0,
+          "missRate": 1
+        },
+        "-36": {
+          "detected": 0,
+          "missed": 4,
+          "total": 4,
+          "recall": 0,
+          "missRate": 1
+        }
+      },
+      "mixedScenes": {
+        "evaluated": 33,
+        "bothExpectedGroupsDetected": 0,
+        "bothDetectedRate": 0
+      }
+    }
+  },
+  "performance": [
+    {
+      "threads": 1,
+      "moduleLoadMs": 83.281,
+      "modelInitMs": 467.088,
+      "coldStartTotalMs": 550.369,
+      "repeated10sP50Ms": 133.593,
+      "repeated10sP95Ms": 158.683,
+      "repeated10sRtfP50": 13.3593,
+      "repeated10sRtfP95": 15.8683,
+      "peakSampledRssBytes": 551305216,
+      "processMaxRssBytes": 621540,
+      "cpuSingleCoreEquivalentPercent": 99.24,
+      "cpuMachineNormalizedPercent": 4.96,
+      "repeatedRssGrowthBytes": 7036928,
+      "errorRecovery": {
+        "invalidInputRejected": true,
+        "subsequentValidInference": true,
+        "errorName": "TypeError"
+      }
+    },
+    {
+      "threads": 2,
+      "moduleLoadMs": 10.732,
+      "modelInitMs": 455.307,
+      "coldStartTotalMs": 466.039,
+      "repeated10sP50Ms": 112.646,
+      "repeated10sP95Ms": 120.776,
+      "repeated10sRtfP50": 11.2646,
+      "repeated10sRtfP95": 12.0776,
+      "peakSampledRssBytes": 552644608,
+      "processMaxRssBytes": 623036,
+      "cpuSingleCoreEquivalentPercent": 198.14,
+      "cpuMachineNormalizedPercent": 9.91,
+      "repeatedRssGrowthBytes": 7655424,
+      "errorRecovery": {
+        "invalidInputRejected": true,
+        "subsequentValidInference": true,
+        "errorName": "TypeError"
+      }
+    },
+    {
+      "threads": 4,
+      "moduleLoadMs": 9.779,
+      "modelInitMs": 472.434,
+      "coldStartTotalMs": 482.213,
+      "repeated10sP50Ms": 79.763,
+      "repeated10sP95Ms": 84.345,
+      "repeated10sRtfP50": 7.9763,
+      "repeated10sRtfP95": 8.4345,
+      "peakSampledRssBytes": 553140224,
+      "processMaxRssBytes": 623260,
+      "cpuSingleCoreEquivalentPercent": 397.42,
+      "cpuMachineNormalizedPercent": 19.87,
+      "repeatedRssGrowthBytes": 7008256,
+      "errorRecovery": {
+        "invalidInputRejected": true,
+        "subsequentValidInference": true,
+        "errorName": "TypeError"
+      }
+    }
+  ],
+  "cancellation": {
+    "ready": true,
+    "doneBeforeTermination": false,
+    "killRequested": true,
+    "startupTimeoutFired": false,
+    "startupTimeoutMs": 120000,
+    "cancelDelayAfterReadyMs": 40,
+    "exitCode": null,
+    "signal": "SIGTERM",
+    "stderr": "",
+    "outcome": "hard-process-termination-requested",
+    "cooperativeCancelApi": false
+  },
+  "limits": [
+    "Includes undefined owner-declared natural field recording rows; their human labels and provenance remain owner-attested.",
+    "Includes undefined owner-supplied local audio rows; source WAVs remain local and are not uploaded.",
+    "No negative music conclusion is emitted. A low Music score remains unknown.",
+    "This run uses a local Windows workstation; the harness does not independently verify the operator identity.",
+    "No cooperative cancellation API is exposed by the tested synchronous Node AudioTagging wrapper; only worker-process hard termination is exercised.",
+    "No production integration, Bilibili access, external audio transfer, paid API, or additional model runtime is used."
+  ]
+}

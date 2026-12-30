@@ -1,0 +1,176 @@
+{
+  "modelIdentical": true,
+  "assetsIdentical": true,
+  "thresholdsIdentical": true,
+  "evaluationsIdentical": true,
+  "storage": {
+    "run3": {
+      "modelDirectoryBytes": 27064342,
+      "runtimeDirectoryBytes": 23519072,
+      "audioDirectoryBytes": 43376825
+    },
+    "run4": {
+      "modelDirectoryBytes": 27064342,
+      "runtimeDirectoryBytes": 23519072,
+      "audioDirectoryBytes": 43376825
+    }
+  },
+  "performance": {
+    "run3": [
+      {
+        "threads": 1,
+        "moduleLoadMs": 113.055,
+        "modelInitMs": 430.682,
+        "coldStartTotalMs": 543.737,
+        "repeated10sP50Ms": 127.754,
+        "repeated10sP95Ms": 142.916,
+        "repeated10sRtfP50": 12.7754,
+        "repeated10sRtfP95": 14.2916,
+        "peakSampledRssBytes": 551178240,
+        "processMaxRssBytes": 621572,
+        "cpuSingleCoreEquivalentPercent": 99.65,
+        "cpuMachineNormalizedPercent": 4.98,
+        "repeatedRssGrowthBytes": 7315456,
+        "errorRecovery": {
+          "invalidInputRejected": true,
+          "subsequentValidInference": true,
+          "errorName": "TypeError"
+        }
+      },
+      {
+        "threads": 2,
+        "moduleLoadMs": 12.639,
+        "modelInitMs": 429.805,
+        "coldStartTotalMs": 442.444,
+        "repeated10sP50Ms": 97.594,
+        "repeated10sP95Ms": 118.721,
+        "repeated10sRtfP50": 9.7594,
+        "repeated10sRtfP95": 11.8721,
+        "peakSampledRssBytes": 551755776,
+        "processMaxRssBytes": 621800,
+        "cpuSingleCoreEquivalentPercent": 200.3,
+        "cpuMachineNormalizedPercent": 10.02,
+        "repeatedRssGrowthBytes": 7352320,
+        "errorRecovery": {
+          "invalidInputRejected": true,
+          "subsequentValidInference": true,
+          "errorName": "TypeError"
+        }
+      },
+      {
+        "threads": 4,
+        "moduleLoadMs": 10.225,
+        "modelInitMs": 470.077,
+        "coldStartTotalMs": 480.302,
+        "repeated10sP50Ms": 68.105,
+        "repeated10sP95Ms": 75.592,
+        "repeated10sRtfP50": 6.8105,
+        "repeated10sRtfP95": 7.5592,
+        "peakSampledRssBytes": 552140800,
+        "processMaxRssBytes": 622176,
+        "cpuSingleCoreEquivalentPercent": 403.24,
+        "cpuMachineNormalizedPercent": 20.16,
+        "repeatedRssGrowthBytes": 7315456,
+        "errorRecovery": {
+          "invalidInputRejected": true,
+          "subsequentValidInference": true,
+          "errorName": "TypeError"
+        }
+      }
+    ],
+    "run4": [
+      {
+        "threads": 1,
+        "moduleLoadMs": 83.281,
+        "modelInitMs": 467.088,
+        "coldStartTotalMs": 550.369,
+        "repeated10sP50Ms": 133.593,
+        "repeated10sP95Ms": 158.683,
+        "repeated10sRtfP50": 13.3593,
+        "repeated10sRtfP95": 15.8683,
+        "peakSampledRssBytes": 551305216,
+        "processMaxRssBytes": 621540,
+        "cpuSingleCoreEquivalentPercent": 99.24,
+        "cpuMachineNormalizedPercent": 4.96,
+        "repeatedRssGrowthBytes": 7036928,
+        "errorRecovery": {
+          "invalidInputRejected": true,
+          "subsequentValidInference": true,
+          "errorName": "TypeError"
+        }
+      },
+      {
+        "threads": 2,
+        "moduleLoadMs": 10.732,
+        "modelInitMs": 455.307,
+        "coldStartTotalMs": 466.039,
+        "repeated10sP50Ms": 112.646,
+        "repeated10sP95Ms": 120.776,
+        "repeated10sRtfP50": 11.2646,
+        "repeated10sRtfP95": 12.0776,
+        "peakSampledRssBytes": 552644608,
+        "processMaxRssBytes": 623036,
+        "cpuSingleCoreEquivalentPercent": 198.14,
+        "cpuMachineNormalizedPercent": 9.91,
+        "repeatedRssGrowthBytes": 7655424,
+        "errorRecovery": {
+          "invalidInputRejected": true,
+          "subsequentValidInference": true,
+          "errorName": "TypeError"
+        }
+      },
+      {
+        "threads": 4,
+        "moduleLoadMs": 9.779,
+        "modelInitMs": 472.434,
+        "coldStartTotalMs": 482.213,
+        "repeated10sP50Ms": 79.763,
+        "repeated10sP95Ms": 84.345,
+        "repeated10sRtfP50": 7.9763,
+        "repeated10sRtfP95": 8.4345,
+        "peakSampledRssBytes": 553140224,
+        "processMaxRssBytes": 623260,
+        "cpuSingleCoreEquivalentPercent": 397.42,
+        "cpuMachineNormalizedPercent": 19.87,
+        "repeatedRssGrowthBytes": 7008256,
+        "errorRecovery": {
+          "invalidInputRejected": true,
+          "subsequentValidInference": true,
+          "errorName": "TypeError"
+        }
+      }
+    ]
+  },
+  "cancellation": {
+    "run3": {
+      "ready": true,
+      "doneBeforeTermination": false,
+      "killRequested": true,
+      "startupTimeoutFired": false,
+      "startupTimeoutMs": 120000,
+      "cancelDelayAfterReadyMs": 40,
+      "exitCode": null,
+      "signal": "SIGTERM",
+      "stderr": "",
+      "outcome": "hard-process-termination-requested",
+      "cooperativeCancelApi": false
+    },
+    "run4": {
+      "ready": true,
+      "doneBeforeTermination": false,
+      "killRequested": true,
+      "startupTimeoutFired": false,
+      "startupTimeoutMs": 120000,
+      "cancelDelayAfterReadyMs": 40,
+      "exitCode": null,
+      "signal": "SIGTERM",
+      "stderr": "",
+      "outcome": "hard-process-termination-requested",
+      "cooperativeCancelApi": false
+    }
+  },
+  "threadConsistency": {
+    "run3": 15,
+    "run4": 15
+  }
+}

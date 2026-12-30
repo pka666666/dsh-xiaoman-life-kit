@@ -1,0 +1,78 @@
+{
+  "event": "h05-r3-assets-ready",
+  "repository": "k2-fsa/sherpa-onnx-zipformer-small-audio-tagging-2024-04-15",
+  "revision": "c24f9d0fdf7d0b8c0c4f9733aa0cac51fda10c95",
+  "license": "Apache-2.0",
+  "modelBytes": 27038066,
+  "modelSha256": "69304b8a1b96bbe6b7d16c24079f0732c65faf3568a14cb82a8238c709afe76c",
+  "labelsBytes": 14675,
+  "labelsSha256": "cdd1049833c4b86127c2773ac0d14a2754b6a6d0d1798002ed5c66e699708429",
+  "labelCount": 527,
+  "readmeSha256": "a00e3521a62cf6d6fc6fc9b0ce1779cf637ffab77b017e7cf48851cb187909a6",
+  "licenseTextSha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+  "examplesDownloaded": false
+}
+
+added 2 packages in 4s
+{
+  "event": "h05-r3-original-audio-generated",
+  "rows": 76,
+  "calibration": 26,
+  "test": 49,
+  "support": 1,
+  "audioDir": "<H05_R3_WORKDIR>\\audio"
+}
+H05-R3 generated 10 local Windows SAPI speech clips.
+{
+  "event": "h05-r3-dataset-ready",
+  "total": 127,
+  "calibration": 39,
+  "test": 87,
+  "support": 1,
+  "weakMusicRows": 20,
+  "speechRows": 17
+}
+powershell.exe : node:fs:483
+所在位置 行:1 字符: 680
++ ... nsole.log"; & "$env:SystemRoot\System32\WindowsPowerShell\v1.0\powers ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (node:fs:483:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+    return binding.readFileUtf8(path, stringToFlags(options.flag));
+                   ^
+
+Error: ENOENT: no such file or directory, open '<H05_R3_WORKDIR>\runtime\package-lock.json'
+    at readFileSync (node:fs:483:20)
+    at readJson (file:///<H05_R3_REPO>/scripts/h05-r3/run-benchmark.mjs:37:21)
+    at requireRuntime (file:///<H05_R3_REPO>/scripts/h05-r3/run-benchmark.mjs:152:23)
+    at worker (file:///<H05_R3_REPO>/scripts/h05-r3/run-benchmark.mjs:434:18)
+    at file:///<H05_R3_REPO>/scripts/h05-r3/run-benchmark.mjs:828:9
+    at ModuleJob.run (node:internal/modules/esm/module_job:561:25)
+    at async node:internal/modules/esm/loader:647:26
+    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:101:5) {
+  errno: -4058,
+  code: 'ENOENT',
+  syscall: 'open',
+  path: '<H05_R3_WORKDIR>\\runtime\\package-lock.json'
+}
+
+Node.js v24.22.3
+file:///<H05_R3_REPO>/scripts/h05-r3/run-benchmark.mjs:627
+    child.once('exit', code => code === 0 ? resolve() : reject(new Error('worker ' + threads + ' exited ' + code)))
+                                                               ^
+
+Error: worker 1 exited 1
+    at ChildProcess.<anonymous> (file:///<H05_R3_REPO>/scripts/h05-r3/run-benchmark.mjs:627:64)
+    at ChildProcess.wrapper (node:events:639:12)
+    at ChildProcess.emit (node:events:514:28)
+    at ChildProcess._handle.onexit (node:internal/child_process:324:12)
+
+Node.js v24.22.3
+acoustic classification benchmark failed
+At <H05_R3_REPO>\scripts\h05-r3\run-local.ps1:79 char:30
++ ... TEXITCODE -ne 0) { throw 'acoustic classification benchmark failed' }
++                        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : OperationStopped: (acoustic classification benchmark failed:String) [], RuntimeException
+    + FullyQualifiedErrorId : acoustic classification benchmark failed
+ 

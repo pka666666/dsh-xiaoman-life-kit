@@ -1,0 +1,481 @@
+{
+  "schema": "h05-r3.supplementary-probe.v1",
+  "measuredAtLocal": "Wed Dec 30 2026 22:07:53 GMT+0800 (中国标准时间)",
+  "platform": "win32",
+  "arch": "x64",
+  "node": "v24.22.3",
+  "note": "Supplementary isolated probe; does not modify or replace the candidate harness raw results.",
+  "cases": [
+    {
+      "case": "valid-baseline",
+      "childExitCode": 0,
+      "childSignal": null,
+      "childError": null,
+      "wallMs": 809,
+      "stderrTail": "",
+      "threw": false,
+      "eventsReturned": 5,
+      "top": [
+        {
+          "name": "White noise",
+          "prob": 0.8902
+        },
+        {
+          "name": "Pink noise",
+          "prob": 0.5642
+        },
+        {
+          "name": "Static",
+          "prob": 0.5572
+        },
+        {
+          "name": "Noise",
+          "prob": 0.5193
+        },
+        {
+          "name": "Inside, small room",
+          "prob": 0.0233
+        }
+      ],
+      "computeMs": 139.909,
+      "subsequentValidInference": true,
+      "subsequentTop": [
+        {
+          "name": "White noise",
+          "prob": 0.8902
+        },
+        {
+          "name": "Pink noise",
+          "prob": 0.5642
+        },
+        {
+          "name": "Static",
+          "prob": 0.5572
+        },
+        {
+          "name": "Noise",
+          "prob": 0.5193
+        }
+      ]
+    },
+    {
+      "case": "missing-file",
+      "childExitCode": 0,
+      "childSignal": null,
+      "childError": null,
+      "wallMs": 678,
+      "stderrTail": "D:\\a\\sherpa-onnx\\sherpa-onnx\\sherpa-onnx\\csrc\\wave-reader.cc:ReadWave:355 Filename '<H05_R3_LOCAL_PATH>\\audio\\missing-intentionally-invalid.wav' does not exist\r\n",
+      "threw": true,
+      "errorName": "TypeError",
+      "errorMessage": "Failed to read '<H05_R3_LOCAL_PATH>\\audio\\missing-intentionally-invalid.wav'",
+      "subsequentValidInference": true,
+      "subsequentTop": [
+        {
+          "name": "White noise",
+          "prob": 0.8902
+        },
+        {
+          "name": "Pink noise",
+          "prob": 0.5642
+        },
+        {
+          "name": "Static",
+          "prob": 0.5572
+        },
+        {
+          "name": "Noise",
+          "prob": 0.5193
+        }
+      ]
+    },
+    {
+      "case": "zero-byte-file",
+      "childExitCode": 0,
+      "childSignal": null,
+      "childError": null,
+      "wallMs": 709,
+      "stderrTail": "D:\\a\\sherpa-onnx\\sherpa-onnx\\sherpa-onnx\\csrc\\wave-reader.cc:ReadWaveImpl:77 Expected chunk_id RIFF. Given: 0x00000000\r\n\r\n",
+      "threw": true,
+      "errorName": "TypeError",
+      "errorMessage": "Failed to read '<H05_R3_EVIDENCE>\\probe-cases\\zero-byte.wav'",
+      "subsequentValidInference": true,
+      "subsequentTop": [
+        {
+          "name": "White noise",
+          "prob": 0.8902
+        },
+        {
+          "name": "Pink noise",
+          "prob": 0.5642
+        },
+        {
+          "name": "Static",
+          "prob": 0.5572
+        },
+        {
+          "name": "Noise",
+          "prob": 0.5193
+        }
+      ]
+    },
+    {
+      "case": "text-not-wav",
+      "childExitCode": 0,
+      "childSignal": null,
+      "childError": null,
+      "wallMs": 682,
+      "stderrTail": "D:\\a\\sherpa-onnx\\sherpa-onnx\\sherpa-onnx\\csrc\\wave-reader.cc:ReadWaveImpl:77 Expected chunk_id RIFF. Given: 0x73696874\r\n\r\n",
+      "threw": true,
+      "errorName": "TypeError",
+      "errorMessage": "Failed to read '<H05_R3_EVIDENCE>\\probe-cases\\text-not-wav.wav'",
+      "subsequentValidInference": true,
+      "subsequentTop": [
+        {
+          "name": "White noise",
+          "prob": 0.8902
+        },
+        {
+          "name": "Pink noise",
+          "prob": 0.5642
+        },
+        {
+          "name": "Static",
+          "prob": 0.5572
+        },
+        {
+          "name": "Noise",
+          "prob": 0.5193
+        }
+      ]
+    },
+    {
+      "case": "truncated-riff",
+      "childExitCode": 0,
+      "childSignal": null,
+      "childError": null,
+      "wallMs": 683,
+      "stderrTail": "D:\\a\\sherpa-onnx\\sherpa-onnx\\sherpa-onnx\\csrc\\wave-reader.cc:ReadWaveImpl:113 Expected subchunk1_id 0x20746d66. Given: 0x00000000\r\n\r\n",
+      "threw": true,
+      "errorName": "TypeError",
+      "errorMessage": "Failed to read '<H05_R3_EVIDENCE>\\probe-cases\\truncated-riff.wav'",
+      "subsequentValidInference": true,
+      "subsequentTop": [
+        {
+          "name": "White noise",
+          "prob": 0.8902
+        },
+        {
+          "name": "Pink noise",
+          "prob": 0.5642
+        },
+        {
+          "name": "Static",
+          "prob": 0.5572
+        },
+        {
+          "name": "Noise",
+          "prob": 0.5193
+        }
+      ]
+    },
+    {
+      "case": "empty-samples",
+      "childExitCode": 3221226505,
+      "childSignal": null,
+      "childError": null,
+      "wallMs": 535,
+      "stderrTail": "\u001b[1;31m2026-12-30 22:07:45.3192087 [E:onnxruntime:, sequential_executor.cc:671 onnxruntime::ExecuteKernel] Non-zero status code returned while running Conv node. Name:'/encoder_embed/conv/0/Conv_output_0_nchwc' Status Message: Invalid input shape: {0,80}\u001b[m\r\n"
+    },
+    {
+      "case": "compute-empty-stream",
+      "childExitCode": 3221226505,
+      "childSignal": null,
+      "childError": null,
+      "wallMs": 520,
+      "stderrTail": "\u001b[1;31m2026-12-30 22:07:45.8598354 [E:onnxruntime:, sequential_executor.cc:671 onnxruntime::ExecuteKernel] Non-zero status code returned while running Conv node. Name:'/encoder_embed/conv/0/Conv_output_0_nchwc' Status Message: Invalid input shape: {0,80}\u001b[m\r\n"
+    },
+    {
+      "case": "one-sample",
+      "childExitCode": 3221226505,
+      "childSignal": null,
+      "childError": null,
+      "wallMs": 585,
+      "stderrTail": "\u001b[1;31m2026-12-30 22:07:46.4268854 [E:onnxruntime:, sequential_executor.cc:671 onnxruntime::ExecuteKernel] Non-zero status code returned while running Conv node. Name:'/encoder_embed/conv/0/Conv_output_0_nchwc' Status Message: Invalid input shape: {0,80}\u001b[m\r\n"
+    },
+    {
+      "case": "silence-10s",
+      "childExitCode": 0,
+      "childSignal": null,
+      "childError": null,
+      "wallMs": 781,
+      "stderrTail": "",
+      "threw": false,
+      "eventsReturned": 5,
+      "top": [
+        {
+          "name": "Silence",
+          "prob": 0.9285
+        },
+        {
+          "name": "Music",
+          "prob": 0.0883
+        },
+        {
+          "name": "Speech",
+          "prob": 0.0426
+        },
+        {
+          "name": "Vehicle",
+          "prob": 0.0187
+        },
+        {
+          "name": "Outside, rural or natural",
+          "prob": 0.005
+        }
+      ],
+      "computeMs": 107.792,
+      "subsequentValidInference": true,
+      "subsequentTop": [
+        {
+          "name": "White noise",
+          "prob": 0.8902
+        },
+        {
+          "name": "Pink noise",
+          "prob": 0.5642
+        },
+        {
+          "name": "Static",
+          "prob": 0.5572
+        },
+        {
+          "name": "Noise",
+          "prob": 0.5193
+        }
+      ]
+    },
+    {
+      "case": "wrong-rate-8000",
+      "childExitCode": 0,
+      "childSignal": null,
+      "childError": null,
+      "wallMs": 1051,
+      "stderrTail": "D:\\a\\sherpa-onnx\\sherpa-onnx\\sherpa-onnx\\csrc\\offline-stream.cc:AcceptWaveformImpl:146 Creating a resampler:\r\n   in_sample_rate: 8000\r\n   output_sample_rate: 16000\r\n\r\n",
+      "threw": false,
+      "eventsReturned": 5,
+      "top": [
+        {
+          "name": "Static",
+          "prob": 0.5129
+        },
+        {
+          "name": "White noise",
+          "prob": 0.3682
+        },
+        {
+          "name": "Pink noise",
+          "prob": 0.1369
+        },
+        {
+          "name": "Waterfall",
+          "prob": 0.0337
+        },
+        {
+          "name": "Outside, rural or natural",
+          "prob": 0.026
+        }
+      ],
+      "computeMs": 323.695,
+      "subsequentValidInference": true,
+      "subsequentTop": [
+        {
+          "name": "White noise",
+          "prob": 0.8902
+        },
+        {
+          "name": "Pink noise",
+          "prob": 0.5642
+        },
+        {
+          "name": "Static",
+          "prob": 0.5572
+        },
+        {
+          "name": "Noise",
+          "prob": 0.5193
+        }
+      ]
+    },
+    {
+      "case": "nan-samples",
+      "childExitCode": 0,
+      "childSignal": null,
+      "childError": null,
+      "wallMs": 702,
+      "stderrTail": "",
+      "threw": false,
+      "eventsReturned": 5,
+      "top": [
+        {
+          "name": "Child speech, kid speaking",
+          "prob": null
+        },
+        {
+          "name": "Conversation",
+          "prob": null
+        },
+        {
+          "name": "Male speech, man speaking",
+          "prob": null
+        },
+        {
+          "name": "Speech",
+          "prob": null
+        },
+        {
+          "name": "Female speech, woman speaking",
+          "prob": null
+        }
+      ],
+      "computeMs": 15.946,
+      "subsequentValidInference": true,
+      "subsequentTop": [
+        {
+          "name": "White noise",
+          "prob": 0.8902
+        },
+        {
+          "name": "Pink noise",
+          "prob": 0.5642
+        },
+        {
+          "name": "Static",
+          "prob": 0.5572
+        },
+        {
+          "name": "Noise",
+          "prob": 0.5193
+        }
+      ]
+    },
+    {
+      "case": "all-fullscale",
+      "childExitCode": 0,
+      "childSignal": null,
+      "childError": null,
+      "wallMs": 692,
+      "stderrTail": "",
+      "threw": false,
+      "eventsReturned": 5,
+      "top": [
+        {
+          "name": "Silence",
+          "prob": 0.9763
+        },
+        {
+          "name": "Music",
+          "prob": 0.0436
+        },
+        {
+          "name": "Sound effect",
+          "prob": 0.0298
+        },
+        {
+          "name": "Vehicle",
+          "prob": 0.0205
+        },
+        {
+          "name": "Speech",
+          "prob": 0.0194
+        }
+      ],
+      "computeMs": 15.961,
+      "subsequentValidInference": true,
+      "subsequentTop": [
+        {
+          "name": "White noise",
+          "prob": 0.8902
+        },
+        {
+          "name": "Pink noise",
+          "prob": 0.5642
+        },
+        {
+          "name": "Static",
+          "prob": 0.5572
+        },
+        {
+          "name": "Noise",
+          "prob": 0.5193
+        }
+      ]
+    }
+  ],
+  "cancelRelease": {
+    "ready": true,
+    "doneBeforeReady": false,
+    "killRequested": true,
+    "exitCode": null,
+    "signal": "SIGTERM",
+    "pidAliveAfterExit": false,
+    "nodeExeCountBefore": 13,
+    "nodeExeCountWhileReady": 14,
+    "nodeExeCountAfterExit": 13,
+    "freeMemoryBeforeBytes": 14125543424,
+    "freeMemoryAfterBytes": 14134194176,
+    "freeMemoryAfter1_5sBytes": 14134194176,
+    "stderrTail": "",
+    "cancelSemantics": "hard process termination of isolated worker (TerminateProcess through child.kill); not cooperative cancellation"
+  },
+  "recoveryAfterCancel": {
+    "childExitCode": 0,
+    "parsed": {
+      "case": "recovery-after-cancel",
+      "threw": false,
+      "eventsReturned": 5,
+      "top": [
+        {
+          "name": "White noise",
+          "prob": 0.8902
+        },
+        {
+          "name": "Pink noise",
+          "prob": 0.5642
+        },
+        {
+          "name": "Static",
+          "prob": 0.5572
+        },
+        {
+          "name": "Noise",
+          "prob": 0.5193
+        },
+        {
+          "name": "Inside, small room",
+          "prob": 0.0233
+        }
+      ],
+      "computeMs": 139.245,
+      "subsequentValidInference": true,
+      "subsequentTop": [
+        {
+          "name": "White noise",
+          "prob": 0.8902
+        },
+        {
+          "name": "Pink noise",
+          "prob": 0.5642
+        },
+        {
+          "name": "Static",
+          "prob": 0.5572
+        },
+        {
+          "name": "Noise",
+          "prob": 0.5193
+        }
+      ]
+    },
+    "stderrTail": ""
+  }
+}

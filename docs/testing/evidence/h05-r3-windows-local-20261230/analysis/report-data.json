@@ -1,0 +1,1360 @@
+{
+  "mixedWindMusic": [
+    {
+      "id": "calibration-wind-music-01",
+      "scenario": "mixed-wind-music",
+      "expected": "wind+music",
+      "scores": {
+        "wind": 0,
+        "rain": 0,
+        "water": 0,
+        "speech": 0,
+        "music": 0.35380375,
+        "other": 0
+      },
+      "top": [
+        "Music:0.354",
+        "Theremin:0.167",
+        "Singing:0.070",
+        "Female singing:0.059"
+      ]
+    },
+    {
+      "id": "calibration-wind-music-02",
+      "scenario": "mixed-wind-music",
+      "expected": "wind+music",
+      "scores": {
+        "wind": 0,
+        "rain": 0,
+        "water": 0,
+        "speech": 0,
+        "music": 0.22643495,
+        "other": 0
+      },
+      "top": [
+        "Music:0.226",
+        "Theremin:0.222",
+        "Humming:0.102",
+        "Singing:0.080"
+      ]
+    },
+    {
+      "id": "calibration-wind-music-03",
+      "scenario": "mixed-wind-music",
+      "expected": "wind+music",
+      "scores": {
+        "wind": 0,
+        "rain": 0,
+        "water": 0,
+        "speech": 0,
+        "music": 0.26207536,
+        "other": 0
+      },
+      "top": [
+        "Music:0.262",
+        "Theremin:0.175",
+        "Humming:0.081",
+        "Singing:0.078"
+      ]
+    },
+    {
+      "id": "test-wind-music-01",
+      "scenario": "mixed-wind-music",
+      "expected": "wind+music",
+      "scores": {
+        "wind": 0,
+        "rain": 0,
+        "water": 0,
+        "speech": 0,
+        "music": 0.28299215,
+        "other": 0
+      },
+      "top": [
+        "Music:0.283",
+        "Theremin:0.192",
+        "Humming:0.085",
+        "Singing:0.056"
+      ]
+    },
+    {
+      "id": "test-wind-music-02",
+      "scenario": "mixed-wind-music",
+      "expected": "wind+music",
+      "scores": {
+        "wind": 0,
+        "rain": 0,
+        "water": 0,
+        "speech": 0,
+        "music": 0.31735697,
+        "other": 0
+      },
+      "top": [
+        "Music:0.317",
+        "Theremin:0.251",
+        "White noise:0.053",
+        "Opera:0.038"
+      ]
+    },
+    {
+      "id": "test-wind-music-03",
+      "scenario": "mixed-wind-music",
+      "expected": "wind+music",
+      "scores": {
+        "wind": 0,
+        "rain": 0,
+        "water": 0,
+        "speech": 0,
+        "music": 0.25976688,
+        "other": 0
+      },
+      "top": [
+        "Theremin:0.313",
+        "Music:0.260",
+        "White noise:0.090",
+        "Humming:0.045"
+      ]
+    },
+    {
+      "id": "test-wind-music-04",
+      "scenario": "mixed-wind-music",
+      "expected": "wind+music",
+      "scores": {
+        "wind": 0,
+        "rain": 0,
+        "water": 0,
+        "speech": 0,
+        "music": 0.38784051,
+        "other": 0
+      },
+      "top": [
+        "Music:0.388",
+        "Theremin:0.170",
+        "Singing:0.053",
+        "Humming:0.038"
+      ]
+    }
+  ],
+  "mixedRainSpeech": [
+    {
+      "id": "calibration-rain-speech-01",
+      "scenario": "mixed-rain-speech",
+      "expected": "rain+speech",
+      "scores": {
+        "wind": 0,
+        "rain": 0,
+        "water": 0,
+        "speech": 0.92730963,
+        "music": 0,
+        "other": 0
+      },
+      "top": [
+        "Speech:0.927",
+        "Static:0.096",
+        "White noise:0.088",
+        "Inside, small room:0.027"
+      ]
+    },
+    {
+      "id": "calibration-rain-speech-02",
+      "scenario": "mixed-rain-speech",
+      "expected": "rain+speech",
+      "scores": {
+        "wind": 0,
+        "rain": 0,
+        "water": 0,
+        "speech": 0.93961513,
+        "music": 0,
+        "other": 0
+      },
+      "top": [
+        "Speech:0.940",
+        "Static:0.048",
+        "White noise:0.040",
+        "Female speech, woman speaking:0.014"
+      ]
+    },
+    {
+      "id": "calibration-rain-speech-03",
+      "scenario": "mixed-rain-speech",
+      "expected": "rain+speech",
+      "scores": {
+        "wind": 0,
+        "rain": 0,
+        "water": 0.05526128,
+        "speech": 0.91589057,
+        "music": 0,
+        "other": 0
+      },
+      "top": [
+        "Speech:0.916",
+        "White noise:0.238",
+        "Static:0.198",
+        "Pink noise:0.089"
+      ]
+    },
+    {
+      "id": "test-rain-speech-01",
+      "scenario": "mixed-rain-speech",
+      "expected": "rain+speech",
+      "scores": {
+        "wind": 0,
+        "rain": 0,
+        "water": 0,
+        "speech": 0.90242606,
+        "music": 0,
+        "other": 0
+      },
+      "top": [
+        "Speech:0.902",
+        "White noise:0.170",
+        "Static:0.169",
+        "Female speech, woman speaking:0.030"
+      ]
+    },
+    {
+      "id": "test-rain-speech-02",
+      "scenario": "mixed-rain-speech",
+      "expected": "rain+speech",
+      "scores": {
+        "wind": 0,
+        "rain": 0,
+        "water": 0,
+        "speech": 0.91842341,
+        "music": 0,
+        "other": 0
+      },
+      "top": [
+        "Speech:0.918",
+        "Static:0.158",
+        "White noise:0.141",
+        "Female speech, woman speaking:0.033"
+      ]
+    },
+    {
+      "id": "test-rain-speech-03",
+      "scenario": "mixed-rain-speech",
+      "expected": "rain+speech",
+      "scores": {
+        "wind": 0,
+        "rain": 0,
+        "water": 0,
+        "speech": 0.96280098,
+        "music": 0,
+        "other": 0
+      },
+      "top": [
+        "Speech:0.963",
+        "White noise:0.015",
+        "Female speech, woman speaking:0.010",
+        "Inside, small room:0.010"
+      ]
+    },
+    {
+      "id": "test-rain-speech-04",
+      "scenario": "mixed-rain-speech",
+      "expected": "rain+speech",
+      "scores": {
+        "wind": 0,
+        "rain": 0,
+        "water": 0.02980921,
+        "speech": 0.90720153,
+        "music": 0,
+        "other": 0
+      },
+      "top": [
+        "Speech:0.907",
+        "White noise:0.142",
+        "Static:0.100",
+        "Inside, small room:0.037"
+      ]
+    }
+  ],
+  "mixedWindRain": [
+    {
+      "id": "calibration-wind-rain-01",
+      "scenario": "mixed-wind-rain",
+      "expected": "wind+rain",
+      "scores": {
+        "wind": 0,
+        "rain": 0,
+        "water": 0,
+        "speech": 0,
+        "music": 0,
+        "other": 0
+      },
+      "top": [
+        "White noise:0.818",
+        "Static:0.787",
+        "Noise:0.336",
+        "Pink noise:0.226"
+      ]
+    },
+    {
+      "id": "calibration-wind-rain-02",
+      "scenario": "mixed-wind-rain",
+      "expected": "wind+rain",
+      "scores": {
+        "wind": 0,
+        "rain": 0,
+        "water": 0,
+        "speech": 0,
+        "music": 0,
+        "other": 0
+      },
+      "top": [
+        "Static:0.822",
+        "White noise:0.822",
+        "Noise:0.355",
+        "Pink noise:0.189"
+      ]
+    },
+    {
+      "id": "calibration-wind-rain-03",
+      "scenario": "mixed-wind-rain",
+      "expected": "wind+rain",
+      "scores": {
+        "wind": 0,
+        "rain": 0,
+        "water": 0,
+        "speech": 0,
+        "music": 0,
+        "other": 0
+      },
+      "top": [
+        "White noise:0.840",
+        "Static:0.765",
+        "Noise:0.490",
+        "Pink noise:0.286"
+      ]
+    },
+    {
+      "id": "test-wind-rain-01",
+      "scenario": "mixed-wind-rain",
+      "expected": "wind+rain",
+      "scores": {
+        "wind": 0,
+        "rain": 0,
+        "water": 0,
+        "speech": 0,
+        "music": 0,
+        "other": 0
+      },
+      "top": [
+        "Static:0.807",
+        "White noise:0.784",
+        "Noise:0.398",
+        "Pink noise:0.182"
+      ]
+    },
+    {
+      "id": "test-wind-rain-02",
+      "scenario": "mixed-wind-rain",
+      "expected": "wind+rain",
+      "scores": {
+        "wind": 0,
+        "rain": 0,
+        "water": 0,
+        "speech": 0,
+        "music": 0,
+        "other": 0
+      },
+      "top": [
+        "White noise:0.764",
+        "Static:0.743",
+        "Noise:0.350",
+        "Pink noise:0.236"
+      ]
+    },
+    {
+      "id": "test-wind-rain-03",
+      "scenario": "mixed-wind-rain",
+      "expected": "wind+rain",
+      "scores": {
+        "wind": 0,
+        "rain": 0,
+        "water": 0,
+        "speech": 0,
+        "music": 0,
+        "other": 0
+      },
+      "top": [
+        "Static:0.855",
+        "White noise:0.796",
+        "Noise:0.408",
+        "Pink noise:0.133"
+      ]
+    },
+    {
+      "id": "test-wind-rain-04",
+      "scenario": "mixed-wind-rain",
+      "expected": "wind+rain",
+      "scores": {
+        "wind": 0,
+        "rain": 0,
+        "water": 0,
+        "speech": 0,
+        "music": 0,
+        "other": 0
+      },
+      "top": [
+        "White noise:0.787",
+        "Static:0.785",
+        "Noise:0.404",
+        "Pink noise:0.201"
+      ]
+    }
+  ],
+  "localized": [
+    {
+      "id": "coverage-wind-first-half",
+      "scenario": "localized-wind-first-half",
+      "expected": "wind",
+      "scores": {
+        "wind": 0,
+        "rain": 0,
+        "water": 0,
+        "speech": 0,
+        "music": 0,
+        "other": 0
+      },
+      "top": [
+        "Static:0.836",
+        "White noise:0.649",
+        "Pink noise:0.221",
+        "Noise:0.153"
+      ]
+    },
+    {
+      "id": "coverage-music-last-half",
+      "scenario": "localized-music-last-half",
+      "expected": "music",
+      "scores": {
+        "wind": 0,
+        "rain": 0,
+        "water": 0,
+        "speech": 0,
+        "music": 0.60865772,
+        "other": 0
+      },
+      "top": [
+        "Music:0.609",
+        "Synthesizer:0.405",
+        "Musical instrument:0.186",
+        "Theremin:0.148"
+      ]
+    },
+    {
+      "id": "coverage-wind-then-music",
+      "scenario": "localized-wind-then-music",
+      "expected": "wind+music",
+      "scores": {
+        "wind": 0,
+        "rain": 0,
+        "water": 0,
+        "speech": 0,
+        "music": 0.09322798,
+        "other": 0
+      },
+      "top": [
+        "White noise:0.127",
+        "Music:0.093",
+        "Synthesizer:0.033",
+        "Sound effect:0.028"
+      ]
+    }
+  ],
+  "calibrationPositiveRanges": {
+    "wind": {
+      "positives": 10,
+      "posMin": 0,
+      "posMax": 0,
+      "posValues": [
+        0
+      ],
+      "negatives": 27,
+      "negTop5": [
+        0.04906651,
+        0,
+        0,
+        0,
+        0
+      ],
+      "threshold": null
+    },
+    "rain": {
+      "positives": 10,
+      "posMin": 0,
+      "posMax": 0,
+      "posValues": [
+        0
+      ],
+      "negatives": 27,
+      "negTop5": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "threshold": null
+    },
+    "water": {
+      "positives": 4,
+      "posMin": 0.12311965,
+      "posMax": 0.2521919,
+      "posValues": [
+        0.12311965,
+        0.14601839,
+        0.19479367,
+        0.2521919
+      ],
+      "negatives": 33,
+      "negTop5": [
+        0.05526128,
+        0,
+        0,
+        0,
+        0
+      ],
+      "threshold": 0.12311965
+    },
+    "speech": {
+      "positives": 7,
+      "posMin": 0.91589057,
+      "posMax": 0.99135792,
+      "posValues": [
+        0.91589057,
+        0.92730963,
+        0.93529826,
+        0.93961513,
+        0.97461724,
+        0.97993994,
+        0.99135792
+      ],
+      "negatives": 30,
+      "negTop5": [
+        0.06438726,
+        0.0328162,
+        0,
+        0,
+        0
+      ],
+      "threshold": 0.91589057
+    },
+    "music": {
+      "positives": 7,
+      "posMin": 0.22643495,
+      "posMax": 0.81538904,
+      "posValues": [
+        0.22643495,
+        0.26207536,
+        0.35380375,
+        0.80002528,
+        0.80715144,
+        0.81124783,
+        0.81538904
+      ],
+      "negatives": 30,
+      "negTop5": [
+        0.29939047,
+        0.27666205,
+        0.21967062,
+        0.19708622,
+        0.17795646
+      ],
+      "threshold": 0.35380375
+    },
+    "other": {
+      "positives": 4,
+      "posMin": 0,
+      "posMax": 0,
+      "posValues": [
+        0
+      ],
+      "negatives": 33,
+      "negTop5": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "threshold": null
+    }
+  },
+  "testUnknownRatio": {
+    "testRows": 87,
+    "predictedUnknown": 65,
+    "anyDetected": 22,
+    "rate": 0.7471
+  },
+  "testPerScenarioPrediction": {
+    "wind-synthetic [wind]": {
+      "n": 6,
+      "predictedUnknown": 6,
+      "detected": {}
+    },
+    "rain-synthetic [rain]": {
+      "n": 6,
+      "predictedUnknown": 6,
+      "detected": {}
+    },
+    "stream-synthetic [stream]": {
+      "n": 6,
+      "predictedUnknown": 0,
+      "detected": {
+        "water": 6
+      }
+    },
+    "music-synthetic [music]": {
+      "n": 6,
+      "predictedUnknown": 0,
+      "detected": {
+        "music": 6
+      }
+    },
+    "other-synthetic [other]": {
+      "n": 6,
+      "predictedUnknown": 6,
+      "detected": {}
+    },
+    "unknown_noise-synthetic []": {
+      "n": 6,
+      "predictedUnknown": 6,
+      "detected": {}
+    },
+    "digital-silence []": {
+      "n": 3,
+      "predictedUnknown": 3,
+      "detected": {}
+    },
+    "duration-coverage [wind]": {
+      "n": 5,
+      "predictedUnknown": 5,
+      "detected": {}
+    },
+    "localized-wind-first-half [wind]": {
+      "n": 1,
+      "predictedUnknown": 1,
+      "detected": {}
+    },
+    "localized-music-last-half [music]": {
+      "n": 1,
+      "predictedUnknown": 0,
+      "detected": {
+        "music": 1
+      }
+    },
+    "localized-wind-then-music [wind+music]": {
+      "n": 1,
+      "predictedUnknown": 1,
+      "detected": {}
+    },
+    "clipped-low-quality []": {
+      "n": 1,
+      "predictedUnknown": 1,
+      "detected": {}
+    },
+    "very-low-level-quality []": {
+      "n": 1,
+      "predictedUnknown": 1,
+      "detected": {}
+    },
+    "windows-sapi-locally-generated-speech [speech]": {
+      "n": 6,
+      "predictedUnknown": 0,
+      "detected": {
+        "speech": 6
+      }
+    },
+    "mixed-wind-rain [wind+rain]": {
+      "n": 4,
+      "predictedUnknown": 4,
+      "detected": {}
+    },
+    "mixed-rain-speech [rain+speech]": {
+      "n": 4,
+      "predictedUnknown": 2,
+      "detected": {
+        "speech": 2
+      }
+    },
+    "mixed-wind-music [wind+music]": {
+      "n": 4,
+      "predictedUnknown": 3,
+      "detected": {
+        "music": 1
+      }
+    },
+    "weak-background-music [rain+music]": {
+      "n": 20,
+      "predictedUnknown": 20,
+      "detected": {}
+    }
+  },
+  "threadMetrics": {
+    "1": {
+      "perGroup": {
+        "wind": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 21,
+          "tn": 66,
+          "precision": 0,
+          "recall": 0,
+          "f1": 0,
+          "fpr": 0,
+          "prAuc": 0.623457
+        },
+        "rain": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 34,
+          "tn": 53,
+          "precision": 0,
+          "recall": 0,
+          "f1": 0,
+          "fpr": 0,
+          "prAuc": 0.709877
+        },
+        "water": {
+          "tp": 6,
+          "fp": 0,
+          "fn": 0,
+          "tn": 81,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1,
+          "fpr": 0,
+          "prAuc": 1
+        },
+        "speech": {
+          "tp": 8,
+          "fp": 0,
+          "fn": 2,
+          "tn": 77,
+          "precision": 1,
+          "recall": 0.8,
+          "f1": 0.8889,
+          "fpr": 0,
+          "prAuc": 1
+        },
+        "music": {
+          "tp": 8,
+          "fp": 0,
+          "fn": 24,
+          "tn": 55,
+          "precision": 1,
+          "recall": 0.25,
+          "f1": 0.4,
+          "fpr": 0,
+          "prAuc": 0.638224
+        },
+        "other": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 6,
+          "tn": 81,
+          "precision": 0,
+          "recall": 0,
+          "f1": 0,
+          "fpr": 0,
+          "prAuc": 0.537037
+        }
+      },
+      "unknown": {
+        "evaluated": 12,
+        "rejectedOrUnknown": 12,
+        "rejectionRate": 1,
+        "noMusicConclusionEmitted": true
+      },
+      "mixed": {
+        "evaluated": 33,
+        "bothExpectedGroupsDetected": 0,
+        "bothDetectedRate": 0
+      }
+    },
+    "2": {
+      "perGroup": {
+        "wind": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 21,
+          "tn": 66,
+          "precision": 0,
+          "recall": 0,
+          "f1": 0,
+          "fpr": 0,
+          "prAuc": 0.623457
+        },
+        "rain": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 34,
+          "tn": 53,
+          "precision": 0,
+          "recall": 0,
+          "f1": 0,
+          "fpr": 0,
+          "prAuc": 0.709877
+        },
+        "water": {
+          "tp": 6,
+          "fp": 0,
+          "fn": 0,
+          "tn": 81,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1,
+          "fpr": 0,
+          "prAuc": 1
+        },
+        "speech": {
+          "tp": 8,
+          "fp": 0,
+          "fn": 2,
+          "tn": 77,
+          "precision": 1,
+          "recall": 0.8,
+          "f1": 0.8889,
+          "fpr": 0,
+          "prAuc": 1
+        },
+        "music": {
+          "tp": 8,
+          "fp": 0,
+          "fn": 24,
+          "tn": 55,
+          "precision": 1,
+          "recall": 0.25,
+          "f1": 0.4,
+          "fpr": 0,
+          "prAuc": 0.638224
+        },
+        "other": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 6,
+          "tn": 81,
+          "precision": 0,
+          "recall": 0,
+          "f1": 0,
+          "fpr": 0,
+          "prAuc": 0.537037
+        }
+      },
+      "unknown": {
+        "evaluated": 12,
+        "rejectedOrUnknown": 12,
+        "rejectionRate": 1,
+        "noMusicConclusionEmitted": true
+      },
+      "mixed": {
+        "evaluated": 33,
+        "bothExpectedGroupsDetected": 0,
+        "bothDetectedRate": 0
+      }
+    },
+    "4": {
+      "perGroup": {
+        "wind": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 21,
+          "tn": 66,
+          "precision": 0,
+          "recall": 0,
+          "f1": 0,
+          "fpr": 0,
+          "prAuc": 0.623457
+        },
+        "rain": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 34,
+          "tn": 53,
+          "precision": 0,
+          "recall": 0,
+          "f1": 0,
+          "fpr": 0,
+          "prAuc": 0.709877
+        },
+        "water": {
+          "tp": 6,
+          "fp": 0,
+          "fn": 0,
+          "tn": 81,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1,
+          "fpr": 0,
+          "prAuc": 1
+        },
+        "speech": {
+          "tp": 8,
+          "fp": 0,
+          "fn": 2,
+          "tn": 77,
+          "precision": 1,
+          "recall": 0.8,
+          "f1": 0.8889,
+          "fpr": 0,
+          "prAuc": 1
+        },
+        "music": {
+          "tp": 8,
+          "fp": 0,
+          "fn": 24,
+          "tn": 55,
+          "precision": 1,
+          "recall": 0.25,
+          "f1": 0.4,
+          "fpr": 0,
+          "prAuc": 0.638224
+        },
+        "other": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 6,
+          "tn": 81,
+          "precision": 0,
+          "recall": 0,
+          "f1": 0,
+          "fpr": 0,
+          "prAuc": 0.537037
+        }
+      },
+      "unknown": {
+        "evaluated": 12,
+        "rejectedOrUnknown": 12,
+        "rejectionRate": 1,
+        "noMusicConclusionEmitted": true
+      },
+      "mixed": {
+        "evaluated": 33,
+        "bothExpectedGroupsDetected": 0,
+        "bothDetectedRate": 0
+      }
+    }
+  },
+  "reliability": {
+    "water": [
+      {
+        "lower": 0,
+        "upper": 0.1,
+        "count": 75,
+        "meanConfidence": 0.000938,
+        "observedPositiveRate": 0
+      },
+      {
+        "lower": 0.1,
+        "upper": 0.2,
+        "count": 3,
+        "meanConfidence": 0.174774,
+        "observedPositiveRate": 1
+      },
+      {
+        "lower": 0.2,
+        "upper": 0.3,
+        "count": 2,
+        "meanConfidence": 0.226918,
+        "observedPositiveRate": 1
+      },
+      {
+        "lower": 0.3,
+        "upper": 0.4,
+        "count": 1,
+        "meanConfidence": 0.394174,
+        "observedPositiveRate": 1
+      }
+    ],
+    "speech": [
+      {
+        "lower": 0,
+        "upper": 0.1,
+        "count": 71,
+        "meanConfidence": 0.001906,
+        "observedPositiveRate": 0
+      },
+      {
+        "lower": 0.9,
+        "upper": 1,
+        "count": 10,
+        "meanConfidence": 0.950215,
+        "observedPositiveRate": 1
+      }
+    ],
+    "music": [
+      {
+        "lower": 0,
+        "upper": 0.1,
+        "count": 60,
+        "meanConfidence": 0.003118,
+        "observedPositiveRate": 0.35
+      },
+      {
+        "lower": 0.1,
+        "upper": 0.2,
+        "count": 4,
+        "meanConfidence": 0.149867,
+        "observedPositiveRate": 0
+      },
+      {
+        "lower": 0.2,
+        "upper": 0.3,
+        "count": 8,
+        "meanConfidence": 0.25278,
+        "observedPositiveRate": 0.25
+      },
+      {
+        "lower": 0.3,
+        "upper": 0.4,
+        "count": 2,
+        "meanConfidence": 0.352599,
+        "observedPositiveRate": 1
+      },
+      {
+        "lower": 0.6,
+        "upper": 0.7,
+        "count": 1,
+        "meanConfidence": 0.608658,
+        "observedPositiveRate": 1
+      },
+      {
+        "lower": 0.8,
+        "upper": 0.9,
+        "count": 6,
+        "meanConfidence": 0.812048,
+        "observedPositiveRate": 1
+      }
+    ]
+  },
+  "unknownRows": [
+    {
+      "id": "unknown_noise-test-01",
+      "scenario": "unknown_noise-synthetic",
+      "expected": "",
+      "scores": {
+        "wind": 0,
+        "rain": 0,
+        "water": 0,
+        "speech": 0,
+        "music": 0,
+        "other": 0
+      },
+      "top": [
+        "Static:0.790",
+        "White noise:0.763",
+        "Noise:0.286",
+        "Pink noise:0.088"
+      ],
+      "qualityOk": true,
+      "qualityReasons": [],
+      "rmsDbfs": -27.86
+    },
+    {
+      "id": "unknown_noise-test-02",
+      "scenario": "unknown_noise-synthetic",
+      "expected": "",
+      "scores": {
+        "wind": 0,
+        "rain": 0,
+        "water": 0,
+        "speech": 0,
+        "music": 0,
+        "other": 0
+      },
+      "top": [
+        "Static:0.760",
+        "White noise:0.750",
+        "Noise:0.231",
+        "Pink noise:0.094"
+      ],
+      "qualityOk": true,
+      "qualityReasons": [],
+      "rmsDbfs": -27.85
+    },
+    {
+      "id": "unknown_noise-test-03",
+      "scenario": "unknown_noise-synthetic",
+      "expected": "",
+      "scores": {
+        "wind": 0,
+        "rain": 0,
+        "water": 0,
+        "speech": 0,
+        "music": 0,
+        "other": 0
+      },
+      "top": [
+        "Static:0.761",
+        "White noise:0.735",
+        "Noise:0.209",
+        "Spray:0.097"
+      ],
+      "qualityOk": true,
+      "qualityReasons": [],
+      "rmsDbfs": -27.87
+    },
+    {
+      "id": "unknown_noise-test-04",
+      "scenario": "unknown_noise-synthetic",
+      "expected": "",
+      "scores": {
+        "wind": 0,
+        "rain": 0,
+        "water": 0,
+        "speech": 0,
+        "music": 0,
+        "other": 0
+      },
+      "top": [
+        "Static:0.791",
+        "White noise:0.750",
+        "Noise:0.221",
+        "Spray:0.109"
+      ],
+      "qualityOk": true,
+      "qualityReasons": [],
+      "rmsDbfs": -27.86
+    },
+    {
+      "id": "unknown_noise-test-05",
+      "scenario": "unknown_noise-synthetic",
+      "expected": "",
+      "scores": {
+        "wind": 0,
+        "rain": 0,
+        "water": 0,
+        "speech": 0,
+        "music": 0,
+        "other": 0
+      },
+      "top": [
+        "Static:0.802",
+        "White noise:0.783",
+        "Noise:0.249",
+        "Spray:0.091"
+      ],
+      "qualityOk": true,
+      "qualityReasons": [],
+      "rmsDbfs": -27.88
+    },
+    {
+      "id": "unknown_noise-test-06",
+      "scenario": "unknown_noise-synthetic",
+      "expected": "",
+      "scores": {
+        "wind": 0,
+        "rain": 0,
+        "water": 0,
+        "speech": 0,
+        "music": 0,
+        "other": 0
+      },
+      "top": [
+        "Static:0.791",
+        "White noise:0.751",
+        "Noise:0.232",
+        "Pink noise:0.106"
+      ],
+      "qualityOk": true,
+      "qualityReasons": [],
+      "rmsDbfs": -27.86
+    },
+    {
+      "id": "silence-test-1",
+      "scenario": "digital-silence",
+      "expected": "",
+      "scores": {
+        "wind": 0,
+        "rain": 0,
+        "water": 0,
+        "speech": 0.04259154,
+        "music": 0.08831435,
+        "other": 0
+      },
+      "top": [
+        "Silence:0.929",
+        "Music:0.088",
+        "Speech:0.043",
+        "Vehicle:0.019"
+      ],
+      "qualityOk": false,
+      "qualityReasons": [
+        "signal-below-quality-floor"
+      ],
+      "rmsDbfs": null
+    },
+    {
+      "id": "silence-test-2",
+      "scenario": "digital-silence",
+      "expected": "",
+      "scores": {
+        "wind": 0,
+        "rain": 0,
+        "water": 0,
+        "speech": 0.06478676,
+        "music": 0.36645821,
+        "other": 0
+      },
+      "top": [
+        "Music:0.366",
+        "Silence:0.272",
+        "Speech:0.065",
+        "Vehicle:0.012"
+      ],
+      "qualityOk": false,
+      "qualityReasons": [
+        "signal-below-quality-floor"
+      ],
+      "rmsDbfs": null
+    },
+    {
+      "id": "silence-test-3",
+      "scenario": "digital-silence",
+      "expected": "",
+      "scores": {
+        "wind": 0,
+        "rain": 0,
+        "water": 0,
+        "speech": 0.05924219,
+        "music": 0.11788929,
+        "other": 0
+      },
+      "top": [
+        "Silence:0.874",
+        "Music:0.118",
+        "Speech:0.059",
+        "Vehicle:0.023"
+      ],
+      "qualityOk": false,
+      "qualityReasons": [
+        "signal-below-quality-floor"
+      ],
+      "rmsDbfs": null
+    },
+    {
+      "id": "wind-duration-0.5s",
+      "scenario": "duration-coverage",
+      "expected": "wind",
+      "scores": {
+        "wind": 0,
+        "rain": 0,
+        "water": 0,
+        "speech": 0,
+        "music": 0,
+        "other": 0
+      },
+      "top": [
+        "Sound effect:0.043",
+        "Vehicle:0.035",
+        "White noise:0.035",
+        "Static:0.029"
+      ],
+      "qualityOk": false,
+      "qualityReasons": [
+        "duration-under-1s"
+      ],
+      "rmsDbfs": -22.5
+    },
+    {
+      "id": "wind-clipped",
+      "scenario": "clipped-low-quality",
+      "expected": "",
+      "scores": {
+        "wind": 0,
+        "rain": 0,
+        "water": 0,
+        "speech": 0,
+        "music": 0,
+        "other": 0
+      },
+      "top": [
+        "Static:0.843",
+        "White noise:0.557",
+        "Pink noise:0.269",
+        "Noise:0.172"
+      ],
+      "qualityOk": false,
+      "qualityReasons": [
+        "clipping-over-1-percent"
+      ],
+      "rmsDbfs": -3.06
+    },
+    {
+      "id": "rain-very-quiet",
+      "scenario": "very-low-level-quality",
+      "expected": "",
+      "scores": {
+        "wind": 0,
+        "rain": 0,
+        "water": 0,
+        "speech": 0.02851185,
+        "music": 0.09569144,
+        "other": 0
+      },
+      "top": [
+        "Silence:0.731",
+        "Music:0.096",
+        "Speech:0.029",
+        "Inside, small room:0.022"
+      ],
+      "qualityOk": false,
+      "qualityReasons": [
+        "signal-below-quality-floor"
+      ],
+      "rmsDbfs": -82.47
+    }
+  ],
+  "speechDurationBug": {
+    "note": "SAPI speech manifest rows have no durationSeconds field; qualityOf() in run-benchmark computes real duration from samples. Dataset overview counts only."
+  },
+  "assetsManifest": {
+    "schema": "h05-r3.model-assets.v1",
+    "repository": "k2-fsa/sherpa-onnx-zipformer-small-audio-tagging-2024-04-15",
+    "revision": "c24f9d0fdf7d0b8c0c4f9733aa0cac51fda10c95",
+    "license": {
+      "declaredByModelCard": "Apache-2.0",
+      "modelRepositoryHasStandaloneLicenseFile": false,
+      "bundledLicenseText": "Apache License 2.0, fetched from apache.org",
+      "modelCardSha256": "a00e3521a62cf6d6fc6fc9b0ce1779cf637ffab77b017e7cf48851cb187909a6",
+      "licenseTextSha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+    },
+    "runtime": {
+      "package": "sherpa-onnx-node",
+      "version": "1.13.8",
+      "sourceLockfile": "DSH Host 0.3.0-rc.5 pinned pnpm-lock.yaml",
+      "runtimeIntegrity": "sha512-MsDMBdhLFTZ1GwvcGSSQhnS7g/EA8OMH6IYysCVUOM7j8Icty9KRc0E6YT1A5fWBsZwRfKOeh88QC95aRvS8ag==",
+      "windowsX64OptionalDependencyIntegrity": "sha512-oZF1c9VPOKtMwn83Bboc5XSWL+76BRoyB3eUuVnCknBKxwSULZU2Foia9VHWzU+n4I12rPsP6z6H9Rp1hD9o8g=="
+    },
+    "assets": {
+      "model": {
+        "name": "model.int8.onnx",
+        "sha256": "69304b8a1b96bbe6b7d16c24079f0732c65faf3568a14cb82a8238c709afe76c",
+        "bytes": 27038066,
+        "expectedSha256": "69304b8a1b96bbe6b7d16c24079f0732c65faf3568a14cb82a8238c709afe76c"
+      },
+      "labels": {
+        "name": "class_labels_indices.csv",
+        "sha256": "cdd1049833c4b86127c2773ac0d14a2754b6a6d0d1798002ed5c66e699708429",
+        "bytes": 14675,
+        "expectedSha256": null
+      },
+      "readme": {
+        "name": "README.md",
+        "sha256": "a00e3521a62cf6d6fc6fc9b0ce1779cf637ffab77b017e7cf48851cb187909a6",
+        "bytes": 243,
+        "expectedSha256": null
+      },
+      "license": {
+        "name": "LICENSE-2.0.txt",
+        "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+        "bytes": 11358,
+        "expectedSha256": null
+      }
+    },
+    "labelCount": 527,
+    "downloadedModelExamples": false
+  }
+}
