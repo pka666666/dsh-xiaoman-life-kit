@@ -147,6 +147,7 @@ if (ownerManifestPath) {
       channels: 1,
       syntheticOriginal: false,
       ownerSupplied: true,
+      isFieldRecording: item.isFieldRecording === true,
       license: item.license,
     })
   }
