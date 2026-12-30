@@ -70,7 +70,7 @@ management/status 已登记所有者在 2026-12-30 批准：
 
 ### 3.1 校准集与独立测试集
 
-- 校准和测试使用互不重叠的确定性随机种子及独立文件 ID。
+- 校准和测试使用互不重叠的确定性随机种子及独立文件 ID；数据集构建脚本还会拒绝重复 ID 和重复 WAV SHA-256，防止同一音频字节跨校准/测试泄漏。
 - 每个类别的阈值只从 calibration 行选取；测试集只用于一次性报告。
 - 阈值选择规则：在校准集 precision 不低于 0.90 的候选阈值中，选择 recall 最高者；没有满足条件的阈值则该类别不建立可用阈值。
 - 测试集单独计算 precision、recall、F1、FPR/FNR、TP/FP/FN/TN，并对原始类别分数计算 Brier score、ECE 和 10-bin reliability diagnostics。Brier/ECE 仅是目标素材上的诊断，不把模型原始分数直接当成校准概率。
