@@ -496,11 +496,33 @@ function spawnCancelWorker() {
     let stdout = ''
     let stderr = ''
     let killRequested = false
+    let startupTimeoutFired = false
+    let settled = false
+    const startupTimeoutMs = 120000
+    const finish = result => {
+      if (settled) return
+      settled = true
+      clearTimeout(timeout)
+      resolve(result)
+    }
     const timeout = setTimeout(() => {
-      if (!child.killed) {
-        killRequested = child.kill()
-      }
-    }, 15000)
+      startupTimeoutFired = true
+      if (!child.killed) killRequested = child.kill()
+    }, startupTimeoutMs)
+    child.once('error', error => {
+      finish({
+        ready,
+        doneBeforeTermination: done,
+        killRequested,
+        startupTimeoutFired,
+        exitCode: null,
+        signal: null,
+        errorName: error?.name || 'Error',
+        stderr: stderr.slice(-2000),
+        outcome: 'spawn-error',
+        cooperativeCancelApi: false,
+      })
+    })
     child.stdout.on('data', chunk => {
       stdout += chunk.toString()
       if (!ready && stdout.includes('READY')) {
@@ -513,15 +535,21 @@ function spawnCancelWorker() {
     })
     child.stderr.on('data', chunk => { stderr += chunk.toString() })
     child.once('exit', (code, signal) => {
-      clearTimeout(timeout)
-      resolve({
+      finish({
         ready,
         doneBeforeTermination: done,
         killRequested,
+        startupTimeoutFired,
+        startupTimeoutMs,
+        cancelDelayAfterReadyMs: 40,
         exitCode: code,
         signal,
         stderr: stderr.slice(-2000),
-        outcome: done ? 'completed-before-hard-cancel' : (killRequested ? 'hard-process-termination-requested' : 'child-exited-without-cancel'),
+        outcome: done
+          ? 'completed-before-hard-cancel'
+          : (!ready && startupTimeoutFired
+            ? 'startup-timeout-before-ready'
+            : (killRequested ? 'hard-process-termination-requested' : 'child-exited-without-cancel')),
         cooperativeCancelApi: false,
       })
     })
