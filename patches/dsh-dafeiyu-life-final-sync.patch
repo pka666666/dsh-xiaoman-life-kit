@@ -699,3 +699,4 @@ index 56cdd2e..3b3fdd6 100644
 +      return { ok: false, reason: 'outcome-unknown', pending: store.outboxPendingCount() }
      } finally { flushing = false }
    }
+ 
