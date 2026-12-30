@@ -1,0 +1,35 @@
+{
+  "schema": "t07.replay.expected.v1",
+  "scenario": "s02",
+  "evidenceLevel": "L1",
+  "simulationOnly": true,
+  "task": {
+    "taskId": "T1",
+    "taskCount": 1,
+    "receiptCount": 1,
+    "stateNextSeq": 2,
+    "terminalStatus": "completed"
+  },
+  "followup": {
+    "ok": true,
+    "taskId": "T1",
+    "agentReceived": ["短的放前面"],
+    "finalMode": "short-first"
+  },
+  "order": {
+    "initialOrder": [
+      "platform-a-announcement.sim.wav",
+      "platform-b-wind.sim.wav",
+      "platform-c-far-train.sim.wav",
+      "platform-d-steps.sim.wav",
+      "platform-e-door.sim.wav"
+    ],
+    "finalOrder": [
+      "platform-d-steps.sim.wav",
+      "platform-b-wind.sim.wav",
+      "platform-e-door.sim.wav",
+      "platform-a-announcement.sim.wav",
+      "platform-c-far-train.sim.wav"
+    ]
+  }
+}

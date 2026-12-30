@@ -35,6 +35,9 @@ export const classified = Object.freeze({
  'dsh-dafeiyu-life/lib/owner-dm-agent.mjs':'behavior-application',
  'dsh-onebot-qq/lib/tools.js':'channel',
  'dsh-dafeiyu-life/lib/life-passive-agreement-evidence.mjs':'behavior-application',
+ 'dsh-dafeiyu-life/lib/life-passive-observation-ledger.mjs':'behavior-application',
+ 'dsh-dafeiyu-life/lib/life-passive-observation-source.mjs':'behavior-application',
+ 'dsh-dafeiyu-life/lib/life-passive-agreement-runtime.mjs':'behavior-application',
  'dsh-dafeiyu-life/lib/qq-owner-agreement-gate.mjs':'channel',
  // T01 2026-12-30 第二批：OneBot 渠道包（模块头/导出接口/AST 调用者核对，见 docs/T01_ARCHITECTURE_AUDIT_20261230.md）
  'dsh-onebot-qq/lib/ask-foreground.js':'channel',

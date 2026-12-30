@@ -1,0 +1,68 @@
+{
+  "schema": "t07.replay.expected.v1",
+  "scenario": "s05",
+  "evidenceLevel": "L1",
+  "simulationOnly": true,
+  "tasks": {
+    "a": {
+      "taskId": "T1",
+      "chatId": "private:100001",
+      "ownerId": "100001"
+    },
+    "b": {
+      "taskId": "T2",
+      "chatId": "private:100002",
+      "ownerId": "100002"
+    },
+    "runnerTaskCount": 2,
+    "receiptsOnlyTo": [
+      "private:100001",
+      "private:100002"
+    ]
+  },
+  "followup": {
+    "adminBOnTaskA": "task-not-running",
+    "adminBOwn": {
+      "ok": true,
+      "taskId": "T2"
+    },
+    "adminAOwn": {
+      "ok": true,
+      "taskId": "T1"
+    },
+    "member": "unauthorized",
+    "memberSpoofChat": "unauthorized",
+    "memberSpoofUser": "unauthorized",
+    "groupAWithAdminA": "unauthorized",
+    "groupBWithAdminB": "unauthorized",
+    "groupBWithTaskA": "unauthorized",
+    "unknown": "unauthorized",
+    "malformedChat": "unauthorized",
+    "emptyUser": "unauthorized"
+  },
+  "rejections": {
+    "memberStart": "仅管理员本人私聊可用",
+    "memberStatus": "仅管理员本人私聊可用",
+    "memberCancel": "仅管理员本人私聊可用",
+    "groupAStart": "仅管理员本人私聊可用",
+    "groupBStart": "仅管理员本人私聊可用",
+    "unknownStart": "仅管理员本人私聊可用",
+    "spoofChatStart": "仅管理员本人私聊可用",
+    "spoofUserStart": "仅管理员本人私聊可用",
+    "malformedStart": "仅管理员本人私聊可用"
+  },
+  "statusCross": {
+    "error": "not-found"
+  },
+  "groupWindow": {
+    "retainedA": 20,
+    "retainedB": 3,
+    "firstRetainedAMarker": "群A线索6",
+    "groupAOldestMarkerVisible": false,
+    "groupBLeakIntoA": false,
+    "groupALeakIntoB": false,
+    "ownerLeakIntoGroup": false,
+    "groupLeakIntoOwner": false,
+    "ownerTurns": 1
+  }
+}

@@ -10,12 +10,12 @@ import { spawnSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
 import {
   MEMORY_BACKUP_VERSION, BACKUP_DIR_RE, isValidTime, normalizeBackupConfig, formatBackupStamp,
-  runBackup, latestBackupSummary, pruneMemoryBackups,
+  runBackup, latestBackupSummary, pruneMemoryBackups, pruneStaleBackupStaging,
 } from '../overlay/dsh-dafeiyu-life/lib/memory-files-backup.mjs'
 
 export {
   MEMORY_BACKUP_VERSION, BACKUP_DIR_RE, isValidTime, normalizeBackupConfig, formatBackupStamp,
-  runBackup, latestBackupSummary, pruneMemoryBackups,
+  runBackup, latestBackupSummary, pruneMemoryBackups, pruneStaleBackupStaging,
   buildMemoryFilesBackupSources, buildLifeMemoryFilesBackupConfig, isMemoryFilesBackupDue,
   blankMemoryFilesBackupState, loadMemoryFilesBackupState, saveMemoryFilesBackupState, localDay,
   MEMORY_FILES_BACKUP_STATE_FILE,

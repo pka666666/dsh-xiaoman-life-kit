@@ -28,12 +28,22 @@ UPSTREAM = directory('XIAOMAN_UPSTREAM')
 GIT = executable('git')
 NODE = executable('node')
 PACKAGES = {"dsh-dafeiyu-life": "life-2.8.7", "dsh-onebot-qq": "onebot-0.12.1"}
+PATCH_ORDER = json.loads((KIT / "scripts/patch-order.json").read_text(encoding='utf8'))
+PATCH_SUFFIXES = tuple(PATCH_ORDER["suffixes"])
+REQUIRED_PATCH_SUFFIXES = set(PATCH_ORDER["required"])
+KNOWN_PATCH_NAMES = {name + suffix for name in PACKAGES for suffix in PATCH_SUFFIXES}
 
 
 @contextmanager
 def prepare_stage():
     """Yield the verified staging root until the caller exits the context."""
     git, node = GIT, NODE
+    unknown = sorted(
+        entry.name for entry in (KIT / "patches").iterdir()
+        if entry.is_file() and entry.name.endswith(".patch") and entry.name not in KNOWN_PATCH_NAMES
+    )
+    if unknown:
+        raise ValueError('Unrecognized release patch layers (canonical order in scripts/patch-order.json): ' + ', '.join(unknown))
     for name, version in PACKAGES.items():
         source = UPSTREAM / version / 'package'
         if source.resolve(strict=True) != source or any(
@@ -61,11 +71,15 @@ def prepare_stage():
                     data = target.read_bytes()
                     if b"\r\n" in data:
                         target.write_bytes(data.replace(b"\r\n", b"\n"))
-            for suffix in (".patch", "-overlay-sync.patch"):
+            for suffix in PATCH_SUFFIXES:
                 patch = KIT / "patches" / (name + suffix)
-                if suffix == ".patch" or patch.exists():
-                    run([git, "-c", "core.autocrlf=false", "apply", patch],
-                        cwd=package, check=True)
+                if not patch.exists():
+                    if suffix in REQUIRED_PATCH_SUFFIXES:
+                        raise FileNotFoundError(f'Missing required release patch: {patch}')
+                    continue
+                args = [git, "-c", "core.autocrlf=false", "apply"]
+                run([*args, "--check", patch], cwd=package, check=True)
+                run([*args, patch], cwd=package, check=True)
         copytree(KIT / "shared", root / "shared")
         scripts = KIT / "scripts"
         run([node, scripts / "verify-runtime-overlay.mjs", modules], cwd=root, check=True)

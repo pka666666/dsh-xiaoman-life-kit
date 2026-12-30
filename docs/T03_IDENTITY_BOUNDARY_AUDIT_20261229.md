@@ -123,3 +123,12 @@ CI #744 已通过全部离线门禁与两套 npm 发行补丁 parity；OneBot se
 ### Windows CI 复核（代码候选 e1d38f057ed5）
 
 [Windows Node 24 CI #767](https://github.com/pka666666/dsh-xiaoman-life-kit/actions/runs/52504573648) 已完成 SUCCESS。读取[实际 job 日志](https://github.com/pka666666/dsh-xiaoman-life-kit/actions/runs/52504573648/job/162434797703)确认：282/282 PASS、0 FAIL；全部 check-all 门禁通过；Life 50/50、OneBot 31/31 精确 npm patch parity，native ESM memory runtime 与 Session rebind probe PASS。前一段 Linux 路径失败为目标平台差异，保留原结果，不修改 Windows 用例。现仅待独立隔离真实 Host M09、诊断 ZIP canary 和受影响路径复验；仍不宣称 T03 通过。
+
+## 2026-12-30 最新集成候选复验（`c095870` 基线，分支 codex/t03-permission-matrix-20261230）
+
+本节只补充新证据，不删除上述历史 FAIL 记录。完整报告见 `docs/testing/T03_HOST_ACCEPTANCE_REPORT_20261230.md`。
+
+- **新发现并修复：提示词记忆注入越权。** `PromptLoader.build` 原先仅按 `group:`/非 `group:` 二分，所有 `private:` 会话（含非主人管理员与普通成员）都得到 `memoryFiles` 内容（修复前 repro `memoryLeaked:true`；R3 报告未覆盖此路径）。现改为 `options.allowMemory === true` 显式授权才读取，`bridge.js` 的 `installChannelScope` 以 `_isOwnerLifePrivateChat(chatId)` 实时匹配 `policy.lifeOwnerQQ`；主人私聊行为不变，非主人与群聊不再读取记忆文件；overlay、`patches/dsh-onebot-qq.patch` 对应 hunk、`patches/dsh-onebot-qq-final-sync.patch` 与测试同步，新增 `test/t03-prompt-memory-isolation.test.mjs`。
+- **真实 DSH 0.3.0-rc.5 权限矩阵 11/11 PASS**（`scripts/verify-t03-matrix-host.mjs`，合成身份、无网络/无模型）：两管理员原生电脑控制（含后台任务、Skill）允许；成员私聊/群成员全拒零副作用；认证群管理员允许；伪造/无 sender/非法 sender 拒绝；实时撤权与不中途升权；提示词隔离与 `lifeOwnerQQ` 动态改绑/清空 fail-closed；诊断 ZIP 仅两安全条目、22 canary 零命中、本地原日志未变；`hostTurnRole` 实时；重启后旧管理员不复活；PTC `run_code` 成员外层拒绝、管理员嵌套 `tools.read` 允许、运行中撤权阻断。
+- 同期 `verify-task-agent-host`、`verify-t04-owner-agreement-host` 6/6、`verify-qq-tool-guard-host`、`verify-task-guard-host` 通过；`check-all` 4/4、59 文件 375/375；发行补丁逐字节一致（Life 54、OneBot 36）。
+- 仍 **NOT RUN / 不放行**：真实桌面 GUI/CUA、真实 QQ 外发与 WS 入站、真实模型、persistent-in-memory PTC、真实账号导出、`/doctor usage` 经 outbound 实测、真实 Life owner bridge 同进程联合探针、`stage_cli.py`。T03 整体放行仍待独立验收。

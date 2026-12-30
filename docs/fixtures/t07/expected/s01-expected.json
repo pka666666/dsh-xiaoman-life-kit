@@ -1,0 +1,33 @@
+{
+  "schema": "t07.replay.expected.v1",
+  "scenario": "s01",
+  "evidenceLevel": "L1",
+  "simulationOnly": true,
+  "agreement": {
+    "acceptOk": true,
+    "revision": 1,
+    "status": "active",
+    "subject": "空站台",
+    "sound": "风声",
+    "excludeMusic": true,
+    "quietUntilLocal": "2026-12-30T00:00:00",
+    "survivesReopen": true,
+    "statusActionRevision": 1,
+    "rowKeys": ["endedBy", "events", "excludeMusic", "id", "quietUntil", "revision", "sound", "status", "subject"]
+  },
+  "task": {
+    "acceptedOk": true,
+    "taskId": "T1",
+    "promptReceived": "现在做素材时长清单",
+    "taskCount": 1,
+    "receiptChatId": "private:100001",
+    "terminalStatus": "completed"
+  },
+  "separation": {
+    "agreementStoreFile": "owner-agreements.simulation.json",
+    "taskStateFile": "tasks.simulation.json",
+    "productionAgreementFileExists": false,
+    "taskStateHasAgreementFields": false
+  },
+  "materials": { "verifiedCount": 5 }
+}

@@ -1,0 +1,42 @@
+{
+  "schema": "t07.replay.expected.v1",
+  "scenario": "s03",
+  "evidenceLevel": "L1",
+  "simulationOnly": true,
+  "phases": {
+    "title-then-valid": {
+      "candidateCount": 1,
+      "candidateOrigin": "isolated-simulation",
+      "candidateSimulationOnly": true,
+      "candidateKeys": ["audioEvidenceId", "observationId", "origin", "retainedAt", "simulationOnly", "visualEvidenceId"],
+      "quiet": true,
+      "maySendPresent": false,
+      "storeFiles": ["owner-agreements.simulation.json"],
+      "liveModeSeesAgreement": false
+    },
+    "unmatched-night": {
+      "candidateCount": 0,
+      "storeFiles": ["owner-agreements.simulation.json"],
+      "liveModeSeesAgreement": false
+    }
+  },
+  "trustedPort": {
+    "titleOnly": { "ok": false, "reason": "observation-evidence-incomplete", "ledgerObservations": 0, "candidateCount": 0 },
+    "asrOnly": { "ok": false, "reason": "observation-evidence-incomplete", "ledgerObservations": 0, "candidateCount": 0 },
+    "unmatched": { "ok": false, "reason": "observation-no-match", "ledgerObservations": 0, "candidateCount": 0 },
+    "validWind": {
+      "ok": true,
+      "retained": true,
+      "duplicate": false,
+      "ledgerObservations": 1,
+      "candidateCount": 1,
+      "candidateOrigin": "isolated-simulation",
+      "candidateSimulationOnly": true
+    },
+    "duplicate": { "ok": true, "duplicate": true, "ledgerObservations": 1, "candidateCount": 1 },
+    "unmatchedAfterValid": { "ok": false, "reason": "observation-no-match", "ledgerObservations": 1, "candidateCount": 1 },
+    "storeFiles": ["owner-agreements.simulation.json", "passive-observations.simulation.json"]
+  },
+  "transportCalls": 0,
+  "sendReceipts": 0
+}

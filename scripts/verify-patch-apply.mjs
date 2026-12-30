@@ -10,6 +10,7 @@ import path from 'node:path'
 import { spawnSync } from 'node:child_process'
 import { gunzipSync } from 'node:zlib'
 import { fileURLToPath } from 'node:url'
+import { assertKnownPatchFiles, orderedPatchFiles } from './patch-order.mjs'
 
 const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 if (process.argv.length !== 2 && (process.argv.length !== 4 || process.argv[2] !== '--local-archives')) {
@@ -83,6 +84,7 @@ const packages = [
   { name: 'dsh-onebot-qq', version: '0.12.1' },
 ]
 try {
+  assertKnownPatchFiles()
   for (const pkg of packages) {
     const overlayRoot = path.join(repo, 'overlay', pkg.name)
     const overlayFiles = walk(overlayRoot).map(file => path.relative(overlayRoot, file))
@@ -106,21 +108,12 @@ try {
         fs.writeFileSync(upstream, content.replaceAll('\r\n', '\n'), 'utf8')
       }
     }
-    const patch = path.join(repo, 'patches', pkg.name + '.patch')
     const apply = file => {
       const args = ['-c', 'core.autocrlf=false', 'apply']
       run('git', [...args, '--check', file], packageRoot)
       run('git', [...args, file], packageRoot)
     }
-    apply(patch)
-    const overlaySyncPatch = path.join(repo, 'patches', pkg.name + '-overlay-sync.patch')
-    if (fs.existsSync(overlaySyncPatch)) {
-      apply(overlaySyncPatch)
-    }
-    const finalSyncPatch = path.join(repo, 'patches', pkg.name + '-final-sync.patch')
-    if (fs.existsSync(finalSyncPatch)) {
-      apply(finalSyncPatch)
-    }
+    for (const patch of orderedPatchFiles(pkg.name)) apply(patch)
     for (const rel of overlayFiles) {
       const expected = fs.readFileSync(path.join(overlayRoot, rel), 'utf8').replaceAll('\r\n', '\n')
       const actualPath = path.join(packageRoot, rel)

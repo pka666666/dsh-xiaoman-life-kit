@@ -1,0 +1,10 @@
+{
+  "schema": "t07.replay.observation.v1",
+  "id": "obs-unmatched-night-a",
+  "origin": "isolated-simulation",
+  "simulationOnly": true,
+  "source": "passive-encounter",
+  "visual": { "basis": "simulated-frame", "evidenceId": "frame-sim-s03-06", "subjects": ["室内书桌"] },
+  "audio": { "basis": "simulated-acoustic", "evidenceId": "audio-sim-s03-06", "sounds": ["键盘声"], "musicPresent": false },
+  "note": "整晚无匹配批次 A：有效证据但与空站台/风声无关"
+}

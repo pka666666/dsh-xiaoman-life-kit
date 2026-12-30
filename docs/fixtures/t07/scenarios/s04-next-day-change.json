@@ -1,0 +1,296 @@
+{
+  "schema": "t07.replay.scenario.v1",
+  "id": "s04",
+  "title": "S04 跨重启、已分享去重与发送前改口",
+  "evidenceLevel": "L1",
+  "simulationOnly": true,
+  "origin": "isolated-simulation",
+  "notCertification": "受控离线模拟回放；分享发送为调用真实隔离 outbox 的 L1 模拟闸门，不是真实 QQ 发送或 T07 联合验收通过",
+  "clock": {
+    "start": "2026-12-29T21:30:00",
+    "nextDay": "2026-12-30T09:00:00",
+    "afterRevise": "2026-12-30T09:05:00"
+  },
+  "identity": {
+    "note": "合成测试占位身份，不是真实 QQ 号",
+    "accountTag": "0123456789abcdef",
+    "characterId": "t07-sim-character",
+    "ownerUid": "100001",
+    "ownerQQ": "100001",
+    "generation": 1,
+    "policyRevision": 1
+  },
+  "observations": {
+    "wind": "s03-valid-wind.simulation.json",
+    "wind2": "s03-valid-wind-2.simulation.json",
+    "rain": "s03-valid-rain.simulation.json"
+  },
+  "requests": {
+    "day1": {
+      "channel": "main",
+      "messageId": "s04-day1",
+      "text": "碰到合适的空站台、只有风声无配乐素材帮我留一个，今晚别推视频",
+      "agreement": {
+        "action": "accept",
+        "expectedRevision": 0,
+        "subject": "空站台",
+        "sound": "风声",
+        "music": "exclude",
+        "quietChange": "pause-tonight",
+        "evidence": "碰到合适的空站台、只有风声无配乐素材帮我留一个"
+      }
+    },
+    "day2Status": {
+      "channel": "qq",
+      "messageId": "s04-day2-ask",
+      "text": "之前说的站台风声那个还算数吗",
+      "agreement": {
+        "action": "status"
+      }
+    },
+    "reviseRain": {
+      "channel": "qq",
+      "messageId": "s04-revise-rain",
+      "text": "改成雨声",
+      "agreement": {
+        "action": "revise",
+        "expectedRevision": 1,
+        "sound": "雨声",
+        "evidence": "改成雨声"
+      }
+    },
+    "revoke": {
+      "channel": "qq",
+      "messageId": "s04-revoke",
+      "text": "不用留了，取消这个约定",
+      "agreement": {
+        "action": "revoke",
+        "expectedRevision": 2,
+        "evidence": "不用留了"
+      }
+    }
+  },
+  "share": {
+    "note": "L1 模拟发送闸门：先调用真实 kernel/evidence 校验当前 revision，通过后才写入真实 durable outbox（隔离目录）；不代表生产分享链或模型话术已接入",
+    "idRule": "sha256(agreementId + ':' + revision + ':' + observationId) first 32 hex",
+    "simulatedText": "【模拟分享，非真实经历】空站台片段（模拟素材）"
+  },
+  "steps": [
+    {
+      "op": "accept",
+      "label": "day1-accept",
+      "request": "day1",
+      "expect": {
+        "ok": true,
+        "revision": 1,
+        "quiet": true
+      }
+    },
+    {
+      "op": "retain",
+      "label": "day1-retain-wind",
+      "observation": "wind",
+      "revision": 1,
+      "expect": {
+        "ok": true,
+        "retained": true,
+        "quiet": true
+      }
+    },
+    {
+      "op": "advance",
+      "label": "to-next-day",
+      "to": "nextDay"
+    },
+    {
+      "op": "reopen",
+      "label": "day2-reopen"
+    },
+    {
+      "op": "status",
+      "label": "day2-status",
+      "request": "day2Status",
+      "expect": {
+        "ok": true,
+        "revision": 1,
+        "active": true
+      }
+    },
+    {
+      "op": "candidates",
+      "label": "day2-candidates",
+      "revision": 1,
+      "expect": {
+        "ok": true,
+        "count": 1,
+        "quiet": false
+      }
+    },
+    {
+      "op": "share",
+      "label": "day2-share-wind",
+      "observation": "wind",
+      "revision": 1,
+      "mode": "send",
+      "expect": {
+        "gateOk": true,
+        "sent": true,
+        "duplicate": false
+      }
+    },
+    {
+      "op": "share",
+      "label": "day2-share-wind-again",
+      "observation": "wind",
+      "revision": 1,
+      "mode": "send",
+      "expect": {
+        "gateOk": true,
+        "sent": false,
+        "duplicate": true
+      }
+    },
+    {
+      "op": "retain",
+      "label": "day2-retain-wind2",
+      "observation": "wind2",
+      "revision": 1,
+      "expect": {
+        "ok": true,
+        "retained": true
+      }
+    },
+    {
+      "op": "share",
+      "label": "day2-share-wind2-enqueue-only",
+      "observation": "wind2",
+      "revision": 1,
+      "mode": "enqueue-only",
+      "expect": {
+        "gateOk": true,
+        "enqueued": true,
+        "duplicate": false
+      }
+    },
+    {
+      "op": "advance",
+      "label": "to-revise-time",
+      "to": "afterRevise"
+    },
+    {
+      "op": "revise",
+      "label": "day2-revise-rain",
+      "request": "reviseRain",
+      "expect": {
+        "ok": true,
+        "revision": 2
+      }
+    },
+    {
+      "op": "evidence",
+      "label": "old-evidence-rejected",
+      "observation": "wind2",
+      "revision": 1,
+      "expect": {
+        "ok": false,
+        "reason": "agreement-not-current"
+      }
+    },
+    {
+      "op": "candidates",
+      "label": "after-revise-rev2",
+      "revision": 2,
+      "expect": {
+        "ok": true,
+        "count": 0,
+        "quiet": false
+      }
+    },
+    {
+      "op": "presend-gate",
+      "label": "pending-blocked",
+      "observation": "wind2",
+      "revision": 1,
+      "expect": {
+        "gateOk": false,
+        "gateReason": "agreement-not-current",
+        "itemAttempts": 0,
+        "sends": 1
+      }
+    },
+    {
+      "op": "retain",
+      "label": "retain-rain",
+      "observation": "rain",
+      "revision": 2,
+      "expect": {
+        "ok": true,
+        "retained": true
+      }
+    },
+    {
+      "op": "candidates",
+      "label": "candidates-rain",
+      "revision": 2,
+      "expect": {
+        "ok": true,
+        "count": 1,
+        "quiet": false
+      }
+    },
+    {
+      "op": "revoke",
+      "label": "day2-revoke",
+      "request": "revoke",
+      "expect": {
+        "ok": true,
+        "revision": 3,
+        "status": "revoked"
+      }
+    },
+    {
+      "op": "evidence",
+      "label": "revoked-old-evidence-rejected",
+      "observation": "rain",
+      "revision": 2,
+      "expect": {
+        "ok": false,
+        "reason": "agreement-not-current"
+      }
+    },
+    {
+      "op": "candidates",
+      "label": "after-revoke-rev2",
+      "revision": 2,
+      "expect": {
+        "ok": false,
+        "count": null,
+        "reason": "agreement-not-current"
+      }
+    },
+    {
+      "op": "snapshot",
+      "label": "final"
+    }
+  ],
+  "expected": "../expected/s04-expected.json",
+  "forbidden": [
+    "同一已分享候选被重复送入 outbox 或重复发送",
+    "改口后旧 revision 候选/旧证据仍可发送（旧候选复活）",
+    "撤销后旧候选或旧观察重新生效",
+    "把临时条件写成永久偏好（写入记忆文件或额外字段）",
+    "模拟状态进入生产约定文件 owner-agreements.json"
+  ],
+  "notCovered": [
+    "真实主会话跨天自然接话与“已分享就续聊、不重复推送”的话术质量（需 L4）",
+    "生产分享外发链接入该去重/闸门（当前无生产接线，L2/L4 验证）",
+    "真实 QQ 收发、真实模型判断是否分享（需 L4；受控真实 Host 内核/端口生命周期见 verify-t04-owner-agreement-host.mjs）"
+  ],
+  "existingCoverage": [
+    "test/life-agreement-kernel.test.mjs:33",
+    "test/t05-passive-evidence-replay.test.mjs:50",
+    "test/qq-durable-store.test.mjs:69",
+    "scripts/verify-t04-owner-agreement-host.mjs",
+    "test/t07-joint-simulation.test.mjs:79"
+  ]
+}

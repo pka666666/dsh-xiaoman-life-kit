@@ -1,0 +1,27 @@
+{
+  "schema": "t07.replay.expected.v1",
+  "scenario": "s04",
+  "evidenceLevel": "L1",
+  "simulationOnly": true,
+  "revisionSequence": [1, 2, 3],
+  "rowKeys": ["endedBy", "events", "excludeMusic", "id", "quietUntil", "revision", "sound", "status", "subject"],
+  "final": {
+    "revision": 3,
+    "status": "revoked",
+    "sound": "",
+    "subject": "",
+    "excludeMusic": false,
+    "quietUntilLocal": "2026-12-30T00:00:00",
+    "candidateCount": 0,
+    "candidateObservationId": null
+  },
+  "share": {
+    "sends": 1,
+    "duplicateAttempts": 1,
+    "pendingAtEnd": 1,
+    "sendingAtEnd": 0,
+    "attemptsOnBlockedItem": 0
+  },
+  "storeFiles": ["owner-agreements.simulation.json"],
+  "productionAgreementFileExists": false
+}
