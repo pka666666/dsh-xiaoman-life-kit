@@ -1,0 +1,39 @@
+R4-VH06 independent local Windows checks (2026-12-30, Node 22.23.4)
+Candidate: 2b5b2b52367c17ebcb15b478d497f3ae26cb755d (tree 66585ddc8fc86df39fbc765e4f7cd46701d3ceea)
+Baseline:  84f78480b7163d023b0026421b729e56a870d2c1
+
+[1] node scripts/check-all.mjs -> exit 0
+    syntax/patch-coverage/privacy-scan/design-lock pass; tests 386, pass 386, fail 0, skipped 0
+
+[2] node scripts/verify-patch-apply.mjs -> exit 0
+    dsh-dafeiyu-life@2.8.7 54/54 LF-normalized files identical
+    dsh-onebot-qq@0.12.1 36/36 LF-normalized files identical
+    architecture-boundaries []; dependency-inventory nodes 440 edges 1106 unresolved 0
+
+[3] Acorn 8.15.0 fixtures + XIAOMAN_AST_AUDIT=1 node scripts/verify-patch-apply.mjs -> exit 0
+    AST 440 nodes / 1107 edges / 0 unresolved / 666 external / 4 dynamic / 2 cycles
+    ast-regressions {"forbidden":[],"expandedCycles":[]}
+    Output key fields matched downloaded CI dependency-inventory artifact
+
+[4] Isolated local Host replay (scripted LLM, pinned DSH 0.3.0-rc.5, real Windows filesystem/shell/ffmpeg) -> exit 0
+    {"pass":true,"passMaterialList":true,"passCancel":true,"passConcurrentChatFollowup":true,
+     "passNotifyRecovery":true,"passPartialReceipt":true,"passCompleteReceipts":true,
+     "cleanupOk":true}
+
+[5] Independent harness/counterexample script:
+    VH06_REPO=<candidate> node docs/testing/r4-vh06-evidence/independent-run.mjs
+    PASS start-path-complete-receipts-and-restart
+    PASS partial-cancel-receipt-recovery-no-replay
+    PASS wrong-session-tool-and-cross-task-negatives
+    PASS permission-negatives-group-other-admin-revocation
+    PASS receipt-cap-truncation-and-absent-rendering
+    PASS running-crash-restore-preserves-receipts-no-relaunch
+    SUMMARY 6/6 pass
+    Baseline 84f7848: SUMMARY 0/6 pass (new API/binding absent; expected RED)
+
+[6] Downloaded CI artifacts SHA-256:
+    dependency-inventory.zip 8d0943ef7c6fc02cf93d0ce7003d1798b9edcc5ce0cae97ac9eb3db7b8d78b12
+    r4-h06-windows-host-evidence.zip a6cd148f258d5eb2af38ee2d9a63ba0066954e6a88e47d470866bb3dcbc47625
+
+Not executed: real model, real QQ environment, E01-E08, full T07/S05/S06 joint scenarios,
+full plugin apply() lifecycle, Node 24 local rerun. Not merged/deployed; management/status untouched.
