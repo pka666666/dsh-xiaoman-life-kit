@@ -40,3 +40,47 @@ jobs:
             dependency-inventory.json
             dependency-inventory-ast.json
           if-no-files-found: warn
+
+  h05-r3-acoustic:
+    name: H05-R3 acoustic tagging (isolated Windows)
+    if: github.event_name == 'pull_request' && contains(github.event.pull_request.title, 'R4-H05-R3')
+    runs-on: windows-latest
+    timeout-minutes: 35
+    env:
+      H05_R3_WORK_DIR: \${{ runner.temp }}/h05-r3
+      H05_R3_AUDIO_DIR: \${{ runner.temp }}/h05-r3/audio
+      H05_R3_RESULTS_DIR: \${{ runner.temp }}/h05-r3/results
+      H05_R3_RUNTIME_DIR: \${{ runner.temp }}/h05-r3-runtime
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup Node.js 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Prepare isolated directories
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path $env:H05_R3_WORK_DIR, $env:H05_R3_AUDIO_DIR, $env:H05_R3_RESULTS_DIR, $env:H05_R3_RUNTIME_DIR | Out-Null
+      - name: Download pinned Zipformer INT8, labels and license only
+        run: node scripts/h05-r3/download-assets.mjs
+      - name: Install pinned sherpa-onnx-node runtime in temporary test workspace
+        shell: pwsh
+        run: npm install --prefix "$env:H05_R3_RUNTIME_DIR" --no-save --no-audit --no-fund --package-lock=false sherpa-onnx-node@1.13.8
+      - name: Generate original synthetic environment and music corpus
+        run: node scripts/h05-r3/generate-audio.mjs
+      - name: Generate local Windows SAPI speech samples
+        shell: powershell
+        run: ./scripts/h05-r3/generate-speech.ps1 -OutputDir $env:H05_R3_AUDIO_DIR
+      - name: Prepare calibration, independent test and mixed-sound corpus
+        run: node scripts/h05-r3/prepare-mixes.mjs
+      - name: Run 1/2/4-thread classification and resource benchmark
+        run: node scripts/h05-r3/run-benchmark.mjs
+      - name: Upload raw scores and measurements (model/audio excluded)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: h05-r3-acoustic-results
+          path: \${{ runner.temp }}/h05-r3/results
+          if-no-files-found: warn
+          retention-days: 30
