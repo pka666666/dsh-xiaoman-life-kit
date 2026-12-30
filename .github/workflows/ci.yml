@@ -43,7 +43,6 @@ jobs:
 
   h05-r3-acoustic:
     name: H05-R3 acoustic tagging (isolated Windows)
-    if: ${{ github.event_name == 'push' }}
     runs-on: windows-latest
     timeout-minutes: 35
     env:
