@@ -230,6 +230,7 @@ export function validateArchitectureManifests({
       const knownCycles = cycles ?? legacyCycles
       const openEntries = entries.filter(entry => entry?.status !== 'implemented')
       if (!entries.length && knownCycles == null) fail('cycles: current SCC list required to confirm zero-cycle state')
+      if (entries.some(entry => entry?.status === 'implemented') && !Array.isArray(edges)) fail('cycles: implemented history requires AST edge list')
       if (knownCycles) {
         const current = knownCycles.map(group => JSON.stringify([...group].sort())).sort()
         const declared = openEntries.map(entry => JSON.stringify(Array.isArray(entry?.members) ? [...entry.members].sort() : [])).sort()

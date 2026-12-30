@@ -286,6 +286,8 @@ test('A01 empty cycle manifest is accepted only for a proven zero-SCC state',()=
  const nodes=Object.keys(classified)
  assert.doesNotThrow(()=>enforceReleaseGraph({nodes,edges:[],cycles:[],dynamic:[],unresolved:[]}))
  assert.throws(()=>enforceReleaseGraph({nodes,edges:[],cycles:[['new-a','new-b']],dynamic:[],unresolved:[]}),/AST release dependency regression/)
+ const forbiddenEdge={from:'dsh-dafeiyu-life/lib/life-agreement-kernel.mjs',to:'dsh-onebot-qq/lib/bridge.js'}
+ assert.throws(()=>enforceReleaseGraph({nodes,edges:[forbiddenEdge],cycles:[],dynamic:[],unresolved:[]},[]),/AST release dependency regression/)
  assert.throws(()=>enforceReleaseGraph({nodes,edges:[],cycles:[],dynamic:[{from:'dsh-onebot-qq/lib/client.js',kind:'require',operand:'dynamicNew'}],unresolved:[]}),/AST release dependency regression/)
 })
 
@@ -305,6 +307,9 @@ test('A01 implemented cycle history requires removed edges absent, new edges pre
  assert.deepEqual(okResult.errors,[])
  assert.equal(okResult.ok,true)
  assert.equal(okResult.stats.cycleBoundaries,2)
+ const withoutEdgeEvidence=validateArchitectureManifests({classified:nextClassified,nodes,cycles:[],manifests:implemented})
+ assert.equal(withoutEdgeEvidence.ok,false)
+ assert.ok(withoutEdgeEvidence.errors.some(error=>/implemented history requires AST edge list/.test(error)))
  const removed=implemented.cycles.cycles[0].removedEdges[0]
  const withRemoved=validateArchitectureManifests({classified:nextClassified,nodes,edges:[...edges,{from:removed.from,to:removed.to}],cycles:[],manifests:implemented})
  assert.equal(withRemoved.ok,false)
