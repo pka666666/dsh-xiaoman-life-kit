@@ -7,6 +7,7 @@
 //   node scripts/privacy-scan.mjs --list     # 同时列出本次扫描的文件数
 // 退出码：0 无命中；1 有命中；2 执行错误。
 import fs from 'node:fs'
+import { createHash } from 'node:crypto'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -25,6 +26,35 @@ export const RULES = [
   { id: 'numeric-qq-in-docs', description: '文档/示例里的疑似真实 QQ 号或群号（应为占位符）', re: /(?<![A-Za-z0-9_.])([1-9]\d{6,11})(?![A-Za-z0-9_.])/g, scope: 'docs-only' },
 ]
 const DOC_EXT = new Set(['.md', '.txt', '.json', '.example', '.yml', '.yaml'])
+
+// 文档归档后，原本未扫描的锁定设计日期/批次、历史分支日期及两项毫秒配置进入 docs 检查。
+// 仅允许人工核实的 13 个非账号数字位置：路径 + 整行 SHA-256 + 原数值 + UTF-16 列。
+// 不豁免文件、整行或其他规则；修改任意字符、出现新数字、移动到其他文件时重新报出。
+// 不对日期/时长形态作通用豁免，也不修改锁定原件或历史报告。
+const VERIFIED_DOC_NUMBERS = [
+  ["docs/archive/2026-12-29/audits/T01_BASELINE_AUDIT_20261229.md", "f06dacf4fe3c0bb4387bbd8c669175442d365d11cc956a914b962bce641e816f", "20261229", 10],
+  ["docs/archive/2026-12-29/audits/T01_BASELINE_AUDIT_20261229.md", "5f647facd08456bb863f54cb36d143cd35fee0522e48a5c23a0433d90c98a7f1", "20261229", 34],
+  ["docs/archive/2026-12-29/handoffs/小满-03-项目进度与执行交接.md", "6527db1a434d57f4b6ae4c5351cf9bb565ebe2d744a0d2934d8ab022074ca27b", "20261229", 38],
+  ["docs/archive/2026-12-29/handoffs/小满-03-项目进度与执行交接.md", "8e0bb720b3d0f0864694f98a4c50c3abb9ad3cbc428e1f952b29b3d3cc9b783f", "20261229", 63],
+  ["docs/archive/releases/CHANGELOG.md", "c1904d54d3d741ca9185435e30a1440f6b9eeedba52615eda40c2e41a0aae5a1", "1800000", 779],
+  ["docs/archive/releases/CHANGELOG.md", "4408ef5b5277fdc7a69e7c570c1f777f3e598855324376fe43b7888fcb387f17", "86400000", 701],
+  ["docs/archive/releases/CHANGELOG.md", "7b793c108e50a45d294ceb6d83c73e182d70375d20b8007bc3d8799001663002", "20261227", 269],
+  ["docs/current/design/小满-01-总体架构设计.md", "5fc4a39c3c04300420e6b9b9eed5c3b24cbef4ad4f7a533fd7a896d5e6f0dd70", "20261229", 19],
+  ["docs/current/design/小满-02-整体任务与验收.md", "dc8690cf08fc69033f282b9125e68da0dc18f3e783848a042bf633e431dc9ccb", "20261229", 19],
+  ["docs/current/design/小满-02-整体任务与验收.md", "baf3dc25bd86dd3b09be70c1f54113ab76da58176420e4a63774b9ef7b631291", "20261229", 14],
+  ["docs/current/design/小满-04-分层架构与模块化改造实施规范.md", "6ff044bc03ea5bcb5ffea42dfe52148623ed89c4ca327cf4573973e1713d224e", "20261229", 12],
+  ["docs/current/design/设计基线锁定记录.md", "f5ef1dca13e89babb9506fd83bc22bd162b7779a7902bc9224b2b5b3f7aaadb0", "20261229", 10],
+  ["docs/current/design/设计基线锁定记录.md", "de70cdfc7bf76f50cc6e2d83860ed2a662d7ff86143dbcb6c20d2beb3a81e3a7", "20261229", 33],
+]
+
+function isVerifiedDocNumber(rel, line, match) {
+  const file = rel.replaceAll('\\', '/')
+  const candidates = VERIFIED_DOC_NUMBERS.filter(([p, , number, index]) =>
+    p === file && number === match[0] && index === match.index)
+  if (!candidates.length) return false
+  const digest = createHash('sha256').update(line, 'utf8').digest('hex')
+  return candidates.some(([, hash]) => hash === digest)
+}
 
 function walk(dir, out = []) {
   for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
@@ -59,6 +89,7 @@ export function scanText(rel, text) {
         if (rule.allow && rule.allow(m[1] ?? m[0])) continue
         // 文档里明确写成占位/示例的片段不报
         if (rule.id === 'numeric-qq-in-docs' && /(?:示例|占位|placeholder|example|fake|虚构|测试)/i.test(line)) continue
+        if (rule.id === 'numeric-qq-in-docs' && isVerifiedDocNumber(rel, line, m)) continue
         findings.push({ rule: rule.id, description: rule.description, file: rel.replaceAll('\\', '/'), line: i + 1, match: String(m[0]).slice(0, 24) + (String(m[0]).length > 24 ? '…' : '') , length: String(m[0]).length })
       }
     }
