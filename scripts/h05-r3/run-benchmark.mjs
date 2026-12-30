@@ -15,6 +15,9 @@ const RUNTIME_DIR = process.env.H05_R3_RUNTIME_DIR
 const SAMPLE_RATE = 16000
 const MODEL_PATH = join(MODEL_DIR, 'model.int8.onnx')
 const LABELS_PATH = join(MODEL_DIR, 'class_labels_indices.csv')
+const EXPECTED_MODEL_REPOSITORY = 'k2-fsa/sherpa-onnx-zipformer-small-audio-tagging-2024-04-15'
+const EXPECTED_MODEL_REVISION = 'c24f9d0fdf7d0b8c0c4f9733aa0cac51fda10c95'
+const EXPECTED_MODEL_SHA256 = '69304b8a1b96bbe6b7d16c24079f0732c65faf3568a14cb82a8238c709afe76c'
 const DATASET_PATH = join(AUDIO_DIR, 'dataset.json')
 
 const GROUP_LABELS = {
@@ -45,8 +48,20 @@ function directoryBytes(path) {
   return total
 }
 
+function assertWindowsX64() {
+  if (platform() !== 'win32' || arch() !== 'x64') {
+    throw new Error('H05-R3 model benchmark requires Windows x64; observed ' + platform() + '/' + arch())
+  }
+}
+
 function verifyAssets() {
   const manifest = readJson(join(RESULTS_DIR, 'assets-manifest.json'))
+  if (manifest.repository !== EXPECTED_MODEL_REPOSITORY || manifest.revision !== EXPECTED_MODEL_REVISION) {
+    throw new Error('model repository/revision does not match the approved pin')
+  }
+  if (manifest.assets.model.sha256 !== EXPECTED_MODEL_SHA256) {
+    throw new Error('assets manifest model SHA-256 does not match the approved pin')
+  }
   const actualModelSha256 = digest(MODEL_PATH)
   const actualLabelsSha256 = digest(LABELS_PATH)
   if (actualModelSha256 !== manifest.assets.model.sha256) {
@@ -290,6 +305,7 @@ function evaluate(rows, thresholds) {
 }
 
 async function worker(threads) {
+  assertWindowsX64()
   verifyAssets()
   const startLoad = process.hrtime.bigint()
   const sherpa = requireRuntime()
@@ -634,6 +650,7 @@ async function main() {
 if (process.argv[2] === '--worker') {
   await worker(Number(process.argv[3]))
 } else if (process.argv[2] === '--cancel-worker') {
+  assertWindowsX64()
   verifyAssets()
   const sherpa = requireRuntime()
   const tagger = createTagger(sherpa, 1)
