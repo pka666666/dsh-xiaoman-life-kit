@@ -137,14 +137,14 @@ sherpa-onnx 也提供 CED AudioTagging，但在官方许可讨论中，维护者
 
 | 项目 | 公开资料 |
 |---|---|
-| 参数 | 约 79.6M |
-| 16 kHz 权重 | 约 358.7 MB |
-| AudioSet mAP | 约 0.438 |
-| 代码许可 | MIT |
-| 公开权重许可 | CC-BY-4.0 |
-| 运行时 | 常见 PyTorch 路线；需新增依赖或转换 |
+| 参数 | CNN14，约 79.6M |
+| 公开 AudioSet mAP | 0.431 |
+| LiteRT FP16 转换模型 | 约 162 MB |
+| 公开 Raspberry Pi 5 CPU 结果 | 10 秒音频约 391 ms，峰值内存约 633 MB，4 线程 |
+| LiteRT 转换代码许可 | Apache-2.0（上游 PANNs 代码许可另行保留） |
+| 预训练权重许可 | CC-BY-4.0 |
 
-它在 AudioSet 上有较强的公开指标，但明显比 Zipformer-small 和 YAMNet 大，需要更多内存、磁盘和 CPU 计算。CC-BY-4.0 需要保留相应署名及许可信息。
+它在 AudioSet 上有较强的公开指标，但明显比 Zipformer-small 和 YAMNet 大，需要更多内存、磁盘和 CPU 计算。上述 391 ms / 633 MB 是社区 LiteRT 转换项目在 Raspberry Pi 5 上的公开结果，不是 Windows 实测。CC-BY-4.0 需要保留相应署名及许可信息。
 
 结论：可作较重的对照模型，不是当前 Windows 单机优先接入方案。
 
@@ -347,7 +347,7 @@ OpenAI 当前公开的 Audio Understanding 文档显示，Responses API 中 GPT-
 ### 模型、运行时和许可
 - [YAMNet model details](https://github.com/tensorflow/models/tree/master/research/audioset/yamnet)
 - [YAMNet LiteRT model card](https://www.kaggle.com/models/google/yamnet/frameworks/tfLite)
-- [PANNs weight/code license details](https://huggingface.co/litert-community/PANNs-CNN14-AudioSet-LiteRT)
+- [PANNs LiteRT model, benchmark and weight license](https://huggingface.co/litert-community/PANNs-CNN14-AudioSet-LiteRT)
 - [LiteRT Windows / Python install](https://developers.google.com/edge/litert/overview)
 - [sherpa CED model license discussion](https://github.com/k2-fsa/sherpa-onnx/issues/2674)
 - [AudioSet ontology](https://research.google.com/audioset/ontology/)
