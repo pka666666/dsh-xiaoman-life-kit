@@ -257,3 +257,19 @@ CI #870 分类覆盖回归、#875 Acorn 8.15.0 真实解析专项均 SUCCESS。�
 - 分类：最后 38 个模块录入 `scripts/architecture-boundaries.mjs`，新增具名层 `assembly`/`ui`/`tooling`（`layerNames` 14 层），覆盖 440/440；`boundaryViolations` 增加三层入边规则，`enforceReleaseGraph` 未分类即失败。分类只作覆盖证据，不作验收。
 - 架构台账新增：`scripts/architecture-manifests/` 的 mixed/state/config/resources/legacy/cycles 6 份机器清单与 `scripts/architecture-gates.mjs`（接入 verify-patch-apply AST 门禁）。登记 18 个混合职责模块拆分候选、53 个状态域（33 多写/13 未解决）、15 配置源（12 重复）、45 资源（5 未闭环）、4 动态加载 + 14 遗留路径、2 组 SCC 具体拆分边界（planned-not-implemented，未实施）。
 - 验证：check-all 4/4、58 文件 379/379；pinned 重放 Life 54/OneBot 36 逐字节一致；AST 440/1107/666/0/4/2，禁止边/扩张循环为空，未分类 0，清单统计通过，SCC 2 组仍登记。仅静态/离线，真实 Host/QQ/B站/模型未跑；远端 Windows CI [运行记录](https://github.com/pka666666/dsh-xiaoman-life-kit/actions/runs/52575540462)（`fb0426360bbf2e7f9ffd79bb8f38bfa7c99991fe`）SUCCESS，Draft PR [#29](https://github.com/pka666666/dsh-xiaoman-life-kit/pull/29) 未合并。报告见 `docs/T01_ARCHITECTURE_MANIFEST_20261230.md`、`docs/T13_CONFIG_GOVERNANCE_AUDIT_20261230.md`。
+
+## T01 A01 门禁语义修正记录（2026-12-30，非模块迁移）
+
+- T/S、基线与候选 commit：T01 结构门禁（第 04 册 §7；独立验收 A01）。修复前受审候选 `839bf3aa473afdc481e1184f46a3386951bcebfa`；本候选分支 `codex/t01-a01-empty-scc-gate-20261230`（Draft PR [#33](https://github.com/pka666666/dsh-xiaoman-life-kit/pull/33)，未合并），代码提交 `c64c67c264f99a808227757b2fa94a963f2bc384` 与 `4afd7a9309f3f8fbe26eefb6ea2866586b38b14e`。本条为门禁生命周期/历史状态语义修正，**没有迁移任何业务模块、调用者或状态写入权**。
+- 原入口、调用者、状态写入者及实际动作：原路径 `verify-patch-apply.mjs` AST 分支 → `enforceReleaseGraph(ast)`（固定以常量 `legacyCycles` 为循环基线）→ `assertArchitectureManifests(...)`（所有 cycles 条目均按当前开放 SCC 比对，空数组合法性问题被拒，`implemented` 分支无图事实校验）。原问题是清单状态机与循环豁免来源脱节，不是存储状态写入者变化。
+- 目标职责、窄接口、唯一决定者：
+  - 当前开放循环（允许的历史 SCC）由 `openLegacyCycles(manifests)` 从 `storage-cycle-boundaries.json` 派生（排除 `implemented`），由发行门禁显式传给 `architectureRegressions` / `enforceReleaseGraph`；当前 AST SCC 集合是唯一被比对的真实循环事实。
+  - `validateArchitectureManifests` 负责核对清单声明与 AST 图一致：空清单仅在显式当前 SCC 列表为空时合法；开放条目（`planned-not-implemented`）必须与当前 SCC 成员集相同且当前边仍在 AST；完成条目（`implemented`）要求提供 AST `edges`（缺失即失败），移除边不存在、新边与保留边存在、新模块存在且分类、`compatibility` 说明非空。
+  - 旧常量 `legacyCycles` 仍保留两组未实施的 Life SCC 记录与函数可选参数默认值兼容；它不再被发行门禁用作已完成历史的豁免来源。
+- 迁移调用者、删除旧逻辑、剩余兼容调用者与退场条件：无业务调用者迁移。已删除的逻辑仅包括空清单必报错条件、`implemented` 与当前 SCC/当前边混比及空实现的 `implemented` 注释块。旧 `architectureRegressions(graph)` / `enforceReleaseGraph(graph)` 默认参数保留兼容，其调用方若绕过 `verify-patch-apply` 直接以默认 `legacyCycles` 校验“已清零”图，会仍允许原两组历史 SCC；未来两组 SCC 正式拆分时须同步清理/替换默认常量与相关测试，退场条件为全部开放历史 SCC 均为空。
+- 功能、结构、安全、发行、真实环境、体验、成本证据分别记录：
+  - 结构/清单正反例：`test/architecture-boundaries.test.mjs` 22/22（含空清单正例、空清单藏环/无证据/缺字段/状态不符/已完成豁免回收等反例，`implemented` 边与新模块漂移、无 `edges` 证据、兼容性清空反例）。
+  - 本机 Windows Node v24.22.3 与远端 Windows CI（Node v24.24.0，[run](https://github.com/pka666666/dsh-xiaoman-life-kit/actions/runs/52680140523)，对应 `4afd7a9309f3f8fbe26eefb6ea2866586b38b14e`）均通过：`check-all` 4/4 + 锁定门禁、58 文件 382/382，Acorn AST fixture 通过；pinned 发行重放 Life 54/54、OneBot 36/36 逐字节一致，AST 440/1107/666/0/4/2、forbidden 0、expandedCycles 0、分类 440/0/0、6 份清单校验通过。
+  - 功能/安全/真实环境/体验/成本：本项只改静态门禁，无直接产品运行时变化；未做真实 Host/QQ/B站/模型或资源释放实测，不新增模型调用、不改变节律与费用。A01 门禁通过不代表状态唯一所有权、配置唯一来源或两组 SCC 已迁移完成。
+- 独立审查者及结论（未审明确标记）：独立验收原始发现见审计分支 A01（`6d0b6aa15e18cebdd3527bcccb98dca328a1b5e3` 内文档）；本修复由接替会话01的新会话实现与自测，**尚未取得主模型/独立验收者的复验结论**，等待统一整合验收，不自行合并 PR #29 或 #33。
+- 回退点、未决风险、下一步：代码已验证回退点 `4afd7a9309f3f8fbe26eefb6ea2866586b38b14e`；未触碰原分支 `839bf3aa473afdc481e1184f46a3386951bcebfa`（回退到它会恢复 A01 缺陷，仅作放弃候选时的边界说明）。未决风险：`implemented` 尚无真实拆分落地图验证；`compatibility` 为静态说明，实际兼容性测试须由测试/CI 执行结果证明。下一步由主模型将本候选与相关跨分支改动（尤其 `architecture-boundaries.mjs`、`verify-patch-apply.mjs` 与新增模块分类）按段合流复验；真正拆 SCC 时同步更新清单状态、分类和默认常量。

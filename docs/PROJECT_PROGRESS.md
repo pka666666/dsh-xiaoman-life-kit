@@ -385,3 +385,13 @@
 - 本机离线验证：`node scripts/check-all.mjs` 4/4、58 文件 379/379 通过；`XIAOMAN_AST_AUDIT=1 verify-patch-apply --local-archives ...` Life 54 / OneBot 36 逐字节一致，AST 440/1107/666/0/4/2，regressions 0/0，分类 440/0/0，清单门禁通过，SCC 2 组保留。全部为静态/离线证据，未跑真实 Host/QQ/B站/模型。
 - 远端 Windows CI：[运行记录](https://github.com/pka666666/dsh-xiaoman-life-kit/actions/runs/52575540462)（`fb0426360bbf2e7f9ffd79bb8f38bfa7c99991fe`）SUCCESS；Draft PR [#29](https://github.com/pka666666/dsh-xiaoman-life-kit/pull/29)（目标集成分支，未合并）。
 - 报告：`docs/T01_ARCHITECTURE_MANIFEST_20261230.md`、`docs/T13_CONFIG_GOVERNANCE_AUDIT_20261230.md`。
+
+## 2026-12-30 T01 A01 独立修复候选：已证实零 SCC 状态与 implemented 历史门禁（待主模型统一验收）
+
+- 对应问题：独立验收 `SIX_SESSION_INDEPENDENT_AUDIT_20261230.md` A01（原候选 `839bf3aa473afdc481e1184f46a3386951bcebfa` 在两组历史循环移除、`cycles: []` 时误报 `cycles: cycles missing`，保留 implemented 历史项又因当前 SCC/已删除边比对失败）。
+- 接续与范围：核对原会话本地 worktree 后，优先接续其未推送代码提交 `c64c67c264f99a808227757b2fa94a963f2bc384` 与报告初稿，另建独立分支 `codex/t01-a01-empty-scc-gate-20261230`（原远端分支与 Draft PR #29 仍停在 `839bf3aa473afdc481e1184f46a3386951bcebfa`，未改动）。新增加固提交 `4afd7a9309f3f8fbe26eefb6ea2866586b38b14e`（`implemented` 条目未传 AST `edges` 时 fail-closed；零循环图下禁边反例）。Draft PR [#33](https://github.com/pka666666/dsh-xiaoman-life-kit/pull/33) 目标为集成分支，未合并；锁定四册、main、运行时、overlay/发行补丁、生产配置均未修改，未开展模块迁移。仓库两组 Life SCC 仍为 `planned-not-implemented`，当前发行 AST 仍是 2 组开放 SCC。
+- 门禁语义：空 `cycles` 清单仅在显式传入的当前 SCC 列表也为空时通过；开放条目仍须与当前 AST SCC 成员集完全一致且当前边存在；`implemented` 仅作历史，不再获得旧循环豁免，且要求移除边不在 AST、新边/保留边在 AST、新模块存在并已分类、兼容性说明非空（兼容性测试本身仍须由测试/CI 实际运行通过）。禁边、未知动态加载、未分类/缺失分类、未解析依赖与新增/扩张循环检查未放宽。
+- 测试环境/命令/结果（详见 [专项报告](T01_A01_EMPTY_CYCLE_GATE_FIX_20261230.md)）：
+  - 本机 Windows Node v24.22.3：`node --test test/architecture-boundaries.test.mjs` 22/22 PASS；A01 原样复现脚本返回 `ok=true, errors=[]`；`node scripts/ast-audit/verify.mjs` 两组 fixture PASS；`node scripts/check-all.mjs` 4/4 门禁及锁定检查通过、58 文件 382/382 PASS；`XIAOMAN_AST_AUDIT=1 node scripts/verify-patch-apply.mjs --local-archives ...` 确认 Life 54/54、OneBot 36/36 逐字节 LF 一致，AST `440/1107/666/0/4/2`，regressions 0/0，分类 440/0/0，清单门禁通过。
+  - GitHub Actions Windows Node 24（实际安装 v24.24.0）：代码提交 `4afd7a9309f3f8fbe26eefb6ea2866586b38b14e` 的 [CI run](https://github.com/pka666666/dsh-xiaoman-life-kit/actions/runs/52680140523) 与 [job 日志](https://github.com/pka666666/dsh-xiaoman-life-kit/actions/runs/52680140523/job/163031971174) SUCCESS（382/382、AST fixture、发行一致性与 AST 清单门禁全部通过）。文档提交后的最终 HEAD CI 结果在交接回复单独核对。
+- 证据边界与未验证：全部为静态/合成图/离线测试与发行一致性证据，未跑真实 Host/QQ/B站/模型或真实热重载；`implemented` 未在真实 SCC 拆分后落地验证。T01 仍为“部分完成”，不解除 T07/T08 门禁。回退点：代码已验证点 `4afd7a9309f3f8fbe26eefb6ea2866586b38b14e`；整体放弃候选时回退到未触碰的 `839bf3aa473afdc481e1184f46a3386951bcebfa`（注意会恢复 A01 缺陷）或关闭 PR #33。
