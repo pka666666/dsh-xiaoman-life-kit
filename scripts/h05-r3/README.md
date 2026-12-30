@@ -43,7 +43,7 @@ The temporary results directory contains:
 - raw-events.csv: raw per-class model scores.
 - summary.json: calibration thresholds, matched/missing model label names, independent test metrics, PR-AUC, weak-music miss rates, mixed-scene metrics, performance and cancellation results.
 
-Model weights, WAV files, owner audio manifests, generated dataset manifests and local filesystem paths are not uploaded or committed. If results need to be handed to the independent reviewer, share only the result files after checking that owner-supplied IDs/scenario labels or other private metadata are not present.
+Model weights, WAV files, owner audio manifests, generated dataset manifests and local filesystem paths are not uploaded or committed; cancellation stderr is path-redacted before it enters result JSON. If results need to be handed to the independent reviewer, share only the result files after checking that owner-supplied IDs/scenario labels or other private metadata are not present.
 
 ## Important interpretation rules
 
