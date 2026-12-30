@@ -1,0 +1,58 @@
+diff --git a/lib/qq-owner-bridge.mjs b/lib/qq-owner-bridge.mjs
+index b314678..bf2b9c9 100644
+--- a/lib/qq-owner-bridge.mjs
++++ b/lib/qq-owner-bridge.mjs
+@@ -346,6 +346,22 @@ export function createQQOwnerBridge({ dataDir, getConfig = () => ({}), refreshCo
+     stats, isClosed: () => closed, getConfig,
+     classify: body => getMemoryGuard?.()?.classify?.(body),
+     clean, digest, now, warn, resolveSender,
++    // A reflection-originated notification leaves only while its source
++    // reflection row is still present in active long-term memory (S08).
++    isStillValid: item => {
++      if (item?.reason !== 'life-reflection') return true
++      const prefix = '主人，小满刚才在 life 里有了个新念头，想告诉你：'
++      const body = String(item?.text || '')
++      if (!body.startsWith(prefix)) return false
++      const basis = clean(body.slice(prefix.length), 240)
++      if (basis.length < 8 || typeof getLongTermMemory !== 'function') return false
++      const caution = '（这是小满自己的推断或说法，未经独立核实，不能当作客观事实）'
++      const undecorated = s => clean(String(s || '').split(caution).join(''), 240)
++      let rows = null
++      try { rows = getLongTermMemory()?.activeMemories?.() } catch { return false }
++      if (!Array.isArray(rows)) return false
++      return rows.some(m => m && m.source === 'life-reflection' && undecorated(m.text) === undecorated(basis))
++    },
+   })
+   function close() {
+     if (closed) return
+diff --git a/lib/qq-proactive-outbox.mjs b/lib/qq-proactive-outbox.mjs
+index 3b3fdd6..e305145 100644
+--- a/lib/qq-proactive-outbox.mjs
++++ b/lib/qq-proactive-outbox.mjs
+@@ -4,6 +4,7 @@ const shanghaiDay = t => new Date(t).toLocaleDateString('en-CA', { timeZone: 'As
+ export function createProactiveOutbox({
+   store, stats, isClosed, getConfig, classify, clean, digest, now, warn,
+   resolveSender,
++  isStillValid = null,
+ }) {
+   let flushing = false
+ 
+@@ -69,6 +70,18 @@ export function createProactiveOutbox({
+     if (dayCount >= daily) return { ok: true, sent: 0, pending: pendingNow, skipped: 'daily-limit' }
+     const item = store.claimNextOutbox({ at: t })
+     if (!item) return { ok: false, reason: 'retry-wait', pending: pendingNow }
++    // Revalidate the source basis after claim and immediately before send. If its
++    // reflection memory was forgotten or cannot be verified, retire the queued
++    // item without calling the sender or recording a fake delivery receipt.
++    try {
++      if (typeof isStillValid === 'function' && isStillValid(item) !== true) {
++        store.completeOutbox(item.id, { at: now() })
++        return { ok: true, sent: 0, skipped: 'basis-no-longer-valid', pending: store.outboxPendingCount() }
++      }
++    } catch {
++      store.completeOutbox(item.id, { at: now() })
++      return { ok: true, sent: 0, skipped: 'basis-check-unavailable', pending: store.outboxPendingCount() }
++    }
+     flushing = true
+     try {
+       const r = await send({ text: item.text, reason: item.reason })

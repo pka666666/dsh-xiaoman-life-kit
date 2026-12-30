@@ -28,7 +28,7 @@ test('T08 修复 G2：删除后的反思记忆不会因同文本/同候选证据
   assert.equal(memory.remove(id), true)
   assert.equal(memory.activeMemories().some(r => r.id === id), false)
 
-  // 同一文本、同一候选、或仅换文案但候选证据与已删推断重合：都拒绝重建
+  // 同一文本、同一反思槽位键、或无新增独立证据的同一候选集合换文案：都拒绝重建
   const sameText = memory.addReflectedMemories([{ text, candidateIds: ['c-aaaaaaaaaaaaaaaaaa'], sourceKey: 'life-reflection:tea', importance: 0.7 }])
   assert.equal(sameText.added, 0)
   const rephrased = memory.addReflectedMemories([{ text: '主人周末更愿意安静地喝茶。', candidateIds: ['c-aaaaaaaaaaaaaaaaaa'], sourceKey: 'life-reflection:tea-2', importance: 0.7 }])
@@ -40,6 +40,69 @@ test('T08 修复 G2：删除后的反思记忆不会因同文本/同候选证据
   // 无关新证据仍可正常写入
   const unrelated = memory.addReflectedMemories([{ text: '从新经历看，主人最近开始喜欢散步。', candidateIds: ['c-bbbbbbbbbbbbbbbbbb'], sourceKey: 'life-reflection:walk', importance: 0.6 }])
   assert.equal(unrelated.added, 1)
+})
+
+test('A04 删除派生事实不删除来源候选：带独立新证据 a+b 的不同事实不被误伤，已删事实本身不复活', async t => {
+  const { facade, memory } = await setup(t)
+  const tea = memory.addReflectedMemories([{ text: '主人周末喜欢喝乌龙茶。', candidateIds: ['c-aaaaaaaaaaaaaaaaaa'], sourceKey: 'life-reflection:tea', importance: 0.7 }])
+  assert.equal(tea.added, 1)
+  assert.equal(memory.remove(tea.rows[0].id), true)
+
+  // 审计 A04 原始反例：共享 a 但另有独立证据 b，内容与 sourceKey 完全不同
+  const modeling = memory.addReflectedMemories([{ text: '主人正在学习三维建模。', candidateIds: ['c-aaaaaaaaaaaaaaaaaa', 'c-bbbbbbbbbbbbbbbbbb'], sourceKey: 'life-reflection:modeling', importance: 0.7 }])
+  assert.equal(modeling.added, 1, '无关新事实拥有独立证据 b，仅因共享 a 不得拒绝')
+  assert.equal(modeling.rows[0].duplicate, false)
+
+  // 仅依赖另一份仍然有效的独立证据 b 也能继续形成新事实
+  const independentOnly = memory.addReflectedMemories([{ text: '主人最近开始练习夜间摄影。', candidateIds: ['c-bbbbbbbbbbbbbbbbbb'], sourceKey: 'life-reflection:photo', importance: 0.6 }])
+  assert.equal(independentOnly.added, 1)
+
+  // 已删除事实不能借 a+b 的新证据组合换槽位/换 sourceKey 原样复活
+  const verbatimResurrect = memory.addReflectedMemories([{ text: '主人周末喜欢喝乌龙茶。', candidateIds: ['c-bbbbbbbbbbbbbbbbbb', 'c-aaaaaaaaaaaaaaaaaa'], sourceKey: 'life-reflection:other-slot', importance: 0.7 }])
+  assert.equal(verbatimResurrect.added, 0)
+  // 同一证据集（仅 a、没有 b）换文案与 sourceKey 重推同一推断仍被拒绝
+  const sameSetRephrase = memory.addReflectedMemories([{ text: '周末饮茶时主人偏爱乌龙。', candidateIds: ['c-aaaaaaaaaaaaaaaaaa'], sourceKey: 'life-reflection:tea-retry', importance: 0.7 }])
+  assert.equal(sameSetRephrase.added, 0)
+  assert.deepEqual(facade.activeMemories().map(r => r.text).sort(), ['主人正在学习三维建模。', '主人最近开始练习夜间摄影。'].sort())
+})
+
+test('A04 删除整段来源证据（守门级联遗忘）与仅删除派生事实的边界区分', async t => {
+  const { memory, facade, guard } = await setup(t)
+  const episodes = new Map([
+    ['e-aaaaaaaaaaaaaaaaaa', { id: 'e-aaaaaaaaaaaaaaaaaa', stage: 'clear', text: '经历A' }],
+    ['e-bbbbbbbbbbbbbbbbbb', { id: 'e-bbbbbbbbbbbbbbbbbb', stage: 'clear', text: '经历B' }],
+  ])
+  const gateway = {
+    forgetEpisodes(ids = []) {
+      const forgotten = []
+      for (const id of ids) {
+        const row = episodes.get(id)
+        if (row && row.stage !== 'forgotten') { row.stage = 'forgotten'; row.text = ''; forgotten.push(id) }
+      }
+      return { ok: true, forgotten }
+    },
+  }
+  guard.guardGateway(gateway)
+  const first = memory.addReflectedMemories([{ text: '主人周末喜欢喝乌龙茶。', candidateIds: ['c-aaaaaaaaaaaaaaaaaa'], sourceKey: 'life-reflection:tea', importance: 0.7 }])
+  const other = memory.addReflectedMemories([{ text: '主人喜欢拍城市夜景。', candidateIds: ['c-bbbbbbbbbbbbbbbbbb'], sourceKey: 'life-reflection:night', importance: 0.7 }])
+  assert.equal(first.added, 1)
+  assert.equal(other.added, 1)
+
+  // 绑定 gateway 后删除派生记忆会级联遗忘其来源 episode a，但不涉及独立 episode b
+  assert.equal(memory.remove(first.rows[0].id), true)
+  await guard.flushVectorCleanup()
+  assert.equal(episodes.get('e-aaaaaaaaaaaaaaaaaa').stage, 'forgotten')
+  assert.equal(episodes.get('e-bbbbbbbbbbbbbbbbbb').stage, 'clear')
+  assert.equal(other.rows.length, 1)
+  assert.equal(memory.activeMemories().some(r => r.text.includes('夜景')), true)
+
+  // 真实反思流程只会把仍存活的候选放进 candidateIds（见 life-reflection validateOutput）；
+  // 仅剩有效证据 b 时仍能形成无关新事实，而依赖已被遗忘 a 的原样文本仍被账本拒绝。
+  const fromSurvivingB = memory.addReflectedMemories([{ text: '主人周末去拍了城市夜景。', candidateIds: ['c-bbbbbbbbbbbbbbbbbb'], sourceKey: 'life-reflection:night-b', importance: 0.7 }])
+  assert.equal(fromSurvivingB.added, 1)
+  const fromForgottenA = memory.addReflectedMemories([{ text: '主人周末喜欢喝乌龙茶。', candidateIds: ['c-aaaaaaaaaaaaaaaaaa', 'c-bbbbbbbbbbbbbbbbbb'], sourceKey: 'life-reflection:tea-forgotten', importance: 0.7 }])
+  assert.equal(fromForgottenA.added, 0)
+  facade.stop()
 })
 
 test('T08 修复 G1：恢复删除前的旧备份不会复活已删记忆，且保留当前删除账本', async t => {

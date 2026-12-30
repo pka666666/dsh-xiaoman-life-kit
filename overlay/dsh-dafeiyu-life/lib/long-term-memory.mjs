@@ -735,15 +735,23 @@ export function createLongTermMemory({dataDir,dshHome,agents={},getConfig,define
     const c=cfg();if(!c.enabled)return {added:0,rows:[],error:'大肥鱼跨 Session 长期记忆未开启'}
     const data=readStore(storeDir,c.policy);data.policy=c.policy;let added=0;const rows=[]
     const deletedRows=Array.isArray(data.deleted)?data.deleted:[]
+    const sameCandidateSet=(a,b)=>{
+      if(!Array.isArray(a)||!Array.isArray(b)||!a.length||!b.length)return false
+      const sa=new Set(a),sb=new Set(b)
+      return sa.size===sb.size&&[...sa].every(id=>sb.has(id))
+    }
     for(const item of Array.isArray(items)?items:[]){
       const text=clean(item?.text,700);if(!text||proposedMemoryHasPlaceholder(text)||/[?？]\s*$/.test(text))continue
       const candidateIds=Array.isArray(item?.candidateIds)?item.candidateIds.slice(0,16).map(x=>clean(x,80)).filter(Boolean):[];if(!candidateIds.length)continue
       const sourceKey=clean(item?.sourceKey,220)
-      // A deleted reflection or candidate must not be resurrected by replaying
-      // the same evidence (or identical text) through a later reflection pass.
+      // Deleting a derived memory is not deleting its source candidates. Block
+      // replays of the deleted fact itself (same text, same reflection batch/slot
+      // key, or the exact same candidate set with no new independent evidence).
+      // A distinct fact backed by additional still-valid independent evidence
+      // must not be rejected merely because it shares one candidate with a tombstone.
       const previouslyDeleted=deletedRows.some(m=>m&&(
         normalized(m.text)===normalized(text)||
-        (m.source==='life-reflection'&&((sourceKey&&m.sourceKey===sourceKey)||(Array.isArray(m.evidenceKeys)&&m.evidenceKeys.some(id=>candidateIds.includes(id)))))
+        (m.source==='life-reflection'&&((sourceKey&&m.sourceKey===sourceKey)||sameCandidateSet(m.evidenceKeys,candidateIds)))
       ))
       if(previouslyDeleted)continue
       const r=addClassifiedMemoryToStore(data,{text,category:'event',importance:clamp(item?.importance,.5,.88,.62),tags:Array.isArray(item?.tags)?item.tags:[],source:'life-reflection',sourceKey,evidenceKeys:candidateIds,bypassQuota:true})

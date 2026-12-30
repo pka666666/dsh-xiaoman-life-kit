@@ -1,0 +1,26 @@
+diff --git a/lib/bridge.js b/lib/bridge.js
+index 258a5ce..b31550e 100644
+--- a/lib/bridge.js
++++ b/lib/bridge.js
+@@ -50,7 +50,7 @@ import { runInjectRound, currentInjectRound, isWriteAction, INTERCEPTED_MESSAGE_
+ import { healthReport, exportDiagnostics } from './health.js';
+ import { FailureRefRegistry, failureRefSuffix } from './ref.js';
+ import { readQQChannel } from '../../../../../shared/qq-bridge-channel.mjs';
+-import { resolveSessionAuthority, resolveToolTier, resolveMediaRootCandidates, enqueueTurnIdentity, activateTurnIdentity, isConfiguredLifeOwnerChat, createQqToolExecutionGuard, normalizeQqUserId } from './xiaoman-qq-authority.js';
++import { resolveSessionAuthority, resolveToolTier, resolveMediaRootCandidates, enqueueTurnIdentity, activateTurnIdentity, isConfiguredLifeOwnerChat, resolveLifeOwnerId, createQqToolExecutionGuard, normalizeQqUserId } from './xiaoman-qq-authority.js';
+ import { createRuntimeContextV1, validateRuntimeContextV1, transitionRuntimeContextV1 } from '../../../../../shared/runtime-context.mjs';
+ import { applyExplicitCorrectionCancel } from './correction-cancel.js';
+ import { GroupAvailability } from './group-availability.js';
+@@ -2564,7 +2564,11 @@ export class ChatBridge {
+         }
+     }
+     _isOwnerLifePrivateChat(chatId) {
+-        return isConfiguredLifeOwnerChat(chatId, String(this.deps.policy?.lifeOwnerQQ ?? '').trim());
++        const configuredOwner = String(this.deps.policy?.lifeOwnerQQ ?? '').trim();
++        // A revoked lifeOwnerQQ (removed from adminUsers) is no longer an owner for
++        // prompt context / private tracking either, matching canCommit and agreement tool.
++        if (!resolveLifeOwnerId(configuredOwner, this.deps.policy?.adminUsers)) return false;
++        return isConfiguredLifeOwnerChat(chatId, configuredOwner);
+     }
+     _isLifeTrackedChat(chatId) {
+         if (this._isOwnerLifePrivateChat(chatId)) return true;

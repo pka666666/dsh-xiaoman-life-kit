@@ -1,0 +1,15 @@
+diff --git a/lib/owner-dm-agent.mjs b/lib/owner-dm-agent.mjs
+index 2d6afdb..f4ee865 100644
+--- a/lib/owner-dm-agent.mjs
++++ b/lib/owner-dm-agent.mjs
+@@ -574,6 +574,10 @@ export function createOwnerDmAgent({dataDir,getConfig,invokeModel,readMainContex
+             return extra
+           }:undefined,
+         beforeSend:async({index})=>{
++          // Same account boundary as considerSilence: a plain reply built for account A
++          // must never be delivered after the transport switches to account B, even
++          // when no memory_search validateRecall guard was registered.
++          if(String(getAccountTag()||'')!==revisitTurnAccount||getAccountEpoch()!==revisitTurnEpoch)return {ok:false,reason:'account-changed'}
+           if(!recallsCurrent())return {ok:false,reason:'video-recall-evidence-changed'}
+           const live=getConfig()||{}
+           if(live.masterEnabled!==true||live.dmWatch!==true||live.ownerDmAgentEnabled!==true||String(live.dmOwnerUid||'')!==String(uid))return {ok:false,reason:'主人私信 Agent 授权变化'}

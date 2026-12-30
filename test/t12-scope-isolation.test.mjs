@@ -98,8 +98,7 @@ test('T12 场景隔离：owner-private 语言风格不进入公开评论/视频/
   assert.doesNotMatch(growth.context({ scene: 'comment', maxChars: 1200 }), /先点出画面细节/)
 })
 
-test('T12 场景映射：公开分享/动态与 owner 私信使用正确的成长场景', () => {
-  const source = fs.readFileSync(new URL('../overlay/dsh-dafeiyu-life/index.js', import.meta.url), 'utf8')
-  assert.match(source, /\['comment','social-share','dynamic'\]\.includes\(scene\)\?'comment'/)
-  assert.match(source, /\['main','planner','owner-dm'\]\.includes\(scene\)\|\|\(scene==='dm'&&isOwnerDm\)\?'chat':'dm'/)
-})
+// 原“仅凭源码正则匹配 scene 映射”的测试已移除：scene 映射、主人身份绑定与公开场景隔离
+// 改由 test/t12-identity-entry-isolation.test.mjs 通过真实 OneBot 提示词入口、真实
+// lifeVoiceContext 源码片段、真实 life-memory-gateway reflectionEvidence 片段与真实
+// B站 owner-dm-agent.processMessage 实测验证，不再用字符串正则充当身份证明。

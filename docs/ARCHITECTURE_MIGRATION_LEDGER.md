@@ -269,3 +269,10 @@ CI #870 分类覆盖回归、#875 Acorn 8.15.0 真实解析专项均 SUCCESS。�
 - 基线 `codex/t08-t12-prep-20261230` @ `0971002`；只修三处局部边界：T12 owner-private 风格跨公开场景注入（人格读取按来源 scope 过滤 + index 场景映射）、T08 反思派生删除账本核对（G2）、门面恢复保留当前 tombstone（G1）。未改写入者所有权/存储结构/权限/契约内核/锁定设计。
 - `patches/dsh-dafeiyu-life-final-sync.patch` 同步新增 index.js / long-term-memory.mjs / personality-evolution.mjs 增量；本地 pinned 包重放 54/54、36/36 一致，AST 与基线相同（440/1107/666/0/4/2，分类 132/308/0，禁止边/扩张循环空）。
 - 仍未处理：outbox 证据引用（G3）、拒收话题与跨渠道打扰状态、被拒表达反馈闭环、`data-backup.mjs` 完整恢复链；属接口/状态所有权设计，留待架构评审。证据仅 L0 离线，T08–T12 不放行。
+
+## T08–T12 会话08续接：A04 局部修复与候选接口提案（2026-12-30，分支 codex/t08-t12-local-fixes-20261230）
+
+- 基线 `1372fdd8b900a9cf7529ecb71e2e894f82fa9854`；本轮**职责迁移状态不变**：未迁移任何状态写入者、未改存储格式/表结构/权限模型/节律，未改 `identity-memory-store.mjs` 内核。
+- 唯一进入 overlay 的运行时改动是 `long-term-memory.mjs` `addReflectedMemories` 删除账本匹配粒度收窄（同文/同 `sourceKey`/候选集合完全相等三重确定性条件），并同步重生成 `patches/dsh-dafeiyu-life-final-sync.patch`；pinned 重放 Life 54/54、OneBot 36/36 一致，AST 无新增禁止边或扩张循环。其余 `overlay/` 文件（`qq-owner-bridge.mjs`、`qq-proactive-outbox.mjs`、`owner-dm-agent.mjs`、OneBot `bridge.js`）均未改。
+- G3 outbox 发送前依据有效性回调 `isStillValid` 与 T12 的 `_isOwnerLifePrivateChat` 管理员复核、B站 `beforeSend` 账号代次复核均以 `docs/testing/proposed-patches/*.patch` 候选形式交付，仅在临时镜像验证 RED→GREEN，待主模型验收后再决定是否进入 overlay 与重生成对应 final-sync 补丁。
+- 跨渠道去重（G-CROSS-CHANNEL）、拒收话题反馈（G-REJECT-FEEDBACK）与被拒梗持久化（T12-REJECT）涉及跨插件拒收/去重账本所有权，未实施，仅保留 RED 复现与接口建议（话题/记忆哈希键、确认送达后记账、不删兴趣记忆）。详见 [T08–T12 续接报告](T08_T12_FOLLOWUP_A04_G3_T12_20261230.md)。
