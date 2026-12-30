@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto'
-import { readFileSync, writeFileSync, statSync } from 'node:fs'
+import { readFileSync, writeFileSync, statSync, existsSync, copyFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { tmpdir } from 'node:os'
 
@@ -112,6 +112,45 @@ function save(id, split, expectedLabels, samples, scenario, extra = {}) {
 const generated = readJson(join(AUDIO_DIR, 'generated-manifest.json'))
 const speech = readJson(join(AUDIO_DIR, 'speech-manifest.json'))
 const rows = [...generated.rows, ...speech.rows]
+const ownerManifestPath = process.env.H05_R3_OWNER_AUDIO_MANIFEST
+if (ownerManifestPath) {
+  if (!existsSync(ownerManifestPath)) throw new Error('owner audio manifest does not exist: ' + ownerManifestPath)
+  const ownerManifest = readJson(ownerManifestPath)
+  if (ownerManifest.schema !== 'h05-r3.owner-audio.v1' || !Array.isArray(ownerManifest.rows)) {
+    throw new Error('invalid owner audio manifest schema')
+  }
+  const allowedLabels = new Set(['wind', 'rain', 'stream', 'speech', 'music', 'other'])
+  for (const item of ownerManifest.rows) {
+    if (!/^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$/.test(item.id || '')) throw new Error('invalid owner audio id')
+    if (!['calibration', 'test'].includes(item.split)) throw new Error('owner audio split must be calibration or test')
+    if (!Array.isArray(item.expectedLabels) || item.expectedLabels.some(label => !allowedLabels.has(label))) {
+      throw new Error('invalid owner audio expectedLabels for ' + item.id)
+    }
+    if (typeof item.license !== 'string' || !item.license.trim()) throw new Error('owner audio license attestation is required for ' + item.id)
+    if (!/^[a-f0-9]{64}$/i.test(item.sha256 || '')) throw new Error('owner audio SHA-256 is required for ' + item.id)
+    if (!existsSync(item.file)) throw new Error('owner audio file missing: ' + item.file)
+    const actualSha = createHash('sha256').update(readFileSync(item.file)).digest('hex')
+    if (actualSha.toLowerCase() !== item.sha256.toLowerCase()) throw new Error('owner audio SHA-256 mismatch: ' + item.id)
+    const samples = parseWav(item.file)
+    const target = join(AUDIO_DIR, 'owner-' + item.id + '.wav')
+    copyFileSync(item.file, target)
+    rows.push({
+      id: 'owner-' + item.id,
+      file: target,
+      sha256: actualSha,
+      bytes: statSync(target).size,
+      split: item.split,
+      expectedLabels: item.expectedLabels,
+      scenario: item.scenario || 'owner-provided-licensed-audio',
+      durationSeconds: samples.length / SAMPLE_RATE,
+      sampleRate: SAMPLE_RATE,
+      channels: 1,
+      syntheticOriginal: false,
+      ownerSupplied: true,
+      license: item.license,
+    })
+  }
+}
 const byId = new Map(rows.map(row => [row.id, row]))
 const newRows = []
 
@@ -153,7 +192,7 @@ const manifest = {
   sampleRate: SAMPLE_RATE,
   channels: 1,
   splitPolicy: 'Calibration and test samples use disjoint deterministic seeds and separate IDs. Thresholds are selected only on calibration rows.',
-  audioPolicy: 'All non-speech signals and music are locally synthesized originals; speech is generated locally by Windows SAPI. No third-party or copyrighted music is used.',
+  audioPolicy: 'All non-speech signals and music are locally synthesized originals; speech is generated locally by Windows SAPI. Optional owner-supplied local WAVs require a license attestation and SHA-256 in H05_R3_OWNER_AUDIO_MANIFEST; files are copied only into the local temp workspace and are not uploaded.',
   rows,
 }
 writeFileSync(join(AUDIO_DIR, 'dataset.json'), JSON.stringify(manifest, null, 2) + '\n')
