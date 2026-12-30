@@ -1,0 +1,9 @@
+{"label":"stage-base","id":"R-R2-01 two EPERM then success retries boundedly and commits","ok":false,"detail":{"ok":false,"calls":1,"items":[]}}
+{"label":"stage-base","id":"R-R2-02 mixed EBUSY/EACCES then success retries boundedly","ok":false,"detail":{"ok":false,"calls":1}}
+{"label":"stage-base","id":"R-R2-03 persistent EPERM bounded at six attempts with clean rollback","ok":false,"detail":{"ok":false,"calls":1,"elapsedMs":4,"entries":[]}}
+{"label":"stage-base","id":"R-R2-04 non-retryable ENOSPC fails immediately and cleans up","ok":false,"detail":{"ok":false,"calls":1,"leftovers":[]}}
+{"label":"stage-base","id":"R-R2-05 retry refuses to overwrite existing legal backup target on failure","ok":false,"detail":{"ok":false,"calls":1,"sentinelIntact":true,"targetEntries":["keep.txt","manifest.json"]}}
+{"label":"stage-base","id":"R-R2-06 race-created existing target during retry is not overwritten by real rename","ok":false,"detail":{"ok":false,"calls":1,"sentinelIntact":false,"targetEntries":[]}}
+{"label":"stage-base","id":"R-R2-07 same-second second run preserves first legal backup unchanged","ok":true,"detail":{"first":"2026-12-30_102030","second":"2026-12-30_102030-2","firstUnchanged":true,"secondManifestOk":true}}
+{"label":"stage-base","id":"R-R2-08 hashFile close handling: empty+512KiB files verified over 20 runs","ok":true,"detail":{"count":20,"entries":20,"leftovers":[]}}
+{"label":"stage-base","summary":{"total":8,"passed":2,"failed":6,"failedIds":["R-R2-01 two EPERM then success retries boundedly and commits","R-R2-02 mixed EBUSY/EACCES then success retries boundedly","R-R2-03 persistent EPERM bounded at six attempts with clean rollback","R-R2-04 non-retryable ENOSPC fails immediately and cleans up","R-R2-05 retry refuses to overwrite existing legal backup target on failure","R-R2-06 race-created existing target during retry is not overwritten by real rename"]}}

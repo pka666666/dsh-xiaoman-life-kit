@@ -1,0 +1,36 @@
+{
+  "sha": "94ceea8484a89f03cb94ebca728b26df61e1e5ad",
+  "tree_sha": "8e79891459501bd666400db8d6288440dcb9dac3",
+  "parents": [
+    "bdfd9beab61c81712c2b6e7d754a4d4b4fd8867d"
+  ],
+  "message": "fix(recovery): wait for hash stream close and retry transient Windows rename",
+  "pr": {
+    "number": 42,
+    "state": "open",
+    "mergeable_state": "clean",
+    "head": "94ceea8484a89f03cb94ebca728b26df61e1e5ad",
+    "base": "3b5b6b55d97a9341cb021d7d66b38d3c030a3f69",
+    "title": "fix(recovery): R4-D06-R2 修复同文异 ID 误删、锁清理与公开恢复入口"
+  },
+  "check_runs": [
+    {
+      "name": "check-all (windows-latest)",
+      "status": "completed",
+      "conclusion": "success",
+      "id": 16333…320
+    }
+  ],
+  "runs": [
+    {
+      "id": 52769…782,
+      "name": "CI",
+      "status": "completed",
+      "conclusion": "success",
+      "run_attempt": 1,
+      "event": "pull_request",
+      "created_at": "2026-12-30T14:25:21Z",
+      "updated_at": "2026-12-30T14:26:11Z"
+    }
+  ]
+}
