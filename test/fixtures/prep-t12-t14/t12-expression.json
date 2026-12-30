@@ -1,0 +1,95 @@
+{
+  "fixture": "prep-t12-expression",
+  "schema": 1,
+  "simulationOnly": true,
+  "origin": "isolated-simulation",
+  "evidenceLevel": "L0-offline-contract",
+  "note": "合成语言风格/尺度/拒绝表达夹具：仅验证离线证据校验、共享人格上下文场景与表情包目录/标记约束；不代表真实模型表达质量或跨群体验。",
+  "voiceStyleTurns": [
+    {
+      "id": "turn-a",
+      "key": "private:owner-dm:a",
+      "day": "2026-12-20",
+      "episodeId": "e-111111111111111111",
+      "reply": "我先把问题拆成两步，再逐一确认。",
+      "quote": "我先把问题拆成两步"
+    },
+    {
+      "id": "turn-b",
+      "key": "private:owner-dm:b",
+      "day": "2026-12-21",
+      "episodeId": "e-222222222222222222",
+      "reply": "这件事可以分开看，我先理清关键部分。",
+      "quote": "我先理清关键部分"
+    },
+    {
+      "id": "turn-c",
+      "key": "private:owner-dm:c",
+      "day": "2026-12-22",
+      "episodeId": "e-333333333333333333",
+      "reply": "我先说结论，再把原因慢慢展开。",
+      "quote": "我先说结论，再把"
+    }
+  ],
+  "voiceStyleProposal": {
+    "dimension": "rhythm",
+    "description": "倾向先理清问题结构，再按层次展开说明",
+    "confidence": 0.86,
+    "turnIds": ["turn-a", "turn-b", "turn-c"],
+    "evidenceQuotes": ["我先把问题拆成两步", "我先理清关键部分", "我先说结论，再把"]
+  },
+  "invalidProposals": [
+    {
+      "id": "quote-not-from-self",
+      "reason": "quote-mismatch",
+      "proposal": {
+        "dimension": "rhythm",
+        "description": "倾向先理清问题结构，再按层次展开说明",
+        "confidence": 0.86,
+        "turnIds": ["turn-a", "turn-b", "turn-c"],
+        "evidenceQuotes": ["用户说过的话", "我先理清关键部分", "我先说结论，再把"]
+      }
+    },
+    {
+      "id": "fixed-rule-wording",
+      "reason": "fixed-wording-forbidden",
+      "proposal": {
+        "dimension": "rhythm",
+        "description": "必须固定按先结论后原因的顺序说话",
+        "confidence": 0.9,
+        "turnIds": ["turn-a", "turn-b", "turn-c"],
+        "evidenceQuotes": ["我先把问题拆成两步", "我先理清关键部分", "我先说结论，再把"]
+      }
+    },
+    {
+      "id": "private-detail-in-description",
+      "reason": "privacy-term-forbidden",
+      "proposal": {
+        "dimension": "rhythm",
+        "description": "倾向引用主人手机号联系方式的节奏",
+        "confidence": 0.9,
+        "turnIds": ["turn-a", "turn-b", "turn-c"],
+        "evidenceQuotes": ["我先把问题拆成两步", "我先理清关键部分", "我先说结论，再把"]
+      }
+    }
+  ],
+  "sceneScales": [
+    { "scene": "chat", "expectedStyleVisible": true },
+    { "scene": "comment", "expectedStyleVisible": true },
+    { "scene": "dm", "expectedStyleVisible": true },
+    { "scene": "serious-error-unknown", "sceneArg": "unknown-serious", "expectedStyleVisible": false, "productionGap": "现有 context 只接受 chat/duty/comment/dm/video，没有独立严肃报错场景标记；真实模型在严肃场景是否收敛未验证。" }
+  ],
+  "rejectedExpressions": [
+    { "id": "meme-stale", "kind": "meme", "text": "合成旧梗：电梯里背菜单", "withheld": true },
+    { "id": "sticker-relation", "kind": "sticker", "stickerId": "rel-only", "withheld": true, "reason": "belongs-to-private-relationship" },
+    { "id": "sticker-ok", "kind": "sticker", "stickerId": "ok-warm", "withheld": false }
+  ],
+  "stickerCatalog": {
+    "stickers": [
+      { "id": "ok-warm", "file": "ok-warm.png", "description": "温和点头", "tags": ["同意"], "whenToUse": ["轻松对话"] },
+      { "id": "rel-only", "file": "rel-only.png", "description": "关系专用", "tags": ["私下"], "whenToUse": ["仅特定关系"] },
+      { "id": "outside-path", "file": "../outside.png", "description": "越界路径", "tags": ["越界"], "whenToUse": ["不应加载"] },
+      { "id": "missing-file", "file": "missing.png", "description": "缺失文件", "tags": ["缺失"], "whenToUse": ["不应加载"] }
+    ]
+  }
+}

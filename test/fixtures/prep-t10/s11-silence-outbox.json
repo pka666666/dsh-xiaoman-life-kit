@@ -1,0 +1,37 @@
+{
+  "simulationOnly": true,
+  "evidenceLevel": "L0",
+  "scenario": "S11",
+  "title": "没有合适内容时保持沉默、共享频控与未知回执（合成数据）",
+  "ownerUid": "100000001",
+  "outbox": {
+    "config": {
+      "masterEnabled": true,
+      "qqOwnerProactiveEnabled": true,
+      "qqOwnerProactiveCooldownMinutes": 5,
+      "qqOwnerProactiveDailyLimit": 1
+    },
+    "messages": {
+      "first": "主人，小满今天在山风里看云时想起一件安静的小事。",
+      "second": "主人，小满还想分享另一件傍晚看到的小事。",
+      "sensitive": "主人，小满记下了你的手机号 13800138000。"
+    }
+  },
+  "silence": {
+    "innerNote": "{\"action\":\"note\",\"note\":\"今天没有特别想说的，先安静待一会儿\"}",
+    "innerSkip": "{\"action\":\"skip\"}",
+    "decisionSkip": "{\"action\":\"skip\"}"
+  },
+  "knownGaps": [
+    {
+      "id": "G-REJECT-FEEDBACK",
+      "summary": "用户明确表示不想再听某话题后，没有持久化拒收记录让后续主动分享/兴趣候选停止推荐；现有模块只有单条 dedupe、冷却与每日上限。",
+      "requiredBehavior": "拒收只影响相关话题的主动分享，不删除主体兴趣与自主生活；跨 QQ/B站/主会话统一生效。"
+    },
+    {
+      "id": "G-CROSS-CHANNEL",
+      "summary": "QQ 主动分享、B站公开动态与主会话主动回忆之间没有共享去重键；同一旧记忆可能在不同渠道各打扰一次。",
+      "requiredBehavior": "同一记忆/事件跨渠道只允许一次主动打扰或共享冷却。"
+    }
+  ]
+}

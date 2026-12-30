@@ -384,3 +384,11 @@
 - 真实缺口（L0 特征化，未改核心）：G1 门面恢复删除前备份复活已删记忆（`long-term-memory.mjs:768`；`data-backup.mjs:855`–`:881` 身份文件未合并删除账本，`:953`–`:977` 的 `protectMemoryRollbackFiles` 仅供冷回退且离线未直接执行）；G2 同候选证据的 `addReflectedMemories` 重放可在级联删除后重建同文记忆（`long-term-memory.mjs:734`、`identity-memory-store.mjs:257`–`:292` 不核对 `data.deleted`）；G3 已入队主动分享不感知依据记忆删除仍可 flush 发送（`qq-proactive-outbox.mjs:20`/`:54`）。最小建议与证据见文档 §3.2。
 - 实测（Windows Node v22.23.4）：`node --test test/prep-t08-concrete-memory.test.mjs test/prep-t08-forget-cascade.test.mjs test/prep-t09-group-isolation.test.mjs` 17/17 PASS（6/8/3）；`node scripts/check-all.mjs` 4/4 门禁、60 个测试文件 381/381 PASS；`XIAOMAN_AST_AUDIT=1 node scripts/verify-patch-apply.mjs --local-archives <本地 pinned 归档>` 通过（Life 54 / OneBot 36 一致；AST 440/1107/666/0/4/2，禁止边/扩张循环空，分类 132/308/0；agreement/memory 探针与 Session handover 1/1 通过；需 `scripts/ast-audit` 安装 acorn 8.15.0，node_modules 不入库）。
 - 未验证/缺口：真实 Host 提示词装配下群 20 轮/第 21 轮不可见（L0 仅存储与桥接接口）、`data-backup.mjs` 恢复路径离线未直接执行、L1–L4 全部缺失；T07 未放行，本次夹具通过不构成 T08/T09 或任何任务业务验收通过。
+
+## 2026-12-30 T08–T12 前置调查与离线夹具（分支 codex/t08-t12-prep-20261230）
+
+- 基线 `codex/t04-t05-t06-integration-20261229` @ `c09587029e49a6ba87ed43ce483984eca30e0e14`。仅新增/引入离线 L0 夹具、测试与文档；未修改 overlay、shared、patches、既有测试或锁定设计；未合并 main/部署。
+- 继承 T08/T09 夹具（S07/S08/S09 与加载器）及 T12 基础夹具（S14，来自既有专项分支；T11 未引入）。本轮新增 `test/fixtures/prep-t10/`（S10/S11 与真实 `emotion-recall.mjs` 最小依赖桩加载器）、`test/prep-t10-autonomous-life.test.mjs`（7 项）、`test/fixtures/prep-t08-t11/s07-privacy-boundary.json`、`test/prep-t08-privacy.test.mjs`（3 项）；详见 [T08–T12 前置调查与夹具](T08_T12_PREP_20261230.md)。
+- 实测（Windows Node v22.23.4）：新增 T10 7/7、T08 隐私 3/3、继承四项 21/21 PASS；`node scripts/check-all.mjs` 4/4 门禁、64 个测试文件 404/404 PASS。均为离线 L0，不含真实 Host/QQ/B站/模型证据。
+- 发现：T12 owner-private 语言风格会注入公开 `comment`/`video` 场景（`index.js` 将 `social-share`/`dynamic`/`owner-dm` 映射为 `dm`/`chat`）；T08 G1/G2/G3（恢复复活、派生重放、已排队分享不随遗忘撤销）；T10 缺少拒收话题停止推荐与跨渠道去重（夹具显式声明）；已分享后下一次 tick 仍有一次 inner 内部分析调用（观察项）。分类：现有能力可复用、需局部修复（T12-FIX-1、G1/G2/G3、T10/T12 拒收与跨渠道）、需核心重构（派生内容统一 tombstone、跨渠道打扰预算与兴趣/拒收状态所有权）、证据不足（全部真实环境与模型体验）。
+- 下一步：独立分支 `codex/t08-t12-local-fixes-20261230` 仅做低风险局部修复与回归（场景范围过滤、删除账本核对、门面 tombstone 合并），不扩展功能/不改状态所有权架构；其余需设计评审。T07 未放行，T08–T12 未验收。

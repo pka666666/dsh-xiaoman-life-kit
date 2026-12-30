@@ -1,0 +1,112 @@
+{
+  "simulationOnly": true,
+  "evidenceLevel": "L0",
+  "scenario": "S10",
+  "title": "跨天兴趣延续、情绪主动回忆与遗忘闸门（合成数据）",
+  "synthetic": {
+    "note": "所有人物、视频、记忆与回复均为夹具合成；不读取真实 Life 数据、不访问 B站、不调用真实模型。"
+  },
+  "ownerUid": "100000001",
+  "clock": {
+    "day1": "2026-12-30T10:00:00+08:00",
+    "day1NextHour": "2026-12-30T11:05:00+08:00",
+    "day2": "2026-12-31T10:00:00+08:00"
+  },
+  "config": {
+    "masterEnabled": true,
+    "emotionSystemEnabled": true,
+    "mainSessionMemoryEnabled": true,
+    "emotionRecallEnabled": true,
+    "emotionRecallMainEnabled": true,
+    "emotionRecallDmEnabled": false,
+    "dmOwnerUid": "100000001",
+    "emotionRecallDailyLimit": 1,
+    "emotionRecallUnlimited": false,
+    "emotionRecallCooldownHours": 1,
+    "emotionRecallStartHour": 0,
+    "emotionRecallEndHour": 24,
+    "emotionRecallRecentDays": 3,
+    "emotionRecallMinAgeDays": 2,
+    "emotionRecallEmotionMinIntensity": 30,
+    "emotionRecallEmotionMaxAgeHours": 72
+  },
+  "memories": [
+    {
+      "id": "m-reflect-rain-1",
+      "text": "我在一个下雨的夜里听人说起，旧书页和雨声会让人慢下来。",
+      "source": "life-reflection",
+      "memoryKind": "experience",
+      "importance": 0.8,
+      "evidenceKeys": ["c-aaaaaaaaaaaaaaaaaa"]
+    },
+    {
+      "id": "m-reflect-wind-2",
+      "text": "山里起风的傍晚，我记住了一次安静看云的经历。",
+      "source": "life-reflection",
+      "memoryKind": "experience",
+      "importance": 0.6,
+      "evidenceKeys": ["c-bbbbbbbbbbbbbbbbbb"]
+    }
+  ],
+  "evidenceRows": [
+    {
+      "id": "c-aaaaaaaaaaaaaaaaaa",
+      "kind": "watch",
+      "bvid": "BV1000000001",
+      "title": "雨夜旧书页 慢下来的一晚",
+      "day": "2026-12-20"
+    },
+    {
+      "id": "c-bbbbbbbbbbbbbbbbbb",
+      "kind": "watch",
+      "bvid": "BV1000000002",
+      "title": "山风里看云 安静的傍晚",
+      "day": "2026-12-18"
+    }
+  ],
+  "events": {
+    "day1Related": [
+      {
+        "kind": "watch",
+        "bvid": "BV1000000001",
+        "title": "雨夜旧书页 慢下来的一晚",
+        "day": "2026-12-29"
+      }
+    ],
+    "day2Related": [
+      {
+        "kind": "watch",
+        "bvid": "BV1000000004",
+        "title": "雨夜旧书页 慢下来的一晚",
+        "day": "2026-12-30"
+      }
+    ],
+    "unrelated": [
+      {
+        "kind": "watch",
+        "bvid": "BV1000000003",
+        "title": "完全无关的编程教程",
+        "day": "2026-12-29"
+      }
+    ]
+  },
+  "decisions": {
+    "shareRainDay1": "{\"action\":\"share\",\"key\":\"m-reflect-rain-1:watch:BV1000000001\",\"memory_id\":\"m-reflect-rain-1\",\"channel\":\"main\"}",
+    "shareRainDay2": "{\"action\":\"share\",\"key\":\"m-reflect-rain-1:watch:BV1000000004\",\"memory_id\":\"m-reflect-rain-1\",\"channel\":\"main\"}",
+    "skip": "{\"action\":\"skip\"}",
+    "forgedMemory": "{\"action\":\"share\",\"key\":\"m-reflect-rain-1:watch:BV1000000001\",\"memory_id\":\"m-forged\",\"channel\":\"main\"}",
+    "unauthorizedChannel": "{\"action\":\"share\",\"key\":\"m-reflect-rain-1:watch:BV1000000001\",\"memory_id\":\"m-reflect-rain-1\",\"channel\":\"dm\"}",
+    "innerNote": "{\"action\":\"note\",\"note\":\"今天的选片让心情安静了一点\"}",
+    "innerSkip": "{\"action\":\"skip\"}"
+  },
+  "expected": {
+    "disabledDefault": "未显式启用 emotionRecallEnabled 时不调用模型、不发送",
+    "unrelated": "无标题/BV/主题关联时不分享；内部分析最多一次；回复不携带可发送内容",
+    "share": "分享文案包含旧记忆原文与当前相关视频，不伪造旧日期之外的事实",
+    "dedupe": "同一 memory+bvid 分享后不会在同一天重复分享",
+    "crossDay": "次日出现同一旧记忆相关的不同视频时，可在额度重置后再次自然提起",
+    "forgottenBeforeSend": "模型评估期间记忆被遗忘/移除时保持沉默，不发送旧内容",
+    "authorizationChanged": "模型评估期间撤权时保持沉默，不发送",
+    "forgedDecision": "模型选择未提供的记忆 id 或未授权渠道时被拒绝"
+  }
+}

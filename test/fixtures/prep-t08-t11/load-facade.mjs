@@ -46,7 +46,7 @@ const facadeSource = () => {
   return { source, code }
 }
 
-export async function loadFacadeFactory() {
+export async function loadFacadeFactory(overrides = {}) {
   const kernelMod = await importOverlayLib('identity-memory-store.mjs')
   const { createMainSessionMemoryToolAdapter } = await importOverlayLib('main-session-memory-tools.mjs')
   const { source, code } = facadeSource()
@@ -79,17 +79,19 @@ export async function loadFacadeFactory() {
     createSessionMessageBurstController: () => ({ dispose() {}, start: () => ({ ok: false }) }),
     messageBurstInstruction: () => '',
     createMainSessionMemoryToolAdapter,
+    ...overrides,
   })
   vm.runInContext(code, context)
   return { createLongTermMemory: context.createLongTermMemory, kernelMod, source }
 }
 
-export function createFacade(createLongTermMemory, dir, config = { mainSessionId: 'session-a' }) {
+export function createFacade(createLongTermMemory, dir, config = { mainSessionId: 'session-a' }, extra = {}) {
   return createLongTermMemory({
     dataDir: dir,
     getConfig: () => config,
     defineTool: spec => spec,
     logger: { warn() {} },
+    ...extra,
   })
 }
 
