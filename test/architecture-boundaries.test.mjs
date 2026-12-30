@@ -1,11 +1,13 @@
+import fs from 'node:fs'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {
   boundaryViolations, addedCyclePairs, classified, layerNames,
-  architectureRegressions, legacyCycles, classificationCoverage, enforceReleaseGraph,
+  architectureRegressions, legacyCycles, classificationCoverage, enforceReleaseGraph, boundLegacyCycles,
 } from '../scripts/architecture-boundaries.mjs'
 import {
   loadArchitectureManifests, validateArchitectureManifests, assertArchitectureManifests, openLegacyCycles,
+  enforceReleaseArchitecture,
 } from '../scripts/architecture-gates.mjs'
 
 test('classified kernel cannot import channel; application can import kernel',()=>{
@@ -365,4 +367,120 @@ test('A01 completed split history loses legacy cycle allowance while open histor
  assert.ok(missingCurrent.errors.some(error=>/current edge not in AST graph/.test(error)))
  const currentOk=validateArchitectureManifests({classified,edges:plannedEdges,cycles:legacyCycles,manifests:base})
  assert.deepEqual(currentOk.errors,[])
+})
+
+// Build a graph that is structurally consistent with the given cycle manifest, so cycle regressions
+// are tested through the real release combination gate rather than incidental manifest typos.
+const releaseCase=(mutate)=>{
+ const manifests=structuredClone(loadArchitectureManifests())
+ mutate?.(manifests)
+ const entries=Array.isArray(manifests.cycles?.cycles)?manifests.cycles.cycles:[]
+ const planned=entries.filter(e=>e&&e.status!=='implemented')
+ const done=entries.filter(e=>e&&e.status==='implemented')
+ const edges=[
+  ...planned.flatMap(e=>(e.currentEdges??[]).map(({from,to})=>({from,to}))),
+  ...done.flatMap(e=>[...(e.newEdges??[]),...(e.retainedEdges??[])].map(({from,to})=>({from,to}))),
+ ]
+ const graph={nodes:Object.keys(classified),edges,cycles:planned.map(e=>[...(e.members??[])]),dynamic:manifests.legacy.dynamicLoads.map(({from,kind,operand})=>({from,kind,operand})),unresolved:[]}
+ return {manifests,classifiedMap:classified,graph}
+}
+
+test('A01-R2 release gate rejects new SCC registered synchronously in manifest (A01-R)',()=>{
+ const a='dsh-dafeiyu-life/lib/durable-file-lock.mjs', b='dsh-dafeiyu-life/lib/context-budget.mjs'
+ const e1={from:a,to:b,symbols:['synthetic-flow']}, e2={from:b,to:a,symbols:['synthetic-return']}
+ // Control: without touching the manifest, a new SCC is already rejected by the combined gate.
+ const control=releaseCase()
+ control.graph.cycles=[...legacyCycles,[a,b]]
+ assert.throws(()=>enforceReleaseArchitecture(control.graph,{classifiedMap:control.classifiedMap,manifests:control.manifests}),/AST release dependency regression/)
+ // Attack: add SCC to AST cycles AND synchronously register it as planned-not-implemented in the editable manifest.
+ const attack=releaseCase(m=>{
+  m.cycles.cycles.push({id:'synthetic-new-scc',status:'planned-not-implemented',members:[a,b],currentEdges:[e1,e2],removedEdges:[e2],newEdges:[e1],retainedEdges:[e1],newModules:[],compatibility:['preserve behavior'],invariants:['no new cycles'],acceptance:['remove cycle']})
+ })
+ assert.throws(()=>enforceReleaseArchitecture(attack.graph,{classifiedMap:attack.classifiedMap,manifests:attack.manifests}),/AST release dependency regression/)
+ // Reviewer reproduction path: validateArchitectureManifests + enforceReleaseGraph(graph, openLegacyCycles(m)) must both reject.
+ const result=validateArchitectureManifests({classified,...attack.graph,legacyCycles,manifests:attack.manifests})
+ assert.equal(result.ok,false)
+ assert.ok(result.errors.some(error=>/open cycle exceeds approved legacy upper bound/.test(error)),JSON.stringify(result.errors))
+ assert.throws(()=>enforceReleaseGraph(attack.graph,openLegacyCycles(attack.manifests)),/AST release dependency regression/)
+ assert.equal(architectureRegressions(attack.graph,openLegacyCycles(attack.manifests)).expandedCycles.length>0,true)
+ // verify-patch-apply.mjs must call the shared combined gate rather than wiring manifest-derived allowance by hand.
+ const releaseSource=fs.readFileSync(new URL('../scripts/verify-patch-apply.mjs',import.meta.url),'utf8')
+ assert.match(releaseSource,/enforceReleaseArchitecture\(ast, \{ classifiedMap: classified, manifests: manifestDoc \}\)/)
+})
+
+test('A01-R2 release gate rejects enlarged historical SCC even when manifest is updated together',()=>{
+ const extraMember='dsh-dafeiyu-life/lib/durable-file-lock.mjs'
+ const attack=releaseCase(m=>{
+  const target=m.cycles.cycles[1]
+  target.members=[...target.members,extraMember]
+  target.currentEdges.push(
+   {from:extraMember,to:'dsh-dafeiyu-life/lib/storage-location.mjs',symbols:['synthetic-expand']},
+   {from:'dsh-dafeiyu-life/lib/storage-vision-cache-access.mjs',to:extraMember,symbols:['synthetic-expand']},
+  )
+ })
+ assert.deepEqual(attack.graph.cycles[1].slice().sort(),[...legacyCycles[1],extraMember].sort())
+ assert.throws(()=>enforceReleaseArchitecture(attack.graph,{classifiedMap:attack.classifiedMap,manifests:attack.manifests}),/AST release dependency regression/)
+ assert.equal(architectureRegressions(attack.graph,openLegacyCycles(attack.manifests)).expandedCycles.length>0,true)
+ const manifestResult=validateArchitectureManifests({classified,...attack.graph,legacyCycles,manifests:attack.manifests})
+ assert.equal(manifestResult.ok,false)
+ assert.ok(manifestResult.errors.some(error=>/open cycle exceeds approved legacy upper bound/.test(error)),JSON.stringify(manifestResult.errors))
+ // Module-set swap that keeps member count identical is still outside the approved group and rejected.
+ const swapped=releaseCase(m=>{
+  const target=m.cycles.cycles[1]
+  target.members=[target.members[0],extraMember]
+  target.currentEdges=[{from:target.members[0],to:extraMember,symbols:['x']},{from:extraMember,to:target.members[0],symbols:['y']}]
+ })
+ assert.throws(()=>enforceReleaseArchitecture(swapped.graph,{classifiedMap:swapped.classifiedMap,manifests:swapped.manifests}),/AST release dependency regression/)
+})
+
+test('A01-R2 completed historical cycles stay rejected on recurrence while open history may shrink',()=>{
+ // Positive shrink 1: entry0 removed from manifest (resolved), only cycle[1] remains open in manifest and AST.
+ const shrunkEntry=releaseCase(m=>{m.cycles.cycles.splice(0,1)})
+ assert.doesNotThrow(()=>enforceReleaseArchitecture(shrunkEntry.graph,{classifiedMap:shrunkEntry.classifiedMap,manifests:shrunkEntry.manifests}))
+ assert.deepEqual(shrunkEntry.graph.cycles.map(g=>[...g].sort()),[legacyCycles[1]].map(g=>[...g].sort()))
+ // Positive shrink 2: approved 3-member SCC shrinks to a 2-member subset in both manifest and current SCC list.
+ const shrunkMembers=releaseCase(m=>{
+  const target=m.cycles.cycles[0]
+  target.members=target.members.slice(1)
+  target.currentEdges=target.currentEdges.filter(edge=>target.members.includes(edge.from)&&target.members.includes(edge.to))
+  target.removedEdges=target.removedEdges.filter(edge=>target.currentEdges.some(c=>c.from===edge.from&&c.to===edge.to))
+  target.newEdges=target.currentEdges.map(edge=>({...edge}))
+  target.retainedEdges=[]
+ })
+ assert.equal(shrunkMembers.manifests.cycles.cycles[0].removedEdges.length>0,true)
+ assert.doesNotThrow(()=>enforceReleaseArchitecture(shrunkMembers.graph,{classifiedMap:shrunkMembers.classifiedMap,manifests:shrunkMembers.manifests}))
+ // Recurrence of full completed SCC without changing its implemented status -> rejected.
+ const recur=releaseCase(m=>{m.cycles.cycles[0].status='implemented'})
+ recur.graph.cycles=[...recur.graph.cycles,[...legacyCycles[0]]]
+ assert.throws(()=>enforceReleaseArchitecture(recur.graph,{classifiedMap:recur.classifiedMap,manifests:recur.manifests}),/AST release dependency regression/)
+ // Recurrence of even a 2-node subset of the completed 3-node SCC -> rejected (not re-admitted by legacyCycles).
+ const pairRecur=releaseCase(m=>{m.cycles.cycles[0].status='implemented'})
+ pairRecur.graph.cycles=[...pairRecur.graph.cycles,legacyCycles[0].slice(0,2)]
+ assert.throws(()=>enforceReleaseArchitecture(pairRecur.graph,{classifiedMap:pairRecur.classifiedMap,manifests:pairRecur.manifests}),/AST release dependency regression/)
+ // Deleting a completed entry from the manifest must not re-open allowance either.
+ const removedEntry=releaseCase(m=>{m.cycles.cycles.splice(1,1)})
+ assert.doesNotThrow(()=>enforceReleaseArchitecture(removedEntry.graph,{classifiedMap:removedEntry.classifiedMap,manifests:removedEntry.manifests}))
+ removedEntry.graph.cycles.push([...legacyCycles[1]])
+ assert.throws(()=>enforceReleaseArchitecture(removedEntry.graph,{classifiedMap:removedEntry.classifiedMap,manifests:removedEntry.manifests}),/AST release dependency regression/)
+ // Flipping an implemented entry back to planned without valid open-cycle edge evidence also fails.
+ const flipped=releaseCase(m=>{m.cycles.cycles[0].status='implemented'})
+ flipped.manifests.cycles.cycles[0].status='planned-not-implemented'
+ flipped.graph.cycles=[...flipped.graph.cycles,legacyCycles[0]]
+ assert.throws(()=>enforceReleaseArchitecture(flipped.graph,{classifiedMap:flipped.classifiedMap,manifests:flipped.manifests}))
+})
+
+test('A01-R2 zero-SCC release combination passes and missing manifest cycles fails closed',()=>{
+ const zero=releaseCase(m=>{m.cycles.cycles=[]})
+ assert.doesNotThrow(()=>enforceReleaseArchitecture(zero.graph,{classifiedMap:zero.classifiedMap,manifests:zero.manifests}))
+ assert.equal(zero.graph.cycles.length,0)
+ zero.graph.cycles=[legacyCycles[1].slice()]
+ assert.throws(()=>enforceReleaseArchitecture(zero.graph,{classifiedMap:zero.classifiedMap,manifests:zero.manifests}),/AST release dependency regression/)
+ // Missing/invalid open cycle list in manifest must not fall back to full legacyCycles allowance.
+ for(const badValue of [null,undefined]) {
+  const broken=releaseCase(m=>{if(badValue===null)m.cycles.cycles=null;else delete m.cycles.cycles})
+  assert.throws(()=>enforceReleaseArchitecture(broken.graph,{classifiedMap:broken.classifiedMap,manifests:broken.manifests}),/AST release dependency regression/)
+ }
+ assert.deepEqual(boundLegacyCycles(null),[])
+ assert.deepEqual(boundLegacyCycles([['x','y']]),[])
+ assert.deepEqual(boundLegacyCycles(legacyCycles).map(g=>[...g].sort()).sort(),legacyCycles.map(g=>[...g].sort()).sort())
 })

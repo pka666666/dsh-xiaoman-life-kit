@@ -4,7 +4,10 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { layerNames } from './architecture-boundaries.mjs'
+import {
+  layerNames, classified as defaultClassified, legacyCycles as approvedLegacyCycles,
+  boundLegacyCycles, architectureRegressions, enforceReleaseGraph,
+} from './architecture-boundaries.mjs'
 
 const manifestRoot = path.join(path.dirname(fileURLToPath(import.meta.url)), 'architecture-manifests')
 const manifestFiles = {
@@ -22,8 +25,9 @@ export function loadArchitectureManifests() {
   ]))
 }
 
-// Open historical SCCs are the only cycles still granted legacy allowance.
-// Entries marked implemented are completed history and must not be treated as open cycles.
+// Manifest-declared open historical SCCs (excludes status implemented).
+// Note: this is manifest input, not final release allowance; allowance must go through
+// boundLegacyCycles / enforceReleaseArchitecture so it never exceeds fixed approved legacyCycles.
 export function openLegacyCycles(manifests = loadArchitectureManifests()) {
   const entries = manifests?.cycles?.cycles
   if (!Array.isArray(entries)) return null
@@ -231,6 +235,17 @@ export function validateArchitectureManifests({
       const openEntries = entries.filter(entry => entry?.status !== 'implemented')
       if (!entries.length && knownCycles == null) fail('cycles: current SCC list required to confirm zero-cycle state')
       if (entries.some(entry => entry?.status === 'implemented') && !Array.isArray(edges)) fail('cycles: implemented history requires AST edge list')
+      // Fixed approved legacyCycles is the non-expandable upper bound. The editable manifest may only
+      // shrink or clear open entries; new or enlarged open groups are rejected here as well.
+      const openGroupKeys = []
+      for (const entry of openEntries) {
+        if (!Array.isArray(entry?.members) || !entry.members.length) continue
+        openGroupKeys.push(JSON.stringify([...entry.members].sort()))
+        if (!approvedLegacyCycles.some(group => entry.members.every(member => group.includes(member)))) {
+          fail(`cycles:${entry?.id}: open cycle exceeds approved legacy upper bound`)
+        }
+      }
+      if (duplicateIds(openGroupKeys).length) fail('cycles: duplicate open cycle member groups')
       if (knownCycles) {
         const current = knownCycles.map(group => JSON.stringify([...group].sort())).sort()
         const declared = openEntries.map(entry => JSON.stringify(Array.isArray(entry?.members) ? [...entry.members].sort() : [])).sort()
@@ -313,4 +328,22 @@ export function assertArchitectureManifests(input) {
   const result = validateArchitectureManifests(input)
   if (!result.ok) throw new Error('architecture manifest regression: ' + JSON.stringify(result.errors.slice(0, 30)) + ` (total ${result.errors.length})`)
   return result
+}
+
+// Single release AST architecture gate shared by scripts/verify-patch-apply.mjs and tests.
+// Allowance = manifest open cycles intersected with fixed approved legacyCycles (shrink/clear allowed,
+// add/expand and completed-cycle recurrence rejected). Both graph and manifest gates must pass.
+export function enforceReleaseArchitecture(graph, { classifiedMap = defaultClassified, manifests = loadArchitectureManifests() } = {}) {
+  const openCycles = openLegacyCycles(manifests)
+  if (!Array.isArray(openCycles)) {
+    throw new Error('AST release dependency regression: ' + JSON.stringify({ cycles: ['open cycle manifest missing or invalid'] }))
+  }
+  const allowedCycles = boundLegacyCycles(openCycles, approvedLegacyCycles)
+  const regressions = architectureRegressions(graph, allowedCycles)
+  enforceReleaseGraph(graph, allowedCycles)
+  const manifestResult = assertArchitectureManifests({
+    classified: classifiedMap, nodes: graph.nodes, edges: graph.edges, dynamic: graph.dynamic,
+    cycles: graph.cycles, legacyCycles: approvedLegacyCycles, manifests,
+  })
+  return { openCycles, allowedCycles, regressions, manifests: manifestResult }
 }

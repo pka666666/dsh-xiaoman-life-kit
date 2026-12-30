@@ -472,8 +472,21 @@ export const legacyCycles = Object.freeze([
  ['dsh-dafeiyu-life/lib/cold-state-snapshot.mjs','dsh-dafeiyu-life/lib/portable-disaster-queue.mjs','dsh-dafeiyu-life/lib/storage-migration-queue.mjs'],
  ['dsh-dafeiyu-life/lib/storage-location.mjs','dsh-dafeiyu-life/lib/storage-vision-cache-access.mjs'],
 ].map(Object.freeze))
+// legacyCycles is the fixed approved historical upper bound. Callers may pass a subset/shrunk set of
+// still-open groups, never brand-new groups or enlarged groups; non-arrays fail closed to no allowance.
+export function boundLegacyCycles(openCycles=legacyCycles, approvedCycles=legacyCycles) {
+ if(!Array.isArray(openCycles)||!Array.isArray(approvedCycles)) return []
+ const seen=new Set(), out=[]
+ for(const group of openCycles) {
+  if(!Array.isArray(group)||!group.length) continue
+  if(!approvedCycles.some(approved=>Array.isArray(approved)&&group.every(member=>approved.includes(member)))) continue
+  const key=JSON.stringify([...group].sort())
+  if(!seen.has(key)){seen.add(key);out.push([...group])}
+ }
+ return out
+}
 export function architectureRegressions(graph, openCycles=legacyCycles) {
- return { forbidden: boundaryViolations(graph), expandedCycles: addedCyclePairs(openCycles, graph.cycles) }
+ return { forbidden: boundaryViolations(graph), expandedCycles: addedCyclePairs(boundLegacyCycles(openCycles), graph.cycles) }
 }
 
 // Classification is coverage evidence, not approval of unknown modules.
