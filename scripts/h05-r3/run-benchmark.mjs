@@ -40,6 +40,9 @@ function requireRuntime() {
   const runtimePackagePath = join(RUNTIME_DIR, 'node_modules', 'sherpa-onnx-node', 'package.json')
   const runtimePackage = readJson(runtimePackagePath)
   if (runtimePackage.version !== '1.13.8') throw new Error('unexpected sherpa-onnx-node version: ' + runtimePackage.version)
+  const nativePackagePath = join(RUNTIME_DIR, 'node_modules', 'sherpa-onnx-win-x64', 'package.json')
+  const nativePackage = readJson(nativePackagePath)
+  if (nativePackage.version !== '1.13.8') throw new Error('unexpected sherpa-onnx-win-x64 version: ' + nativePackage.version)
   const localRequire = createRequire(join(RUNTIME_DIR, 'package.json'))
   const sherpa = localRequire('sherpa-onnx-node')
   return sherpa
