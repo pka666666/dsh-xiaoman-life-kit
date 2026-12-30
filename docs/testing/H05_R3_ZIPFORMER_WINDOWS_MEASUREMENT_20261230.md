@@ -113,21 +113,27 @@ management/status 已登记所有者在 2026-12-30 批准：
 
 sherpa-onnx-node 的 Node AudioTagging 包装层是同步 compute()，没有合作式 Abort/Cancel API；AudioTagging 与 OfflineStream 包装层也未提供显式 close/destroy 方法。故取消试验只验证隔离 worker 进程硬终止，不能宣称原生推理支持协作取消。进程退出后由操作系统回收该进程资源。
 
-### 5.1 结果状态
+### 5.1 当前执行结果与未执行项
+
+本轮没有获得可用的 Windows runner 作业。PR 分支的 GitHub Actions 尝试生成了 push workflow run #1005 和 #1007，但两个 run 均没有任何 job；PR 事件也没有返回可用 workflow run。空 run 不构成测试通过。本轮没有通过 Actions 下载模型或执行 Windows 原生推理。
+
+当前实际执行环境：Linux x86_64 容器，Node v22.16.0，5 个逻辑 CPU，容器可见内存约 5.8 GiB。它不是 Windows，且低于本测试脚本要求的 Node 24；因此不能加载 Windows x64 sherpa 原生包，也不能替代目标 Windows 性能数据。
+
+已完成的有限 smoke test：仅执行 generate-audio.mjs，在 Linux 本地生成 76 个原创 WAV（26 calibration、49 test、1 support），合计约 25.26 MB。该步骤只验证原创音频生成器，不包含模型推理、SAPI 语音、混合数据集、模型下载或分类准确率结果。
 
 | 项目 | 当前状态 |
 |---|---|
-| Windows runner 真实模型推理 | 等待 R3 PR 的 Windows job |
-| 模型 SHA-256 | 上游值已固定，runner 再校验 |
-| 标签 SHA-256 | 等待首次实际下载结果 |
-| 风/雨/流水/语音/音乐分类指标 | 等待 runner 输出 |
-| 混合与弱背景音乐漏检 | 等待 runner 输出 |
-| 1/2/4 线程性能 | 等待 runner 输出 |
-| 峰值内存、CPU、RTF、p50/p95 | 等待 runner 输出 |
-| 取消/异常/重复调用稳定性 | 等待 runner 输出 |
-| 所有者工作站本机性能 | 未执行；当前可用执行容器为 Linux，Windows runner 是 GitHub-hosted，不是所有者电脑 |
+| Zipformer 权重下载 | 未执行；上游 revision/SHA 已固定，未产生本地权重文件 |
+| 标签下载及 SHA-256 | 未执行 |
+| Windows sherpa 原生运行时加载 | 未执行 |
+| 风/雨/流水/语音/音乐真实模型分类 | 未执行 |
+| 混合与弱背景音乐漏检 | 未执行 |
+| 1/2/4 线程性能 | 未执行 |
+| 峰值内存、CPU、RTF、p50/p95 | 未执行 |
+| 取消/异常/重复调用稳定性 | 未执行 |
+| 所有者工作站本机性能 | 未执行；本轮没有访问所有者 Windows 工作站 |
 
-Windows job 上传 assets-manifest.json、各线程原始推理 JSON、scores.csv、raw-events.csv 和 summary.json。工件不包含模型权重或 WAV。报告应以工件中的原始数据回填，不以公开基准代替。
+为使所有者能在真实 Windows 主机上完成已授权实测，已增加 scripts/h05-r3/run-local.ps1、README.md 和可选 owner-audio-manifest.example.json。脚本只在临时目录下载模型/标签/许可证、安装固定 sherpa-onnx-node@1.13.8、生成原创音频、执行分类和输出原始结果；不会修改项目依赖或上传音频。
 
 ## 6. 正式接入可行性判定规则
 
@@ -143,7 +149,7 @@ Windows job 上传 assets-manifest.json、各线程原始推理 JSON、scores.cs
 
 ## 7. 可复现执行
 
-Windows runner 在 R3 PR 的 H05-R3 acoustic tagging (isolated Windows) job 中自动执行：
+若候选分支 push / Windows Actions job 可用，runner 自动执行以下步骤；若 Actions 仍无法创建 job，所有者可在 Windows PowerShell 5.1 中执行 scripts/h05-r3/run-local.ps1：
 
 1. node scripts/h05-r3/download-assets.mjs
 2. npm install --prefix H05_R3_RUNTIME_DIR --no-save --no-audit --no-fund --package-lock=false sherpa-onnx-node@1.13.8
@@ -166,6 +172,6 @@ Windows runner 在 R3 PR 的 H05-R3 acoustic tagging (isolated Windows) job 中�
 
 ## 9. 当前结论
 
-本报告的自动化隔离验证框架已经建立；实际 Windows 推理和资源测量须以 R3 PR 对应的 Windows job 与上传工件为准。合成素材不替代真实田野录音。未完成真实素材验证前，不能给出正式接入结论，也不能产生 verified-acoustic 证据。
+本轮只完成测试框架、模型资产固定、Windows 本地执行脚本和原创合成音频生成 smoke test；没有下载权重，没有执行 sherpa 模型推理，没有真实分类准确率或 Windows 性能测量。合成素材不替代真实田野录音。需要在所有者 Windows 主机上执行 run-local.ps1，并在获得所有者提供的真实合法素材后补做独立现场验证。未完成上述测试前，不能给出正式接入结论，也不能产生 verified-acoustic 证据。
 
 T05/T07 不放行；PR 保持 Draft，不合并、不部署。
