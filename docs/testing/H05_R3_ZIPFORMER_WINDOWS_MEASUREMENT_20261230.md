@@ -120,7 +120,7 @@ sherpa-onnx-node 的 Node AudioTagging 包装层是同步 compute()，没有合�
 
 当前实际执行环境：Linux x86_64 容器，Node v22.16.0，5 个逻辑 CPU，容器可见内存约 5.8 GiB。它不是 Windows，且低于本测试脚本要求的 Node 24；因此不能加载 Windows x64 sherpa 原生包，也不能替代目标 Windows 性能数据。
 
-已完成的有限 smoke test：仅执行 generate-audio.mjs，在 Linux 本地生成 76 个原创 WAV（26 calibration、49 test、1 support），合计约 25.26 MB。该步骤只验证原创音频生成器，不包含模型推理、SAPI 语音、混合数据集、模型下载或分类准确率结果。
+已完成的有限 smoke test：仅执行 generate-audio.mjs，在 Linux 本地生成 76 个原创 WAV（26 calibration、49 test、1 support），合计 26,483,344 bytes（25.26 MiB）；76 个文件 SHA-256 全部唯一。首次检查发现极低雨声样本经 PCM16 量化后变成了全零静音，与静音样本哈希重复；已把合成信号幅度从 0.00002 调整为 0.001，重跑测得该 10 秒样本 RMS 为 -82.47 dBFS、峰值 0.000732，仍低于 -66 dBFS 质量门禁，因此应返回 unknown。这个结果只验证素材生成和量化/质量门禁，不是模型分类结果。该步骤不包含模型推理、SAPI 语音、混合数据集、模型下载或分类准确率结果。
 
 | 项目 | 当前状态 |
 |---|---|
