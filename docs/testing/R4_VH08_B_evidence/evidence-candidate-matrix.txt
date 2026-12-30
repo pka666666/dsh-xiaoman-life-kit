@@ -1,0 +1,38 @@
+=== 被测文件: candidate (D:\WB\Temp\2026-12-30-22-57-32\candidate\overlay\dsh-dafeiyu-life\lib\owner-dm-agent.mjs) ===
+ok   - S1 正常回复发送 1 条
+ok   - S1 结果 ok 且 done
+ok   - S1b 正常 like 执行 1 次
+ok   - S1b 写结果 confirmed
+ok   - S1b 不谎称未完成
+ok   - S2 切号后 0 发送
+ok   - S2 无跨账号气泡
+ok   - S2 结果不 ok
+ok   - S3 flip-epoch 思考期切换 0 发送
+ok   - S3 flip-tag 思考期切换 0 发送
+ok   - S4 思考期代次切换 like 未派发
+ok   - S4 无气泡
+ok   - S4b 思考期 tag 切换 like 未派发
+ok   - S4c like 在原绑定下派发 1 次
+ok   - S4c writeOutcome 如实 confirmed
+ok   - S4c 切号后无气泡
+ok   - S4c 回合停止不续
+ok   - S5 like 已在原账号执行 1 次
+ok   - S5 writeOutcome 保持 confirmed
+ok   - S5 切号后无气泡
+ok   - S6 只发出首条
+ok   - S6 无第二条跨账号
+ok   - S6 burst partial 且 confirmed=1
+ok   - S6 条目记 partial
+ok   - S7 首条发出后停止
+ok   - S7 首条按原绑定准入
+ok   - S7 无气泡在新账号下准入
+ok   - S8 writeOutcome=unknown
+ok   - S8 不盲重试（只 1 次写尝试）
+ok   - S8 无确认气泡
+ok   - S9 纯代次切换沉默续聊被拦
+ok   - S9b probe 期间代次切换被拦
+ok   - S9c 正常沉默续聊仍可发（不误拦）
+ok   - S10 批次不跨账号继续
+ok   - S11 切号后无经历/回执投影
+
+# pass=35 fail=0

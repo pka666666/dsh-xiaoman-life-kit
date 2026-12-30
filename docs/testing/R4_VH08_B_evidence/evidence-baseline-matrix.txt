@@ -1,0 +1,39 @@
+=== 被测文件: baseline (D:\WB\Temp\2026-12-30-22-57-32\acceptance\baseline-owner-dm-agent.mjs) ===
+ok   - S1 正常回复发送 1 条
+ok   - S1 结果 ok 且 done
+ok   - S1b 正常 like 执行 1 次
+FAIL - S1b 写结果 confirmed  | undefined
+ok   - S1b 不谎称未完成
+FAIL - S2 切号后 0 发送  | [{"text":"好呀。","tag":"b1b2c3d4e5f60718","epoch":2}]
+FAIL - S2 无跨账号气泡
+FAIL - S2 结果不 ok
+FAIL - S3 flip-epoch 思考期切换 0 发送  | [{"text":"好呀。","tag":"a1b2c3d4e5f60718","epoch":2}]
+FAIL - S3 flip-tag 思考期切换 0 发送  | [{"text":"好呀。","tag":"b1b2c3d4e5f60718","epoch":1}]
+FAIL - S4 思考期代次切换 like 未派发  | [{"tag":"a1b2c3d4e5f60718","epoch":2,"isCurrentFn":false,"isCurrentNow":null}]
+FAIL - S4 无气泡
+FAIL - S4b 思考期 tag 切换 like 未派发  | [{"tag":"b1b2c3d4e5f60718","epoch":1,"isCurrentFn":false,"isCurrentNow":null}]
+FAIL - S4c like 在原绑定下派发 1 次  | [{"tag":"a1b2c3d4e5f60718","epoch":1,"isCurrentFn":false,"isCurrentNow":null}]
+FAIL - S4c writeOutcome 如实 confirmed  | undefined
+FAIL - S4c 切号后无气泡
+FAIL - S4c 回合停止不续
+ok   - S5 like 已在原账号执行 1 次
+FAIL - S5 writeOutcome 保持 confirmed  | undefined
+FAIL - S5 切号后无气泡
+FAIL - S6 只发出首条  | [{"text":"第一条。","tag":"a1b2c3d4e5f60718","epoch":1},{"text":"第二条。","tag":"b1b2c3d4e5f60718","epoch":2}]
+FAIL - S6 无第二条跨账号
+FAIL - S6 burst partial 且 confirmed=1  | {"status":"confirmed","planned":2,"confirmed":2,"reason":""}
+FAIL - S6 条目记 partial
+FAIL - S7 首条发出后停止  | [{"text":"第一条。","tag":"a1b2c3d4e5f60718","epoch":1},{"text":"第二条。","tag":"b1b2c3d4e5f60718","epoch":2}]
+FAIL - S7 首条按原绑定准入  | [{"text":"第一条。","tag":"a1b2c3d4e5f60718","epoch":1},{"text":"第二条。","tag":"b1b2c3d4e5f60718","epoch":2}]
+FAIL - S7 无气泡在新账号下准入
+FAIL - S8 writeOutcome=unknown  | undefined
+ok   - S8 不盲重试（只 1 次写尝试）
+FAIL - S8 无确认气泡
+FAIL - S9 纯代次切换沉默续聊被拦  | [{"text":"好呀。","tag":"a1b2c3d4e5f60718","epoch":2}]
+FAIL - S9b probe 期间代次切换被拦  | [{"text":"好呀。","tag":"a1b2c3d4e5f60718","epoch":2}]
+ok   - S9c 正常沉默续聊仍可发（不误拦）
+ok   - S10 批次不跨账号继续
+FAIL - S11 切号后无经历/回执投影  | [{"kind":"experience","flippedAtCall":false,"currentNow":null},{"kind":"reply","flippedAtCall":true,"currentNow":null}]
+
+# pass=8 fail=27
+失败项: S1b 写结果 confirmed ; S2 切号后 0 发送 ; S2 无跨账号气泡 ; S2 结果不 ok ; S3 flip-epoch 思考期切换 0 发送 ; S3 flip-tag 思考期切换 0 发送 ; S4 思考期代次切换 like 未派发 ; S4 无气泡 ; S4b 思考期 tag 切换 like 未派发 ; S4c like 在原绑定下派发 1 次 ; S4c writeOutcome 如实 confirmed ; S4c 切号后无气泡 ; S4c 回合停止不续 ; S5 writeOutcome 保持 confirmed ; S5 切号后无气泡 ; S6 只发出首条 ; S6 无第二条跨账号 ; S6 burst partial 且 confirmed=1 ; S6 条目记 partial ; S7 首条发出后停止 ; S7 首条按原绑定准入 ; S7 无气泡在新账号下准入 ; S8 writeOutcome=unknown ; S8 无确认气泡 ; S9 纯代次切换沉默续聊被拦 ; S9b probe 期间代次切换被拦 ; S11 切号后无经历/回执投影

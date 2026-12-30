@@ -1,0 +1,17 @@
+ok   - W1 runOwnerDmAction current() 要求 isCurrent()===true
+ok   - W2 runOwnerDmAction 双因子：blocked + trustedLifeAccountTag 纳入 current()
+ok   - W3 like/collect/follow/unfollow/dm/comment 全部经 scopedCall
+ok   - W4 scopedCall 传 isCurrent:current + beforeDispatch 准入
+ok   - W5 call() 解构 isCurrent/beforeDispatch 并在 beforeRequest 复核
+ok   - W6 executeWrite 透传 isCurrent:step.isCurrent
+ok   - W7 owner-DM send 适配器要求 isCurrent()===true
+ok   - W8 send 经 lifeDmWithReceipt 且透传 isCurrent
+ok   - W9 lifeDmWithReceipt 事务执行前 isCurrent 拒绝(notAttempted)
+ok   - W10 bili_send_message wire 携带 isCurrent+beforeDispatch
+ok   - W11 评论草稿模型返回后 current() 复核
+ok   - W12 daily-dynamic publish 启动前 isCurrent 拦截(owner-account-changed)
+ok   - W13 正常手动授权路径 callOwnerManual 保持独立（未改）
+ok   - W14 runOwnerDmAction 仅定义+executeWrite 两处出现（无旁路调用方）
+ok   - W15 回执/经历投影 isCurrent 收口
+
+# wiring pass=15 fail=0
