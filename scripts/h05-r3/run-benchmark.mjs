@@ -213,6 +213,13 @@ async function worker(threads) {
   const moduleLoadMs = Number(process.hrtime.bigint() - startLoad) / 1e6
   const modelStart = process.hrtime.bigint()
   const tagger = createTagger(sherpa, threads)
+  const lifecycleProbeStream = tagger.createStream()
+  const nativeLifecycle = {
+    audioTaggingHasExplicitClose: typeof tagger.close === 'function',
+    offlineStreamHasExplicitClose: typeof lifecycleProbeStream.close === 'function',
+    offlineStreamHasExplicitDestroy: typeof lifecycleProbeStream.destroy === 'function',
+    computeIsSynchronous: true,
+  }
   const modelInitMs = Number(process.hrtime.bigint() - modelStart) / 1e6
   const dataset = readJson(DATASET_PATH)
   const rows = dataset.rows.filter(row => row.split === 'calibration' || row.split === 'test')
@@ -309,6 +316,7 @@ async function worker(threads) {
       logicalCpuCount: cpus().length,
       totalMemoryBytes: totalmem(),
     },
+    nativeLifecycle,
     timing: {
       moduleLoadMs: Number(moduleLoadMs.toFixed(3)),
       modelInitMs: Number(modelInitMs.toFixed(3)),
