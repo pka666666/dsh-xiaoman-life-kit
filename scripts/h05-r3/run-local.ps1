@@ -28,6 +28,9 @@ if (-not (Get-Command npm -ErrorAction SilentlyContinue)) {
   throw 'npm is required.'
 }
 
+foreach ($path in @($env:H05_R3_AUDIO_DIR, $env:H05_R3_RESULTS_DIR, (Join-Path $env:H05_R3_WORK_DIR 'model'), $env:H05_R3_RUNTIME_DIR)) {
+  if (Test-Path -LiteralPath $path) { Remove-Item -LiteralPath $path -Recurse -Force }
+}
 New-Item -ItemType Directory -Force -Path $env:H05_R3_WORK_DIR, $env:H05_R3_AUDIO_DIR, $env:H05_R3_RESULTS_DIR, $env:H05_R3_RUNTIME_DIR | Out-Null
 Push-Location $repoRoot
 try {
