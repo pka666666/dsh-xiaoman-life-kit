@@ -43,7 +43,7 @@ jobs:
 
   h05-r3-acoustic:
     name: H05-R3 acoustic tagging (isolated Windows)
-    if: ${{ (github.event_name == 'pull_request' && contains(github.event.pull_request.title, 'R4-H05-R3')) || (github.event_name == 'push' && github.ref == 'refs/heads/codex/r4-h05-r3-zipformer-isolated-20261230') }}
+    if: ${{ github.event_name == 'push' }}
     runs-on: windows-latest
     timeout-minutes: 35
     env:
