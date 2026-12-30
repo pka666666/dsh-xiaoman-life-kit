@@ -372,6 +372,7 @@ async function worker(threads) {
     timing: {
       moduleLoadMs: Number(moduleLoadMs.toFixed(3)),
       modelInitMs: Number(modelInitMs.toFixed(3)),
+      coldStartTotalMs: Number((moduleLoadMs + modelInitMs).toFixed(3)),
       datasetComputeP50Ms: percentile(latencies, 0.5),
       datasetComputeP95Ms: percentile(latencies, 0.95),
       repeated10sP50Ms: percentile(repeatedLatencies, 0.5),
@@ -534,6 +535,7 @@ async function main() {
       threads: result.threads,
       moduleLoadMs: result.timing.moduleLoadMs,
       modelInitMs: result.timing.modelInitMs,
+      coldStartTotalMs: result.timing.coldStartTotalMs,
       repeated10sP50Ms: result.timing.repeated10sP50Ms,
       repeated10sP95Ms: result.timing.repeated10sP95Ms,
       repeated10sRtfP50: result.timing.repeated10sRtfP50,
