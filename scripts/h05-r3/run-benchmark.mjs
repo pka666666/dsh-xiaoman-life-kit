@@ -2,9 +2,9 @@ import { createRequire } from 'node:module'
 import { spawn } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { mkdirSync, readFileSync, writeFileSync, existsSync, readdirSync, statSync } from 'node:fs'
-import { join } from 'node:path'
+import { join, resolve } from 'node:path'
 import { tmpdir, cpus, totalmem, platform, release, arch } from 'node:os'
-import { fileURLToPath } from 'node:url'
+import { fileURLToPath, pathToFileURL } from 'node:url'
 
 const SCRIPT = fileURLToPath(import.meta.url)
 const WORK_DIR = process.env.H05_R3_WORK_DIR || join(tmpdir(), 'xiaoman-h05-r3')
@@ -18,12 +18,19 @@ const LABELS_PATH = join(MODEL_DIR, 'class_labels_indices.csv')
 const EXPECTED_MODEL_REPOSITORY = 'k2-fsa/sherpa-onnx-zipformer-small-audio-tagging-2024-04-15'
 const EXPECTED_MODEL_REVISION = 'c24f9d0fdf7d0b8c0c4f9733aa0cac51fda10c95'
 const EXPECTED_MODEL_SHA256 = '69304b8a1b96bbe6b7d16c24079f0732c65faf3568a14cb82a8238c709afe76c'
+const EXPECTED_LABELS_SHA256 = 'cdd1049833c4b86127c2773ac0d14a2754b6a6d0d1798002ed5c66e699708429'
+export const EXPECTED_LABELS_SHA256_PIN = EXPECTED_LABELS_SHA256
 const EXPECTED_RUNTIME_INTEGRITY = 'sha512-MsDMBdhLFTZ1GwvcGSSQhnS7g/EA8OMH6IYysCVUOM7j8Icty9KRc0E6YT1A5fWBsZwRfKOeh88QC95aRvS8ag=='
 const EXPECTED_WINDOWS_NATIVE_INTEGRITY = 'sha512-oZF1c9VPOKtMwn83Bboc5XSWL+76BRoyB3eUuVnCknBKxwSULZU2Foia9VHWzU+n4I12rPsP6z6H9Rp1hD9o8g=='
 const EXPLORATORY_CALIBRATION_PRECISION_FLOOR = 0.90
 const DATASET_PATH = join(AUDIO_DIR, 'dataset.json')
+export const MIN_COMPUTE_DURATION_SECONDS = 0.1
+export const MIN_COMPUTE_SAMPLES = Math.round(SAMPLE_RATE * MIN_COMPUTE_DURATION_SECONDS)
+const IS_DIRECT_ENTRY = Boolean(process.argv[1]) && (platform() === 'win32'
+  ? resolve(process.argv[1]).toLowerCase() === SCRIPT.toLowerCase()
+  : resolve(process.argv[1]) === SCRIPT)
 
-const GROUP_LABELS = {
+export const GROUP_LABELS = {
   wind: ['Wind', 'Wind noise (microphone)', 'Rustling leaves'],
   rain: ['Rain', 'Raindrop', 'Rain on surface'],
   water: ['Water', 'Stream', 'Waterfall', 'Ocean', 'Waves, surf', 'Gurgling', 'Trickle, dribble', 'Liquid'],
@@ -31,7 +38,7 @@ const GROUP_LABELS = {
   music: ['Music', 'Background music', 'Song', 'Soundtrack music', 'Musical instrument', 'Piano', 'Guitar', 'Pop music', 'Rock music', 'Classical music'],
   other: ['Typing', 'Footsteps', 'Walk, footsteps', 'Door', 'Knock', 'Engine', 'Mechanical fan', 'Clapping', 'Applause'],
 }
-const GROUPS = Object.keys(GROUP_LABELS)
+export const GROUPS = Object.keys(GROUP_LABELS)
 
 function readJson(path) {
   return JSON.parse(readFileSync(path, 'utf8').replace(/^\uFEFF/, ''))
@@ -39,6 +46,95 @@ function readJson(path) {
 
 function digest(path) {
   return createHash('sha256').update(readFileSync(path)).digest('hex')
+}
+
+export class InputValidationError extends Error {
+  constructor(code, message) {
+    super(message)
+    this.name = 'InputValidationError'
+    this.code = code
+  }
+}
+
+export class NativeOutputValidationError extends Error {
+  constructor(code, message) {
+    super(message)
+    this.name = 'NativeOutputValidationError'
+    this.code = code
+  }
+}
+
+export function classifyComputeInput(samples, sampleRate) {
+  if (!samples || typeof samples.length !== 'number' || !Number.isInteger(samples.length) || samples.length < 0) {
+    return { ok: false, code: 'invalid-samples-container' }
+  }
+  if (samples.length === 0) return { ok: false, code: 'empty-samples' }
+  if (!Number.isFinite(sampleRate) || sampleRate !== SAMPLE_RATE) {
+    return { ok: false, code: 'unsupported-sample-rate' }
+  }
+  if (samples.length < MIN_COMPUTE_SAMPLES) {
+    return { ok: false, code: 'input-too-short', sampleCount: samples.length, minimumSamples: MIN_COMPUTE_SAMPLES, minimumDurationSeconds: MIN_COMPUTE_DURATION_SECONDS }
+  }
+  let nonFiniteSampleCount = 0
+  for (let index = 0; index < samples.length; index += 1) {
+    if (!Number.isFinite(samples[index])) nonFiniteSampleCount += 1
+  }
+  if (nonFiniteSampleCount > 0) return { ok: false, code: 'non-finite-samples', nonFiniteSampleCount }
+  return {
+    ok: true,
+    sampleCount: samples.length,
+    sampleRate,
+    durationSeconds: samples.length / sampleRate,
+    minimumDurationSeconds: MIN_COMPUTE_DURATION_SECONDS,
+  }
+}
+
+export function assertComputeInput(samples, sampleRate) {
+  const result = classifyComputeInput(samples, sampleRate)
+  if (!result.ok) {
+    throw new InputValidationError(result.code, 'compute input rejected before native call: ' + result.code)
+  }
+  return result
+}
+
+export function validateNativeEvents(events) {
+  if (!Array.isArray(events) || events.length === 0) {
+    throw new NativeOutputValidationError('empty-events', 'native compute returned no events')
+  }
+  const names = new Set()
+  const normalized = []
+  for (const event of events) {
+    if (!event || typeof event.name !== 'string' || !event.name) {
+      throw new NativeOutputValidationError('invalid-event-name', 'native compute returned an event without a label name')
+    }
+    if (names.has(event.name)) {
+      throw new NativeOutputValidationError('duplicate-event-name', 'native compute returned a duplicate label name')
+    }
+    names.add(event.name)
+    const prob = Number(event.prob)
+    if (!Number.isFinite(prob)) {
+      throw new NativeOutputValidationError('non-finite-probability', 'native compute returned a non-finite probability')
+    }
+    if (prob < -1e-6 || prob > 1.000001) {
+      throw new NativeOutputValidationError('probability-out-of-range', 'native compute returned a probability outside [0, 1]')
+    }
+    const index = Number(event.index)
+    if (!Number.isInteger(index) || index < 0) {
+      throw new NativeOutputValidationError('invalid-event-index', 'native compute returned an invalid class index')
+    }
+    normalized.push({ index, name: event.name, prob })
+  }
+  return normalized
+}
+
+export function computeRtf(computeMs, durationSeconds) {
+  if (!Number.isFinite(computeMs) || !Number.isFinite(durationSeconds) || durationSeconds <= 0) return null
+  return Number((computeMs / 1000 / durationSeconds).toFixed(7))
+}
+
+export function maxRssToBytes(maxRssRaw) {
+  if (!Number.isFinite(maxRssRaw) || maxRssRaw < 0) return null
+  return maxRssRaw * 1024
 }
 
 function replaceInsensitive(source, search, replacement) {
@@ -90,12 +186,15 @@ function verifyAssets() {
   if (manifest.assets.model.sha256 !== EXPECTED_MODEL_SHA256) {
     throw new Error('assets manifest model SHA-256 does not match the approved pin')
   }
+  if (manifest.assets.labels?.sha256 !== EXPECTED_LABELS_SHA256 || manifest.assets.labels?.expectedSha256 !== EXPECTED_LABELS_SHA256) {
+    throw new Error('assets manifest labels SHA-256 does not match the approved measured pin')
+  }
   const actualModelSha256 = digest(MODEL_PATH)
   const actualLabelsSha256 = digest(LABELS_PATH)
-  if (actualModelSha256 !== manifest.assets.model.sha256) {
+  if (actualModelSha256 !== EXPECTED_MODEL_SHA256) {
     throw new Error('model SHA-256 changed after download: ' + actualModelSha256)
   }
-  if (actualLabelsSha256 !== manifest.assets.labels.sha256) {
+  if (actualLabelsSha256 !== EXPECTED_LABELS_SHA256) {
     throw new Error('labels SHA-256 changed after download: ' + actualLabelsSha256)
   }
   return manifest
@@ -149,14 +248,21 @@ function requireRuntime() {
   if (nativePackage.name !== 'sherpa-onnx-win-x64' || nativePackage.version !== '1.13.8') {
     throw new Error('unexpected sherpa-onnx-win-x64 package: ' + nativePackage.name + '@' + nativePackage.version)
   }
-  const runtimeLock = readJson(join(RUNTIME_DIR, 'package-lock.json'))
+  const runtimeLockPath = join(RUNTIME_DIR, 'package-lock.json')
+  if (!existsSync(runtimeLockPath)) {
+    throw new Error('runtime root package-lock.json is missing; root lock generation is required for integrity verification')
+  }
+  const runtimeLock = readJson(runtimeLockPath)
+  if (!runtimeLock || typeof runtimeLock !== 'object' || runtimeLock.lockfileVersion === undefined) {
+    throw new Error('runtime root package-lock.json is invalid')
+  }
   const runtimeLockEntry = runtimeLock.packages?.['node_modules/sherpa-onnx-node']
   const nativeLockEntry = runtimeLock.packages?.['node_modules/sherpa-onnx-win-x64']
-  if (runtimeLockEntry?.integrity !== EXPECTED_RUNTIME_INTEGRITY) {
-    throw new Error('sherpa-onnx-node tarball integrity does not match the DSH Host lockfile')
+  if (runtimeLockEntry?.version !== '1.13.8' || runtimeLockEntry?.integrity !== EXPECTED_RUNTIME_INTEGRITY) {
+    throw new Error('sherpa-onnx-node version/tarball integrity does not match the DSH Host lockfile')
   }
-  if (nativeLockEntry?.integrity !== EXPECTED_WINDOWS_NATIVE_INTEGRITY) {
-    throw new Error('sherpa-onnx-win-x64 tarball integrity does not match the DSH Host lockfile')
+  if (nativeLockEntry?.version !== '1.13.8' || nativeLockEntry?.integrity !== EXPECTED_WINDOWS_NATIVE_INTEGRITY) {
+    throw new Error('sherpa-onnx-win-x64 version/tarball integrity does not match the DSH Host lockfile')
   }
   const localRequire = createRequire(join(RUNTIME_DIR, 'package.json'))
   const sherpa = localRequire('sherpa-onnx-node')
@@ -174,11 +280,17 @@ function createTagger(sherpa, threads) {
   })
 }
 
-function qualityOf(samples, sampleRate) {
+export function qualityOf(samples, sampleRate) {
   let sum = 0
   let peak = 0
   let clipped = 0
-  for (const sample of samples) {
+  let nonFiniteSampleCount = 0
+  for (let index = 0; index < samples.length; index += 1) {
+    const sample = samples[index]
+    if (!Number.isFinite(sample)) {
+      nonFiniteSampleCount += 1
+      continue
+    }
     const value = Math.abs(sample)
     if (value > peak) peak = value
     if (value >= 0.985) clipped += 1
@@ -186,9 +298,11 @@ function qualityOf(samples, sampleRate) {
   }
   const rms = Math.sqrt(sum / Math.max(1, samples.length))
   const dbfs = rms > 0 ? 20 * Math.log10(rms) : -Infinity
-  const duration = samples.length / sampleRate
+  const duration = sampleRate > 0 ? samples.length / sampleRate : 0
   const clippedRatio = clipped / Math.max(1, samples.length)
   const reasons = []
+  if (samples.length === 0) reasons.push('empty-samples')
+  if (nonFiniteSampleCount > 0) reasons.push('non-finite-samples')
   if (sampleRate !== 16000) reasons.push('sample-rate-not-16khz')
   if (duration < 1) reasons.push('duration-under-1s')
   if (dbfs < -66) reasons.push('signal-below-quality-floor')
@@ -200,22 +314,45 @@ function qualityOf(samples, sampleRate) {
     rmsDbfs: Number.isFinite(dbfs) ? Number(dbfs.toFixed(2)) : null,
     peak: Number(peak.toFixed(5)),
     clippedRatio: Number(clippedRatio.toFixed(6)),
+    nonFiniteSampleCount,
   }
 }
 
-function scoreGroups(events) {
+export function scoreGroups(events, labelCount = null) {
   const byName = new Map(events.map(event => [event.name, Number(event.prob)]))
   const scores = {}
+  const scoreStatus = {}
+  const unknownScoreGroups = []
+  const unreturnedLabels = {}
   for (const [group, labels] of Object.entries(GROUP_LABELS)) {
-    scores[group] = Number(Math.max(0, ...labels.map(label => byName.get(label) || 0)).toFixed(8))
+    const returnedLabels = labels.filter(label => byName.has(label))
+    unreturnedLabels[group] = labels.filter(label => !byName.has(label))
+    if (returnedLabels.length === 0) {
+      scores[group] = null
+      scoreStatus[group] = 'not-returned-in-top-k'
+      unknownScoreGroups.push(group)
+    } else {
+      scores[group] = Number(Math.max(...returnedLabels.map(label => byName.get(label))).toFixed(8))
+      scoreStatus[group] = 'observed-in-top-k'
+    }
   }
-  return scores
+  const returnedEventCount = events.length
+  return {
+    scores,
+    scoreStatus,
+    unknownScoreGroups,
+    unreturnedLabels,
+    returnedEventCount,
+    topKTruncated: labelCount === null ? null : returnedEventCount < labelCount,
+  }
 }
 
 function computeOne(tagger, sherpa, samples, sampleRate) {
+  assertComputeInput(samples, sampleRate)
   const stream = tagger.createStream()
   stream.acceptWaveform({ sampleRate, samples })
-  return tagger.compute(stream, -1)
+  const events = tagger.compute(stream, -1)
+  return validateNativeEvents(events)
 }
 
 function percentile(values, fraction) {
@@ -243,14 +380,25 @@ function groupIsExpected(row, group) {
   return expectedGroups(row).includes(group)
 }
 
-function calibrateThreshold(rows, group) {
+export function hasObservedScore(row, group) {
+  const score = row?.scores?.[group]
+  return score !== null && score !== undefined && Number.isFinite(score)
+}
+
+function thresholdIsUsable(threshold) {
+  return threshold !== null && threshold !== undefined && Number.isFinite(threshold)
+}
+
+export function calibrateThreshold(rows, group) {
   const samples = rows.filter(row => row.split === 'calibration' && row.quality.ok)
+  const observedSamples = samples.filter(row => hasObservedScore(row, group))
   const positives = samples.filter(row => groupIsExpected(row, group)).length
   const negatives = samples.length - positives
+  const unknownScoreRows = samples.length - observedSamples.length
   if (positives < 3 || negatives < 6) {
-    return { threshold: null, reason: 'insufficient-calibration-support', positives, negatives }
+    return { threshold: null, reason: 'insufficient-calibration-support', positives, negatives, unknownScoreRows }
   }
-  const candidates = [...new Set(samples.map(row => row.scores[group]))].sort((a, b) => a - b)
+  const candidates = [...new Set(observedSamples.map(row => row.scores[group]))].sort((a, b) => a - b)
   candidates.push(1.000001)
   let best = null
   for (const threshold of candidates) {
@@ -258,7 +406,7 @@ function calibrateThreshold(rows, group) {
     let fp = 0
     let fn = 0
     for (const row of samples) {
-      const predicted = row.scores[group] >= threshold
+      const predicted = hasObservedScore(row, group) && row.scores[group] >= threshold
       const expected = groupIsExpected(row, group)
       if (predicted && expected) tp += 1
       else if (predicted && !expected) fp += 1
@@ -271,17 +419,41 @@ function calibrateThreshold(rows, group) {
     }
   }
   return best
-    ? { threshold: Number(best.threshold.toFixed(8)), calibrationPrecision: Number(best.precision.toFixed(4)), calibrationRecall: Number(best.recall.toFixed(4)), positives, negatives, rule: 'exploratory-only highest-recall threshold with calibration precision >= ' + EXPLORATORY_CALIBRATION_PRECISION_FLOOR }
-    : { threshold: null, reason: 'no-threshold-meets-exploratory-calibration-precision-floor', positives, negatives }
+    ? {
+      threshold: Number(best.threshold.toFixed(8)),
+      calibrationPrecision: Number(best.precision.toFixed(4)),
+      calibrationRecall: Number(best.recall.toFixed(4)),
+      positives,
+      negatives,
+      unknownScoreRows,
+      observedScoreRows: observedSamples.length,
+      rule: 'exploratory-only highest-recall threshold with calibration precision >= ' + EXPLORATORY_CALIBRATION_PRECISION_FLOOR,
+    }
+    : {
+      threshold: null,
+      reason: 'no-threshold-meets-exploratory-calibration-precision-floor',
+      positives,
+      negatives,
+      unknownScoreRows,
+      observedScoreRows: observedSamples.length,
+    }
 }
 
 function precisionRecallAreas(rows, group) {
   const samples = rows.filter(row => row.quality.ok)
-  const positiveCount = samples.filter(row => groupIsExpected(row, group)).length
-  if (positiveCount === 0 || positiveCount === samples.length) {
-    return { prAuc: null, averagePrecision: null, positiveCount, negativeCount: samples.length - positiveCount }
+  const evaluated = samples.filter(row => hasObservedScore(row, group))
+  const excludedUnknownScoreRows = samples.length - evaluated.length
+  const positiveCount = evaluated.filter(row => groupIsExpected(row, group)).length
+  if (positiveCount === 0 || positiveCount === evaluated.length) {
+    return {
+      prAuc: null,
+      averagePrecision: null,
+      positiveCount,
+      negativeCount: evaluated.length - positiveCount,
+      excludedUnknownScoreRows,
+    }
   }
-  const sorted = [...samples].sort((a, b) => b.scores[group] - a.scores[group])
+  const sorted = [...evaluated].sort((a, b) => b.scores[group] - a.scores[group])
   let tp = 0
   let fp = 0
   let previousRecall = 0
@@ -308,11 +480,12 @@ function precisionRecallAreas(rows, group) {
     prAuc: Number(prAuc.toFixed(6)),
     averagePrecision: Number(averagePrecision.toFixed(6)),
     positiveCount,
-    negativeCount: samples.length - positiveCount,
+    negativeCount: evaluated.length - positiveCount,
+    excludedUnknownScoreRows,
   }
 }
 
-function evaluate(rows, thresholds) {
+export function evaluate(rows, thresholds) {
   const testRows = rows.filter(row => row.split === 'test')
   const metrics = {}
   for (const group of GROUPS) {
@@ -323,7 +496,7 @@ function evaluate(rows, thresholds) {
     for (const row of testRows) {
       const expected = groupIsExpected(row, group)
       const threshold = thresholds[group]?.threshold
-      const predicted = row.quality.ok && threshold !== null && threshold !== undefined && row.scores[group] >= threshold
+      const predicted = row.quality.ok && thresholdIsUsable(threshold) && hasObservedScore(row, group) && row.scores[group] >= threshold
       if (predicted && expected) tp += 1
       else if (predicted && !expected) fp += 1
       else if (!predicted && expected) fn += 1
@@ -333,7 +506,9 @@ function evaluate(rows, thresholds) {
     const recall = tp + fn ? tp / (tp + fn) : 0
     const falsePositiveRate = fp + tn ? fp / (fp + tn) : 0
     const falseNegativeRate = fn + tp ? fn / (fn + tp) : 0
-    const confidenceRows = testRows.filter(row => row.quality.ok)
+    const confidenceRows = testRows.filter(row => row.quality.ok && hasObservedScore(row, group))
+    const unknownScoreRows = testRows.filter(row => !hasObservedScore(row, group)).length
+    const qualityRejectedRows = testRows.filter(row => !row.quality.ok).length
     let brierSum = 0
     const bins = Array.from({ length: 10 }, (_, index) => ({
       lower: index / 10,
@@ -364,7 +539,11 @@ function evaluate(rows, thresholds) {
       confusionMatrix: { truePositive: tp, falsePositive: fp, falseNegative: fn, trueNegative: tn },
       prAuc: ranking.prAuc,
       averagePrecision: ranking.averagePrecision,
-      rankingSupport: { positives: ranking.positiveCount, negatives: ranking.negativeCount },
+      rankingSupport: {
+        positives: ranking.positiveCount,
+        negatives: ranking.negativeCount,
+        excludedUnknownScoreRows: ranking.excludedUnknownScoreRows,
+      },
       precision: Number(precision.toFixed(4)),
       recall: Number(recall.toFixed(4)),
       falsePositiveRate: Number(falsePositiveRate.toFixed(4)),
@@ -373,6 +552,9 @@ function evaluate(rows, thresholds) {
       brierScore: confidenceRows.length ? Number((brierSum / confidenceRows.length).toFixed(6)) : null,
       expectedCalibrationError: ece === null ? null : Number(ece.toFixed(6)),
       testConfidenceSupport: confidenceRows.length,
+      unknownScoreRows,
+      qualityRejectedRows,
+      unknownScoreIsNotZeroProbability: true,
       calibrationRowsUsed: rows.filter(row => row.split === 'calibration' && row.quality.ok).length,
       reliabilityBins: bins.map(bin => ({
         lower: bin.lower,
@@ -387,27 +569,55 @@ function evaluate(rows, thresholds) {
   const unknownRows = testRows.filter(row => expectedGroups(row).length === 0 || !row.quality.ok || row.scenario === 'digital-silence')
   const unknownRejected = unknownRows.filter(row => {
     if (!row.quality.ok) return true
-    return !GROUPS.some(group => thresholds[group]?.threshold !== null && thresholds[group]?.threshold !== undefined && row.scores[group] >= thresholds[group].threshold)
+    return !GROUPS.some(group => {
+      const threshold = thresholds[group]?.threshold
+      return thresholdIsUsable(threshold) && hasObservedScore(row, group) && row.scores[group] >= threshold
+    })
   })
   const weakMusic = testRows.filter(row => row.scenario === 'weak-background-music')
   const weakMusicByDb = {}
   for (const db of [-12, -18, -24, -30, -36]) {
     const subset = weakMusic.filter(row => row.musicToBackgroundDb === db)
     const threshold = thresholds.music?.threshold
-    const detected = subset.filter(row => threshold !== null && threshold !== undefined && row.quality.ok && row.scores.music >= threshold).length
+    const usableThreshold = thresholdIsUsable(threshold)
+    let detected = 0
+    let belowThreshold = 0
+    let unknownScore = 0
+    let qualityRejected = 0
+    let thresholdUnavailable = 0
+    for (const row of subset) {
+      if (!row.quality.ok) {
+        qualityRejected += 1
+        continue
+      }
+      if (!hasObservedScore(row, 'music')) {
+        unknownScore += 1
+        continue
+      }
+      if (!usableThreshold) thresholdUnavailable += 1
+      else if (row.scores.music >= threshold) detected += 1
+      else belowThreshold += 1
+    }
     const missed = subset.length - detected
     weakMusicByDb[String(db)] = {
       detected,
       missed,
+      notDetected: missed,
+      belowThreshold,
+      unknownScore,
+      qualityRejected,
+      thresholdUnavailable,
       total: subset.length,
       recall: subset.length ? Number((detected / subset.length).toFixed(4)) : null,
       missRate: subset.length ? Number((missed / subset.length).toFixed(4)) : null,
+      unknownScoreTreatedAsAbsence: false,
+      note: 'A not-detected row includes unknown Music scores outside returned top-K; it is not evidence that music is absent.',
     }
   }
   const multiLabelRows = testRows.filter(row => expectedGroups(row).length > 1 && row.quality.ok)
   const multiLabelBothDetected = multiLabelRows.filter(row => expectedGroups(row).every(group => {
     const threshold = thresholds[group]?.threshold
-    return threshold !== null && threshold !== undefined && row.scores[group] >= threshold
+    return thresholdIsUsable(threshold) && hasObservedScore(row, group) && row.scores[group] >= threshold
   })).length
   return {
     perGroup: metrics,
@@ -415,6 +625,7 @@ function evaluate(rows, thresholds) {
       evaluated: unknownRows.length,
       rejectedOrUnknown: unknownRejected.length,
       rejectionRate: unknownRows.length ? Number((unknownRejected.length / unknownRows.length).toFixed(4)) : null,
+      unknownScoreIsExplicitUnknown: true,
       noMusicConclusionEmitted: true,
     },
     weakBackgroundMusic: weakMusicByDb,
@@ -426,10 +637,64 @@ function evaluate(rows, thresholds) {
   }
 }
 
+export function buildDatasetCounts(dataset) {
+  const rows = Array.isArray(dataset?.rows) ? dataset.rows : []
+  return {
+    total: rows.length,
+    calibration: rows.filter(row => row.split === 'calibration').length,
+    test: rows.filter(row => row.split === 'test').length,
+    support: rows.filter(row => row.split === 'support').length,
+    naturalFieldRecordings: rows.filter(row => row.isFieldRecording === true).length,
+    ownerSuppliedAudioRows: rows.filter(row => row.ownerSupplied === true).length,
+    thirdPartyAudioDownloaded: false,
+    speechPositiveRows: rows.filter(row => row.expectedLabels?.includes('speech')).length,
+    locallyGeneratedSpeechRows: rows.filter(row => row.scenario === 'windows-sapi-locally-generated-speech').length,
+    syntheticOriginalMusicRows: rows.filter(row => row.expectedLabels?.includes('music') && row.syntheticOriginal === true && row.scenario !== 'weak-background-music').length,
+    ownerSuppliedMusicRows: rows.filter(row => row.ownerSupplied === true && row.expectedLabels?.includes('music')).length,
+    durationMetadataMissing: rows.filter(row => !Number.isFinite(row.durationSeconds) || row.durationSeconds <= 0).length,
+  }
+}
+
+export function buildLimits(datasetCounts, options = {}) {
+  const githubActions = options.githubActions === true
+  return [
+    datasetCounts.naturalFieldRecordings === 0
+      ? 'No natural field recordings are included; synthetic stimuli do not establish field generalization.'
+      : 'Includes ' + datasetCounts.naturalFieldRecordings + ' owner-declared natural field recording rows; their human labels and provenance remain owner-attested.',
+    datasetCounts.ownerSuppliedAudioRows === 0
+      ? 'No owner-supplied local audio rows are included in this run.'
+      : 'Includes ' + datasetCounts.ownerSuppliedAudioRows + ' owner-supplied local audio rows; source WAVs remain local and are not uploaded.',
+    'Model compute returns top-K truncated events per row. Labels or groups absent from the returned events have unknown score (null), not probability zero; a missing or low Music score is never evidence that music is absent.',
+    'No negative music conclusion is emitted. A low or unknown Music score remains unknown.',
+    githubActions
+      ? 'This run uses a GitHub-hosted Windows environment, not the owner workstation.'
+      : 'This run uses a local Windows workstation; the harness does not independently verify the operator identity.',
+    'No cooperative cancellation API is exposed by the tested synchronous Node AudioTagging wrapper; only worker-process hard termination is exercised.',
+    'No production integration, Bilibili access, external audio transfer, paid API, or additional model runtime is used.',
+  ]
+}
+
 async function worker(threads) {
   assertWindowsX64()
   verifyAssets()
   const labelCoverage = validateLabelCoverage()
+  const preflightCases = [
+    { name: 'empty-samples', samples: new Float32Array(0), sampleRate: SAMPLE_RATE },
+    { name: 'one-sample', samples: new Float32Array([0.1]), sampleRate: SAMPLE_RATE },
+    { name: 'non-finite-nan', samples: Float32Array.from({ length: MIN_COMPUTE_SAMPLES }, (_, index) => index === 0 ? NaN : 0.1), sampleRate: SAMPLE_RATE },
+    { name: 'non-finite-infinity', samples: Float32Array.from({ length: MIN_COMPUTE_SAMPLES }, (_, index) => index === 0 ? Infinity : 0.1), sampleRate: SAMPLE_RATE },
+    { name: 'unsupported-sample-rate-8khz', samples: new Float32Array(MIN_COMPUTE_SAMPLES).fill(0.1), sampleRate: 8000 },
+  ]
+  const preflightCheckCases = preflightCases.map(item => {
+    const result = classifyComputeInput(item.samples, item.sampleRate)
+    return { name: item.name, rejectedBeforeNativeCall: !result.ok, code: result.code || null }
+  })
+  const preflightChecks = {
+    minimumDurationSeconds: MIN_COMPUTE_DURATION_SECONDS,
+    minimumSamples: MIN_COMPUTE_SAMPLES,
+    cases: preflightCheckCases,
+    allRejectedBeforeNativeCall: preflightCheckCases.every(item => item.rejectedBeforeNativeCall),
+  }
   const startLoad = process.hrtime.bigint()
   const sherpa = requireRuntime()
   const moduleLoadMs = Number(process.hrtime.bigint() - startLoad) / 1e6
@@ -452,12 +717,19 @@ async function worker(threads) {
   const modelInitMs = Number(process.hrtime.bigint() - modelStart) / 1e6
   const dataset = readJson(DATASET_PATH)
   const rows = dataset.rows.filter(row => row.split === 'calibration' || row.split === 'test')
+  for (const row of rows) {
+    if (!Number.isFinite(row.durationSeconds) || row.durationSeconds <= 0) {
+      throw new Error('dataset row is missing a positive finite durationSeconds: ' + row.id)
+    }
+  }
   const results = []
   const latencies = []
   const cpuSamples = []
   let peakRssBytes = process.memoryUsage().rss
 
-  const warm = sherpa.readWave(rows.find(row => row.id === 'wind-test-01').file)
+  const warmRow = rows.find(row => row.id === 'wind-test-01')
+  if (!warmRow) throw new Error('dataset is missing warm-up row wind-test-01')
+  const warm = sherpa.readWave(warmRow.file)
   computeOne(tagger, sherpa, warm.samples, warm.sampleRate)
 
   for (const row of rows) {
@@ -465,36 +737,73 @@ async function worker(threads) {
     const wave = sherpa.readWave(row.file)
     const decodeMs = Number(process.hrtime.bigint() - decodeStart) / 1e6
     const quality = qualityOf(wave.samples, wave.sampleRate)
-    const cpuBefore = process.cpuUsage()
-    const start = process.hrtime.bigint()
-    const events = computeOne(tagger, sherpa, wave.samples, wave.sampleRate)
-    const computeMs = Number(process.hrtime.bigint() - start) / 1e6
-    const cpu = process.cpuUsage(cpuBefore)
-    const cpuMs = (cpu.user + cpu.system) / 1000
+    const actualDurationSeconds = wave.sampleRate > 0 ? wave.samples.length / wave.sampleRate : 0
+    let events = []
+    let computeMs = null
+    let cpuMs = null
+    let computeRejection = null
+    try {
+      const cpuBefore = process.cpuUsage()
+      const start = process.hrtime.bigint()
+      events = computeOne(tagger, sherpa, wave.samples, wave.sampleRate)
+      computeMs = Number(process.hrtime.bigint() - start) / 1e6
+      const cpu = process.cpuUsage(cpuBefore)
+      cpuMs = (cpu.user + cpu.system) / 1000
+      latencies.push(computeMs)
+      cpuSamples.push({ wallMs: computeMs, cpuMs })
+    } catch (error) {
+      if (!(error instanceof InputValidationError) && !(error instanceof NativeOutputValidationError)) throw error
+      computeRejection = {
+        code: error.code || 'invalid-model-output',
+        errorName: error.name,
+        rejectedBeforeNativeCompute: error instanceof InputValidationError,
+        message: error.message,
+      }
+    }
+    let scored
+    if (computeRejection) {
+      const status = computeRejection.rejectedBeforeNativeCompute ? 'unknown-input-rejected' : 'unknown-model-output-rejected'
+      scored = {
+        scores: Object.fromEntries(GROUPS.map(group => [group, null])),
+        scoreStatus: Object.fromEntries(GROUPS.map(group => [group, status])),
+        unknownScoreGroups: [...GROUPS],
+        unreturnedLabels: {},
+        returnedEventCount: 0,
+        topKTruncated: true,
+      }
+    } else {
+      scored = scoreGroups(events, labelCoverage.labelCount)
+    }
     const rss = process.memoryUsage().rss
     peakRssBytes = Math.max(peakRssBytes, rss)
-    latencies.push(computeMs)
-    cpuSamples.push({ wallMs: computeMs, cpuMs })
     results.push({
       id: row.id,
       split: row.split,
       scenario: row.scenario,
       expectedLabels: row.expectedLabels,
-      durationSeconds: row.durationSeconds,
+      durationSeconds: Number(actualDurationSeconds.toFixed(3)),
+      declaredDurationSeconds: Number.isFinite(row.durationSeconds) ? row.durationSeconds : null,
       musicToBackgroundDb: row.musicToBackgroundDb ?? null,
       quality,
       decodeMs: Number(decodeMs.toFixed(3)),
-      computeMs: Number(computeMs.toFixed(3)),
-      cpuMs: Number(cpuMs.toFixed(3)),
-      rtf: Number((computeMs / Math.max(0.001, row.durationSeconds)).toFixed(5)),
+      computeMs: computeMs === null ? null : Number(computeMs.toFixed(3)),
+      cpuMs: cpuMs === null ? null : Number(cpuMs.toFixed(3)),
+      rtf: computeMs === null ? null : computeRtf(computeMs, actualDurationSeconds),
+      computeSkipped: Boolean(computeRejection),
+      computeRejection,
       rssBytes: rss,
-      scores: scoreGroups(events),
+      returnedEventCount: scored.returnedEventCount,
+      topKTruncated: scored.topKTruncated,
+      unknownScoreGroups: scored.unknownScoreGroups,
+      scoreStatus: scored.scoreStatus,
+      scores: scored.scores,
       events: events.map(event => ({ index: event.index, name: event.name, prob: Number(event.prob) })),
     })
   }
 
   const referenceRow = rows.find(row => row.id === 'wind-test-01')
   const referenceWave = sherpa.readWave(referenceRow.file)
+  const referenceDurationSeconds = referenceWave.samples.length / referenceWave.sampleRate
   const repeatedLatencies = []
   const repeatedRss = []
   const repeatCpuBefore = process.cpuUsage()
@@ -525,6 +834,7 @@ async function worker(threads) {
       const events = computeOne(tagger, sherpa, segment, wave.sampleRate)
       const computeMs = Number(process.hrtime.bigint() - windowStart) / 1e6
       const windowCpu = process.cpuUsage(windowCpuBefore)
+      const scored = scoreGroups(events, labelCoverage.labelCount)
       windowCoverage.push({
         id: sourceRow.id,
         split: sourceRow.split,
@@ -538,7 +848,11 @@ async function worker(threads) {
         computeMs: Number(computeMs.toFixed(3)),
         cpuMs: Number(((windowCpu.user + windowCpu.system) / 1000).toFixed(3)),
         quality: qualityOf(segment, wave.sampleRate),
-        scores: scoreGroups(events),
+        returnedEventCount: scored.returnedEventCount,
+        topKTruncated: scored.topKTruncated,
+        unknownScoreGroups: scored.unknownScoreGroups,
+        scoreStatus: scored.scoreStatus,
+        scores: scored.scores,
       })
     }
   }
@@ -546,7 +860,9 @@ async function worker(threads) {
   const totalCpuMs = cpuSamples.reduce((sum, value) => sum + value.cpuMs, 0) + repeatCpuMs
   const totalWallMs = totalComputeMs
   const maxRssRaw = process.resourceUsage().maxRSS
-  const maxRssBytes = platform() === 'win32' ? maxRssRaw : maxRssRaw * 1024
+  const maxRssBytes = maxRssToBytes(maxRssRaw)
+  const computedResults = results.filter(row => !row.computeSkipped)
+  const returnedEventCountsObserved = [...new Set(computedResults.map(row => row.returnedEventCount))].sort((a, b) => a - b)
   const output = {
     schema: 'h05-r3.worker-result.v1',
     threads,
@@ -561,6 +877,19 @@ async function worker(threads) {
     },
     nativeLifecycle,
     labelCoverage,
+    preflightChecks,
+    scoreSemantics: {
+      nativeComputeCall: 'AudioTagging.compute(stream, -1)',
+      labelCount: labelCoverage.labelCount,
+      returnedEventCountsObserved,
+      topKTruncated: returnedEventCountsObserved.some(count => count < labelCoverage.labelCount),
+      rowsWithTruncatedEvents: computedResults.filter(row => row.topKTruncated).length,
+      absentLabelScoreMeaning: 'unknown; labels outside returned top-K events are never coerced to probability 0',
+      groupScoreRule: 'maximum probability among labels from that group present in returned events; null if none present',
+      unknownScoreEncoding: 'null in JSON; empty cell in scores.csv; group listed in unknown_score_groups',
+      lowOrMissingMusicScoreIsNotAbsence: true,
+      noMusicConclusionEmitted: true,
+    },
     timing: {
       moduleLoadMs: Number(moduleLoadMs.toFixed(3)),
       modelInitMs: Number(modelInitMs.toFixed(3)),
@@ -569,20 +898,27 @@ async function worker(threads) {
       datasetComputeP95Ms: percentile(latencies, 0.95),
       repeated10sP50Ms: percentile(repeatedLatencies, 0.5),
       repeated10sP95Ms: percentile(repeatedLatencies, 0.95),
-      repeated10sRtfP50: Number((percentile(repeatedLatencies, 0.5) / referenceRow.durationSeconds).toFixed(5)),
-      repeated10sRtfP95: Number((percentile(repeatedLatencies, 0.95) / referenceRow.durationSeconds).toFixed(5)),
+      repeated10sRtfP50: computeRtf(percentile(repeatedLatencies, 0.5), referenceDurationSeconds),
+      repeated10sRtfP95: computeRtf(percentile(repeatedLatencies, 0.95), referenceDurationSeconds),
       repeated20WallMs: Number(repeatWallMs.toFixed(3)),
+      repeatedReferenceDurationSeconds: Number(referenceDurationSeconds.toFixed(3)),
+      rtfDefinition: 'RTF = computeMs / 1000 / decodedAudioDurationSeconds; >1 means slower than real time',
+      datasetRowsComputed: latencies.length,
+      datasetRowsPreflightRejected: results.length - latencies.length,
     },
     resources: {
       currentRssBytes: process.memoryUsage().rss,
       peakSampledRssBytes: peakRssBytes,
       processMaxRssBytes: maxRssBytes,
       processMaxRssRaw: maxRssRaw,
-      processMaxRssUnit: platform() === 'win32' ? 'bytes' : 'kilobytes',
+      processMaxRssRawUnit: 'kilobytes',
+      processMaxRssUnit: 'bytes',
+      processMaxRssFormula: 'process.resourceUsage().maxRSS is reported in kilobytes; bytes = raw * 1024',
       computeCpuMs: Number(totalCpuMs.toFixed(3)),
       computeWallMs: Number(totalWallMs.toFixed(3)),
       cpuSingleCoreEquivalentPercent: totalWallMs ? Number((totalCpuMs / totalWallMs * 100).toFixed(2)) : null,
       cpuMachineNormalizedPercent: totalWallMs ? Number((totalCpuMs / totalWallMs / cpus().length * 100).toFixed(2)) : null,
+      cpuMeasurementScope: 'process CPU time during compute calls divided by compute wall time only; excludes model load, decode, dataset preparation and idle intervals',
       repeatedRssGrowthBytes: repeatedRss.length ? repeatedRss[repeatedRss.length - 1] - repeatedRss[0] : null,
       repeatedRssSamplesBytes: repeatedRss,
     },
@@ -591,6 +927,7 @@ async function worker(threads) {
       durationSeconds: row.durationSeconds,
       quality: row.quality,
       scores: row.scores,
+      unknownScoreGroups: row.unknownScoreGroups,
       rtf: row.rtf,
     })),
     windowCoverage,
@@ -716,6 +1053,8 @@ async function main() {
   const cancellation = await spawnCancelWorker()
   const assetManifest = readJson(join(RESULTS_DIR, 'assets-manifest.json'))
   const dataset = readJson(DATASET_PATH)
+  const datasetCounts = buildDatasetCounts(dataset)
+  const returnedEventCountsObserved = [...new Set(workerResults.flatMap(result => result.scoreSemantics.returnedEventCountsObserved))].sort((a, b) => a - b)
   const summary = {
     schema: 'h05-r3.summary.v1',
     status: platform() !== 'win32' ? 'measured-on-non-windows-host' : (process.env.GITHUB_ACTIONS === 'true' ? 'measured-on-windows-github-hosted-runner' : 'measured-on-local-windows-workstation'),
@@ -731,25 +1070,26 @@ async function main() {
     },
     runtime: { ...assetManifest.runtime, installedPackage: 'sherpa-onnx-node@1.13.8 (version and tarball integrity verified)', windowsNativePackage: 'sherpa-onnx-win-x64@1.13.8 (version and tarball integrity verified)' },
     labelCoverage: workerResults[0].labelCoverage,
+    scoreSemantics: {
+      ...workerResults[0].scoreSemantics,
+      returnedEventCountsObserved,
+      topKTruncated: returnedEventCountsObserved.some(count => count < workerResults[0].labelCoverage.labelCount),
+      rowsWithTruncatedEvents: workerResults.reduce((sum, result) => sum + result.scoreSemantics.rowsWithTruncatedEvents, 0),
+    },
+    preflightChecks: workerResults.map(result => ({
+      threads: result.threads,
+      minimumDurationSeconds: result.preflightChecks.minimumDurationSeconds,
+      minimumSamples: result.preflightChecks.minimumSamples,
+      allRejectedBeforeNativeCall: result.preflightChecks.allRejectedBeforeNativeCall,
+      cases: result.preflightChecks.cases,
+    })),
     environment: workerResults[0].environment,
     storage: {
       modelDirectoryBytes: directoryBytes(MODEL_DIR),
       runtimeDirectoryBytes: directoryBytes(RUNTIME_DIR),
       audioDirectoryBytes: directoryBytes(AUDIO_DIR),
     },
-    dataset: {
-      total: dataset.rows.length,
-      calibration: dataset.rows.filter(row => row.split === 'calibration').length,
-      test: dataset.rows.filter(row => row.split === 'test').length,
-      support: dataset.rows.filter(row => row.split === 'support').length,
-      naturalFieldRecordings: dataset.rows.filter(row => row.isFieldRecording === true).length,
-      ownerSuppliedAudioRows: dataset.rows.filter(row => row.ownerSupplied === true).length,
-      thirdPartyAudioDownloaded: false,
-      speechPositiveRows: dataset.rows.filter(row => row.expectedLabels.includes('speech')).length,
-      locallyGeneratedSpeechRows: dataset.rows.filter(row => row.scenario === 'windows-sapi-locally-generated-speech').length,
-      syntheticOriginalMusicRows: dataset.rows.filter(row => row.expectedLabels.includes('music') && row.syntheticOriginal === true && row.scenario !== 'weak-background-music').length,
-      ownerSuppliedMusicRows: dataset.rows.filter(row => row.ownerSupplied === true && row.expectedLabels.includes('music')).length,
-    },
+    dataset: datasetCounts,
     thresholdPolicy: {
       calibrationPrecisionFloor: EXPLORATORY_CALIBRATION_PRECISION_FLOOR,
       purpose: 'exploratory diagnostic only; not an owner-approved production threshold or acceptance criterion',
@@ -767,38 +1107,38 @@ async function main() {
       repeated10sRtfP95: result.timing.repeated10sRtfP95,
       peakSampledRssBytes: result.resources.peakSampledRssBytes,
       processMaxRssBytes: result.resources.processMaxRssBytes,
+      processMaxRssRaw: result.resources.processMaxRssRaw,
+      processMaxRssRawUnit: result.resources.processMaxRssRawUnit,
+      processMaxRssUnit: result.resources.processMaxRssUnit,
+      datasetRowsPreflightRejected: result.timing.datasetRowsPreflightRejected,
+      preflightChecks: result.preflightChecks,
       cpuSingleCoreEquivalentPercent: result.resources.cpuSingleCoreEquivalentPercent,
       cpuMachineNormalizedPercent: result.resources.cpuMachineNormalizedPercent,
+      cpuMeasurementScope: result.resources.cpuMeasurementScope,
       repeatedRssGrowthBytes: result.resources.repeatedRssGrowthBytes,
       errorRecovery: result.errorRecovery,
     })),
+    timingSemantics: {
+      rtfDefinition: 'RTF = computeMs / 1000 / decodedAudioDurationSeconds; >1 means slower than real time',
+      maxRssDefinition: 'process.resourceUsage().maxRSS raw unit is kilobytes; processMaxRssBytes = raw * 1024',
+    },
     cancellation,
-    limits: [
-      dataset.naturalFieldRecordings === 0
-        ? 'No natural field recordings are included; synthetic stimuli do not establish field generalization.'
-        : 'Includes ' + dataset.naturalFieldRecordings + ' owner-declared natural field recording rows; their human labels and provenance remain owner-attested.',
-      dataset.ownerSuppliedAudioRows === 0
-        ? 'No owner-supplied local audio rows are included in this run.'
-        : 'Includes ' + dataset.ownerSuppliedAudioRows + ' owner-supplied local audio rows; source WAVs remain local and are not uploaded.',
-      'No negative music conclusion is emitted. A low Music score remains unknown.',
-      process.env.GITHUB_ACTIONS === 'true'
-        ? 'This run uses a GitHub-hosted Windows environment, not the owner workstation.'
-        : 'This run uses a local Windows workstation; the harness does not independently verify the operator identity.',
-      'No cooperative cancellation API is exposed by the tested synchronous Node AudioTagging wrapper; only worker-process hard termination is exercised.',
-      'No production integration, Bilibili access, external audio transfer, paid API, or additional model runtime is used.',
-    ],
+    limits: buildLimits(datasetCounts, { githubActions: process.env.GITHUB_ACTIONS === 'true' }),
   }
   writeFileSync(join(RESULTS_DIR, 'summary.json'), JSON.stringify(summary, null, 2) + '\n')
 
-  const csv = ['threads,id,split,scenario,duration_seconds,quality_ok,quality_reasons,expected_labels,wind,rain,water,speech,music,other,compute_ms,cpu_ms,rtf']
+  const csv = ['threads,id,split,scenario,duration_seconds,quality_ok,quality_reasons,expected_labels,wind,rain,water,speech,music,other,unknown_score_groups,returned_event_count,top_k_truncated,compute_ms,cpu_ms,rtf']
+  const csvCell = value => value === null || value === undefined ? '' : value
   for (const result of workerResults) {
     for (const row of result.rows) {
       csv.push([
         result.threads, row.id, row.split, row.scenario, row.durationSeconds, row.quality.ok,
         '"' + row.quality.reasons.join(';') + '"',
         '"' + row.expectedLabels.join(';') + '"',
-        row.scores.wind, row.scores.rain, row.scores.water, row.scores.speech, row.scores.music, row.scores.other,
-        row.computeMs, row.cpuMs, row.rtf,
+        csvCell(row.scores.wind), csvCell(row.scores.rain), csvCell(row.scores.water), csvCell(row.scores.speech), csvCell(row.scores.music), csvCell(row.scores.other),
+        '"' + row.unknownScoreGroups.join(';') + '"',
+        row.returnedEventCount, row.topKTruncated,
+        csvCell(row.computeMs), csvCell(row.cpuMs), csvCell(row.rtf),
       ].join(','))
     }
   }
@@ -824,17 +1164,19 @@ async function main() {
   }, null, 2))
 }
 
-if (process.argv[2] === '--worker') {
-  await worker(Number(process.argv[3]))
-} else if (process.argv[2] === '--cancel-worker') {
-  assertWindowsX64()
-  verifyAssets()
-  const sherpa = requireRuntime()
-  const tagger = createTagger(sherpa, 1)
-  const wave = sherpa.readWave(join(AUDIO_DIR, 'cancel-60s.wav'))
-  process.stdout.write('READY\n')
-  const events = computeOne(tagger, sherpa, wave.samples, wave.sampleRate)
-  process.stdout.write('DONE ' + events.length + '\n')
-} else {
-  await main()
+if (IS_DIRECT_ENTRY) {
+  if (process.argv[2] === '--worker') {
+    await worker(Number(process.argv[3]))
+  } else if (process.argv[2] === '--cancel-worker') {
+    assertWindowsX64()
+    verifyAssets()
+    const sherpa = requireRuntime()
+    const tagger = createTagger(sherpa, 1)
+    const wave = sherpa.readWave(join(AUDIO_DIR, 'cancel-60s.wav'))
+    process.stdout.write('READY\n')
+    const events = computeOne(tagger, sherpa, wave.samples, wave.sampleRate)
+    process.stdout.write('DONE ' + events.length + '\n')
+  } else {
+    await main()
+  }
 }
