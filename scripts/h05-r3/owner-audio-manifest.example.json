@@ -6,6 +6,7 @@
       "file": "C:\\approved-audio\\wind-01.wav",
       "sha256": "REPLACE_WITH_64_HEX_SHA256",
       "license": "owner-created",
+      "humanReviewed": true,
       "split": "calibration",
       "expectedLabels": ["wind"],
       "isFieldRecording": true,
