@@ -23,7 +23,7 @@ Optional owner-provided licensed WAVs:
 1. Use mono PCM16 WAV at 16 kHz.
 2. Prepare a manifest based on owner-audio-manifest.example.json.
 3. Record the actual SHA-256, license/ownership attestation, human-reviewed expected labels, and a disjoint calibration/test split.
-4. Keep source WAVs and the manifest on the local machine.
+4. Keep source WAVs and the manifest outside the temporary WorkDir on the local machine; the runner clears its own audio/model/runtime/results subdirectories before each run.
 5. Run:
 
 ~~~powershell
