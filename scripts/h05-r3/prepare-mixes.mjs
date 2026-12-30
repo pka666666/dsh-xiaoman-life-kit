@@ -196,6 +196,14 @@ for (const db of [-12, -18, -24, -30, -36]) {
 }
 
 for (const row of newRows) rows.push(row)
+const finalIds = new Set()
+const finalHashes = new Set()
+for (const row of rows) {
+  if (finalIds.has(row.id)) throw new Error('duplicate final dataset id: ' + row.id)
+  if (finalHashes.has(row.sha256)) throw new Error('duplicate final dataset audio bytes: ' + row.id)
+  finalIds.add(row.id)
+  finalHashes.add(row.sha256)
+}
 const manifest = {
   schema: 'h05-r3.audio-dataset.v1',
   generator: 'scripts/h05-r3/generate-audio.mjs + generate-speech.ps1 + prepare-mixes.mjs',
