@@ -88,3 +88,27 @@ test('QQ settings panel accepts host primitives only as a complete compatible su
   }
   assert.match(client, /: fallbackUi\(React\)/, 'partial or absent host seed must use the complete local fallback')
 })
+
+test('T05 passive observation port is wired once at verified reads and cannot send or call models', () => {
+  const index = read('overlay/dsh-dafeiyu-life/index.js')
+  assert.match(index, /import \{ createPassiveObservationLedger \} from '\.\/lib\/life-passive-observation-ledger\.mjs'/)
+  assert.match(index, /import \{ bindPassiveObservationContext, createPassiveAgreementRuntime \} from '\.\/lib\/life-passive-agreement-runtime\.mjs'/)
+  assert.match(index, /import \{ buildLivePassiveObservation \} from '\.\/lib\/life-passive-observation-source\.mjs'/)
+  assert.ok(index.includes('const passiveObservationLedger=createPassiveObservationLedger({dataDir:stateDir,'))
+  assert.ok(index.includes('const passiveAgreementRuntime=createPassiveAgreementRuntime({kernel:agreementKernel,ledger:passiveObservationLedger})'))
+  assert.ok(index.includes('const built=buildLivePassiveObservation({scope:context.scope,result,proof,evidence:result?.passiveAgreementEvidence})'))
+  assert.ok(index.includes('bindPassiveObservationContext({accountTag:scope,isCurrent,'))
+  assert.ok(index.includes('return passiveAgreementRuntime.observe(context,built.observation)'))
+  assert.ok(index.includes('recordLifePassiveObservation,'))
+  const planner = read('overlay/dsh-dafeiyu-life/lib/autonomous-planner.mjs')
+  assert.ok(planner.includes('recordLifePassiveObservation?.(result?.result?.data,visual,scope,'))
+  assert.ok(planner.includes('recordLifePassiveObservation?.(result,{...proof,observationId},scope,'))
+  // The observation is passed only from the trusted reader; a model/title/ASR
+  // field is never a source of acoustic or visual labels.
+  const source = read('overlay/dsh-dafeiyu-life/lib/life-passive-observation-source.mjs')
+  assert.equal(/title|subtitle|asr|transcript|comment|danmaku/i.test(source.replace(/\/\*[\s\S]*?\*\//g, '')), false)
+  for (const file of ['life-passive-observation-ledger.mjs', 'life-passive-observation-source.mjs', 'life-passive-agreement-runtime.mjs']) {
+    const code = read('overlay/dsh-dafeiyu-life/lib/' + file).replace(/\/\*[\s\S]*?\*\//g, '')
+    assert.equal(/fetch\(|WebSocket|invokeModel|sendMessage|send_msg|http\.request/.test(code), false, file + ' must stay local and sender-free')
+  }
+})

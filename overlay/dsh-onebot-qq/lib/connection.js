@@ -133,6 +133,14 @@ export class OneBotConnection {
     get connected() {
         return !this.stopping && this.connectedFlag;
     }
+    /** T13: disconnected with no socket/server and no pending dial or retry timer.
+     *  A live fiber whose server/socket closed outside stop() can reach this state;
+     *  only the owning effect may re-arm start() for this instance. */
+    get orphaned() {
+        return !this.stopping && this.socket === undefined && this.server === undefined
+            && this.reconnectTimer === undefined && this.reconnectPromise === undefined
+            && this.reverseRetryTimer === undefined && this.selfHealTimer === undefined;
+    }
     /** The reverse server's bound address (for tests / diagnostics), if any. */
     address() {
         const address = this.server?.address();
@@ -345,6 +353,8 @@ export class OneBotConnection {
             this.startHeartbeat();
         });
         server.on('listening', () => {
+            if (this.server !== server)
+                return; // stale server: a newer bind owns the state
             const address = server.address();
             const shown = typeof address === 'object' && address !== null ? address.address + ':' + address.port : String(address);
             if (this.reverseRetryAttempts > 0) {
@@ -356,6 +366,8 @@ export class OneBotConnection {
             this.log('info', 'reverse WS server listening on ws://' + shown + ' (path /ws or /)');
         });
         server.on('close', () => {
+            if (this.server !== server)
+                return; // stale server: never clear a newer instance's ownership
             this.server = undefined;
             this.reverseRetryAttempts = 0;
         });

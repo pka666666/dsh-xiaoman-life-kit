@@ -9,6 +9,8 @@
 // usage: node verify-t04-owner-agreement-host.mjs <patched-onebot-root> <DSH-node_modules>
 import assert from 'node:assert/strict'
 import { join, resolve } from 'node:path'
+import { existsSync, mkdtempSync, readFileSync, rmSync, statSync } from 'node:fs'
+import { tmpdir } from 'node:os'
 import { createRequire, registerHooks } from 'node:module'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
@@ -39,8 +41,16 @@ const { createQQChannel, installQQChannel, readQQChannel } =
   await import(pathToFileURL(join(onebotRoot, '../../../../shared/qq-bridge-channel.mjs')).href)
 const { createQQOwnerAgreementGate } =
   await import(pathToFileURL(join(repo, 'overlay/dsh-dafeiyu-life/lib/qq-owner-agreement-gate.mjs')).href)
-const { ownerAgreementTool } =
+const { ownerAgreementTool, createOwnerAgreementApplication } =
   await import(pathToFileURL(join(repo, 'overlay/dsh-dafeiyu-life/lib/life-agreement-application.mjs')).href)
+const { agreementScope, createLifeAgreementKernel } =
+  await import(pathToFileURL(join(repo, 'overlay/dsh-dafeiyu-life/lib/life-agreement-kernel.mjs')).href)
+const { createPassiveObservationLedger, PASSIVE_OBSERVATION_FILE } =
+  await import(pathToFileURL(join(repo, 'overlay/dsh-dafeiyu-life/lib/life-passive-observation-ledger.mjs')).href)
+const { createPassiveAgreementRuntime } =
+  await import(pathToFileURL(join(repo, 'overlay/dsh-dafeiyu-life/lib/life-passive-agreement-runtime.mjs')).href)
+const { buildLivePassiveObservation } =
+  await import(pathToFileURL(join(repo, 'overlay/dsh-dafeiyu-life/lib/life-passive-observation-source.mjs')).href)
 
 const { Context } = await sdk('cordis')
 const { createScope } = await sdk('dsh-scope')
@@ -97,6 +107,48 @@ function makeLife({ ownerId = OWNER, spec, tag }) {
   return {
     channel, calls, state,
     setSpec(next) { state.spec = next },
+    close() {
+      if (closed) return
+      closed = true
+      state.closed = true
+      detach()
+      releaseInstall()
+    },
+  }
+}
+
+
+/** Real Life T04/T05 modules over a disposable data directory, still driven by
+ * the real host tool pipeline and real shared QQ channel. No model/network. */
+function makeRealLife({ dataDir, spec = ownerAgreementTool }) {
+  const channel = createQQChannel()
+  const state = { closed: false, spec }
+  const binding = { accountTag: 'a'.repeat(16), characterId: 't04-real-host', ownerUid: OWNER, ownerQQ: OWNER,
+    generation: 1, policyRevision: 1 }
+  const kernel = createLifeAgreementKernel({ dataDir, withLock: fn => fn(), validateDataPath: () => dataDir })
+  const ledger = createPassiveObservationLedger({ dataDir, withLock: fn => fn(), validateDataPath: () => dataDir })
+  const runtime = createPassiveAgreementRuntime({ kernel, ledger })
+  const application = createOwnerAgreementApplication({ kernel, getBinding: () => binding })
+  const scope = agreementScope(binding)
+  const context = { scope, isCurrent: () => !state.closed }
+  channel.bindOwnerTransport({ ownerId: OWNER, sendOwnerPrivate: async () => ({ ok: true }) })
+  const gate = createQQOwnerAgreementGate({
+    isEnabled: () => !state.closed,
+    isClosed: () => state.closed,
+    getOwnerId: () => channel.getOwnerId(),
+    isOwnerChat: chatId => chatId === 'private:' + channel.getOwnerId(),
+    apply: (args, turn) => application(args, turn),
+  })
+  const ownerBridge = {
+    getOwnerAgreementTool: () => state.spec,
+    applyOwnerAgreement: (args, turn) => gate(args, turn),
+    getPromptContext: () => '',
+  }
+  const detach = channel.attachBridge(ownerBridge)
+  const releaseInstall = installQQChannel(channel, globalThis)
+  let closed = false
+  return {
+    channel, kernel, ledger, runtime, application, context, scope, binding, state,
     close() {
       if (closed) return
       closed = true
@@ -497,6 +549,115 @@ async function run() {
         life.close()
         try { await bridge.stop() } catch { /* already stopped */ }
         await owner.scope.dispose()
+      }
+    }
+
+    // ---- Case 7: real T04 kernel/application + real T05 port through the real host pipeline ----
+    {
+      const dataDir = mkdtempSync(join(tmpdir(), 'xiaoman-t04-realkernel-'))
+      const owner = makeAgent({ sessionId: 's-owner', chatId: CHAT })
+      const policy = { lifeOwnerQQ: OWNER, adminUsers: [OWNER] }
+      const { bridge } = createBridge([owner], policy)
+      let life = makeRealLife({ dataDir })
+      try {
+        bridge.installChannelScope(owner.ctx, CHAT)
+        const acceptRequest = '以后看到空站台风声无配乐的素材帮我留一个，今晚别推视频'
+        await dispatchOwner(bridge, owner, { request: acceptRequest, turn: 71 })
+        assert.equal((await callTool(owner.agent, NAME, { action: 'status' })).value.agreement, null)
+        const accepted = await callTool(owner.agent, NAME, { action: 'accept', expectedRevision: 0,
+          subject: '空站台', sound: '风声', music: 'exclude', quietChange: 'pause-tonight', evidence: acceptRequest })
+        assert.equal(accepted.value.ok, true, JSON.stringify(accepted.value))
+        assert.equal(accepted.value.revision, 1)
+        assert.equal(accepted.value.status, 'active')
+        const file = join(dataDir, 'owner-agreements.json')
+        assert.equal(existsSync(file), true)
+        if (process.platform !== 'win32') assert.equal(statSync(file).mode & 0o777, 0o600)
+        const status1 = await callTool(owner.agent, NAME, { action: 'status' })
+        assert.equal(status1.value.agreement.subject, '空站台')
+        assert.equal(status1.value.agreement.sound, '风声')
+        assert.equal(status1.value.agreement.excludeMusic, true)
+        assert.equal(status1.value.agreement.revision, 1)
+        // T05: verified live observation (fixture artifacts, same trusted shape)
+        // is admitted against the real current kernel and stored locally.
+        const bvid = 'BV1xx411c7mD'
+        const proof = { ok: true, bvid, depth: 'standard', frameCount: 3, source: 'decoded-public-video',
+          firstAtMs: 0, lastAtMs: 2000, cid: 'c'.repeat(64) }
+        const build = (sounds, musicPresent, evidenceId) => buildLivePassiveObservation({
+          scope: life.scope, result: { ok: true, bvid }, proof,
+          evidence: { visual: { subjects: ['空站台'] }, acoustic: { basis: 'verified-acoustic', evidenceId, bvid,
+            analyzer: 'local-acoustic-v1', sounds, musicPresent, observedAt: Date.now() } } })
+        const wind = build(['风声'], false, 'acoustic-wind')
+        assert.equal(wind.ok, true)
+        const retained1 = life.runtime.observe(life.context, wind.observation)
+        assert.equal(retained1.ok, true, JSON.stringify(retained1))
+        assert.equal(retained1.retained, true)
+        assert.equal('maySend' in retained1, false)
+        const id = accepted.value.id
+        assert.equal(life.kernel.currentCandidates(life.context, { agreementId: id, revision: 1 }).candidates.length, 1)
+        assert.equal(existsSync(join(dataDir, PASSIVE_OBSERVATION_FILE)), true)
+        // QQ revise invalidates the previous candidate and old labels cannot match.
+        const reviseRequest = '改成雨声，其他照旧'
+        await dispatchOwner(bridge, owner, { request: reviseRequest, turn: 72 })
+        const revised = await callTool(owner.agent, NAME, { action: 'revise', expectedRevision: 1,
+          sound: '雨声', evidence: '改成雨声' })
+        assert.equal(revised.value.ok, true, JSON.stringify(revised.value))
+        assert.equal(revised.value.revision, 2)
+        assert.equal(life.kernel.currentCandidates(life.context, { agreementId: id, revision: 1 }).ok, false)
+        assert.deepEqual(life.kernel.currentCandidates(life.context, { agreementId: id, revision: 2 }).candidates, [])
+        assert.equal(life.runtime.observe(life.context, wind.observation).reason, 'observation-no-match')
+        const rain = build(['雨声'], false, 'acoustic-rain')
+        assert.equal(life.runtime.observe(life.context, rain.observation).retained, true)
+        assert.equal(life.kernel.currentCandidates(life.context, { agreementId: id, revision: 2 }).candidates.length, 1)
+        // Cross-restart retention through the real host tool pipeline.
+        life.close()
+        life = makeRealLife({ dataDir })
+        await dispatchOwner(bridge, owner, { request: '现在约定是什么', turn: 73 })
+        const reopened = await callTool(owner.agent, NAME, { action: 'status' })
+        assert.equal(reopened.value.ok, true, JSON.stringify(reopened.value))
+        assert.equal(reopened.value.agreement.revision, 2)
+        assert.equal(reopened.value.agreement.sound, '雨声')
+        assert.equal(life.kernel.currentCandidates(life.context, { agreementId: id, revision: 2 }).candidates.length, 1)
+        // Main Session and QQ use the same application, kernel, scope and file.
+        const mainTurn = request => {
+          const turn = () => true
+          return Object.assign(turn, { mode: 'life', channel: 'main', messageId: 'main-' + request, request, ownerId: OWNER })
+        }
+        const mainRevise = life.application({ action: 'revise', expectedRevision: 2, sound: '风声',
+          evidence: '改成风声' }, mainTurn('改成风声'))
+        assert.equal(mainRevise.ok, true, JSON.stringify(mainRevise))
+        assert.equal(mainRevise.revision, 3)
+        await dispatchOwner(bridge, owner, { request: '再确认一下', turn: 74 })
+        const crossChannel = await callTool(owner.agent, NAME, { action: 'status' })
+        assert.equal(crossChannel.value.agreement.revision, 3)
+        assert.equal(crossChannel.value.agreement.sound, '风声')
+        assert.equal(life.kernel.currentCandidates(life.context, { agreementId: id, revision: 2 }).ok, false)
+        // Revoke from the main channel is immediate for the QQ tool and kills
+        // old candidate references; the old observation cannot revive them.
+        const mainRevoke = life.application({ action: 'revoke', expectedRevision: 3, evidence: '不用留了' },
+          mainTurn('不用留了'))
+        assert.equal(mainRevoke.ok, true, JSON.stringify(mainRevoke))
+        assert.equal(mainRevoke.status, 'revoked')
+        await dispatchOwner(bridge, owner, { request: '还在吗', turn: 75 })
+        const revokedStatus = await callTool(owner.agent, NAME, { action: 'status' })
+        assert.equal(revokedStatus.value.agreement.status, 'revoked')
+        assert.equal(revokedStatus.value.agreement.revision, 4)
+        assert.equal(life.kernel.currentCandidates(life.context, { agreementId: id, revision: 3 }).ok, false)
+        assert.deepEqual(life.runtime.observe(life.context, rain.observation),
+          { ok: true, retained: false, reason: 'no-active-agreement' })
+        // Cross-restart after revocation cannot resurrect the agreement.
+        life.close()
+        life = makeRealLife({ dataDir })
+        await dispatchOwner(bridge, owner, { request: '最后确认', turn: 76 })
+        const finalStatus = await callTool(owner.agent, NAME, { action: 'status' })
+        assert.equal(finalStatus.value.agreement.status, 'revoked')
+        assert.equal(finalStatus.value.agreement.revision, 4)
+        assert.equal(readQQChannel(), life.channel)
+        pass('real-kernel-lifecycle', 'real tools -> real gate/application/kernel: status/accept/revise/revoke, quiet, cross-restart, candidate invalidation, main+QQ one kernel')
+      } finally {
+        life.close()
+        await bridge.stop()
+        await owner.scope.dispose()
+        rmSync(dataDir, { recursive: true, force: true })
       }
     }
     assert.equal(readQQChannel(), null)

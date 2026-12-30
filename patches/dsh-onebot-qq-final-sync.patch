@@ -1,8 +1,35 @@
 diff --git a/lib/async-task-runner.js b/lib/async-task-runner.js
-index ce63126..36bb95b 100644
+index ce63126..dd7fdb4 100644
 --- a/lib/async-task-runner.js
 +++ b/lib/async-task-runner.js
-@@ -304,7 +304,12 @@ export class AsyncTaskRunner {
+@@ -48,6 +48,26 @@ function effectNotice(task) {
+         ? '实际操作结果待核对：已发起的操作可能部分生效，不能视为已回滚或未执行。请先核对实际结果，再决定是否补做。'
+         : '任务内容尚未开始执行。';
+ }
++// A completed turn only proves the agent stopped. A tool that reported an
++// error may still have committed a partial write (DSH can replace an aborted
++// apply_patch result with a generic error); never present that as clean success.
++// Persisted task.status stays 'completed'; only display strings are neutral.
++const COMPLETED_TOOL_ERROR_LABEL = '执行结束，实际结果待核对（工具调用报错）';
++function completedToolError(task) {
++    return task?.status === 'completed' && Number(task.toolErrors) > 0;
++}
++function completedCaveat(task) {
++    if (!completedToolError(task)) return '';
++    return '执行结束，实际结果待核对（工具调用报错）：本次任务执行期间有工具调用报错，相关操作可能未完成或只部分生效，请先核对实际结果，不要仅凭任务文本认定成功。';
++}
++function modelOutputNotice(task) {
++    if (!completedToolError(task)) return '';
++    return '以下模型输出不代表实际验收结果，请先核对实际结果：';
++}
++function resultForDisplay(task, max) {
++    const raw = completedToolError(task) && task.result === '任务已完成（模型没有返回可见文本）' ? '' : task.result;
++    return truncate(raw || '（无文本输出）', max);
++}
+ 
+ export const ASYNC_TASK_DEFAULTS = Object.freeze({
+     enabled: true,
+@@ -304,7 +324,12 @@ export class AsyncTaskRunner {
      async flush() { await this.startPromise; await this.writeChain; }
      async _send(chatId, text) {
          try {
@@ -16,7 +43,28 @@ index ce63126..36bb95b 100644
              return Array.isArray(ids) ? ids.length > 0 : ids !== undefined && ids !== null && ids !== false;
          } catch (error) {
              this.log('warn', '后台任务通知发送失败: ' + this._err(error));
-@@ -442,7 +447,12 @@ export class AsyncTaskRunner {
+@@ -378,6 +403,7 @@ export class AsyncTaskRunner {
+     }
+     _label(task) {
+         if (task.cancelRequested && task.status === 'running') return '取消中';
++        if (completedToolError(task)) return '⚠️ ' + COMPLETED_TOOL_ERROR_LABEL;
+         return ({ queued: '排队中', running: '运行中', completed: '已完成', failed: '失败', cancelled: '已取消' })[task.status] || task.status;
+     }
+     _statusDetail(task) {
+@@ -390,7 +416,11 @@ export class AsyncTaskRunner {
+         lines.push('执行观测：回合 ' + (task.turnsStarted || 0) + ' · 模型步骤 ' + (task.modelSteps || 0) + ' · 工具调用 ' + (task.toolCalls || 0) + '（结果 ' + (task.toolResults || 0) + '，错误 ' + (task.toolErrors || 0) + '）');
+         lines.push('最近一次请求提示词 Token：' + (Number.isSafeInteger(task.promptTokensStart) ? task.promptTokensStart : '不可用') + ' → ' + (Number.isSafeInteger(task.promptTokensEnd) ? task.promptTokensEnd : '不可用') + '（供应商上报）');
+         lines.push(task.tokenUsage ? '供应商上报用量：输入 ' + task.tokenUsage.uncachedInputTokens + ' · 输出 ' + task.tokenUsage.outputTokens + ' · 缓存读 ' + task.tokenUsage.cacheReadTokens + ' · 缓存写 ' + task.tokenUsage.cacheWriteTokens + ' · 合计 ' + task.tokenUsage.totalTokens + ' Token（仅含有用量回执的尝试）' : '供应商累计用量：未上报');
+-        if (task.status === 'completed') lines.push('结果：' + truncate(task.result || '（无文本输出）', 300));
++        if (task.status === 'completed' && completedToolError(task)) {
++            lines.push(modelOutputNotice(task));
++            lines.push(resultForDisplay(task, 300));
++        }
++        else if (task.status === 'completed') lines.push('结果：' + resultForDisplay(task, 300));
+         else if (task.status === 'failed') lines.push('原因：' + truncate(task.error || '未知错误', 300));
+         else if (task.status === 'queued') lines.push('正在等待空闲的后台执行位。');
+         else if (task.status === 'running') lines.push(task.cancelRequested ? '已请求取消，等待当前工具步骤安全停下。' : '独立会话执行中，主对话不受影响。');
+@@ -442,7 +472,12 @@ export class AsyncTaskRunner {
              [task] = active;
          }
          if (!this._accountAllows(task)) return { ok: false, reason: 'account-changed' };
@@ -30,7 +78,17 @@ index ce63126..36bb95b 100644
          if (typeof handle?.followup !== 'function')
              return { ok: false, reason: 'followup-unavailable' };
          let accepted = false;
-@@ -622,7 +632,8 @@ export class AsyncTaskRunner {
+@@ -465,7 +500,8 @@ export class AsyncTaskRunner {
+             return { handled: true, ok: false, error: 'not-found', taskId: id };
+         }
+         if (this._terminal(task)) {
+-            await this._send(chatId, '任务 ' + id + ' 已经是' + this._label(task) + '状态，无需取消。');
++            if (completedToolError(task)) await this._send(chatId, '任务 ' + id + ' 已是' + COMPLETED_TOOL_ERROR_LABEL + '，无需取消。');
++            else await this._send(chatId, '任务 ' + id + ' 已经是' + this._label(task) + '状态，无需取消。');
+             return { handled: true, ok: false, error: 'already-terminal', taskId: id, status: task.status };
+         }
+         if (task.status === 'queued') {
+@@ -622,7 +658,8 @@ export class AsyncTaskRunner {
                  registeredSession = task.sessionId = sid;
                  this.bySession.set(sid, task.id);
              }
@@ -40,7 +98,7 @@ index ce63126..36bb95b 100644
              this.log('info', '后台任务 ' + task.id + ' 开始执行' + (sid ? ' (session ' + sid + ')' : ''));
              const readPromptTokens = async () => {
                  if (typeof handle.readPromptTokens !== 'function') return null;
-@@ -655,7 +666,9 @@ export class AsyncTaskRunner {
+@@ -655,7 +692,9 @@ export class AsyncTaskRunner {
                  // that the host or a tool performed no operation.
                  task._executionDispatched = true;
                  await handle.start();
@@ -51,7 +109,23 @@ index ce63126..36bb95b 100644
                  task.promptTokensEnd = await readPromptTokens();
                  if (task._usageReported && typeof handle.readTokenUsage === 'function') {
                      try {
-@@ -854,7 +867,7 @@ export class AsyncTaskRunner {
+@@ -823,7 +862,14 @@ export class AsyncTaskRunner {
+     }
+     _notificationText(task) {
+         const duration = seconds((task.finishedAt ?? this.now()) - (task.startedAt ?? task.createdAt));
+-        if (task.status === 'completed') return '✅ 后台任务 [' + task.id + '] 已完成（耗时 ' + duration + '）\n\n' + truncate(task.result || '（无文本输出）', this.cfg.maxResultChars);
++        if (task.status === 'completed') {
++            if (completedToolError(task)) {
++                return '⚠️ 后台任务 [' + task.id + '] ' + COMPLETED_TOOL_ERROR_LABEL + ' · 耗时 ' + duration + '\n\n' +
++                    completedCaveat(task) + '\n' + modelOutputNotice(task) + '\n' +
++                    resultForDisplay(task, this.cfg.maxResultChars);
++            }
++            return '✅ 后台任务 [' + task.id + '] 已完成（耗时 ' + duration + '）\n\n' + resultForDisplay(task, this.cfg.maxResultChars);
++        }
+         const effects = effectNotice(task);
+         const suffix = effects ? '\n' + effects : '';
+         if (task.status === 'cancelled') return '🛑 后台任务 [' + task.id + '] 已取消。' + suffix;
+@@ -854,7 +900,7 @@ export class AsyncTaskRunner {
          // a message_id. A thrown error also cannot rule out partial delivery.
          let confirmed = false;
          try {
@@ -438,6 +512,113 @@ index 67eb2f9..258a5ce 100644
              return channel.applyOwnerAgreement(args, ownerTurn);
          } catch {
              return { ok: false, reason: 'owner-agreement-context-unavailable' };
+diff --git a/lib/index.js b/lib/index.js
+index bce3247..5d1f0cc 100644
+--- a/lib/index.js
++++ b/lib/index.js
+@@ -12,7 +12,7 @@ import { createPokeHandler } from './poke.js';
+ import { setFaceStyle } from './cq.js';
+ import { homedir } from 'node:os';
+ import { join } from 'node:path';
+-import { readQQChannel } from '../../../../../shared/qq-bridge-channel.mjs';
++import { subscribeOwnerTransport } from '../../../../../shared/qq-bridge-channel.mjs';
+ import { resolveLifeOwnerId, redactIdentityConfig } from './xiaoman-qq-authority.js';
+ // R1 部署加固：peer 依赖解析失败/关键模块缺失时必须显眼报错并 fail-loud，
+ // 不能静默不挂载。静态 import 会在本模块任何代码运行之前就以晦涩的
+@@ -810,26 +810,49 @@ export function apply(ctx, config) {
+         // QQ 平台说明与 qq_* 工具现按会话 agent 注入（见 ChatBridge.installChannelScope）
+         // 小满 life 自主分享出口：只允许发往已配置的管理员（主人）QQ 私聊，不接受群聊或任意用户目标。
+         const lifeOwnerQQ = policy.lifeOwnerQQ;
++        let transportGeneration = 0;
+         const qqSendOwnerPrivate = async ({ text } = {}) => {
+             if (!lifeOwnerQQ) return { ok: false, error: 'life-owner-not-configured' };
+             const body = String(text ?? '').trim();
+             if (!body) return { ok: false, error: 'empty-message' };
+             if (body.length > 1200) return { ok: false, error: 'message-too-long' };
+             try {
+-                await bridge.sendToChat('private:' + lifeOwnerQQ, body, { proactive: true });
+-                return { ok: true };
++                const expectedAccountId = String(connection.selfId ?? '').trim();
++                const generation = transportGeneration;
++                const canCommit = () => generation === transportGeneration && !bridge.stopping && expectedAccountId !== '' &&
++                    String(connection.selfId ?? '').trim() === expectedAccountId &&
++                    resolveLifeOwnerId(policy.lifeOwnerQQ, policy.adminUsers) === lifeOwnerQQ;
++                if (!canCommit()) return { ok: false, error: 'owner-binding-unavailable' };
++                const ids = await bridge.sendToChat('private:' + lifeOwnerQQ, body, { proactive: true, expectedAccountId, canCommit });
++                return canCommit() && Array.isArray(ids) && ids.some(id => typeof id === 'string' && id.trim())
++                    ? { ok: true } : { ok: false, error: 'outcome-unknown', uncertain: true };
+             }
+-            catch (error) { return { ok: false, error: describeError(error) }; }
++            catch { return { ok: false, error: 'outcome-unknown', uncertain: true }; }
+         };
+         // 小满 life 自主分享出口：只绑定到已配置的主人文 QQ 私聊；通道是 Symbol 键、非字符串全局。
+         let releaseLifeChannel = null;
+         try {
+-            const lifeChannel = readQQChannel();
+-            if (lifeChannel && /^[1-9]\d{5,15}$/.test(lifeOwnerQQ)) {
+-                releaseLifeChannel = lifeChannel.bindOwnerTransport({ ownerId: lifeOwnerQQ, sendOwnerPrivate: qqSendOwnerPrivate });
+-            }
++            releaseLifeChannel = subscribeOwnerTransport(lifeChannel => {
++                if (!/^[1-9]\d{5,15}$/.test(lifeOwnerQQ)) return;
++                const detach = lifeChannel.bindOwnerTransport({ ownerId: lifeOwnerQQ, sendOwnerPrivate: qqSendOwnerPrivate });
++                return () => { transportGeneration++; detach(); };
++            });
+         } catch (error) { log('warn', 'life QQ 通道绑定失败: ' + describeError(error)); }
++        // T13: a live instance can be left disconnected with no dial/retry timer
++        // after a host hot reload or an external server close. Only this effect's
++        // own connection is inspected and re-armed; disposal clears the timer
++        // before stopping the transport, so an unloaded instance never revives.
++        const livenessTimer = setInterval(() => {
++            if (bridge.stopping || !connection.orphaned)
++                return;
++            log('warn', 'OneBot transport disconnected with no pending reconnect; re-arming current instance');
++            try { connection.start(); }
++            catch (error) { log('error', 'OneBot transport re-arm failed: ' + describeError(error)); }
++        }, 15_000);
++        livenessTimer.unref?.();
+         return async () => {
++            clearInterval(livenessTimer);
++            transportGeneration++;
+             try { releaseLifeChannel?.(); } catch { /* ignore */ }
+             await injectChannel?.stop();
+             await bridge.stop();
+diff --git a/lib/connection.js b/lib/connection.js
+index 63ea8cf..df7cb72 100644
+--- a/lib/connection.js
++++ b/lib/connection.js
+@@ -133,6 +133,14 @@ export class OneBotConnection {
+     get connected() {
+         return !this.stopping && this.connectedFlag;
+     }
++    /** T13: disconnected with no socket/server and no pending dial or retry timer.
++     *  A live fiber whose server/socket closed outside stop() can reach this state;
++     *  only the owning effect may re-arm start() for this instance. */
++    get orphaned() {
++        return !this.stopping && this.socket === undefined && this.server === undefined
++            && this.reconnectTimer === undefined && this.reconnectPromise === undefined
++            && this.reverseRetryTimer === undefined && this.selfHealTimer === undefined;
++    }
+     /** The reverse server's bound address (for tests / diagnostics), if any. */
+     address() {
+         const address = this.server?.address();
+@@ -345,6 +353,8 @@ export class OneBotConnection {
+             this.startHeartbeat();
+         });
+         server.on('listening', () => {
++            if (this.server !== server)
++                return; // stale server: a newer bind owns the state
+             const address = server.address();
+             const shown = typeof address === 'object' && address !== null ? address.address + ':' + address.port : String(address);
+             if (this.reverseRetryAttempts > 0) {
+@@ -356,6 +366,8 @@ export class OneBotConnection {
+             this.log('info', 'reverse WS server listening on ws://' + shown + ' (path /ws or /)');
+         });
+         server.on('close', () => {
++            if (this.server !== server)
++                return; // stale server: never clear a newer instance's ownership
+             this.server = undefined;
+             this.reverseRetryAttempts = 0;
+         });
 diff --git a/lib/tools.js b/lib/tools.js
 index a1040f1..0309360 100644
 --- a/lib/tools.js
@@ -701,63 +882,6 @@ index 28ef9c0..1f43b2d 100644
          }
          catch (error) {
              hostPrimitives = null; // 旧宿主无 seed 表：走回落 shim
-diff --git a/lib/index.js b/lib/index.js
-index bce3247..90195e7 100644
---- a/lib/index.js
-+++ b/lib/index.js
-@@ -12,7 +12,7 @@ import { createPokeHandler } from './poke.js';
- import { setFaceStyle } from './cq.js';
- import { homedir } from 'node:os';
- import { join } from 'node:path';
--import { readQQChannel } from '../../../../../shared/qq-bridge-channel.mjs';
-+import { subscribeOwnerTransport } from '../../../../../shared/qq-bridge-channel.mjs';
- import { resolveLifeOwnerId, redactIdentityConfig } from './xiaoman-qq-authority.js';
- // R1 部署加固：peer 依赖解析失败/关键模块缺失时必须显眼报错并 fail-loud，
- // 不能静默不挂载。静态 import 会在本模块任何代码运行之前就以晦涩的
-@@ -810,26 +810,36 @@ export function apply(ctx, config) {
-         // QQ 平台说明与 qq_* 工具现按会话 agent 注入（见 ChatBridge.installChannelScope）
-         // 小满 life 自主分享出口：只允许发往已配置的管理员（主人）QQ 私聊，不接受群聊或任意用户目标。
-         const lifeOwnerQQ = policy.lifeOwnerQQ;
-+        let transportGeneration = 0;
-         const qqSendOwnerPrivate = async ({ text } = {}) => {
-             if (!lifeOwnerQQ) return { ok: false, error: 'life-owner-not-configured' };
-             const body = String(text ?? '').trim();
-             if (!body) return { ok: false, error: 'empty-message' };
-             if (body.length > 1200) return { ok: false, error: 'message-too-long' };
-             try {
--                await bridge.sendToChat('private:' + lifeOwnerQQ, body, { proactive: true });
--                return { ok: true };
-+                const expectedAccountId = String(connection.selfId ?? '').trim();
-+                const generation = transportGeneration;
-+                const canCommit = () => generation === transportGeneration && !bridge.stopping && expectedAccountId !== '' &&
-+                    String(connection.selfId ?? '').trim() === expectedAccountId &&
-+                    resolveLifeOwnerId(policy.lifeOwnerQQ, policy.adminUsers) === lifeOwnerQQ;
-+                if (!canCommit()) return { ok: false, error: 'owner-binding-unavailable' };
-+                const ids = await bridge.sendToChat('private:' + lifeOwnerQQ, body, { proactive: true, expectedAccountId, canCommit });
-+                return canCommit() && Array.isArray(ids) && ids.some(id => typeof id === 'string' && id.trim())
-+                    ? { ok: true } : { ok: false, error: 'outcome-unknown', uncertain: true };
-             }
--            catch (error) { return { ok: false, error: describeError(error) }; }
-+            catch { return { ok: false, error: 'outcome-unknown', uncertain: true }; }
-         };
-         // 小满 life 自主分享出口：只绑定到已配置的主人文 QQ 私聊；通道是 Symbol 键、非字符串全局。
-         let releaseLifeChannel = null;
-         try {
--            const lifeChannel = readQQChannel();
--            if (lifeChannel && /^[1-9]\d{5,15}$/.test(lifeOwnerQQ)) {
--                releaseLifeChannel = lifeChannel.bindOwnerTransport({ ownerId: lifeOwnerQQ, sendOwnerPrivate: qqSendOwnerPrivate });
--            }
-+            releaseLifeChannel = subscribeOwnerTransport(lifeChannel => {
-+                if (!/^[1-9]\d{5,15}$/.test(lifeOwnerQQ)) return;
-+                const detach = lifeChannel.bindOwnerTransport({ ownerId: lifeOwnerQQ, sendOwnerPrivate: qqSendOwnerPrivate });
-+                return () => { transportGeneration++; detach(); };
-+            });
-         } catch (error) { log('warn', 'life QQ 通道绑定失败: ' + describeError(error)); }
-         return async () => {
-+            transportGeneration++;
-             try { releaseLifeChannel?.(); } catch { /* ignore */ }
-             await injectChannel?.stop();
-             await bridge.stop();
 diff --git a/lib/commands.js b/lib/commands.js
 index d872d44..51672ee 100644
 --- a/lib/commands.js
@@ -966,6 +1090,31 @@ index dea790a..7bdad31 100644
  export class PromptLoader {
      log;
      fileCache = new Map();
+@@ -55,17 +49,20 @@
+             return '';
+         }
+     }
+-    /** 按 chat 类型（chatId 的 group:/dm: 前缀）挑选文件并组装附加设定/记忆
+-     * 文本。记忆只喂私聊（群聊 memoryText 恒为空串）且开关默认关。 */
+-    build(chatId, config) {
++    /** 按 chat 类型（chatId 的 group:/dm: 前缀）挑选文件并组装附加设定/记忆
++     * 文本。记忆只喂主人私聊：调用方必须以 allowMemory 显式声明该私聊属于
++     * 配置的 Life 主人（bridge 用 lifeOwnerQQ 判定），非主人私聊/群聊一律不
++     * 读 memoryFiles；开关默认关。 */
++    build(chatId, config, options = {}) {
+         const kind = chatId.startsWith('group:') ? 'group' : 'dm';
+         const file = (kind === 'group' ? config.groupPromptFile : config.dmPromptFile) ?? '';
+         const extra = typeof file === 'string' && file.trim() !== ''
+             ? stripPromptIndent(this.readFileCached(expandHome(file)))
+             : '';
+-        const memoryText = kind === 'dm' && config.memoryFilesEnabled === true
++        const allowMemory = options?.allowMemory === true;
++        const memoryText = allowMemory && kind === 'dm' && config.memoryFilesEnabled === true
+             ? readMemoryFiles(config.memoryFiles ?? [], this.log)
+             : '';
+         return { kind, extra, memoryText };
+     }
+ }
 diff --git a/lib/prompt.js b/lib/prompt.js
 index ab91695..9364456 100644
 --- a/lib/prompt.js

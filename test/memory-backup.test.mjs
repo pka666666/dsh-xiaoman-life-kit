@@ -9,7 +9,7 @@ import { DatabaseSync } from 'node:sqlite'
 import { pathToFileURL, fileURLToPath } from 'node:url'
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const mod = await import(pathToFileURL(path.join(repoRoot, 'scripts', 'memory-backup.mjs')).href)
-const { runBackup, normalizeBackupConfig, formatBackupStamp, buildWrapperContent, BACKUP_DIR_RE, pruneMemoryBackups } = mod
+const { runBackup, normalizeBackupConfig, formatBackupStamp, buildWrapperContent, BACKUP_DIR_RE, pruneMemoryBackups, pruneStaleBackupStaging, latestBackupSummary } = mod
 const dir = () => fs.mkdtempSync(path.join(os.tmpdir(), 'xiaoman-membak-'))
 const cleanup = d => { try { fs.rmSync(d, { recursive: true, force: true, maxRetries: 3, retryDelay: 50 }) } catch { /* ignore */ } }
 const sha = f => crypto.createHash('sha256').update(fs.readFileSync(f)).digest('hex')
@@ -141,6 +141,44 @@ test('保留最近 N 天（自然日）：含今天的 N 天保留，更早的�
     assert.deepEqual(pruneMemoryBackups({ destination: d, keepDays: 0, now }), [])
     assert.deepEqual(pruneMemoryBackups({ destination: path.join(d, 'nope'), keepDays: 7, now }), [])
     assert.equal(fs.existsSync(path.join(d, '2026-12-28_000000')), true)
+  } finally { cleanup(d) }
+})
+
+test('同秒超过 9 次备份：后缀按数值排序，latestBackupSummary 指向 -10 而不是 -9', async () => {
+  const d = dir()
+  try {
+    const src = path.join(d, 'src'); fs.mkdirSync(src); fs.writeFileSync(path.join(src, 'a.txt'), 'a')
+    const dest = path.join(d, 'out')
+    const config = { time: '04:00', destination: dest, sources: [{ path: src, as: 'src' }] }
+    const now = new Date(2026, 11, 28, 4, 0, 5)
+    const stamp = formatBackupStamp(now)
+    for (let i = 1; i <= 10; i++) {
+      const r = await runBackup({ config, now })
+      assert.equal(r.ok, true)
+      assert.equal(path.basename(r.backupDir), i === 1 ? stamp : `${stamp}-${i}`)
+    }
+    assert.equal(latestBackupSummary({ destination: dest }).name, `${stamp}-10`)
+  } finally { cleanup(d) }
+})
+
+test('错误恢复：mkdtemp 不复用残留暂存目录；超过陈旧阈值的 .staging-* 会被回收', async () => {
+  const d = dir()
+  try {
+    const src = path.join(d, 'src'); fs.mkdirSync(src); fs.writeFileSync(path.join(src, 'a.txt'), 'a')
+    const dest = path.join(d, 'out'); fs.mkdirSync(dest)
+    const now = new Date(2026, 11, 28, 6, 0, 0)
+    const stale = path.join(dest, `.staging-${formatBackupStamp(now)}-${process.pid}`)
+    fs.mkdirSync(path.join(stale, 'files', 'stale-dir'), { recursive: true })
+    fs.writeFileSync(path.join(stale, 'files', 'stale-dir', 'ghost.txt'), 'should never commit')
+    const config = { time: '04:00', destination: dest, sources: [{ path: src, as: 'src' }] }
+    const r = await runBackup({ config, now })
+    assert.equal(r.ok, true)
+    assert.equal(fs.existsSync(path.join(r.backupDir, 'files', 'stale-dir', 'ghost.txt')), false)
+    assert.deepEqual(r.cleanedStaging, [])
+    const old = new Date(Date.now() - 7 * 3600 * 1000)
+    fs.utimesSync(stale, old, old)
+    assert.deepEqual(pruneStaleBackupStaging({ destination: dest }), [path.basename(stale)])
+    assert.equal(fs.existsSync(stale), false)
   } finally { cleanup(d) }
 })
 

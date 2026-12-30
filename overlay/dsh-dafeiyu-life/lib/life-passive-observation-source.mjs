@@ -1,0 +1,61 @@
+/** Builds a live passive observation ONLY from structured evidence attached by
+ * the trusted reader for this exact read: a verified visual sampling proof and
+ * an explicit acoustic verifier artifact. Title, description, subtitles, ASR
+ * transcripts, sampled-frame prose and comments are never inputs here.
+ * An unavailable acoustic/visual artifact fails closed; it is never inferred.
+ */
+import {createHash} from 'node:crypto'
+const deny = reason => ({ok:false, reason})
+const ref = value => typeof value === 'string' && /^[A-Za-z0-9:_-]{1,120}$/.test(value)
+const labels = value => Array.isArray(value) && value.length <= 12 &&
+  value.every(x => typeof x === 'string' && x.length > 0 && x.length <= 100)
+const hex = /^[a-f0-9]{64}$/
+const BV = /^BV[0-9A-Za-z]{10}$/
+const exact = (obj, keys) => Boolean(obj) && typeof obj === 'object' && !Array.isArray(obj) &&
+  Object.keys(obj).every(k => keys.includes(k))
+const unique = list => [...new Set(list)]
+
+export function buildLivePassiveObservation({scope, result, proof, evidence, now=Date.now}={}) {
+  if (!hex.test(scope || '')) return deny('scope-unavailable')
+  if (!result || result.ok !== true || !BV.test(String(result.bvid || ''))) return deny('observation-not-verified')
+  const bvid = result.bvid
+  if (!proof || proof.ok !== true || proof.bvid !== bvid ||
+      !['standard', 'deep'].includes(proof.depth) ||
+      !['decoded-public-video', 'low-resolution-preview'].includes(proof.source) ||
+      !Number.isSafeInteger(proof.frameCount) || proof.frameCount < 1 || proof.frameCount > 48 ||
+      !Number.isSafeInteger(proof.firstAtMs) || !Number.isSafeInteger(proof.lastAtMs) ||
+      proof.firstAtMs < 0 || proof.lastAtMs < proof.firstAtMs) return deny('visual-evidence-unavailable')
+  // Attached only in-process by the trusted reader; never parsed from model
+  // output or platform metadata.
+  if (!evidence || typeof evidence !== 'object' || Array.isArray(evidence)) return deny('passive-evidence-unavailable')
+  if (Object.keys(evidence).some(k => !['visual','acoustic'].includes(k))) return deny('passive-evidence-invalid')
+  const {visual, acoustic} = evidence
+  if (!exact(visual, ['subjects']) || !labels(visual.subjects) || visual.subjects.length < 1) return deny('visual-evidence-unavailable')
+  if (!exact(acoustic, ['basis','evidenceId','bvid','analyzer','sounds','musicPresent','observedAt'])) return deny('acoustic-evidence-unavailable')
+  if (acoustic.basis !== 'verified-acoustic' || acoustic.bvid !== bvid ||
+      !labels(acoustic.sounds) || acoustic.sounds.length < 1 ||
+      ![true, false, null].includes(acoustic.musicPresent) ||
+      !ref(acoustic.evidenceId) ||
+      typeof acoustic.analyzer !== 'string' || !/^[a-z][a-z0-9-]{2,40}$/.test(acoustic.analyzer)) {
+    return deny('acoustic-evidence-invalid')
+  }
+  const visualEvidenceId = proof.cid
+    ? 'frame-' + String(proof.cid)
+    : 'frame-' + proof.source + '-' + proof.firstAtMs + '-' + proof.lastAtMs + '-' + proof.frameCount
+  if (!ref(visualEvidenceId)) return deny('visual-evidence-unavailable')
+  const id = 'passive-' + createHash('sha256')
+    .update(JSON.stringify(['passive-observation-v1', scope, bvid, visualEvidenceId, acoustic.evidenceId]))
+    .digest('hex').slice(0, 32)
+  if (!id) return deny('observation-id-unavailable')
+  // A trusted verifier receipt owns observation time. Replaying an old
+  // artifact must not refresh its age at the adapter boundary.
+  const observedAt = acoustic.observedAt
+  const currentTime = typeof now === 'function' ? now() : NaN
+  if (!Number.isSafeInteger(observedAt) || observedAt <= 0 || !Number.isSafeInteger(currentTime) || observedAt > currentTime) return deny('observation-time-invalid')
+  return {ok:true, observation:{
+    id, scope, origin:'live', simulationOnly:false, source:'passive-encounter', observedAt,
+    visual:{basis:'verified-frame', evidenceId:visualEvidenceId, subjects:unique(visual.subjects)},
+    audio:{basis:'verified-acoustic', evidenceId:acoustic.evidenceId,
+      sounds:unique(acoustic.sounds), musicPresent:acoustic.musicPresent},
+  }}
+}

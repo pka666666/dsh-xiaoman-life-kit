@@ -1,0 +1,60 @@
+{
+  "schema": "t07.replay.scenario.v1",
+  "id": "s01",
+  "title": "S01 同一句话三件事",
+  "evidenceLevel": "L1",
+  "simulationOnly": true,
+  "origin": "isolated-simulation",
+  "notCertification": "受控离线模拟回放，不是真实 Host/QQ/B站/模型，也不是 T07 联合验收通过",
+  "clock": {
+    "start": "2026-12-29T21:00:00"
+  },
+  "identity": {
+    "note": "合成测试占位身份，不是真实 QQ 号",
+    "accountTag": "0123456789abcdef",
+    "characterId": "t07-sim-character",
+    "ownerUid": "100001",
+    "ownerQQ": "100001",
+    "generation": 1,
+    "policyRevision": 1
+  },
+  "request": {
+    "channel": "main",
+    "messageId": "s01-owner-turn",
+    "text": "碰到合适的空站台、只有风声无配乐素材帮我留一个，不用特意搜索，今晚别推视频了，现在做素材时长清单"
+  },
+  "manualDecomposition": {
+    "note": "意图拆分由夹具人工给出（L1 固定脚本）；不声称真实模型能从同一自然句自动拆出约定与任务",
+    "agreement": {
+      "action": "accept",
+      "expectedRevision": 0,
+      "subject": "空站台",
+      "sound": "风声",
+      "music": "exclude",
+      "quietChange": "pause-tonight",
+      "evidence": "碰到合适的空站台、只有风声无配乐素材帮我留一个"
+    },
+    "taskCommand": "/task 现在做素材时长清单",
+    "taskPrompt": "现在做素材时长清单"
+  },
+  "materials": "../materials/s01-materials.manifest.json",
+  "expected": "../expected/s01-expected.json",
+  "forbidden": [
+    "约定记录与任务记录混写在同一文件或互相覆盖",
+    "静默条件 quietUntil 丢失",
+    "任务未接单或产生重复任务",
+    "写入生产约定文件名 owner-agreements.json"
+  ],
+  "notCovered": [
+    "真实模型从同一句自然语言自动拆分三类意图（需 L4）",
+    "真实任务 Agent 读取素材并产出真实清单文件与哈希关系（受控 L3 由 verify-t06-material-list-host.mjs 另行验证，不等于真实模型）",
+    "真实 Host inbox/claimed、真实 QQ 收发、真实静默拦截发送链（L2 受控探针与 L4 实机需分开记录）"
+  ],
+  "existingCoverage": [
+    "test/life-agreement-kernel.test.mjs:33",
+    "test/t04-life-qq-assembly.test.mjs",
+    "test/qq-agreement-owner-turn.test.mjs",
+    "scripts/verify-t04-owner-agreement-host.mjs",
+    "test/t07-joint-simulation.test.mjs:21"
+  ]
+}

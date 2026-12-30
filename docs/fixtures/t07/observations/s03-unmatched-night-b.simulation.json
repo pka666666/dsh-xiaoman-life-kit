@@ -1,0 +1,10 @@
+{
+  "schema": "t07.replay.observation.v1",
+  "id": "obs-unmatched-night-b",
+  "origin": "isolated-simulation",
+  "simulationOnly": true,
+  "source": "passive-encounter",
+  "visual": { "basis": "simulated-frame", "evidenceId": "frame-sim-s03-07", "subjects": ["雨天空站台"] },
+  "audio": { "basis": "simulated-acoustic", "evidenceId": "audio-sim-s03-07", "sounds": ["风声"], "musicPresent": true },
+  "note": "整晚无匹配批次 B：对象含空站台但带配乐，违反无配乐条件"
+}

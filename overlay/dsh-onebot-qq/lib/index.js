@@ -838,7 +838,20 @@ export function apply(ctx, config) {
                 return () => { transportGeneration++; detach(); };
             });
         } catch (error) { log('warn', 'life QQ 通道绑定失败: ' + describeError(error)); }
+        // T13: a live instance can be left disconnected with no dial/retry timer
+        // after a host hot reload or an external server close. Only this effect's
+        // own connection is inspected and re-armed; disposal clears the timer
+        // before stopping the transport, so an unloaded instance never revives.
+        const livenessTimer = setInterval(() => {
+            if (bridge.stopping || !connection.orphaned)
+                return;
+            log('warn', 'OneBot transport disconnected with no pending reconnect; re-arming current instance');
+            try { connection.start(); }
+            catch (error) { log('error', 'OneBot transport re-arm failed: ' + describeError(error)); }
+        }, 15_000);
+        livenessTimer.unref?.();
         return async () => {
+            clearInterval(livenessTimer);
             transportGeneration++;
             try { releaseLifeChannel?.(); } catch { /* ignore */ }
             await injectChannel?.stop();
