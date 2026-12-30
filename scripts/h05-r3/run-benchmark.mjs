@@ -176,12 +176,50 @@ function evaluate(rows, thresholds) {
     }
     const precision = tp + fp ? tp / (tp + fp) : 0
     const recall = tp + fn ? tp / (tp + fn) : 0
+    const falsePositiveRate = fp + tn ? fp / (fp + tn) : 0
+    const falseNegativeRate = fn + tp ? fn / (fn + tp) : 0
+    const confidenceRows = testRows.filter(row => row.quality.ok)
+    let brierSum = 0
+    const bins = Array.from({ length: 10 }, (_, index) => ({
+      lower: index / 10,
+      upper: (index + 1) / 10,
+      count: 0,
+      confidenceSum: 0,
+      positiveCount: 0,
+    }))
+    for (const row of confidenceRows) {
+      const confidence = Math.max(0, Math.min(1, row.scores[group]))
+      const actual = groupIsExpected(row, group) ? 1 : 0
+      brierSum += (confidence - actual) ** 2
+      const binIndex = Math.min(9, Math.floor(confidence * 10))
+      bins[binIndex].count += 1
+      bins[binIndex].confidenceSum += confidence
+      bins[binIndex].positiveCount += actual
+    }
+    const ece = confidenceRows.length
+      ? bins.reduce((sum, bin) => sum + (bin.count / confidenceRows.length) * Math.abs(
+        (bin.count ? bin.confidenceSum / bin.count : 0) -
+        (bin.count ? bin.positiveCount / bin.count : 0)
+      ), 0)
+      : null
     metrics[group] = {
       threshold: thresholds[group]?.threshold ?? null,
       tp, fp, fn, tn,
       precision: Number(precision.toFixed(4)),
       recall: Number(recall.toFixed(4)),
+      falsePositiveRate: Number(falsePositiveRate.toFixed(4)),
+      falseNegativeRate: Number(falseNegativeRate.toFixed(4)),
       f1: Number((precision + recall ? 2 * precision * recall / (precision + recall) : 0).toFixed(4)),
+      brierScore: confidenceRows.length ? Number((brierSum / confidenceRows.length).toFixed(6)) : null,
+      expectedCalibrationError: ece === null ? null : Number(ece.toFixed(6)),
+      calibrationSupport: confidenceRows.length,
+      reliabilityBins: bins.map(bin => ({
+        lower: bin.lower,
+        upper: bin.upper,
+        count: bin.count,
+        meanConfidence: bin.count ? Number((bin.confidenceSum / bin.count).toFixed(6)) : null,
+        observedPositiveRate: bin.count ? Number((bin.positiveCount / bin.count).toFixed(6)) : null,
+      })),
       support: tp + fn,
     }
   }
