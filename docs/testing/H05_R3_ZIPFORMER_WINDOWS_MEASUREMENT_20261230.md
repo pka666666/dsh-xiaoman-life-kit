@@ -73,8 +73,8 @@ management/status 已登记所有者在 2026-12-30 批准：
 - 校准和测试使用互不重叠的确定性随机种子及独立文件 ID；数据集构建脚本还会拒绝重复 ID 和重复 WAV SHA-256，防止同一音频字节跨校准/测试泄漏。
 - 每个类别的阈值只从 calibration 行选取；测试集只用于一次性报告。
 - 阈值选择规则：在校准集 precision 不低于 0.90 的候选阈值中，选择 recall 最高者；没有满足条件的阈值则该类别不建立可用阈值。
-- 测试集单独计算 precision、recall、F1、FPR/FNR、TP/FP/FN/TN，并对原始类别分数计算 Brier score、ECE 和 10-bin reliability diagnostics。Brier/ECE 仅是目标素材上的诊断，不把模型原始分数直接当成校准概率。
-- 混合音频的每个预期类别分别计分，不要求模型只给一个 Top-1。
+- 测试集单独计算 precision、recall、F1、FPR/FNR、TP/FP/FN/TN，并对原始类别分数计算 Brier score、ECE 和 10-bin reliability diagnostics。Brier/ECE 仅是目标素材上的诊断，不把模型原始分数直接当成校准概率；输出分别记录测试置信样本数和校准样本数。
+- 混合音频的每个预期类别分别计分，不要求模型只给一个 Top-1；将人工标签 stream 统一映射到模型分组 water 后再计算多标签命中率。
 - 弱背景音乐按相对背景电平 -12、-18、-24、-30、-36 dB 分层。
 - 另外比较 0.5、2、5、10、20 秒音频及 5 秒窗口的局部结果；专门生成前半段风声、后半段音乐和前风后音乐样本，检查时间覆盖变化。
 
@@ -91,7 +91,7 @@ management/status 已登记所有者在 2026-12-30 批准：
 - RMS 低于 -66 dBFS；
 - 削波样本比例超过 1%。
 
-任何一项失败都保持 unknown。模型仍对该样本运行并保留原始分数，以便分析误判，但质量门禁不接受它形成候选标签。
+任何一项失败都保持 unknown。模型仍对该样本运行并保留原始分数，以便分析误判，但质量门禁不接受它形成候选标签；所有质量门禁拒绝的测试样本也计入 unknown 拒绝率。
 
 分类阈值仅用于输出“候选检测到”或 unknown。没有“未检测到 Music = 没有音乐”的负向推断；报告中 noMusicConclusionEmitted 必须保持 true。任何低置信度、无阈值、混合冲突、质量不足或未知声音均不能产生 verified-acoustic。
 
@@ -100,7 +100,7 @@ management/status 已登记所有者在 2026-12-30 批准：
 专用 GitHub Actions job 使用 windows-latest，与常规项目 Windows CI 分离；候选分支工作流配置了该分支 push 和 pull_request 触发。当前连接未成功派发有效 job，故不把空 workflow run 记作实测。runner 记录 Windows 版本、CPU 型号、逻辑核数、物理内存、Node 版本和架构。
 
 对 numThreads=1/2/4 分别启动独立 Node 子进程，避免不同模型实例的内存互相污染，记录：
-- npm 安装的 sherpa-onnx-node 实际版本；
+- npm 安装的 sherpa-onnx-node 与 sherpa-onnx-win-x64 实际包名和版本；每个 worker 推理前重新核验模型与标签 SHA-256；
 - 模块加载时间、模型初始化时间及合计冷启动时间；
 - 标准 10 秒样本热启动 p50/p95、RTF p50/p95；
 - 全数据集推理时间、每次 CPU 时间及 RTF；
@@ -134,7 +134,7 @@ sherpa-onnx-node 的 Node AudioTagging 包装层是同步 compute()，没有合�
 | 取消/异常/重复调用稳定性 | 未执行 |
 | 所有者工作站本机性能 | 未执行；本轮没有访问所有者 Windows 工作站 |
 
-为使所有者能在真实 Windows 主机上完成已授权实测，已增加 scripts/h05-r3/run-local.ps1、README.md 和可选 owner-audio-manifest.example.json；本地脚本仅允许清理专用 xiaoman-h05-r3 临时目录，拒绝根目录、重解析点/联接目录，并校验 Windows x64 与 Node x64。脚本只在临时目录下载模型/标签/许可证、安装固定 sherpa-onnx-node@1.13.8、生成原创音频、执行分类和输出原始结果；不会修改项目依赖或上传音频。
+为使所有者能在真实 Windows 主机上完成已授权实测，已增加 scripts/h05-r3/run-local.ps1、README.md 和可选 owner-audio-manifest.example.json；本地脚本仅允许清理专用 xiaoman-h05-r3 临时目录，拒绝根目录、重解析点/联接目录，并校验 Windows x64 与 Node x64；每条所有者 WAV 必须附人工标签复核声明。脚本只在临时目录下载模型/标签/许可证、安装固定 sherpa-onnx-node@1.13.8、生成原创音频、执行分类和输出原始结果；不会修改项目依赖或上传音频。
 
 ## 6. 正式接入可行性判定规则
 
