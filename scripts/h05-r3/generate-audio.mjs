@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto'
-import { mkdirSync, writeFileSync, statSync } from 'node:fs'
+import { mkdirSync, writeFileSync, statSync, readFileSync }
 import { join } from 'node:path'
 import { tmpdir } from 'node:os'
 
@@ -56,10 +56,11 @@ function makeWind(seed, seconds) {
   const out = new Float32Array(Math.round(SAMPLE_RATE * seconds))
   let brown = 0
   const phase = rand() * Math.PI * 2
+  const gustFrequency = 0.07 + 0.02 * rand()
   for (let i = 0; i < out.length; i += 1) {
     const t = i / SAMPLE_RATE
     brown = 0.996 * brown + 0.004 * (rand() * 2 - 1)
-    const gust = 0.18 + 0.82 * (0.5 + 0.5 * Math.sin(2 * Math.PI * (0.07 + 0.02 * rand()) * t + phase))
+    const gust = 0.18 + 0.82 * (0.5 + 0.5 * Math.sin(2 * Math.PI * gustFrequency * t + phase))
     out[i] = brown * gust + (rand() * 2 - 1) * 0.025 * gust
   }
   return normalize(out)
@@ -73,6 +74,8 @@ function makeRain(seed, seconds) {
     const white = rand() * 2 - 1
     low += 0.025 * (white - low)
     out[i] = (white - low) * 0.24 + low * 0.05
+  }
+  for (let i = 0; i < out.length; i += 1) {
     if (rand() < 0.00055) {
       const amp = 0.25 + rand() * 0.7
       const decay = 80 + Math.floor(rand() * 900)
@@ -158,7 +161,7 @@ function makeSilence(seconds) {
 function save(id, split, expectedLabels, samples, scenario, extra = {}) {
   const file = join(AUDIO_DIR, id + '.wav')
   writeWav(file, samples)
-  const bytes = requireBuffer(file)
+  const bytes = readFileSync(file)
   return {
     id,
     file,
@@ -174,12 +177,6 @@ function save(id, split, expectedLabels, samples, scenario, extra = {}) {
     ...extra,
   }
 }
-
-function requireBuffer(file) {
-  return globalThis.__readFileSync(file)
-}
-
-globalThis.__readFileSync = (await import('node:fs')).readFileSync
 
 const rows = []
 const generators = [
