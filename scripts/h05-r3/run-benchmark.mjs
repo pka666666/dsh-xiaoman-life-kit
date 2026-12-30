@@ -41,6 +41,16 @@ function digest(path) {
   return createHash('sha256').update(readFileSync(path)).digest('hex')
 }
 
+function redactLocalPaths(value) {
+  let output = String(value || '')
+  const roots = [WORK_DIR, MODEL_DIR, AUDIO_DIR, RESULTS_DIR, RUNTIME_DIR].filter(Boolean).sort((a, b) => b.length - a.length)
+  for (const root of roots) {
+    const escaped = root.replace(/[.*+?^\${}()|[\]\\]/g, '\\function directoryBytes(path) {')
+    output = output.replace(new RegExp(escaped, 'gi'), '<H05_R3_LOCAL_PATH>')
+  }
+  return output
+}
+
 function directoryBytes(path) {
   if (!existsSync(path)) return 0
   let total = 0
@@ -637,7 +647,7 @@ function spawnCancelWorker() {
         exitCode: null,
         signal: null,
         errorName: error?.name || 'Error',
-        stderr: stderr.slice(-2000),
+        stderr: redactLocalPaths(stderr).slice(-2000),
         outcome: 'spawn-error',
         cooperativeCancelApi: false,
       })
