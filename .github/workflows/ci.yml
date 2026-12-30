@@ -47,10 +47,10 @@ jobs:
     runs-on: windows-latest
     timeout-minutes: 35
     env:
-      H05_R3_WORK_DIR: \${{ runner.temp }}/h05-r3
-      H05_R3_AUDIO_DIR: \${{ runner.temp }}/h05-r3/audio
-      H05_R3_RESULTS_DIR: \${{ runner.temp }}/h05-r3/results
-      H05_R3_RUNTIME_DIR: \${{ runner.temp }}/h05-r3-runtime
+      H05_R3_WORK_DIR: ${{ runner.temp }}/h05-r3
+      H05_R3_AUDIO_DIR: ${{ runner.temp }}/h05-r3/audio
+      H05_R3_RESULTS_DIR: ${{ runner.temp }}/h05-r3/results
+      H05_R3_RUNTIME_DIR: ${{ runner.temp }}/h05-r3-runtime
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -81,6 +81,6 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: h05-r3-acoustic-results
-          path: \${{ runner.temp }}/h05-r3/results
+          path: ${{ runner.temp }}/h05-r3/results
           if-no-files-found: warn
           retention-days: 30
