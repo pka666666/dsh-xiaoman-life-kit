@@ -64,7 +64,7 @@ jobs:
           New-Item -ItemType Directory -Force -Path $env:H05_R3_WORK_DIR, $env:H05_R3_AUDIO_DIR, $env:H05_R3_RESULTS_DIR, $env:H05_R3_RUNTIME_DIR | Out-Null
           '{"private":true}' | Set-Content -LiteralPath (Join-Path $env:H05_R3_RUNTIME_DIR 'package.json') -Encoding ASCII
       - name: Check isolated test script syntax
-        shell: pwsh
+        shell: powershell
         run: |
           node --check scripts/h05-r3/download-assets.mjs
           node --check scripts/h05-r3/generate-audio.mjs
