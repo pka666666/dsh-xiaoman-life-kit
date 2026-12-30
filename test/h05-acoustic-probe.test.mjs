@@ -370,6 +370,53 @@ test('read-start agreement revision is preserved; revoke and same-condition rebu
   assert.equal(newFinish.attempt.acoustic.basis, 'unknown')
 })
 
+test('agreement correction during reading and revocation after read completion both invalidate the old result', t => {
+  const f = setup(t)
+  assert.equal(f.accept().ok, true)
+  const bytes = makeWav()
+
+  const duringRead = f.read('read-during-correction')
+  const duringResult = f.result(duringRead)
+  const duringProof = f.proof(duringRead)
+  const duringLease = f.probe.begin(duringRead)
+  const correctionRequest = '主人改口为雨声'
+  const corrected = f.change('revise-1', correctionRequest, {
+    action: 'revise',
+    expectedRevision: 1,
+    sound: '雨声',
+    evidence: correctionRequest,
+  })
+  assert.equal(corrected.ok, true)
+  assert.equal(corrected.revision, 2)
+  assert.equal(duringLease.finish({
+    result: duringResult,
+    proof: duringProof,
+    audioBytes: bytes,
+    audioReceipt: f.audioReceipt(duringRead, bytes),
+  }).reason, 'read-context-changed-before-finish')
+
+  const afterRead = f.read('read-before-revocation')
+  const afterResult = f.result(afterRead)
+  const afterProof = f.proof(afterRead)
+  const afterLease = f.probe.begin(afterRead)
+  assert.equal(afterLease.finish({
+    result: afterResult,
+    proof: afterProof,
+    audioBytes: bytes,
+    audioReceipt: f.audioReceipt(afterRead, bytes),
+  }).ok, true)
+  const revokeRequest = '主人撤销改口后的约定'
+  const revoked = f.change('revoke-after-read', revokeRequest, {
+    action: 'revoke',
+    expectedRevision: 2,
+    evidence: revokeRequest,
+  })
+  assert.equal(revoked.ok, true)
+  assert.equal(revoked.revision, 3)
+  assert.equal(afterLease.settle(afterResult, afterProof).reason, 'read-binding-or-agreement-changed')
+  assert.equal(readdirSync(f.dir).includes(PASSIVE_OBSERVATION_SIMULATION_FILE), false)
+})
+
 test('account, owner, generation, policy, channel and read identity changes invalidate settlement', t => {
   const mutations = [
     ['account', b => { b.accountTag = 'b'.repeat(16) }],
