@@ -238,7 +238,7 @@ OpenAI 当前公开的 Audio Understanding 文档显示，Responses API 中 GPT-
 |---|---|---|---|---|
 | sherpa Zipformer-small | CPU 单线程已有公开示例；GPU 尚未实测 | 权重 26 MB INT8；运行内存未知 | 官方示例 RTF 约 0.03；无按次 API 费 | 本地处理；模型仓库 Apache-2.0，下载与本机验证待批准 |
 | YAMNet + LiteRT | CPU 可行；Windows 有官方运行时 | 3.7M 参数，模型较小 | 未取得本机实测 | 本地；需新运行时和部署维护 |
-| PANNs CNN14 | CPU/GPU 可行，需实测 | 约 359 MB 16 kHz 权重 | 比轻量模型更重 | 本地；CC-BY-4.0 署名 |
+| PANNs CNN14 | Raspberry Pi 5 4 线程公开示例约 391 ms / 10 秒；Windows 未测 | LiteRT FP16 约 162 MB；示例峰值内存约 633 MB | 无按次 API 费；需新增 LiteRT | 本地；权重 CC-BY-4.0 署名 |
 | Qwen3-Omni Captioner | 重型 GPU / 服务化路线 | 30B-A3B 模型族，资源开销高 | 本地硬件成本或云 API 成本 | 本地可不外传；部署维护高 |
 | GPT-6.3 Astra Audio | 云端 | 本机无模型权重 | 音频输入约 $0.0096/分钟，另计输出 | 外部音频传输、账号和数据策略需批准 |
 
