@@ -272,6 +272,22 @@ async function worker(threads) {
   const repeatCpuMs = (repeatCpu.user + repeatCpu.system) / 1000
 
   const durationRows = results.filter(row => row.id.startsWith('wind-duration-'))
+  const windowCoverage = []
+  for (const sourceRow of rows.filter(row => row.durationSeconds >= 10)) {
+    const wave = sherpa.readWave(sourceRow.file)
+    const windowSamples = SAMPLE_RATE * 5
+    if (wave.samples.length <= windowSamples) continue
+    for (let offset = 0; offset + windowSamples <= wave.samples.length; offset += windowSamples) {
+      const segment = wave.samples.subarray(offset, offset + windowSamples)
+      const events = computeOne(tagger, sherpa, segment, wave.sampleRate)
+      windowCoverage.push({
+        id: sourceRow.id,
+        startSeconds: Number((offset / wave.sampleRate).toFixed(3)),
+        endSeconds: Number(((offset + windowSamples) / wave.sampleRate).toFixed(3)),
+        scores: scoreGroups(events),
+      })
+    }
+  }
   const totalComputeMs = latencies.reduce((sum, value) => sum + value, 0) + repeatedLatencies.reduce((sum, value) => sum + value, 0)
   const totalCpuMs = cpuSamples.reduce((sum, value) => sum + value.cpuMs, 0) + repeatCpuMs
   const totalWallMs = totalComputeMs
@@ -320,6 +336,7 @@ async function worker(threads) {
       scores: row.scores,
       rtf: row.rtf,
     })),
+    windowCoverage,
     rows: results,
     errorRecovery: null,
   }
