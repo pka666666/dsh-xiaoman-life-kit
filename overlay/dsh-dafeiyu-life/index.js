@@ -282,7 +282,7 @@ import { createLongTermMemory } from './lib/long-term-memory.mjs'
 import { agreementScope, createLifeAgreementKernel } from './lib/life-agreement-kernel.mjs'
 import { createOwnerAgreementApplication, ownerAgreementTool } from './lib/life-agreement-application.mjs'
 import { createPassiveObservationLedger } from './lib/life-passive-observation-ledger.mjs'
-import { createPassiveAgreementRuntime } from './lib/life-passive-agreement-runtime.mjs'
+import { bindPassiveObservationContext, createPassiveAgreementRuntime } from './lib/life-passive-agreement-runtime.mjs'
 import { buildLivePassiveObservation } from './lib/life-passive-observation-source.mjs'
 import { createHostSessionIntegration,createAutomaticSessionScope,sessionIntegrationPaused } from './lib/session-integration-policy.mjs'
 import { createMemoryRetriever,publicVisualAssociationContext,offerDeliveredLifeAssociation } from './lib/memory-retriever.mjs'
@@ -7209,12 +7209,12 @@ ${persona ? '你在这个场景下的角色人格与表达方式（真实性和�
   const recordLifePassiveObservation=(result,proof,scope,isCurrent)=>{
     try{
       if(typeof isCurrent!=='function'||isCurrent()!==true)return {ok:false,reason:'life-read-scope-changed'}
-      const currentScope=agreementScope(ownerAgreementBinding())
-      if(!scope||currentScope!==scope)return {ok:false,reason:'agreement-scope-unavailable'}
-      const built=buildLivePassiveObservation({scope:currentScope,result,proof,evidence:result?.passiveAgreementEvidence})
+      const context=bindPassiveObservationContext({accountTag:scope,isCurrent,
+        getBinding:ownerAgreementBinding,scopeOf:agreementScope})
+      if(!context)return {ok:false,reason:'agreement-scope-unavailable'}
+      const built=buildLivePassiveObservation({scope:context.scope,result,proof,evidence:result?.passiveAgreementEvidence})
       if(built.ok!==true)return built
-      return passiveAgreementRuntime.observe({scope:currentScope,
-        isCurrent:()=>isCurrent()===true&&agreementScope(ownerAgreementBinding())===currentScope},built.observation)
+      return passiveAgreementRuntime.observe(context,built.observation)
     }catch{return {ok:false,reason:'passive-observation-unavailable'}}
   }
   longTermMemory = createLongTermMemory({
