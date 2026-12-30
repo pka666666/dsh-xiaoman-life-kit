@@ -1,11 +1,43 @@
 diff --git a/lib/async-task-runner.js b/lib/async-task-runner.js
-index ce63126..dd7fdb4 100644
+index ce63126..427eaff 100644
 --- a/lib/async-task-runner.js
 +++ b/lib/async-task-runner.js
-@@ -48,6 +48,26 @@ function effectNotice(task) {
+@@ -9,6 +9,9 @@ import { mkdir, readFile, rename, writeFile } from 'node:fs/promises';
+ import { dirname } from 'node:path';
+ import { classifyTaskComplexity } from './task-profile.js';
+ 
++const MAX_EFFECT_RECEIPTS = 64;
++const MAX_EFFECT_RECEIPT_PATH = 1024;
++
+ // Keep legacy fields readable by earlier runners. Only pre-dispatch failures
+ // and never-attempted notifications may be retried after reconnect.
+ const deliveryStates = Object.freeze({
+@@ -42,11 +45,48 @@ function interruptedEffect(task) {
+     if (task.effectStatus === 'not-started' || task._executionDispatched === false) return 'not-started';
+     return 'unknown'; // legacy persisted started task; provenance is unavailable
+ }
++function effectReceiptNotice(task) {
++    const receipts = Array.isArray(task?.effectReceipts) ? task.effectReceipts : [];
++    if (receipts.length === 0) return '';
++    const count = Number.isSafeInteger(task.effectReceiptCount) && task.effectReceiptCount >= receipts.length
++        ? task.effectReceiptCount : receipts.length;
++    const shown = receipts.slice(0, 6).map(receipt =>
++        '· ' + oneLine(receipt.path, 160) + '：操作后观察为' + (receipt.kind === 'present' ? '存在' : '不存在'));
++    const omitted = count > shown.length ? '\n另有 ' + (count - shown.length) + ' 项回执未展开。' : '';
++    const truncated = task.effectReceiptsTruncated === true ? '\n回执已达到保存上限，清单不完整。' : '';
++    return '宿主文件观察回执（仅正向证据）：\n' + shown.join('\n') + omitted + truncated +
++        '\n未观察到回执的操作仍未知；不能据此推断其实际状态，也不要直接再次执行。';
++}
+ function effectNotice(task) {
++    const receipts = effectReceiptNotice(task);
++    if (completedToolError(task) || task.status === 'running') return receipts;
+     if (!['failed', 'cancelled'].includes(task.status)) return '';
+-    return interruptedEffect(task) === 'unknown'
++    const base = interruptedEffect(task) === 'unknown'
          ? '实际操作结果待核对：已发起的操作可能部分生效，不能视为已回滚或未执行。请先核对实际结果，再决定是否补做。'
          : '任务内容尚未开始执行。';
- }
++    return receipts ? base + '\n' + receipts : base;
++}
 +// A completed turn only proves the agent stopped. A tool that reported an
 +// error may still have committed a partial write (DSH can replace an aborted
 +// apply_patch result with a generic error); never present that as clean success.
@@ -16,7 +48,9 @@ index ce63126..dd7fdb4 100644
 +}
 +function completedCaveat(task) {
 +    if (!completedToolError(task)) return '';
-+    return '执行结束，实际结果待核对（工具调用报错）：本次任务执行期间有工具调用报错，相关操作可能未完成或只部分生效，请先核对实际结果，不要仅凭任务文本认定成功。';
++    const base = '执行结束，实际结果待核对（工具调用报错）：本次任务执行期间有工具调用报错，相关操作可能未完成或只部分生效，请先核对实际结果，不要仅凭任务文本认定成功。';
++    const receipts = effectReceiptNotice(task);
++    return receipts ? base + '\n' + receipts : base;
 +}
 +function modelOutputNotice(task) {
 +    if (!completedToolError(task)) return '';
@@ -25,11 +59,106 @@ index ce63126..dd7fdb4 100644
 +function resultForDisplay(task, max) {
 +    const raw = completedToolError(task) && task.result === '任务已完成（模型没有返回可见文本）' ? '' : task.result;
 +    return truncate(raw || '（无文本输出）', max);
-+}
+ }
  
  export const ASYNC_TASK_DEFAULTS = Object.freeze({
-     enabled: true,
-@@ -304,7 +324,12 @@ export class AsyncTaskRunner {
+@@ -133,6 +173,59 @@ export class AsyncTaskRunner {
+             task.runtimeContext = this.transitionRuntimeContext(task.runtimeContext, nextLifecycle);
+         } catch { delete task.runtimeContext; }
+     }
++    /**
++     * Record only positive filesystem observations emitted after a committed
++     * apply_patch operation. The actor's Agent Session object is correlated by
++     * identity with an active task handle; no session id, targetKey, file read,
++     * permission escalation, or retry is introduced here.
++     */
++    recordFsObservation(target, observation, actor) {
++        try {
++            if (actor?.name !== 'apply_patch' || typeof actor.callId !== 'string' || actor.callId.trim() === '') return false;
++            const actorSession = actor?.agent?.session;
++            if (!actorSession || typeof actorSession !== 'object') return false;
++            const displayPath = typeof target?.displayPath === 'string' ? target.displayPath : '';
++            if (displayPath === '' || displayPath.length > MAX_EFFECT_RECEIPT_PATH) return false;
++            const kind = observation?.kind;
++            if (kind !== 'present' && kind !== 'absent') return false;
++            let task;
++            for (const [id, live] of this.active) {
++                if (live?.handle?.agent?.session === actorSession) {
++                    task = this.tasks.get(id);
++                    break;
++                }
++            }
++            // Keep accepting observations while a task is cancelling: the
++            // already-authorized tool body may still be finishing a write.
++            if (!task || task.status !== 'running') return false;
++            const version = typeof observation.version === 'string' && observation.version.length <= 512
++                ? observation.version : undefined;
++            const receipts = Array.isArray(task.effectReceipts) ? task.effectReceipts : [];
++            if (receipts.some(item => item.callId === actor.callId && item.path === displayPath &&
++                item.kind === kind && (item.version ?? '') === (version ?? ''))) return true;
++            task.effectReceiptCount = (Number.isSafeInteger(task.effectReceiptCount) && task.effectReceiptCount >= 0
++                ? task.effectReceiptCount : receipts.length) + 1;
++            if (receipts.length < MAX_EFFECT_RECEIPTS) {
++                receipts.push({
++                    callId: actor.callId,
++                    path: displayPath,
++                    kind,
++                    ...(version === undefined ? {} : { version }),
++                    observedAt: this.now(),
++                });
++            } else {
++                task.effectReceiptsTruncated = true;
++            }
++            task.effectReceipts = receipts;
++            task.updatedAt = this.now();
++            // Best-effort persistence must never delay or throw through the
++            // upstream synchronous fs/observed event emitter.
++            try { void this._persistNow().catch(() => {}); } catch {}
++            return true;
++        } catch {
++            return false;
++        }
++    }
+     looksLikeCommand(text) { return parseTaskCommand(text) !== null; }
+     isAdminPrivate(chatId, userId) {
+         const m = /^private:(\d+)$/.exec(typeof chatId === 'string' ? chatId : '');
+@@ -214,6 +307,23 @@ export class AsyncTaskRunner {
+             if (typeof item.result === 'string') task.result = item.result;
+             if (typeof item.error === 'string') task.error = item.error;
+             if (['unknown', 'not-started'].includes(item.effectStatus)) task.effectStatus = item.effectStatus;
++            const effectReceipts = Array.isArray(item.effectReceipts) ? item.effectReceipts.filter(receipt =>
++                receipt && typeof receipt === 'object' &&
++                typeof receipt.callId === 'string' && receipt.callId.length > 0 && receipt.callId.length <= 128 &&
++                typeof receipt.path === 'string' && receipt.path.length > 0 && receipt.path.length <= MAX_EFFECT_RECEIPT_PATH &&
++                (receipt.kind === 'present' || receipt.kind === 'absent') &&
++                Number.isFinite(Number(receipt.observedAt)) &&
++                (receipt.version === undefined || (typeof receipt.version === 'string' && receipt.version.length <= 512))
++            ).slice(0, MAX_EFFECT_RECEIPTS).map(receipt => ({
++                callId: receipt.callId, path: receipt.path, kind: receipt.kind,
++                ...(typeof receipt.version === 'string' ? { version: receipt.version } : {}),
++                observedAt: Number(receipt.observedAt),
++            })) : [];
++            if (effectReceipts.length > 0) task.effectReceipts = effectReceipts;
++            if (Number.isSafeInteger(item.effectReceiptCount) && item.effectReceiptCount >= effectReceipts.length)
++                task.effectReceiptCount = item.effectReceiptCount;
++            else if (effectReceipts.length > 0) task.effectReceiptCount = effectReceipts.length;
++            if (item.effectReceiptsTruncated === true) task.effectReceiptsTruncated = true;
+             if (typeof item.sessionId === 'string') task.sessionId = item.sessionId;
+             if (typeof item.receiptMessageId === 'string') task.receiptMessageId = item.receiptMessageId;
+             setDelivery(task, restoredDelivery(item));
+@@ -270,6 +380,11 @@ export class AsyncTaskRunner {
+             ...(task.result !== undefined ? { result: task.result } : {}),
+             ...(task.error !== undefined ? { error: task.error } : {}),
+             ...(['failed', 'cancelled'].includes(task.status) ? { effectStatus: interruptedEffect(task) } : {}),
++            ...(Array.isArray(task.effectReceipts) && task.effectReceipts.length > 0
++                ? { effectReceipts: task.effectReceipts.slice(0, MAX_EFFECT_RECEIPTS).map(receipt => ({ ...receipt })) } : {}),
++            ...(Number.isSafeInteger(task.effectReceiptCount) && task.effectReceiptCount > 0
++                ? { effectReceiptCount: task.effectReceiptCount } : {}),
++            ...(task.effectReceiptsTruncated === true ? { effectReceiptsTruncated: true } : {}),
+             ...(task.sessionId !== undefined ? { sessionId: task.sessionId } : {}),
+             ...(task.receiptMessageId !== undefined ? { receiptMessageId: task.receiptMessageId } : {}),
+         };
+@@ -304,7 +419,12 @@ export class AsyncTaskRunner {
      async flush() { await this.startPromise; await this.writeChain; }
      async _send(chatId, text) {
          try {
@@ -43,7 +172,7 @@ index ce63126..dd7fdb4 100644
              return Array.isArray(ids) ? ids.length > 0 : ids !== undefined && ids !== null && ids !== false;
          } catch (error) {
              this.log('warn', '后台任务通知发送失败: ' + this._err(error));
-@@ -378,6 +403,7 @@ export class AsyncTaskRunner {
+@@ -378,6 +498,7 @@ export class AsyncTaskRunner {
      }
      _label(task) {
          if (task.cancelRequested && task.status === 'running') return '取消中';
@@ -51,7 +180,7 @@ index ce63126..dd7fdb4 100644
          return ({ queued: '排队中', running: '运行中', completed: '已完成', failed: '失败', cancelled: '已取消' })[task.status] || task.status;
      }
      _statusDetail(task) {
-@@ -390,7 +416,11 @@ export class AsyncTaskRunner {
+@@ -390,7 +511,11 @@ export class AsyncTaskRunner {
          lines.push('执行观测：回合 ' + (task.turnsStarted || 0) + ' · 模型步骤 ' + (task.modelSteps || 0) + ' · 工具调用 ' + (task.toolCalls || 0) + '（结果 ' + (task.toolResults || 0) + '，错误 ' + (task.toolErrors || 0) + '）');
          lines.push('最近一次请求提示词 Token：' + (Number.isSafeInteger(task.promptTokensStart) ? task.promptTokensStart : '不可用') + ' → ' + (Number.isSafeInteger(task.promptTokensEnd) ? task.promptTokensEnd : '不可用') + '（供应商上报）');
          lines.push(task.tokenUsage ? '供应商上报用量：输入 ' + task.tokenUsage.uncachedInputTokens + ' · 输出 ' + task.tokenUsage.outputTokens + ' · 缓存读 ' + task.tokenUsage.cacheReadTokens + ' · 缓存写 ' + task.tokenUsage.cacheWriteTokens + ' · 合计 ' + task.tokenUsage.totalTokens + ' Token（仅含有用量回执的尝试）' : '供应商累计用量：未上报');
@@ -64,7 +193,7 @@ index ce63126..dd7fdb4 100644
          else if (task.status === 'failed') lines.push('原因：' + truncate(task.error || '未知错误', 300));
          else if (task.status === 'queued') lines.push('正在等待空闲的后台执行位。');
          else if (task.status === 'running') lines.push(task.cancelRequested ? '已请求取消，等待当前工具步骤安全停下。' : '独立会话执行中，主对话不受影响。');
-@@ -442,7 +472,12 @@ export class AsyncTaskRunner {
+@@ -442,7 +567,12 @@ export class AsyncTaskRunner {
              [task] = active;
          }
          if (!this._accountAllows(task)) return { ok: false, reason: 'account-changed' };
@@ -78,7 +207,7 @@ index ce63126..dd7fdb4 100644
          if (typeof handle?.followup !== 'function')
              return { ok: false, reason: 'followup-unavailable' };
          let accepted = false;
-@@ -465,7 +500,8 @@ export class AsyncTaskRunner {
+@@ -465,7 +595,8 @@ export class AsyncTaskRunner {
              return { handled: true, ok: false, error: 'not-found', taskId: id };
          }
          if (this._terminal(task)) {
@@ -88,7 +217,7 @@ index ce63126..dd7fdb4 100644
              return { handled: true, ok: false, error: 'already-terminal', taskId: id, status: task.status };
          }
          if (task.status === 'queued') {
-@@ -622,7 +658,8 @@ export class AsyncTaskRunner {
+@@ -622,7 +753,8 @@ export class AsyncTaskRunner {
                  registeredSession = task.sessionId = sid;
                  this.bySession.set(sid, task.id);
              }
@@ -98,7 +227,7 @@ index ce63126..dd7fdb4 100644
              this.log('info', '后台任务 ' + task.id + ' 开始执行' + (sid ? ' (session ' + sid + ')' : ''));
              const readPromptTokens = async () => {
                  if (typeof handle.readPromptTokens !== 'function') return null;
-@@ -655,7 +692,9 @@ export class AsyncTaskRunner {
+@@ -655,7 +787,9 @@ export class AsyncTaskRunner {
                  // that the host or a tool performed no operation.
                  task._executionDispatched = true;
                  await handle.start();
@@ -109,7 +238,7 @@ index ce63126..dd7fdb4 100644
                  task.promptTokensEnd = await readPromptTokens();
                  if (task._usageReported && typeof handle.readTokenUsage === 'function') {
                      try {
-@@ -823,7 +862,14 @@ export class AsyncTaskRunner {
+@@ -823,7 +957,14 @@ export class AsyncTaskRunner {
      }
      _notificationText(task) {
          const duration = seconds((task.finishedAt ?? this.now()) - (task.startedAt ?? task.createdAt));
@@ -125,7 +254,7 @@ index ce63126..dd7fdb4 100644
          const effects = effectNotice(task);
          const suffix = effects ? '\n' + effects : '';
          if (task.status === 'cancelled') return '🛑 后台任务 [' + task.id + '] 已取消。' + suffix;
-@@ -854,7 +900,7 @@ export class AsyncTaskRunner {
+@@ -854,7 +995,7 @@ export class AsyncTaskRunner {
          // a message_id. A thrown error also cannot rule out partial delivery.
          let confirmed = false;
          try {
@@ -135,7 +264,7 @@ index ce63126..dd7fdb4 100644
                  sendOptions.expectedAccountId = task.accountId;
              const ids = await this.sendToChat(chatId, this._notificationText(task), sendOptions);
 diff --git a/lib/bridge.js b/lib/bridge.js
-index 67eb2f9..258a5ce 100644
+index 67eb2f9..472c679 100644
 --- a/lib/bridge.js
 +++ b/lib/bridge.js
 @@ -7,7 +7,7 @@
@@ -181,7 +310,47 @@ index 67eb2f9..258a5ce 100644
                  this.stopTyping(chat);
                  // W1/T5: forget the chat's injected round (and its trace mapping).
                  this.deps.config.inject?.clearChat(chat.chatId);
-@@ -632,7 +645,7 @@ export class ChatBridge {
+@@ -410,6 +423,31 @@ export class ChatBridge {
+             },
+         });
+     }
++    /**
++     * Observe existing host filesystem receipts for the exact Agent Session
++     * owned by a running task. The listener is deliberately best-effort and
++     * never participates in authorization or file execution.
++     */
++    bindTaskFsObservationEvents(ctx = this.deps.ctx) {
++        if (typeof this.taskFsObservationOff === 'function') return true;
++        if (typeof ctx?.on !== 'function') return false;
++        try {
++            const off = ctx.on('fs/observed', (target, observation, actor) => {
++                try { this.asyncTasks?.recordFsObservation(target, observation, actor); }
++                catch { /* observation must never change the host tool outcome */ }
++            });
++            if (typeof off !== 'function') return false;
++            this.taskFsObservationOff = off;
++            return true;
++        } catch {
++            return false;
++        }
++    }
++    unbindTaskFsObservationEvents() {
++        const off = this.taskFsObservationOff;
++        this.taskFsObservationOff = undefined;
++        try { off?.(); } catch { /* best-effort listener cleanup */ }
++    }
+     /** Start listening: wire connection handlers and the session event feed. */
+     start() {
+         const { connection, ctx: sessionEvents } = this.deps;
+@@ -424,6 +462,7 @@ export class ChatBridge {
+         this.sessionFlushOff = sessionEvents.on('session/flush', (session) => {
+             void this.onSessionFlush(session);
+         });
++        this.bindTaskFsObservationEvents(sessionEvents);
+         // 宿主提供的瞬态模型可见文本增量（不是持久会话事件）。处理器内部完全兜底，
+         // 订阅不存在也不影响原有 assistant/message 最终回复路径。
+         if (typeof sessionEvents.on === 'function')
+@@ -632,7 +671,7 @@ export class ChatBridge {
                  if (disposed || !checkAuthority() || task.status !== 'running' || task.cancelRequested || !text || text.length > 500)
                      return false;
                  await Promise.resolve(agent.followup(createUserMessage({
@@ -190,7 +359,7 @@ index 67eb2f9..258a5ce 100644
                      source: { kind: 'plugin:dsh-onebot' },
                  })));
                  return true;
-@@ -685,6 +698,9 @@ export class ChatBridge {
+@@ -685,6 +724,9 @@ export class ChatBridge {
      /** Stop everything: dispose agents, save mapping, cancel timers. */
      async stop() {
          this.stopping = true;
@@ -200,7 +369,17 @@ index 67eb2f9..258a5ce 100644
          if (this.sessionEventOff !== undefined) {
              this.sessionEventOff();
              this.sessionEventOff = undefined;
-@@ -886,15 +902,21 @@ export class ChatBridge {
+@@ -702,6 +744,9 @@ export class ChatBridge {
+         this.inboundQueue?.stop();
+         await this.streamReply?.stop();
+         await this.asyncTasks?.stop();
++        // Keep the observer alive until task cancellation has settled so a
++        // final in-flight filesystem commit can still leave its positive receipt.
++        this.unbindTaskFsObservationEvents();
+         await this.registry.stop();
+         // T3 (P2): disarm the deferred silent-wait timers（pending 条目已落盘，
+         // 重启后 loadPersisted 恢复跟踪续投）。
+@@ -886,15 +931,21 @@ export class ChatBridge {
       */
      async handleInbound(event, opts = {}) {
          // 小满：主人发来显式纠正/撤回口令（不对/等等/别回/我说错了…）时，取消正在生成的回合并吞掉这条口令。
@@ -227,7 +406,7 @@ index 67eb2f9..258a5ce 100644
              }
              try {
                  if (this._maybeCancelByCorrection(event))
-@@ -915,7 +937,7 @@ export class ChatBridge {
+@@ -915,7 +966,7 @@ export class ChatBridge {
          if (opts.injected !== true && !currentInjectRound()) {
              markOwnerTransportEvent(event, {
                  ownerId: this.deps.policy?.adminUsers?.map(String).includes(String(event.user_id)) ? String(event.user_id) : '', botId: this.deps.connection?.selfId,
@@ -236,7 +415,7 @@ index 67eb2f9..258a5ce 100644
              });
          }
          if (this.inboundQueue !== undefined)
-@@ -1024,6 +1046,9 @@ export class ChatBridge {
+@@ -1024,6 +1075,9 @@ export class ChatBridge {
          const final = this.prefixTurn(chatId, text);
          const fallback = this.chats.get(chatId)?.lastNickname ?? '';
          const chat = await this.ensureChat(chatId, nickname ?? fallback);
@@ -246,7 +425,7 @@ index 67eb2f9..258a5ce 100644
          if (nickname !== undefined && nickname !== '')
              chat.lastNickname = nickname;
          // 是否需要先回一句由主模型根据上下文自行决定：它若决定先说一声，
-@@ -1082,15 +1107,23 @@ export class ChatBridge {
+@@ -1082,15 +1136,23 @@ export class ChatBridge {
                  generation: this.deps.connection?.accountGeneration,
              }) : null;
          if (source && tracker) {
@@ -275,7 +454,7 @@ index 67eb2f9..258a5ce 100644
          }
          try { chat.agent.followup(hostMessage); }
          catch (error) { tracker?.clear(); throw error; }
-@@ -1764,6 +1797,7 @@ export class ChatBridge {
+@@ -1764,6 +1826,7 @@ export class ChatBridge {
              dshHome: bridge.deps.dshHome,
              // W1/T5: the healthcheck command renders/packs through the bridge.
              healthReport: () => bridge.buildHealthReport(),
@@ -283,7 +462,7 @@ index 67eb2f9..258a5ce 100644
              // T4 (P3): export takes an optional trigger reference (file-name stamp).
              exportDiagnostics: triggerRef => bridge.exportDiagnosticsPackage(triggerRef),
              // T4 (P3): command-plane failures (/retry) mint an MF- reference through
-@@ -1985,6 +2019,27 @@ export class ChatBridge {
+@@ -1985,6 +2048,27 @@ export class ChatBridge {
              log: (level, message) => this.deps.log(level, message),
          };
      }
@@ -311,7 +490,7 @@ index 67eb2f9..258a5ce 100644
      /** /healthcheck: render the health summary. */
      async buildHealthReport() {
          return healthReport(this.healthDeps());
-@@ -2024,10 +2079,22 @@ export class ChatBridge {
+@@ -2024,10 +2108,22 @@ export class ChatBridge {
          const chat = this.chats.get(chatId);
          if (chat === undefined || chat.sessionId !== session.id)
              return;
@@ -334,7 +513,7 @@ index 67eb2f9..258a5ce 100644
              // T2-B2: a user-question-reply user message (this bridge's settled
              // answer, or a Web-side answer) means the outstanding batch is settled —
              // drop it so later plain text stops being intercepted as answers.
-@@ -2041,6 +2108,9 @@ export class ChatBridge {
+@@ -2041,6 +2137,9 @@ export class ChatBridge {
              // 本机补丁：把本轮绑定到之前签发的首泡票据，并清理上一轮的中间态。
              this.streamReply?.onTurnStart(chatId, session.id, event);
              this._lifeActivateTurn(chatId);
@@ -344,7 +523,7 @@ index 67eb2f9..258a5ce 100644
              // B8: a new turn begins — prune the previous turn's recalled-id
              // residue (see InterimTracker.onTurnStart for the safety analysis).
              this.interim.onTurnStart(chat);
-@@ -2282,10 +2352,19 @@ export class ChatBridge {
+@@ -2282,10 +2381,19 @@ export class ChatBridge {
              (this._agreementTurnTrackers ??= new WeakMap()).set(agentCtx, tracker);
              agentCtx.on('agent/inbox/inserted', payload => { tracker.inserted(payload); });
              agentCtx.on('agent/inbox/claimed', payload => { tracker.claim(payload); });
@@ -367,7 +546,7 @@ index 67eb2f9..258a5ce 100644
          }
  
          // T03 P0: guard the complete DSH execution pipeline for this QQ Agent,
-@@ -2341,6 +2420,88 @@ export class ChatBridge {
+@@ -2341,6 +2449,88 @@ export class ChatBridge {
          }
          catch { return null; }
      }
@@ -456,7 +635,7 @@ index 67eb2f9..258a5ce 100644
      _maybeCancelByCorrection(event) {
          return applyExplicitCorrectionCancel({
              event,
-@@ -2353,25 +2514,50 @@ export class ChatBridge {
+@@ -2353,25 +2543,50 @@ export class ChatBridge {
              log: (level, message) => this.deps.log(level, message),
          });
      }
