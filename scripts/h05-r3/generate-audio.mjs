@@ -207,6 +207,16 @@ for (let i = 1; i <= 3; i += 1) {
 for (const seconds of [0.5, 2, 5, 10, 20]) {
   rows.push(save('wind-duration-' + seconds + 's', 'test', ['wind'], makeWind(30000 + seconds * 13, seconds), 'duration-coverage', { durationTest: true }))
 }
+const windFirst = new Float32Array(SAMPLE_RATE * 20)
+windFirst.set(makeWind(42001, 10), 0)
+rows.push(save('coverage-wind-first-half', 'test', ['wind'], windFirst, 'localized-wind-first-half', { durationTest: true }))
+const musicLast = new Float32Array(SAMPLE_RATE * 20)
+musicLast.set(makeMusic(42002, 10), SAMPLE_RATE * 10)
+rows.push(save('coverage-music-last-half', 'test', ['music'], musicLast, 'localized-music-last-half', { durationTest: true }))
+const windThenMusic = new Float32Array(SAMPLE_RATE * 20)
+windThenMusic.set(makeWind(42003, 10), 0)
+windThenMusic.set(makeMusic(42004, 10), SAMPLE_RATE * 10)
+rows.push(save('coverage-wind-then-music', 'test', ['wind', 'music'], windThenMusic, 'localized-wind-then-music', { durationTest: true }))
 rows.push(save('wind-clipped', 'test', [], Float32Array.from(makeWind(41001, 10), value => Math.max(-0.99, Math.min(0.99, value * 18))), 'clipped-low-quality'))
 rows.push(save('rain-very-quiet', 'test', [], Float32Array.from(makeRain(41002, 10), value => value * 0.00002), 'very-low-level-quality'))
 rows.push(save('cancel-60s', 'support', [], makeWind(51001, 60), 'hard-cancel-support'))
