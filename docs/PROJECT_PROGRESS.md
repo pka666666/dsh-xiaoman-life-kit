@@ -437,3 +437,8 @@
 - L2/L3 受控真实 Host（DSH 0.3.0-rc.5 + Node v24.22.3，隔离安装树，脚本化 LLM/合成身份）：T04/T05 Host 探针 7/7（含 `real-kernel-lifecycle`）、T03 权限矩阵 11/11、`task-guard`/`qq-tool-guard`/`task-agent` 通过、OneBot `hot-reload` 13/13、T06 `material-list` 4 子项全 `pass:true`。探针内声学构件仍为合成 artifact。
 - 远端 CI（Windows + Node 24，代码提交 `2f955057`）：[run #966](https://github.com/pka666666/dsh-xiaoman-life-kit/actions/runs/52684618365) **attempt 1 failure**（[job](https://github.com/pka666666/dsh-xiaoman-life-kit/actions/runs/52684618365/job/163046656807)，419 项中 418 过，唯一失败为已知 `test/memory-backup.test.mjs:147` 同秒备份跨秒偶发，与 PR #31 attempt 1 同源，静态门禁与全部 T05/A02/T07 测试均过；原始日志已保留）；未改代码重跑失败 job，**attempt 2 全部步骤 success**（[job](https://github.com/pka666666/dsh-xiaoman-life-kit/actions/runs/52684618365/job/163047386812)，含 check-all、pinned 逐字节、AST 提取与 AST 门禁）。备份偶发根因仍归会话 06/T13。纯文档提交（本报告与进度记录）的最终 HEAD CI 链接与结果见 Draft PR #34 检查记录及会话交付汇报。
 - 未验证与边界：T05 仍无真实 `verified-acoustic` 生产者与 B 站 live 来源，live 生产路径在证据构造处 fail-closed；实时读取起点绑定 revision 的凭证未实现（当前只关闭已留存观察跨 revision 重放/认领）；旧版严格读取器对新 `agreementRef` 字段 fail-closed 的回退演练未做；真实 QQ/B站/模型 L4 **NOT RUN**；D04/D07 与 E01–E08 仍未解决。**T07 保持未放行**，最终放行待独立统一验收。回退点：原联合候选 `10500d91d68b29c2de23053006ed30a5e01c387a`（分支未动）。
+
+## 2026-12-30 T05 真实观察绑定接线（主模型独立候选）
+
+- 基线 `10500d91d68b29c2de23053006ed30a5e01c387a`，分支 `codex/t05-live-binding-fence-20261230`。复现 planner 16 位账号 tag 与 agreement 64 位 scope 直接比较导致 live 端口永远拒绝；改用读开始绑定快照、原对象收据、实际视觉回执后现行校验，TODO 仅在原回执成功后尝试。保持无新模型、无新存储、无外发；未改变 A02、记忆/权限内核及锁定设计。
+- Linux Node24：定向 25/25（6 新增）；联合 L1 6/6；全量 411/413，两项既有 Windows 路径 FAIL 在固定基线独立复现；语法、隐私、锁定、补丁覆盖通过；三段 delta 重放与 overlay 逐字节相同。完整 pinned parity/AST/Windows CI、独立审查、真实 Host、QQ、B 站声学 provider 与改约定时序仍待验，不放行 T05/T07。详见 [专项报告](testing/T05_LIVE_BINDING_FENCE_20261230.md)。未合并、未部署。

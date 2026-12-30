@@ -665,7 +665,7 @@ export function createAutonomousPlanner({automaticSession=createAutomaticSession
       // T05: only an already verified visual read may reach the passive
       // observation port; the port and builder fail closed without a trusted
       // acoustic artifact and never send, search or call a model.
-      try{recordLifePassiveObservation?.(result?.result?.data,visual,scope,()=>getLifeAccountTag()===scope)}catch{}
+      if(receipt?.ok===true)try{recordLifePassiveObservation?.(result?.result?.data,visual,scope,()=>getLifeAccountTag()===scope)}catch{}
     }
     try{offerLifeWake({kind:'exploration-ready',platform:'life',
       sourceKey:next.id+':verified-video'})}catch{trace('video-followup-wake-unavailable')}

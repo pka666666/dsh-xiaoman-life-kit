@@ -1,4 +1,5 @@
 import test from 'node:test'
+import {createQQChannel} from '../shared/qq-bridge-channel.mjs'
 import assert from 'node:assert/strict'
 import {mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync} from 'node:fs'
 import {tmpdir} from 'node:os'
@@ -7,7 +8,7 @@ import {agreementScope, createLifeAgreementKernel} from '../overlay/dsh-dafeiyu-
 import {PASSIVE_OBSERVATION_FILE, PASSIVE_OBSERVATION_SIMULATION_FILE, createPassiveObservationLedger}
   from '../overlay/dsh-dafeiyu-life/lib/life-passive-observation-ledger.mjs'
 import {bindPassiveObservationContext, createPassiveAgreementRuntime} from '../overlay/dsh-dafeiyu-life/lib/life-passive-agreement-runtime.mjs'
-import {buildLivePassiveObservation} from '../overlay/dsh-dafeiyu-life/lib/life-passive-observation-source.mjs'
+import {buildLivePassiveObservation, createLivePassiveObservationPort} from '../overlay/dsh-dafeiyu-life/lib/life-passive-observation-source.mjs'
 
 const scope = agreementScope({accountTag:'a'.repeat(16), characterId:'t05-loop', ownerUid:'123456', ownerQQ:'789012'})
 const BV = 'BV1xx411c7mD'
@@ -269,4 +270,156 @@ test('T05 A02: committed receipt can recover the same revision after an interrup
   const reopened=createPassiveObservationLedger({dataDir:f.dir,withLock:fn=>fn(),validateDataPath:()=>f.dir,now:f.now})
   assert.equal(createPassiveAgreementRuntime({kernel:f.kernel,ledger:reopened}).observe(f.context,obs).retained,true)
   assert.equal(f.kernel.currentCandidates(f.context,agreementRef).candidates.length,1)
+})
+
+// Synthetic reader artifacts, temp-directory kernel. This exercises the real
+// production adapter at the account-tag -> agreement-scope boundary, not B站
+// playback or an actual acoustic analyzer.
+const bindingForTest = () => {
+  const channel=createQQChannel()
+  channel.bindOwnerTransport({ownerId:'789012',sendOwnerPrivate:async()=>({ok:true})})
+  return {accountTag:'a'.repeat(16), characterId:'t05-loop',
+    ownerUid:'123456', ownerQQ:'789012', generation:1, policyRevision:1,channel}
+}
+const freshResult = () => ({...result,observationReceipt:{
+  kind:'fresh',phase:'global',accountTag:'a'.repeat(16),bvid:BV}})
+function portFixture(t) {
+  const f = setup(t)
+  let binding = bindingForTest(), readCurrent = true
+  const port = createLivePassiveObservationPort({getBinding:()=>binding,runtime:f.runtime,now:f.now})
+  return {...f,port,tag:binding.accountTag,
+    begin:()=>port.begin(binding.accountTag,()=>readCurrent),
+    channel:binding.channel,change:fields=>{binding={...binding,...fields}}, stopRead:()=>{readCurrent=false}}
+}
+function seal(f,finish,actual,build) {
+  const ticket = finish?.beginEvidence()
+  if (!ticket) return false
+  f.clock(f.now()+1)
+  const artifact = build()
+  if (!ticket(artifact)) return false
+  return finish(actual,proof,artifact)
+}
+test('T05 production port translates the platform account tag into the captured agreement scope', t=>{
+  const f = portFixture(t), actual = freshResult()
+  assert.equal(f.tag.length,16)
+  assert.equal(scope.length,64)
+  const finish = f.begin()
+  assert.equal(seal(f,finish,actual,()=>evidence({observedAt:f.now()})),true)
+  // The real planner supplies the platform tag, not a caller-defined owner scope.
+  assert.equal(f.port.record(actual,{...proof,observationId:'read-1'},f.tag,()=>true).retained,true)
+  assert.equal(f.kernel.currentCandidates(f.context,{agreementId:f.accept.id,revision:1}).candidates.length,1)
+  assert.equal(f.port.record(actual,proof,f.tag,()=>true).reason,'passive-read-receipt-unavailable')
+})
+test('T05 exact-result and exact-proof fences reject reconstructed and cross-account results', t=>{
+  const f=portFixture(t), actual=freshResult(), finish=f.begin()
+  assert.equal(seal(f,finish,actual,()=>evidence({observedAt:f.now()})),true)
+  assert.equal(f.port.record({...actual},proof,f.tag,()=>true).reason,'passive-read-receipt-unavailable')
+  assert.equal(f.port.record(actual,{...proof,cid:'different'},f.tag,()=>true).reason,'passive-read-receipt-mismatch')
+  assert.equal(f.port.record(actual,proof,'b'.repeat(16),()=>true).reason,'passive-read-receipt-mismatch')
+  assert.equal(f.port.record(actual,proof,scope,()=>true).reason,'passive-read-receipt-mismatch')
+  assert.equal(f.port.record(actual,proof,f.tag,()=>true).retained,true)
+})
+test('T05 rebind during read, account-generation and policy changes at settlement cannot retain', t=>{
+  for(const fields of [{ownerQQ:'789013'},{ownerUid:'123457'},{characterId:'other'},
+    {generation:2},{policyRevision:2},{channel:{}},{channel:null},{accountTag:'b'.repeat(16)}]){
+    const f=portFixture(t), actual=freshResult(), finish=f.begin()
+    f.change(fields)
+    assert.equal(seal(f,finish,actual,()=>evidence({observedAt:f.now()})),false)
+    assert.equal(f.port.record(actual,proof,f.tag,()=>true).reason,'passive-read-receipt-unavailable')
+    assert.equal(readdirSync(f.dir).includes(PASSIVE_OBSERVATION_FILE),false)
+  }
+  for(const fields of [{ownerQQ:'789013'},{generation:2},{policyRevision:2},{channel:{}}]){
+    const f=portFixture(t), actual=freshResult(), finish=f.begin()
+    assert.equal(seal(f,finish,actual,()=>evidence({observedAt:f.now()})),true)
+    f.change(fields)
+    assert.equal(f.port.record(actual,proof,f.tag,()=>true).reason,'life-read-scope-changed')
+    assert.equal(readdirSync(f.dir).includes(PASSIVE_OBSERVATION_FILE),false)
+  }
+})
+test('T05 revoked read, serialized metadata, cached/global mismatch and missing acoustic remain unavailable',t=>{
+  const f=portFixture(t)
+  for(const [receipt,artifact] of [
+    [{kind:'cached'},evidence()], [{phase:'focus'},evidence()],
+    [{accountTag:'b'.repeat(16)},evidence()], [{},undefined],
+  ]){
+    const actual=freshResult()
+    Object.assign(actual.observationReceipt,receipt)
+    assert.equal(seal(f,f.begin(),actual,()=>artifact),false)
+    assert.equal(f.port.record(actual,proof,f.tag,()=>true).reason,'passive-read-receipt-unavailable')
+  }
+  const actual=freshResult()
+  assert.equal(seal(f,f.begin(),actual,()=>evidence({observedAt:f.now()})),true)
+  f.stopRead()
+  assert.equal(f.port.record(actual,proof,f.tag,()=>false).reason,'life-read-scope-changed')
+  assert.equal(readdirSync(f.dir).includes(PASSIVE_OBSERVATION_FILE),false)
+})
+
+test('T05 completed visual receipt may close the original read gate without revoking settlement',t=>{
+  const f=portFixture(t),actual=freshResult(),finish=f.begin()
+  assert.equal(seal(f,finish,actual,()=>evidence({observedAt:f.now()})),true)
+  // Episode menu no longer offers observe_video after its verified receipt.
+  f.stopRead()
+  assert.equal(f.port.record(actual,proof,f.tag,()=>true).retained,true)
+})
+test('T05 cancelled read before completion cannot seal a receipt',t=>{
+  const f=portFixture(t),actual=freshResult(),finish=f.begin()
+  f.stopRead()
+  assert.equal(seal(f,finish,actual,()=>evidence({observedAt:f.now()})),false)
+  assert.equal(f.port.record(actual,proof,f.tag,()=>true).reason,'passive-read-receipt-unavailable')
+})
+
+test('H07: only new generation of evidence after mid-read revise enters new revision',t=>{
+  const f=portFixture(t),actual=freshResult(),finish=f.begin()
+  assert.equal(f.kernel.change({...f.context,eventId:'rain',request:'改成雨声'},
+    {action:'revise',expectedRevision:1,sound:'雨声',evidence:'改成雨声'}).ok,true)
+  f.clock(f.now()+10)
+  const ticket=finish.beginEvidence()
+  f.clock(f.now()+10)
+  const artifact=evidence({evidenceId:'new-rain',observedAt:f.now(),sounds:['雨声']})
+  assert.equal(ticket(artifact),true)
+  assert.equal(finish(actual,proof,artifact),true)
+  const out=f.port.record(actual,proof,f.tag,()=>true)
+  assert.equal(out.retained,true)
+  assert.equal(out.revision,2)
+})
+test('H07: evidence issued before revision changes cannot bind or settle in new revision',t=>{
+  const f=portFixture(t),actual=freshResult(),finish=f.begin()
+  const ticket=finish.beginEvidence()
+  f.clock(f.now()+1)
+  const artifact=evidence({observedAt:f.now(),sounds:['雨声']})
+  assert.equal(ticket(artifact),true)
+  assert.equal(f.kernel.change({...f.context,eventId:'rain',request:'改成雨声'},
+    {action:'revise',expectedRevision:1,sound:'雨声',evidence:'改成雨声'}).ok,true)
+  assert.equal(finish(actual,proof,artifact),false)
+  assert.equal(f.port.record(actual,proof,f.tag,()=>true).reason,'passive-read-receipt-unavailable')
+  assert.equal(readdirSync(f.dir).includes(PASSIVE_OBSERVATION_FILE),false)
+})
+test('H07: seal before same-condition revoke and rebuild cannot re-enter new revision',t=>{
+  const f=portFixture(t),actual=freshResult(),finish=f.begin()
+  assert.equal(seal(f,finish,actual,()=>evidence({observedAt:f.now()})),true)
+  assert.equal(f.kernel.change({...f.context,eventId:'revoke',request:'不用留了'},
+    {action:'revoke',expectedRevision:1,evidence:'不用留了'}).ok,true)
+  assert.equal(f.kernel.change({...f.context,eventId:'reaccept',request},
+    {action:'accept',expectedRevision:2,subject:'空站台',sound:'风声',excludeMusic:true,evidence:request}).ok,true)
+  assert.equal(f.port.record(actual,proof,f.tag,()=>true).reason,'observation-agreement-stale')
+  assert.equal(readdirSync(f.dir).includes(PASSIVE_OBSERVATION_FILE),false)
+})
+test('H07: old acoustic time and un-ticketed evidence cannot seal a fresh result',t=>{
+  const f=portFixture(t),old=evidence({observedAt:f.now()}),finish=f.begin()
+  f.clock(f.now()+10)
+  const ticket=finish.beginEvidence()
+  assert.equal(ticket(old),false)
+  assert.equal(finish(freshResult(),proof,old),false)
+  const other=f.begin()
+  assert.equal(other(freshResult(),proof,evidence({observedAt:f.now()})),false)
+})
+
+test('H07: same channel A -> B -> A is detected from actual transport generation',t=>{
+  const f=portFixture(t),actual=freshResult(),finish=f.begin()
+  assert.equal(seal(f,finish,actual,()=>evidence({observedAt:f.now()})),true)
+  f.channel.bindOwnerTransport({ownerId:'789013',sendOwnerPrivate:async()=>({ok:true})})
+  f.channel.bindOwnerTransport({ownerId:'789012',sendOwnerPrivate:async()=>({ok:true})})
+  assert.equal(f.channel.getOwnerId(),'789012')
+  assert.equal(f.port.record(actual,proof,f.tag,()=>true).reason,'life-read-scope-changed')
+  assert.equal(readdirSync(f.dir).includes(PASSIVE_OBSERVATION_FILE),false)
 })

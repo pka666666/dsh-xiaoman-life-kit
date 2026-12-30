@@ -290,3 +290,5 @@ CI #870 分类覆盖回归、#875 Acorn 8.15.0 真实解析专项均 SUCCESS。�
 - **无迁移、无新状态写入者、无配置归属变化**：当前约定有效版本与候选引用的唯一决定/写入者仍为 T04 `life-agreement-kernel.mjs`；观察 ledger（`life-passive-observation-ledger.mjs`）仍由 `life-passive-agreement-runtime.mjs` 在准入后单点写入，`agreementRef` 仅是该行观察来源修订号的不可变收据而非第二份当前约定状态（读取接口剥离该字段；旧 v1 无收据行可读但不可被新 revision 认领）。`bindPassiveObservationContext` 只修正 Life `index.js` 装配层把 planner 16 位 accountTag 误比为 64 位复合 agreementScope 的参数错配，并冻结账号/owner/character/generation/policyRevision 当前性。
 - 结构证据：`check-all` 66 文件 419/419（Windows Node 24.22.3 与 24.24.0）；pinned 发行补丁链重放 Life 57 / OneBot 36 文件逐字节 LF 一致（在线 npm pack 与本地归档一致）；AST 443 节点 / 1111 边 / 0 未解析 / 4 动态 / 2 历史 SCC，禁止边与循环扩张为空，分类 135/308/0，与原联合候选结构基线零增量。
 - 旧路径退出条件：不适用（仅修复既有 T05 观察留存接缝的跨版本重放与上下文绑定，不替换任何调用者）。已知缺口不变：无真实 `verified-acoustic` 生产者与实时读取起点 revision 凭证、旧版本回退严格读取器不兼容新字段需演练、L4 真实 QQ/B站/模型未验证；T07 不放行。
+
+- 2026-12-30 T05/S03–S04 绑定接线独立候选：现有 source 应用模块复用 agreementScope 内核接口，捕获原读绑定与私有对象收据；index 仅装配，planner 保持原视觉回执责任。无新增存储、执行器、权限或发送路径；静态新增边 application→kernel，完整发行 AST 待 CI。详见 `docs/testing/T05_LIVE_BINDING_FENCE_20261230.md`。
