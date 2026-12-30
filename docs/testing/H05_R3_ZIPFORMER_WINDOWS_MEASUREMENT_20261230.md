@@ -71,6 +71,7 @@ management/status 已登记所有者在 2026-12-30 批准：
 ### 3.1 校准集与独立测试集
 
 - 校准和测试使用互不重叠的确定性随机种子及独立文件 ID；数据集构建脚本还会拒绝重复 ID 和重复 WAV SHA-256，防止同一音频字节跨校准/测试泄漏。
+- 在加载模型前解析 class_labels_indices.csv，核对每个目标分组至少匹配一个实际 display_name，并在 summary 中记录匹配/缺失标签；不允许标签名不匹配时静默输出全零分数。
 - 每个类别的阈值只从 calibration 行选取；测试集只用于一次性报告。
 - 阈值选择规则：在校准集 precision 不低于 0.90 的候选阈值中，选择 recall 最高者；没有满足条件的阈值则该类别不建立可用阈值。**0.90 仅为本轮探索性诊断门槛，不是所有者批准的正式阈值或接入验收标准。**正式阈值和可接受漏检率仍须由所有者另行批准。
 - 测试集单独计算 precision、recall、F1、FPR/FNR、TP/FP/FN/TN、混淆矩阵、PR-AUC 和 average precision，并对原始类别分数计算 Brier score、ECE 和 10-bin reliability diagnostics。Brier/ECE 仅是目标素材上的诊断，不把模型原始分数直接当成校准概率；输出分别记录测试置信样本数和校准样本数。
@@ -100,7 +101,7 @@ management/status 已登记所有者在 2026-12-30 批准：
 专用 GitHub Actions job 使用 windows-latest，与常规项目 Windows CI 分离；候选分支工作流配置了该分支 push 和 pull_request 触发。当前连接未成功派发有效 job，故不把空 workflow run 记作实测。runner 记录 Windows 版本、CPU 型号、逻辑核数、物理内存、Node 版本和架构。
 
 对 numThreads=1/2/4 分别启动独立 Node 子进程，避免不同模型实例的内存互相污染，记录：
-- npm 安装的 sherpa-onnx-node 与 sherpa-onnx-win-x64 实际包名和版本；每个 worker 推理前重新核验模型与标签 SHA-256；
+- npm 安装的 sherpa-onnx-node 与 sherpa-onnx-win-x64 实际包名、版本及 tarball SHA-512；每个 worker 推理前重新核验模型与标签 SHA-256；
 - 模块加载时间、模型初始化时间及合计冷启动时间；
 - 标准 10 秒样本热启动 p50/p95、RTF p50/p95；
 - 全数据集推理时间、每次 CPU 时间及 RTF；
