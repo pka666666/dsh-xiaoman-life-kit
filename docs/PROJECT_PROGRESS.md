@@ -388,3 +388,8 @@
 
 - [第三批独立审查](testing/THIRD_BATCH_INDEPENDENT_AUDIT_20261230.md)：07 固定 HEAD `10500d91d68b29c2de23053006ed30a5e01c387a`，CI #959 attempt 2 success、首次备份偶发失败待定位；仅联合准备条件验收，不放行 T07。08 固定 HEAD `1372fdd8b900a9cf7529ecb71e2e894f82fa9854`，Windows Node24 独立 4/4 专项通过；A04 删除派生记忆后共享部分证据的独立事实重推断被拦截（反例 0/1，待核对删除语义）；普通恢复 A03、实际出队 G3 与身份入口仍待证。测试准备接受，局部改动不批准合并。
 - A02 独立候选 `codex/t05-revision-replay-fix-20261230`（`7e1bff86d9969a9f8f7e5419379981d878609950`），9/9 局部回归和原反例 1/1；未组合、完整 CI/Host 未运行。下一步会话01 A01、06 A03/备份偶发、07 隔离合流 A02、08 A04/G3/身份与剩余反例。统一整合待门禁验证，未改 main、生产、锁定设计或集成分支。
+
+
+## 2026-12-30 主模型独立开发 T02 计量证据完整性
+
+- 会话01/06/07/08继续收敛修复期间，主模型在会话02候选基础上开发独立离线计量修复：[Draft PR #32](https://github.com/pka666666/dsh-xiaoman-life-kit/pull/32)，分支 `codex/t02-retained-evidence-integrity-20261230` HEAD `2b6a1e2629e01cd1bb6526c5f731065ba949ea44`，代码 `c1aa25e90a935757e97c468806cad5059adba718`。修复损坏记录静默丢失、嵌套脱敏、滚动保留窗口错误声明完整目标、QQ账号去重范围；补读取期间轮转与非法数据反例。Windows Node24 自测 30/30（8新增），远端代码 blob 逐一复核一致；[CI #52659468395](https://github.com/pka666666/dsh-xiaoman-life-kit/actions/runs/52659468395) 启动。仅 scripts/测试/进度，无运行时补丁、设计、生产、main 或集成变动；无真实成本证据。待 CI/独立验收及统一合流，T07 不放行。
