@@ -96,9 +96,9 @@ Host 固定依赖树包含 sherpa-onnx-node@1.13.8，并包含 Windows x64 原�
 | 示例 RTF | 约 0.027–0.031 |
 | 运行时 | 已在 Host 固定的 sherpa-onnx Node 运行时中 |
 | Windows | Host 依赖树含 Windows x64 原生包 |
-| 权重许可证 | 当前公开模型说明中未找到独立、明确的模型权重许可证 |
+| 权重许可证 | 对应 Hugging Face 模型仓库标注 Apache-2.0；下载时仍需固定仓库 revision 与文件 SHA-256 |
 
-训练记录：k2-fsa/icefall PR #1421 报告 Zipformer-M 在 AudioSet 上 mAP 0.451。sherpa 官方预训练模型说明给出 INT8 约 26 MB、FP32 约 88 MB，并展示 8–11 秒测试样本的单线程 RTF 约 0.027–0.031。
+训练记录：sherpa 官方预训练模型页明确指出该 Zipformer-small 模型由 k2-fsa/icefall PR #1421 训练；该训练记录报告 Zipformer-AT 在 AudioSet 上 mAP 0.451。对应 Hugging Face 模型仓库声明 Apache-2.0。sherpa 官方预训练模型说明给出 INT8 约 26 MB、FP32 约 88 MB，并展示 8–11 秒测试样本的单线程 RTF 约 0.027–0.031。公开页面没有证明本项目机器的性能，下载时仍应固定具体 revision 和文件 SHA-256。
 
 重要限制：
 
@@ -106,9 +106,9 @@ Host 固定依赖树包含 sherpa-onnx-node@1.13.8，并包含 Windows x64 原�
 - 官方示例显示混合标签和低分次级标签；不能只取 Top-1。
 - 官方 Node 示例默认 topK: 5，不足以覆盖所有可能相关标签。正式验证必须明确配置并检查完整类别输出。
 - RTF 来自官方示例机器，不是小满 Windows 机器的实测。
-- 模型权重的独立许可证未确认，不能从 sherpa 运行时代码的 Apache-2.0 推导权重许可。
+- 对应 Hugging Face 模型仓库明确标注 Apache-2.0，不再将 Zipformer 权重列为未知许可证；但必须以具体仓库 revision、模型文件摘要和 LICENSE 文件作为实际交付记录，不能仅凭运行时代码许可推导。
 
-结论：技术优先候选，但许可证未清，不批准下载或部署。
+结论：技术与模型仓库许可证均具备优先条件；但权重尚未存在于本地，项目也没有获准的真实音频测试集。本轮不下载、不执行；待所有者批准研究下载，并提供或批准独立标注素材后开展隔离验证。
 
 ### 3.2 CED 模型
 
@@ -131,7 +131,7 @@ sherpa-onnx 也提供 CED AudioTagging，但在官方许可讨论中，维护者
 
 缺点是公开平衡 mAP 低于 Zipformer 报告值；Google 的模型说明明确指出类别输出没有跨类别校准，且存在 YouTube 训练域与实际输入域差异，需要用目标场景数据校准。它需要新增 LiteRT 运行时或独立 ONNX 转换验证，不能直接复用现有 sherpa AudioTagging API。不同论文/模型的评测协议不完全一致，不能仅按 mAP 数值作无条件排名。
 
-结论：Zipformer 权重无法取得许可时，可作为有明确许可的轻量基线；新增 LiteRT 依赖必须先经所有者批准。
+结论：若选择 YAMNet，可作为有明确许可的轻量基线；新增 LiteRT 依赖必须先经所有者批准。Zipformer 目前在复用运行时方面更有优势。
 
 ### 3.4 PANNs CNN14
 
@@ -246,7 +246,7 @@ OpenAI 当前公开的 Audio Understanding 文档显示，Responses API 中 GPT-
 
 ## 7. 可复现隔离验证方案
 
-当前没有获授权的本地分类权重和真实音频测试集，因此不伪造实际准确率。
+当前项目和可访问环境中没有已下载的本地分类权重，也没有获准用于实际分类的真实音频测试集，因此不伪造实际准确率。Zipformer 对应模型仓库已声明 Apache-2.0，但本轮未获指示下载并建立模型缓存。
 
 项目当前候选树中没有 .onnx、.pt、.pth、.tflite 或真实 .wav/.mp3 等模型/媒体文件。T07 的 s01-materials.manifest.json 明确标注 simulationOnly，其 WAV 名称对应的是按 SHA-256 种子生成的极短伪随机字节，不是真实可听音频，不能用于分类准确率测试。
 
@@ -300,10 +300,11 @@ OpenAI 当前公开的 Audio Understanding 文档显示，Responses API 中 GPT-
 
 ### 8.4 所有者需要批准的事项
 
-1. 是否允许向 sherpa-onnx 维护方核实 Zipformer-small 权重的独立许可证，并在获得明确授权后下载固定模型。
-2. 若权重许可无法取得，是否批准新增 LiteRT 运行时来验证 YAMNet。
-3. 是否批准在同一已授权 B站读取中，将临时音频短暂交给本地分类适配器；不得额外下载或外传。
-4. 是否需要保留云端音频理解作为未来可选能力；本轮不启用、不计入默认流程。
+1. 是否批准按 Apache-2.0 条款固定 Zipformer-small 模型仓库 revision、下载模型权重（不下载其示例音频），并记录文件 SHA-256。
+2. 是否批准提供或指定独立授权、人工标注的本地音频测试集，用于风/雨/人声/音乐/混合/未知评估。
+3. 若 Zipformer 在目标素材上的表现不足，是否批准新增 LiteRT 运行时验证 YAMNet。
+4. 是否批准在同一已授权 B站读取中，将临时音频短暂交给本地分类适配器；不得额外下载或外传。
+5. 是否需要保留云端音频理解作为未来可选能力；本轮不启用、不计入默认流程。
 
 ### 8.5 回退策略
 
@@ -341,6 +342,7 @@ OpenAI 当前公开的 Audio Understanding 文档显示，Responses API 中 GPT-
 - [sherpa-onnx v1.13.8 Node Zipformer example](https://github.com/k2-fsa/sherpa-onnx/blob/v1.13.8/nodejs-addon-examples/test_audio_tagging_zipformer.js)
 - [sherpa-onnx Zipformer AudioSet training PR #1421](https://github.com/k2-fsa/icefall/pull/1421)
 - [sherpa-onnx official pretrained AudioTagging models](https://k2-fsa.github.io/sherpa/onnx/audio-tagging/pretrained_models.html)
+- [Zipformer-small model repository and Apache-2.0 declaration](https://huggingface.co/k2-fsa/sherpa-onnx-zipformer-small-audio-tagging-2024-04-15)
 
 ### 模型、运行时和许可
 - [YAMNet model details](https://github.com/tensorflow/models/tree/master/research/audioset/yamnet)
