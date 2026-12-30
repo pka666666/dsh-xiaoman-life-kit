@@ -423,6 +423,31 @@ export class ChatBridge {
             },
         });
     }
+    /**
+     * Observe existing host filesystem receipts for the exact Agent Session
+     * owned by a running task. The listener is deliberately best-effort and
+     * never participates in authorization or file execution.
+     */
+    bindTaskFsObservationEvents(ctx = this.deps.ctx) {
+        if (typeof this.taskFsObservationOff === 'function') return true;
+        if (typeof ctx?.on !== 'function') return false;
+        try {
+            const off = ctx.on('fs/observed', (target, observation, actor) => {
+                try { this.asyncTasks?.recordFsObservation(target, observation, actor); }
+                catch { /* observation must never change the host tool outcome */ }
+            });
+            if (typeof off !== 'function') return false;
+            this.taskFsObservationOff = off;
+            return true;
+        } catch {
+            return false;
+        }
+    }
+    unbindTaskFsObservationEvents() {
+        const off = this.taskFsObservationOff;
+        this.taskFsObservationOff = undefined;
+        try { off?.(); } catch { /* best-effort listener cleanup */ }
+    }
     /** Start listening: wire connection handlers and the session event feed. */
     start() {
         const { connection, ctx: sessionEvents } = this.deps;
@@ -437,6 +462,7 @@ export class ChatBridge {
         this.sessionFlushOff = sessionEvents.on('session/flush', (session) => {
             void this.onSessionFlush(session);
         });
+        this.bindTaskFsObservationEvents(sessionEvents);
         // 宿主提供的瞬态模型可见文本增量（不是持久会话事件）。处理器内部完全兜底，
         // 订阅不存在也不影响原有 assistant/message 最终回复路径。
         if (typeof sessionEvents.on === 'function')
@@ -718,6 +744,9 @@ export class ChatBridge {
         this.inboundQueue?.stop();
         await this.streamReply?.stop();
         await this.asyncTasks?.stop();
+        // Keep the observer alive until task cancellation has settled so a
+        // final in-flight filesystem commit can still leave its positive receipt.
+        this.unbindTaskFsObservationEvents();
         await this.registry.stop();
         // T3 (P2): disarm the deferred silent-wait timers（pending 条目已落盘，
         // 重启后 loadPersisted 恢复跟踪续投）。
