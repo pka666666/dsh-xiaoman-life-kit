@@ -1,7 +1,7 @@
 {
   "schema": "t07.replay.candidate-matrix.v1",
   "recordedAt": "2026-12-30",
-  "combinedBranch": "codex/t07-joint-replay-20261230",
+  "combinedBranch": "codex/t07-t05-a02-joint-replay-20261230",
   "baseIntegration": {
     "branch": "codex/t04-t05-t06-integration-20261229",
     "commit": "c09587029e49a6ba87ed43ce483984eca30e0e14"
@@ -36,7 +36,15 @@
       "branch": "codex/t07-replay-fixtures-20261230",
       "commit": "3cbea3e9850a56e83ee588a02389058bd12401cf",
       "scope": "L0/L1 S01-S06 fixtures and isolated replay runner baseline"
+    },
+    {
+      "task": "T05 A02 fix",
+      "branch": "codex/t05-revision-replay-fix-20261230",
+      "commit": "7e1bff86d9969a9f8f7e5419379981d878609950",
+      "scope": "Observation agreementRef revision receipt fence, trusted acoustic observedAt (no refresh), planner accountTag->composite scope binding; integrated per source file and release patch section"
     }
   ],
-  "note": "Candidate commits were combined in a separate test worktree/branch; the official integration branch and main were not modified. Each candidate SHA is the source commit tested before the combination."
+  "note": "Incremental joint candidate based on codex/t07-joint-replay-20261230 @ 10500d91d68b29c2de23053006ed30a5e01c387a plus per-file/per-patch-section integration of T05 A02 fix 7e1bff86d9969a9f8f7e5419379981d878609950. Original T03/T04/T05/T06/T13/T07 candidates preserved; main, integration branch and locked designs untouched.",
+  "previousCombinedBranch": "codex/t07-joint-replay-20261230",
+  "previousCombinedCommit": "10500d91d68b29c2de23053006ed30a5e01c387a"
 }

@@ -31,7 +31,7 @@ export function buildLivePassiveObservation({scope, result, proof, evidence, now
   if (Object.keys(evidence).some(k => !['visual','acoustic'].includes(k))) return deny('passive-evidence-invalid')
   const {visual, acoustic} = evidence
   if (!exact(visual, ['subjects']) || !labels(visual.subjects) || visual.subjects.length < 1) return deny('visual-evidence-unavailable')
-  if (!exact(acoustic, ['basis','evidenceId','bvid','analyzer','sounds','musicPresent'])) return deny('acoustic-evidence-unavailable')
+  if (!exact(acoustic, ['basis','evidenceId','bvid','analyzer','sounds','musicPresent','observedAt'])) return deny('acoustic-evidence-unavailable')
   if (acoustic.basis !== 'verified-acoustic' || acoustic.bvid !== bvid ||
       !labels(acoustic.sounds) || acoustic.sounds.length < 1 ||
       ![true, false, null].includes(acoustic.musicPresent) ||
@@ -47,8 +47,11 @@ export function buildLivePassiveObservation({scope, result, proof, evidence, now
     .update(JSON.stringify(['passive-observation-v1', scope, bvid, visualEvidenceId, acoustic.evidenceId]))
     .digest('hex').slice(0, 32)
   if (!id) return deny('observation-id-unavailable')
-  const observedAt = typeof now === 'function' ? now() : NaN
-  if (!Number.isSafeInteger(observedAt) || observedAt <= 0) return deny('observation-time-invalid')
+  // A trusted verifier receipt owns observation time. Replaying an old
+  // artifact must not refresh its age at the adapter boundary.
+  const observedAt = acoustic.observedAt
+  const currentTime = typeof now === 'function' ? now() : NaN
+  if (!Number.isSafeInteger(observedAt) || observedAt <= 0 || !Number.isSafeInteger(currentTime) || observedAt > currentTime) return deny('observation-time-invalid')
   return {ok:true, observation:{
     id, scope, origin:'live', simulationOnly:false, source:'passive-encounter', observedAt,
     visual:{basis:'verified-frame', evidenceId:visualEvidenceId, subjects:unique(visual.subjects)},

@@ -37,8 +37,24 @@ function validObservation(o, mode) {
     ref(audio.evidenceId) && labels(audio.sounds) && [true, false, null].includes(audio.musicPresent)
 }
 const copyObservation = o => JSON.parse(JSON.stringify(o))
+const validAgreementRef = value => exact(value, ['agreementId','revision']) &&
+  ref(value.agreementId) && Number.isSafeInteger(value.revision) && value.revision > 0
+const sameAgreementRef = (a,b) => validAgreementRef(a) && validAgreementRef(b) &&
+  a.agreementId === b.agreementId && a.revision === b.revision
+// Existing v1 rows without this optional provenance remain readable, but
+// cannot be claimed by a later agreement version. It is a receipt, not a
+// second source of current agreement state.
+function observationFromRow(row) {
+  const {agreementRef, ...observation} = row
+  return observation
+}
+function validStoredObservation(row, mode) {
+  return Boolean(row) && typeof row === 'object' && !Array.isArray(row) &&
+    (row.agreementRef === undefined || validAgreementRef(row.agreementRef)) &&
+    validObservation(observationFromRow(row), mode)
+}
 const sameEvidence = (a, b) => a.scope === b.scope && a.origin === b.origin &&
-  a.simulationOnly === b.simulationOnly && a.source === b.source &&
+  a.simulationOnly === b.simulationOnly && a.source === b.source && a.observedAt === b.observedAt &&
   JSON.stringify(a.visual) === JSON.stringify(b.visual) && JSON.stringify(a.audio) === JSON.stringify(b.audio)
 
 export function passiveObservationId({scope, bvid, visualEvidenceId, audioEvidenceId}={}) {
@@ -62,13 +78,13 @@ export function createPassiveObservationLedger({dataDir, withLock, validateDataP
     if (!st.isFile() || st.isSymbolicLink() || st.size > MAX_BYTES) throw Error('observation storage unsafe')
     const data = JSON.parse(readFileSync(file, 'utf8'))
     if (!exact(data, ['version','observations']) || data.version !== 1 || !Array.isArray(data.observations) ||
-        data.observations.length > MAX_OBSERVATIONS || data.observations.some(o => !validObservation(o, mode)) ||
+        data.observations.length > MAX_OBSERVATIONS || data.observations.some(o => !validStoredObservation(o, mode)) ||
         new Set(data.observations.map(o => o.scope + '\n' + o.id)).size !== data.observations.length) {
       throw Error('observation storage invalid')
     }
     return data.observations
   }
-  function save(observations) {
+  function save(observations, isCurrent) {
     validateDataPath(dataDir, {allowMissing:true})
     mkdirSync(dataDir, {recursive:true, mode:0o700})
     validateDataPath(dataDir)
@@ -77,26 +93,34 @@ export function createPassiveObservationLedger({dataDir, withLock, validateDataP
     const tmp = file + '.' + randomUUID() + '.tmp'
     try {
       writeFileSync(tmp, contents, {flag:'wx', mode:0o600})
+      if (isCurrent() !== true) return false
       renameSync(tmp, file)
+      return true
     } finally { rmSync(tmp, {force:true}) }
   }
   const fresh = o => o.observedAt <= now() && now() - o.observedAt <= MAX_AGE_MS
   /** Internal trusted entry only, after the live/simulation gate has run. */
-  function record(observation) {
+  function record(observation, {agreementRef, isCurrent=()=>true}={}) {
     try {
+      if (typeof isCurrent !== 'function' || isCurrent() !== true) return deny('owner-context-changed')
+      if (agreementRef !== undefined && !validAgreementRef(agreementRef)) return deny('observation-agreement-invalid')
       if (!validObservation(observation, mode)) return deny('observation-evidence-invalid')
       if (!fresh(observation)) return deny('observation-time-invalid')
       return withLock(() => {
         validateDataPath(dataDir, {allowMissing:true})
-        const rows = load().filter(fresh)
-        const prior = rows.find(o => o.id === observation.id && o.scope === observation.scope)
+        if (isCurrent() !== true) return deny('owner-context-changed')
+        const all = load()
+        const rows = all.filter(fresh)
+        const prior = all.find(o => o.id === observation.id && o.scope === observation.scope)
         if (prior) {
           if (!sameEvidence(prior, observation)) return deny('observation-id-conflict')
+          if (agreementRef !== undefined && !sameAgreementRef(prior.agreementRef, agreementRef)) return deny('observation-agreement-stale')
+          if (isCurrent() !== true) return deny('owner-context-changed')
           return {ok:true, id:prior.id, duplicate:true}
         }
         if (rows.length >= MAX_OBSERVATIONS) return deny('observation-capacity-reached')
-        rows.push(copyObservation(observation))
-        save(rows)
+        rows.push({...copyObservation(observation), ...(agreementRef ? {agreementRef:{...agreementRef}} : {})})
+        if (!save(rows, isCurrent)) return deny('owner-context-changed')
         return {ok:true, id:observation.id}
       })
     } catch { return deny('observation-storage-unavailable') }
@@ -107,7 +131,7 @@ export function createPassiveObservationLedger({dataDir, withLock, validateDataP
     try {
       if (!ref(observationId) || !hex.test(scope || '') || typeof isCurrent !== 'function' || isCurrent() !== true) return null
       const found = load().find(o => o.id === observationId && o.scope === scope)
-      return found && fresh(found) ? copyObservation(found) : null
+      return found && fresh(found) ? copyObservation(observationFromRow(found)) : null
     } catch { return null }
   }
   return Object.freeze({mode, record, read})

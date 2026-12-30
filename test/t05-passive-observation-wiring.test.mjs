@@ -6,7 +6,7 @@ import {join} from 'node:path'
 import {agreementScope, createLifeAgreementKernel} from '../overlay/dsh-dafeiyu-life/lib/life-agreement-kernel.mjs'
 import {PASSIVE_OBSERVATION_FILE, PASSIVE_OBSERVATION_SIMULATION_FILE, createPassiveObservationLedger}
   from '../overlay/dsh-dafeiyu-life/lib/life-passive-observation-ledger.mjs'
-import {createPassiveAgreementRuntime} from '../overlay/dsh-dafeiyu-life/lib/life-passive-agreement-runtime.mjs'
+import {bindPassiveObservationContext, createPassiveAgreementRuntime} from '../overlay/dsh-dafeiyu-life/lib/life-passive-agreement-runtime.mjs'
 import {buildLivePassiveObservation} from '../overlay/dsh-dafeiyu-life/lib/life-passive-observation-source.mjs'
 
 const scope = agreementScope({accountTag:'a'.repeat(16), characterId:'t05-loop', ownerUid:'123456', ownerQQ:'789012'})
@@ -17,7 +17,7 @@ const result = {ok:true, bvid:BV, title:'空站台 风声 无配乐', subtitle:'
 const evidence = (acoustic={}) => ({
   visual:{subjects:['空站台']},
   acoustic:{basis:'verified-acoustic', evidenceId:'acoustic-1', bvid:BV,
-    analyzer:'local-acoustic-v1', sounds:['风声'], musicPresent:false, ...acoustic},
+    analyzer:'local-acoustic-v1', sounds:['风声'], musicPresent:false, observedAt:new Date(2026, 11, 30, 1).getTime(), ...acoustic},
 })
 const request = '以后碰到空站台只有风声无配乐的素材帮我留一个'
 
@@ -38,7 +38,7 @@ function setup(t, {mode='live'}={}) {
 }
 
 function liveObservation(f, fields={}) {
-  return buildLivePassiveObservation({scope, result, proof, evidence:evidence(fields.acoustic), now:f.now})
+  return buildLivePassiveObservation({scope, result, proof, evidence:evidence({observedAt:f.now(),...fields.acoustic}), now:f.now})
 }
 
 test('T05 live port: only a verified visual+acoustic match is retained; title/subtitle/ASR and unmatched write nothing', t => {
@@ -187,4 +187,86 @@ test('T05 observation ledger fences identity, bounds, corruption and expiry with
     'observation-storage-unavailable')
   assert.equal(f.ledger.read(obs.id, {scope, isCurrent:() => true}), null)
   assert.equal(readFileSync(file, 'utf8'), before)
+})
+
+test('T05 A02: same revision idempotency; old receipt cannot be claimed after same-condition revision/revoke/reaccept or reload', t => {
+  const f = setup(t)
+  const first = liveObservation(f).observation
+  assert.equal(f.runtime.observe(f.context, first).retained, true)
+  assert.equal(f.runtime.observe(f.context, first).duplicate, true)
+  const id = f.accept.id
+  f.clock(f.now()+1000)
+  const revise = f.kernel.change({...f.context,eventId:'quiet-only',request:'今晚静默'},
+    {action:'revise',expectedRevision:1,quietUntil:f.now()+3600000,evidence:'今晚静默'})
+  assert.equal(revise.ok,true)
+  assert.equal(f.runtime.observe(f.context,first).reason,'observation-agreement-stale')
+  assert.deepEqual(f.kernel.currentCandidates(f.context,{agreementId:id,revision:2}).candidates,[])
+  f.clock(f.now()+1000)
+  assert.equal(f.kernel.change({...f.context,eventId:'revoke-new',request:'不用留了'},
+    {action:'revoke',expectedRevision:2,evidence:'不用留了'}).ok,true)
+  f.clock(f.now()+1000)
+  assert.equal(f.kernel.change({...f.context,eventId:'accept-new',request},
+    {action:'accept',expectedRevision:3,subject:'空站台',sound:'风声',excludeMusic:true,evidence:request}).ok,true)
+  const reopenedLedger = createPassiveObservationLedger({dataDir:f.dir,withLock:fn=>fn(),validateDataPath:()=>f.dir,now:f.now})
+  const reopenedRuntime = createPassiveAgreementRuntime({kernel:f.kernel,ledger:reopenedLedger})
+  assert.equal(reopenedRuntime.observe(f.context,first).reason,'observation-agreement-stale')
+  assert.equal(reopenedRuntime.observe(f.context,{...first,observedAt:f.now()}).reason,'observation-id-conflict')
+  assert.deepEqual(f.kernel.currentCandidates(f.context,{agreementId:id,revision:4}).candidates,[])
+  const fresh = liveObservation(f,{acoustic:{evidenceId:'fresh-receipt'}}).observation
+  assert.equal(reopenedRuntime.observe(f.context,fresh).retained,true)
+  assert.equal(reopenedRuntime.observe(f.context,fresh).duplicate,true)
+  assert.equal(f.kernel.currentCandidates(f.context,{agreementId:id,revision:4}).candidates.length,1)
+})
+
+test('T05 A02: previously unbound v1 rows remain readable without allowing new claims; old verifier timestamps never refresh', t => {
+  const f=setup(t)
+  const obs=liveObservation(f).observation
+  assert.equal(f.ledger.record(obs).ok,true)
+  assert.deepEqual(f.ledger.read(obs.id,{scope,isCurrent:()=>true}),obs)
+  assert.equal(f.runtime.observe(f.context,obs).reason,'observation-agreement-stale')
+  const oldEvidence=evidence({observedAt:f.now()})
+  f.clock(f.now()+8*24*3600000)
+  const rebuilt=buildLivePassiveObservation({scope,result,proof,evidence:oldEvidence,now:f.now})
+  assert.equal(rebuilt.ok,true)
+  assert.equal(rebuilt.observation.observedAt,obs.observedAt)
+  assert.equal(f.runtime.observe(f.context,rebuilt.observation).reason,'observation-time-invalid')
+  assert.equal(buildLivePassiveObservation({scope,result,proof,
+    evidence:evidence({observedAt:undefined}),now:f.now}).reason,'observation-time-invalid')
+  assert.equal(buildLivePassiveObservation({scope,result,proof,
+    evidence:evidence({observedAt:f.now()+1}),now:f.now}).reason,'observation-time-invalid')
+})
+
+test('T05 production port binding: planner account tag maps to composite agreement scope, current identity and generations remain mandatory', () => {
+  const accountTag='a'.repeat(16)
+  const original={accountTag,characterId:'t05-loop',ownerUid:'123456',ownerQQ:'789012',generation:3,policyRevision:4}
+  let binding={...original}, current=true
+  const deps={accountTag,isCurrent:()=>current,getBinding:()=>binding,scopeOf:agreementScope}
+  const context=bindPassiveObservationContext(deps)
+  assert.equal(context.scope,scope)
+  assert.equal(context.isCurrent(),true)
+  assert.equal(bindPassiveObservationContext({...deps,accountTag:scope}),null)
+  assert.equal(bindPassiveObservationContext({...deps,accountTag:'b'.repeat(16)}),null)
+  for (const change of [{generation:4},{policyRevision:5},{ownerQQ:'789013'},{characterId:'different'},{accountTag:'b'.repeat(16)}]){
+    binding={...original,...change}
+    assert.equal(context.isCurrent(),false)
+  }
+  binding={...original}
+  current=false
+  assert.equal(context.isCurrent(),false)
+  assert.equal(bindPassiveObservationContext(deps),null)
+})
+
+test('T05 A02: committed receipt can recover the same revision after an interrupted retain, but stale identity cannot write', t => {
+  const f=setup(t)
+  const obs=liveObservation(f).observation
+  const agreementRef={agreementId:f.accept.id,revision:1}
+  let checks=0
+  assert.equal(f.ledger.record(obs,{agreementRef,isCurrent:()=>++checks<3}).reason,'owner-context-changed')
+  assert.equal(f.ledger.read(obs.id,{scope,isCurrent:()=>true}),null)
+  assert.ok(!readdirSync(f.dir).includes(PASSIVE_OBSERVATION_FILE))
+  assert.equal(f.ledger.record(obs,{agreementRef,isCurrent:f.context.isCurrent}).ok,true)
+  assert.deepEqual(f.kernel.currentCandidates(f.context,agreementRef).candidates,[])
+  const reopened=createPassiveObservationLedger({dataDir:f.dir,withLock:fn=>fn(),validateDataPath:()=>f.dir,now:f.now})
+  assert.equal(createPassiveAgreementRuntime({kernel:f.kernel,ledger:reopened}).observe(f.context,obs).retained,true)
+  assert.equal(f.kernel.currentCandidates(f.context,agreementRef).candidates.length,1)
 })

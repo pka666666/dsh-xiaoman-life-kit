@@ -283,3 +283,10 @@ CI #870 分类覆盖回归、#875 Acorn 8.15.0 真实解析专项均 SUCCESS。�
 - 在独立测试 worktree 组合 T03/T04-T05/T06/T13-infra 与 T07 L0/L1 夹具候选（SHA 见 `docs/fixtures/t07/candidate-matrix.json` 与 `docs/T07_JOINT_REPLAY_20261230.md`）；未改写正式集成分支/main，未修改核心运行时/权限/状态机/存储布局，未合并/部署。
 - **无迁移、无新状态写入者/配置归属变化**：组合仅用于联合回放与真实 Host 探针；S03 fixture 增量覆盖已接入的 T05 ledger/runtime，S04 覆盖 revoke；L1 manifest 记录 `testedCandidates`，证据等级仍为 L1 隔离模拟。
 - 旧路径退出条件：不适用。已知缺口保持：D04/D07 上游 typed partial、E01–E08、真实声学/B站 live 来源、L4 真实 QQ/模型未验证；T07 不放行。
+
+## T07 增量整合 T05 A02 版本围栏（2026-12-30，分支 `codex/t07-t05-a02-joint-replay-20261230`）
+
+- 基线为原联合候选 `10500d91d68b29c2de23053006ed30a5e01c387a`；按源码文件与 `patches/dsh-dafeiyu-life-overlay-sync.patch` 对应段逐项整合 T05 修复分支 `codex/t05-revision-replay-fix-20261230`（`7e1bff86d9969a9f8f7e5419379981d878609950`），未整包覆盖分支、未吸收 T02/A01/A03/A04 并行候选，未改锁定设计/main/集成分支。
+- **无迁移、无新状态写入者、无配置归属变化**：当前约定有效版本与候选引用的唯一决定/写入者仍为 T04 `life-agreement-kernel.mjs`；观察 ledger（`life-passive-observation-ledger.mjs`）仍由 `life-passive-agreement-runtime.mjs` 在准入后单点写入，`agreementRef` 仅是该行观察来源修订号的不可变收据而非第二份当前约定状态（读取接口剥离该字段；旧 v1 无收据行可读但不可被新 revision 认领）。`bindPassiveObservationContext` 只修正 Life `index.js` 装配层把 planner 16 位 accountTag 误比为 64 位复合 agreementScope 的参数错配，并冻结账号/owner/character/generation/policyRevision 当前性。
+- 结构证据：`check-all` 66 文件 419/419（Windows Node 24.22.3 与 24.24.0）；pinned 发行补丁链重放 Life 57 / OneBot 36 文件逐字节 LF 一致（在线 npm pack 与本地归档一致）；AST 443 节点 / 1111 边 / 0 未解析 / 4 动态 / 2 历史 SCC，禁止边与循环扩张为空，分类 135/308/0，与原联合候选结构基线零增量。
+- 旧路径退出条件：不适用（仅修复既有 T05 观察留存接缝的跨版本重放与上下文绑定，不替换任何调用者）。已知缺口不变：无真实 `verified-acoustic` 生产者与实时读取起点 revision 凭证、旧版本回退严格读取器不兼容新字段需演练、L4 真实 QQ/B站/模型未验证；T07 不放行。

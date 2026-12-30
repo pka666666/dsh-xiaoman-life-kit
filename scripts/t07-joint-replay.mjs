@@ -697,6 +697,7 @@ async function runS04(ctx, sc, exp, env) {
   } finally {
     store.close()
   }
+  const a02TrustedPortRebuild = sc.trustedPortRebuild ? runS04TrustedPortRebuild(ctx, sc, exp, loadObs) : null
   ctx.eq('revisionSequence', revisionSequence, exp.revisionSequence)
   ctx.hash('agreement-store', path.join(lifeDir, AGREEMENT_SIM_FILE))
   ctx.hash('qq-store', path.join(storeDir, 'qq-store.simulation.sqlite'))
@@ -704,6 +705,121 @@ async function runS04(ctx, sc, exp, env) {
     revisionSequence, sends: transport.length, duplicateShareAttempts: duplicateAttempts.length,
     finalRevision: lastSnapshot?.row?.revision, finalSound: lastSnapshot?.row?.sound,
     pendingOutbox: lastSnapshot?.pendingAtEnd, note: 'share path is an L1 simulated gate over real isolated outbox; not the production sharing pipeline',
+    a02TrustedPortRebuild,
+  }
+}
+
+// A02 increment (S04 sub-phase): T05 ledger/runtime + real T04 kernel/application in
+// isolated-simulation mode. Proves that after revoke -> same-condition re-accept,
+// an observation receipt persisted under the old revision cannot be replayed into
+// the new revision (including after kernel/ledger reopen and timestamp tampering).
+function runS04TrustedPortRebuild(ctx, sc, exp, loadObs) {
+  const tp = sc.trustedPortRebuild
+  const tpExp = exp.trustedPortRebuild
+  const tpDir = path.join(ctx.work, tp.workDir)
+  fs.mkdirSync(tpDir, { recursive: true })
+  const binding = bindingOf(sc.identity)
+  const scope = agreementScope(binding)
+  const context = { scope, isCurrent: () => true }
+  let kernel = makeKernel(ctx, tpDir)
+  let ledger = createPassiveObservationLedger({ ...kernelOpts(ctx, tpDir, 'isolated-simulation'), mode: 'isolated-simulation' })
+  let runtime = createPassiveAgreementRuntime({ kernel, ledger, mode: 'isolated-simulation' })
+  const application = () => createOwnerAgreementApplication({ kernel, getBinding: () => binding, now: () => ctx.nowMs() })
+  const ledgerFile = path.join(tpDir, PASSIVE_OBSERVATION_SIMULATION_FILE)
+  const ledgerCount = () => (fs.existsSync(ledgerFile) ? JSON.parse(fs.readFileSync(ledgerFile, 'utf8')).observations.length : 0)
+  const storedRow = id => (fs.existsSync(ledgerFile) ? JSON.parse(fs.readFileSync(ledgerFile, 'utf8')).observations.find(r => r.id === id) : null)
+  const activeRevision = () => kernel.current(context).agreement?.revision ?? 0
+  const candidateCount = (rev = activeRevision(), ctxForScope = context, id = agreementId) => {
+    const res = kernel.currentCandidates(ctxForScope, { agreementId: id, revision: rev })
+    return Array.isArray(res.candidates) ? res.candidates.length : 0
+  }
+  const raw = loadObs(sc.observations[tp.observation])
+  const originalObs = {
+    id: raw.id, scope, origin: raw.origin, simulationOnly: raw.simulationOnly, source: raw.source,
+    observedAt: ctx.nowMs(),
+    visual: JSON.parse(JSON.stringify(raw.visual)), audio: JSON.parse(JSON.stringify(raw.audio)),
+  }
+  let agreementId = ''
+  let firstAgreementId = null
+  const revisions = []
+
+  for (const step of tp.steps) {
+    const label = 's04.a02.' + step.label
+    if (step.op === 'accept' || step.op === 'reaccept' || step.op === 'revoke') {
+      const baseReq = step.op === 'revoke' ? tp.revokeRequest : tp.request
+      const req = { ...baseReq, agreement: { ...baseReq.agreement, expectedRevision: step.expectedRevision } }
+      const result = application()(req.agreement, ownerTurn({ channel: req.channel, messageId: 's04-a02-' + step.label, text: req.text, ownerId: sc.identity.ownerUid }))
+      if (result.ok) {
+        agreementId = result.id
+        if (firstAgreementId === null) firstAgreementId = result.id
+        revisions.push(result.revision)
+      }
+      const current = kernel.current(context).agreement
+      const actual = {
+        ok: result.ok === true, revision: result.revision ?? null, status: current?.status ?? null,
+        sameAgreementId: agreementId === firstAgreementId, candidateCount: candidateCount(),
+      }
+      ctx.event('s04.a02.agreement', { label: step.label, op: step.op, ...actual })
+      for (const [key, value] of Object.entries(step.expect || {})) ctx.eq(label + '.' + key, actual[key], value)
+    } else if (step.op === 'advance') {
+      ctx.setClock(ctx.nowMs() + step.advanceMs)
+    } else if (step.op === 'reopen') {
+      kernel = makeKernel(ctx, tpDir)
+      ledger = createPassiveObservationLedger({ ...kernelOpts(ctx, tpDir, 'isolated-simulation'), mode: 'isolated-simulation' })
+      runtime = createPassiveAgreementRuntime({ kernel, ledger, mode: 'isolated-simulation' })
+      ctx.event('s04.a02.reopen', { label: step.label, ledgerObservations: ledgerCount(), activeRevision: activeRevision() })
+    } else if (['observe', 'observe-refresh-time', 'observe-fresh', 'observe-foreign-scope'].includes(step.op)) {
+      let obs = originalObs
+      let obsContext = context
+      if (step.op === 'observe-refresh-time') obs = { ...originalObs, observedAt: ctx.nowMs() }
+      if (step.op === 'observe-fresh') {
+        obs = {
+          ...originalObs,
+          id: originalObs.id + tp.freshObservationIdSuffix,
+          observedAt: ctx.nowMs(),
+          audio: { ...originalObs.audio, evidenceId: originalObs.audio.evidenceId + tp.freshObservationIdSuffix },
+        }
+      }
+      if (step.op === 'observe-foreign-scope') {
+        obsContext = { scope: agreementScope(bindingOf(tp.foreignIdentity)), isCurrent: () => true }
+      }
+      const result = runtime.observe(obsContext, obs)
+      const readBack = ledger.read(originalObs.id, { scope, isCurrent: () => true })
+      const actual = {
+        ok: result.ok === true, reason: result.reason ?? null,
+        retained: result.retained === true, duplicate: result.duplicate === true,
+        ledgerObservations: ledgerCount(),
+        candidateCount: step.op === 'observe-foreign-scope' ? candidateCount() : candidateCount(activeRevision(), context, agreementId),
+        ledgerRowAgreementRevision: storedRow(obs.id)?.agreementRef?.revision ?? null,
+        readReturnsBareObservation: readBack !== null && !('agreementRef' in readBack) && readBack.id === originalObs.id,
+      }
+      ctx.event('s04.a02.observe', { label: step.label, op: step.op, scopeKind: step.op === 'observe-foreign-scope' ? 'foreign-account' : 'owner', ...actual })
+      ctx.forbid(label + '.noSendAuthority', 'maySend' in result || 'send' in result, { note: 'trusted observation path never grants send authority' })
+      if (result.ok !== true) {
+        ctx.forbid(label + '.noCandidateOnReject', 'candidate' in result || 'candidates' in result, { note: 'rejected replay must not return candidate payload' })
+      }
+      if (step.op === 'observe-foreign-scope') {
+        ctx.forbid(label + '.foreignScopeHasNoCandidates', candidateCount(activeRevision(), obsContext, agreementId) !== 0, { note: 'foreign account scope must not see owner candidates' })
+      }
+      for (const [key, value] of Object.entries(step.expect || {})) ctx.eq(label + '.' + key, actual[key], value)
+    } else {
+      throw new Error('unknown trustedPortRebuild op: ' + step.op)
+    }
+  }
+
+  const finalRev = activeRevision()
+  ctx.eq('s04.a02.revisionSequence', revisions, tpExp.revisionSequence)
+  ctx.eq('s04.a02.finalCandidateCountRev3', candidateCount(finalRev), tpExp.finalCandidateCountRev3)
+  ctx.eq('s04.a02.finalLedgerCount', ledgerCount(), tpExp.finalLedgerCount)
+  ctx.eq('s04.a02.storeFiles', fs.readdirSync(tpDir).sort(), [...tpExp.storeFiles].sort())
+  ctx.eq('s04.a02.liveLedgerFileAbsent', !fs.existsSync(path.join(tpDir, PASSIVE_OBSERVATION_FILE)), tpExp.liveLedgerFileAbsent)
+  ctx.eq('s04.a02.productionAgreementFileAbsent', !fs.existsSync(path.join(tpDir, AGREEMENT_LIVE_FILE)), tpExp.productionAgreementFileAbsent)
+  ctx.hash('passive-ledger-a02-simulation', ledgerFile)
+  return {
+    revisionSequence: revisions, finalRevision: finalRev,
+    ledgerObservations: ledgerCount(), candidatesAtFinalRevision: candidateCount(finalRev),
+    storeFiles: fs.readdirSync(tpDir).sort(),
+    note: 'L1 isolated-simulation T05 ledger/runtime + T04 kernel; revoke/same-condition re-accept/reopen; not real acoustic or QQ',
   }
 }
 

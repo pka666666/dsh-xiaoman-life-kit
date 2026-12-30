@@ -585,7 +585,7 @@ async function run() {
         const build = (sounds, musicPresent, evidenceId) => buildLivePassiveObservation({
           scope: life.scope, result: { ok: true, bvid }, proof,
           evidence: { visual: { subjects: ['空站台'] }, acoustic: { basis: 'verified-acoustic', evidenceId, bvid,
-            analyzer: 'local-acoustic-v1', sounds, musicPresent } } })
+            analyzer: 'local-acoustic-v1', sounds, musicPresent, observedAt: Date.now() } } })
         const wind = build(['风声'], false, 'acoustic-wind')
         assert.equal(wind.ok, true)
         const retained1 = life.runtime.observe(life.context, wind.observation)
