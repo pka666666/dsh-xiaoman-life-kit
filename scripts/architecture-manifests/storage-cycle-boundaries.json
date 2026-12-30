@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "purpose": "Concrete split boundaries for the remaining legacy Life storage SCCs. Open entries use status planned-not-implemented and must match current SCCs; completed splits stay here as status implemented history (removed edges absent, new/retained edges present) and are excluded from current SCC matching. An empty cycles array is valid only when the current AST SCC list is explicitly empty. No runtime file is changed by this manifest.",
+  "purpose": "Concrete split boundaries for the remaining legacy Life storage SCCs. Open entries use status planned-not-implemented and must match current SCCs; completed splits stay here as status implemented history (removed edges absent, new/retained edges present) and are excluded from current SCC matching. An empty cycles array is valid only when the current AST SCC list is explicitly empty. Open members must stay within the fixed approved legacyCycles upper bound in scripts/architecture-boundaries.mjs; editable manifest entries alone never grant new cycle allowance. No runtime file is changed by this manifest.",
   "cycles": [
     {
       "id": "life-storage-maintenance-cycle",
