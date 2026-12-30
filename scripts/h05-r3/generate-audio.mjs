@@ -198,10 +198,10 @@ for (const [category, generator] of generators) {
   }
 }
 for (let i = 1; i <= 2; i += 1) {
-  rows.push(save('silence-cal-' + i, 'calibration', [], makeSilence(10), 'digital-silence'))
+  rows.push(save('silence-cal-' + i, 'calibration', [], makeSilence(7 + i * 2), 'digital-silence'))
 }
 for (let i = 1; i <= 3; i += 1) {
-  rows.push(save('silence-test-' + i, 'test', [], makeSilence(10), 'digital-silence'))
+  rows.push(save('silence-test-' + i, 'test', [], makeSilence(6 + i * 2), 'digital-silence'))
 }
 
 for (const seconds of [0.5, 2, 5, 10, 20]) {
