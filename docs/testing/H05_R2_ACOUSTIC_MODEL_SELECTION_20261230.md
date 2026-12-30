@@ -347,7 +347,6 @@ OpenAI 当前公开的 Audio Understanding 文档显示，Responses API 中 GPT-
 ### 模型、运行时和许可
 - [YAMNet model details](https://github.com/tensorflow/models/tree/master/research/audioset/yamnet)
 - [YAMNet LiteRT model card](https://www.kaggle.com/models/google/yamnet/frameworks/tfLite)
-- [PANNs pretrained weights (Zenodo)](https://zenodo.org/records/3987831)
 - [PANNs weight/code license details](https://huggingface.co/litert-community/PANNs-CNN14-AudioSet-LiteRT)
 - [LiteRT Windows / Python install](https://developers.google.com/edge/litert/overview)
 - [sherpa CED model license discussion](https://github.com/k2-fsa/sherpa-onnx/issues/2674)
