@@ -11,6 +11,28 @@ const deny = reason => ({ok:false, reason})
 const hex = /^[a-f0-9]{64}$/
 const MODES = ['live', 'isolated-simulation']
 
+/** The planner passes a platform account tag, not the agreement's composite
+ * owner scope. Bind both and the live generation/policy before any write. */
+export function bindPassiveObservationContext({accountTag, isCurrent, getBinding, scopeOf}={}) {
+  try {
+    if (!/^[a-f0-9]{16}$/.test(accountTag || '') || typeof isCurrent !== 'function' ||
+        typeof getBinding !== 'function' || typeof scopeOf !== 'function' || isCurrent() !== true) return null
+    const binding = getBinding(), scope = scopeOf(binding)
+    if (!binding || binding.accountTag !== accountTag || !hex.test(scope || '') ||
+        binding.generation === undefined || binding.policyRevision === undefined) return null
+    const {generation, policyRevision} = binding
+    const current = () => {
+      try {
+        if (isCurrent() !== true) return false
+        const live = getBinding()
+        return live?.accountTag === accountTag && live.generation === generation &&
+          live.policyRevision === policyRevision && scopeOf(live) === scope
+      } catch { return false }
+    }
+    return current() ? Object.freeze({scope, isCurrent:current}) : null
+  } catch { return null }
+}
+
 export function createPassiveAgreementRuntime({kernel, ledger, mode='live'}={}) {
   if (!MODES.includes(mode) || typeof kernel?.current !== 'function' ||
       typeof kernel?.checkOpportunity !== 'function' || typeof kernel?.retainOpportunity !== 'function' ||
@@ -26,7 +48,12 @@ export function createPassiveAgreementRuntime({kernel, ledger, mode='live'}={}) 
     return ledger.read(id, {scope, isCurrent})
   }
   const assess = createPassiveAgreementEvidence({kernel, readObservation, mode})
-  function observe(context, observation) {
+  function currentAgreementRef(context) {
+    const current = kernel.current(context)
+    const row = current?.ok === true ? current.agreement : null
+    return row?.status === 'active' ? Object.freeze({agreementId:row.id,revision:row.revision}) : null
+  }
+  function observe(context, observation, expectedAgreementRef) {
     try {
       if (!context || typeof context.isCurrent !== 'function' || context.isCurrent() !== true ||
           !hex.test(context.scope || '')) return deny('owner-context-unavailable')
@@ -38,17 +65,19 @@ export function createPassiveAgreementRuntime({kernel, ledger, mode='live'}={}) 
       const current = kernel.current(context)
       if (current?.ok !== true) return deny('agreement-unavailable')
       if (current.agreement?.status !== 'active') return {ok:true, retained:false, reason:'no-active-agreement'}
+      if (expectedAgreementRef && (current.agreement.id !== expectedAgreementRef.agreementId ||
+          current.agreement.revision !== expectedAgreementRef.revision)) return deny('observation-agreement-stale')
       pending = observation
       const admission = assess(context, {
         agreementId:current.agreement.id, revision:current.agreement.revision, observationId:observation.id,
       })
       pending = null
       if (admission.ok !== true) return admission
-      const stored = ledger.record(observation)
+      const stored = ledger.record(observation, {agreementRef:{agreementId:admission.agreementId, revision:admission.revision}, isCurrent:context.isCurrent})
       if (stored?.ok !== true) return stored
       return kernel.retainOpportunity(context, admission)
     } catch { return deny('passive-observation-unavailable') }
     finally { pending = null }
   }
-  return Object.freeze({mode, observe})
+  return Object.freeze({mode, observe, currentAgreementRef})
 }

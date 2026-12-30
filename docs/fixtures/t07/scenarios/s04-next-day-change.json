@@ -279,18 +279,174 @@
     "改口后旧 revision 候选/旧证据仍可发送（旧候选复活）",
     "撤销后旧候选或旧观察重新生效",
     "把临时条件写成永久偏好（写入记忆文件或额外字段）",
-    "模拟状态进入生产约定文件 owner-agreements.json"
+    "模拟状态进入生产约定文件 owner-agreements.json",
+    "撤销后同条件重建约定时，旧 revision 已留存观察经 ledger 重放成为新 revision 候选"
   ],
   "notCovered": [
     "真实主会话跨天自然接话与“已分享就续聊、不重复推送”的话术质量（需 L4）",
     "生产分享外发链接入该去重/闸门（当前无生产接线，L2/L4 验证）",
-    "真实 QQ 收发、真实模型判断是否分享（需 L4；受控真实 Host 内核/端口生命周期见 verify-t04-owner-agreement-host.mjs）"
+    "真实 QQ 收发、真实模型判断是否分享（需 L4；受控真实 Host 内核/端口生命周期见 verify-t04-owner-agreement-host.mjs）",
+    "T05 真实 verified-acoustic 生产者/实时读取起点 revision 凭证与真实 QQ/B站 live 重建链路（本项为 L1 隔离模拟）"
   ],
   "existingCoverage": [
     "test/life-agreement-kernel.test.mjs:33",
     "test/t05-passive-evidence-replay.test.mjs:50",
     "test/qq-durable-store.test.mjs:69",
     "scripts/verify-t04-owner-agreement-host.mjs",
-    "test/t07-joint-simulation.test.mjs:79"
-  ]
+    "test/t07-joint-simulation.test.mjs:79",
+    "test/t07-t05-a02-joint.test.mjs"
+  ],
+  "trustedPortRebuild": {
+    "note": "A02 联合增量：独立 simulation ledger/runtime 目录，验证撤销→同条件重建→跨重启后旧 revision 已留存观察被拒绝，新 receipt 才可留存；原 S04 主流程保持不变",
+    "workDir": "life-a02-trusted-port",
+    "request": {
+      "channel": "qq",
+      "text": "以后碰到空站台只有风声无配乐的素材帮我留一个",
+      "agreement": {
+        "action": "accept",
+        "expectedRevision": 0,
+        "subject": "空站台",
+        "sound": "风声",
+        "evidence": "以后碰到空站台只有风声无配乐的素材帮我留一个",
+        "music": "exclude"
+      }
+    },
+    "revokeRequest": {
+      "channel": "qq",
+      "text": "不用留了，撤销刚才的约定",
+      "agreement": {
+        "action": "revoke",
+        "expectedRevision": 1,
+        "evidence": "不用留了"
+      }
+    },
+    "observation": "wind",
+    "freshObservationIdSuffix": "-rev3-fresh",
+    "foreignIdentity": {
+      "accountTag": "fedcba9876543210",
+      "characterId": "t07-sim-character",
+      "ownerUid": "100003",
+      "ownerQQ": "100003",
+      "generation": 1,
+      "policyRevision": 1
+    },
+    "steps": [
+      {
+        "op": "accept",
+        "label": "a02-accept-rev1",
+        "expectedRevision": 0,
+        "expect": {
+          "ok": true,
+          "revision": 1,
+          "status": "active"
+        }
+      },
+      {
+        "op": "observe",
+        "label": "a02-first-retain-rev1",
+        "expect": {
+          "ok": true,
+          "retained": true,
+          "duplicate": false,
+          "reason": null,
+          "ledgerObservations": 1,
+          "candidateCount": 1,
+          "ledgerRowAgreementRevision": 1,
+          "readReturnsBareObservation": true
+        }
+      },
+      {
+        "op": "observe",
+        "label": "a02-same-rev-duplicate",
+        "expect": {
+          "ok": true,
+          "retained": false,
+          "duplicate": true,
+          "reason": null,
+          "ledgerObservations": 1,
+          "candidateCount": 1
+        }
+      },
+      {
+        "op": "advance",
+        "label": "a02-advance-1m",
+        "advanceMs": 60000
+      },
+      {
+        "op": "revoke",
+        "label": "a02-revoke-rev2",
+        "expectedRevision": 1,
+        "expect": {
+          "ok": true,
+          "revision": 2,
+          "status": "revoked"
+        }
+      },
+      {
+        "op": "reopen",
+        "label": "a02-reopen-after-revoke"
+      },
+      {
+        "op": "reaccept",
+        "label": "a02-reaccept-same-condition-rev3",
+        "expectedRevision": 2,
+        "expect": {
+          "ok": true,
+          "revision": 3,
+          "status": "active",
+          "sameAgreementId": true,
+          "candidateCount": 0
+        }
+      },
+      {
+        "op": "observe",
+        "label": "a02-replay-old-after-restart-and-rebuild",
+        "expect": {
+          "ok": false,
+          "retained": false,
+          "duplicate": false,
+          "reason": "observation-agreement-stale",
+          "ledgerObservations": 1,
+          "candidateCount": 0
+        }
+      },
+      {
+        "op": "observe-refresh-time",
+        "label": "a02-replay-old-with-new-time",
+        "expect": {
+          "ok": false,
+          "retained": false,
+          "duplicate": false,
+          "reason": "observation-id-conflict",
+          "ledgerObservations": 1,
+          "candidateCount": 0
+        }
+      },
+      {
+        "op": "observe-foreign-scope",
+        "label": "a02-foreign-account-scope",
+        "expect": {
+          "ok": false,
+          "retained": false,
+          "duplicate": false,
+          "reason": "observation-scope-mismatch",
+          "ledgerObservations": 1,
+          "candidateCount": 0
+        }
+      },
+      {
+        "op": "observe-fresh",
+        "label": "a02-fresh-evidence-retained-rev3",
+        "expect": {
+          "ok": true,
+          "retained": true,
+          "duplicate": false,
+          "reason": null,
+          "ledgerObservations": 2,
+          "candidateCount": 1,
+          "ledgerRowAgreementRevision": 3
+        }
+      }
+    ]
+  }
 }

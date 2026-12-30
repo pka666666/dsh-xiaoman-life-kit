@@ -23,5 +23,20 @@
     "attemptsOnBlockedItem": 0
   },
   "storeFiles": ["owner-agreements.simulation.json"],
-  "productionAgreementFileExists": false
+  "productionAgreementFileExists": false,
+  "trustedPortRebuild": {
+    "revisionSequence": [
+      1,
+      2,
+      3
+    ],
+    "finalCandidateCountRev3": 1,
+    "finalLedgerCount": 2,
+    "storeFiles": [
+      "owner-agreements.simulation.json",
+      "passive-observations.simulation.json"
+    ],
+    "liveLedgerFileAbsent": true,
+    "productionAgreementFileAbsent": true
+  }
 }

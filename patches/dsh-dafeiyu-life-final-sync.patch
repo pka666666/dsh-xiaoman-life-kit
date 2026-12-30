@@ -43,3 +43,238 @@ index 56cdd2e..3b3fdd6 100644
      } finally { flushing = false }
    }
  
+diff --git a/index.js b/index.js
+index 94b31b5..f4b56bb 100644
+--- a/index.js
++++ b/index.js
+@@ -279,11 +279,11 @@ import { createMainSessionCompactor, resolveMainSessionCompactionServices, mainS
+ import { createMainSessionSource } from './lib/main-session-source.mjs'
+ import {createMainSessionRecovery} from './lib/main-session-recovery.mjs'
+ import { createLongTermMemory } from './lib/long-term-memory.mjs'
+-import { agreementScope, createLifeAgreementKernel } from './lib/life-agreement-kernel.mjs'
++import { createLifeAgreementKernel } from './lib/life-agreement-kernel.mjs'
+ import { createOwnerAgreementApplication, ownerAgreementTool } from './lib/life-agreement-application.mjs'
+ import { createPassiveObservationLedger } from './lib/life-passive-observation-ledger.mjs'
+-import { bindPassiveObservationContext, createPassiveAgreementRuntime } from './lib/life-passive-agreement-runtime.mjs'
+-import { buildLivePassiveObservation } from './lib/life-passive-observation-source.mjs'
++import { createPassiveAgreementRuntime } from './lib/life-passive-agreement-runtime.mjs'
++import { createLivePassiveObservationPort } from './lib/life-passive-observation-source.mjs'
+ import { createHostSessionIntegration,createAutomaticSessionScope,sessionIntegrationPaused } from './lib/session-integration-policy.mjs'
+ import { createMemoryRetriever,publicVisualAssociationContext,offerDeliveredLifeAssociation } from './lib/memory-retriever.mjs'
+ import {createEmbeddingRuntimeManager} from './lib/embedding-runtime-manager.mjs'
+@@ -2730,6 +2730,10 @@ logger:{warn:m=>log('统一待办回访：'+m)}})
+     if(!hasCredential())return {ok:false,loggedIn:false,reason:'not-logged-in',error:'B站尚未登录，请先扫码登录'}
+     const bvid=String(args.bvid||'').trim()
+     if(!validBv(bvid))return {ok:false,reason:'invalid-bv',error:'BV 号格式不正确，请提供真实视频链接或 BV 号'}
++    // Capture the owner binding before any asynchronous platform read. The
++    // passive port is optional and must never affect the original observation.
++    const finishPassiveRead=!dryRun&&args.record_session===false&&typeof internal.readCurrent==='function'
++      ?passiveObservationPort.begin(initialLifeAccountTag,readCurrent):null
+     let info,subtitle,comments,danmaku,vision
+     const watchStartedAt=Date.now()
+     let metadataMs=0,speechReadMs=null,visualReadMs=null
+@@ -3143,6 +3147,10 @@ logger:{warn:m=>log('统一待办回访：'+m)}})
+         }
+       }catch(e){log('梗百科B站自学投递失败：'+String(e?.message||e).slice(0,100))}
+     }
++    // Seal only the exact fresh visual result from this invocation. A trusted
++    // acoustic producer is still required; there is no fallback to metadata.
++    if(finishPassiveRead&&episodeVisualProof)
++      finishPassiveRead(lifePayload,episodeVisualProof,lifePayload.passiveAgreementEvidence)
+     stage('Life 输入已生成（调试试运行：未记账、未写记忆）',6)
+     return lifePayload
+   }
+@@ -7193,9 +7201,10 @@ ${persona ? '你在这个场景下的角色人格与表达方式（真实性和
+     refreshCfg()
+     if(cfg.masterEnabled!==true||!platformReady()||!integrationAvailable()||
+       sessionIntegration.getCapabilities()?.autonomous!==true)return {}
++    const channel=readQQChannel()
+     return {accountTag:trustedLifeAccountTag(),generation:accountBinding.generation(),
+       policyRevision:getSessionIntegration().revision,characterId:accountBinding.characterId(),
+-      ownerUid:String(cfg.dmOwnerUid||''),ownerQQ:readQQChannel()?.getOwnerId()||''}
++      ownerUid:String(cfg.dmOwnerUid||''),ownerQQ:channel?.getOwnerId()||'',channel}
+   }
+   const ownerAgreement=createOwnerAgreementApplication({kernel:agreementKernel,getBinding:ownerAgreementBinding})
+   // T05: trusted passive observations are projected locally, then admitted by
+@@ -7206,17 +7215,9 @@ ${persona ? '你在这个场景下的角色人格与表达方式（真实性和
+   const passiveObservationLedger=createPassiveObservationLedger({dataDir:stateDir,
+     withLock:createTodoTransaction({dataDir:stateDir}).withLock,validateDataPath:validateLocalDataPath})
+   const passiveAgreementRuntime=createPassiveAgreementRuntime({kernel:agreementKernel,ledger:passiveObservationLedger})
+-  const recordLifePassiveObservation=(result,proof,scope,isCurrent)=>{
+-    try{
+-      if(typeof isCurrent!=='function'||isCurrent()!==true)return {ok:false,reason:'life-read-scope-changed'}
+-      const context=bindPassiveObservationContext({accountTag:scope,isCurrent,
+-        getBinding:ownerAgreementBinding,scopeOf:agreementScope})
+-      if(!context)return {ok:false,reason:'agreement-scope-unavailable'}
+-      const built=buildLivePassiveObservation({scope:context.scope,result,proof,evidence:result?.passiveAgreementEvidence})
+-      if(built.ok!==true)return built
+-      return passiveAgreementRuntime.observe(context,built.observation)
+-    }catch{return {ok:false,reason:'passive-observation-unavailable'}}
+-  }
++  const passiveObservationPort=createLivePassiveObservationPort({
++    getBinding:ownerAgreementBinding,runtime:passiveAgreementRuntime})
++  const recordLifePassiveObservation=passiveObservationPort.record
+   longTermMemory = createLongTermMemory({
+     createUserMessage,ownerAgreement,
+     getRecentObservations:currentRecentObservations,
+diff --git a/lib/autonomous-planner.mjs b/lib/autonomous-planner.mjs
+index dc4c754..275c948 100644
+--- a/lib/autonomous-planner.mjs
++++ b/lib/autonomous-planner.mjs
+@@ -665,7 +665,7 @@ export function createAutonomousPlanner({automaticSession=createAutomaticSession
+       // T05: only an already verified visual read may reach the passive
+       // observation port; the port and builder fail closed without a trusted
+       // acoustic artifact and never send, search or call a model.
+-      try{recordLifePassiveObservation?.(result?.result?.data,visual,scope,()=>getLifeAccountTag()===scope)}catch{}
++      if(receipt?.ok===true)try{recordLifePassiveObservation?.(result?.result?.data,visual,scope,()=>getLifeAccountTag()===scope)}catch{}
+     }
+     try{offerLifeWake({kind:'exploration-ready',platform:'life',
+       sourceKey:next.id+':verified-video'})}catch{trace('video-followup-wake-unavailable')}
+diff --git a/lib/life-passive-observation-source.mjs b/lib/life-passive-observation-source.mjs
+index f17a348..942c1b1 100644
+--- a/lib/life-passive-observation-source.mjs
++++ b/lib/life-passive-observation-source.mjs
+@@ -5,6 +5,7 @@
+  * An unavailable acoustic/visual artifact fails closed; it is never inferred.
+  */
+ import {createHash} from 'node:crypto'
++import {agreementScope} from './life-agreement-kernel.mjs'
+ const deny = reason => ({ok:false, reason})
+ const ref = value => typeof value === 'string' && /^[A-Za-z0-9:_-]{1,120}$/.test(value)
+ const labels = value => Array.isArray(value) && value.length <= 12 &&
+@@ -59,3 +60,101 @@ export function buildLivePassiveObservation({scope, result, proof, evidence, now
+       sounds:unique(acoustic.sounds), musicPresent:acoustic.musicPresent},
+   }}
+ }
++// Account tags identify the platform account; agreement scopes identify the
++// bound character/owner tuple. Never compare them as if they were the same.
++// A read-start snapshot and object-identity receipt prevent delayed or copied
++// results from acquiring a new owner's scope at settlement time.
++export function createLivePassiveObservationPort({getBinding, runtime, now=Date.now}={}) {
++  if (typeof getBinding !== 'function' || typeof runtime?.observe !== 'function' || typeof runtime?.currentAgreementRef !== 'function')
++    throw TypeError('passive observation port dependencies missing')
++  const receipts = new WeakMap()
++  const sameRef = (a,b) => Boolean(a && b && a.agreementId === b.agreementId && a.revision === b.revision)
++  const proofKey = p => JSON.stringify([p?.bvid,p?.depth,p?.source,p?.cid ?? null,
++    p?.frameCount,p?.firstAtMs,p?.lastAtMs])
++  function snapshot() {
++    const b = getBinding()
++    const scope = agreementScope(b)
++    const transportGeneration = b?.channel?.getOwnerTransportGeneration?.()
++    if (!Number.isSafeInteger(transportGeneration) || transportGeneration < 1 || !scope || !b.channel || typeof b.channel !== 'object' ||
++        !Number.isSafeInteger(b.generation) || !Number.isSafeInteger(b.policyRevision)) return null
++    return {scope, accountTag:b.accountTag, generation:b.generation, policyRevision:b.policyRevision, transportGeneration, channel:b.channel}
++  }
++  function matches(a, b) {
++    return Boolean(a && b && a.scope === b.scope && a.accountTag === b.accountTag &&
++      a.generation === b.generation && a.policyRevision === b.policyRevision && a.transportGeneration === b.transportGeneration && a.channel === b.channel)
++  }
++  function begin(accountTag, isReadCurrent) {
++    try {
++      const start = snapshot()
++      if (!start || start.accountTag !== accountTag || typeof isReadCurrent !== 'function' ||
++          isReadCurrent() !== true) return null
++      const current = () => {
++        try { return isReadCurrent() === true && matches(start, snapshot()) }
++        catch { return false }
++      }
++      const context = {scope:start.scope,isCurrent:current}
++      const initialRef = runtime.currentAgreementRef(context)
++      if (!initialRef) return null
++      let ended = false, prepared = false
++      const tickets = new WeakMap()
++      // The in-process verifier must obtain this ticket BEFORE starting new
++      // evidence generation. No current production caller creates a ticket.
++      // A revision change during verification invalidates the ticket.
++      const beginEvidence = () => {
++        if (ended || prepared || !current()) return null
++        prepared = true
++        const ref = runtime.currentAgreementRef(context), startedAt = now()
++        if (!ref || ref.agreementId !== initialRef.agreementId ||
++            !Number.isSafeInteger(startedAt) || startedAt <= 0) return null
++        let used = false
++        return evidence => {
++          if (used) return false
++          used = true
++          if (ended || !current() || !evidence || typeof evidence !== 'object' ||
++              !sameRef(ref,runtime.currentAgreementRef(context)) ||
++              !Number.isSafeInteger(evidence.acoustic?.observedAt) ||
++              evidence.acoustic.observedAt <= startedAt || evidence.acoustic.observedAt > now()) return false
++          tickets.set(evidence, {ref, artifact:JSON.stringify(evidence)})
++          return true
++        }
++      }
++      const finish = (result, proof, evidence) => {
++        try {
++          if (ended) return false
++          ended = true
++          const r = result?.observationReceipt
++          if (!current() || !r || r.kind !== 'fresh' || r.phase !== 'global' ||
++              r.accountTag !== accountTag || r.bvid !== result?.bvid) return false
++          const ticket = evidence && tickets.get(evidence)
++          if (!ticket || ticket.artifact !== JSON.stringify(evidence) ||
++              !sameRef(ticket.ref,runtime.currentAgreementRef(context))) return false
++          tickets.delete(evidence)
++          const built = buildLivePassiveObservation({scope:start.scope,result,proof,evidence,now})
++          if (!built.ok || !current()) return false
++          receipts.set(result, {start,proofKey:proofKey(proof),observation:built.observation,agreementRef:ticket.ref})
++          return true
++        } catch { return false }
++      }
++      return Object.freeze(Object.assign(finish,{beginEvidence}))
++    } catch { return null }
++  }
++  function record(result, proof, accountTag, isCurrent) {
++    try {
++      const receipt = receipts.get(result)
++      if (!receipt) return deny('passive-read-receipt-unavailable')
++      if (receipt.start.accountTag !== accountTag || receipt.proofKey !== proofKey(proof))
++        return deny('passive-read-receipt-mismatch')
++      receipts.delete(result)
++      // The read lease may no longer be current after the canonical visual
++      // receipt is committed (the episode menu changes). Settlement uses the
++      // caller's post-read gate and the same captured owner binding instead.
++      const current = () => {
++        try { return typeof isCurrent === 'function' && isCurrent() === true && matches(receipt.start, snapshot()) }
++        catch { return false }
++      }
++      if (!current()) return deny('life-read-scope-changed')
++      return runtime.observe({scope:receipt.start.scope,isCurrent:current},receipt.observation,receipt.agreementRef)
++    } catch { return deny('passive-observation-unavailable') }
++  }
++  return Object.freeze({begin,record})
++}
+diff --git a/lib/life-passive-agreement-runtime.mjs b/lib/life-passive-agreement-runtime.mjs
+index e2c16ed..278ba36 100644
+--- a/lib/life-passive-agreement-runtime.mjs
++++ b/lib/life-passive-agreement-runtime.mjs
+@@ -48,7 +48,12 @@ export function createPassiveAgreementRuntime({kernel, ledger, mode='live'}={})
+     return ledger.read(id, {scope, isCurrent})
+   }
+   const assess = createPassiveAgreementEvidence({kernel, readObservation, mode})
+-  function observe(context, observation) {
++  function currentAgreementRef(context) {
++    const current = kernel.current(context)
++    const row = current?.ok === true ? current.agreement : null
++    return row?.status === 'active' ? Object.freeze({agreementId:row.id,revision:row.revision}) : null
++  }
++  function observe(context, observation, expectedAgreementRef) {
+     try {
+       if (!context || typeof context.isCurrent !== 'function' || context.isCurrent() !== true ||
+           !hex.test(context.scope || '')) return deny('owner-context-unavailable')
+@@ -60,6 +65,8 @@ export function createPassiveAgreementRuntime({kernel, ledger, mode='live'}={})
+       const current = kernel.current(context)
+       if (current?.ok !== true) return deny('agreement-unavailable')
+       if (current.agreement?.status !== 'active') return {ok:true, retained:false, reason:'no-active-agreement'}
++      if (expectedAgreementRef && (current.agreement.id !== expectedAgreementRef.agreementId ||
++          current.agreement.revision !== expectedAgreementRef.revision)) return deny('observation-agreement-stale')
+       pending = observation
+       const admission = assess(context, {
+         agreementId:current.agreement.id, revision:current.agreement.revision, observationId:observation.id,
+@@ -72,5 +79,5 @@ export function createPassiveAgreementRuntime({kernel, ledger, mode='live'}={})
+     } catch { return deny('passive-observation-unavailable') }
+     finally { pending = null }
+   }
+-  return Object.freeze({mode, observe})
++  return Object.freeze({mode, observe, currentAgreementRef})
+ }

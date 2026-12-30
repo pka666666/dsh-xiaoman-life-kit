@@ -15,6 +15,7 @@ const QQ_RE = /^[1-9]\d{5,15}$/
 export function createQQChannel() {
   let ownerId = ''
   let transport = null
+  let ownerTransportGeneration = 0
   let bridge = null
 
   function attachBridge(next) {
@@ -28,8 +29,9 @@ export function createQQChannel() {
     const record = { ownerId: sid, send: sendOwnerPrivate }
     ownerId = sid
     transport = record
+    ownerTransportGeneration++
     return () => {
-      if (transport === record) { transport = null; ownerId = '' }
+      if (transport === record) { transport = null; ownerId = ''; ownerTransportGeneration++ }
     }
   }
   function getOwnerId() { return ownerId }
@@ -43,6 +45,7 @@ export function createQQChannel() {
     attachBridge,
     bindOwnerTransport,
     getOwnerId,
+    getOwnerTransportGeneration: () => ownerTransportGeneration,
     sendOwnerPrivate,
     getPromptContext(args) {
       try { return bridge && typeof bridge.getPromptContext === 'function' ? String(bridge.getPromptContext(args) || '') : '' }
