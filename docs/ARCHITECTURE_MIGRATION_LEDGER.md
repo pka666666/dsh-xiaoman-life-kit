@@ -276,3 +276,10 @@ CI #870 分类覆盖回归、#875 Acorn 8.15.0 真实解析专项均 SUCCESS。�
 - **无迁移、无状态写入者/配置归属变化**：未改 overlay、shared、patches、运行时注册/释放或任何生产路径；未新增模块分类、未删除旧路径、未调整依赖图，AST/分类/发行数字与基线一致。
 - 新增仅为测试资产：`docs/fixtures/t07/`（L1 隔离模拟夹具，`simulationOnly:true`）、`scripts/t07-joint-replay.mjs`（只读调用现有约定 kernel/application、T05 证据用例、`AsyncTaskRunner`、QQ durable 存储，输出只写系统临时目录）、`test/t07-replay-fixtures.test.mjs`（纳入 `check-all` 离线门禁）。
 - 旧路径退出条件：不适用（未迁移任何调用者）。已知缺口不变：T05 `createPassiveAgreementRetention` 仍无生产接线；S06 D04/D07 与 E01–E08 未解决。T07 未放行，本记录不改变任何任务状态。
+
+
+## T07 联合回放候选组合（2026-12-30，分支 `codex/t07-joint-replay-20261230`）
+
+- 在独立测试 worktree 组合 T03/T04-T05/T06/T13-infra 与 T07 L0/L1 夹具候选（SHA 见 `docs/fixtures/t07/candidate-matrix.json` 与 `docs/T07_JOINT_REPLAY_20261230.md`）；未改写正式集成分支/main，未修改核心运行时/权限/状态机/存储布局，未合并/部署。
+- **无迁移、无新状态写入者/配置归属变化**：组合仅用于联合回放与真实 Host 探针；S03 fixture 增量覆盖已接入的 T05 ledger/runtime，S04 覆盖 revoke；L1 manifest 记录 `testedCandidates`，证据等级仍为 L1 隔离模拟。
+- 旧路径退出条件：不适用。已知缺口保持：D04/D07 上游 typed partial、E01–E08、真实声学/B站 live 来源、L4 真实 QQ/模型未验证；T07 不放行。

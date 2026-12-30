@@ -58,6 +58,26 @@
       ]
     }
   ],
+  "trustedPort": {
+    "note": "L1 追加覆盖：组合候选的 T05 受信观察端口（ledger + runtime）在 isolated-simulation 模式下复用同一协议；不等于真实 B 站/声学证据。",
+    "workDir": "life-c",
+    "request": { "channel": "main", "messageId": "s03-turn-c", "text": "碰到合适的空站台、只有风声无配乐素材帮我留一个，今晚别推视频" },
+    "agreement": {
+      "action": "accept",
+      "expectedRevision": 0,
+      "subject": "空站台",
+      "sound": "风声",
+      "music": "exclude",
+      "quietChange": "pause-tonight",
+      "evidence": "碰到合适的空站台、只有风声无配乐素材帮我留一个"
+    },
+    "observations": {
+      "titleOnly": "s03-title-only.simulation.json",
+      "asrOnly": "s03-asr-only.simulation.json",
+      "unmatched": "s03-unmatched-rain.simulation.json",
+      "validWind": "s03-valid-wind.simulation.json"
+    }
+  },
   "expected": "../expected/s03-expected.json",
   "forbidden": [
     "标题或 ASR-only 观察被当作听过原声（不得留候选）",
@@ -66,14 +86,15 @@
     "模拟候选写入 live store 或生产约定文件"
   ],
   "notCovered": [
-    "创建 T05 观察端口在生产 Life index.js 的接线（当前缺失，见 prep 阻塞）",
-    "真实 B 站浏览/声学 provider、真实 frame/audio 资产与真实自主生活链（需 L4）",
+    "真实 B 站浏览/声学 provider、真实 verified-acoustic 资产与真实自主生活链（需 L4；生产 live 路径当前在证据构造处 fail-closed）",
+    "真实 frame/audio 资产与真实声学分析器（当前无受信 live 声学来源）",
     "quietUntil 对真实外发链路的拦截（需 L2/L4）"
   ],
   "existingCoverage": [
     "test/t05-passive-evidence-replay.test.mjs:32",
     "test/t05-passive-evidence-replay.test.mjs:50",
     "test/t05-passive-evidence-replay.test.mjs:75",
+    "test/t05-passive-observation-wiring.test.mjs:1",
     "test/t07-joint-simulation.test.mjs:38"
   ]
 }

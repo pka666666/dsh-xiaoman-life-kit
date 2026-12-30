@@ -20,6 +20,23 @@
       "liveModeSeesAgreement": false
     }
   },
+  "trustedPort": {
+    "titleOnly": { "ok": false, "reason": "observation-evidence-incomplete", "ledgerObservations": 0, "candidateCount": 0 },
+    "asrOnly": { "ok": false, "reason": "observation-evidence-incomplete", "ledgerObservations": 0, "candidateCount": 0 },
+    "unmatched": { "ok": false, "reason": "observation-no-match", "ledgerObservations": 0, "candidateCount": 0 },
+    "validWind": {
+      "ok": true,
+      "retained": true,
+      "duplicate": false,
+      "ledgerObservations": 1,
+      "candidateCount": 1,
+      "candidateOrigin": "isolated-simulation",
+      "candidateSimulationOnly": true
+    },
+    "duplicate": { "ok": true, "duplicate": true, "ledgerObservations": 1, "candidateCount": 1 },
+    "unmatchedAfterValid": { "ok": false, "reason": "observation-no-match", "ledgerObservations": 1, "candidateCount": 1 },
+    "storeFiles": ["owner-agreements.simulation.json", "passive-observations.simulation.json"]
+  },
   "transportCalls": 0,
   "sendReceipts": 0
 }

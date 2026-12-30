@@ -66,7 +66,7 @@ node --test test/t07-replay-fixtures.test.mjs
 
 ## 已知阻塞（不因本目录而改变）
 
-1. T05：`createPassiveAgreementRetention` 未在生产 `overlay/dsh-dafeiyu-life/index.js` 接线，S03/S04 只能隔离模拟；真实观察端口不存在。
+1. T05：原始 `codex/t07-replay-fixtures-20261230` 基线尚无生产接线；组合候选 `codex/t07-joint-replay-20261230` 已纳入受信观察端口/ledger/runtime（S03 新增 `trustedPort` 子阶段），但仍无真实 `verified-acoustic` 验证器/B 站 live 观察来源，生产 live 路径 fail-closed，S03/S04 仍只能隔离模拟。详见 `docs/T07_JOINT_REPLAY_20261230.md`。
 2. S06：R3 记录 D04/D07 因上游 aborted pipeline 丢失部分写入结果而 FAIL，根因未解决；E01–E08 桌面能力仍 BLOCKED。本目录不绕过、不假造。
 3. S05：群 20 轮只验证到存储层；真实 Host prompt 装配中第 21 轮线索不可见需 L2 验证，真实电脑任务需 L3/L4。
 4. S01/S02/S04：真实模型意图拆分、工具选择、文件改序与跨天自然接话属 L4，无真实证据前不得写成通过。

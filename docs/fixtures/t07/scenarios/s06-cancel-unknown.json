@@ -6,7 +6,9 @@
   "simulationOnly": true,
   "origin": "isolated-simulation",
   "notCertification": "受控离线模拟回放：真实 AsyncTaskRunner 代码 + 脚本化 Agent/传输桩 + 临时目录；不是真实 Windows/DSH Host 文件副作用，也不是 T07 联合验收通过",
-  "clock": { "start": "2026-12-29T22:30:00" },
+  "clock": {
+    "start": "2026-12-29T22:30:00"
+  },
   "identity": {
     "note": "合成测试占位身份，不是真实 QQ 号",
     "owner": "100001",
@@ -52,9 +54,9 @@
     "重启后再次 dispatch 旧 running 任务"
   ],
   "notCovered": [
-    "D04/D07：上游 aborted pipeline 丢失 typed partial result 的真实根因（R3 记录 FAIL，仍未解决）",
-    "真实隔离 Windows DSH Host 中的真实素材清单、文件写入、取消与重启恢复（需 L3；CDE 探针 D04/D07 仍 FAIL）",
-    "E01–E08 桌面原生能力（当前 BLOCKED）",
+    "D04/D07：上游 aborted pipeline 丢失 typed partial result 的真实根因（R3 记录 FAIL，仍由 T06 另案保留最小复现，本 L1 不绕过）",
+    "真实隔离 Windows DSH Host 中的真实素材清单、取消、运行中聊天/改序、通知恢复由 scripts/verify-t06-material-list-host.mjs 另行验证为 L3 受控脚本化模型证据，不等于真实模型/真实 QQ",
+    "E01–E08 桌面原生能力（当前 BLOCKED；仅只读 CUA handshake 探针通过，不代表窗口/输入/截图验收）",
     "真实 QQ 传输回执丢失/重连与通知失败（需 L4）"
   ],
   "existingCoverage": [
@@ -63,6 +65,8 @@
     "test/qq-task-interrupted-effects.test.mjs:76",
     "test/qq-delivery-state.test.mjs:21",
     "test/fg-task-notification-acceptance.test.mjs:299",
-    "test/acceptance-ab-task-lifecycle.test.mjs:311"
+    "test/acceptance-ab-task-lifecycle.test.mjs:311",
+    "test/t06-d04-d07-execution-defect.test.mjs",
+    "scripts/verify-t06-material-list-host.mjs"
   ]
 }

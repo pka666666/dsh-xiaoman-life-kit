@@ -3,17 +3,17 @@
   "scenario": "s04",
   "evidenceLevel": "L1",
   "simulationOnly": true,
-  "revisionSequence": [1, 2],
-  "rowKeys": ["candidates", "endedBy", "events", "excludeMusic", "id", "quietUntil", "revision", "sound", "status", "subject"],
+  "revisionSequence": [1, 2, 3],
+  "rowKeys": ["endedBy", "events", "excludeMusic", "id", "quietUntil", "revision", "sound", "status", "subject"],
   "final": {
-    "revision": 2,
-    "status": "active",
-    "sound": "雨声",
-    "subject": "空站台",
-    "excludeMusic": true,
+    "revision": 3,
+    "status": "revoked",
+    "sound": "",
+    "subject": "",
+    "excludeMusic": false,
     "quietUntilLocal": "2026-12-30T00:00:00",
-    "candidateCount": 1,
-    "candidateObservationId": "obs-valid-rain"
+    "candidateCount": 0,
+    "candidateObservationId": null
   },
   "share": {
     "sends": 1,

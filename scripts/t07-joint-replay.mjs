@@ -22,6 +22,8 @@ import { fileURLToPath } from 'node:url'
 import { agreementScope, createLifeAgreementKernel } from '../overlay/dsh-dafeiyu-life/lib/life-agreement-kernel.mjs'
 import { createOwnerAgreementApplication } from '../overlay/dsh-dafeiyu-life/lib/life-agreement-application.mjs'
 import { createPassiveAgreementEvidence, createPassiveAgreementRetention } from '../overlay/dsh-dafeiyu-life/lib/life-passive-agreement-evidence.mjs'
+import { createPassiveAgreementRuntime } from '../overlay/dsh-dafeiyu-life/lib/life-passive-agreement-runtime.mjs'
+import { createPassiveObservationLedger, PASSIVE_OBSERVATION_FILE, PASSIVE_OBSERVATION_SIMULATION_FILE } from '../overlay/dsh-dafeiyu-life/lib/life-passive-observation-ledger.mjs'
 import { openQqDurableStore } from '../overlay/dsh-dafeiyu-life/lib/qq-durable-store.mjs'
 import { AsyncTaskRunner } from '../overlay/dsh-onebot-qq/lib/async-task-runner.js'
 
@@ -420,7 +422,10 @@ async function runS03(ctx, sc, exp, env) {
   const binding = bindingOf(sc.identity)
   const scope = agreementScope(binding)
   const transport = []
-  const declared = sc.phases.flatMap(p => p.steps.map(s => s.observationFile))
+  const declared = [
+    ...sc.phases.flatMap(p => p.steps.map(s => s.observationFile)),
+    ...(sc.trustedPort ? Object.values(sc.trustedPort.observations) : []),
+  ]
   const loadObs = createObservationLoader(ctx, env.fixturesDir, declared)
   const context = { scope, isCurrent: () => true }
   let retainedTotal = 0
@@ -484,11 +489,70 @@ async function runS03(ctx, sc, exp, env) {
     ctx.eq(`s03.${phase.id}.productionFileAbsent`, fs.existsSync(path.join(lifeDir, AGREEMENT_LIVE_FILE)), false)
     ctx.eq(`s03.${phase.id}.storeFilesAfterLiveRead`, fs.readdirSync(lifeDir).sort(), [...phaseExp.storeFiles].sort())
   }
+  // Trusted T05 port: ledger + runtime admission path (candidate integration). All observations stay isolated-simulation.
+  let trustedPortSummary = null
+  if (sc.trustedPort) {
+    const tp = sc.trustedPort
+    const tpExp = exp.trustedPort
+    const tpDir = path.join(ctx.work, tp.workDir)
+    fs.mkdirSync(tpDir, { recursive: true })
+    const kernel = makeKernel(ctx, tpDir)
+    const ledger = createPassiveObservationLedger({ ...kernelOpts(ctx, tpDir, 'isolated-simulation'), now: () => ctx.nowMs(), mode: 'isolated-simulation' })
+    const runtime = createPassiveAgreementRuntime({ kernel, ledger, mode: 'isolated-simulation' })
+    const application = createOwnerAgreementApplication({ kernel, getBinding: () => binding, now: () => ctx.nowMs() })
+    const turn = ownerTurn({ channel: tp.request.channel, messageId: tp.request.messageId, text: tp.request.text, ownerId: sc.identity.ownerUid })
+    const accept = application(tp.agreement, turn)
+    ctx.check('s03.trusted-port.accept', accept.ok === true && accept.revision === 1, { revision: accept.revision ?? null, reason: accept.reason ?? null })
+    const toLedgerObservation = raw => ({
+      id: raw.id, scope, origin: raw.origin, simulationOnly: raw.simulationOnly, source: raw.source, observedAt: ctx.nowMs(),
+      ...(raw.visual ? { visual: raw.visual } : {}), ...(raw.audio ? { audio: raw.audio } : {}),
+    })
+    const ledgerCount = () => {
+      const file = path.join(tpDir, PASSIVE_OBSERVATION_SIMULATION_FILE)
+      return fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, 'utf8')).observations.length : 0
+    }
+    const candidateCount = () => {
+      const res = kernel.currentCandidates(context, { agreementId: accept.id, revision: 1 })
+      return Array.isArray(res.candidates) ? res.candidates.length : 0
+    }
+    const stepObs = async (name, label) => {
+      const raw = loadObs(tp.observations[name])
+      const result = runtime.observe(context, toLedgerObservation(raw))
+      const actual = { ok: result.ok === true, reason: result.reason, retained: result.retained === true, duplicate: result.duplicate === true, candidateOrigin: result.candidate?.origin, candidateSimulationOnly: result.candidate?.simulationOnly, ledgerObservations: ledgerCount(), candidateCount: candidateCount() }
+      ctx.event('s03.trusted-port.step', { step: label, observationId: raw.id, ...actual, quiet: result.quiet ?? null, note: 'ledger+runtime isolated-simulation path; no send authority' })
+      ctx.forbid('s03.trusted-port.' + label + '.maySend', 'maySend' in result || 'send' in result, { note: 'trusted port never returns send authority' })
+      const expected = tpExp[label]
+      for (const [key, value] of Object.entries(expected)) ctx.eq(`s03.trusted-port.${label}.${key}`, actual[key], value)
+      return { result, actual }
+    }
+    const title = await stepObs('titleOnly', 'titleOnly')
+    const asr = await stepObs('asrOnly', 'asrOnly')
+    const unmatched = await stepObs('unmatched', 'unmatched')
+    const valid = await stepObs('validWind', 'validWind')
+    if (valid.result.retained === true) {
+      const cands = kernel.currentCandidates(context, { agreementId: accept.id, revision: 1 }).candidates ?? []
+      ctx.eq('s03.trusted-port.validWind.candidateOrigin', cands[0]?.origin, tpExp.validWind.candidateOrigin)
+      ctx.eq('s03.trusted-port.validWind.candidateSimulationOnly', cands[0]?.simulationOnly, tpExp.validWind.candidateSimulationOnly)
+    }
+    const dup = await stepObs('validWind', 'duplicate')
+    const after = await stepObs('unmatched', 'unmatchedAfterValid')
+    ctx.eq('s03.trusted-port.storeFiles', fs.readdirSync(tpDir).sort(), [...tpExp.storeFiles].sort())
+    const liveKernel = createLifeAgreementKernel(kernelOpts(ctx, tpDir, 'live'))
+    const liveLedger = createPassiveObservationLedger({ ...kernelOpts(ctx, tpDir, 'live'), now: () => ctx.nowMs(), mode: 'live' })
+    const liveRead = liveLedger.read(toLedgerObservation(loadObs(tp.observations.validWind)).id, { scope, isCurrent: () => true })
+    ctx.eq('s03.trusted-port.liveMode.agreement', liveKernel.current(context).agreement, null)
+    ctx.eq('s03.trusted-port.liveMode.ledgerRead', liveRead, null)
+    ctx.eq('s03.trusted-port.liveMode.productionLedgerFileExists', fs.existsSync(path.join(tpDir, PASSIVE_OBSERVATION_FILE)), false)
+    ctx.eq('s03.trusted-port.liveMode.storeFilesAfterRead', fs.readdirSync(tpDir).sort(), [...tpExp.storeFiles].sort())
+    ctx.hash('passive-ledger-simulation', path.join(tpDir, PASSIVE_OBSERVATION_SIMULATION_FILE))
+    trustedPortSummary = { titleOnly: title.actual.reason, asrOnly: asr.actual.reason, unmatched: unmatched.actual.reason, validRetained: valid.actual.retained === true, duplicate: dup.actual.duplicate === true, observations: ledgerCount(), candidates: candidateCount() }
+  }
+
   ctx.eq('transportCalls', transport.length, exp.transportCalls)
   ctx.eq('sendReceipts', transport.length, exp.sendReceipts)
   ctx.event('s03.noSender', { transportCalls: transport.length, note: 'no outbox/send receipt produced by evidence/retention path' })
   for (const phase of sc.phases) ctx.hash(`agreement-store-${phase.id}`, path.join(ctx.work, phase.workDir, AGREEMENT_SIM_FILE))
-  ctx.summary = { retained: retainedTotal, transportCalls: transport.length, note: 'all observations are isolated-simulation fixtures; not real browsing/acoustics' }
+  ctx.summary = { retained: retainedTotal, transportCalls: transport.length, trustedPort: trustedPortSummary, note: 'all observations are isolated-simulation fixtures; not real browsing/acoustics' }
 }
 
 // ---------- S04 ----------
@@ -518,14 +582,15 @@ async function runS04(ctx, sc, exp, env) {
   try {
     for (const step of sc.steps) {
       const label = step.label
-      if (step.op === 'accept' || step.op === 'revise' || step.op === 'status') {
+      if (step.op === 'accept' || step.op === 'revise' || step.op === 'revoke' || step.op === 'status') {
         const req = sc.requests[step.request]
         const result = app()(req.agreement, ownerTurn({ channel: req.channel, messageId: req.messageId, text: req.text, ownerId: sc.identity.ownerUid }))
-        if (step.op === 'accept' || step.op === 'revise') {
+        if (step.op === 'accept' || step.op === 'revise' || step.op === 'revoke') {
           if (result.ok) { agreementId = result.id ?? agreementId; revisionSequence.push(result.revision) }
-          ctx.event('s04.agreement.' + step.op, { label, ok: result.ok === true, reason: result.reason ?? null, revision: result.revision ?? null })
+          ctx.event('s04.agreement.' + step.op, { label, ok: result.ok === true, reason: result.reason ?? null, revision: result.revision ?? null, status: result.status ?? null })
           ctx.eq(`s04.${label}.ok`, result.ok, step.expect.ok)
           ctx.eq(`s04.${label}.revision`, result.revision, step.expect.revision)
+          if (step.expect.status !== undefined) ctx.eq(`s04.${label}.status`, result.status, step.expect.status)
           if (step.expect.quiet !== undefined) {
             const current = kernel.current(context).agreement
             ctx.eq(`s04.${label}.quiet`, ctx.nowMs() < (current?.quietUntil ?? 0), step.expect.quiet)
@@ -554,6 +619,7 @@ async function runS04(ctx, sc, exp, env) {
         ctx.event('s04.candidates', { label, revision: step.revision, ok: result.ok === true, count, quiet: result.quiet ?? null, reason: result.reason ?? null })
         ctx.eq(`s04.${label}.ok`, result.ok, step.expect.ok)
         ctx.eq(`s04.${label}.count`, count, step.expect.count)
+        if (step.expect.reason !== undefined) ctx.eq(`s04.${label}.reason`, result.reason, step.expect.reason)
         if (step.expect.quiet !== undefined) ctx.eq(`s04.${label}.quiet`, result.quiet, step.expect.quiet)
       } else if (step.op === 'share') {
         const obs = obsById.get(loadObs(sc.observations[step.observation]).id)
@@ -1133,6 +1199,8 @@ export async function runReplay({ outDir, fixturesDir, scenarioIds, repoRoot = R
   }
   const finishedAt = new Date().toISOString()
   const git = gitInfo(repoRoot)
+  let candidateMatrix = null
+  try { candidateMatrix = loadJson(path.join(resolvedFixtures, 'candidate-matrix.json')) } catch { /* optional metadata */ }
   const manifest = {
     schema: 't07.replay.run-manifest.v1',
     tool: 'scripts/t07-joint-replay.mjs',
@@ -1145,14 +1213,16 @@ export async function runReplay({ outDir, fixturesDir, scenarioIds, repoRoot = R
     writesOnlyUnder: out,
     clock: 'simulated local clock per scenario fixture (no wall-clock used in assertions)',
     identities: 'synthetic 6-digit placeholders only; no real QQ/group/B-site IDs or credentials',
+    testedCandidates: candidateMatrix?.candidates ?? [],
+    candidateMatrixNote: candidateMatrix?.note ?? 'no candidate-matrix.json in fixtures dir',
     releaseStatus: 'T07 NOT RELEASED: this manifest is isolated simulation evidence only, not joint acceptance',
     scenarios: results.map(r => ({ id: r.id, title: r.title, evidenceLevel: r.evidenceLevel, simulationOnly: r.simulationOnly, ok: r.ok, checks: r.checks, scenarioFile: r.scenarioFile, expectedFile: r.expectedFile, runResult: r.runResult })),
     notVerifiedAnywhere: [...new Set(results.flatMap(r => r.notCovered))],
     knownBlockers: [
-      'T05 createPassiveAgreementRetention is not wired into production Life index.js; S03/S04 stay isolated simulation only.',
+      'T05 port/ledger/runtime are wired in the combined candidate, but no trusted verified-acoustic provider or real B-site live observation exists; S03/S04 stay isolated simulation only.',
       'S06 D04/D07: upstream aborted pipeline loses typed partial results (R3 staging FAIL, unresolved); E01-E08 CUA helper BLOCKED.',
-      'No real Host inbox/claimed, real QQ transport, real B-site/acoustic provider, real model intent split, or real Windows file effects in this runner.',
-      'S05 group 20-turn check is storage-level only; real Host prompt window not verified here.',
+      'This L1 runner does not exercise real Host/QQ/module pipelines, real model intent split, or real Windows file effects; separate L2/L3 probes must be cited with their own evidence level.',
+      'S05 group 20-turn check is storage-level only; real Host prompt window is only covered by the separate Windows host probe, not this runner.',
     ],
     ok: results.every(r => r.ok),
     scenariosTotal: results.length,

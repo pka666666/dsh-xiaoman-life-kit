@@ -44,17 +44,19 @@
     "群聊窗口读取超过本群最近 20 轮或读到其它群/主人私聊内容"
   ],
   "notCovered": [
-    "两管理员 + 普通成员 + 两群的 Windows Host 级提示词装配与真实工具守卫（需 L2 与已安装 DSH 模块）",
-    "真实 Host prompt 中群 20 轮窗口外线索不可见（需 L2）",
+    "两管理员 + 普通成员 + 两群的 Windows Host 级提示词装配与真实工具守卫（由 scripts/verify-t03-matrix-host.mjs 另行做 L2 受控真实 Host 验证，本 L1 回放不冒充）",
+    "真实 Host prompt 中群 20 轮窗口外线索不可见（由 Windows Host 探针另行验证，本夹具仅验证存储层）",
     "真实高权限电脑任务（原生工具/PTC/桌面执行，E01–E08 仍 BLOCKED，需 L3/L4）",
     "真实 QQ 群/私聊收发与账号代际（需 L4）"
   ],
   "existingCoverage": [
     "test/identity-boundary.test.mjs",
+    "test/t03-prompt-memory-isolation.test.mjs",
     "test/async-task-admin.test.mjs",
     "test/acceptance-ab-runtime-context.test.mjs",
     "test/qq-durable-store.test.mjs:51",
     "test/t07-joint-simulation.test.mjs:92",
+    "scripts/verify-t03-matrix-host.mjs",
     "scripts/verify-task-guard-host.mjs",
     "scripts/verify-qq-tool-guard-host.mjs"
   ]

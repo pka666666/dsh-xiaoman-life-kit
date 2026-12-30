@@ -67,7 +67,7 @@ XIAOMAN_AST_AUDIT=1 node scripts/verify-patch-apply.mjs --local-archives D:/WB/T
 
 **仍为阻塞或未验证（不得写成通过）**：
 
-1. **T05 生产接线缺失（阻塞）**：`createPassiveAgreementRetention`/`createPassiveAgreementEvidence` 未在 `overlay/dsh-dafeiyu-life/index.js` 生产入口接线，S03/S04 只能隔离模拟；真实观察端口与真实声学证据不存在。
+1. **T05 生产接线与真实声学来源**：原始独立分支基线记录时 `createPassiveAgreementRetention`/`createPassiveAgreementEvidence` 未接线；后续组合候选 `codex/t07-joint-replay-20261230` 已纳入受信观察端口/ledger/runtime（S03 增加 `trustedPort`、S04 增加 `revoke`），但仍无真实 `verified-acoustic` 验证器与 B 站 live 观察来源，live 路径 fail-closed，S03/S04 仍为隔离模拟。详见 `docs/T07_JOINT_REPLAY_20261230.md`。
 2. **S06 D04/D07（阻塞）**：`docs/R3_WINDOWS_STAGING_ACCEPTANCE.md` 记录 D04、D07 因上游 aborted pipeline 丢失部分写入结果而 FAIL；E01–E08 因 CUA helper `NATIVE_IO` BLOCKED。本轮未绕过、未修复，只在隔离 runner 中验证不盲重试语义。
 3. **S05 群窗口与真实电脑任务**：20 轮只在存储层验证；真实 Host prompt 装配中第 21 轮线索不可见需 L2，真实高权限电脑任务需 L3/L4。
 4. **S01/S02/S04 模型与文件证据**：真实模型意图拆分/工具选择/跨天接话、真实 Agent 文件改序与真实 QQ 外发均需 L2–L4；脚本桩结果不构成真实模型证据。
@@ -85,3 +85,8 @@ XIAOMAN_AST_AUDIT=1 node scripts/verify-patch-apply.mjs --local-archives D:/WB/T
 - 以上全部为 **L1 隔离模拟** 与离线门禁证据；**不是真实联合验收，T07 保持准备中/未放行**，不据此改变 T01–T06、T08–T14 任何任务状态。
 - 未合并 main 或集成分支，未部署，未推送除本分支外的任何远端引用，未修改锁定设计文档。
 - 下一步（需另行授权）：补 T05 生产观察端口接线与 S02/S04 真实链路后，再按所有者安排进入 L2/L3 受控宿主与隔离 Windows 实证，最后才是 L4 真实环境联合演示。
+
+## 7. 后续：组合候选与真实 Host 复核（2026-12-30）
+
+- 独立测试分支 `codex/t07-joint-replay-20261230` 已把 T03/T04-T05/T06/T13-infra 候选与本文夹具组合，在隔离 worktree 重跑并结合真实 DSH 0.3.0-rc.5 宿主/Windows 探针复核；L1 现为 S01–S06 6/6、407 断言（S03 新增组合候选 `trustedPort` 子阶段，S04 增加 `revoke`；manifest 记录 `testedCandidates`）。
+- 本节保留原始夹具文档的基线记录；组合后的完整证据等级、被测 SHA、探针结果与未解决项见 `docs/T07_JOINT_REPLAY_20261230.md`。T07 仍未放行。
