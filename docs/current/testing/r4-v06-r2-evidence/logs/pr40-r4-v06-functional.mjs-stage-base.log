@@ -1,0 +1,9 @@
+{"label":"stage-base","id":"F1 ordinary-entry deleted-not-resurrected+ledger-kept+keep-kept","ok":false,"detail":{"memories":["mem-deleted-1","mem-keep-1"],"deleted":[]}}
+{"label":"stage-base","id":"F2 both deletion ledgers preserved","ok":false,"detail":{"memories":["mem-keep-2"],"deleted":["mem-backup-deleted"]}}
+{"label":"stage-base","id":"F3 legacy id-less text tombstone prevents revival","ok":false,"detail":{"memories":["R4V06   旧格式   已删除记忆 F","mem-keep-3"],"deleted":[]}}
+{"label":"stage-base","id":"F4 undeleted distinct-id same-text memory kept by ordinary restore","ok":false,"detail":{"memories":["mem-deleted-4","mem-other-4"],"deleted":[]}}
+{"label":"stage-base","id":"F5 cold rollback deleted-not-resurrected+ledger-kept+keep-kept","ok":true,"detail":{"memories":["mem-keep-5"],"deleted":["mem-deleted-5"]}}
+{"label":"stage-base","id":"F6 cold rollback keeps undeleted distinct-id same-text memory","ok":true,"detail":{"memories":["mem-other-6"],"deleted":["mem-deleted-6"]}}
+{"label":"stage-base","id":"F7 facade long-term-memory.restoreBackup replays current deletions","ok":false,"detail":{"memories":["mem-deleted-7","mem-keep-7"],"deleted":[]}}
+{"label":"stage-base","id":"F8 ordinary restore fails closed on damaged current identity","ok":false,"detail":{"threw":false,"unchanged":false}}
+{"label":"stage-base","summary":{"total":8,"passed":2,"failed":6,"failedIds":["F1 ordinary-entry deleted-not-resurrected+ledger-kept+keep-kept","F2 both deletion ledgers preserved","F3 legacy id-less text tombstone prevents revival","F4 undeleted distinct-id same-text memory kept by ordinary restore","F7 facade long-term-memory.restoreBackup replays current deletions","F8 ordinary restore fails closed on damaged current identity"]}}
