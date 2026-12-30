@@ -15,7 +15,7 @@
 
 1. **普通恢复缺陷已复现并修复。** 修复前，`restoreLifeMemoryBackup` 经 `restoreBackupFiles` 直接覆盖 `long-term-memory/dafeiyu.json`，当前删除账本被旧备份清空，导致已删除身份记忆复活。隔离真实文件系统探针在修复前真实失败于 `deleted identity memory resurrected by ordinary restoreLifeMemoryBackup`；修复后通过。
 2. **修复没有用 facade 或冷回退代替普通入口。** 新断言直接调用 `dataBackup.restoreLifeMemoryBackup(dataDir, oldBundle)`，再读取真实恢复后的身份记忆文件，核对已删除项不存在、墓碑保留、未删除项保留。
-3. **CI 首次失败根因仍未确认。** run `52654802341` attempt 1 的直接失败点是 `test/memory-backup.test.mjs:147` 同秒 10 次备份循环中的 `assert.equal(r.ok, true)` 得到 `false`。原日志没有保留返回对象的 `reason/errorCode`，因此不能把锁所有权修复、重试成功或本地压力通过宣称为该偶发的根因修复。
+3. **CI 首次失败根因仍未确认。** [CI run](https://github.com/pka666666/dsh-xiaoman-life-kit/actions/runs/52654802341) attempt 1 的直接失败点是 `test/memory-backup.test.mjs:147` 同秒 10 次备份循环中的 `assert.equal(r.ok, true)` 得到 `false`。原日志没有保留返回对象的 `reason/errorCode`，因此不能把锁所有权修复、重试成功或本地压力通过宣称为该偶发的根因修复。
 4. **锁所有权缺口是真实局部缺陷。** 旧实现无论锁是否仍归当前备份所有，都在 `finally` 中删除锁文件；在陈旧锁回收或异常竞态下可能删除继任所有者锁。本分支增加 owner token，仅释放自己的锁。
 5. **新增分阶段诊断和故障注入。** 备份失败现在返回 `phase`、`errorCode`，同秒测试失败会输出完整结果对象；rename 注入 `EPERM` 时验证 `phase=commit`、暂存清理和锁清理。
 
@@ -61,12 +61,12 @@ protectMemoryRollbackFiles
 
 修复前该探针失败，修复后通过。此为隔离真实文件系统证据，不是生产实机证据。
 
-## 4. CI run 52654802341 首次失败检查
+## 4. [CI run](https://github.com/pka666666/dsh-xiaoman-life-kit/actions/runs/52654802341) 首次失败检查
 
 | 项目 | 记录 |
 | --- | --- |
-| run | [52654802341](https://github.com/pka666666/dsh-xiaoman-life-kit/actions/runs/52654802341) |
-| attempt 1 job | [162948559585](https://github.com/pka666666/dsh-xiaoman-life-kit/actions/runs/52654802341/job/162948559585) |
+| run | [Actions run](https://github.com/pka666666/dsh-xiaoman-life-kit/actions/runs/52654802341) |
+| attempt 1 job | [attempt 1 job](https://github.com/pka666666/dsh-xiaoman-life-kit/actions/runs/52654802341/job/162948559585) |
 | 分支 | `codex/t07-joint-replay-20261230` |
 | HEAD | `c5b3399585d95520dbb6e1817dc16237dfe6de7d` |
 | 平台 | `windows-latest`，Node 24 |
@@ -122,7 +122,7 @@ GitHub Actions API 可核对 job 元数据和步骤结论；当前无仓库管�
 ## 7. 未覆盖与后续建议
 
 - 候选分支 Windows CI 尚未执行；推送后需记录新 run 的链接和结论。
-- CI `52654802341` attempt 1 的底层根因未确认，T13 的“同秒备份偶发根因”不能标记关闭。
+- 上述 [CI run](https://github.com/pka666666/dsh-xiaoman-life-kit/actions/runs/52654802341) attempt 1 的底层根因未确认，T13 的“同秒备份偶发根因”不能标记关闭。
 - 1000 次同秒压力通过不能证明 Windows runner 偶发已消失；若再次失败，应以新增 `phase/errorCode` 和完整断言对象定位。
 - 未做生产 Host、生产 profile、真实恢复演练、S15/S16 联合实机验收。
 - 不合并 main、不部署；候选是否进入集成由所有者审查后决定。

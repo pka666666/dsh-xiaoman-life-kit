@@ -180,6 +180,48 @@ async function main(stage) {
       assert(fs.existsSync(lock) === false, 'lock not released after stale recovery')
     })
 
+    await checkAsync('锁 token 写入失败后回收本次创建的锁，重试成功且不删除继任锁', async () => {
+      const dest = sub('lock-token-write-failure')
+      const config = { time: '04:00', destination: dest, sources: [{ path: src, as: '.dsh/bili-duty/life-memory' }] }
+      const lock = path.join(dest, '.memory-backup.lock')
+      const originalWriteSync = fs.writeSync
+      let injected = false
+      let r1, r2
+      try {
+        fs.writeSync = (...args) => {
+          if (!injected) {
+            injected = true
+            throw Object.assign(new Error('injected lock token write failure'), { code: 'EIO' })
+          }
+          return originalWriteSync(...args)
+        }
+        r1 = await backup.runBackup({ config })
+        fs.writeSync = originalWriteSync
+        r2 = await backup.runBackup({ config })
+      } finally { fs.writeSync = originalWriteSync }
+      assert(r1.ok === false && r1.phase === 'lock' && r1.errorCode === 'EIO', 'unexpected first result: ' + JSON.stringify(r1))
+      assert(r2.ok === true, 'retry after lock-token write failure failed: ' + JSON.stringify(r2))
+      assert(fs.existsSync(lock) === false, 'lock not released after token write failure')
+      // Failure cleanup must not delete a successor owner's valid lock.
+      const dest2 = sub('lock-token-failure-successor')
+      const config2 = { time: '04:00', destination: dest2, sources: [{ path: src, as: '.dsh/bili-duty/life-memory' }] }
+      const lock2 = path.join(dest2, '.memory-backup.lock')
+      let replaced = false
+      try {
+        fs.writeSync = (fd, data, ...rest) => {
+          if (!replaced) {
+            replaced = true
+            fs.writeFileSync(lock2, JSON.stringify({ pid: 999999, token: 'successor-token' }))
+            throw Object.assign(new Error('injected lock token write failure after replacement'), { code: 'EIO' })
+          }
+          return originalWriteSync(fd, data, ...rest)
+        }
+        const r3 = await backup.runBackup({ config: config2 })
+        assert(r3.ok === false && r3.phase === 'lock' && r3.errorCode === 'EIO', 'unexpected successor case result: ' + JSON.stringify(r3))
+      } finally { fs.writeSync = originalWriteSync }
+      assert(fs.existsSync(lock2) && JSON.parse(fs.readFileSync(lock2, 'utf8')).token === 'successor-token', 'successor lock deleted by failed old call')
+    })
+
     // ---- 2. 旧数据恢复不得重新引入已删除内容（真实 life 恢复模块） ----
     await checkAsync('旧备份恢复与冷回退均重放当前删除决定与深层遗忘墓碑', async () => {
       const dataDir = sub('life-data')
@@ -242,6 +284,77 @@ async function main(stage) {
       let restoredIdentity = JSON.parse(fs.readFileSync(identityPath, 'utf8'))
       assert(restoredIdentity.memories.some(m => m.id === 'mem-deleted-1') === false, 'deleted memory resurrected on disk')
       assert(restoredIdentity.deleted.some(m => m.id === 'mem-deleted-1'), 'deletion record lost on disk')
+    })
+
+    await checkAsync('同文不同 ID 的未删除身份记忆在普通恢复、冷回退和公开 facade 恢复后保留', async () => {
+      const digest = s => crypto.createHash('sha256').update(JSON.stringify(s)).digest('hex')
+      const wrap = files => ({
+        format: dataBackup.FORMAT, schema: dataBackup.SCHEMA, files, config: {}, sqlite: {},
+        manifest: {
+          algorithm: 'sha256',
+          files: Object.fromEntries(Object.entries(files).map(([k, v]) => [k, digest(v)])),
+          config: digest({}), sqlite: digest({}),
+        },
+      })
+      const row = (id, text) => ({ id, text, at: '2026-12-28T00:00:00.000Z', createdAt: '2026-12-28T00:00:00.000Z', category: 'event', importance: 0.5, tags: [], source: 'owner', sourceKey: '', evidenceKeys: [] })
+      const identity = (memories, deleted = []) => ({ version: 3, scope: 'dafeiyu-identity', policy: {}, memories, traces: [], deleted, migration: { legacySessionFiles: [] } })
+      const seed = name => {
+        const dataDir = sub(name)
+        fs.mkdirSync(path.join(dataDir, 'life-memory'), { recursive: true })
+        fs.writeFileSync(path.join(dataDir, 'life-memory', 'episodic.json'), JSON.stringify({ version: 1, episodes: [], archiveKeys: [], updatedAt: 1 }) + '\n')
+        return dataDir
+      }
+      const sameText = '隔离测试同文不同 ID 的合法未删除记忆'
+      const deletedRow = row('mem-deleted-same', sameText)
+      const otherRow = row('mem-other-same', sameText)
+      const keepRow = row('mem-keep-same', '无关保留项')
+      const oldState = identity([deletedRow, otherRow, keepRow])
+      const currentState = identity([otherRow, keepRow], [{ ...deletedRow, deletedAt: '2026-12-29T00:00:00.000Z' }])
+      const identityPath = dataDir => path.join(dataDir, 'long-term-memory', 'dafeiyu.json')
+      const writeIdentity = (dataDir, state) => {
+        fs.mkdirSync(path.dirname(identityPath(dataDir)), { recursive: true })
+        fs.writeFileSync(identityPath(dataDir), JSON.stringify(state, null, 2) + '\n')
+      }
+      const assertRestored = (label, state) => {
+        const ids = state.memories.map(m => m.id).sort()
+        assert(ids.includes('mem-other-same') && ids.includes('mem-keep-same'), label + ' lost undeleted same-text memory: ' + JSON.stringify(ids))
+        assert(!ids.includes('mem-deleted-same'), label + ' resurrected deleted memory')
+        assert(state.deleted.some(m => m.id === 'mem-deleted-same'), label + ' lost deletion ledger')
+      }
+
+      const ordinaryDir = seed('same-text-ordinary')
+      writeIdentity(ordinaryDir, oldState)
+      const ordinaryBundle = dataBackup.createLifeMemoryBackup(ordinaryDir)
+      writeIdentity(ordinaryDir, currentState)
+      dataBackup.restoreLifeMemoryBackup(ordinaryDir, ordinaryBundle)
+      assertRestored('ordinary restore', JSON.parse(fs.readFileSync(identityPath(ordinaryDir), 'utf8')))
+
+      const coldDir = seed('same-text-cold')
+      writeIdentity(coldDir, oldState)
+      const coldBundle = dataBackup.createLifeMemoryBackup(coldDir)
+      writeIdentity(coldDir, currentState)
+      const protectedFiles = dataBackup.protectMemoryRollbackFiles(coldDir, { ...coldBundle.files })
+      assertRestored('cold rollback', JSON.parse(protectedFiles['long-term-memory/dafeiyu.json']))
+      dataBackup.restoreBackupFiles(coldDir, wrap(protectedFiles))
+      assertRestored('cold rollback on disk', JSON.parse(fs.readFileSync(identityPath(coldDir), 'utf8')))
+
+      const { createLongTermMemory } = await import(pathToFileURL(path.join(lifeLib, 'long-term-memory.mjs')).href)
+      const facadeDir = sub('same-text-facade')
+      const memory = createLongTermMemory({
+        dataDir: facadeDir,
+        agents: new Map(),
+        getConfig: () => ({ mainSessionId: 'session-recovery-probe', dmOwnerUid: '123456' }),
+        getSessionIntegration: () => ({ mode: 'autonomous-life', revision: 1 }),
+        getSessionCapabilities: () => ({ persona: true, automaticMemory: true }),
+        defineTool: s => s,
+        logger: { warn() {}, info() {} },
+      })
+      fs.mkdirSync(memory.storeDir, { recursive: true })
+      writeIdentity(facadeDir, oldState)
+      const facadeBackup = memory.exportBackup()
+      writeIdentity(facadeDir, currentState)
+      memory.restoreBackup(facadeBackup)
+      assertRestored('facade restoreBackup', JSON.parse(fs.readFileSync(identityPath(facadeDir), 'utf8')))
     })
 
     // ---- 3. 重启前后的任务、约定与通知状态（真实持久化模块） ----
@@ -312,7 +425,7 @@ async function main(stage) {
     })
 
     // ---- 4. 隔离版本切换与回退演练（S16 准备，不触碰生产版本） ----
-    checkAsync('隔离版本切换与回退：只有一方生效，在途通知/删除记录/已完成回执无损', async () => {
+    await checkAsync('隔离版本切换与回退：只有一方生效，在途通知/删除记录/已完成回执无损', async () => {
       const base = sub('version-switch')
       const versions = { v1: path.join(base, 'v1'), v2: path.join(base, 'v2') }
       const patchChain = ['scripts/patch-order.json', 'scripts/patch-order.mjs']

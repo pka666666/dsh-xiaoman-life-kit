@@ -22,12 +22,28 @@ const STALE_LOCK_MS = 6 * 3600 * 1000
 
 const USER_ERROR = message => Object.assign(new Error(message), { userError: true })
 
-/** Remove only the lock owned by this backup invocation; never delete a replacement owner's lock. */
-export function releaseMemoryBackupLock({ lockFile, token } = {}) {
+/**
+ * Remove only the lock owned by this backup invocation; never delete a replacement owner's lock.
+ * If the token write failed after this invocation created the lock, an empty/partial file may
+ * still be removed only while the exact file object created here remains at lockFile.
+ */
+export function releaseMemoryBackupLock({ lockFile, token, created = false, createdStat = null } = {}) {
   if (!lockFile || !token) return false
   try {
-    const current = JSON.parse(fs.readFileSync(lockFile, 'utf8'))
-    if (current?.token !== token) return false
+    let current
+    let parsed = false
+    try {
+      current = JSON.parse(fs.readFileSync(lockFile, 'utf8'))
+      parsed = true
+    } catch { /* empty/partial token write, vanished file, or unreadable content */ }
+    if (parsed) {
+      if (current?.token !== token) return false
+      fs.unlinkSync(lockFile)
+      return true
+    }
+    if (!created || !createdStat) return false
+    const stat = fs.statSync(lockFile)
+    if (stat.dev !== createdStat.dev || stat.ino !== createdStat.ino) return false
     fs.unlinkSync(lockFile)
     return true
   } catch { return false }
@@ -194,20 +210,30 @@ export async function runBackup({ config: rawConfig, now = new Date(), log = () 
   const lockFile = path.join(destination, '.memory-backup.lock')
   let lockFd = null
   let lockToken = ''
+  let lockCreated = false
+  let lockStat = null
+  const recordCreatedLock = () => {
+    lockCreated = true
+    try { lockStat = fs.fstatSync(lockFd) } catch {
+      try { lockStat = fs.statSync(lockFile) } catch { lockStat = null }
+    }
+  }
   let stagingCreated = null
   let phase = 'lock'
   try {
     try {
-      lockFd = fs.openSync(lockFile, 'wx', 0o600)
       lockToken = crypto.randomUUID()
+      lockFd = fs.openSync(lockFile, 'wx', 0o600)
+      recordCreatedLock()
       fs.writeSync(lockFd, JSON.stringify({ pid: process.pid, startedAt: new Date().toISOString(), token: lockToken }))
     } catch (error) {
       if (error?.code !== 'EEXIST') throw error
       let stat = null; try { stat = fs.statSync(lockFile) } catch { /* race */ }
       if (stat && Date.now() - stat.mtimeMs > STALE_LOCK_MS) {
         try { fs.unlinkSync(lockFile) } catch { /* ignore */ }
-        lockFd = fs.openSync(lockFile, 'wx', 0o600)
         lockToken = crypto.randomUUID()
+        lockFd = fs.openSync(lockFile, 'wx', 0o600)
+        recordCreatedLock()
         fs.writeSync(lockFd, JSON.stringify({ pid: process.pid, startedAt: new Date().toISOString(), token: lockToken, staleLockReplaced: true }))
       } else return { ok: false, busy: true, reason: 'another-backup-running', lockFile }
     }
@@ -307,7 +333,7 @@ export async function runBackup({ config: rawConfig, now = new Date(), log = () 
     if (stagingCreated) { try { fs.rmSync(stagingCreated, { recursive: true, force: true }) } catch { /* ignore */ } }
     if (lockFd !== null) {
       try { fs.closeSync(lockFd) } catch { /* ignore */ }
-      releaseMemoryBackupLock({ lockFile, token: lockToken })
+      releaseMemoryBackupLock({ lockFile, token: lockToken, created: lockCreated, createdStat: lockStat })
     }
   }
 }

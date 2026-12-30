@@ -212,6 +212,90 @@ test('提交失败诊断：记录 phase/errorCode，清理暂存并仅释放自�
   } finally { fs.renameSync = originalRename; cleanup(d) }
 })
 
+test('锁 token 写入失败：清理本次创建的锁，随后正常备份可以重试成功', async () => {
+  const d = dir()
+  const originalWriteSync = fs.writeSync
+  try {
+    const src = path.join(d, 'src'); fs.mkdirSync(src); fs.writeFileSync(path.join(src, 'a.txt'), 'a')
+    const dest = path.join(d, 'out')
+    const lock = path.join(dest, '.memory-backup.lock')
+    const config = { time: '04:00', destination: dest, sources: [{ path: src, as: 'src' }] }
+    let injected = false
+    fs.writeSync = (...args) => {
+      if (!injected) {
+        injected = true
+        throw Object.assign(new Error('injected lock token write failure'), { code: 'EIO' })
+      }
+      return originalWriteSync(...args)
+    }
+    const first = await runBackup({ config })
+    fs.writeSync = originalWriteSync
+    assert.equal(first.ok, false)
+    assert.equal(first.phase, 'lock')
+    assert.equal(first.errorCode, 'EIO')
+    assert.equal(fs.existsSync(lock), false)
+    const retry = await runBackup({ config })
+    assert.equal(retry.ok, true, JSON.stringify(retry))
+    assert.equal(fs.existsSync(lock), false)
+  } finally { fs.writeSync = originalWriteSync; cleanup(d) }
+})
+
+test('锁 token 部分写入失败：仍按本次创建事实回收半写锁', async () => {
+  const d = dir()
+  const originalWriteSync = fs.writeSync
+  try {
+    const src = path.join(d, 'src'); fs.mkdirSync(src); fs.writeFileSync(path.join(src, 'a.txt'), 'a')
+    const dest = path.join(d, 'out')
+    const lock = path.join(dest, '.memory-backup.lock')
+    const config = { time: '04:00', destination: dest, sources: [{ path: src, as: 'src' }] }
+    let injected = false
+    fs.writeSync = (fd, data, ...rest) => {
+      if (!injected && String(data).includes('"token"')) {
+        injected = true
+        originalWriteSync(fd, String(data).slice(0, 12))
+        throw Object.assign(new Error('injected partial lock token write failure'), { code: 'EIO' })
+      }
+      return originalWriteSync(fd, data, ...rest)
+    }
+    const first = await runBackup({ config })
+    fs.writeSync = originalWriteSync
+    assert.equal(first.ok, false)
+    assert.equal(first.phase, 'lock')
+    assert.equal(first.errorCode, 'EIO')
+    assert.equal(fs.existsSync(lock), false)
+    const retry = await runBackup({ config })
+    assert.equal(retry.ok, true, JSON.stringify(retry))
+    assert.equal(fs.existsSync(lock), false)
+  } finally { fs.writeSync = originalWriteSync; cleanup(d) }
+})
+
+test('失败清理不得删除继任所有者锁：token 写入失败时锁已被继任锁替换', async () => {
+  const d = dir()
+  const originalWriteSync = fs.writeSync
+  try {
+    const src = path.join(d, 'src'); fs.mkdirSync(src); fs.writeFileSync(path.join(src, 'a.txt'), 'a')
+    const dest = path.join(d, 'out')
+    const lock = path.join(dest, '.memory-backup.lock')
+    const config = { time: '04:00', destination: dest, sources: [{ path: src, as: 'src' }] }
+    let injected = false
+    fs.writeSync = (fd, data, ...rest) => {
+      if (!injected) {
+        injected = true
+        fs.writeFileSync(lock, JSON.stringify({ pid: 999999, token: 'successor-token' }))
+        throw Object.assign(new Error('injected lock token write failure after replacement'), { code: 'EIO' })
+      }
+      return originalWriteSync(fd, data, ...rest)
+    }
+    const failed = await runBackup({ config })
+    fs.writeSync = originalWriteSync
+    assert.equal(failed.ok, false)
+    assert.equal(failed.phase, 'lock')
+    assert.equal(failed.errorCode, 'EIO')
+    assert.equal(fs.existsSync(lock), true)
+    assert.equal(JSON.parse(fs.readFileSync(lock, 'utf8')).token, 'successor-token')
+  } finally { fs.writeSync = originalWriteSync; cleanup(d) }
+})
+
 test('计划任务 wrapper：带引号调用 node/脚本/配置并把输出追加到日志', () => {
   const w = buildWrapperContent({ scriptPath: 'C:\\a b\\memory-backup.mjs', configPath: 'D:\\data\\config.json', logFile: 'D:\\data\\logs\\backup.log' })
   assert.match(w, /chcp 65001/)

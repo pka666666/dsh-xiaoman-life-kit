@@ -1,47 +1,3 @@
-diff --git a/lib/qq-durable-store.mjs b/lib/qq-durable-store.mjs
-index 547cdd4..7bf11e7 100644
---- a/lib/qq-durable-store.mjs
-+++ b/lib/qq-durable-store.mjs
-@@ -269,7 +269,13 @@ export function openQqDurableStore({ dir, file = 'qq-bridge.sqlite', legacy = {}
-     })
-   }
-   /** 发送失败：退回 pending 并设置指数退避（基数 retryMs，封顶 OUTBOX_MAX_RETRY_MS）。 */
--  function failOutbox(id, { at, error = '' } = {}) {
-+  function failOutbox(id, { at, error = '', uncertain = false } = {}) {
-+    // Quarantine ambiguous receipts without retaining the private body.
-+    if (uncertain) return tx(() => {
-+      const result = db.prepare("UPDATE outbox SET state = 'failed', text = '', lease_until = 0, error = 'outcome-unknown' WHERE id = ? AND state = 'sending'").run(String(id))
-+      db.prepare("DELETE FROM outbox WHERE state = 'failed' AND id NOT IN (SELECT id FROM outbox WHERE state = 'failed' ORDER BY last_attempt_at DESC, rowid DESC LIMIT ?)").run(OUTBOX_SEEN_LIMIT)
-+      return result.changes === 1
-+    })
-     const t = Number.isFinite(at) ? at : now()
-     return tx(() => {
-       const row = db.prepare('SELECT * FROM outbox WHERE id = ?').get(String(id))
-diff --git a/lib/qq-proactive-outbox.mjs b/lib/qq-proactive-outbox.mjs
-index 56cdd2e..3b3fdd6 100644
---- a/lib/qq-proactive-outbox.mjs
-+++ b/lib/qq-proactive-outbox.mjs
-@@ -80,12 +80,16 @@ export function createProactiveOutbox({
-         return { ok: true, sent: 1, pending: store.outboxPendingCount() }
-       }
-       stats.errors++
-+      if (r?.uncertain === true || typeof r?.ok !== 'boolean') {
-+        store.failOutbox(item.id, { at: now(), uncertain: true })
-+        return { ok: false, reason: 'outcome-unknown', pending: store.outboxPendingCount() }
-+      }
-       store.failOutbox(item.id, { at: now(), error: r?.error || 'unknown' })
-       return { ok: false, reason: 'send-failed', error: clean(r?.error || 'unknown', 100), pending: store.outboxPendingCount() }
--    } catch (error) {
-+    } catch {
-       stats.errors++
--      store.failOutbox(item.id, { at: now(), error: error?.message || String(error) })
--      warn('主动分享发送失败：' + clean(error?.message || error, 100))
--      return { ok: false, reason: 'send-failed', pending: store.outboxPendingCount() }
-+      store.failOutbox(item.id, { at: now(), uncertain: true })
-+      warn('主动分享回执未知，已停止自动重试')
-+      return { ok: false, reason: 'outcome-unknown', pending: store.outboxPendingCount() }
-     } finally { flushing = false }
-   }
 diff --git a/lib/data-backup.mjs b/lib/data-backup.mjs
 index faff560..4619fc2 100644
 --- a/lib/data-backup.mjs
@@ -97,44 +53,93 @@ index faff560..4619fc2 100644
      target[identityName]=content
 diff --git a/lib/identity-memory-restore.mjs b/lib/identity-memory-restore.mjs
 new file mode 100644
-index 0000000..d833061
+index 0000000..0d8f3f5
 --- /dev/null
 +++ b/lib/identity-memory-restore.mjs
-@@ -0,0 +1,20 @@
+@@ -0,0 +1,32 @@
 +// Merge irreversible identity-memory deletion decisions into a restored snapshot.
 +// Pure and storage-agnostic so ordinary restore and cold rollback share one rule.
 +const normalizeText = value => String(value || '').trim().replace(/\s+/g, ' ').toLowerCase()
-+const rowKey = row => row?.id ? 'id:' + String(row.id) : 'text:' + normalizeText(row?.text)
++const hasId = row => Boolean(row?.id)
++const rowKey = row => hasId(row) ? 'id:' + String(row.id) : 'text:' + normalizeText(row?.text)
 +
 +export function mergeIdentityMemoryDeletionTombstones(current, incoming) {
 +  const tombstones = new Map()
 +  for (const row of [...(Array.isArray(current?.deleted) ? current.deleted : []), ...(Array.isArray(incoming?.deleted) ? incoming.deleted : [])]) {
-+    if (!row || (!row.id && !normalizeText(row.text))) continue
++    if (!row || (!hasId(row) && !normalizeText(row.text))) continue
 +    const key = rowKey(row)
 +    if (!tombstones.has(key)) tombstones.set(key, row)
 +  }
 +  const deleted = [...tombstones.values()]
-+  const deletedIds = new Set(deleted.map(row => String(row.id || '')).filter(Boolean))
-+  const deletedTexts = new Set(deleted.map(row => normalizeText(row.text)).filter(Boolean))
-+  const memories = (Array.isArray(incoming?.memories) ? incoming.memories : []).filter(row => row &&
-+    !deletedIds.has(String(row.id || '')) &&
-+    !(normalizeText(row.text) && deletedTexts.has(normalizeText(row.text))))
++  const deletedIds = new Set(deleted.filter(hasId).map(row => String(row.id)))
++  const legacyDeletedTexts = new Set(deleted.filter(row => !hasId(row)).map(row => normalizeText(row.text)).filter(Boolean))
++  const allDeletedTexts = new Set(deleted.map(row => normalizeText(row.text)).filter(Boolean))
++  const memories = (Array.isArray(incoming?.memories) ? incoming.memories : []).filter(row => {
++    if (!row) return false
++    const text = normalizeText(row.text)
++    if (hasId(row)) {
++      if (deletedIds.has(String(row.id))) return false
++      // An id-bearing tombstone only matches its own id. Text is the fallback
++      // only for legacy rows where at least one side has no id.
++      return !(text && legacyDeletedTexts.has(text))
++    }
++    // Legacy row without id: normalized text is the only available key, even
++    // when the matching tombstone has an id.
++    return !(text && allDeletedTexts.has(text))
++  })
 +  return { memory: { ...incoming, memories, deleted }, removedCount: (incoming?.memories?.length || 0) - memories.length }
 +}
+diff --git a/lib/long-term-memory.mjs b/lib/long-term-memory.mjs
+index ab75f1a..2a74706 100644
+--- a/lib/long-term-memory.mjs
++++ b/lib/long-term-memory.mjs
+@@ -35,6 +35,7 @@ import { ownerAgreementTool } from './life-agreement-application.mjs'
+  */
+ import {preserveSearchGoal} from './todo-search-context.mjs'
+ import {createIdentityMemoryStoreKernel,DEFAULT_MEMORY_POLICY,IDENTITY_FILE,MAX_FILE,MAX_MEMORIES,IDENTITY_MEMORY_MAX_FILE_BYTES,MEMORY_BACKUP_FORMAT,MEMORY_BACKUP_SCHEMA} from './identity-memory-store.mjs'
++import {mergeIdentityMemoryDeletionTombstones} from './identity-memory-restore.mjs'
+ export { DEFAULT_MEMORY_POLICY,IDENTITY_MEMORY_MAX_FILE_BYTES,MEMORY_BACKUP_FORMAT,MEMORY_BACKUP_SCHEMA }
+ import { existsSync, lstatSync, mkdirSync, readFileSync, readdirSync, renameSync, writeFileSync } from 'node:fs'
+ import { join } from 'node:path'
+@@ -765,7 +766,7 @@ export function createLongTermMemory({dataDir,dshHome,agents={},getConfig,define
+ 
+   const exportBackup=()=>{const c=cfg(),memory=readStore(storeDir,c.policy);return {format:MEMORY_BACKUP_FORMAT,schema:MEMORY_BACKUP_SCHEMA,createdAt:new Date().toISOString(),version:'2.4.82',scope:'dafeiyu-identity',memory}}
+   const inspectBackup=input=>validateIdentityMemoryBackup(input,cfg().policy).summary
+-  const restoreBackup=input=>{const c=cfg(),checked=validateIdentityMemoryBackup(input,c.policy);checked.data.policy={...c.policy};save(checked.data);return checked.summary}
++  const restoreBackup=input=>{const c=cfg(),checked=validateIdentityMemoryBackup(input,c.policy),current=readStore(storeDir,c.policy),merged=mergeIdentityMemoryDeletionTombstones(current,checked.data).memory,next=validateIdentityMemoryBackup(merged,c.policy);next.data.policy={...c.policy};save(next.data);return {...next.summary,createdAt:checked.summary.createdAt}}
+   const clear=()=>{const c=cfg(),f=storePath(storeDir);if(!existsSync(f))return false;if(lstatSync(f).isSymbolicLink())throw Error('长期记忆文件是符号链接，拒绝操作');const bak=f+'.clear-'+Date.now()+'.bak';renameSync(f,bak);writeStore(storeDir,blank(c.policy));return true}
+   const consolidate=({sourceIds=[],sourceSnapshots=[],text='',importance=.6}={})=>{
+     const data=readStore(storeDir,cfg().policy),ids=[...new Set(sourceIds.map(String))]
 diff --git a/lib/memory-files-backup.mjs b/lib/memory-files-backup.mjs
-index 7cb331a..19460ac 100644
+index 7cb331a..67b87dd 100644
 --- a/lib/memory-files-backup.mjs
 +++ b/lib/memory-files-backup.mjs
-@@ -22,6 +22,17 @@ const STALE_LOCK_MS = 6 * 3600 * 1000
+@@ -22,6 +22,33 @@ const STALE_LOCK_MS = 6 * 3600 * 1000
  
  const USER_ERROR = message => Object.assign(new Error(message), { userError: true })
  
-+/** Remove only the lock owned by this backup invocation; never delete a replacement owner's lock. */
-+export function releaseMemoryBackupLock({ lockFile, token } = {}) {
++/**
++ * Remove only the lock owned by this backup invocation; never delete a replacement owner's lock.
++ * If the token write failed after this invocation created the lock, an empty/partial file may
++ * still be removed only while the exact file object created here remains at lockFile.
++ */
++export function releaseMemoryBackupLock({ lockFile, token, created = false, createdStat = null } = {}) {
 +  if (!lockFile || !token) return false
 +  try {
-+    const current = JSON.parse(fs.readFileSync(lockFile, 'utf8'))
-+    if (current?.token !== token) return false
++    let current
++    let parsed = false
++    try {
++      current = JSON.parse(fs.readFileSync(lockFile, 'utf8'))
++      parsed = true
++    } catch { /* empty/partial token write, vanished file, or unreadable content */ }
++    if (parsed) {
++      if (current?.token !== token) return false
++      fs.unlinkSync(lockFile)
++      return true
++    }
++    if (!created || !createdStat) return false
++    const stat = fs.statSync(lockFile)
++    if (stat.dev !== createdStat.dev || stat.ino !== createdStat.ino) return false
 +    fs.unlinkSync(lockFile)
 +    return true
 +  } catch { return false }
@@ -143,27 +148,37 @@ index 7cb331a..19460ac 100644
  export function isValidTime(value) {
    return typeof value === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(value.trim())
  }
-@@ -182,25 +193,31 @@ export async function runBackup({ config: rawConfig, now = new Date(), log = ()
+@@ -182,25 +209,41 @@ export async function runBackup({ config: rawConfig, now = new Date(), log = ()
    fs.mkdirSync(destination, { recursive: true })
    const lockFile = path.join(destination, '.memory-backup.lock')
    let lockFd = null
 +  let lockToken = ''
++  let lockCreated = false
++  let lockStat = null
++  const recordCreatedLock = () => {
++    lockCreated = true
++    try { lockStat = fs.fstatSync(lockFd) } catch {
++      try { lockStat = fs.statSync(lockFile) } catch { lockStat = null }
++    }
++  }
    let stagingCreated = null
 +  let phase = 'lock'
    try {
      try {
++      lockToken = crypto.randomUUID()
        lockFd = fs.openSync(lockFile, 'wx', 0o600)
 -      fs.writeSync(lockFd, JSON.stringify({ pid: process.pid, startedAt: new Date().toISOString() }))
-+      lockToken = crypto.randomUUID()
++      recordCreatedLock()
 +      fs.writeSync(lockFd, JSON.stringify({ pid: process.pid, startedAt: new Date().toISOString(), token: lockToken }))
      } catch (error) {
        if (error?.code !== 'EEXIST') throw error
        let stat = null; try { stat = fs.statSync(lockFile) } catch { /* race */ }
        if (stat && Date.now() - stat.mtimeMs > STALE_LOCK_MS) {
          try { fs.unlinkSync(lockFile) } catch { /* ignore */ }
++        lockToken = crypto.randomUUID()
          lockFd = fs.openSync(lockFile, 'wx', 0o600)
 -        fs.writeSync(lockFd, JSON.stringify({ pid: process.pid, startedAt: new Date().toISOString(), staleLockReplaced: true }))
-+        lockToken = crypto.randomUUID()
++        recordCreatedLock()
 +        fs.writeSync(lockFd, JSON.stringify({ pid: process.pid, startedAt: new Date().toISOString(), token: lockToken, staleLockReplaced: true }))
        } else return { ok: false, busy: true, reason: 'another-backup-running', lockFile }
      }
@@ -177,7 +192,7 @@ index 7cb331a..19460ac 100644
      const stagingDir = fs.mkdtempSync(path.join(destination, `.staging-${name}-${process.pid}-`))
      stagingCreated = stagingDir
      const filesRoot = path.join(stagingDir, 'files')
-@@ -226,6 +243,7 @@ export async function runBackup({ config: rawConfig, now = new Date(), log = () =>
+@@ -226,6 +269,7 @@ export async function runBackup({ config: rawConfig, now = new Date(), log = ()
        files.push({ path: path.posix.join('files', asRel), source: srcFile, bytes, sha256, method, ...(sourceRoot ? { sourceRel: relPosix } : {}) })
      }
  
@@ -185,7 +200,7 @@ index 7cb331a..19460ac 100644
      for (const source of config.sources) {
        let st
        try { st = fs.statSync(source.path) } catch (error) {
-@@ -270,9 +288,12 @@ export async function runBackup({ config: rawConfig, now = new Date(), log = () =>
+@@ -270,9 +314,12 @@ export async function runBackup({ config: rawConfig, now = new Date(), log = ()
        files, skipped, errors,
        restoreHint: '恢复前先完全退出 DSH；把 files/.dsh/ 下的内容覆盖回 <数据目录>/.dsh/，把 files/workspace/ 下的内容覆盖回对应工作区文件即可；SQLite 快照是完整单文件库，恢复时请同时移除旧的 -wal/-shm。',
      }
@@ -198,7 +213,7 @@ index 7cb331a..19460ac 100644
      const pruned = pruneMemoryBackups({ destination, keepDays: config.keepDays, now: finishedAt, log })
      const cleanedStaging = pruneStaleBackupStaging({ destination, now: finishedAt.getTime(), log })
      log(`[memory-backup] ${finalName} -> ${finalDir} files=${files.length} bytes=${totalBytes} sqlite=${manifest.totals.sqliteSnapshots} skipped=${skipped.length} errors=${errors.length} duration=${manifest.durationMs}ms`)
-@@ -281,12 +302,12 @@ export async function runBackup({ config: rawConfig, now = new Date(), log = () =>
+@@ -281,12 +328,12 @@ export async function runBackup({ config: rawConfig, now = new Date(), log = ()
      return { ok: true, backupDir: finalDir, manifest, pruned, cleanedStaging, exitCode: errors.length ? 1 : 0 }
    } catch (error) {
      log(`[memory-backup] 备份失败: ${error?.stack || error}`)
@@ -209,8 +224,52 @@ index 7cb331a..19460ac 100644
      if (lockFd !== null) {
        try { fs.closeSync(lockFd) } catch { /* ignore */ }
 -      try { fs.unlinkSync(lockFile) } catch { /* ignore */ }
-+      releaseMemoryBackupLock({ lockFile, token: lockToken })
++      releaseMemoryBackupLock({ lockFile, token: lockToken, created: lockCreated, createdStat: lockStat })
      }
    }
  }
-
+diff --git a/lib/qq-durable-store.mjs b/lib/qq-durable-store.mjs
+index 547cdd4..7bf11e7 100644
+--- a/lib/qq-durable-store.mjs
++++ b/lib/qq-durable-store.mjs
+@@ -269,7 +269,13 @@ export function openQqDurableStore({ dir, file = 'qq-bridge.sqlite', legacy = {}
+     })
+   }
+   /** 发送失败：退回 pending 并设置指数退避（基数 retryMs，封顶 OUTBOX_MAX_RETRY_MS）。 */
+-  function failOutbox(id, { at, error = '' } = {}) {
++  function failOutbox(id, { at, error = '', uncertain = false } = {}) {
++    // Quarantine ambiguous receipts without retaining the private body.
++    if (uncertain) return tx(() => {
++      const result = db.prepare("UPDATE outbox SET state = 'failed', text = '', lease_until = 0, error = 'outcome-unknown' WHERE id = ? AND state = 'sending'").run(String(id))
++      db.prepare("DELETE FROM outbox WHERE state = 'failed' AND id NOT IN (SELECT id FROM outbox WHERE state = 'failed' ORDER BY last_attempt_at DESC, rowid DESC LIMIT ?)").run(OUTBOX_SEEN_LIMIT)
++      return result.changes === 1
++    })
+     const t = Number.isFinite(at) ? at : now()
+     return tx(() => {
+       const row = db.prepare('SELECT * FROM outbox WHERE id = ?').get(String(id))
+diff --git a/lib/qq-proactive-outbox.mjs b/lib/qq-proactive-outbox.mjs
+index 56cdd2e..3b3fdd6 100644
+--- a/lib/qq-proactive-outbox.mjs
++++ b/lib/qq-proactive-outbox.mjs
+@@ -80,13 +80,17 @@ export function createProactiveOutbox({
+         return { ok: true, sent: 1, pending: store.outboxPendingCount() }
+       }
+       stats.errors++
++      if (r?.uncertain === true || typeof r?.ok !== 'boolean') {
++        store.failOutbox(item.id, { at: now(), uncertain: true })
++        return { ok: false, reason: 'outcome-unknown', pending: store.outboxPendingCount() }
++      }
+       store.failOutbox(item.id, { at: now(), error: r?.error || 'unknown' })
+       return { ok: false, reason: 'send-failed', error: clean(r?.error || 'unknown', 100), pending: store.outboxPendingCount() }
+-    } catch (error) {
++    } catch {
+       stats.errors++
+-      store.failOutbox(item.id, { at: now(), error: error?.message || String(error) })
+-      warn('主动分享发送失败：' + clean(error?.message || error, 100))
+-      return { ok: false, reason: 'send-failed', pending: store.outboxPendingCount() }
++      store.failOutbox(item.id, { at: now(), uncertain: true })
++      warn('主动分享回执未知，已停止自动重试')
++      return { ok: false, reason: 'outcome-unknown', pending: store.outboxPendingCount() }
+     } finally { flushing = false }
+   }
+ 
