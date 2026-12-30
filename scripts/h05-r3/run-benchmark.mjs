@@ -45,14 +45,31 @@ function directoryBytes(path) {
   return total
 }
 
+function verifyAssets() {
+  const manifest = readJson(join(RESULTS_DIR, 'assets-manifest.json'))
+  const actualModelSha256 = digest(MODEL_PATH)
+  const actualLabelsSha256 = digest(LABELS_PATH)
+  if (actualModelSha256 !== manifest.assets.model.sha256) {
+    throw new Error('model SHA-256 changed after download: ' + actualModelSha256)
+  }
+  if (actualLabelsSha256 !== manifest.assets.labels.sha256) {
+    throw new Error('labels SHA-256 changed after download: ' + actualLabelsSha256)
+  }
+  return manifest
+}
+
 function requireRuntime() {
   if (!RUNTIME_DIR) throw new Error('H05_R3_RUNTIME_DIR is required')
   const runtimePackagePath = join(RUNTIME_DIR, 'node_modules', 'sherpa-onnx-node', 'package.json')
   const runtimePackage = readJson(runtimePackagePath)
-  if (runtimePackage.version !== '1.13.8') throw new Error('unexpected sherpa-onnx-node version: ' + runtimePackage.version)
+  if (runtimePackage.name !== 'sherpa-onnx-node' || runtimePackage.version !== '1.13.8') {
+    throw new Error('unexpected sherpa-onnx-node package: ' + runtimePackage.name + '@' + runtimePackage.version)
+  }
   const nativePackagePath = join(RUNTIME_DIR, 'node_modules', 'sherpa-onnx-win-x64', 'package.json')
   const nativePackage = readJson(nativePackagePath)
-  if (nativePackage.version !== '1.13.8') throw new Error('unexpected sherpa-onnx-win-x64 version: ' + nativePackage.version)
+  if (nativePackage.name !== 'sherpa-onnx-win-x64' || nativePackage.version !== '1.13.8') {
+    throw new Error('unexpected sherpa-onnx-win-x64 package: ' + nativePackage.name + '@' + nativePackage.version)
+  }
   const localRequire = createRequire(join(RUNTIME_DIR, 'package.json'))
   const sherpa = localRequire('sherpa-onnx-node')
   return sherpa
@@ -120,9 +137,22 @@ function percentile(values, fraction) {
   return Number(sorted[index].toFixed(3))
 }
 
+const LABEL_TO_GROUP = {
+  wind: 'wind',
+  rain: 'rain',
+  stream: 'water',
+  water: 'water',
+  speech: 'speech',
+  music: 'music',
+  other: 'other',
+}
+
+function expectedGroups(row) {
+  return [...new Set(row.expectedLabels.map(label => LABEL_TO_GROUP[label]).filter(Boolean))]
+}
+
 function groupIsExpected(row, group) {
-  if (group === 'water') return row.expectedLabels.includes('stream') || row.expectedLabels.includes('water')
-  return row.expectedLabels.includes(group)
+  return expectedGroups(row).includes(group)
 }
 
 function calibrateThreshold(rows, group) {
@@ -223,7 +253,7 @@ function evaluate(rows, thresholds) {
       support: tp + fn,
     }
   }
-  const unknownRows = testRows.filter(row => row.expectedLabels.length === 0 || row.scenario.includes('low-quality') || row.scenario === 'digital-silence')
+  const unknownRows = testRows.filter(row => expectedGroups(row).length === 0 || row.scenario.includes('low-quality') || row.scenario === 'digital-silence')
   const unknownRejected = unknownRows.filter(row => {
     if (!row.quality.ok) return true
     return !GROUPS.some(group => thresholds[group]?.threshold !== null && thresholds[group]?.threshold !== undefined && row.scores[group] >= thresholds[group].threshold)
@@ -236,8 +266,8 @@ function evaluate(rows, thresholds) {
     const detected = subset.filter(row => threshold !== null && threshold !== undefined && row.quality.ok && row.scores.music >= threshold).length
     weakMusicByDb[String(db)] = { detected, total: subset.length, recall: subset.length ? Number((detected / subset.length).toFixed(4)) : null }
   }
-  const multiLabelRows = testRows.filter(row => row.expectedLabels.length > 1 && row.quality.ok)
-  const multiLabelBothDetected = multiLabelRows.filter(row => row.expectedLabels.every(group => {
+  const multiLabelRows = testRows.filter(row => expectedGroups(row).length > 1 && row.quality.ok)
+  const multiLabelBothDetected = multiLabelRows.filter(row => expectedGroups(row).every(group => {
     const threshold = thresholds[group]?.threshold
     return threshold !== null && threshold !== undefined && row.scores[group] >= threshold
   })).length
@@ -259,6 +289,7 @@ function evaluate(rows, thresholds) {
 }
 
 async function worker(threads) {
+  verifyAssets()
   const startLoad = process.hrtime.bigint()
   const sherpa = requireRuntime()
   const moduleLoadMs = Number(process.hrtime.bigint() - startLoad) / 1e6
@@ -498,7 +529,7 @@ async function main() {
   const dataset = readJson(DATASET_PATH)
   const summary = {
     schema: 'h05-r3.summary.v1',
-    status: platform() !== 'win32' ? 'measured-on-non-windows-host' : (process.env.GITHUB_ACTIONS === 'true' ? 'measured-on-windows-github-hosted-runner' : 'measured-on-owner-windows-workstation'),
+    status: platform() !== 'win32' ? 'measured-on-non-windows-host' : (process.env.GITHUB_ACTIONS === 'true' ? 'measured-on-windows-github-hosted-runner' : 'measured-on-local-windows-workstation'),
     model: {
       repository: assetManifest.repository,
       revision: assetManifest.revision,
@@ -549,9 +580,16 @@ async function main() {
     })),
     cancellation,
     limits: [
-      'This dataset is original synthetic audio plus locally generated Windows SAPI speech; it contains no real field recordings or owner-supplied private audio.',
+      dataset.naturalFieldRecordings === 0
+        ? 'No natural field recordings are included; synthetic stimuli do not establish field generalization.'
+        : 'Includes ' + dataset.naturalFieldRecordings + ' owner-declared natural field recording rows; their human labels and provenance remain owner-attested.',
+      dataset.ownerSuppliedAudioRows === 0
+        ? 'No owner-supplied local audio rows are included in this run.'
+        : 'Includes ' + dataset.ownerSuppliedAudioRows + ' owner-supplied local audio rows; source WAVs remain local and are not uploaded.',
       'No negative music conclusion is emitted. A low Music score remains unknown.',
-      process.env.GITHUB_ACTIONS === 'true' ? 'This run uses a GitHub-hosted Windows environment, not the owner workstation.' : 'This run uses the local Windows workstation that executed the script.',
+      process.env.GITHUB_ACTIONS === 'true'
+        ? 'This run uses a GitHub-hosted Windows environment, not the owner workstation.'
+        : 'This run uses a local Windows workstation; the harness does not independently verify the operator identity.',
       'No cooperative cancellation API is exposed by the tested synchronous Node AudioTagging wrapper; only worker-process hard termination is exercised.',
       'No production integration, Bilibili access, external audio transfer, paid API, or additional model runtime is used.',
     ],
@@ -595,6 +633,7 @@ async function main() {
 if (process.argv[2] === '--worker') {
   await worker(Number(process.argv[3]))
 } else if (process.argv[2] === '--cancel-worker') {
+  verifyAssets()
   const sherpa = requireRuntime()
   const tagger = createTagger(sherpa, 1)
   const wave = sherpa.readWave(join(AUDIO_DIR, 'cancel-60s.wav'))
