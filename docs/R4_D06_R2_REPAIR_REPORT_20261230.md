@@ -21,6 +21,7 @@
 | F7 `long-term-memory.restoreBackup` | 该公开 facade 在写入前读取当前身份存储，复用同一删除合并规则、重新校验合并结果并保留当前删除决定 | 已修复 |
 | 隐私扫描失败 | 仅把文档里的裸 Actions run/job 数字 ID 改为完整 GitHub Actions URL；扫描规则与门禁未放宽 | 已修复 |
 | `verify-recovery.mjs` 未 await | 隔离版本切换与回退的 `checkAsync` 改为 `await`，所有异步检查均在汇总前完成 | 已修复 |
+| Windows 提交目录 EPERM（旧偶发复现） | `hashFile` 等待流 `end` 且 `close` 后才 resolve；提交目录重命名对瞬时 `EPERM/EBUSY/EACCES` 做有界重试且不替换已存在目标 | 已加固；底层根因仍不宣称已证实 |
 
 ### 状态所有权
 
@@ -31,6 +32,7 @@
 - ID 墓碑只匹配同 ID；同文不同 ID 的合法未删除记录保留。无 ID 墓碑继续按规范化文本阻止旧格式同文复活；有 ID 墓碑也能阻止同文无 ID 旧记录复活。当前与备份双方账本均保留。
 - 锁释放同时覆盖正常路径与 token 写入失败路径：先关闭本次 fd；若可解析 JSON 则严格比较所有者 token；仅在不可解析且本次确有 `wx` 创建记录、当前路径与创建时 `dev/ino` 一致时删除半写锁。继任者完整锁或替换后的新文件对象不会被旧调用删除。
 - facade 恢复保留 `createdAt` 摘要字段，返回合并后实际写回结果的 `count/total/deleted`；当前身份文件损坏时在写入前 fail closed。
+- 在 Windows runner 上两次 CI attempt 均复现同秒测试第二次备份在 `phase=commit` 得到 `EPERM`（staging 目录 rename 到正式目录），与旧 CI 失败位置一致。新增的等待读流 close 与有界 rename 重试只处理瞬时 Windows 文件系统错误，不覆盖已存在正式目录、不静默吞掉持续 EPERM；底层由何句柄/过滤驱动造成仍不宣称已证实，旧偶发问题保持开启。
 
 ## 3. 验证证据（均为隔离离线范围）
 
@@ -44,7 +46,7 @@
 - 发行补丁覆盖检查：通过
 - 隐私扫描：247 个文本文件，**0 处命中**
 - 设计基线锁定检查：通过（锁定文档未修改）
-- 离线测试：61 个测试文件，**395/395 PASS**（基线候选 388/388；新增 7 项回归）
+- 离线测试：61 个测试文件，**396/396 PASS**（基线候选 388/388；新增 8 项回归）
 
 ### 3.2 PR #40 独立探针：基线 / 旧候选 / 新候选对照
 
@@ -87,20 +89,21 @@
 
 ### 3.5 Windows CI
 
-在独立 Draft PR 的固定 HEAD 上由 GitHub Actions `check-all (windows-latest)` 执行；具体 run/job 链接与结论记录在该 PR 的证据评论中。本报告不把本地离线结果替代为 CI 成功。
+在独立 Draft PR 的固定 HEAD 上由 GitHub Actions `check-all (windows-latest)` 执行；具体 run/job 链接、失败与通过重跑记录见该 PR 的证据评论。本报告不把本地离线结果替代为 CI 成功。
 
 ### 3.6 旧 CI 偶发失败
 
-[CI run](https://github.com/pka666666/dsh-xiaoman-life-kit/actions/runs/52654802341) attempt 1 的底层根因仍未证实；本分支只保留 `phase/errorCode` 与完整失败对象诊断，**未关闭该偶发问题**，也不把 1000 次同秒压力通过或重试成功宣称为根因修复。
+[CI run](https://github.com/pka666666/dsh-xiaoman-life-kit/actions/runs/52654802341) attempt 1 的底层根因仍未证实。本轮在修复分支的 Windows CI attempt 1/2 中于同一同秒测试复现 `phase=commit, errorCode=EPERM`（第二次备份 rename staging 目录失败），已补充 `hashFile` 等待 close 与有界 rename 重试作为 Windows 瞬时错误加固；**本分支仍不关闭旧偶发问题**，也不把 1000 次同秒压力通过或重试成功宣称为根因修复。
 
 ## 4. 文件变更
 
 - `overlay/dsh-dafeiyu-life/lib/identity-memory-restore.mjs`：ID 主键与旧格式文本回退规则
 - `overlay/dsh-dafeiyu-life/lib/memory-files-backup.mjs`：锁创建记录与失败清理所有权
+- `overlay/dsh-dafeiyu-life/lib/memory-files-backup.mjs`：另含 hash 流 close 等待与提交目录瞬时 EPERM 有界重试
 - `overlay/dsh-dafeiyu-life/lib/long-term-memory.mjs`：facade `restoreBackup` 重放当前删除决定
 - `patches/dsh-dafeiyu-life-final-sync.patch`：重生成上述文件的 final-sync 段并新增 `long-term-memory.mjs` 段
 - `scripts/verify-recovery.mjs`：修复未 await 并增加上述隔离断言
-- `test/s06-memory-restore.test.mjs`、`test/memory-backup.test.mjs`、`test/memory-kernel-characterization.test.mjs`：补充同文异 ID、旧格式墓碑、半写锁、继任锁、facade 回归
+- `test/s06-memory-restore.test.mjs`、`test/memory-backup.test.mjs`、`test/memory-kernel-characterization.test.mjs`：补充同文异 ID、旧格式墓碑、半写锁、继任锁、瞬时 rename EPERM 重试、facade 回归
 - `docs/S06_BACKUP_RECOVERY_20261230.md`、`docs/PROJECT_PROGRESS.md`：仅修正裸 Actions 数字 ID 为完整 URL；`docs/R4_D06_R2_REPAIR_REPORT_20261230.md` 为本报告
 
 注：final-sync 补丁中 2 处 `git diff --check` 的空白提示是 unified diff 空上下文行的必要单空格前缀，不是产品文件尾随空格；未放宽 Git 空白规则。

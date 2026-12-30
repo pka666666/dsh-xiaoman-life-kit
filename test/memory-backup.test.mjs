@@ -212,6 +212,27 @@ test('提交失败诊断：记录 phase/errorCode，清理暂存并仅释放自�
   } finally { fs.renameSync = originalRename; cleanup(d) }
 })
 
+test('提交目录重命名瞬时 EPERM：有界重试后备份成功并清理锁', async () => {
+  const d = dir()
+  const originalRename = fs.renameSync
+  try {
+    const src = path.join(d, 'src'); fs.mkdirSync(src); fs.writeFileSync(path.join(src, 'a.txt'), 'a')
+    const dest = path.join(d, 'out')
+    const config = { time: '04:00', destination: dest, sources: [{ path: src, as: 'src' }] }
+    let calls = 0
+    fs.renameSync = (...args) => {
+      calls++
+      if (calls === 1) throw Object.assign(new Error('injected transient rename failure'), { code: 'EPERM' })
+      return originalRename(...args)
+    }
+    const r = await runBackup({ config })
+    assert.equal(r.ok, true, JSON.stringify(r))
+    assert.equal(calls >= 2, true)
+    assert.equal(fs.existsSync(path.join(dest, '.memory-backup.lock')), false)
+    assert.equal(fs.readdirSync(dest).some(name => name.startsWith('.staging-')), false)
+  } finally { fs.renameSync = originalRename; cleanup(d) }
+})
+
 test('锁 token 写入失败：清理本次创建的锁，随后正常备份可以重试成功', async () => {
   const d = dir()
   const originalWriteSync = fs.writeSync

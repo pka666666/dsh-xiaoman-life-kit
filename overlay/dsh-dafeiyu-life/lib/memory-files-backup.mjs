@@ -125,8 +125,39 @@ export function localDay(date = new Date()) {
 
 const hashFile = file => new Promise((resolve, reject) => {
   const h = crypto.createHash('sha256'); const stream = fs.createReadStream(file)
-  stream.on('data', chunk => h.update(chunk)); stream.on('end', () => resolve(h.digest('hex'))); stream.on('error', reject)
+  let ended = false, closed = false, settled = false
+  const finish = () => {
+    if (!ended || !closed || settled) return
+    settled = true
+    resolve(h.digest('hex'))
+  }
+  stream.on('data', chunk => h.update(chunk))
+  stream.on('end', () => { ended = true; finish() })
+  stream.on('close', () => { closed = true; finish() })
+  stream.on('error', error => {
+    if (settled) return
+    settled = true
+    reject(error)
+  })
 })
+
+const sleep = ms => new Promise(resolve => setTimeout(resolve, ms))
+
+// Windows can transiently reject a directory rename with EPERM/EBUSY/EACCES
+// while a just-written file is still being released or scanned. Retry this
+// commit step a bounded number of times, never replacing an existing target.
+async function commitBackupDirectory(stagingDir, finalDir, { attempts = 6 } = {}) {
+  for (let attempt = 1; ; attempt++) {
+    try {
+      fs.renameSync(stagingDir, finalDir)
+      return
+    } catch (error) {
+      const retryable = error?.code === 'EPERM' || error?.code === 'EBUSY' || error?.code === 'EACCES'
+      if (attempt >= attempts || !retryable || fs.existsSync(finalDir)) throw error
+      await sleep(20 * attempt)
+    }
+  }
+}
 
 function walkFiles(rootDir, rel = '', out = []) {
   const abs = rel ? path.join(rootDir, rel) : rootDir
@@ -317,7 +348,7 @@ export async function runBackup({ config: rawConfig, now = new Date(), log = () 
     phase = 'manifest'
     fs.writeFileSync(path.join(stagingDir, 'manifest.json'), JSON.stringify(manifest, null, 2), { encoding: 'utf8', mode: 0o600 })
     phase = 'commit'
-    fs.renameSync(stagingDir, finalDir)
+    await commitBackupDirectory(stagingDir, finalDir)
     stagingCreated = null
     phase = 'prune'
     const pruned = pruneMemoryBackups({ destination, keepDays: config.keepDays, now: finishedAt, log })

@@ -111,7 +111,7 @@ index ab75f1a..2a74706 100644
    const consolidate=({sourceIds=[],sourceSnapshots=[],text='',importance=.6}={})=>{
      const data=readStore(storeDir,cfg().policy),ids=[...new Set(sourceIds.map(String))]
 diff --git a/lib/memory-files-backup.mjs b/lib/memory-files-backup.mjs
-index 7cb331a..67b87dd 100644
+index 7cb331a..3080b1a 100644
 --- a/lib/memory-files-backup.mjs
 +++ b/lib/memory-files-backup.mjs
 @@ -22,6 +22,33 @@ const STALE_LOCK_MS = 6 * 3600 * 1000
@@ -148,7 +148,49 @@ index 7cb331a..67b87dd 100644
  export function isValidTime(value) {
    return typeof value === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(value.trim())
  }
-@@ -182,25 +209,41 @@ export async function runBackup({ config: rawConfig, now = new Date(), log = ()
+@@ -98,9 +125,40 @@ export function localDay(date = new Date()) {
+ 
+ const hashFile = file => new Promise((resolve, reject) => {
+   const h = crypto.createHash('sha256'); const stream = fs.createReadStream(file)
+-  stream.on('data', chunk => h.update(chunk)); stream.on('end', () => resolve(h.digest('hex'))); stream.on('error', reject)
++  let ended = false, closed = false, settled = false
++  const finish = () => {
++    if (!ended || !closed || settled) return
++    settled = true
++    resolve(h.digest('hex'))
++  }
++  stream.on('data', chunk => h.update(chunk))
++  stream.on('end', () => { ended = true; finish() })
++  stream.on('close', () => { closed = true; finish() })
++  stream.on('error', error => {
++    if (settled) return
++    settled = true
++    reject(error)
++  })
+ })
+ 
++const sleep = ms => new Promise(resolve => setTimeout(resolve, ms))
++
++// Windows can transiently reject a directory rename with EPERM/EBUSY/EACCES
++// while a just-written file is still being released or scanned. Retry this
++// commit step a bounded number of times, never replacing an existing target.
++async function commitBackupDirectory(stagingDir, finalDir, { attempts = 6 } = {}) {
++  for (let attempt = 1; ; attempt++) {
++    try {
++      fs.renameSync(stagingDir, finalDir)
++      return
++    } catch (error) {
++      const retryable = error?.code === 'EPERM' || error?.code === 'EBUSY' || error?.code === 'EACCES'
++      if (attempt >= attempts || !retryable || fs.existsSync(finalDir)) throw error
++      await sleep(20 * attempt)
++    }
++  }
++}
++
+ function walkFiles(rootDir, rel = '', out = []) {
+   const abs = rel ? path.join(rootDir, rel) : rootDir
+   let entries
+@@ -182,25 +240,41 @@ export async function runBackup({ config: rawConfig, now = new Date(), log = ()
    fs.mkdirSync(destination, { recursive: true })
    const lockFile = path.join(destination, '.memory-backup.lock')
    let lockFd = null
@@ -192,7 +234,7 @@ index 7cb331a..67b87dd 100644
      const stagingDir = fs.mkdtempSync(path.join(destination, `.staging-${name}-${process.pid}-`))
      stagingCreated = stagingDir
      const filesRoot = path.join(stagingDir, 'files')
-@@ -226,6 +269,7 @@ export async function runBackup({ config: rawConfig, now = new Date(), log = ()
+@@ -226,6 +300,7 @@ export async function runBackup({ config: rawConfig, now = new Date(), log = ()
        files.push({ path: path.posix.join('files', asRel), source: srcFile, bytes, sha256, method, ...(sourceRoot ? { sourceRel: relPosix } : {}) })
      }
  
@@ -200,20 +242,21 @@ index 7cb331a..67b87dd 100644
      for (const source of config.sources) {
        let st
        try { st = fs.statSync(source.path) } catch (error) {
-@@ -270,9 +314,12 @@ export async function runBackup({ config: rawConfig, now = new Date(), log = ()
+@@ -270,9 +345,12 @@ export async function runBackup({ config: rawConfig, now = new Date(), log = ()
        files, skipped, errors,
        restoreHint: '恢复前先完全退出 DSH；把 files/.dsh/ 下的内容覆盖回 <数据目录>/.dsh/，把 files/workspace/ 下的内容覆盖回对应工作区文件即可；SQLite 快照是完整单文件库，恢复时请同时移除旧的 -wal/-shm。',
      }
 +    phase = 'manifest'
      fs.writeFileSync(path.join(stagingDir, 'manifest.json'), JSON.stringify(manifest, null, 2), { encoding: 'utf8', mode: 0o600 })
+-    fs.renameSync(stagingDir, finalDir)
 +    phase = 'commit'
-     fs.renameSync(stagingDir, finalDir)
++    await commitBackupDirectory(stagingDir, finalDir)
      stagingCreated = null
 +    phase = 'prune'
      const pruned = pruneMemoryBackups({ destination, keepDays: config.keepDays, now: finishedAt, log })
      const cleanedStaging = pruneStaleBackupStaging({ destination, now: finishedAt.getTime(), log })
      log(`[memory-backup] ${finalName} -> ${finalDir} files=${files.length} bytes=${totalBytes} sqlite=${manifest.totals.sqliteSnapshots} skipped=${skipped.length} errors=${errors.length} duration=${manifest.durationMs}ms`)
-@@ -281,12 +328,12 @@ export async function runBackup({ config: rawConfig, now = new Date(), log = ()
+@@ -281,12 +359,12 @@ export async function runBackup({ config: rawConfig, now = new Date(), log = ()
      return { ok: true, backupDir: finalDir, manifest, pruned, cleanedStaging, exitCode: errors.length ? 1 : 0 }
    } catch (error) {
      log(`[memory-backup] 备份失败: ${error?.stack || error}`)
