@@ -279,11 +279,11 @@ import { createMainSessionCompactor, resolveMainSessionCompactionServices, mainS
 import { createMainSessionSource } from './lib/main-session-source.mjs'
 import {createMainSessionRecovery} from './lib/main-session-recovery.mjs'
 import { createLongTermMemory } from './lib/long-term-memory.mjs'
-import { agreementScope, createLifeAgreementKernel } from './lib/life-agreement-kernel.mjs'
+import { createLifeAgreementKernel } from './lib/life-agreement-kernel.mjs'
 import { createOwnerAgreementApplication, ownerAgreementTool } from './lib/life-agreement-application.mjs'
 import { createPassiveObservationLedger } from './lib/life-passive-observation-ledger.mjs'
 import { createPassiveAgreementRuntime } from './lib/life-passive-agreement-runtime.mjs'
-import { buildLivePassiveObservation } from './lib/life-passive-observation-source.mjs'
+import { createLivePassiveObservationPort } from './lib/life-passive-observation-source.mjs'
 import { createHostSessionIntegration,createAutomaticSessionScope,sessionIntegrationPaused } from './lib/session-integration-policy.mjs'
 import { createMemoryRetriever,publicVisualAssociationContext,offerDeliveredLifeAssociation } from './lib/memory-retriever.mjs'
 import {createEmbeddingRuntimeManager} from './lib/embedding-runtime-manager.mjs'
@@ -2730,6 +2730,10 @@ logger:{warn:m=>log('统一待办回访：'+m)}})
     if(!hasCredential())return {ok:false,loggedIn:false,reason:'not-logged-in',error:'B站尚未登录，请先扫码登录'}
     const bvid=String(args.bvid||'').trim()
     if(!validBv(bvid))return {ok:false,reason:'invalid-bv',error:'BV 号格式不正确，请提供真实视频链接或 BV 号'}
+    // Capture the owner binding before any asynchronous platform read. The
+    // passive port is optional and must never affect the original observation.
+    const finishPassiveRead=!dryRun&&args.record_session===false&&typeof internal.readCurrent==='function'
+      ?passiveObservationPort.begin(initialLifeAccountTag,readCurrent):null
     let info,subtitle,comments,danmaku,vision
     const watchStartedAt=Date.now()
     let metadataMs=0,speechReadMs=null,visualReadMs=null
@@ -3143,6 +3147,10 @@ logger:{warn:m=>log('统一待办回访：'+m)}})
         }
       }catch(e){log('梗百科B站自学投递失败：'+String(e?.message||e).slice(0,100))}
     }
+    // Seal only the exact fresh visual result from this invocation. A trusted
+    // acoustic producer is still required; there is no fallback to metadata.
+    if(finishPassiveRead&&episodeVisualProof)
+      finishPassiveRead(lifePayload,episodeVisualProof,lifePayload.passiveAgreementEvidence)
     stage('Life 输入已生成（调试试运行：未记账、未写记忆）',6)
     return lifePayload
   }
@@ -7193,9 +7201,10 @@ ${persona ? '你在这个场景下的角色人格与表达方式（真实性和�
     refreshCfg()
     if(cfg.masterEnabled!==true||!platformReady()||!integrationAvailable()||
       sessionIntegration.getCapabilities()?.autonomous!==true)return {}
+    const channel=readQQChannel()
     return {accountTag:trustedLifeAccountTag(),generation:accountBinding.generation(),
       policyRevision:getSessionIntegration().revision,characterId:accountBinding.characterId(),
-      ownerUid:String(cfg.dmOwnerUid||''),ownerQQ:readQQChannel()?.getOwnerId()||''}
+      ownerUid:String(cfg.dmOwnerUid||''),ownerQQ:channel?.getOwnerId()||'',channel}
   }
   const ownerAgreement=createOwnerAgreementApplication({kernel:agreementKernel,getBinding:ownerAgreementBinding})
   // T05: trusted passive observations are projected locally, then admitted by
@@ -7206,17 +7215,9 @@ ${persona ? '你在这个场景下的角色人格与表达方式（真实性和�
   const passiveObservationLedger=createPassiveObservationLedger({dataDir:stateDir,
     withLock:createTodoTransaction({dataDir:stateDir}).withLock,validateDataPath:validateLocalDataPath})
   const passiveAgreementRuntime=createPassiveAgreementRuntime({kernel:agreementKernel,ledger:passiveObservationLedger})
-  const recordLifePassiveObservation=(result,proof,scope,isCurrent)=>{
-    try{
-      if(typeof isCurrent!=='function'||isCurrent()!==true)return {ok:false,reason:'life-read-scope-changed'}
-      const currentScope=agreementScope(ownerAgreementBinding())
-      if(!scope||currentScope!==scope)return {ok:false,reason:'agreement-scope-unavailable'}
-      const built=buildLivePassiveObservation({scope:currentScope,result,proof,evidence:result?.passiveAgreementEvidence})
-      if(built.ok!==true)return built
-      return passiveAgreementRuntime.observe({scope:currentScope,
-        isCurrent:()=>isCurrent()===true&&agreementScope(ownerAgreementBinding())===currentScope},built.observation)
-    }catch{return {ok:false,reason:'passive-observation-unavailable'}}
-  }
+  const passiveObservationPort=createLivePassiveObservationPort({
+    getBinding:ownerAgreementBinding,runtime:passiveAgreementRuntime})
+  const recordLifePassiveObservation=passiveObservationPort.record
   longTermMemory = createLongTermMemory({
     createUserMessage,ownerAgreement,
     getRecentObservations:currentRecentObservations,

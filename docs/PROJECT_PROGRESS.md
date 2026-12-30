@@ -426,3 +426,8 @@
 - L2/L3 受控真实 Host/Windows（DSH 0.3.0-rc.5 + DSH Node v24.22.3，隔离安装树/临时数据目录，无生产 profile/真实 QQ/真实模型）：T03 权限矩阵 11/11 PASS；T04/T05 Host 7/7 PASS；`verify-task-guard-host`/`verify-qq-tool-guard-host`/`verify-task-agent-host` 通过；T06 素材清单 host 探针 `pass=true`（清单/取消/并发聊天+followup 改序/通知恢复 4 项全 true）；CUA 只读 handshake `pass=true`（未做窗口/输入/截图，E01–E08 仍 BLOCKED）；`verify-hot-reload` 13/13 PASS；`verify-recovery` 9 PASS / 0 FAIL + 版本回退 PASS（staging overlay 93/93）。
 - 未解决/未执行：D04/D07 上游 aborted pipeline 丢失 typed partial（T06/上游）；E01–E08 仍 BLOCKED；T05 无真实 `verified-acoustic`/B站 live 来源；真实 QQ 收发与 revise/revoke、进程级共用 Host 热重载、真实 B站/真实模型/费用/跨天体验属 L4 **NOT RUN**。T07 仍未放行，最终放行待独立验收；无新增架构决策。
 - 远端 CI 回填（Draft PR #31，Windows + Node 24，[CI run](https://github.com/pka666666/dsh-xiaoman-life-kit/actions/runs/52654802341)，head `c5b3399`）：attempt 1 离线测试 407 项中 1 项失败——T13/基础设施候选新增的 `test/memory-backup.test.mjs:147`「同秒超过 9 次备份」循环内 `assert.equal(r.ok, true)` 得到 `false`（本机 Node 22/24 定向、全量与 1000 次压力均未复现）；未改代码 attempt 2 **全部 9 步 success**（check-all、补丁逐字节对比、AST 提取/依赖图审计、产物上传）。该偶发已作为未解决问题交 T13 跟进，详见 `docs/T07_JOINT_REPLAY_20261230.md` §3.1/§4。
+
+## 2026-12-30 T05 真实观察绑定接线（主模型独立候选）
+
+- 基线 `10500d91d68b29c2de23053006ed30a5e01c387a`，分支 `codex/t05-live-binding-fence-20261230`。复现 planner 16 位账号 tag 与 agreement 64 位 scope 直接比较导致 live 端口永远拒绝；改用读开始绑定快照、原对象收据、实际视觉回执后现行校验，TODO 仅在原回执成功后尝试。保持无新模型、无新存储、无外发；未改变 A02、记忆/权限内核及锁定设计。
+- Linux Node24：定向 25/25（6 新增）；联合 L1 6/6；全量 411/413，两项既有 Windows 路径 FAIL 在固定基线独立复现；语法、隐私、锁定、补丁覆盖通过；三段 delta 重放与 overlay 逐字节相同。完整 pinned parity/AST/Windows CI、独立审查、真实 Host、QQ、B 站声学 provider 与改约定时序仍待验，不放行 T05/T07。详见 [专项报告](testing/T05_LIVE_BINDING_FENCE_20261230.md)。未合并、未部署。

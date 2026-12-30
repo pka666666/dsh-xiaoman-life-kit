@@ -5,6 +5,7 @@
  * An unavailable acoustic/visual artifact fails closed; it is never inferred.
  */
 import {createHash} from 'node:crypto'
+import {agreementScope} from './life-agreement-kernel.mjs'
 const deny = reason => ({ok:false, reason})
 const ref = value => typeof value === 'string' && /^[A-Za-z0-9:_-]{1,120}$/.test(value)
 const labels = value => Array.isArray(value) && value.length <= 12 &&
@@ -55,4 +56,71 @@ export function buildLivePassiveObservation({scope, result, proof, evidence, now
     audio:{basis:'verified-acoustic', evidenceId:acoustic.evidenceId,
       sounds:unique(acoustic.sounds), musicPresent:acoustic.musicPresent},
   }}
+}
+
+// Account tags identify the platform account; agreement scopes identify the
+// bound character/owner tuple. Never compare them as if they were the same.
+// A read-start snapshot and object-identity receipt prevent delayed or copied
+// results from acquiring a new owner's scope at settlement time.
+export function createLivePassiveObservationPort({getBinding, runtime, now=Date.now}={}) {
+  if (typeof getBinding !== 'function' || typeof runtime?.observe !== 'function')
+    throw TypeError('passive observation port dependencies missing')
+  const receipts = new WeakMap()
+  const proofKey = p => JSON.stringify([p?.bvid,p?.depth,p?.source,p?.cid ?? null,
+    p?.frameCount,p?.firstAtMs,p?.lastAtMs])
+  function snapshot() {
+    const b = getBinding()
+    const scope = agreementScope(b)
+    if (!scope || !b.channel || typeof b.channel !== 'object' ||
+        !Number.isSafeInteger(b.generation) || !Number.isSafeInteger(b.policyRevision)) return null
+    return {scope, accountTag:b.accountTag, generation:b.generation, policyRevision:b.policyRevision, channel:b.channel}
+  }
+  function matches(a, b) {
+    return Boolean(a && b && a.scope === b.scope && a.accountTag === b.accountTag &&
+      a.generation === b.generation && a.policyRevision === b.policyRevision && a.channel === b.channel)
+  }
+  function begin(accountTag, isReadCurrent) {
+    try {
+      const start = snapshot()
+      if (!start || start.accountTag !== accountTag || typeof isReadCurrent !== 'function' ||
+          isReadCurrent() !== true) return null
+      const current = () => {
+        try { return isReadCurrent() === true && matches(start, snapshot()) }
+        catch { return false }
+      }
+      let ended = false
+      return (result, proof, evidence) => {
+        try {
+          if (ended) return false
+          ended = true
+          const r = result?.observationReceipt
+          if (!current() || !r || r.kind !== 'fresh' || r.phase !== 'global' ||
+              r.accountTag !== accountTag || r.bvid !== result?.bvid) return false
+          const built = buildLivePassiveObservation({scope:start.scope,result,proof,evidence,now})
+          if (!built.ok || !current()) return false
+          receipts.set(result, {start,proofKey:proofKey(proof),observation:built.observation})
+          return true
+        } catch { return false }
+      }
+    } catch { return null }
+  }
+  function record(result, proof, accountTag, isCurrent) {
+    try {
+      const receipt = receipts.get(result)
+      if (!receipt) return deny('passive-read-receipt-unavailable')
+      if (receipt.start.accountTag !== accountTag || receipt.proofKey !== proofKey(proof))
+        return deny('passive-read-receipt-mismatch')
+      receipts.delete(result)
+      // The read lease may no longer be current after the canonical visual
+      // receipt is committed (the episode menu changes). Settlement uses the
+      // caller's post-read gate and the same captured owner binding instead.
+      const current = () => {
+        try { return typeof isCurrent === 'function' && isCurrent() === true && matches(receipt.start, snapshot()) }
+        catch { return false }
+      }
+      if (!current()) return deny('life-read-scope-changed')
+      return runtime.observe({scope:receipt.start.scope,isCurrent:current},receipt.observation)
+    } catch { return deny('passive-observation-unavailable') }
+  }
+  return Object.freeze({begin,record})
 }
