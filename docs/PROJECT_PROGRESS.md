@@ -382,3 +382,9 @@
 - 真实边界：当前 B站读取不产出 `result.passiveAgreementEvidence`，也无真实声学验证器，因此生产 live 路径仍在证据构造处 fail-closed，不产生 live 候选；真实声学来源、结构化视觉主体标签、真实 B站 live 候选、QQ 自然接话/允许的自主分享与发送前复查仍未完成。T05 部分完成、不放行。
 - T04：本机真实 DSH 0.3.0-rc.5 运行时（DSH Node v24.22.3）复跑 `scripts/verify-t04-owner-agreement-host.mjs` 7/7 PASS；新增 `real-kernel-lifecycle` 以真实 T04 内核/应用与真实 T05 端口经真实 Host 工具管道验证 status/accept/revise/revoke、跨重启、候选失效、主会话与 QQ 同内核。生产真实 QQ revise/revoke、真实模型、进程级热重载下同一 Agent 连续会话仍未实机覆盖（热重载连接恢复属会话 06）。
 - 门禁：`node scripts/check-all.mjs` 通过（59 文件，379/379）；`node scripts/verify-patch-apply.mjs --local-archives <pinned>` 通过（Life 57 文件、OneBot 36 文件一致；运行时探针通过；词法库存 nodes=443/edges=1110/cycles=2、分类 135/308/0、边界违规为空）。本地无 acorn，`XIAOMAN_AST_AUDIT=1` 未运行；未推送、未触发远端 Windows CI。详见 `docs/T05_PASSIVE_EVIDENCE_REPLAY_20261229.md` 与 `docs/T04_REAL_HOST_ACCEPTANCE_20261230.md`。
+
+
+## 2026-12-30 T05 独立 A02 修复候选
+
+- 分支 `codex/t05-revision-replay-fix-20261230`，基线会话04 `a44b0292c8860793f2efbbb38fa478e51272864f`，详见 [T05 观察证据版本围栏候选](testing/T05_REVISION_REPLAY_FIX_20261230.md)。原 A02 独立反例 1/1、扩展专项 9/9 PASS（Windows Node 24.22.3，隔离）；新增观察投影不可变 agreement ID + revision 绑定、原始声学 receipt 时间检查、同版本中断恢复和写前身份围栏。另修复平台账号 tag 与复合 agreement scope 的装配误比较。overlay-sync hunk 计数、index 逆放后重放与三个文件新增段逐字符一致，完整 pinned/CI/真实 Host 尚未执行。
+- 仍无真实 acoustic producer，跨实际读取期间的约定变化要在 producer 接入时验证；旧版读取器对新收据字段 fail-closed，回退待演练。未放行 T05、T07，未改变锁定文档/main/集成/生产/模型/自主节律。
