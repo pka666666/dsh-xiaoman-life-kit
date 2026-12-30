@@ -411,10 +411,17 @@ async function worker(threads) {
   const modelStart = process.hrtime.bigint()
   const tagger = createTagger(sherpa, threads)
   const lifecycleProbeStream = tagger.createStream()
+  const prototypeMethods = value => Object.getOwnPropertyNames(Object.getPrototypeOf(value))
+    .filter(name => name !== 'constructor')
+    .sort()
+  const taggerMethods = prototypeMethods(tagger)
+  const streamMethods = prototypeMethods(lifecycleProbeStream)
+  const releaseMethodNames = ['close', 'destroy', 'dispose', 'free', 'delete', 'release']
   const nativeLifecycle = {
-    audioTaggingHasExplicitClose: typeof tagger.close === 'function',
-    offlineStreamHasExplicitClose: typeof lifecycleProbeStream.close === 'function',
-    offlineStreamHasExplicitDestroy: typeof lifecycleProbeStream.destroy === 'function',
+    audioTaggingPrototypeMethods: taggerMethods,
+    offlineStreamPrototypeMethods: streamMethods,
+    audioTaggingExplicitReleaseMethods: taggerMethods.filter(name => releaseMethodNames.includes(name)),
+    offlineStreamExplicitReleaseMethods: streamMethods.filter(name => releaseMethodNames.includes(name)),
     computeIsSynchronous: true,
   }
   const modelInitMs = Number(process.hrtime.bigint() - modelStart) / 1e6
