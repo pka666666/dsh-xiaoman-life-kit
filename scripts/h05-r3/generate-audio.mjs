@@ -218,7 +218,7 @@ windThenMusic.set(makeWind(42003, 10), 0)
 windThenMusic.set(makeMusic(42004, 10), SAMPLE_RATE * 10)
 rows.push(save('coverage-wind-then-music', 'test', ['wind', 'music'], windThenMusic, 'localized-wind-then-music', { durationTest: true }))
 rows.push(save('wind-clipped', 'test', [], Float32Array.from(makeWind(41001, 10), value => Math.max(-0.99, Math.min(0.99, value * 18))), 'clipped-low-quality'))
-rows.push(save('rain-very-quiet', 'test', [], Float32Array.from(makeRain(41002, 10), value => value * 0.00002), 'very-low-level-quality'))
+rows.push(save('rain-very-quiet', 'test', [], Float32Array.from(makeRain(41002, 10), value => value * 0.001), 'very-low-level-quality'))
 rows.push(save('cancel-60s', 'support', [], makeWind(51001, 60), 'hard-cancel-support'))
 
 const manifest = {
