@@ -98,7 +98,7 @@ V02/V06/V35 与 D08/H06 可并行；H06/H05/H07 同一高难会话按序处理�
 | 任务卡 | 对象 / 固定候选 | 角色与完成条件 |
 |---|---|---|
 | R4-VH05-R3 | PR #39 `f9a239b717c1022727f251c9f3886dd7ffbff3c1`；证据 `e81c7f924f7cfdc65bf8ee1dce75d3cf777d680f` | [独立验收报告](https://github.com/pka666666/dsh-xiaoman-life-kit/blob/efd2fa04415bc8c1f3a988db4135578afb057108/docs/testing/H05_R3_ZIPFORMER_WINDOWS_LOCAL_ACCEPTANCE_20261230.md) 已交付：实测证据采信、候选harness退回、生产接入不批准。亲自重跑确认完整527分数可取，弱音乐仍20/20漏检，风雨无阈值；RTF=0.0127754，146次RSS累计约+269MiB、未见平台，非泄漏定论；原报告须勘误。D05-R4补齐完整分数和长稳测试入口。 |
-| R4-D05-R4 | [PR #46](https://github.com/pka666666/dsh-xiaoman-life-kit/pull/46) 当前 `3b364d42e77dde7aae9713f5746e27fdb30bd9d6`，基线#39 | 远端在途候选已出现，尚无最终交付评论/CI；不另派会话。请原实施者补VH05完整527分数实证（不能只标截断）、正确全量指标/勘误、逐调用RSS/平台、≥2000次或≥2h可配置隔离压力与worker回收/输入门控；Windows无shim复跑后固定HEAD。长稳实际测试可由本地独立执行者另派，未实测不宣称完成。 |
+| R4-D05-R4 | [PR #46](https://github.com/pka666666/dsh-xiaoman-life-kit/pull/46) `3f39aafc11d662664cb01ded21d715a3982dffaf`，基线#39 | 所有者确认交付，[实施者证据](https://github.com/pka666666/dsh-xiaoman-life-kit/pull/46#issuecomment-8224444097)：Windows无shim实际运行exit 0、91.6s，9/9新增、固定hash/integrity、RTF/maxRSS/输入门控/取消已证；Linux 430/432（实施者归因既有Windows路径），[push CI failure](https://github.com/pka666666/dsh-xiaoman-life-kit/actions/runs/52772698861) jobs为空，原因未证。主控核对源码仍compute(stream,-1)仅top5，重复循环固定20次，未完成追加的完整527分数、长稳入口、完整勘误和资源回收测试。局部接收，追加R4-D05-R4-R2收尾；不进入最终独立复验或生产。 |
 
 R4-H07仅C05a+C05b隔离组合，独立于声学验证而可先做；实际留存正路径仍阻塞。Zipformer-small不批准作为 verified-acoustic 生产者；自然素材、完整分数可取性与替代方案评估等候独立报告和主控决策。禁止用低音乐分数直接声称无配乐；不得为节约成本损失真实体验或改生活节律。
 
@@ -115,6 +115,14 @@ R4-H07仅C05a+C05b隔离组合，独立于声学验证而可先做；实际留�
 | R4-H08-G3 | C08 `cc63507703268756d1e9bd59f92fba08698e53ba`，[V08报告](https://github.com/pka666666/dsh-xiaoman-life-kit/blob/fe3472f7a6edf6239a8e490d679abf0e73308330/docs/testing/R4_V08_INDEPENDENT_ACCEPTANCE_20261230.md) §3 | 高难开发准备：仅G3主动分享依据复核。先核对已有状态所有者与稳定依据身份、读取失败应可重试而非永久退役、基于原始稳定依据而非截断/展示文本，退出不消耗额度、发送竞态与已发送不可撤回边界、白名单/门禁。若已有契约足以支持可限定实施并交独立候选，否则提交接口方案和RED，不自行选跨渠道新账本/改锁定设计。保留G-REJECT-FEEDBACK/G-CROSS-CHANNEL/T12-REJECT RED，不碰H07/H05/T12-A/B，不跨T07放行。 |
 
 本轮主要为候选独立验收；S11及G3独立准备可并行。D05继续原会话，禁止重复派。H07、H06、D02后续组合需VH07/V02-R2限定通过后确认固定输入和唯一组合人；不按自验直接合并。旧备份偶发与声学生产缺口继续保留。所有者裁定已登记；不改四册锁定设计。
+
+## R6补充任务与模型安排（2026-12-30）
+
+| 任务卡 | 对象 / 固定候选 | 角色及完成条件 |
+|---|---|---|
+| R4-D05-R4-R2 | #46 `3f39aafc11d662664cb01ded21d715a3982dffaf`；参考[VH05报告](https://github.com/pka666666/dsh-xiaoman-life-kit/blob/efd2fa04415bc8c1f3a988db4135578afb057108/docs/testing/H05_R3_ZIPFORMER_WINDOWS_LOCAL_ACCEPTANCE_20261230.md) | 所有者恢复DeepSeek额度，可由其接手原任务收尾；先签收，原实施者不再并行写入同分支。保留已通过的无shim运行、固定hash、RTF/maxRSS和输入门控；将分类调用实际改为完整527类（核验全类别索引唯一、失配fail-closed），重算指标并勘误；提供可配置≥2000次或≥2h独立长稳入口，保留逐调用RSS、斜率/平台证据及worker反复退出回收、异常/取消和资源保护；本地无shim复跑，CI失败原因实证。不要求无权环境冒充真实实测，长稳另派本地独立验收，不伪造结果。仅隔离runner，不换模型、不降阈值、不接生产。 |
+
+调度建议：DeepSeek 4.1额度恢复后，优先承接尚未签收的R4-D08-S11、V02-R2、V08-A及D05-R4-R2；V06-R2可由独立且有Windows环境的DeepSeek验收，主控严格审核数据完整性反例。VH07、VH08-B及H08-G3优先高能力模型。已在途任务不重复派发，独立验收者不得为所验候选实施者，换会话须明确交接。D05-R4-R2完成并固定新SHA后再派独立Windows验收和长稳实测。
 
 ## 任务卡试行索引
 
