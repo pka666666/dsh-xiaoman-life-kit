@@ -129,7 +129,7 @@ sherpa-onnx 也提供 CED AudioTagging，但在官方许可讨论中，维护者
 
 优点是体积和计算量较小、许可证相对明确，且类别覆盖 Speech、Music、Wind、Rain 等声音事件。
 
-缺点是公开平衡 mAP 低于 Zipformer 报告值；需要新增 LiteRT 运行时或独立 ONNX 转换验证，不能直接复用现有 sherpa AudioTagging API。不同论文/模型的评测协议不完全一致，不能仅按 mAP 数值作无条件排名。
+缺点是公开平衡 mAP 低于 Zipformer 报告值；Google 的模型说明明确指出类别输出没有跨类别校准，且存在 YouTube 训练域与实际输入域差异，需要用目标场景数据校准。它需要新增 LiteRT 运行时或独立 ONNX 转换验证，不能直接复用现有 sherpa AudioTagging API。不同论文/模型的评测协议不完全一致，不能仅按 mAP 数值作无条件排名。
 
 结论：Zipformer 权重无法取得许可时，可作为有明确许可的轻量基线；新增 LiteRT 依赖必须先经所有者批准。
 
@@ -148,7 +148,31 @@ sherpa-onnx 也提供 CED AudioTagging，但在官方许可讨论中，维护者
 
 结论：可作较重的对照模型，不是当前 Windows 单机优先接入方案。
 
-### 3.5 其他本地模型
+### 3.5 现有运行时的复现模板
+
+在模型权重许可证确认、素材授权并完成隔离环境准备后，可使用 Host 已固定的 sherpa-onnx-node@1.13.8 按以下方式复现。模型路径和 WAV 路径仅为占位符，本轮没有下载或执行：
+
+~~~js
+const sherpa = require('sherpa-onnx-node')
+const tagger = new sherpa.AudioTagging({
+  model: {
+    zipformer: { model: 'APPROVED_MODEL_DIR/model.int8.onnx' },
+    numThreads: 1,
+    provider: 'cpu',
+  },
+  labels: 'APPROVED_MODEL_DIR/class_labels_indices.csv',
+  topK: 527,
+})
+const wave = sherpa.readWave('APPROVED_LOCAL_AUDIO.wav')
+const stream = tagger.createStream()
+stream.acceptWaveform({ sampleRate: wave.sampleRate, samples: wave.samples })
+const events = tagger.compute(stream)
+console.log(events)
+~~~
+
+官方 Node 示例默认只输出 Top-5。上面将 topK 设为 527，是为了避免默认截断可能相关的类别；仍需核对实际标签文件行数、返回条目数和模型版本。保留所有原始分数，不在推理阶段直接生成 verified 结论。
+
+### 3.6 其他本地模型
 
 - HTS-AT：约 30M 参数，支持分类与事件定位；需要另行核验权重许可证、Windows CPU 运行性能和实际模型文件。
 - Qwen3-Omni-Captioner：30B-A3B 音频描述模型，Apache-2.0，模型卡宣称能描述复杂混合音频。但它不是轻量分类器，依赖较重的 Transformers/vLLM 或云端部署路径，输出自然语言描述而非校准后的事件概率。适合未来高能力二次分析，不适合目前未经授权地常驻 Life 读取链路。
