@@ -76,6 +76,42 @@ function verifyAssets() {
   return manifest
 }
 
+function parseCsvRow(line) {
+  const fields = []
+  let field = ''
+  let quoted = false
+  for (let index = 0; index < line.length; index += 1) {
+    const character = line[index]
+    if (character === '"' && quoted && line[index + 1] === '"') {
+      field += '"'
+      index += 1
+    } else if (character === '"') {
+      quoted = !quoted
+    } else if (character === ',' && !quoted) {
+      fields.push(field)
+      field = ''
+    } else {
+      field += character
+    }
+  }
+  fields.push(field)
+  return fields
+}
+
+function validateLabelCoverage() {
+  const lines = readFileSync(LABELS_PATH, 'utf8').replace(/^\uFEFF/, '').trim().split(/\r?\n/)
+  const labelRows = lines.slice(1).map(parseCsvRow)
+  const available = new Set(labelRows.map(row => row[2]).filter(Boolean))
+  const groups = Object.fromEntries(GROUPS.map(group => {
+    const matched = GROUP_LABELS[group].filter(label => available.has(label))
+    const missing = GROUP_LABELS[group].filter(label => !available.has(label))
+    return [group, { matched, missing }]
+  }))
+  const emptyGroups = Object.entries(groups).filter(([, value]) => value.matched.length === 0).map(([group]) => group)
+  if (emptyGroups.length) throw new Error('no model labels matched required groups: ' + emptyGroups.join(', '))
+  return { labelCount: available.size, groups }
+}
+
 function requireRuntime() {
   if (!RUNTIME_DIR) throw new Error('H05_R3_RUNTIME_DIR is required')
   const runtimePackagePath = join(RUNTIME_DIR, 'node_modules', 'sherpa-onnx-node', 'package.json')
@@ -368,6 +404,7 @@ function evaluate(rows, thresholds) {
 async function worker(threads) {
   assertWindowsX64()
   verifyAssets()
+  const labelCoverage = validateLabelCoverage()
   const startLoad = process.hrtime.bigint()
   const sherpa = requireRuntime()
   const moduleLoadMs = Number(process.hrtime.bigint() - startLoad) / 1e6
@@ -491,6 +528,7 @@ async function worker(threads) {
       totalMemoryBytes: totalmem(),
     },
     nativeLifecycle,
+    labelCoverage,
     timing: {
       moduleLoadMs: Number(moduleLoadMs.toFixed(3)),
       modelInitMs: Number(modelInitMs.toFixed(3)),
@@ -659,7 +697,8 @@ async function main() {
       labelCount: assetManifest.labelCount,
       license: assetManifest.license.declaredByModelCard,
     },
-    runtime: { ...assetManifest.runtime, installedPackage: 'sherpa-onnx-node@1.13.8 (verified from temporary npm install)', windowsNativePackage: 'sherpa-onnx-win-x64@1.13.8 (verified from temporary npm install)' },
+    runtime: { ...assetManifest.runtime, installedPackage: 'sherpa-onnx-node@1.13.8 (version and tarball integrity verified)', windowsNativePackage: 'sherpa-onnx-win-x64@1.13.8 (version and tarball integrity verified)' },
+    labelCoverage: workerResults[0].labelCoverage,
     environment: workerResults[0].environment,
     storage: {
       modelDirectoryBytes: directoryBytes(MODEL_DIR),
