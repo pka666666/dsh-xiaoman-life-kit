@@ -4,15 +4,15 @@ import {mkdtempSync, readdirSync, rmSync} from 'node:fs'
 import {tmpdir} from 'node:os'
 import {join} from 'node:path'
 
-import {agreementScope, createLifeAgreementKernel} from '../../overlay/dsh-dafeiyu-life/lib/life-agreement-kernel.mjs'
+import {agreementScope, createLifeAgreementKernel} from '../overlay/dsh-dafeiyu-life/lib/life-agreement-kernel.mjs'
 import {
   PASSIVE_OBSERVATION_FILE,
   PASSIVE_OBSERVATION_SIMULATION_FILE,
   passiveObservationId,
   createPassiveObservationLedger,
-} from '../../overlay/dsh-dafeiyu-life/lib/life-passive-observation-ledger.mjs'
-import {createPassiveAgreementRuntime} from '../../overlay/dsh-dafeiyu-life/lib/life-passive-agreement-runtime.mjs'
-import {buildLivePassiveObservation} from '../../overlay/dsh-dafeiyu-life/lib/life-passive-observation-source.mjs'
+} from '../overlay/dsh-dafeiyu-life/lib/life-passive-observation-ledger.mjs'
+import {createPassiveAgreementRuntime} from '../overlay/dsh-dafeiyu-life/lib/life-passive-agreement-runtime.mjs'
+import {buildLivePassiveObservation} from '../overlay/dsh-dafeiyu-life/lib/life-passive-observation-source.mjs'
 import {createH05ReadProbe, inspectPcmWav} from './support/h05-acoustic-probe.mjs'
 
 const BV = 'BV1xx411c7mD'
