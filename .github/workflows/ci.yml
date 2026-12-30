@@ -81,8 +81,15 @@ jobs:
       - name: Install pinned sherpa-onnx-node runtime in temporary test workspace
         shell: pwsh
         run: |
-          npm install --prefix "$env:H05_R3_RUNTIME_DIR" --no-audit --no-fund --package-lock=true
-          if (-not (Test-Path -LiteralPath (Join-Path $env:H05_R3_RUNTIME_DIR 'package-lock.json'))) { throw 'isolated runtime root package-lock.json was not generated' }
+          Push-Location $env:H05_R3_RUNTIME_DIR
+          try {
+            npm install --no-audit --no-fund --package-lock=true
+            if ($LASTEXITCODE -ne 0) { throw 'isolated sherpa-onnx-node@1.13.8 install failed' }
+            if (-not (Test-Path -LiteralPath (Join-Path $env:H05_R3_RUNTIME_DIR 'package-lock.json'))) { throw 'isolated runtime root package-lock.json was not generated' }
+          }
+          finally {
+            Pop-Location
+          }
       - name: Generate original synthetic environment and music corpus
         run: node scripts/h05-r3/generate-audio.mjs
       - name: Generate local Windows SAPI speech samples

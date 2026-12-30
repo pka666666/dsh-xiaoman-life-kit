@@ -68,8 +68,14 @@ try {
     dependencies = [ordered]@{ 'sherpa-onnx-node' = '1.13.8' }
   }
   $runtimePackage | ConvertTo-Json -Depth 4 | Set-Content -LiteralPath (Join-Path $env:H05_R3_RUNTIME_DIR 'package.json') -Encoding ASCII
-  npm install --prefix "$env:H05_R3_RUNTIME_DIR" --no-audit --no-fund --package-lock=true
-  if ($LASTEXITCODE -ne 0) { throw 'isolated sherpa-onnx-node@1.13.8 install failed' }
+  Push-Location $env:H05_R3_RUNTIME_DIR
+  try {
+    npm install --no-audit --no-fund --package-lock=true
+    if ($LASTEXITCODE -ne 0) { throw 'isolated sherpa-onnx-node@1.13.8 install failed' }
+  }
+  finally {
+    Pop-Location
+  }
   $runtimeLockPath = Join-Path $env:H05_R3_RUNTIME_DIR 'package-lock.json'
   if (-not (Test-Path -LiteralPath $runtimeLockPath)) {
     throw 'isolated runtime root package-lock.json was not generated; refusing to run without root lock integrity verification'
