@@ -5,7 +5,7 @@ import {
   architectureRegressions, legacyCycles, classificationCoverage, enforceReleaseGraph,
 } from '../scripts/architecture-boundaries.mjs'
 import {
-  loadArchitectureManifests, validateArchitectureManifests, assertArchitectureManifests,
+  loadArchitectureManifests, validateArchitectureManifests, assertArchitectureManifests, openLegacyCycles,
 } from '../scripts/architecture-gates.mjs'
 
 test('classified kernel cannot import channel; application can import kernel',()=>{
@@ -258,4 +258,106 @@ test('T01 manifest validation rejects ownership, config, resource, legacy and cy
   copy.state.states[0].paths=[]
   assertArchitectureManifests({classified,legacyCycles,manifests:copy})
  },/architecture manifest regression/)
+})
+
+test('A01 empty cycle manifest is accepted only for a proven zero-SCC state',()=>{
+ const base=loadArchitectureManifests()
+ const zero=structuredClone(base)
+ zero.cycles.cycles=[]
+ const result=validateArchitectureManifests({classified,cycles:[],manifests:zero})
+ assert.deepEqual(result.errors,[])
+ assert.equal(result.ok,true)
+ assert.equal(result.stats.cycleBoundaries,0)
+ assert.equal(assertArchitectureManifests({classified,cycles:[],manifests:zero}).ok,true)
+ const hidden=validateArchitectureManifests({classified,cycles:legacyCycles,manifests:zero})
+ assert.equal(hidden.ok,false)
+ assert.ok(hidden.errors.some(error=>/manifest cycles differ from current legacy cycles/.test(error)))
+ const extra=['dsh-dafeiyu-life/lib/storage-location.mjs','dsh-dafeiyu-life/lib/storage-vision-cache-access.mjs','new-module']
+ const expanded=validateArchitectureManifests({classified,cycles:[...legacyCycles,extra],manifests:zero})
+ assert.equal(expanded.ok,false)
+ const unproven=validateArchitectureManifests({classified,manifests:zero})
+ assert.equal(unproven.ok,false)
+ assert.ok(unproven.errors.some(error=>/current SCC list required to confirm zero-cycle state/.test(error)))
+ const missing=structuredClone(base)
+ delete missing.cycles.cycles
+ const missingResult=validateArchitectureManifests({classified,cycles:[],manifests:missing})
+ assert.equal(missingResult.ok,false)
+ assert.ok(missingResult.errors.some(error=>/cycles: cycles missing/.test(error)))
+ const nodes=Object.keys(classified)
+ assert.doesNotThrow(()=>enforceReleaseGraph({nodes,edges:[],cycles:[],dynamic:[],unresolved:[]}))
+ assert.throws(()=>enforceReleaseGraph({nodes,edges:[],cycles:[['new-a','new-b']],dynamic:[],unresolved:[]}),/AST release dependency regression/)
+ assert.throws(()=>enforceReleaseGraph({nodes,edges:[],cycles:[],dynamic:[{from:'dsh-onebot-qq/lib/client.js',kind:'require',operand:'dynamicNew'}],unresolved:[]}),/AST release dependency regression/)
+})
+
+test('A01 implemented cycle history requires removed edges absent, new edges present and compatibility retained',()=>{
+ const base=loadArchitectureManifests()
+ const implemented=structuredClone(base)
+ for(const entry of implemented.cycles.cycles) entry.status='implemented'
+ const newLayers={
+  'dsh-dafeiyu-life/lib/storage-maintenance-jobs.mjs':'infra',
+  'dsh-dafeiyu-life/lib/storage-startup-fence.mjs':'infra',
+  'dsh-dafeiyu-life/lib/storage-path-policy.mjs':'infra',
+ }
+ const nextClassified={...classified,...newLayers}
+ const nodes=[...new Set([...Object.keys(classified),...Object.keys(newLayers)])]
+ const edges=implemented.cycles.cycles.flatMap(entry=>[...entry.newEdges,...entry.retainedEdges].map(edge=>({from:edge.from,to:edge.to})))
+ const okResult=validateArchitectureManifests({classified:nextClassified,nodes,edges,cycles:[],manifests:implemented})
+ assert.deepEqual(okResult.errors,[])
+ assert.equal(okResult.ok,true)
+ assert.equal(okResult.stats.cycleBoundaries,2)
+ const removed=implemented.cycles.cycles[0].removedEdges[0]
+ const withRemoved=validateArchitectureManifests({classified:nextClassified,nodes,edges:[...edges,{from:removed.from,to:removed.to}],cycles:[],manifests:implemented})
+ assert.equal(withRemoved.ok,false)
+ assert.ok(withRemoved.errors.some(error=>/removed edge still present in AST graph/.test(error)))
+ const firstNew=implemented.cycles.cycles[0].newEdges[0]
+ const withoutNew=validateArchitectureManifests({
+  classified:nextClassified,nodes,
+  edges:edges.filter(edge=>!(edge.from===firstNew.from&&edge.to===firstNew.to)),
+  cycles:[],manifests:implemented,
+ })
+ assert.equal(withoutNew.ok,false)
+ assert.ok(withoutNew.errors.some(error=>/new edge missing from AST graph/.test(error)))
+ const retained=implemented.cycles.cycles[0].retainedEdges[0]
+ const withoutRetained=validateArchitectureManifests({
+  classified:nextClassified,nodes,
+  edges:edges.filter(edge=>!(edge.from===retained.from&&edge.to===retained.to)),
+  cycles:[],manifests:implemented,
+ })
+ assert.equal(withoutRetained.ok,false)
+ assert.ok(withoutRetained.errors.some(error=>/retained edge missing from AST graph/.test(error)))
+ const withoutModule=validateArchitectureManifests({
+  classified:nextClassified,
+  nodes:nodes.filter(node=>node!=='dsh-dafeiyu-life/lib/storage-path-policy.mjs'),
+  edges,cycles:[],manifests:implemented,
+ })
+ assert.equal(withoutModule.ok,false)
+ assert.ok(withoutModule.errors.some(error=>/implemented module missing|missing node|unclassified/.test(error)))
+ const withoutCompat=structuredClone(implemented)
+ withoutCompat.cycles.cycles[0].compatibility=[]
+ const compatResult=validateArchitectureManifests({classified:nextClassified,nodes,edges,cycles:[],manifests:withoutCompat})
+ assert.equal(compatResult.ok,false)
+ assert.ok(compatResult.errors.some(error=>/compatibility required/.test(error)))
+ const stillPlanned=validateArchitectureManifests({classified:nextClassified,nodes,edges,cycles:[],manifests:base})
+ assert.equal(stillPlanned.ok,false)
+ assert.ok(stillPlanned.errors.some(error=>/manifest cycles differ from current legacy cycles/.test(error)))
+})
+
+test('A01 completed split history loses legacy cycle allowance while open history stays strict',()=>{
+ const nodes=Object.keys(classified)
+ const oldCycle=legacyCycles[0]
+ assert.doesNotThrow(()=>enforceReleaseGraph({nodes,edges:[],cycles:[oldCycle],dynamic:[],unresolved:[]},legacyCycles))
+ assert.throws(()=>enforceReleaseGraph({nodes,edges:[],cycles:[oldCycle],dynamic:[],unresolved:[]},[]),/AST release dependency regression/)
+ const zero=structuredClone(loadArchitectureManifests())
+ for(const entry of zero.cycles.cycles) entry.status='implemented'
+ assert.deepEqual(openLegacyCycles(zero),[])
+ const current=openLegacyCycles(loadArchitectureManifests())
+ assert.deepEqual(current.map(group=>JSON.stringify([...group].sort())).sort(),legacyCycles.map(group=>JSON.stringify([...group].sort())).sort())
+ assert.equal(openLegacyCycles({cycles:null}),null)
+ const base=loadArchitectureManifests()
+ const plannedEdges=base.cycles.cycles.flatMap(entry=>entry.currentEdges.map(edge=>({from:edge.from,to:edge.to})))
+ const missingCurrent=validateArchitectureManifests({classified,edges:[],cycles:legacyCycles,manifests:base})
+ assert.equal(missingCurrent.ok,false)
+ assert.ok(missingCurrent.errors.some(error=>/current edge not in AST graph/.test(error)))
+ const currentOk=validateArchitectureManifests({classified,edges:plannedEdges,cycles:legacyCycles,manifests:base})
+ assert.deepEqual(currentOk.errors,[])
 })

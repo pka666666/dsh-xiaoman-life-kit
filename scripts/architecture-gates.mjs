@@ -22,6 +22,16 @@ export function loadArchitectureManifests() {
   ]))
 }
 
+// Open historical SCCs are the only cycles still granted legacy allowance.
+// Entries marked implemented are completed history and must not be treated as open cycles.
+export function openLegacyCycles(manifests = loadArchitectureManifests()) {
+  const entries = manifests?.cycles?.cycles
+  if (!Array.isArray(entries)) return null
+  return entries
+    .filter(entry => entry && typeof entry === 'object' && entry.status !== 'implemented' && Array.isArray(entry.members))
+    .map(entry => entry.members)
+}
+
 const isModuleRef = (value, nodes) => typeof value === 'string' && (nodes.has(value) || value.startsWith('external:'))
 const nonEmptyString = value => typeof value === 'string' && value.trim().length > 0
 const duplicateIds = values => {
@@ -204,25 +214,38 @@ export function validateArchitectureManifests({
     }
   }
 
-  // 7. Concrete split boundaries for legacy cycles.
+  // 7. Concrete split boundaries for historical cycles.
+  // Open entries (planned-not-implemented) must exactly match current SCCs.
+  // Completed entries (implemented) are history and are excluded from SCC matching;
+  // their removed edges must be absent, new/retained edges must exist, and new modules must
+  // already be present (and therefore classified) in the graph.
+  // An empty cycles array is a valid proven zero-cycle state only when the current SCC list is
+  // explicitly provided and also empty.
   {
     const doc = m.cycles
     const entries = doc?.cycles
-    if (!Array.isArray(entries) || !entries.length) fail('cycles: cycles missing')
+    if (!Array.isArray(entries)) fail('cycles: cycles missing')
     else {
       checkUniqueIds(entries, 'cycles')
       const knownCycles = cycles ?? legacyCycles
+      const openEntries = entries.filter(entry => entry?.status !== 'implemented')
+      if (!entries.length && knownCycles == null) fail('cycles: current SCC list required to confirm zero-cycle state')
       if (knownCycles) {
         const current = knownCycles.map(group => JSON.stringify([...group].sort())).sort()
-        const declared = entries.map(entry => JSON.stringify([...entry.members].sort())).sort()
+        const declared = openEntries.map(entry => JSON.stringify(Array.isArray(entry?.members) ? [...entry.members].sort() : [])).sort()
         if (!sameSet(current, declared)) fail(`cycles: manifest cycles differ from current legacy cycles current=${JSON.stringify(current)} declared=${JSON.stringify(declared)}`)
       }
       const edgeSet = edges ? new Set(edges.map(edge => JSON.stringify([edge.from, edge.to]))) : null
+      const statuses = new Set(['planned-not-implemented', 'implemented'])
       for (const entry of entries) {
+        if (!entry || typeof entry !== 'object') { fail('cycles: invalid entry'); continue }
         const where = `cycles:${entry.id}`
+        if (!nonEmptyString(entry.id)) fail('cycles: entry id missing')
+        const implemented = entry.status === 'implemented'
         if (!Array.isArray(entry.members) || entry.members.length < 2) fail(`${where}: members missing`)
         else for (const member of entry.members) { checkModule(member, where); if (!classified[member]) fail(`${where}: member unclassified ${member}`) }
-        if (!['planned-not-implemented', 'implemented'].includes(entry.status)) fail(`${where}: invalid status`)
+        if (!statuses.has(entry.status)) fail(`${where}: invalid status ${entry.status}`)
+        if (!Array.isArray(entry.compatibility) || !entry.compatibility.length || entry.compatibility.some(item => !nonEmptyString(item))) fail(`${where}: compatibility required`)
         const newNames = new Set()
         for (const mod of entry.newModules ?? []) {
           if (!nonEmptyString(mod?.name) || !/^dsh-(?:dafeiyu-life|onebot-qq)\/lib\/[a-z0-9-]+\.mjs$/.test(mod.name)) fail(`${where}: invalid new module name ${String(mod?.name)}`)
@@ -232,7 +255,7 @@ export function validateArchitectureManifests({
             if (!Array.isArray(mod.exports) || !mod.exports.length) fail(`${where}: new module exports missing`)
             if (!nonEmptyString(mod.purpose)) fail(`${where}: new module purpose missing`)
             if (entry.status === 'planned-not-implemented' && nodeSet.has(mod.name)) fail(`${where}: planned module already present ${mod.name}`)
-            if (entry.status === 'implemented' && !nodeSet.has(mod.name)) fail(`${where}: implemented module missing ${mod.name}`)
+            if (implemented && !nodeSet.has(mod.name)) fail(`${where}: implemented module missing ${mod.name}`)
           }
         }
         if (!Array.isArray(entry.currentEdges) || !entry.currentEdges.length) fail(`${where}: currentEdges missing`)
@@ -241,25 +264,31 @@ export function validateArchitectureManifests({
           const key = `${edge.from}->${edge.to}`
           if (!entry.members?.includes(edge.from) || !entry.members?.includes(edge.to)) fail(`${where}: current edge not inside members ${key}`)
           if (!Array.isArray(edge.symbols) || !edge.symbols.length) fail(`${where}: edge symbols missing ${key}`)
-          if (edgeSet && !edgeSet.has(JSON.stringify([edge.from, edge.to]))) fail(`${where}: current edge not in AST graph ${key}`)
+          if (!implemented && edgeSet && !edgeSet.has(JSON.stringify([edge.from, edge.to]))) fail(`${where}: current edge not in AST graph ${key}`)
           currentEdgeKeys.add(key)
         }
         if (!Array.isArray(entry.removedEdges) || !entry.removedEdges.length) fail(`${where}: removedEdges missing`)
-        for (const edge of entry.removedEdges ?? []) if (!currentEdgeKeys.has(`${edge.from}->${edge.to}`)) fail(`${where}: removed edge not in currentEdges ${edge.from}->${edge.to}`)
+        for (const edge of entry.removedEdges ?? []) {
+          const key = `${edge.from}->${edge.to}`
+          if (!currentEdgeKeys.has(key)) fail(`${where}: removed edge not in currentEdges ${key}`)
+          if (implemented && edgeSet && edgeSet.has(JSON.stringify([edge.from, edge.to]))) fail(`${where}: removed edge still present in AST graph ${key}`)
+        }
         if (!Array.isArray(entry.newEdges) || !entry.newEdges.length) fail(`${where}: newEdges missing`)
         for (const edge of entry.newEdges ?? []) {
+          const key = `${edge.from}->${edge.to}`
+          if (!Array.isArray(edge.symbols) || !edge.symbols.length) fail(`${where}: edge symbols missing ${key}`)
           if (!entry.members?.includes(edge.from) && !newNames.has(edge.from)) fail(`${where}: new edge source ${edge.from} not in members/newModules`)
           if (!entry.members?.includes(edge.to) && !newNames.has(edge.to)) fail(`${where}: new edge target ${edge.to} not in members/newModules`)
+          if (implemented && edgeSet && !edgeSet.has(JSON.stringify([edge.from, edge.to]))) fail(`${where}: new edge missing from AST graph ${key}`)
         }
         if (!Array.isArray(entry.retainedEdges)) fail(`${where}: retainedEdges must be array (may be empty)`)
-        for (const edge of entry.retainedEdges ?? []) if (!currentEdgeKeys.has(`${edge.from}->${edge.to}`)) fail(`${where}: retained edge not in currentEdges ${edge.from}->${edge.to}`)
+        for (const edge of entry.retainedEdges ?? []) {
+          const key = `${edge.from}->${edge.to}`
+          if (!currentEdgeKeys.has(key)) fail(`${where}: retained edge not in currentEdges ${key}`)
+          if (implemented && edgeSet && !edgeSet.has(JSON.stringify([edge.from, edge.to]))) fail(`${where}: retained edge missing from AST graph ${key}`)
+        }
         if (!Array.isArray(entry.invariants) || !entry.invariants.length) fail(`${where}: invariants missing`)
         if (!Array.isArray(entry.acceptance) || !entry.acceptance.length) fail(`${where}: acceptance missing`)
-        if (entry.status === 'implemented') {
-          for (const edge of entry.removedEdges ?? []) {
-            // Implemented check is deferred to graph comparison in verify-patch-apply; here only structural consistency.
-          }
-        }
       }
     }
   }

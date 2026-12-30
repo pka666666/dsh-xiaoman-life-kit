@@ -472,8 +472,8 @@ export const legacyCycles = Object.freeze([
  ['dsh-dafeiyu-life/lib/cold-state-snapshot.mjs','dsh-dafeiyu-life/lib/portable-disaster-queue.mjs','dsh-dafeiyu-life/lib/storage-migration-queue.mjs'],
  ['dsh-dafeiyu-life/lib/storage-location.mjs','dsh-dafeiyu-life/lib/storage-vision-cache-access.mjs'],
 ].map(Object.freeze))
-export function architectureRegressions(graph) {
- return { forbidden: boundaryViolations(graph), expandedCycles: addedCyclePairs(legacyCycles, graph.cycles) }
+export function architectureRegressions(graph, openCycles=legacyCycles) {
+ return { forbidden: boundaryViolations(graph), expandedCycles: addedCyclePairs(openCycles, graph.cycles) }
 }
 
 // Classification is coverage evidence, not approval of unknown modules.
@@ -493,11 +493,11 @@ const observedLoads = [
  ['dsh-onebot-qq/lib/client.js','require','HOST_PRIMITIVES_ID'],
  ['dsh-onebot-qq/lib/gif-sheet.js','require','name'],
 ]
-export function enforceReleaseGraph(graph) {
+export function enforceReleaseGraph(graph, openCycles=legacyCycles) {
  const remaining = new Set(observedLoads.map(pair=>JSON.stringify(pair)))
  const unexpectedLoads = graph.dynamic.filter(({from,kind,operand})=>!remaining.delete(JSON.stringify([from,kind,operand])))
  const {missingClassified,unclassified} = classificationCoverage(graph.nodes)
- const failures = {...architectureRegressions(graph), unresolved:graph.unresolved, missingClassified, unclassified, unexpectedLoads}
+ const failures = {...architectureRegressions(graph, openCycles), unresolved:graph.unresolved, missingClassified, unclassified, unexpectedLoads}
  if (Object.values(failures).some(items=>items.length))
    throw new Error('AST release dependency regression: '+JSON.stringify(failures))
 }

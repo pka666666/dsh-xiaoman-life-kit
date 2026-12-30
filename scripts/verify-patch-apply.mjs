@@ -4,7 +4,7 @@
 // apply the distributable patches, then compare every resulting file to overlay/.
 import fs from 'node:fs'
 import { enforceReleaseGraph, classificationCoverage, boundaryViolations, architectureRegressions, classified, legacyCycles } from './architecture-boundaries.mjs'
-import { assertArchitectureManifests } from './architecture-gates.mjs'
+import { assertArchitectureManifests, loadArchitectureManifests, openLegacyCycles } from './architecture-gates.mjs'
 import { scanDependencies, findCycles } from './dependency-inventory.mjs'
 import os from 'node:os'
 import path from 'node:path'
@@ -167,16 +167,19 @@ try {
     differences.dynamic = { lexical: inventory.dynamic, ast: ast.dynamic }
     ast.differences = differences
     console.log('[ast-differences] ' + JSON.stringify(differences))
+    const manifestDoc = loadArchitectureManifests()
+    const openCycles = openLegacyCycles(manifestDoc)
+    const allowedCycles = openCycles ?? legacyCycles
     ast.cycles = findCycles(ast)
     ast.classification = classificationCoverage(ast.nodes)
-    ast.regressions = architectureRegressions(ast)
+    ast.regressions = architectureRegressions(ast, allowedCycles)
     fs.writeFileSync(path.join(repo, 'dependency-inventory-ast.json'), JSON.stringify(ast, null, 2) + '\n')
     console.log('[ast-inventory] ' + JSON.stringify(Object.fromEntries(['nodes','edges','unresolved','external','dynamic','cycles'].map(k => [k, ast[k].length]))))
     console.log('[ast-cycle-sites] ' + JSON.stringify(ast.edges.filter(({from,to}) =>
       ast.cycles.some(group=>group.includes(from) && group.includes(to)))))
     console.log('[ast-regressions] ' + JSON.stringify(ast.regressions))
-    enforceReleaseGraph(ast)
-    const manifests = assertArchitectureManifests({classified, nodes: ast.nodes, edges: ast.edges, dynamic: ast.dynamic, cycles: ast.cycles, legacyCycles})
+    enforceReleaseGraph(ast, allowedCycles)
+    const manifests = assertArchitectureManifests({classified, nodes: ast.nodes, edges: ast.edges, dynamic: ast.dynamic, cycles: ast.cycles, legacyCycles, manifests: manifestDoc})
     console.log('[architecture-manifests] ' + JSON.stringify(manifests.stats))
   }
   inventory.cycles = findCycles(inventory)
