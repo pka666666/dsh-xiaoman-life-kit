@@ -118,7 +118,7 @@ sherpa-onnx-node 的 Node AudioTagging 包装层是同步 compute()，没有合�
 
 本轮没有获得可用的 Windows runner 作业。PR 分支的 GitHub Actions 尝试生成了 [push workflow run #1005](https://github.com/pka666666/dsh-xiaoman-life-kit/actions/runs/52734960324)、[#1007](https://github.com/pka666666/dsh-xiaoman-life-kit/actions/runs/52735140205)、[#1031](https://github.com/pka666666/dsh-xiaoman-life-kit/actions/runs/52738757003)、[#1034](https://github.com/pka666666/dsh-xiaoman-life-kit/actions/runs/52739135305) 和 [#1035](https://github.com/pka666666/dsh-xiaoman-life-kit/actions/runs/52739217904)，每个 run 的 job 列表均为空；PR 事件也没有返回可用 workflow run。空 run 不构成测试通过。本轮没有通过 Actions 下载模型或执行 Windows 原生推理。
 
-当前实际执行环境：Linux x86_64 容器，Node v22.16.0，5 个逻辑 CPU，容器可见内存约 5.8 GiB。它不是 Windows，且低于本测试脚本要求的 Node 24；因此不能加载 Windows x64 sherpa 原生包，也不能替代目标 Windows 性能数据。
+当前实际执行环境：Linux x86_64 容器，Node v22.16.0，5 个逻辑 CPU，容器可见内存约 5.81 GiB。它不是 Windows，且低于本测试脚本要求的 Node 24；因此不能加载 Windows x64 sherpa 原生包，也不能替代目标 Windows 性能数据。
 
 已完成的有限 smoke test：仅执行 generate-audio.mjs，在 Linux 本地生成 76 个原创 WAV（26 calibration、49 test、1 support），合计 26,483,344 bytes（25.26 MiB）；76 个文件 SHA-256 全部唯一。首次检查发现极低雨声样本经 PCM16 量化后变成了全零静音，与静音样本哈希重复；已把合成信号幅度从 0.00002 调整为 0.001，重跑测得该 10 秒样本 RMS 为 -82.47 dBFS、峰值 0.000732，仍低于 -66 dBFS 质量门禁，因此应返回 unknown。这个结果只验证素材生成和量化/质量门禁，不是模型分类结果。该步骤不包含模型推理、SAPI 语音、混合数据集、模型下载或分类准确率结果。
 
@@ -134,7 +134,7 @@ sherpa-onnx-node 的 Node AudioTagging 包装层是同步 compute()，没有合�
 | 取消/异常/重复调用稳定性 | 未执行 |
 | 所有者工作站本机性能 | 未执行；本轮没有访问所有者 Windows 工作站 |
 
-为使所有者能在真实 Windows 主机上完成已授权实测，已增加 scripts/h05-r3/run-local.ps1、README.md 和可选 owner-audio-manifest.example.json；本地脚本仅允许清理专用 xiaoman-h05-r3 临时目录，拒绝根目录、重解析点/联接目录，并校验 Windows x64 与 Node x64；每条所有者 WAV 必须附人工标签复核声明。脚本只在临时目录下载模型/标签/许可证、安装固定 sherpa-onnx-node@1.13.8、生成原创音频、执行分类和输出原始结果；不会修改项目依赖或上传音频。
+为使所有者能在真实 Windows 主机上完成已授权实测，已增加 scripts/h05-r3/run-local.ps1、README.md 和可选 owner-audio-manifest.example.json；本地脚本仅允许清理专用 xiaoman-h05-r3 临时目录，拒绝根目录、重解析点/联接目录，并校验 Windows x64 与 Node x64；每条所有者 WAV 必须附人工标签复核声明。取消 worker 最多等待 120 秒模型初始化，区分初始化超时与真正进入 compute 后的硬终止。脚本只在临时目录下载模型/标签/许可证、安装固定 sherpa-onnx-node@1.13.8、生成原创音频、执行分类和输出原始结果；不会修改项目依赖或上传音频。
 
 ## 6. 正式接入可行性判定规则
 
