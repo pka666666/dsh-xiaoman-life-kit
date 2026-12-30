@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto'
-import { createWriteStream, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs'
+import { createWriteStream, mkdirSync, readFileSync, statSync, writeFileSync, rmSync } from 'node:fs'
 import { Readable } from 'node:stream'
 import { pipeline } from 'node:stream/promises'
 import { tmpdir } from 'node:os'
@@ -17,11 +17,22 @@ function sha256(file) {
 }
 
 async function fetchToFile(url, file) {
-  const response = await fetch(url, { redirect: 'follow' })
-  if (!response.ok || !response.body) {
-    throw new Error('download failed: ' + response.status + ' ' + url)
+  let lastError = null
+  for (let attempt = 1; attempt <= 3; attempt += 1) {
+    try {
+      const response = await fetch(url, { redirect: 'follow' })
+      if (!response.ok || !response.body) {
+        throw new Error('download failed: ' + response.status + ' ' + url)
+      }
+      await pipeline(Readable.fromWeb(response.body), createWriteStream(file))
+      return
+    } catch (error) {
+      lastError = error
+      rmSync(file, { force: true })
+      if (attempt < 3) await new Promise(resolve => setTimeout(resolve, attempt * 1500))
+    }
   }
-  await pipeline(Readable.fromWeb(response.body), createWriteStream(file))
+  throw lastError || new Error('download failed: ' + url)
 }
 
 async function ensureAsset(name, url, expectedSha256 = null) {
