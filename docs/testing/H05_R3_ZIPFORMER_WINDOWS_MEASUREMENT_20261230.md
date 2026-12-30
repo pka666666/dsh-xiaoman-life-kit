@@ -48,7 +48,7 @@ management/status 已登记所有者在 2026-12-30 批准：
 
 ### 2.2 运行时
 
-复用 DSH Host 0.3.0-rc.5 固定的 sherpa-onnx-node@1.13.8。Host 锁文件固定该包及 Windows x64 可选原生包的完整性摘要。GitHub Windows runner 不包含正在运行的 DSH Host，因此本轮在 runner 临时目录安装相同版本的 npm 包，不修改项目或生产依赖清单；脚本在推理前核验实际安装版本必须为 1.13.8。
+复用 DSH Host 0.3.0-rc.5 固定的 sherpa-onnx-node@1.13.8。Host 锁文件固定该包及 Windows x64 可选原生包的完整性摘要。Windows runner/所有者本机在临时目录创建 package.json 与 package-lock.json，安装相同版本的 npm 包；脚本核验包名、版本，并逐一比对 package-lock 中两个 tarball 的 SHA-512 integrity 与 Host 锁文件固定值，不修改项目或生产依赖清单。
 
 此做法验证的是固定 Node 原生运行时在 Windows x64 runner 上可执行，不证明 DSH Host 进程内已经接通分类服务。
 
