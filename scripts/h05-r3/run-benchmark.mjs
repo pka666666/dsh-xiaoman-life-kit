@@ -20,6 +20,7 @@ const EXPECTED_MODEL_REVISION = 'c24f9d0fdf7d0b8c0c4f9733aa0cac51fda10c95'
 const EXPECTED_MODEL_SHA256 = '69304b8a1b96bbe6b7d16c24079f0732c65faf3568a14cb82a8238c709afe76c'
 const EXPECTED_RUNTIME_INTEGRITY = 'sha512-MsDMBdhLFTZ1GwvcGSSQhnS7g/EA8OMH6IYysCVUOM7j8Icty9KRc0E6YT1A5fWBsZwRfKOeh88QC95aRvS8ag=='
 const EXPECTED_WINDOWS_NATIVE_INTEGRITY = 'sha512-oZF1c9VPOKtMwn83Bboc5XSWL+76BRoyB3eUuVnCknBKxwSULZU2Foia9VHWzU+n4I12rPsP6z6H9Rp1hD9o8g=='
+const EXPLORATORY_CALIBRATION_PRECISION_FLOOR = 0.90
 const DATASET_PATH = join(AUDIO_DIR, 'dataset.json')
 
 const GROUP_LABELS = {
@@ -204,13 +205,13 @@ function calibrateThreshold(rows, group) {
     }
     const precision = tp + fp ? tp / (tp + fp) : 0
     const recall = tp + fn ? tp / (tp + fn) : 0
-    if (precision >= 0.9 && tp > 0 && (!best || recall > best.recall || (recall === best.recall && threshold < best.threshold))) {
+    if (precision >= EXPLORATORY_CALIBRATION_PRECISION_FLOOR && tp > 0 && (!best || recall > best.recall || (recall === best.recall && threshold < best.threshold))) {
       best = { threshold, precision, recall, tp, fp, fn }
     }
   }
   return best
-    ? { threshold: Number(best.threshold.toFixed(8)), calibrationPrecision: Number(best.precision.toFixed(4)), calibrationRecall: Number(best.recall.toFixed(4)), positives, negatives, rule: 'highest-recall threshold with calibration precision >= 0.90' }
-    : { threshold: null, reason: 'no-threshold-meets-calibration-precision-0.90', positives, negatives }
+    ? { threshold: Number(best.threshold.toFixed(8)), calibrationPrecision: Number(best.precision.toFixed(4)), calibrationRecall: Number(best.recall.toFixed(4)), positives, negatives, rule: 'exploratory-only highest-recall threshold with calibration precision >= ' + EXPLORATORY_CALIBRATION_PRECISION_FLOOR }
+    : { threshold: null, reason: 'no-threshold-meets-exploratory-calibration-precision-floor', positives, negatives }
 }
 
 function precisionRecallAreas(rows, group) {
@@ -677,6 +678,10 @@ async function main() {
       locallyGeneratedSpeechRows: dataset.rows.filter(row => row.scenario === 'windows-sapi-locally-generated-speech').length,
       syntheticOriginalMusicRows: dataset.rows.filter(row => row.expectedLabels.includes('music') && row.syntheticOriginal === true && row.scenario !== 'weak-background-music').length,
       ownerSuppliedMusicRows: dataset.rows.filter(row => row.ownerSupplied === true && row.expectedLabels.includes('music')).length,
+    },
+    thresholdPolicy: {
+      calibrationPrecisionFloor: EXPLORATORY_CALIBRATION_PRECISION_FLOOR,
+      purpose: 'exploratory diagnostic only; not an owner-approved production threshold or acceptance criterion',
     },
     calibrationThresholds: thresholds,
     evaluations,
