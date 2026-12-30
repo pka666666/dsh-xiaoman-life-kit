@@ -1,7 +1,7 @@
 import { createRequire } from 'node:module'
 import { spawn } from 'node:child_process'
 import { createHash } from 'node:crypto'
-import { mkdirSync, readFileSync, writeFileSync, existsSync } from 'node:fs'
+import { mkdirSync, readFileSync, writeFileSync, existsSync, readdirSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 import { tmpdir, cpus, totalmem, platform, release, arch } from 'node:os'
 import { fileURLToPath } from 'node:url'
@@ -33,6 +33,16 @@ function readJson(path) {
 
 function digest(path) {
   return createHash('sha256').update(readFileSync(path)).digest('hex')
+}
+
+function directoryBytes(path) {
+  if (!existsSync(path)) return 0
+  let total = 0
+  for (const entry of readdirSync(path, { withFileTypes: true })) {
+    const child = join(path, entry.name)
+    total += entry.isDirectory() ? directoryBytes(child) : statSync(child).size
+  }
+  return total
 }
 
 function requireRuntime() {
@@ -462,6 +472,11 @@ async function main() {
     },
     runtime: { ...assetManifest.runtime, installedPackage: 'sherpa-onnx-node@1.13.8 (verified from temporary npm install)', windowsNativePackage: 'sherpa-onnx-win-x64@1.13.8 (verified from temporary npm install)' },
     environment: workerResults[0].environment,
+    storage: {
+      modelDirectoryBytes: directoryBytes(MODEL_DIR),
+      runtimeDirectoryBytes: directoryBytes(RUNTIME_DIR),
+      audioDirectoryBytes: directoryBytes(AUDIO_DIR),
+    },
     dataset: {
       total: dataset.rows.length,
       calibration: dataset.rows.filter(row => row.split === 'calibration').length,
