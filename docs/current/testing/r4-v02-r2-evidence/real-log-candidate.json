@@ -1,0 +1,38 @@
+{
+  "exists": true,
+  "files": [
+    "<tag>.jsonl"
+  ],
+  "ok": true,
+  "exportedRows": 1409,
+  "invalidRecords": 0,
+  "invalidReasons": {},
+  "identityMissingRecords": 1128,
+  "legacyFormatRecords": 1128,
+  "statusCounts": {
+    "observed-delta": 281,
+    "usage-not-reported": 1128,
+    "projection-unavailable-or-reset": 0,
+    "projection-incomplete": 0,
+    "ambiguous-event": 0,
+    "scope-changed": 0,
+    "interrupted": 0,
+    "unavailable-before-finish": 0
+  },
+  "targetCompleteCoverage": false,
+  "targetReasons": [
+    "retained-window-not-complete-target",
+    "record-identity-missing",
+    "dedup-or-conflict-indeterminate",
+    "coverage-gaps-unknown"
+  ],
+  "cost": {
+    "value": null,
+    "status": "unknown-not-estimated",
+    "note": "未核对模型路由与价格，不输出或估算金额"
+  },
+  "schemaVersions": [
+    "3",
+    "absent"
+  ]
+}
