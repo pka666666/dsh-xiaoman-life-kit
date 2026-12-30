@@ -75,8 +75,9 @@
   ],
   "sceneScales": [
     { "scene": "chat", "expectedStyleVisible": true },
-    { "scene": "comment", "expectedStyleVisible": true },
-    { "scene": "dm", "expectedStyleVisible": true },
+    { "scene": "comment", "expectedStyleVisible": false },
+    { "scene": "dm", "expectedStyleVisible": false },
+    { "scene": "video", "expectedStyleVisible": false },
     { "scene": "serious-error-unknown", "sceneArg": "unknown-serious", "expectedStyleVisible": false, "productionGap": "现有 context 只接受 chat/duty/comment/dm/video，没有独立严肃报错场景标记；真实模型在严肃场景是否收敛未验证。" }
   ],
   "rejectedExpressions": [

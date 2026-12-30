@@ -51,8 +51,8 @@ test('语言风格只在多个日期的本人回复有逐字证据时成长，�
   assert.equal(status.voiceStyle.length,1)
   assert.equal(status.voiceStyle[0].active,true)
   assert.match(growth.context({scene:'chat',maxChars:1200}),/表达节奏/)
-  assert.match(growth.context({scene:'comment',maxChars:1200}),/按层次展开说明/)
-  assert.match(growth.context({scene:'dm',maxChars:1200}),/按层次展开说明/)
+  assert.doesNotMatch(growth.context({scene:'comment',maxChars:1200}),/按层次展开说明/)
+  assert.doesNotMatch(growth.context({scene:'dm',maxChars:1200}),/按层次展开说明/)
 }))
 
 test('语言风格不保存原句，来源开始模糊后不再注入 Life Voice',()=>fixture(({dir,growth,episodes})=>{

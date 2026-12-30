@@ -734,10 +734,19 @@ export function createLongTermMemory({dataDir,dshHome,agents={},getConfig,define
   const addReflectedMemories=(items=[])=>{
     const c=cfg();if(!c.enabled)return {added:0,rows:[],error:'大肥鱼跨 Session 长期记忆未开启'}
     const data=readStore(storeDir,c.policy);data.policy=c.policy;let added=0;const rows=[]
+    const deletedRows=Array.isArray(data.deleted)?data.deleted:[]
     for(const item of Array.isArray(items)?items:[]){
       const text=clean(item?.text,700);if(!text||proposedMemoryHasPlaceholder(text)||/[?？]\s*$/.test(text))continue
       const candidateIds=Array.isArray(item?.candidateIds)?item.candidateIds.slice(0,16).map(x=>clean(x,80)).filter(Boolean):[];if(!candidateIds.length)continue
-      const r=addClassifiedMemoryToStore(data,{text,category:'event',importance:clamp(item?.importance,.5,.88,.62),tags:Array.isArray(item?.tags)?item.tags:[],source:'life-reflection',sourceKey:clean(item?.sourceKey,220),evidenceKeys:candidateIds,bypassQuota:true})
+      const sourceKey=clean(item?.sourceKey,220)
+      // A deleted reflection or candidate must not be resurrected by replaying
+      // the same evidence (or identical text) through a later reflection pass.
+      const previouslyDeleted=deletedRows.some(m=>m&&(
+        normalized(m.text)===normalized(text)||
+        (m.source==='life-reflection'&&((sourceKey&&m.sourceKey===sourceKey)||(Array.isArray(m.evidenceKeys)&&m.evidenceKeys.some(id=>candidateIds.includes(id)))))
+      ))
+      if(previouslyDeleted)continue
+      const r=addClassifiedMemoryToStore(data,{text,category:'event',importance:clamp(item?.importance,.5,.88,.62),tags:Array.isArray(item?.tags)?item.tags:[],source:'life-reflection',sourceKey,evidenceKeys:candidateIds,bypassQuota:true})
       if(r.ok&&!r.duplicate)added++
       if(r.ok){const saved=data.memories.find(m=>m.id===r.id);if(saved&&['experience','relationship'].includes(item?.kind))saved.memoryKind=item.kind;rows.push({id:r.id||'',candidateIds,duplicate:r.duplicate===true})}
     }
@@ -765,7 +774,26 @@ export function createLongTermMemory({dataDir,dshHome,agents={},getConfig,define
 
   const exportBackup=()=>{const c=cfg(),memory=readStore(storeDir,c.policy);return {format:MEMORY_BACKUP_FORMAT,schema:MEMORY_BACKUP_SCHEMA,createdAt:new Date().toISOString(),version:'2.4.82',scope:'dafeiyu-identity',memory}}
   const inspectBackup=input=>validateIdentityMemoryBackup(input,cfg().policy).summary
-  const restoreBackup=input=>{const c=cfg(),checked=validateIdentityMemoryBackup(input,c.policy);checked.data.policy={...c.policy};save(checked.data);return checked.summary}
+  const restoreBackup=input=>{
+    const c=cfg(),checked=validateIdentityMemoryBackup(input,c.policy)
+    // Current deletion tombstones always win over a restored snapshot: a
+    // backup taken before an explicit forget must not bring memories back.
+    const current=readStore(storeDir,c.policy),tombstones=new Map()
+    for(const row of [...(Array.isArray(current.deleted)?current.deleted:[]),...(Array.isArray(checked.data.deleted)?checked.data.deleted:[])]){
+      if(!row)continue
+      const key=row.id?('id:'+String(row.id)):'text:'+normalized(row.text)
+      if(!tombstones.has(key))tombstones.set(key,row)
+    }
+    const deleted=[...tombstones.values()]
+    const deletedIds=new Set(deleted.map(row=>String(row.id||'')).filter(Boolean))
+    const deletedTexts=new Set(deleted.map(row=>normalized(row.text)).filter(Boolean))
+    checked.data.deleted=deleted
+    checked.data.memories=(Array.isArray(checked.data.memories)?checked.data.memories:[]).filter(row=>row&&!deletedIds.has(String(row.id||''))&&!(normalized(row.text)&&deletedTexts.has(normalized(row.text))))
+    checked.data.policy={...c.policy}
+    const memory=checked.data
+    save(memory)
+    return {...checked.summary,count:memory.memories.filter(m=>!m?.已被取代).length,total:memory.memories.length,deleted:memory.deleted.length,traces:Array.isArray(memory.traces)?memory.traces.length:0,bytes:Buffer.byteLength(JSON.stringify(memory),'utf8')}
+  }
   const clear=()=>{const c=cfg(),f=storePath(storeDir);if(!existsSync(f))return false;if(lstatSync(f).isSymbolicLink())throw Error('长期记忆文件是符号链接，拒绝操作');const bak=f+'.clear-'+Date.now()+'.bak';renameSync(f,bak);writeStore(storeDir,blank(c.policy));return true}
   const consolidate=({sourceIds=[],sourceSnapshots=[],text='',importance=.6}={})=>{
     const data=readStore(storeDir,cfg().policy),ids=[...new Set(sourceIds.map(String))]

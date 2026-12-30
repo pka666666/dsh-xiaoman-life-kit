@@ -227,9 +227,14 @@ function contextFromData(data,{scene='chat',maxChars=450,memoryGateway=null}={})
     const d=derive(data.traits[id],id);if(d.stage!=='developing'||!d.direction)continue
     lines.push('• '+(d.direction>0?trait.higher:trait.lower)+'（仍在成长中，不是必须执行的命令）')
   }
+  // Owner-private relationship expressions never leave owner-facing scenes
+  // (main chat / duty). Public comments, public videos and Bilibili DMs to
+  // contacts only receive public-event style derived from public replies.
+  const ownerPrivateAllowed=scene==='chat'||scene==='duty'
   const styleRows=data.voiceStyle||[]
   for(const row of styleRows){
     const scope=row.scope==='public-event'?'public-event':'owner-private'
+    if(scope==='owner-private'&&!ownerPrivateAllowed)continue
     let liveById=new Map()
     try{
       const options=scope==='public-event'?{visibility:'public-event'}:privateEvidenceScope('owner-private','owner')

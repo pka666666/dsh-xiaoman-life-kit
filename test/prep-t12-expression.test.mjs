@@ -56,7 +56,7 @@ test('T12 S14 语言风格夹具：多日期本人回复证据通过；固定规
   }
 })
 
-test('T12 S14 场合尺度夹具：同一经历在闲聊/公开回复/私信可用，未知严肃场景默认不注入', t => {
+test('T12 S14 场合尺度夹具：owner-private 风格仅主人侧场景可见，公开/联系人私信与未知严肃场景不注入', t => {
   const f = languageFixture(t)
   f.growth.setEnabled(true)
   f.install()

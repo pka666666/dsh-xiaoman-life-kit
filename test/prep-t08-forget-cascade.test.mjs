@@ -167,7 +167,7 @@ test('S08 级联删除联动：真实门面+真实守门一次删除相关事实
   })
 })
 
-test('S08 已知缺口 G2（特征化）：相同候选证据的派生调用可在级联删除后重建同文记忆', async () => {
+test('S08 修复回归 G2：相同候选证据的派生调用在级联删除后不再重建同文记忆', async () => {
   await withGuardFacade(async ({ policyDir, facade }) => {
     const guard = createConservativeMemoryGuard({ dataDir: policyDir, now: () => 1798347000000 })
     const gateway = fakeEpisodeGateway()
@@ -181,17 +181,13 @@ test('S08 已知缺口 G2（特征化）：相同候选证据的派生调用可�
     assert.equal(memory.activeMemories().some(row => row.id === firstId), false)
     assert.equal(facade.exportBackup().memory.deleted.some(row => row.id === firstId), true)
 
-    // 同一派生请求重放：当前实现只看活跃条目是否重复，不核对删除账本。
+    // 同一派生请求重放：删除账本命中同文/同候选证据，不再重建。
     const replay = memory.addReflectedMemories(replayItem)
-    assert.equal(replay.added, 1, 'GAP-G2 复现：删除后的同文派生记忆被重新写入')
-    const revived = memory.activeMemories().find(row => row.id === replay.rows[0].id)
-    assert.ok(revived)
-    assert.notEqual(revived.id, firstId)
-    assert.equal(revived.text, fixture.deleteTarget.text + '（这是小满自己的推断或说法，未经独立核实，不能当作客观事实）')
-    // 记录证据：删除账本仍保留旧 id，但未阻止新派生条目
+    assert.equal(replay.added, 0, '删除后的同文派生记忆不再被重放写入')
+    assert.equal(replay.rows.length, 0)
+    assert.equal(memory.activeMemories().some(row => row.text.startsWith(fixture.deleteTarget.text)), false)
     const ledger = facade.exportBackup().memory.deleted.map(row => row.id)
-    assert.ok(ledger.includes(firstId))
-    assert.equal(ledger.includes(revived.id), false)
+    assert.deepEqual(ledger, [firstId])
   })
 })
 
@@ -220,7 +216,7 @@ test('S08 备份恢复（一）：删除后的备份保留 tombstone，恢复它
   })
 })
 
-test('S08 已知缺口 G1（特征化）：恢复删除前备份会把已删除记忆带回（facade restoreBackup）', async () => {
+test('S08 修复回归 G1：恢复删除前备份不会让已删除记忆复活（facade restoreBackup）', async () => {
   await withGuardFacade(async ({ facade }) => {
     const added = facade.addManual('主人喜欢乌龙茶', 0.8, ['饮料'])
     const preDelete = facade.exportBackup()
@@ -229,10 +225,13 @@ test('S08 已知缺口 G1（特征化）：恢复删除前备份会把已删除�
     assert.equal(postDelete.memory.deleted.length, 1)
 
     const restored = facade.restoreBackup(preDelete)
-    assert.equal(restored.count, 1)
-    assert.equal(restored.deleted, 0, 'GAP-G1 复现：删除账本被旧备份整体覆盖')
-    assert.ok(facade.activeMemories().some(row => row.text === '主人喜欢乌龙茶'), 'GAP-G1 复现：已删除内容经恢复复活')
-    assert.equal(facade.exportBackup().memory.deleted.length, 0)
+    assert.equal(restored.count, 0)
+    assert.equal(restored.deleted, 1, '当前删除账本不被旧备份覆盖')
+    assert.equal(facade.activeMemories().some(row => row.text === '主人喜欢乌龙茶'), false, '已删除内容不经恢复复活')
+    const after = facade.exportBackup().memory
+    assert.equal(after.deleted.length, 1)
+    assert.equal(after.deleted[0].id, added.id)
+    assert.equal(after.memories.some(row => row.id === added.id), false)
   })
 })
 

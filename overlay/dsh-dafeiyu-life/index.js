@@ -1906,7 +1906,9 @@ logger:{warn:m=>log('统一待办回访：'+m)}})
   // currently allowed growth/emotion/relationship projections are provided.
   // This is not a memory retrieval or a permission to message someone.
   const lifeVoiceContext=({scene='dm',uid='',query='',maxChars=7800,readOnly=false}={})=>{
-    const growthScene=scene==='comment'?'comment':['main','planner'].includes(scene)?'chat':'dm'
+    const isOwnerDm=String(uid||'')!==''&&String(uid)===String(cfg.dmOwnerUid||'')
+    const growthScene=['comment','social-share','dynamic'].includes(scene)?'comment'
+      :['main','planner','owner-dm'].includes(scene)||(scene==='dm'&&isOwnerDm)?'chat':'dm'
     const growth=buildGrowthContext(stateDir,{scene:growthScene,query:String(query||'').slice(0,500),maxChars:950})
     // Optional simulated state must not erase the whole identity on a read
     // error. The planner already reports unavailable state independently.

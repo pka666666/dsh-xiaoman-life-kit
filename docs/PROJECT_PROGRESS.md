@@ -392,3 +392,10 @@
 - 实测（Windows Node v22.23.4）：新增 T10 7/7、T08 隐私 3/3、继承四项 21/21 PASS；`node scripts/check-all.mjs` 4/4 门禁、64 个测试文件 404/404 PASS。均为离线 L0，不含真实 Host/QQ/B站/模型证据。
 - 发现：T12 owner-private 语言风格会注入公开 `comment`/`video` 场景（`index.js` 将 `social-share`/`dynamic`/`owner-dm` 映射为 `dm`/`chat`）；T08 G1/G2/G3（恢复复活、派生重放、已排队分享不随遗忘撤销）；T10 缺少拒收话题停止推荐与跨渠道去重（夹具显式声明）；已分享后下一次 tick 仍有一次 inner 内部分析调用（观察项）。分类：现有能力可复用、需局部修复（T12-FIX-1、G1/G2/G3、T10/T12 拒收与跨渠道）、需核心重构（派生内容统一 tombstone、跨渠道打扰预算与兴趣/拒收状态所有权）、证据不足（全部真实环境与模型体验）。
 - 下一步：独立分支 `codex/t08-t12-local-fixes-20261230` 仅做低风险局部修复与回归（场景范围过滤、删除账本核对、门面 tombstone 合并），不扩展功能/不改状态所有权架构；其余需设计评审。T07 未放行，T08–T12 未验收。
+
+## 2026-12-30 T08/T12 局部缺陷修复候选（分支 codex/t08-t12-local-fixes-20261230）
+
+- 基于 `codex/t08-t12-prep-20261230` @ `0971002`。仅三处局部修复：① `personality-evolution.mjs` 按场景过滤 owner-private 语言风格，`index.js` 修正公开动态/分享与 owner 私信的成长场景映射；② `long-term-memory.mjs` `addReflectedMemories` 核对删除账本，阻止同文/同候选证据重放复活；③ `restoreBackup` 合并当前与备份删除账本并过滤已删条目（门面层 G1）。同步重生成 `patches/dsh-dafeiyu-life-final-sync.patch`（仅 Life 三文件增量，OneBot 未变）。
+- 同步更新受影响测试期望：`test/prep-t12-expression.test.mjs`、`test/qq-language-style-growth.test.mjs`（原期望 owner-private 风格进入 comment/dm，按需求纠正为不进入）、`test/prep-t08-forget-cascade.test.mjs` G1/G2 改为修复回归；新增 `test/t12-scope-isolation.test.mjs`、`test/t08-memory-delete-fix.test.mjs`。详见 [T08/T12 局部缺陷修复候选](T08_T12_LOCAL_FIXES_20261230.md)。
+- 实测（Windows Node v22.23.4）：`node scripts/check-all.mjs` 4/4 门禁、66 文件 408/408 PASS；`verify-patch-coverage` 通过；`verify-patch-apply --local-archives` Life 54 / OneBot 36 逐字节一致，agreement/memory 探针与 Session handover 通过；`XIAOMAN_AST_AUDIT=1` AST 440/1107/666/0/4/2、分类 132/308/0 不变，forbidden/expandedCycles 为空。
+- 未做：G3 outbox 证据引用、T10 拒收话题/跨渠道去重、T12 被拒表情反馈、`data-backup.mjs` 完整恢复链、真实 Host/QQ/B站/模型验证；需接口/状态所有权评审。T07 未放行，T08–T12 未验收。
