@@ -11,6 +11,28 @@ const deny = reason => ({ok:false, reason})
 const hex = /^[a-f0-9]{64}$/
 const MODES = ['live', 'isolated-simulation']
 
+/** The planner passes a platform account tag, not the agreement's composite
+ * owner scope. Bind both and the live generation/policy before any write. */
+export function bindPassiveObservationContext({accountTag, isCurrent, getBinding, scopeOf}={}) {
+  try {
+    if (!/^[a-f0-9]{16}$/.test(accountTag || '') || typeof isCurrent !== 'function' ||
+        typeof getBinding !== 'function' || typeof scopeOf !== 'function' || isCurrent() !== true) return null
+    const binding = getBinding(), scope = scopeOf(binding)
+    if (!binding || binding.accountTag !== accountTag || !hex.test(scope || '') ||
+        binding.generation === undefined || binding.policyRevision === undefined) return null
+    const {generation, policyRevision} = binding
+    const current = () => {
+      try {
+        if (isCurrent() !== true) return false
+        const live = getBinding()
+        return live?.accountTag === accountTag && live.generation === generation &&
+          live.policyRevision === policyRevision && scopeOf(live) === scope
+      } catch { return false }
+    }
+    return current() ? Object.freeze({scope, isCurrent:current}) : null
+  } catch { return null }
+}
+
 export function createPassiveAgreementRuntime({kernel, ledger, mode='live'}={}) {
   if (!MODES.includes(mode) || typeof kernel?.current !== 'function' ||
       typeof kernel?.checkOpportunity !== 'function' || typeof kernel?.retainOpportunity !== 'function' ||
@@ -44,7 +66,7 @@ export function createPassiveAgreementRuntime({kernel, ledger, mode='live'}={}) 
       })
       pending = null
       if (admission.ok !== true) return admission
-      const stored = ledger.record(observation)
+      const stored = ledger.record(observation, {agreementRef:{agreementId:admission.agreementId, revision:admission.revision}, isCurrent:context.isCurrent})
       if (stored?.ok !== true) return stored
       return kernel.retainOpportunity(context, admission)
     } catch { return deny('passive-observation-unavailable') }
