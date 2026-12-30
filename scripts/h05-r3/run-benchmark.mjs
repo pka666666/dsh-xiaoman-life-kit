@@ -213,6 +213,43 @@ function calibrateThreshold(rows, group) {
     : { threshold: null, reason: 'no-threshold-meets-calibration-precision-0.90', positives, negatives }
 }
 
+function precisionRecallAreas(rows, group) {
+  const samples = rows.filter(row => row.quality.ok)
+  const positiveCount = samples.filter(row => groupIsExpected(row, group)).length
+  if (positiveCount === 0 || positiveCount === samples.length) {
+    return { prAuc: null, averagePrecision: null, positiveCount, negativeCount: samples.length - positiveCount }
+  }
+  const sorted = [...samples].sort((a, b) => b.scores[group] - a.scores[group])
+  let tp = 0
+  let fp = 0
+  let previousRecall = 0
+  let previousPrecision = 1
+  let prAuc = 0
+  let averagePrecision = 0
+  let index = 0
+  while (index < sorted.length) {
+    const score = sorted[index].scores[group]
+    while (index < sorted.length && sorted[index].scores[group] === score) {
+      if (groupIsExpected(sorted[index], group)) tp += 1
+      else fp += 1
+      index += 1
+    }
+    const recall = tp / positiveCount
+    const precision = tp / (tp + fp)
+    const deltaRecall = recall - previousRecall
+    prAuc += deltaRecall * (previousPrecision + precision) / 2
+    averagePrecision += deltaRecall * precision
+    previousRecall = recall
+    previousPrecision = precision
+  }
+  return {
+    prAuc: Number(prAuc.toFixed(6)),
+    averagePrecision: Number(averagePrecision.toFixed(6)),
+    positiveCount,
+    negativeCount: samples.length - positiveCount,
+  }
+}
+
 function evaluate(rows, thresholds) {
   const testRows = rows.filter(row => row.split === 'test')
   const metrics = {}
@@ -258,9 +295,14 @@ function evaluate(rows, thresholds) {
         (bin.count ? bin.positiveCount / bin.count : 0)
       ), 0)
       : null
+    const ranking = precisionRecallAreas(confidenceRows, group)
     metrics[group] = {
       threshold: thresholds[group]?.threshold ?? null,
       tp, fp, fn, tn,
+      confusionMatrix: { truePositive: tp, falsePositive: fp, falseNegative: fn, trueNegative: tn },
+      prAuc: ranking.prAuc,
+      averagePrecision: ranking.averagePrecision,
+      rankingSupport: { positives: ranking.positiveCount, negatives: ranking.negativeCount },
       precision: Number(precision.toFixed(4)),
       recall: Number(recall.toFixed(4)),
       falsePositiveRate: Number(falsePositiveRate.toFixed(4)),
@@ -291,7 +333,14 @@ function evaluate(rows, thresholds) {
     const subset = weakMusic.filter(row => row.musicToBackgroundDb === db)
     const threshold = thresholds.music?.threshold
     const detected = subset.filter(row => threshold !== null && threshold !== undefined && row.quality.ok && row.scores.music >= threshold).length
-    weakMusicByDb[String(db)] = { detected, total: subset.length, recall: subset.length ? Number((detected / subset.length).toFixed(4)) : null }
+    const missed = subset.length - detected
+    weakMusicByDb[String(db)] = {
+      detected,
+      missed,
+      total: subset.length,
+      recall: subset.length ? Number((detected / subset.length).toFixed(4)) : null,
+      missRate: subset.length ? Number((missed / subset.length).toFixed(4)) : null,
+    }
   }
   const multiLabelRows = testRows.filter(row => expectedGroups(row).length > 1 && row.quality.ok)
   const multiLabelBothDetected = multiLabelRows.filter(row => expectedGroups(row).every(group => {
@@ -394,17 +443,30 @@ async function worker(threads) {
 
   const durationRows = results.filter(row => row.id.startsWith('wind-duration-'))
   const windowCoverage = []
-  for (const sourceRow of rows.filter(row => row.durationSeconds >= 10)) {
+  const windowSamples = SAMPLE_RATE * 10
+  const windowHopSamples = SAMPLE_RATE * 5
+  for (const sourceRow of rows.filter(row => row.split === 'test' && row.durationSeconds >= 10)) {
     const wave = sherpa.readWave(sourceRow.file)
-    const windowSamples = SAMPLE_RATE * 5
-    if (wave.samples.length <= windowSamples) continue
-    for (let offset = 0; offset + windowSamples <= wave.samples.length; offset += windowSamples) {
+    if (wave.samples.length < windowSamples) continue
+    for (let offset = 0; offset + windowSamples <= wave.samples.length; offset += windowHopSamples) {
       const segment = wave.samples.subarray(offset, offset + windowSamples)
+      const windowCpuBefore = process.cpuUsage()
+      const windowStart = process.hrtime.bigint()
       const events = computeOne(tagger, sherpa, segment, wave.sampleRate)
+      const computeMs = Number(process.hrtime.bigint() - windowStart) / 1e6
+      const windowCpu = process.cpuUsage(windowCpuBefore)
       windowCoverage.push({
         id: sourceRow.id,
+        split: sourceRow.split,
+        scenario: sourceRow.scenario,
+        expectedLabels: sourceRow.expectedLabels,
         startSeconds: Number((offset / wave.sampleRate).toFixed(3)),
         endSeconds: Number(((offset + windowSamples) / wave.sampleRate).toFixed(3)),
+        windowDurationSeconds: 10,
+        windowHopSeconds: 5,
+        overlapRatio: 0.5,
+        computeMs: Number(computeMs.toFixed(3)),
+        cpuMs: Number(((windowCpu.user + windowCpu.system) / 1000).toFixed(3)),
         quality: qualityOf(segment, wave.sampleRate),
         scores: scoreGroups(events),
       })
