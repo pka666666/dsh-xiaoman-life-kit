@@ -464,7 +464,7 @@ async function main() {
       calibration: dataset.rows.filter(row => row.split === 'calibration').length,
       test: dataset.rows.filter(row => row.split === 'test').length,
       support: dataset.rows.filter(row => row.split === 'support').length,
-      naturalFieldRecordings: 0,
+      naturalFieldRecordings: dataset.rows.filter(row => row.isFieldRecording === true).length,
       ownerSuppliedAudioRows: dataset.rows.filter(row => row.ownerSupplied === true).length,
       thirdPartyAudioDownloaded: false,
       locallyGeneratedSpeech: dataset.rows.filter(row => row.expectedLabels.includes('speech')).length,
