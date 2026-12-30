@@ -18,6 +18,7 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
+import { RETAINED_BOUNDARY } from './t02-retained-snapshot.mjs'
 
 export const COVERAGE_QQ = 'qq-foreground-projection-delta'
 export const COVERAGE_LIFE = 'host-model-call'
@@ -71,7 +72,9 @@ function scopeFromRow(row, source) {
       if (typeof writerRaw !== 'string' || !/^[a-f0-9]{8}$/.test(writerRaw)) return { status: 'invalid', key: null }
       writer = `|writer=${writerRaw}`
     }
-    return { status: 'valid', key: `${SOURCE_QQ}|generation=${raw}${writer}`, value: raw }
+    const tag=own(row,'accountTag')?row.accountTag:(isPlainObject(row.scope)&&own(row.scope,'accountTag')?row.scope.accountTag:undefined)
+    if(tag!==undefined&&(typeof tag!=='string'||!LIFE_ACCOUNT_TAG.test(tag)))return {status:'invalid',key:null}
+    return { status: 'valid', key: `${SOURCE_QQ}|generation=${raw}${writer}${tag===undefined?'':`|accountTag=${tag}`}`, value: raw }
   }
   const raw = own(row, 'accountTag') ? row.accountTag : (isPlainObject(row.scope) && own(row.scope, 'accountTag') ? row.scope.accountTag : undefined)
   if (typeof raw === 'string' && LIFE_ACCOUNT_TAG.test(raw)) return { status: 'valid', key: `${SOURCE_LIFE}|accountTag=${raw}`, value: raw }
@@ -211,7 +214,8 @@ export function parseDocument(text, { sourceName } = {}) {
         const version = own(parsed, 'schema') ? parsed.schema : parsed.version
         if (version !== expectedSchema) throw Error(`不支持的计量文档版本${where}: kind=${parsed.kind} version=${String(version)}（期望 ${expectedSchema}）`)
         if (!Array.isArray(parsed.rows)) throw Error(`计量文档结构非法${where}: kind=${parsed.kind} 缺少 rows 数组`)
-        return { rows: parsed.rows, unparsedLines: 0 }
+        const retainedWindow=parsed.coverageBoundary===RETAINED_BOUNDARY||['local-retained-ledger','local-journal-export'].includes(parsed.evidence)
+        return { rows: retainedWindow?parsed.rows.map(row=>isPlainObject(row)?{...row,coverageBoundary:RETAINED_BOUNDARY}:row):parsed.rows, unparsedLines: 0, ...(retainedWindow?{retainedWindow:true}:{}) }
       }
       if (own(parsed, 'schema') || own(parsed, 'version')) {
         const version = own(parsed, 'schema') ? parsed.schema : parsed.version
@@ -322,6 +326,8 @@ function summarizeSamples(samples, { deterministic }) {
 
 function buildTargetTotal(summary, { deterministic, gaps, fieldStats }) {
   const reasons = []
+  if(gaps.retainedWindow)reasons.push(RETAINED_BOUNDARY)
+  if(gaps.identityMissingRecords>0)reasons.push('record-identity-missing')
   if (!deterministic) reasons.push('dedup-or-conflict-indeterminate')
   if (gaps.invalidRecords > 0) reasons.push('invalid-records-present')
   if (gaps.unparsedLines > 0) reasons.push('unparsed-lines-present')
@@ -347,7 +353,7 @@ function buildTargetTotal(summary, { deterministic, gaps, fieldStats }) {
   }
 }
 
-function finalizeGroup(bucket, { sideInvalidRecords, unparsedLines }) {
+function finalizeGroup(bucket, { sideInvalidRecords, unparsedLines, retainedWindow }) {
   const uniqueMap = new Map()
   const conflictMap = new Map()
   const dedupScopeUnknownReasons = {}
@@ -391,14 +397,17 @@ function finalizeGroup(bucket, { sideInvalidRecords, unparsedLines }) {
   const conflicts = [...conflictMap.values()].map(conflict => ({ ...conflict, values: [...conflict.values.values()] }))
   for (const key of conflictKeys) uniqueMap.delete(key)
   const samples = [...uniqueMap.values()].map(entry => entry.sample)
-  const deterministic = conflictKeys.length === 0 && dedupScopeUnknownRecords === 0
+  const qqScopes=bucket.source===SOURCE_QQ?bucket.samples.filter(s=>s.dedupScopeStatus==='valid').map(s=>s.dedupScopeKey.includes('|accountTag=')):[]
+  const mixedAccountScope=qqScopes.includes(true)&&qqScopes.includes(false)
+  const deterministic = conflictKeys.length === 0 && dedupScopeUnknownRecords === 0 && !mixedAccountScope
   const inconclusiveReasons = []
   if (conflictKeys.length > 0) inconclusiveReasons.push('duplicate-conflict')
   if (dedupScopeUnknownRecords > 0) inconclusiveReasons.push('dedup-scope-unknown')
+  if(mixedAccountScope)inconclusiveReasons.push('mixed-tagged-and-legacy-qq-scope')
   const summary = summarizeSamples(samples, { deterministic })
   const targetTotal = buildTargetTotal(summary, {
     deterministic,
-    gaps: { invalidRecords: sideInvalidRecords, unparsedLines },
+    gaps: { invalidRecords: sideInvalidRecords, unparsedLines, retainedWindow, identityMissingRecords },
     fieldStats: summary.observedUsage.totalsCompleteness,
   })
   const groupInvalidRecords = bucket.invalidRecords
@@ -435,7 +444,7 @@ const makeBucket = (source, kind, granularity) => ({
 })
 
 /** 按来源分组的聚合结果；不同来源/粒度永不直接相加。仅当提供并通过校验的不重叠证明时生成 combined.metrics。 */
-export function aggregateRows(rows, { unparsedLines = 0, nonOverlapProof } = {}) {
+export function aggregateRows(rows, { unparsedLines = 0, nonOverlapProof, retainedWindow = false } = {}) {
   const invalidReasons = {}
   const buckets = new Map()
   let inputRecords = 0
@@ -447,6 +456,7 @@ export function aggregateRows(rows, { unparsedLines = 0, nonOverlapProof } = {})
   for (const row of rows ?? []) {
     inputRecords += 1
     if (!isPlainObject(row)) { invalidRecords += 1; bump(invalidReasons, 'not-object'); continue }
+    if(row.coverageBoundary===RETAINED_BOUNDARY)retainedWindow=true
     if (row.coverage === COVERAGE_QQ) {
       const bucket = bucketFor(SOURCE_QQ, KIND_QQ, GRANULARITY_QQ)
       bucket.inputRecords += 1
@@ -466,7 +476,7 @@ export function aggregateRows(rows, { unparsedLines = 0, nonOverlapProof } = {})
   }
   const groups = {}
   for (const bucket of buckets.values()) {
-    groups[bucket.source] = finalizeGroup(bucket, { sideInvalidRecords: invalidRecords, unparsedLines })
+    groups[bucket.source] = finalizeGroup(bucket, { sideInvalidRecords: invalidRecords, unparsedLines, retainedWindow })
   }
   const groupList = Object.values(groups)
   let combined
@@ -687,8 +697,8 @@ function emptyDiff(meta, leftPresent, rightPresent) {
 }
 
 export function compareMeasurements(leftDoc, rightDoc, { labelLeft = 'left', labelRight = 'right', leftProof, rightProof } = {}) {
-  const left = aggregateRows(leftDoc.rows ?? [], { unparsedLines: leftDoc.unparsedLines ?? 0, nonOverlapProof: leftProof })
-  const right = aggregateRows(rightDoc.rows ?? [], { unparsedLines: rightDoc.unparsedLines ?? 0, nonOverlapProof: rightProof })
+  const left = aggregateRows(leftDoc.rows ?? [], { unparsedLines: leftDoc.unparsedLines ?? 0, nonOverlapProof: leftProof, retainedWindow:leftDoc.retainedWindow===true||leftDoc.coverageBoundary===RETAINED_BOUNDARY||['local-retained-ledger','local-journal-export'].includes(leftDoc.evidence) })
+  const right = aggregateRows(rightDoc.rows ?? [], { unparsedLines: rightDoc.unparsedLines ?? 0, nonOverlapProof: rightProof, retainedWindow:rightDoc.retainedWindow===true||rightDoc.coverageBoundary===RETAINED_BOUNDARY||['local-retained-ledger','local-journal-export'].includes(rightDoc.evidence) })
   const sourceOrder = [...new Set([...left.sources, ...right.sources])]
   const diffGroups = {}
   for (const source of sourceOrder) {
@@ -927,3 +937,4 @@ export function main(argv = process.argv.slice(2)) {
 if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) {
   process.exitCode = main()
 }
+

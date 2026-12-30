@@ -11,6 +11,8 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import { pathToFileURL } from 'node:url'
+import { adaptLifeRow } from './t02-metering-compare.mjs'
+import { readRetainedSnapshot, RETAINED_BOUNDARY, isCounter, pickCounters } from './t02-retained-snapshot.mjs'
 
 const TAG = /^[a-f0-9]{16}$/
 const MAX_FILE = 2 * 1024 * 1024
@@ -23,14 +25,6 @@ const ALLOWED_KEYS = Object.freeze([
 const FILE_SUFFIXES = ['.jsonl', '.jsonl.old']
 
 const isPlainObject = value => value !== null && typeof value === 'object' && !Array.isArray(value)
-
-function safeLogFile(file) {
-  const stat = fs.lstatSync(file, { throwIfNoEntry: false })
-  if (!stat) return false
-  if (!stat.isFile() || stat.isSymbolicLink()) throw Error('日志路径不是普通文件或为符号链接')
-  if (stat.size > MAX_FILE) throw Error('日志文件超过读取上限')
-  return true
-}
 
 function tagsInDirectory(dir) {
   const tags = new Set()
@@ -57,14 +51,12 @@ export function exportLifeJournal({ journalDir, tag } = {}) {
     if (tags.length !== 1) throw Error(tags.length === 0 ? '日志目录中没有可导出的账号日志' : '日志目录含多个账号日志，请用 --tag 指定')
     resolvedTag = tags[0]
   }
-  const files = FILE_SUFFIXES.map(suffix => path.join(journalDir, resolvedTag + suffix))
+  const files = [...FILE_SUFFIXES].reverse().map(suffix => path.join(journalDir, resolvedTag + suffix))
   const rows = []
-  let filesRead = 0
-  for (const file of files) {
-    if (!safeLogFile(file)) continue
-    filesRead += 1
+  const snapshots=readRetainedSnapshot(files,MAX_FILE)
+  for (const snapshot of snapshots) {
     let lineNumber = 0
-    for (const line of fs.readFileSync(file, 'utf8').split('\n')) {
+    for (const line of snapshot.split('\n')) {
       lineNumber += 1
       if (!line.trim()) continue
       let parsed
@@ -74,18 +66,39 @@ export function exportLifeJournal({ journalDir, tag } = {}) {
       if (Object.prototype.hasOwnProperty.call(parsed, 'accountTag') && parsed.accountTag !== resolvedTag) {
         throw Error(`Life 调用日志第 ${lineNumber} 行 accountTag 与文件名不一致`)
       }
-      const safe = { accountTag: resolvedTag }
+      if(adaptLifeRow(parsed).error)throw Error(`Life 调用日志第 ${lineNumber} 行计量结构非法`)
+      const safe = { accountTag: resolvedTag, coverageBoundary: RETAINED_BOUNDARY }
       for (const key of ALLOWED_KEYS) {
-        if (Object.prototype.hasOwnProperty.call(parsed, key)) safe[key] = parsed[key]
+        if (!Object.prototype.hasOwnProperty.call(parsed,key))continue
+        const value=parsed[key]
+        if(key==='tokenUsage') {
+          if(value==='not-reported'||value===null)safe[key]=value
+          else safe[key]=pickCounters(value,['inputTokens','outputTokens','cacheReadTokens','cacheWriteTokens','totalTokens','reasoningTokens'])
+        }else if(key==='at'){
+          if(typeof value!=='string'||!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/.test(value)||!Number.isFinite(Date.parse(value)))throw Error('Life 日志时间字段非法')
+          safe[key]=value
+        }else if(key==='invocationId'){
+          if(typeof value!=='string'||!/^[a-f0-9-]{36}$/i.test(value))throw Error('Life 日志调用标识非法')
+          safe[key]=value
+        }else if(key==='admitted'){
+          if(typeof value!=='boolean')throw Error('Life 日志准入字段非法');safe[key]=value
+        }else if(key==='schemaVersion'||key.endsWith('Ms')){
+          if(value!==null&&!isCounter(value))throw Error('Life 日志数值字段非法');safe[key]=value
+        }else{
+          // Route/scene labels are metadata, never arbitrary structured values or free text.
+          if(value!==null&&(typeof value!=='string'||!/^[A-Za-z0-9._-]{0,72}$/.test(value)))throw Error('Life 日志标签字段非法')
+          safe[key]=value
+        }
       }
       rows.push(safe)
     }
   }
-  if (!filesRead || rows.length === 0) throw Error('该账号日志为空或不存在，不能导出为零记录')
+  if (!snapshots.length || rows.length === 0) throw Error('该账号日志为空或不存在，不能导出为零记录')
   return {
     kind: 'life-invocation-journal',
     schema: 1,
     evidence: 'local-journal-export',
+    coverageBoundary: RETAINED_BOUNDARY,
     note: '来自 Life 脱敏调用日志的只读导出；账号作用域取自文件名 tag，仅含字段白名单；不构成完整账单，费用未知。',
     rows,
   }
@@ -120,3 +133,4 @@ export function main(argv = process.argv.slice(2)) {
 if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) {
   process.exitCode = main()
 }
+
