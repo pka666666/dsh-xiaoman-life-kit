@@ -41,12 +41,27 @@ function digest(path) {
   return createHash('sha256').update(readFileSync(path)).digest('hex')
 }
 
+function replaceInsensitive(source, search, replacement) {
+  const lowerSource = source.toLowerCase()
+  const lowerSearch = search.toLowerCase()
+  let cursor = 0
+  let index = lowerSource.indexOf(lowerSearch, cursor)
+  let result = ''
+  while (index >= 0) {
+    result += source.slice(cursor, index) + replacement
+    cursor = index + search.length
+    index = lowerSource.indexOf(lowerSearch, cursor)
+  }
+  return result + source.slice(cursor)
+}
+
 function redactLocalPaths(value) {
   let output = String(value || '')
   const roots = [WORK_DIR, MODEL_DIR, AUDIO_DIR, RESULTS_DIR, RUNTIME_DIR].filter(Boolean).sort((a, b) => b.length - a.length)
   for (const root of roots) {
-    const escaped = root.replace(/[.*+?^\${}()|[\]\\]/g, '\\function directoryBytes(path) {')
-    output = output.replace(new RegExp(escaped, 'gi'), '<H05_R3_LOCAL_PATH>')
+    output = replaceInsensitive(output, root, '<H05_R3_LOCAL_PATH>')
+    const slashRoot = root.split('\\').join('/')
+    if (slashRoot !== root) output = replaceInsensitive(output, slashRoot, '<H05_R3_LOCAL_PATH>')
   }
   return output
 }
