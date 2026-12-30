@@ -48,7 +48,7 @@
 | T10 | 自主生活、情绪与关系反馈 | 未启动（新基线验收） | 机制已有，但跨天兴趣、情绪回忆、反馈后分享变化和跨端去重缺少新基线证据 | T08/T09 后进行跨天观察，不预先削减自主节律 |
 | T11 | 复杂任务与技能复用 | 部分完成 | 后台任务框架、取消与状态隔离有实现和受控测试；复杂多步改口、部分恢复及 Skill 读取/权限重绑定仍需完整场景验收 | 补 S12/S13；复用技能时重新绑定当前身份与授权 |
 | T12 | 语言、梗与表情包 | 部分完成 | 已有语言风格成长、梗/表情包相关实现与局部回归；长期表达质量、场景尺度和拒绝后不再使用仍需验收 | 按 S14 对比私聊、群聊、严肃任务和拒绝反馈 |
-| T13 | 故障、配置与恢复 | 部分完成 | 隔离真实文件系统已修复并验证普通身份记忆恢复不复活删除项，补上备份锁所有权和失败阶段诊断；CI 52654802341 首次同秒失败底层根因、真实 Host 恢复与 S15/S16 联合验收仍未关闭 | 运行候选 Windows CI，按 phase/errorCode 定位备份偶发；完成获授权的真实 Host 恢复与回退验收 |
+| T13 | 故障、配置与恢复 | 部分完成 | 隔离真实文件系统已修复并验证普通身份记忆恢复不复活删除项，补上备份锁所有权和失败阶段诊断；[CI run](https://github.com/pka666666/dsh-xiaoman-life-kit/actions/runs/52654802341) 首次同秒失败底层根因、真实 Host 恢复与 S15/S16 联合验收仍未关闭 | 运行候选 Windows CI，按 phase/errorCode 定位备份偶发；完成获授权的真实 Host 恢复与回退验收 |
 | T14 | 体验和真实费用对照 | 部分完成 | 有 Token 观测与性能微基准；没有足够真实长期样本证明总费用变化，也未完成完整体验配对对照 | 先补数据覆盖与质量基线，再在获准条件下观察真实使用 |
 | T15 | 小范围切换与回退 | 未启动 | 没有本基线下获批并完成的真实切换与回退证据 | T14 达标且获得对应执行授权后进行 |
 | T16 | 总体验收与交接 | 未启动 | 全部 S01–S16 与六项目标尚未形成可独立复现的完整证据包 | 最后执行，按实际可放行范围出具验收与维护交接 |
@@ -381,5 +381,5 @@
 - 基线 `0f4853bf9f7ce2001dd99f496f145f3d6c8024fc`，独立 worktree 开发；未修改 main、集成分支、锁定设计、记忆写入内核或生产数据。详见 [S06 专项报告](S06_BACKUP_RECOVERY_20261230.md)。
 - 真实复现并修复普通长期身份记忆恢复缺陷：`restoreLifeMemoryBackup -> restoreBackupFiles` 原直接覆盖 `long-term-memory/dafeiyu.json`，旧备份会清空当前删除账本并复活已删除记忆。新增共享 tombstone 合并规则，普通恢复与冷回退共用；隔离完整发行树直接调用普通入口，验证删除项不复活、墓碑及保留项不丢失。未用 facade 或版本冷回退替代该验证。
 - 备份模块新增锁 owner token，仅释放当前调用自己的锁；新增 `phase/errorCode` 诊断、完整同秒失败对象输出、锁所有权与 rename `EPERM` 故障注入回归。
-- 核对 CI run `52654802341` attempt 1：job `162948559585`，HEAD `c5b3399585d95520dbb6e1817dc16237dfe6de7d`，Windows Node 24 在 `test/memory-backup.test.mjs:147` 同秒备份循环得到 `r.ok=false`；attempt 2 未改代码通过。原证据没有底层 `reason/errorCode`，当前无管理员权限下载 job logs，故偶发根因未确认，不把重试或锁修复宣称为根因关闭。
+- 核对 [CI run](https://github.com/pka666666/dsh-xiaoman-life-kit/actions/runs/52654802341) attempt 1：[job](https://github.com/pka666666/dsh-xiaoman-life-kit/actions/runs/52654802341/job/162948559585)，HEAD `c5b3399585d95520dbb6e1817dc16237dfe6de7d`，Windows Node 24 在 `test/memory-backup.test.mjs:147` 同秒备份循环得到 `r.ok=false`；attempt 2 未改代码通过。原证据没有底层 `reason/errorCode`，当前无管理员权限下载 job logs，故偶发根因未确认，不把重试或锁修复宣称为根因关闭。
 - 本机验证：`check-all` 4/4 门禁、61 文件 388/388 PASS；隔离 staging 91/91、恢复 9 PASS / 0 FAIL、隔离切换与回退 PASS；同秒压力 1000/1000 成功；AST 发行门禁 Life 55 / OneBot 36 逐字节一致，441 nodes / 1108 edges / 0 unresolved / 4 dynamic / 2 historical cycles，禁止边和扩张循环为空。候选分支 Windows CI 待推送后记录；生产 Host、真实恢复和 S15/S16 联合实机未执行，T13 仍部分完成。

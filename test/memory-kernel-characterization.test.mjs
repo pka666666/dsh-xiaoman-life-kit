@@ -17,6 +17,7 @@ import {
   MEMORY_BACKUP_FORMAT,
   MEMORY_BACKUP_SCHEMA,
 } from '../overlay/dsh-dafeiyu-life/lib/identity-memory-store.mjs'
+import { mergeIdentityMemoryDeletionTombstones } from '../overlay/dsh-dafeiyu-life/lib/identity-memory-restore.mjs'
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const __test = createIdentityMemoryStoreKernel({
@@ -282,6 +283,7 @@ async function loadFacadeFactory(overrides = {}) {
     preserveSearchGoal: value => value,
     createIdentityMemoryStoreKernel, DEFAULT_MEMORY_POLICY, IDENTITY_FILE, MAX_FILE, MAX_MEMORIES,
     IDENTITY_MEMORY_MAX_FILE_BYTES, MEMORY_BACKUP_FORMAT, MEMORY_BACKUP_SCHEMA,
+    mergeIdentityMemoryDeletionTombstones,
     createSessionMessageBurstController: () => ({ dispose() {}, start: () => ({ ok: false }) }),
     messageBurstInstruction: () => '',
     createMainSessionMemoryToolAdapter,
@@ -327,6 +329,46 @@ test('identity memory facade persists through the extracted kernel and reopens t
       reopened.stop()
     }
   } finally {
+    cleanup(dir)
+  }
+})
+
+test('identity memory facade restoreBackup replays current deletions without deleting same-text distinct-id rows', async () => {
+  const dir = tempDir()
+  const createLongTermMemory = await loadFacadeFactory()
+  const memory = createLongTermMemory({
+    dataDir: dir,
+    getConfig: () => ({}),
+    defineTool: spec => spec,
+    logger: { warn() {} },
+  })
+  try {
+    fs.mkdirSync(memory.storeDir, { recursive: true })
+    const identityPath = path.join(memory.storeDir, IDENTITY_FILE)
+    const row = (id, text) => ({
+      id, text, at: '2026-12-28T00:00:00.000Z', createdAt: '2026-12-28T00:00:00.000Z',
+      category: 'event', importance: 0.5, tags: [], source: 'owner', sourceKey: '', evidenceKeys: [],
+    })
+    const state = (memories, deleted = []) => ({
+      version: 3, scope: 'dafeiyu-identity', policy: {}, memories, traces: [], deleted,
+      migration: { legacySessionFiles: [] },
+    })
+    const write = value => fs.writeFileSync(identityPath, JSON.stringify(value, null, 2) + '\n')
+    const sameText = '同文但不同 ID 的合法记忆'
+    write(state([row('mem-deleted', sameText), row('mem-other', sameText), row('mem-keep', '独立保留项')]))
+    const backup = memory.exportBackup()
+    write(state(
+      [row('mem-other', sameText), row('mem-keep', '独立保留项')],
+      [{ ...row('mem-deleted', sameText), deletedAt: '2026-12-29T00:00:00.000Z' }],
+    ))
+    const summary = memory.restoreBackup(backup)
+    const after = JSON.parse(fs.readFileSync(identityPath, 'utf8'))
+    assert.deepEqual(after.memories.map(m => m.id).sort(), ['mem-keep', 'mem-other'])
+    assert.deepEqual(after.deleted.map(m => m.id), ['mem-deleted'])
+    assert.equal(summary.total, 2)
+    assert.equal(summary.deleted, 1)
+  } finally {
+    memory.stop()
     cleanup(dir)
   }
 })

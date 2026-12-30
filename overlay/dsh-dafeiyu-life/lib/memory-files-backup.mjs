@@ -22,12 +22,28 @@ const STALE_LOCK_MS = 6 * 3600 * 1000
 
 const USER_ERROR = message => Object.assign(new Error(message), { userError: true })
 
-/** Remove only the lock owned by this backup invocation; never delete a replacement owner's lock. */
-export function releaseMemoryBackupLock({ lockFile, token } = {}) {
+/**
+ * Remove only the lock owned by this backup invocation; never delete a replacement owner's lock.
+ * If the token write failed after this invocation created the lock, an empty/partial file may
+ * still be removed only while the exact file object created here remains at lockFile.
+ */
+export function releaseMemoryBackupLock({ lockFile, token, created = false, createdStat = null } = {}) {
   if (!lockFile || !token) return false
   try {
-    const current = JSON.parse(fs.readFileSync(lockFile, 'utf8'))
-    if (current?.token !== token) return false
+    let current
+    let parsed = false
+    try {
+      current = JSON.parse(fs.readFileSync(lockFile, 'utf8'))
+      parsed = true
+    } catch { /* empty/partial token write, vanished file, or unreadable content */ }
+    if (parsed) {
+      if (current?.token !== token) return false
+      fs.unlinkSync(lockFile)
+      return true
+    }
+    if (!created || !createdStat) return false
+    const stat = fs.statSync(lockFile)
+    if (stat.dev !== createdStat.dev || stat.ino !== createdStat.ino) return false
     fs.unlinkSync(lockFile)
     return true
   } catch { return false }
@@ -109,8 +125,39 @@ export function localDay(date = new Date()) {
 
 const hashFile = file => new Promise((resolve, reject) => {
   const h = crypto.createHash('sha256'); const stream = fs.createReadStream(file)
-  stream.on('data', chunk => h.update(chunk)); stream.on('end', () => resolve(h.digest('hex'))); stream.on('error', reject)
+  let ended = false, closed = false, settled = false
+  const finish = () => {
+    if (!ended || !closed || settled) return
+    settled = true
+    resolve(h.digest('hex'))
+  }
+  stream.on('data', chunk => h.update(chunk))
+  stream.on('end', () => { ended = true; finish() })
+  stream.on('close', () => { closed = true; finish() })
+  stream.on('error', error => {
+    if (settled) return
+    settled = true
+    reject(error)
+  })
 })
+
+const sleep = ms => new Promise(resolve => setTimeout(resolve, ms))
+
+// Windows can transiently reject a directory rename with EPERM/EBUSY/EACCES
+// while a just-written file is still being released or scanned. Retry this
+// commit step a bounded number of times, never replacing an existing target.
+async function commitBackupDirectory(stagingDir, finalDir, { attempts = 6 } = {}) {
+  for (let attempt = 1; ; attempt++) {
+    try {
+      fs.renameSync(stagingDir, finalDir)
+      return
+    } catch (error) {
+      const retryable = error?.code === 'EPERM' || error?.code === 'EBUSY' || error?.code === 'EACCES'
+      if (attempt >= attempts || !retryable || fs.existsSync(finalDir)) throw error
+      await sleep(20 * attempt)
+    }
+  }
+}
 
 function walkFiles(rootDir, rel = '', out = []) {
   const abs = rel ? path.join(rootDir, rel) : rootDir
@@ -194,20 +241,30 @@ export async function runBackup({ config: rawConfig, now = new Date(), log = () 
   const lockFile = path.join(destination, '.memory-backup.lock')
   let lockFd = null
   let lockToken = ''
+  let lockCreated = false
+  let lockStat = null
+  const recordCreatedLock = () => {
+    lockCreated = true
+    try { lockStat = fs.fstatSync(lockFd) } catch {
+      try { lockStat = fs.statSync(lockFile) } catch { lockStat = null }
+    }
+  }
   let stagingCreated = null
   let phase = 'lock'
   try {
     try {
-      lockFd = fs.openSync(lockFile, 'wx', 0o600)
       lockToken = crypto.randomUUID()
+      lockFd = fs.openSync(lockFile, 'wx', 0o600)
+      recordCreatedLock()
       fs.writeSync(lockFd, JSON.stringify({ pid: process.pid, startedAt: new Date().toISOString(), token: lockToken }))
     } catch (error) {
       if (error?.code !== 'EEXIST') throw error
       let stat = null; try { stat = fs.statSync(lockFile) } catch { /* race */ }
       if (stat && Date.now() - stat.mtimeMs > STALE_LOCK_MS) {
         try { fs.unlinkSync(lockFile) } catch { /* ignore */ }
-        lockFd = fs.openSync(lockFile, 'wx', 0o600)
         lockToken = crypto.randomUUID()
+        lockFd = fs.openSync(lockFile, 'wx', 0o600)
+        recordCreatedLock()
         fs.writeSync(lockFd, JSON.stringify({ pid: process.pid, startedAt: new Date().toISOString(), token: lockToken, staleLockReplaced: true }))
       } else return { ok: false, busy: true, reason: 'another-backup-running', lockFile }
     }
@@ -291,7 +348,7 @@ export async function runBackup({ config: rawConfig, now = new Date(), log = () 
     phase = 'manifest'
     fs.writeFileSync(path.join(stagingDir, 'manifest.json'), JSON.stringify(manifest, null, 2), { encoding: 'utf8', mode: 0o600 })
     phase = 'commit'
-    fs.renameSync(stagingDir, finalDir)
+    await commitBackupDirectory(stagingDir, finalDir)
     stagingCreated = null
     phase = 'prune'
     const pruned = pruneMemoryBackups({ destination, keepDays: config.keepDays, now: finishedAt, log })
@@ -307,7 +364,7 @@ export async function runBackup({ config: rawConfig, now = new Date(), log = () 
     if (stagingCreated) { try { fs.rmSync(stagingCreated, { recursive: true, force: true }) } catch { /* ignore */ } }
     if (lockFd !== null) {
       try { fs.closeSync(lockFd) } catch { /* ignore */ }
-      releaseMemoryBackupLock({ lockFile, token: lockToken })
+      releaseMemoryBackupLock({ lockFile, token: lockToken, created: lockCreated, createdStat: lockStat })
     }
   }
 }
