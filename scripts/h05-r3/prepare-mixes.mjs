@@ -123,9 +123,11 @@ if (ownerManifestPath) {
   for (const item of ownerManifest.rows) {
     if (!/^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$/.test(item.id || '')) throw new Error('invalid owner audio id')
     if (!['calibration', 'test'].includes(item.split)) throw new Error('owner audio split must be calibration or test')
-    if (!Array.isArray(item.expectedLabels) || item.expectedLabels.some(label => !allowedLabels.has(label))) {
+    if (!Array.isArray(item.expectedLabels) || item.expectedLabels.some(label => !allowedLabels.has(label)) ||
+      new Set(item.expectedLabels).size !== item.expectedLabels.length) {
       throw new Error('invalid owner audio expectedLabels for ' + item.id)
     }
+    if (item.humanReviewed !== true) throw new Error('humanReviewed: true attestation is required for ' + item.id)
     if (typeof item.license !== 'string' || !item.license.trim()) throw new Error('owner audio license attestation is required for ' + item.id)
     if (!/^[a-f0-9]{64}$/i.test(item.sha256 || '')) throw new Error('owner audio SHA-256 is required for ' + item.id)
     if (!existsSync(item.file)) throw new Error('owner audio file missing: ' + item.file)
@@ -149,6 +151,8 @@ if (ownerManifestPath) {
       ownerSupplied: true,
       isFieldRecording: item.isFieldRecording === true,
       license: item.license,
+      humanReviewed: true,
+      musicToBackgroundDb: Number.isFinite(item.musicToBackgroundDb) ? item.musicToBackgroundDb : null,
     })
   }
 }
