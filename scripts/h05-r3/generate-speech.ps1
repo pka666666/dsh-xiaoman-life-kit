@@ -31,6 +31,7 @@ foreach ($item in $cases) {
   $path = Join-Path $OutputDir ($item.Id + '.wav')
   $synth = [System.Speech.Synthesis.SpeechSynthesizer]::new()
   try {
+    $voiceInfo = $synth.Voice
     $synth.Rate = [int]$item.Rate
     $synth.SetOutputToWaveFile($path, $format)
     $synth.Speak([string]$item.Text)
@@ -52,13 +53,17 @@ foreach ($item in $cases) {
     sampleRate = 16000
     channels = 1
     syntheticOriginal = $true
+    voiceName = $voiceInfo.Name
+    voiceCulture = $voiceInfo.Culture.Name
+    voiceGender = [string]$voiceInfo.Gender
+    voiceAge = [string]$voiceInfo.Age
   }
 }
 
 $manifest = [pscustomobject]@{
   schema = 'h05-r3.windows-sapi-speech.v1'
   generator = 'scripts/h05-r3/generate-speech.ps1'
-  voice = 'Windows SAPI default installed voice; exact voice recorded by runner'
+  voices = @($rows | ForEach-Object { $_.voiceName } | Sort-Object -Unique)
   license = 'Locally generated speech from the Windows system TTS voice; no external audio file.'
   rows = $rows
 }
