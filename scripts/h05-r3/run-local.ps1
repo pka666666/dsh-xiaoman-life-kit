@@ -62,7 +62,8 @@ try {
   node scripts/h05-r3/download-assets.mjs
   if ($LASTEXITCODE -ne 0) { throw 'model asset download or SHA-256 verification failed' }
 
-  npm install --prefix "$env:H05_R3_RUNTIME_DIR" --no-save --no-audit --no-fund --package-lock=false sherpa-onnx-node@1.13.8
+  '{"private":true}' | Set-Content -LiteralPath (Join-Path $env:H05_R3_RUNTIME_DIR 'package.json') -Encoding ASCII
+  npm install --prefix "$env:H05_R3_RUNTIME_DIR" --no-save --no-audit --no-fund --package-lock=true sherpa-onnx-node@1.13.8
   if ($LASTEXITCODE -ne 0) { throw 'isolated sherpa-onnx-node@1.13.8 install failed' }
 
   node scripts/h05-r3/generate-audio.mjs
