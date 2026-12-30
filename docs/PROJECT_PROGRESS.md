@@ -399,3 +399,9 @@
 - 代码提交 `4513bfb`：新增 `scripts/verify-t02-token-projection-host.mjs`（只读加载安装版 `@deepseek-ai/dsh-token-meter@0.3.0-rc.5` 的真实 `tokenUsageProjectionDefinition`，5 项合成 Session 投影顺序/替换/重试/优先级/迟到更新全部 PASS，不启动生产 profile、不联网、不调模型）；新增 `scripts/t02-life-journal-export.mjs`（按文件名 tag 只读导出 Life 脱敏日志、字段白名单、符号链接/过大/空/损坏/多账号报错）；`t02-metering-compare.mjs` 仅对精确旧版形状映射 `usage-not-reported` 并输出 `legacyFormatRecords`，其他缺 usageStatus 形状仍拒绝；新增 `test/t02-life-journal-export.test.mjs` 4 项。
 - 真实只读观察（未改正式数据、未读取正文/记忆/凭据）：生产 `model-invocations/<tag>.jsonl` 319,475 字节、1,130 行、0 坏行；旧版格式 1,128 行（`tokenUsage:'not-reported'`，无 schemaVersion/usageStatus/invocationId，completed 1,116 / failed 12），schemaVersion 3 行 2 行（均 reported、五字段完整，观测合计 685/674/1,024/0/2,383，无 total 不一致/重复）。真实导出对照：invalid 0、legacy 1,128、observed 2、unknown 1,128、覆盖率 0.18%、`targetTotal` unknown（`coverage-gaps-unknown`）、`cost` null/unknown；无账单/价目来源，真实费用未知，不以 token 估算。
 - 本机验证：`node scripts/check-all.mjs` 4/4 门禁、66 测试文件 434/434 通过；`verify-patch-apply --local-archives` Life 54 / QQ 36 一致；`verify-patch-coverage` 通过；安装版投影探针 5/5。远端 Draft PR #30 的 Windows CI（run 957，`a7190b1`）全流程 SUCCESS（含 pinned 发行补丁重放与 Acorn AST 审计）。未执行真实 QQ/B 站/模型/会话回放、真实跨进程锁/NTFS ACL、真实账单与长期配对体验。详见 `docs/T02_T14_METERING_COMPLETION_20261230.md` §7。
+
+
+## 2026-12-30 T02 保留计量证据完整性（独立增量）
+
+- 基于会话02候选 `9fead531dc91ac33ab5c649fd54c8309ebe8bd0d`，代码提交 `c1aa25e90a935757e97c468806cad5059adba718`。四项旧版失败反例：损坏行静默丢失、嵌套字段透传、有限保留量被当完整目标、QQ 账号作用域丢失。新增严格脱敏和快照一致性检查，保留来源/粒度/未知用量，旧导出边界与混合账号作用域不确定，未改生产运行时。
+- Windows Node24 隔离自测 30/30 通过（原 22 + 新 8）；[详细记录](testing/T02_RETAINED_EVIDENCE_INTEGRITY_20261230.md)。CI、真实日志兼容/账单/跨进程 writer 锁待证，未进行正式验收。保留 T07 门禁；待会话01/06/07/08 完成后统一负责人选择增量合流，不单独触碰 main/集成/生产或锁定设计。
