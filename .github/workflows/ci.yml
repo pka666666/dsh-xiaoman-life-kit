@@ -63,11 +63,18 @@ jobs:
           New-Item -ItemType Directory -Force -Path $env:H05_R3_WORK_DIR, $env:H05_R3_AUDIO_DIR, $env:H05_R3_RESULTS_DIR, $env:H05_R3_RUNTIME_DIR | Out-Null
           '{"private":true}' | Set-Content -LiteralPath (Join-Path $env:H05_R3_RUNTIME_DIR 'package.json') -Encoding ASCII
       - name: Check isolated test script syntax
+        shell: pwsh
         run: |
           node --check scripts/h05-r3/download-assets.mjs
           node --check scripts/h05-r3/generate-audio.mjs
           node --check scripts/h05-r3/prepare-mixes.mjs
           node --check scripts/h05-r3/run-benchmark.mjs
+          $tokens = $null
+          $parseErrors = $null
+          foreach ($path in @('scripts/h05-r3/generate-speech.ps1', 'scripts/h05-r3/run-local.ps1')) {
+            [System.Management.Automation.Language.Parser]::ParseFile((Resolve-Path $path), [ref]$tokens, [ref]$parseErrors) | Out-Null
+            if ($parseErrors.Count -gt 0) { throw ($path + ': ' + ($parseErrors | Out-String)) }
+          }
       - name: Download pinned Zipformer INT8, labels and license only
         run: node scripts/h05-r3/download-assets.mjs
       - name: Install pinned sherpa-onnx-node runtime in temporary test workspace
