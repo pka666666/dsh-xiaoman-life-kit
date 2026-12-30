@@ -71,6 +71,15 @@ if (labelRows < 500 || !labelText.startsWith('index,mid,display_name')) {
   throw new Error('unexpected AudioSet label file structure')
 }
 
+function publicAsset(asset) {
+  return {
+    name: asset.name,
+    sha256: asset.sha256,
+    bytes: asset.bytes,
+    expectedSha256: asset.expectedSha256,
+  }
+}
+
 const manifest = {
   schema: 'h05-r3.model-assets.v1',
   repository: MODEL_REPO,
@@ -89,7 +98,12 @@ const manifest = {
     runtimeIntegrity: 'sha512-MsDMBdhLFTZ1GwvcGSSQhnS7g/EA8OMH6IYysCVUOM7j8Icty9KRc0E6YT1A5fWBsZwRfKOeh88QC95aRvS8ag==',
     windowsX64OptionalDependencyIntegrity: 'sha512-oZF1c9VPOKtMwn83Bboc5XSWL+76BRoyB3eUuVnCknBKxwSULZU2Foia9VHWzU+n4I12rPsP6z6H9Rp1hD9o8g==',
   },
-  assets: { model, labels, readme, license },
+  assets: {
+    model: publicAsset(model),
+    labels: publicAsset(labels),
+    readme: publicAsset(readme),
+    license: publicAsset(license),
+  },
   labelCount: labelRows,
   downloadedModelExamples: false,
 }
