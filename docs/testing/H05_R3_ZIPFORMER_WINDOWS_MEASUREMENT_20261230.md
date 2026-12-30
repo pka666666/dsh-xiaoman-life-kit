@@ -109,9 +109,9 @@ management/status 已登记所有者在 2026-12-30 批准：
 - 同一模型连续 20 次推理后的 RSS 增长；
 - 0.5–20 秒时长和 5 秒窗口输出；
 - 非法输入异常后是否还能成功执行下一条合法推理；
-- 同步推理期间通过独立 worker 进程硬终止的取消与资源释放情况。
+- 同步推理期间通过独立 worker 进程硬终止的取消与资源释放情况；同时检查 AudioTagging/OfflineStream 是否暴露显式 close/destroy。
 
-sherpa-onnx-node 的 Node AudioTagging 包装层是同步 compute()，没有合作式 Abort/Cancel API。故取消试验只验证隔离 worker 进程硬终止，不能宣称原生推理支持协作取消。进程退出后由操作系统回收该进程资源。
+sherpa-onnx-node 的 Node AudioTagging 包装层是同步 compute()，没有合作式 Abort/Cancel API；AudioTagging 与 OfflineStream 包装层也未提供显式 close/destroy 方法。故取消试验只验证隔离 worker 进程硬终止，不能宣称原生推理支持协作取消。进程退出后由操作系统回收该进程资源。
 
 ### 5.1 结果状态
 
