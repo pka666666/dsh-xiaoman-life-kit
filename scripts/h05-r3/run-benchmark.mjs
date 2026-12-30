@@ -295,6 +295,7 @@ async function worker(threads) {
         id: sourceRow.id,
         startSeconds: Number((offset / wave.sampleRate).toFixed(3)),
         endSeconds: Number(((offset + windowSamples) / wave.sampleRate).toFixed(3)),
+        quality: qualityOf(segment, wave.sampleRate),
         scores: scoreGroups(events),
       })
     }
