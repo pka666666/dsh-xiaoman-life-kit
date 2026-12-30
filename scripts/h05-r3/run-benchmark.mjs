@@ -37,8 +37,13 @@ function digest(path) {
 
 function requireRuntime() {
   if (!RUNTIME_DIR) throw new Error('H05_R3_RUNTIME_DIR is required')
+  const runtimePackagePath = join(RUNTIME_DIR, 'node_modules', 'sherpa-onnx-node', 'package.json')
+  const runtimePackage = readJson(runtimePackagePath)
+  if (runtimePackage.version !== '1.13.8') throw new Error('unexpected sherpa-onnx-node version: ' + runtimePackage.version)
   const localRequire = createRequire(join(RUNTIME_DIR, 'package.json'))
-  return localRequire('sherpa-onnx-node')
+  const sherpa = localRequire('sherpa-onnx-node')
+  sherpa.__h05R3RuntimePackage = { name: runtimePackage.name, version: runtimePackage.version }
+  return sherpa
 }
 
 function createTagger(sherpa, threads) {
@@ -445,7 +450,7 @@ async function main() {
       labelCount: assetManifest.labelCount,
       license: assetManifest.license.declaredByModelCard,
     },
-    runtime: assetManifest.runtime,
+    runtime: { ...assetManifest.runtime, installedPackage: 'sherpa-onnx-node@1.13.8 (verified from temporary npm install)' },
     environment: workerResults[0].environment,
     dataset: {
       total: dataset.rows.length,
