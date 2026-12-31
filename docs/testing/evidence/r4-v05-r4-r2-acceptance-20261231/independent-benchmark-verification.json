@@ -1,0 +1,313 @@
+{
+  "checks": {
+    "labels_527_contiguous_unique": {
+      "ok": true,
+      "detail": {
+        "count": 527,
+        "sha256": "cdd1049833c4b86127c2773ac0d14a2754b6a6d0d1798002ed5c66e699708429"
+      }
+    },
+    "raw_events_complete_527_all_groups": {
+      "ok": true,
+      "detail": {
+        "rows": 199206,
+        "groups": 378,
+        "bad_rows": 0,
+        "incomplete_groups": 0,
+        "threads": [
+          1,
+          2,
+          4
+        ]
+      }
+    },
+    "scores_csv_group_scores_match_raw_events": {
+      "ok": true,
+      "detail": {
+        "mismatches": 0,
+        "null_mismatches": 0,
+        "rows": 378
+      }
+    },
+    "scores_csv_complete_event_metadata": {
+      "ok": true,
+      "detail": {
+        "mismatches": 0
+      }
+    },
+    "rtf_matches_compute_ms_div_1000_div_duration": {
+      "ok": true,
+      "detail": {
+        "mismatches": 0,
+        "sample_rtf_values": [
+          0.013887,
+          0.0135393,
+          0.0134161
+        ]
+      }
+    },
+    "thresholds_recomputed_match_summary": {
+      "ok": true,
+      "detail": {
+        "mismatches": []
+      }
+    },
+    "classification_metrics_recomputed_match_summary": {
+      "ok": true,
+      "detail": {
+        "mismatches": [],
+        "mismatch_count": 0
+      }
+    },
+    "weak_music_20_of_20_missed_below_threshold_per_thread": {
+      "ok": true,
+      "detail": {
+        "threadRowsTotal": 60,
+        "detected": 0,
+        "belowThreshold": 60,
+        "unknownScore": 0,
+        "perThread": 20
+      }
+    },
+    "performance_rtf_and_maxrss_units": {
+      "ok": true,
+      "detail": {
+        "mismatches": [],
+        "performance": [
+          {
+            "threads": 1,
+            "repeated10sP50Ms": 150.206,
+            "repeated10sRtfP50": 0.0150206,
+            "repeated10sRtfP95": 0.0167125,
+            "processMaxRssRaw": 659896,
+            "processMaxRssRawUnit": "kilobytes",
+            "processMaxRssBytes": 675733504,
+            "peakSampledRssBytes": 568594432
+          },
+          {
+            "threads": 2,
+            "repeated10sP50Ms": 109.407,
+            "repeated10sRtfP50": 0.0109407,
+            "repeated10sRtfP95": 0.0117566,
+            "processMaxRssRaw": 660660,
+            "processMaxRssRawUnit": "kilobytes",
+            "processMaxRssBytes": 676515840,
+            "peakSampledRssBytes": 572928000
+          },
+          {
+            "threads": 4,
+            "repeated10sP50Ms": 84.511,
+            "repeated10sRtfP50": 0.0084511,
+            "repeated10sRtfP95": 0.0088836,
+            "processMaxRssRaw": 661384,
+            "processMaxRssRawUnit": "kilobytes",
+            "processMaxRssBytes": 677257216,
+            "peakSampledRssBytes": 576638976
+          }
+        ]
+      }
+    },
+    "summary_score_semantics_complete_527": {
+      "ok": true,
+      "detail": {
+        "nativeComputeCall": "AudioTagging.compute(stream, labelCount)",
+        "requestedTopK": 527,
+        "labelCount": 527,
+        "expectedReturnedEventCount": 527,
+        "returnedEventCountsObserved": [
+          527
+        ],
+        "completeClassScoresObserved": true,
+        "topKTruncated": false,
+        "rowsWithTruncatedEvents": 0,
+        "rowsWithIncompleteOrInvalidScores": 0,
+        "classIndexUniquenessAndCompletenessValidated": true,
+        "classIndexValidationRule": "every inference must return exactly one event for each class index 0..labelCount-1 with matching label name; missing, duplicate, out-of-range, mismatched or non-finite scores reject the row to unknown",
+        "absentLabelScoreMeaning": "unknown; missing or invalid scores are never coerced to probability 0",
+        "groupScoreRule": "maximum probability among labels from that group present in returned events; null if none present or any returned score for the group is invalid",
+        "unknownScoreEncoding": "null in JSON; empty cell in scores.csv; group listed in unknown_score_groups",
+        "lowOrMissingMusicScoreIsNotAbsence": true,
+        "noMusicConclusionEmitted": true
+      }
+    },
+    "preflight_rejections_all_threads": {
+      "ok": true,
+      "detail": [
+        {
+          "threads": 1,
+          "all": true,
+          "cases": [
+            "empty-samples",
+            "input-too-short",
+            "non-finite-samples",
+            "non-finite-samples",
+            "unsupported-sample-rate"
+          ]
+        },
+        {
+          "threads": 2,
+          "all": true,
+          "cases": [
+            "empty-samples",
+            "input-too-short",
+            "non-finite-samples",
+            "non-finite-samples",
+            "unsupported-sample-rate"
+          ]
+        },
+        {
+          "threads": 4,
+          "all": true,
+          "cases": [
+            "empty-samples",
+            "input-too-short",
+            "non-finite-samples",
+            "non-finite-samples",
+            "unsupported-sample-rate"
+          ]
+        }
+      ]
+    },
+    "cancellation_hard_process_termination": {
+      "ok": true,
+      "detail": {
+        "ready": true,
+        "doneBeforeTermination": false,
+        "killRequested": true,
+        "startupTimeoutFired": false,
+        "startupTimeoutMs": 120000,
+        "cancelDelayAfterReadyMs": 40,
+        "exitCode": null,
+        "signal": "SIGTERM",
+        "stderr": "",
+        "outcome": "hard-process-termination-requested",
+        "cooperativeCancelApi": false
+      }
+    },
+    "dataset_natural_and_owner_zero": {
+      "ok": true,
+      "detail": {
+        "total": 127,
+        "calibration": 39,
+        "test": 87,
+        "support": 1,
+        "naturalFieldRecordings": 0,
+        "ownerSuppliedAudioRows": 0,
+        "thirdPartyAudioDownloaded": false,
+        "speechPositiveRows": 17,
+        "locallyGeneratedSpeechRows": 10,
+        "syntheticOriginalMusicRows": 19,
+        "ownerSuppliedMusicRows": 0,
+        "durationMetadataMissing": 0
+      }
+    },
+    "model_hashes_pinned": {
+      "ok": true,
+      "detail": {
+        "model": "69304b8a1b96bbe6b7d16c24079f0732c65faf3568a14cb82a8238c709afe76c",
+        "labels": "cdd1049833c4b86127c2773ac0d14a2754b6a6d0d1798002ed5c66e699708429"
+      }
+    },
+    "assets_manifest_matches_actual_files": {
+      "ok": true,
+      "detail": {
+        "model_actual": "69304b8a1b96bbe6b7d16c24079f0732c65faf3568a14cb82a8238c709afe76c",
+        "labels_actual": "cdd1049833c4b86127c2773ac0d14a2754b6a6d0d1798002ed5c66e699708429"
+      }
+    }
+  },
+  "issues": [],
+  "metrics_thread1": [
+    {
+      "group": "wind",
+      "threshold": null,
+      "tp": 0,
+      "fp": 0,
+      "fn": 21,
+      "tn": 66,
+      "precision": 0,
+      "recall": 0,
+      "f1": 0,
+      "prAuc": 0.225736,
+      "averagePrecision": 0.240733,
+      "brier": 0.245424,
+      "ece": 0.24221
+    },
+    {
+      "group": "rain",
+      "threshold": null,
+      "tp": 0,
+      "fp": 0,
+      "fn": 34,
+      "tn": 53,
+      "precision": 0,
+      "recall": 0,
+      "f1": 0,
+      "prAuc": 0.585766,
+      "averagePrecision": 0.598947,
+      "brier": 0.417673,
+      "ece": 0.417038
+    },
+    {
+      "group": "water",
+      "threshold": 0.12311965,
+      "tp": 6,
+      "fp": 0,
+      "fn": 0,
+      "tn": 81,
+      "precision": 1,
+      "recall": 1,
+      "f1": 1,
+      "prAuc": 1,
+      "averagePrecision": 1,
+      "brier": 0.044751,
+      "ece": 0.067709
+    },
+    {
+      "group": "speech",
+      "threshold": 0.91589057,
+      "tp": 8,
+      "fp": 0,
+      "fn": 2,
+      "tn": 77,
+      "precision": 1,
+      "recall": 0.8,
+      "f1": 0.8889,
+      "prAuc": 1,
+      "averagePrecision": 1,
+      "brier": 0.000678,
+      "ece": 0.017042
+    },
+    {
+      "group": "music",
+      "threshold": 0.35380375,
+      "tp": 8,
+      "fp": 0,
+      "fn": 24,
+      "tn": 55,
+      "precision": 1,
+      "recall": 0.25,
+      "f1": 0.4,
+      "prAuc": 0.733509,
+      "averagePrecision": 0.737835,
+      "brier": 0.28559,
+      "ece": 0.295309
+    },
+    {
+      "group": "other",
+      "threshold": 0.0047237,
+      "tp": 6,
+      "fp": 3,
+      "fn": 0,
+      "tn": 78,
+      "precision": 0.6667,
+      "recall": 1,
+      "f1": 0.8,
+      "prAuc": 0.924802,
+      "averagePrecision": 0.930556,
+      "brier": 0.072687,
+      "ece": 0.071711
+    }
+  ],
+  "issues_count": 0
+}

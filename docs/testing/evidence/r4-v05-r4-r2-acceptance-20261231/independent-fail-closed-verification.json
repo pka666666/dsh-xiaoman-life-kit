@@ -1,0 +1,472 @@
+{
+  "checks": [
+    {
+      "name": "label_index_loaded_527",
+      "ok": true,
+      "detail": {
+        "labelCount": 527
+      }
+    },
+    {
+      "name": "input-rejected:empty",
+      "ok": true,
+      "detail": {
+        "code": "empty-samples",
+        "errorName": "InputValidationError",
+        "createStreamCalls": 0,
+        "computeCalls": 0
+      }
+    },
+    {
+      "name": "input-rejected:one-sample",
+      "ok": true,
+      "detail": {
+        "code": "input-too-short",
+        "errorName": "InputValidationError",
+        "createStreamCalls": 0,
+        "computeCalls": 0
+      }
+    },
+    {
+      "name": "input-rejected:1599-samples",
+      "ok": true,
+      "detail": {
+        "code": "input-too-short",
+        "errorName": "InputValidationError",
+        "createStreamCalls": 0,
+        "computeCalls": 0
+      }
+    },
+    {
+      "name": "input-rejected:nan-sample",
+      "ok": true,
+      "detail": {
+        "code": "non-finite-samples",
+        "errorName": "InputValidationError",
+        "createStreamCalls": 0,
+        "computeCalls": 0
+      }
+    },
+    {
+      "name": "input-rejected:infinity-sample",
+      "ok": true,
+      "detail": {
+        "code": "non-finite-samples",
+        "errorName": "InputValidationError",
+        "createStreamCalls": 0,
+        "computeCalls": 0
+      }
+    },
+    {
+      "name": "input-rejected:8khz-rate",
+      "ok": true,
+      "detail": {
+        "code": "unsupported-sample-rate",
+        "errorName": "InputValidationError",
+        "createStreamCalls": 0,
+        "computeCalls": 0
+      }
+    },
+    {
+      "name": "input-rejected:nan-rate",
+      "ok": true,
+      "detail": {
+        "code": "unsupported-sample-rate",
+        "errorName": "InputValidationError",
+        "createStreamCalls": 0,
+        "computeCalls": 0
+      }
+    },
+    {
+      "name": "input-rejected:null-samples",
+      "ok": true,
+      "detail": {
+        "code": "invalid-samples-container",
+        "errorName": "InputValidationError",
+        "createStreamCalls": 0,
+        "computeCalls": 0
+      }
+    },
+    {
+      "name": "input-rejected:null-rate",
+      "ok": true,
+      "detail": {
+        "code": "unsupported-sample-rate",
+        "errorName": "InputValidationError",
+        "createStreamCalls": 0,
+        "computeCalls": 0
+      }
+    },
+    {
+      "name": "output-fail-closed:truncated-top5",
+      "ok": true,
+      "detail": {
+        "expectedCode": "incomplete-events",
+        "directCode": "incomplete-events",
+        "directErrorName": "NativeOutputValidationError",
+        "computeOneCode": "incomplete-events"
+      }
+    },
+    {
+      "name": "output-fail-closed:missing-one-526",
+      "ok": true,
+      "detail": {
+        "expectedCode": "incomplete-events",
+        "directCode": "incomplete-events",
+        "directErrorName": "NativeOutputValidationError",
+        "computeOneCode": "incomplete-events"
+      }
+    },
+    {
+      "name": "output-fail-closed:empty-events",
+      "ok": true,
+      "detail": {
+        "expectedCode": "empty-events",
+        "directCode": "empty-events",
+        "directErrorName": "NativeOutputValidationError",
+        "computeOneCode": "empty-events"
+      }
+    },
+    {
+      "name": "output-fail-closed:null-events",
+      "ok": true,
+      "detail": {
+        "expectedCode": "empty-events",
+        "directCode": "empty-events",
+        "directErrorName": "NativeOutputValidationError",
+        "computeOneCode": "empty-events"
+      }
+    },
+    {
+      "name": "output-fail-closed:out-of-range-index",
+      "ok": true,
+      "detail": {
+        "expectedCode": "class-index-out-of-range",
+        "directCode": "class-index-out-of-range",
+        "directErrorName": "NativeOutputValidationError",
+        "computeOneCode": "class-index-out-of-range"
+      }
+    },
+    {
+      "name": "output-fail-closed:mismatched-name",
+      "ok": true,
+      "detail": {
+        "expectedCode": "duplicate-event-name",
+        "directCode": "duplicate-event-name",
+        "directErrorName": "NativeOutputValidationError",
+        "computeOneCode": "duplicate-event-name"
+      }
+    },
+    {
+      "name": "output-fail-closed:mismatched-name-single",
+      "ok": true,
+      "detail": {
+        "expectedCode": "label-name-index-mismatch",
+        "directCode": "label-name-index-mismatch",
+        "directErrorName": "NativeOutputValidationError",
+        "computeOneCode": "label-name-index-mismatch"
+      }
+    },
+    {
+      "name": "output-fail-closed:nan-prob",
+      "ok": true,
+      "detail": {
+        "expectedCode": "non-finite-probability",
+        "directCode": "non-finite-probability",
+        "directErrorName": "NativeOutputValidationError",
+        "computeOneCode": "non-finite-probability"
+      }
+    },
+    {
+      "name": "output-fail-closed:infinity-prob",
+      "ok": true,
+      "detail": {
+        "expectedCode": "non-finite-probability",
+        "directCode": "non-finite-probability",
+        "directErrorName": "NativeOutputValidationError",
+        "computeOneCode": "non-finite-probability"
+      }
+    },
+    {
+      "name": "output-fail-closed:prob-over-1",
+      "ok": true,
+      "detail": {
+        "expectedCode": "probability-out-of-range",
+        "directCode": "probability-out-of-range",
+        "directErrorName": "NativeOutputValidationError",
+        "computeOneCode": "probability-out-of-range"
+      }
+    },
+    {
+      "name": "output-fail-closed:prob-negative",
+      "ok": true,
+      "detail": {
+        "expectedCode": "probability-out-of-range",
+        "directCode": "probability-out-of-range",
+        "directErrorName": "NativeOutputValidationError",
+        "computeOneCode": "probability-out-of-range"
+      }
+    },
+    {
+      "name": "output-fail-closed:negative-index",
+      "ok": true,
+      "detail": {
+        "expectedCode": "invalid-event-index",
+        "directCode": "invalid-event-index",
+        "directErrorName": "NativeOutputValidationError",
+        "computeOneCode": "invalid-event-index"
+      }
+    },
+    {
+      "name": "output-fail-closed:non-integer-index",
+      "ok": true,
+      "detail": {
+        "expectedCode": "invalid-event-index",
+        "directCode": "invalid-event-index",
+        "directErrorName": "NativeOutputValidationError",
+        "computeOneCode": "invalid-event-index"
+      }
+    },
+    {
+      "name": "output-fail-closed:string-prob",
+      "ok": true,
+      "detail": {
+        "expectedCode": "invalid-probability-type",
+        "directCode": "invalid-probability-type",
+        "directErrorName": "NativeOutputValidationError",
+        "computeOneCode": "invalid-probability-type"
+      }
+    },
+    {
+      "name": "output-fail-closed:string-index",
+      "ok": true,
+      "detail": {
+        "expectedCode": "invalid-event-index",
+        "directCode": "invalid-event-index",
+        "directErrorName": "NativeOutputValidationError",
+        "computeOneCode": "invalid-event-index"
+      }
+    },
+    {
+      "name": "output-fail-closed:null-event",
+      "ok": true,
+      "detail": {
+        "expectedCode": "invalid-event-name",
+        "directCode": "invalid-event-name",
+        "directErrorName": "NativeOutputValidationError",
+        "computeOneCode": "invalid-event-name"
+      }
+    },
+    {
+      "name": "complete-527-passes",
+      "ok": true,
+      "detail": {
+        "firstErrorCode": "incomplete-events",
+        "nextCompleteLength": 527
+      }
+    },
+    {
+      "name": "scoreGroups_truncated_groups_null_not_zero",
+      "ok": true,
+      "detail": {
+        "music": null,
+        "status": "not-returned-in-top-k",
+        "complete": false,
+        "unknown": [
+          "wind",
+          "rain",
+          "water",
+          "music",
+          "other"
+        ]
+      }
+    },
+    {
+      "name": "scoreGroups_invalid_group_score_null_not_zero",
+      "ok": true,
+      "detail": {
+        "music": null,
+        "status": "invalid-score-in-output",
+        "complete": false
+      }
+    },
+    {
+      "name": "scoreGroups_out_of_range_group_score_null",
+      "ok": true,
+      "detail": {
+        "music": null,
+        "status": "invalid-score-in-output"
+      }
+    },
+    {
+      "name": "scoreGroups_low_music_is_numeric_not_absence",
+      "ok": true,
+      "detail": {
+        "music": 0.00001,
+        "status": "observed-in-returned-events"
+      }
+    },
+    {
+      "name": "scoreGroups_full_527_complete",
+      "ok": true,
+      "detail": {
+        "scores": {
+          "wind": 0.91,
+          "rain": 0.96,
+          "water": 0.94,
+          "speech": 0.05,
+          "music": 0.76,
+          "other": 0.93
+        },
+        "complete": true
+      }
+    },
+    {
+      "name": "rtf_unit_definition",
+      "ok": true,
+      "detail": {
+        "rtf127_754ms_10s": 0.0127754,
+        "rtf1000ms_1s": 1
+      }
+    },
+    {
+      "name": "maxrss_kb_to_bytes",
+      "ok": true,
+      "detail": {
+        "bytes": 675733504
+      }
+    },
+    {
+      "name": "stability_exit_codes_fail_closed",
+      "ok": true,
+      "detail": {}
+    },
+    {
+      "name": "stability_invalid_config_rejected",
+      "ok": true,
+      "detail": [
+        {
+          "name": "both-limits-zero",
+          "rejected": true,
+          "message": "at least one of iterations > 0 or max-hours > 0 is required"
+        },
+        {
+          "name": "rss-too-low",
+          "rejected": true,
+          "message": "max-rss-mb must be an integer >= 128"
+        },
+        {
+          "name": "threads-too-high",
+          "rejected": true,
+          "message": "threads must be an integer within [1, 16]"
+        },
+        {
+          "name": "negative-interval",
+          "rejected": true,
+          "message": "interval-ms must be an integer within [0, 3600000]"
+        },
+        {
+          "name": "unknown-option",
+          "rejected": true,
+          "message": "unknown stability option: --nope"
+        },
+        {
+          "name": "non-integer-iterations",
+          "rejected": true,
+          "message": "--iterations must be an integer"
+        }
+      ]
+    },
+    {
+      "name": "stability_interval_2h_config_parses",
+      "ok": true,
+      "detail": {
+        "parsed": {
+          "iterations": 0,
+          "maxHours": 2,
+          "intervalMs": 3500,
+          "threads": 1,
+          "maxRssMb": 2048,
+          "output": null,
+          "hardTimeoutSeconds": null
+        },
+        "hardTimeoutMs": 7320000
+      }
+    }
+  ],
+  "issues": [],
+  "inputObserved": [
+    {
+      "name": "empty",
+      "rejected": true,
+      "code": "empty-samples",
+      "expectedCode": "empty-samples",
+      "createStreamCalls": 0,
+      "computeCalls": 0
+    },
+    {
+      "name": "one-sample",
+      "rejected": true,
+      "code": "input-too-short",
+      "expectedCode": "input-too-short",
+      "createStreamCalls": 0,
+      "computeCalls": 0
+    },
+    {
+      "name": "1599-samples",
+      "rejected": true,
+      "code": "input-too-short",
+      "expectedCode": "input-too-short",
+      "createStreamCalls": 0,
+      "computeCalls": 0
+    },
+    {
+      "name": "nan-sample",
+      "rejected": true,
+      "code": "non-finite-samples",
+      "expectedCode": "non-finite-samples",
+      "createStreamCalls": 0,
+      "computeCalls": 0
+    },
+    {
+      "name": "infinity-sample",
+      "rejected": true,
+      "code": "non-finite-samples",
+      "expectedCode": "non-finite-samples",
+      "createStreamCalls": 0,
+      "computeCalls": 0
+    },
+    {
+      "name": "8khz-rate",
+      "rejected": true,
+      "code": "unsupported-sample-rate",
+      "expectedCode": "unsupported-sample-rate",
+      "createStreamCalls": 0,
+      "computeCalls": 0
+    },
+    {
+      "name": "nan-rate",
+      "rejected": true,
+      "code": "unsupported-sample-rate",
+      "expectedCode": "unsupported-sample-rate",
+      "createStreamCalls": 0,
+      "computeCalls": 0
+    },
+    {
+      "name": "null-samples",
+      "rejected": true,
+      "code": "invalid-samples-container",
+      "expectedCode": "invalid-samples-container",
+      "createStreamCalls": 0,
+      "computeCalls": 0
+    },
+    {
+      "name": "null-rate",
+      "rejected": true,
+      "code": "unsupported-sample-rate",
+      "expectedCode": "unsupported-sample-rate",
+      "createStreamCalls": 0,
+      "computeCalls": 0
+    }
+  ]
+}

@@ -1,0 +1,72 @@
+{
+  "rssCap128MiB": {
+    "file": "safety-rss-cap.json",
+    "stopReason": "max-rss-exceeded",
+    "completedIterations": 1,
+    "validInferences": 1,
+    "invalidScoreIterations": 0,
+    "settings": {
+      "iterationsRequested": 5,
+      "maxHours": 0,
+      "intervalMs": 0,
+      "threads": 1,
+      "maxRssMb": 128,
+      "maxRssBytes": 134217728,
+      "referenceRowId": "wind-test-01",
+      "referenceDurationSeconds": 10,
+      "rtfDefinition": "RTF = computeMs / 1000 / decodedAudioDurationSeconds; >1 means slower than real time"
+    },
+    "resourceGuard": {
+      "maxRssBytes": 134217728,
+      "maxRssExceeded": true,
+      "maxRunMs": null,
+      "signal": null,
+      "processMaxRssBytes": 227168256
+    },
+    "analysis": {
+      "sampleCount": 1,
+      "firstRssBytes": 227074048,
+      "lastRssBytes": 227074048,
+      "minRssBytes": 227074048,
+      "maxRssBytes": 227074048,
+      "meanRssBytes": 227074048,
+      "fullNetGrowthBytes": 0,
+      "fullSlopeBytesPerCall": null,
+      "fullSlopeMiBPerHour": null,
+      "elapsedMs": 0,
+      "elapsedHours": 0,
+      "tailWindow": {
+        "count": 1,
+        "startSampleIndex": 0,
+        "reliable": false,
+        "netGrowthBytes": 0,
+        "slopeBytesPerCall": null,
+        "meanRssBytes": 227074048
+      },
+      "plateauDetected": false,
+      "plateauCriteria": {
+        "toleranceBytes": 8388608,
+        "slopeToleranceBytesPerCall": 2270,
+        "rule": "plateau requires a reliable tail window (>=20 samples), |tail net growth| <= max(8 MiB, 1% of tail mean RSS), and |tail slope| <= max(1024 B/call, 0.001% of tail mean RSS per call)"
+      },
+      "growthCounts": {
+        "increasing": 0,
+        "decreasing": 0,
+        "equal": 0
+      }
+    }
+  },
+  "hardTimeout1sSupervisor": {
+    "schema": "h05-r3.stability-supervisor.v1",
+    "hardTimeoutFired": true,
+    "hardTimeoutMs": 1000,
+    "forwardedSignal": null,
+    "exitCode": null,
+    "signal": "SIGTERM",
+    "errorName": null,
+    "partialSampleCount": 2,
+    "samplesFile": "safety-hard-timeout.samples.jsonl",
+    "outputFile": "safety-hard-timeout.json"
+  },
+  "hardTimeoutWorkerResultExists": false
+}

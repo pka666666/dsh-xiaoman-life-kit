@@ -1,0 +1,70 @@
+{
+  "file": "stability-2h-interval-independent.json",
+  "stopReason": "max-hours",
+  "completedIterations": 2053,
+  "validInferences": 2053,
+  "invalidScoreIterations": 0,
+  "elapsedMs": 7200987,
+  "settings": {
+    "iterationsRequested": 0,
+    "maxHours": 2,
+    "intervalMs": 3500,
+    "threads": 1,
+    "maxRssMb": 2048,
+    "maxRssBytes": 2147483648,
+    "referenceRowId": "wind-test-01",
+    "referenceDurationSeconds": 10,
+    "rtfDefinition": "RTF = computeMs / 1000 / decodedAudioDurationSeconds; >1 means slower than real time"
+  },
+  "status": "executed-on-local-windows-workstation",
+  "environment": {
+    "platform": "win32",
+    "osRelease": "10.0.26100",
+    "arch": "x64",
+    "node": "v24.22.3",
+    "cpuModel": "Intel(R) Core(TM) i5-14600KF",
+    "logicalCpuCount": 20,
+    "totalMemoryBytes": 34138931200
+  },
+  "analysis": {
+    "sampleCount": 2053,
+    "firstRssBytes": 227188736,
+    "lastRssBytes": 264294400,
+    "minRssBytes": 227188736,
+    "maxRssBytes": 264294400,
+    "meanRssBytes": 263247618,
+    "fullNetGrowthBytes": 37105664,
+    "fullSlopeBytesPerCall": 1267.3328660642223,
+    "fullSlopeMiBPerHour": 1.24,
+    "elapsedMs": 7197468,
+    "elapsedHours": 1.999297,
+    "tailWindow": {
+      "count": 500,
+      "startSampleIndex": 1553,
+      "reliable": true,
+      "netGrowthBytes": 331776,
+      "slopeBytesPerCall": 672.7913350053399,
+      "meanRssBytes": 264129593
+    },
+    "plateauDetected": true,
+    "plateauCriteria": {
+      "toleranceBytes": 8388608,
+      "slopeToleranceBytesPerCall": 2641,
+      "rule": "plateau requires a reliable tail window (>=20 samples), |tail net growth| <= max(8 MiB, 1% of tail mean RSS), and |tail slope| <= max(1024 B/call, 0.001% of tail mean RSS per call)"
+    },
+    "growthCounts": {
+      "increasing": 162,
+      "decreasing": 59,
+      "equal": 1831
+    }
+  },
+  "resourceGuard": {
+    "maxRssBytes": 2147483648,
+    "maxRssExceeded": false,
+    "maxRunMs": 7200000,
+    "signal": null,
+    "processMaxRssBytes": 264327168
+  },
+  "modelLabelCount": 527,
+  "schema": "h05-r3.stability.v1"
+}

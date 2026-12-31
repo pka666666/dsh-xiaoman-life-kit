@@ -1,0 +1,14 @@
+{
+  "launcher": "run_2h_bounded.ps1",
+  "pid": 60700,
+  "externalTimeoutSeconds": 7500,
+  "externalTimeoutFired": false,
+  "maxRssMb": 2048,
+  "maxHours": 2.0,
+  "intervalMs": 3500,
+  "exitCode": 0,
+  "elapsedMs": 7201991,
+  "output": "D:\\DB\\R4-V05-R4-R2\\xiaoman-h05-r3\\results\\stability-2h-interval-independent.json",
+  "finishedAt": "2026-12-31T11:33:36.9286749+08:00",
+  "startedAtEstimated": "2026-12-31T09:33:34.937674+08:00"
+}

@@ -1,0 +1,184 @@
+{
+  "schema": "h05-r3.worker-lifecycle.v1",
+  "status": "executed-on-local-windows-workstation",
+  "environment": {
+    "platform": "win32",
+    "osRelease": "10.0.26100",
+    "arch": "x64",
+    "node": "v24.22.3",
+    "cpuModel": "Intel(R) Core(TM) i5-14600KF",
+    "logicalCpuCount": 20
+  },
+  "settings": {
+    "cyclesRequested": 6,
+    "inferencesPerWorker": 2,
+    "threads": 1,
+    "perWorkerTimeoutSeconds": 120,
+    "maxParentGrowthBytes": 67108864
+  },
+  "summary": {
+    "cyclesCompleted": 6,
+    "allExitZero": true,
+    "allPidsAbsentAfterExit": true,
+    "allTelemetryValid": true,
+    "parentRssBeforeBytes": 39755776,
+    "parentRssAfterBytes": 43065344,
+    "parentRssGrowthBytes": 3309568,
+    "maxParentGrowthBytes": 67108864,
+    "parentGrowthWithinLimit": true
+  },
+  "verdict": "pass",
+  "releaseNote": "The tested AudioTagging wrapper exposes no explicit release/close method; each lifecycle worker relies on process exit for native resource reclamation, which this test checks by PID absence, exit code and parent RSS stability.",
+  "cycles": [
+    {
+      "cycle": 1,
+      "exitCode": 0,
+      "signal": null,
+      "timeoutFired": false,
+      "durationMs": 905,
+      "pidAbsentAfterExit": true,
+      "pidReclaimedAfterMs": 0,
+      "telemetryValid": true,
+      "telemetryError": null,
+      "childRssBytesAtExit": 261582848,
+      "childPeakSampledRssBytes": 261582848,
+      "childProcessMaxRssBytes": 261582848,
+      "labelCount": 527,
+      "returnedEventCounts": [
+        527,
+        527
+      ],
+      "taggerPrototypeMethods": [
+        "compute",
+        "createStream"
+      ],
+      "explicitReleaseMethods": [],
+      "releaseMechanism": "worker-process-exit"
+    },
+    {
+      "cycle": 2,
+      "exitCode": 0,
+      "signal": null,
+      "timeoutFired": false,
+      "durationMs": 849,
+      "pidAbsentAfterExit": true,
+      "pidReclaimedAfterMs": 0,
+      "telemetryValid": true,
+      "telemetryError": null,
+      "childRssBytesAtExit": 261713920,
+      "childPeakSampledRssBytes": 261713920,
+      "childProcessMaxRssBytes": 261713920,
+      "labelCount": 527,
+      "returnedEventCounts": [
+        527,
+        527
+      ],
+      "taggerPrototypeMethods": [
+        "compute",
+        "createStream"
+      ],
+      "explicitReleaseMethods": [],
+      "releaseMechanism": "worker-process-exit"
+    },
+    {
+      "cycle": 3,
+      "exitCode": 0,
+      "signal": null,
+      "timeoutFired": false,
+      "durationMs": 879,
+      "pidAbsentAfterExit": true,
+      "pidReclaimedAfterMs": 0,
+      "telemetryValid": true,
+      "telemetryError": null,
+      "childRssBytesAtExit": 262086656,
+      "childPeakSampledRssBytes": 262086656,
+      "childProcessMaxRssBytes": 262086656,
+      "labelCount": 527,
+      "returnedEventCounts": [
+        527,
+        527
+      ],
+      "taggerPrototypeMethods": [
+        "compute",
+        "createStream"
+      ],
+      "explicitReleaseMethods": [],
+      "releaseMechanism": "worker-process-exit"
+    },
+    {
+      "cycle": 4,
+      "exitCode": 0,
+      "signal": null,
+      "timeoutFired": false,
+      "durationMs": 861,
+      "pidAbsentAfterExit": true,
+      "pidReclaimedAfterMs": 1,
+      "telemetryValid": true,
+      "telemetryError": null,
+      "childRssBytesAtExit": 261885952,
+      "childPeakSampledRssBytes": 261885952,
+      "childProcessMaxRssBytes": 261885952,
+      "labelCount": 527,
+      "returnedEventCounts": [
+        527,
+        527
+      ],
+      "taggerPrototypeMethods": [
+        "compute",
+        "createStream"
+      ],
+      "explicitReleaseMethods": [],
+      "releaseMechanism": "worker-process-exit"
+    },
+    {
+      "cycle": 5,
+      "exitCode": 0,
+      "signal": null,
+      "timeoutFired": false,
+      "durationMs": 855,
+      "pidAbsentAfterExit": true,
+      "pidReclaimedAfterMs": 0,
+      "telemetryValid": true,
+      "telemetryError": null,
+      "childRssBytesAtExit": 261865472,
+      "childPeakSampledRssBytes": 261865472,
+      "childProcessMaxRssBytes": 261865472,
+      "labelCount": 527,
+      "returnedEventCounts": [
+        527,
+        527
+      ],
+      "taggerPrototypeMethods": [
+        "compute",
+        "createStream"
+      ],
+      "explicitReleaseMethods": [],
+      "releaseMechanism": "worker-process-exit"
+    },
+    {
+      "cycle": 6,
+      "exitCode": 0,
+      "signal": null,
+      "timeoutFired": false,
+      "durationMs": 877,
+      "pidAbsentAfterExit": true,
+      "pidReclaimedAfterMs": 0,
+      "telemetryValid": true,
+      "telemetryError": null,
+      "childRssBytesAtExit": 262098944,
+      "childPeakSampledRssBytes": 262098944,
+      "childProcessMaxRssBytes": 262098944,
+      "labelCount": 527,
+      "returnedEventCounts": [
+        527,
+        527
+      ],
+      "taggerPrototypeMethods": [
+        "compute",
+        "createStream"
+      ],
+      "explicitReleaseMethods": [],
+      "releaseMechanism": "worker-process-exit"
+    }
+  ]
+}
