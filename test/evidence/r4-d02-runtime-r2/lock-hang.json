@@ -1,0 +1,30 @@
+{
+  "meta": {
+    "node": "v22.23.4",
+    "platform": "win32"
+  },
+  "normalTurn": {
+    "status": 0,
+    "stdout": "{\"ok\":true,\"turns\":1,\"snapshots\":1}"
+  },
+  "lockIsDirectory": {
+    "status": 0,
+    "signal": null,
+    "errorCode": null,
+    "timedOut": false,
+    "stdout": "{\"ok\":true,\"turns\":1,\"snapshots\":1}"
+  },
+  "staleReadOnlyLock": {
+    "status": 0,
+    "signal": null,
+    "errorCode": null,
+    "timedOut": false,
+    "stdout": "{\"ok\":true,\"turns\":1,\"snapshots\":1}"
+  },
+  "staleDeadPidLock": {
+    "status": 0,
+    "timedOut": false,
+    "stdout": "{\"ok\":true,\"turns\":1,\"snapshots\":1}",
+    "lockExistsAfter": false
+  }
+}

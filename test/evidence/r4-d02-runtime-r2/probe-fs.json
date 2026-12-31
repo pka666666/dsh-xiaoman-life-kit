@@ -1,0 +1,377 @@
+{
+  "meta": {
+    "node": "v22.23.4",
+    "os": "Windows 10.0.26100"
+  },
+  "scenarios": {
+    "singleProcessRotation512KiB": {
+      "expectedRows": 1800,
+      "files": [
+        {
+          "name": "<tag>.jsonl",
+          "bytes": 165888,
+          "lines": 432,
+          "valid": 432,
+          "bad": 0,
+          "isFile": true
+        },
+        {
+          "name": "<tag>.jsonl.old",
+          "bytes": 524205,
+          "lines": 1368,
+          "valid": 1368,
+          "bad": 0,
+          "isFile": true
+        }
+      ],
+      "valid": 1800,
+      "bad": 0,
+      "observed": 1800,
+      "retainedSamples": [
+        1,
+        1800
+      ],
+      "totalTokensSum": 1801,
+      "summary": 1800
+    },
+    "concurrentNoRotation": {
+      "workers": 4,
+      "turnsPerWorker": 300,
+      "expectedRows": 1200,
+      "exitCodes": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "stderrNonEmpty": 0,
+      "files": [
+        {
+          "name": "<tag>.jsonl",
+          "bytes": 459168,
+          "lines": 1200,
+          "valid": 1200,
+          "bad": 0,
+          "isFile": true
+        }
+      ],
+      "valid": 1200,
+      "bad": 0,
+      "observed": 1200,
+      "writers": 4,
+      "totalTokensSum": 2400,
+      "inconsistentTotals": 0
+    },
+    "concurrentRotation512KiB": {
+      "workers": 6,
+      "turnsPerWorker": 320,
+      "expectedRows": 1920,
+      "exitCodes": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "stderrNonEmpty": 0,
+      "files": [
+        {
+          "name": "<tag>.jsonl",
+          "bytes": 210650,
+          "lines": 550,
+          "valid": 550,
+          "bad": 0,
+          "isFile": true
+        },
+        {
+          "name": "<tag>.jsonl.old",
+          "bytes": 524062,
+          "lines": 1370,
+          "valid": 1370,
+          "bad": 0,
+          "isFile": true
+        }
+      ],
+      "valid": 1920,
+      "bad": 0,
+      "observed": 1920,
+      "writers": 6,
+      "inconsistentTotals": 0,
+      "maxObservedFileBytes": 524062,
+      "budgetBytes": 524288,
+      "filesOverBudget": 0
+    },
+    "concurrentTinyRotation": [
+      {
+        "workers": 6,
+        "turnsPerWorker": 150,
+        "budgetBytes": 2048,
+        "expectedRows": 900,
+        "files": [
+          {
+            "name": "<tag>.jsonl",
+            "bytes": 1915,
+            "lines": 5,
+            "valid": 5,
+            "bad": 0,
+            "isFile": true
+          },
+          {
+            "name": "<tag>.jsonl.old",
+            "bytes": 1915,
+            "lines": 5,
+            "valid": 5,
+            "bad": 0,
+            "isFile": true
+          }
+        ],
+        "valid": 10,
+        "bad": 0,
+        "observed": 10,
+        "writers": 3,
+        "maxObservedFileBytes": 1915,
+        "filesOverBudget": 0
+      },
+      {
+        "workers": 4,
+        "turnsPerWorker": 60,
+        "budgetBytes": 300,
+        "expectedRows": 240,
+        "files": [
+          {
+            "name": "<tag>.jsonl",
+            "bytes": 382,
+            "lines": 1,
+            "valid": 1,
+            "bad": 0,
+            "isFile": true
+          },
+          {
+            "name": "<tag>.jsonl.old",
+            "bytes": 382,
+            "lines": 1,
+            "valid": 1,
+            "bad": 0,
+            "isFile": true
+          }
+        ],
+        "valid": 2,
+        "bad": 0,
+        "observed": 2,
+        "writers": 1,
+        "maxObservedFileBytes": 382,
+        "filesOverBudget": 2
+      }
+    ],
+    "forcedTermination": {
+      "rounds": 12,
+      "totalValid": 1,
+      "totalBad": 0,
+      "roundsWithoutTornTail": 12,
+      "rows": [
+        {
+          "round": 0,
+          "budget": 524288,
+          "files": 0,
+          "bytes": [],
+          "valid": 0,
+          "bad": 0,
+          "observed": 0,
+          "allFilesEndWithNewline": true
+        },
+        {
+          "round": 1,
+          "budget": 2048,
+          "files": 0,
+          "bytes": [],
+          "valid": 0,
+          "bad": 0,
+          "observed": 0,
+          "allFilesEndWithNewline": true
+        },
+        {
+          "round": 2,
+          "budget": 524288,
+          "files": 0,
+          "bytes": [],
+          "valid": 0,
+          "bad": 0,
+          "observed": 0,
+          "allFilesEndWithNewline": true
+        },
+        {
+          "round": 3,
+          "budget": 2048,
+          "files": 0,
+          "bytes": [],
+          "valid": 0,
+          "bad": 0,
+          "observed": 0,
+          "allFilesEndWithNewline": true
+        },
+        {
+          "round": 4,
+          "budget": 524288,
+          "files": 0,
+          "bytes": [],
+          "valid": 0,
+          "bad": 0,
+          "observed": 0,
+          "allFilesEndWithNewline": true
+        },
+        {
+          "round": 5,
+          "budget": 2048,
+          "files": 0,
+          "bytes": [],
+          "valid": 0,
+          "bad": 0,
+          "observed": 0,
+          "allFilesEndWithNewline": true
+        },
+        {
+          "round": 6,
+          "budget": 524288,
+          "files": 0,
+          "bytes": [],
+          "valid": 0,
+          "bad": 0,
+          "observed": 0,
+          "allFilesEndWithNewline": true
+        },
+        {
+          "round": 7,
+          "budget": 2048,
+          "files": 1,
+          "bytes": [
+            381
+          ],
+          "valid": 1,
+          "bad": 0,
+          "observed": 1,
+          "allFilesEndWithNewline": true
+        },
+        {
+          "round": 8,
+          "budget": 524288,
+          "files": 0,
+          "bytes": [],
+          "valid": 0,
+          "bad": 0,
+          "observed": 0,
+          "allFilesEndWithNewline": true
+        },
+        {
+          "round": 9,
+          "budget": 2048,
+          "files": 0,
+          "bytes": [],
+          "valid": 0,
+          "bad": 0,
+          "observed": 0,
+          "allFilesEndWithNewline": true
+        },
+        {
+          "round": 10,
+          "budget": 524288,
+          "files": 0,
+          "bytes": [],
+          "valid": 0,
+          "bad": 0,
+          "observed": 0,
+          "allFilesEndWithNewline": true
+        },
+        {
+          "round": 11,
+          "budget": 2048,
+          "files": 0,
+          "bytes": [],
+          "valid": 0,
+          "bad": 0,
+          "observed": 0,
+          "allFilesEndWithNewline": true
+        }
+      ]
+    }
+  },
+  "findings": {
+    "injectedTornTail": {
+      "validRowsBeforeCrash": 2,
+      "afterCrashSummary": {
+        "samples": 1,
+        "observed": 1
+      },
+      "afterNextAppendSummary": {
+        "samples": 2,
+        "observed": 2,
+        "totals": {
+          "uncachedInputTokens": 2,
+          "outputTokens": 0,
+          "cacheReadTokens": 0,
+          "cacheWriteTokens": 0,
+          "totalTokens": 2
+        }
+      },
+      "inMemoryObserved": 3,
+      "exportOutcome": {
+        "ok": true,
+        "rows": 2
+      }
+    },
+    "faultInjection": {
+      "oldDirectory": {
+        "currentBytesBefore": 381,
+        "currentBytesAfter": 381,
+        "memoryRows": 3,
+        "retainedSamples": 2,
+        "retainedObserved": 2
+      },
+      "oversizedOld": {
+        "oldBytes": 381,
+        "currentBytesBefore": 381,
+        "currentBytesAfter": 381,
+        "memoryRows": 3,
+        "retainedSamples": 2
+      },
+      "readOnlyCurrent": {
+        "memoryRows": 3,
+        "retainedSamples": 1,
+        "currentBytes": 381
+      },
+      "junction": {
+        "created": true,
+        "outsideWrittenFiles": 0,
+        "memoryRows": 1,
+        "retainedSamples": 0
+      }
+    },
+    "windowsPermissions": {
+      "dirModeReportedByNode": "666",
+      "fileModeReportedByNode": "666",
+      "requestedModes": {
+        "dir": "0700",
+        "file": "0600"
+      },
+      "dirAcl": {
+        "aceCount": 0,
+        "hasInherited": false,
+        "nonOwnerAllowEntries": 0
+      },
+      "fileAcl": {
+        "aceCount": 0,
+        "hasInherited": true,
+        "nonOwnerAllowEntries": 0
+      },
+      "note": "Node mode bits are 0666 on Windows; ACLs inherit parent directory ACEs; mode 0700/0600 are not enforced as POSIX ACLs"
+    },
+    "readerRace": {
+      "ok": 987,
+      "rotationRetry": 52,
+      "missingOrEmpty": 1585,
+      "other": 0,
+      "maxRows": 10,
+      "otherMessages": []
+    }
+  }
+}
