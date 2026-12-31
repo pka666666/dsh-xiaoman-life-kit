@@ -1,0 +1,14 @@
+{
+  "recordedAt": "2026-12-31T13:49:22.029Z",
+  "fixed": {
+    "v2": "aed4a98cdf120297fbed75d469f1ce2044f65fb9",
+    "v3": "b5c4040147339f973b13aafeda06c07a6130cffd",
+    "c08": "cc63507703268756d1e9bd59f92fba08698e53ba",
+    "acceptanceReport": "a1e9d73924f1c2f117c0f53267137e6d17163cd5"
+  },
+  "title": "迟到/重复回执守卫的版本差异",
+  "result": "OBSERVED（v3 拒绝；C08 接受并改写，属验收报告 §5.9 非阻断观察的旧版侧印证）",
+  "v3Accepted": false,
+  "c08Accepted": true,
+  "c08SeenWritten": true
+}

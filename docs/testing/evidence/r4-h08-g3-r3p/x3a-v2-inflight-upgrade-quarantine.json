@@ -1,0 +1,27 @@
+{
+  "recordedAt": "2026-12-31T13:49:21.314Z",
+  "fixed": {
+    "v2": "aed4a98cdf120297fbed75d469f1ce2044f65fb9",
+    "v3": "b5c4040147339f973b13aafeda06c07a6130cffd",
+    "c08": "cc63507703268756d1e9bd59f92fba08698e53ba",
+    "acceptanceReport": "a1e9d73924f1c2f117c0f53267137e6d17163cd5"
+  },
+  "title": "v2 在途 sending 首升隔离",
+  "result": "PASS（与 IND-07 一致）",
+  "inflight": {
+    "id": "x3a-inflight",
+    "text": "",
+    "reason": "life-share",
+    "created_at": 1798596000001,
+    "state": "failed",
+    "attempts": 1,
+    "last_attempt_at": 1798596000005,
+    "next_attempt_at": 0,
+    "lease_until": 0,
+    "sent_at": 0,
+    "error": "outcome-unknown",
+    "basis": "",
+    "dispatched_at": 0
+  },
+  "reflectionState": "held"
+}

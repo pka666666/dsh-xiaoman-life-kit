@@ -1,0 +1,86 @@
+TAP version 13
+# (node:53252) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: X1 v2 未迁移直退 C08：已删除记忆反思仍被旧版发出（已知缺口 RED 复现）
+ok 1 - X1 v2 未迁移直退 C08：已删除记忆反思仍被旧版发出（已知缺口 RED 复现）
+  ---
+  duration_ms: 803.6203
+  type: 'test'
+  ...
+# (node:31980) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: X2 v3 已迁移回退 C08 再升级：held 不可见不可淘汰、重开告警、退役/补发与状态保留
+ok 2 - X2 v3 已迁移回退 C08 再升级：held 不可见不可淘汰、重开告警、退役/补发与状态保留
+  ---
+  duration_ms: 1011.5068
+  type: 'test'
+  ...
+# Subtest: X2b C08 自建无依据反思：再升级后 v3 以 basis-invalid 退役、零外发零额度
+ok 3 - X2b C08 自建无依据反思：再升级后 v3 以 basis-invalid 退役、零外发零额度
+  ---
+  duration_ms: 167.9467
+  type: 'test'
+  ...
+# (node:48788) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: X3a v2 在途 sending 首升 v3：隔离 unknown、不重发、日志/额度/seen 保留、幂等
+ok 4 - X3a v2 在途 sending 首升 v3：隔离 unknown、不重发、日志/额度/seen 保留、幂等
+  ---
+  duration_ms: 478.2188
+  type: 'test'
+  ...
+# Subtest: X3b v3 已发起普通分享在途崩溃后直退 C08：旧版回收并重发（回退方向在途风险 RED 观察）
+ok 5 - X3b v3 已发起普通分享在途崩溃后直退 C08：旧版回收并重发（回退方向在途风险 RED 观察）
+  ---
+  duration_ms: 547.0265
+  type: 'test'
+  ...
+# Subtest: X3c 迟到回执守卫对比：v3 拒绝改写已隔离行，C08 无守卫可改写并写 seen
+ok 6 - X3c 迟到回执守卫对比：v3 拒绝改写已隔离行，C08 无守卫可改写并写 seen
+  ---
+  duration_ms: 160.7949
+  type: 'test'
+  ...
+# (node:47904) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: X4a 确认送达但结算 DELETE 失败：outcome-unknown、不重发、额度低估、迟到回执拒绝
+ok 7 - X4a 确认送达但结算 DELETE 失败：outcome-unknown、不重发、额度低估、迟到回执拒绝
+  ---
+  duration_ms: 301.1428
+  type: 'test'
+  ...
+# Subtest: X4b 结算与隔离同时失败：flush 拒绝、行留在途；故障解除后恢复仍隔离 unknown
+ok 8 - X4b 结算与隔离同时失败：flush 拒绝、行留在途；故障解除后恢复仍隔离 unknown
+  ---
+  duration_ms: 238.0475
+  type: 'test'
+  ...
+# (node:38512) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: X5a 协议干跑（migrate 模式）：未授权旧版 fail-closed，授权后安全发送，恢复核对成立
+ok 9 - X5a 协议干跑（migrate 模式）：未授权旧版 fail-closed，授权后安全发送，恢复核对成立
+  ---
+  duration_ms: 1006.873
+  type: 'test'
+  ...
+# Subtest: X5b 协议干跑（drain 模式）：未发起带依据反思显式退役，旧版与再升级均无泄露
+ok 10 - X5b 协议干跑（drain 模式）：未发起带依据反思显式退役，旧版与再升级均无泄露
+  ---
+  duration_ms: 371.9002
+  type: 'test'
+  ...
+# Subtest: X5c 边界证明：从未运行闸门能力代码的 v2 库，直接启动旧版无法被协议拦截（RED）
+ok 11 - X5c 边界证明：从未运行闸门能力代码的 v2 库，直接启动旧版无法被协议拦截（RED）
+  ---
+  duration_ms: 138.6747
+  type: 'test'
+  ...
+1..11
+# tests 11
+# suites 0
+# pass 11
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 5561.0535

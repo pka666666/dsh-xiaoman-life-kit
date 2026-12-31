@@ -1,0 +1,28 @@
+{
+  "recordedAt": "2026-12-31T13:49:19.529Z",
+  "fixed": {
+    "v2": "aed4a98cdf120297fbed75d469f1ce2044f65fb9",
+    "v3": "b5c4040147339f973b13aafeda06c07a6130cffd",
+    "c08": "cc63507703268756d1e9bd59f92fba08698e53ba",
+    "acceptanceReport": "a1e9d73924f1c2f117c0f53267137e6d17163cd5"
+  },
+  "title": "v2 未迁移直退 C08 旧反思发送复现",
+  "result": "RED-REPRODUCED（缺口存在，与 IND-09 一致）",
+  "reflectionId": "60a01e255d98e7d0613edd00",
+  "deletedMemoryId": "mmybmed2dsbmg8",
+  "userVersion": {
+    "before": 2,
+    "after": 1
+  },
+  "delivered": [
+    "主人，小满刚才在 life 里有了个新念头，想告诉你：雨后的旧站台有一种很安静的味道，这个念头想告诉主人。（这是小满自己的推断或说法，未经独立核实，不能当作客观事实）"
+  ],
+  "flushResults": [
+    {
+      "ok": true,
+      "sent": 1,
+      "pending": 0
+    }
+  ],
+  "note": "C08 flushProactive 不读 basis、不复核记忆；v2 反思处于 pending，对 C08 完全可见。正式回退协议待所有者裁定。"
+}

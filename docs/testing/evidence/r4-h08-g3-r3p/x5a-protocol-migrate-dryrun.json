@@ -1,0 +1,55 @@
+{
+  "recordedAt": "2026-12-31T13:49:23.705Z",
+  "fixed": {
+    "v2": "aed4a98cdf120297fbed75d469f1ce2044f65fb9",
+    "v3": "b5c4040147339f973b13aafeda06c07a6130cffd",
+    "c08": "cc63507703268756d1e9bd59f92fba08698e53ba",
+    "acceptanceReport": "a1e9d73924f1c2f117c0f53267137e6d17163cd5"
+  },
+  "title": "回退协议 migrate 模式干跑",
+  "result": "PASS（闸门对真实 C08 生产桥 fail-closed；授权后安全；恢复核对与再升级成立）",
+  "riskRaw": {
+    "userVersion": 2,
+    "schemaFloor": "0",
+    "columns": {
+      "basis": true,
+      "dispatched_at": false
+    },
+    "boundReflectionsPendingOrSending": 2,
+    "heldReflections": 0,
+    "unboundReflections": 0,
+    "inflightDispatched": 0,
+    "inflightUndispatchedSending": 1,
+    "quarantinedUnknown": 0,
+    "normalPending": 0,
+    "gateArmed": false,
+    "rollbackAuthorized": false
+  },
+  "prepRisk": {
+    "userVersion": 3,
+    "schemaFloor": "3",
+    "columns": {
+      "basis": true,
+      "dispatched_at": true
+    },
+    "boundReflectionsPendingOrSending": 0,
+    "heldReflections": 2,
+    "unboundReflections": 0,
+    "inflightDispatched": 0,
+    "inflightUndispatchedSending": 0,
+    "quarantinedUnknown": 1,
+    "normalPending": 0,
+    "gateArmed": true,
+    "rollbackAuthorized": false
+  },
+  "settledInflight": 0,
+  "backupSha256": "f869bdff11e262a1904ca1c6461bbf9bbb1f844bcaa7aad3062907e30673b586",
+  "unauthorizedBlocked": true,
+  "authorizedSent": [
+    "主人，这是授权后旧版新排的普通分享。"
+  ],
+  "reconciliation": {
+    "oldCodeDetected": true,
+    "dayCount": "2"
+  }
+}
