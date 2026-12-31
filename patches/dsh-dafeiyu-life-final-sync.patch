@@ -49,7 +49,7 @@ index faff560..5f77ac7 100644
        } catch (e) { throw Error('长期记忆备份无效：'+String(e?.message||e).slice(0,120)) }
      }
      if (file === 'owner-todos.json') {
-@@ -852,17 +858,64 @@ export function restorePortableSettingsFiles(root,backup,{expected}={}){
+@@ -852,17 +858,74 @@ export function restorePortableSettingsFiles(root,backup,{expected}={}){
   return restoreBackupFiles(root,backup,{reconcileDetails:false})
  }
  
@@ -71,7 +71,7 @@ index faff560..5f77ac7 100644
 +// Historical exports could write an exact empty placeholder canonical file
 +// alongside raw legacy sessions; only that explicit placeholder is replaced by
 +// the legacy adapter. A real store-written empty ledger stays authoritative.
-+function identityBackupFiles(files){
++function identityBackupFiles(files,{entry='restore'}={}){
 +  const names=legacyIdentitySourceNames(files)
 +  if(!Object.hasOwn(files,IDENTITY_BACKUP_NAME))return adaptLegacyIdentityBackupFiles(files,names)||files
 +  const canonical=validateIdentityBackupContent(files[IDENTITY_BACKUP_NAME])
@@ -83,7 +83,17 @@ index faff560..5f77ac7 100644
 +    return adaptLegacyIdentityBackupFiles(files,names)
 +  }
 +  if(isAuthoritativeEmptyIdentityLedger(canonical))return files
-+  if(names.length)throw Error('长期记忆备份中的空 canonical 账本格式无法判定为历史导出占位或权威空账本，拒绝恢复或回退，避免静默丢失或复活记忆')
++  // An empty canonical that is neither the exact historical export placeholder
++  // nor an authoritative store-written empty ledger is ambiguous. The
++  // classification is identical with and without legacy sources: every
++  // restore entry (ordinary restore, cold rollback and the public facade)
++  // refuses it in both cases, because without legacy sources silently
++  // accepting it as empty would wipe legitimate live memory before any
++  // meaningful write. The export path only inspects the profile and never
++  // rewrites live memory; it keeps the pre-existing pass-through for the
++  // legacy-free ambiguous form so the exported bundle stays byte-faithful,
++  // and every restore entry refuses that bundle before any write anyway.
++  if(entry!=='export'||names.length)throw Error('长期记忆备份中的空 canonical 账本格式无法判定为历史导出占位或权威空账本，拒绝恢复或回退，避免静默丢失或复活记忆')
 +  return files
 +}
 +// Both maintenance entry points obtain exactly the same read-only state as the
@@ -116,7 +126,7 @@ index faff560..5f77ac7 100644
        if(name==='account-provenance-v1.json'||name===WATCH_HISTORY_FILE)continue // export-only metadata/receipt projection
        if(!includePrivate&&name.startsWith('life-memory/details/v1/')&&JSON.parse(content).visibility==='private-session')throw Error('私密深层附件须通过主人独立记忆恢复')
        const parts=name.split('/'),path=storageDataPath(root,...parts),base=dirname(path)
-@@ -872,21 +925,37 @@ export function restoreBackupFiles(root, backup, {includePrivate=false,reconcile
+@@ -872,21 +935,37 @@ export function restoreBackupFiles(root, backup, {includePrivate=false,reconcile
          parent=storageDataPath(root,...parts.slice(0,i+1))
          if(existsSync(parent)&&(!lstatSync(parent).isDirectory()||lstatSync(parent).isSymbolicLink()))throw Error('拒绝符号链接/非法目标目录：'+name)
        }
@@ -158,7 +168,7 @@ index faff560..5f77ac7 100644
      for(const row of writes){
        if(row.sqlite)withDurableFileLock(row.path+'.lock',()=>{
          if(resolveEpisodicAuthority(row.path).kind!=='sqlite'||readAuthoritativeEpisodicSnapshot(row.path).text!==row.previous)throw Error('当前记忆已变化，请停机重新恢复')
-@@ -899,8 +968,10 @@ export function restoreBackupFiles(root, backup, {includePrivate=false,reconcile
+@@ -899,8 +978,10 @@ export function restoreBackupFiles(root, backup, {includePrivate=false,reconcile
      // newer forgotten/evicted episodes. Tombstones are merged, never reset.
      const live=storageDataPath(root,'life-memory','episodic.json')
      if(reconcileDetails&&existsSync(live))createLifeMemoryDetailStore({dataDir:root}).reconcile(expandVideoObservationGroups(readAuthoritativeEpisodicSnapshot(live).snapshot.episodes||[]))
@@ -169,7 +179,7 @@ index faff560..5f77ac7 100644
      for(const row of committed.reverse()){
        try{
          if(row.sqlite)withDurableFileLock(row.path+'.lock',()=>{
-@@ -911,14 +982,22 @@ export function restoreBackupFiles(root, backup, {includePrivate=false,reconcile
+@@ -911,14 +992,22 @@ export function restoreBackupFiles(root, backup, {includePrivate=false,reconcile
          else if(row.previous===null)rmSync(row.path,{force:true})
          else{
            const restore=row.path+'.rollback-'+randomUUID()+'.tmp'
@@ -195,7 +205,7 @@ index faff560..5f77ac7 100644
    }
  }
  
-@@ -951,30 +1030,8 @@ function mergeDetailRevocations(path,content){
+@@ -951,30 +1040,8 @@ function mergeDetailRevocations(path,content){
  // irreversible forgetting. Read the current authoritative store (JSON or
  // SQLite), then transform only a detached staging image, never the backup.
  export function protectMemoryRollbackFiles(root,files){
@@ -228,12 +238,14 @@ index faff560..5f77ac7 100644
   const current=readAuthoritativeEpisodicSnapshot(storageDataPath(root,'life-memory','episodic.json'),{allowMissing:true})?.snapshot
   const revokedNow=createLifeMemoryDetailStore({dataDir:root}).revokedIds()
   const revoked=new Set([...(target[ledger]?JSON.parse(target[ledger]).ids:[]),...revokedNow])
-@@ -1064,7 +1121,7 @@ export async function createLifeMemoryBackupWithProgress(root,progress){
+@@ -1064,7 +1131,9 @@ export async function createLifeMemoryBackupWithProgress(root,progress){
    return buildLifeMemoryBackup(all)
  }
  function buildLifeMemoryBackup(all){
 -  const files=Object.fromEntries(Object.entries(all).filter(([name])=>memoryItem(name)))
-+  const files=identityBackupFiles(Object.fromEntries(Object.entries(all).filter(([name])=>memoryItem(name))))
++  // Export never rewrites live memory, so the legacy-free ambiguous empty
++  // canonical passes through unchanged here; restore entries refuse it.
++  const files=identityBackupFiles(Object.fromEntries(Object.entries(all).filter(([name])=>memoryItem(name))),{entry:'export'})
    if(!files['life-memory/episodic.json'])files['life-memory/episodic.json']=JSON.stringify({version:1,episodes:[],archiveKeys:[],updatedAt:0})
    if(!files['long-term-memory/dafeiyu.json'])files['long-term-memory/dafeiyu.json']=emptyIdentityMemorySnapshot()
    const bundle={format:'dafeiyu-life-memory-backup',schema:2,createdAt:new Date().toISOString(),files,
