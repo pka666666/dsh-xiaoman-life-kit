@@ -267,6 +267,7 @@ test('T06 D04/D07 runner timeout abort during simulated patch: failed timeout + 
         await settle(task._done)
 
         assert.equal(task.status, 'failed')
+        assert.equal(task.outcome, 'unknown')
         assert.match(task.error, /超时/)
         assert.equal(task.effectStatus, 'unknown')
         assert.equal(task.attempts, 1)
@@ -274,7 +275,9 @@ test('T06 D04/D07 runner timeout abort during simulated patch: failed timeout + 
         assert.equal(await readFile(b, 'utf8'), 'line-b1\n')
         const notes = h.sent.filter(item => item.text.includes('[' + task.id + ']'))
         assert.equal(notes.length, 1)
-        assert.match(notes[0].text, /^❌ 后台任务/)
+        // R15-D06: dispatch started before the timeout; classify the side effects as unknown.
+        assert.match(notes[0].text, /^⚠️ 后台任务/)
+        assert.match(notes[0].text, /执行结果未知/)
         assert.match(notes[0].text, /可能部分生效/)
         assert.match(notes[0].text, /请先核对实际结果/)
         assert.doesNotMatch(notes[0].text, /任务内容尚未开始执行/)

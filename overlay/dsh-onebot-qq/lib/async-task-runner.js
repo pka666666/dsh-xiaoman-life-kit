@@ -59,8 +59,13 @@ function effectReceiptNotice(task) {
 }
 function effectNotice(task) {
     const receipts = effectReceiptNotice(task);
-    if (completedToolError(task) || task.status === 'running' || task.outcome === 'task-complete' || task.outcome === 'partial') return receipts;
-    if (!['failed', 'cancelled'].includes(task.status)) return '';
+    // Completed records without a verified outcome (including legacy
+    // persistence) still show every trusted receipt that exists; receipts are
+    // independent facts and must never be hidden by the completion verdict.
+    if (task?.legacyCompletion === true) return receipts;
+    if (completedToolError(task) || task.status === 'running' || task.outcome === 'task-complete' ||
+        task.outcome === 'partial' || task.outcome === 'unverified') return receipts;
+    if (!['failed', 'cancelled'].includes(task.status)) return receipts;
     const base = interruptedEffect(task) === 'unknown'
         ? '实际操作结果待核对：已发起的操作可能部分生效，不能视为已回滚或未执行。请先核对实际结果，再决定是否补做。'
         : '任务内容尚未开始执行。';
@@ -69,17 +74,65 @@ function effectNotice(task) {
 // Completion semantics are separate from the 5-state lifecycle stored in
 // task.status. Only evidence observed from DSH events/receipts can produce a
 // completed outcome; whenIdle() and model prose alone never do.
-const TASK_OUTCOME_VALUES = new Set(['chat-complete', 'task-complete', 'partial', 'failed', 'cancelled', 'unknown']);
+const TASK_OUTCOME_VALUES = new Set(['chat-complete', 'task-complete', 'partial', 'unverified', 'failed', 'cancelled', 'unknown']);
 const OUTCOME_NAMES = Object.freeze({
     'chat-complete': '纯对话完成',
     'task-complete': '实际任务完成',
     partial: '部分完成',
+    unverified: '结果待核实',
     failed: '失败',
     cancelled: '已取消',
     unknown: '执行结果未知',
 });
 const EMPTY_TEXT_RESULT = '任务已完成（模型没有返回可见文本）';
 const RECOVERY_UNKNOWN_PREFIXES = ['interrupted-tool-result-', 'forked-tool-result-'];
+const READ_ONLY_TOOL_NAMES = /^(?:read|read_file|read_image|view|glob|grep|ls|list|list_dir|search|find|get_goal|web_search|webfetch|fetch|present|stat|cat|head|tail)$/;
+const MUTATING_TOOL_NAMES = /^(?:write|write_file|edit|apply_patch|str_replace_editor|delete|remove|rename|move|copy|mkdir|touch|patch|create|append|insert|replace)$/;
+const MUTATING_INTENT = /(?:修改|改成|改为|改写|写入|写文件|创建|新建|生成|保存|删除|移除|重命名|移动|复制|替换|更新|修复|重构|追加|清空|覆盖|\b(?:write|edit|modify|update|change|create|delete|remove|rename|move|copy|save|patch|append|replace|fix|refactor)\b)/i;
+const READ_ONLY_INTENT = /(?:读取|查看|检查|列出|统计|汇总|分析|解释|说明|搜索|查找|报告|回答|核对|有哪些|是什么|为什么|多少|\b(?:read|list|show|check|inspect|search|find|summari[sz]e|count|analy[sz]e|explain|report|describe)\b)/i;
+// DSH notifies goal state through goal/change events; the goal objective is a
+// statement of the user's goal, never a proof that the goal was achieved.
+function goalIntentOf(text) {
+    const s = String(text ?? '');
+    if (s.trim() === '') return 'unknown';
+    if (MUTATING_INTENT.test(s)) return 'mutating';
+    if (READ_ONLY_INTENT.test(s)) return 'read-only';
+    return 'unknown';
+}
+// Classify a DSH tool name by its observable effect. Unknown tools (bash/pwsh/
+// external MCP tools) may mutate state outside the trusted fs receipts, so they
+// are never treated as read-only proof.
+function toolEffectClass(name) {
+    const raw = String(name ?? '').trim().toLowerCase();
+    if (raw === '') return 'unknown';
+    const leaf = raw.replace(/^.*__/, '');
+    if (MUTATING_TOOL_NAMES.test(leaf) || MUTATING_TOOL_NAMES.test(raw)) return 'mutating';
+    if (READ_ONLY_TOOL_NAMES.test(leaf) || READ_ONLY_TOOL_NAMES.test(raw)) return 'read-only';
+    if (/(?:^|_)(?:read|read_file|read_image|get_goal)$/.test(leaf)) return 'read-only';
+    if (/(?:^|_)(?:write|write_file|apply_patch|delete|remove|rename|create)$/.test(leaf)) return 'mutating';
+    return 'unknown';
+}
+function newTurnEvidence() {
+    return {
+        text: '', hasText: false,
+        calls: [], callIds: new Set(), callCount: 0,
+        resolved: new Map(), successPairedIds: new Set(),
+        paired: 0, recoveredCount: 0, errors: 0, notStarted: 0,
+        outcomeUnknown: false, noCallIdResults: 0, mismatchedResults: 0, duplicateResults: 0,
+        goalObjective: '', goalOperation: '', goalPhase: '',
+    };
+}
+function turnEvidenceOf(task) {
+    return task && task._turn && typeof task._turn === 'object' ? task._turn : null;
+}
+function turnReceiptCount(task, turn) {
+    const receipts = Array.isArray(task?.effectReceipts) ? task.effectReceipts : [];
+    if (receipts.length === 0) return 0;
+    if (!turn || !(turn.callIds instanceof Set)) return receipts.length;
+    let n = 0;
+    for (const receipt of receipts) if (turn.callIds.has(receipt.callId)) n += 1;
+    return n;
+}
 function normalizeTurnEndKind(reason) {
     const kind = reason && typeof reason === 'object' ? reason.kind : undefined;
     return typeof kind === 'string' && kind.trim() !== '' ? kind.trim().slice(0, 64) : '';
@@ -90,6 +143,12 @@ function effectReceiptsCount(task) {
     return Math.max(receipts, count);
 }
 function evidenceKindOf(task) {
+    const turn = turnEvidenceOf(task);
+    if (turn) {
+        if (turn.paired > 0 || turn.noCallIdResults > 0 || turnReceiptCount(task, turn) > 0) return 'tool-observed';
+        if (turn.hasText === true) return 'text-only';
+        return 'none';
+    }
     if (Number(task?.toolResults) > 0 || effectReceiptsCount(task) > 0) return 'tool-observed';
     if (task?.hasVisibleText === true) return 'text-only';
     return 'none';
@@ -114,10 +173,10 @@ function modelOutputNotice(task) {
     return '以下模型输出不代表实际验收结果，请先核对实际结果：';
 }
 function resultForDisplay(task, max) {
-    const hideFixedEmpty = task?.result === EMPTY_TEXT_RESULT && (completedToolError(task) || task?.outcome === 'task-complete' || task?.outcome === 'partial' || task?.legacyCompletion === true);
+    const hideFixedEmpty = task?.result === EMPTY_TEXT_RESULT && (completedToolError(task) || task?.outcome === 'task-complete' || task?.outcome === 'partial' || task?.outcome === 'unverified' || task?.legacyCompletion === true);
     const raw = hideFixedEmpty ? '' : task?.result;
     if (raw) return truncate(raw, max);
-    if (task?.outcome === 'task-complete' && effectReceiptsCount(task) > 0) return '（无可见文本输出；宿主文件观察回执见下）';
+    if ((task?.outcome === 'task-complete' || task?.outcome === 'unverified') && effectReceiptsCount(task) > 0) return '（无可见文本输出；宿主文件观察回执见下）';
     return '（无文本输出）';
 }
 function outcomeLabel(task) {
@@ -125,6 +184,7 @@ function outcomeLabel(task) {
     if (task.outcome === 'chat-complete') return '已回复（纯对话）';
     if (task.outcome === 'task-complete') return '已完成';
     if (task.outcome === 'partial') return Number(task.toolErrors) > 0 ? '⚠️ ' + COMPLETED_TOOL_ERROR_LABEL : '⚠️ 部分完成（实际结果待核对）';
+    if (task.outcome === 'unverified') return '⚠️ 结果待核实';
     if (task.outcome === 'unknown') return '⚠️ 执行结果未知';
     if (task.outcome === 'failed') return '失败';
     if (task.outcome === 'cancelled') return '已取消';
@@ -142,8 +202,11 @@ function completionBasisLine(task) {
     if (task.evidenceKind !== undefined) parts.push('证据=' + ({ none: '无', 'text-only': '仅文本', 'tool-observed': '工具/文件回执' }[task.evidenceKind] || task.evidenceKind));
     if (Number(task.toolPaired) > 0) parts.push('已配对工具结果=' + task.toolPaired);
     if (Number(task.toolUnpaired) > 0) parts.push('未配对工具调用=' + task.toolUnpaired);
+    if (Number(task.toolNoCallIdResults) > 0) parts.push('缺少callId的结果=' + task.toolNoCallIdResults + '（未配对）');
     if (task.toolOutcomeUnknown === true) parts.push('工具结果未知=TOOL_OUTCOME_UNKNOWN');
     if (Number(task.toolNotStarted) > 0) parts.push('工具未启动=' + task.toolNotStarted);
+    if (typeof task.goalPhase === 'string' && task.goalPhase !== '') parts.push('目标阶段=' + task.goalPhase);
+    if (typeof task.verificationNote === 'string' && task.verificationNote !== '') parts.push('待核实原因=' + task.verificationNote);
     return '完成判定：' + (OUTCOME_NAMES[task.outcome] || '未判定') + '（' + parts.join('；') + '）';
 }
 
@@ -391,6 +454,10 @@ export class AsyncTaskRunner {
             if (item.toolOutcomeUnknown === true) task.toolOutcomeUnknown = true;
             if (typeof item.turnEndReason === 'string' && item.turnEndReason.length > 0 && item.turnEndReason.length <= 64) task.turnEndReason = item.turnEndReason;
             if (['none', 'text-only', 'tool-observed'].includes(item.evidenceKind)) task.evidenceKind = item.evidenceKind;
+            if (Number.isSafeInteger(item.toolNoCallIdResults) && item.toolNoCallIdResults >= 0) task.toolNoCallIdResults = item.toolNoCallIdResults;
+            if (typeof item.goalPhase === 'string' && item.goalPhase.length > 0 && item.goalPhase.length <= 32) task.goalPhase = item.goalPhase;
+            if (typeof item.goalObjective === 'string' && item.goalObjective.length > 0 && item.goalObjective.length <= 240) task.goalObjective = item.goalObjective;
+            if (typeof item.verificationNote === 'string' && item.verificationNote.length > 0 && item.verificationNote.length <= 400) task.verificationNote = item.verificationNote;
             const restoredOutcome = TASK_OUTCOME_VALUES.has(item.outcome) ? item.outcome : undefined;
             if (restoredOutcome !== undefined) task.outcome = restoredOutcome;
             setDelivery(task, restoredDelivery(item));
@@ -468,7 +535,11 @@ export class AsyncTaskRunner {
             ...(Number.isSafeInteger(task.toolPaired) && task.toolPaired > 0 ? { toolPaired: task.toolPaired } : {}),
             ...(Number.isSafeInteger(task.toolUnpaired) && task.toolUnpaired > 0 ? { toolUnpaired: task.toolUnpaired } : {}),
             ...(Number.isSafeInteger(task.toolNotStarted) && task.toolNotStarted > 0 ? { toolNotStarted: task.toolNotStarted } : {}),
+            ...(Number.isSafeInteger(task.toolNoCallIdResults) && task.toolNoCallIdResults > 0 ? { toolNoCallIdResults: task.toolNoCallIdResults } : {}),
             ...(task.toolOutcomeUnknown === true ? { toolOutcomeUnknown: true } : {}),
+            ...(typeof task.goalPhase === 'string' && task.goalPhase !== '' ? { goalPhase: task.goalPhase } : {}),
+            ...(typeof task.goalObjective === 'string' && task.goalObjective !== '' ? { goalObjective: task.goalObjective } : {}),
+            ...(typeof task.verificationNote === 'string' && task.verificationNote !== '' ? { verificationNote: task.verificationNote } : {}),
             ...(task.legacyCompletion === true ? { legacyCompletion: true } : {}),
             ...(task.sessionId !== undefined ? { sessionId: task.sessionId } : {}),
             ...(task.receiptMessageId !== undefined ? { receiptMessageId: task.receiptMessageId } : {}),
@@ -583,8 +654,10 @@ export class AsyncTaskRunner {
     }
     _label(task) {
         if (task.cancelRequested && task.status === 'running') return '取消中';
-        if (completedToolError(task)) return '⚠️ ' + COMPLETED_TOOL_ERROR_LABEL;
+        // Legacy records and explicit outcomes share one label vocabulary with
+        // notifications; partial/tool-error wording stays in outcomeLabel().
         if (task.outcome !== undefined || task.legacyCompletion === true) return outcomeLabel(task);
+        if (completedToolError(task)) return '⚠️ ' + COMPLETED_TOOL_ERROR_LABEL;
         return ({ queued: '排队中', running: '运行中', completed: '已完成', failed: '失败', cancelled: '已取消' })[task.status] || task.status;
     }
     _statusDetail(task) {
@@ -597,9 +670,14 @@ export class AsyncTaskRunner {
         lines.push('执行观测：回合 ' + (task.turnsStarted || 0) + ' · 模型步骤 ' + (task.modelSteps || 0) + ' · 工具调用 ' + (task.toolCalls || 0) + '（结果 ' + (task.toolResults || 0) + '，错误 ' + (task.toolErrors || 0) + '）');
         const basis = completionBasisLine(task);
         if (basis) lines.push(basis);
+        if (task.legacyCompletion === true && completedToolError(task)) lines.push('⚠️ ' + COMPLETED_TOOL_ERROR_LABEL + '：旧记录仍保留当时的工具报错，实际结果无法据此确认。');
         lines.push('最近一次请求提示词 Token：' + (Number.isSafeInteger(task.promptTokensStart) ? task.promptTokensStart : '不可用') + ' → ' + (Number.isSafeInteger(task.promptTokensEnd) ? task.promptTokensEnd : '不可用') + '（供应商上报）');
         lines.push(task.tokenUsage ? '供应商上报用量：输入 ' + task.tokenUsage.uncachedInputTokens + ' · 输出 ' + task.tokenUsage.outputTokens + ' · 缓存读 ' + task.tokenUsage.cacheReadTokens + ' · 缓存写 ' + task.tokenUsage.cacheWriteTokens + ' · 合计 ' + task.tokenUsage.totalTokens + ' Token（仅含有用量回执的尝试）' : '供应商累计用量：未上报');
-        if (task.status === 'completed' && completedToolError(task)) {
+        if (task.status === 'completed' && task.outcome === 'unverified') {
+            lines.push('待核实：' + (task.verificationNote || '无法确认用户目标已完成，请核对实际结果。'));
+            lines.push('以下模型输出不代表实际验收结果：' + resultForDisplay(task, 300));
+        }
+        else if (task.status === 'completed' && completedToolError(task)) {
             lines.push(modelOutputNotice(task));
             lines.push(resultForDisplay(task, 300));
         }
@@ -671,6 +749,7 @@ export class AsyncTaskRunner {
         catch { accepted = false; }
         if (!accepted) return { ok: false, reason: 'followup-rejected' };
         task.followupCount = Math.min(1000, (Number(task.followupCount) || 0) + 1);
+        task._followupInstruction = text;
         task.updatedAt = this.now();
         await this._persistNow();
         return { ok: true, taskId: task.id, followupCount: task.followupCount };
@@ -942,10 +1021,14 @@ export class AsyncTaskRunner {
                     // marks cancelRequested for the dispatch guard. That flag must not
                     // reclassify a deadline as a user cancellation.
                     const cancelled = task.cancelRequested === true && task.timeoutRequested !== true;
+                    // Once the execution session was dispatched its side effects are
+                    // unknown; a timeout is not proof that nothing happened.
+                    const mayHaveRun = task._executionDispatched === true || (task.turnsStarted || 0) > 0 || (task.toolCalls || 0) > 0;
                     await this._finalize(task, cancelled ? 'cancelled' : 'failed', {
                         error: cancelled
                             ? '已请求取消；执行器未能及时结束，已请求释放会话'
                             : '后台任务超时（' + seconds(this.cfg.timeoutMs) + '）；已请求取消' + (stopped ? '' : '，执行器未在宽限期内停止并已释放会话'),
+                        ...(cancelled ? {} : { outcome: mayHaveRun ? 'unknown' : 'failed' }),
                     });
                 }
                 return;
@@ -1046,16 +1129,22 @@ export class AsyncTaskRunner {
         const data = event?.data ?? {};
         if (event?.type === 'turn/start') {
             task.turnsStarted = (task.turnsStarted || 0) + 1;
-            // A followup can open another turn after an earlier turn/end. The
-            // final turn must close explicitly; do not inherit the old closer.
+            // A followup opens a new goal round. Turn-local evidence/text must
+            // never be inherited from an earlier turn; cumulative counts and
+            // trusted receipts stay available as historical operation facts.
             task._turnEnded = false;
             task._reason = undefined;
+            task._turn = newTurnEvidence();
+            task._lastText = '';
+            task.hasVisibleText = false;
+            this._pendingToolCalls(task).clear();
         } else if (event?.type === 'step/start') {
             task.modelSteps = (task.modelSteps || 0) + 1;
         } else if (event?.type === 'assistant/message' || event?.type === 'assistant/attempt') {
             if (data.usage !== undefined || (Array.isArray(data.stream) && data.stream.some(chunk => chunk?.type === 'usage')))
                 task._usageReported = true;
             if (event.type === 'assistant/attempt') return;
+            const turn = this._ensureTurn(task);
             if (Array.isArray(data.message?.content)) {
                 for (const block of data.message.content) {
                     if (block?.type === 'tool-call' && typeof block.id === 'string' && block.id !== '') {
@@ -1065,43 +1154,42 @@ export class AsyncTaskRunner {
                 }
             }
             const text = assistantVisibleText(data.message);
-            if (text.trim() !== '') { task._lastText = text; task.hasVisibleText = true; }
+            if (text.trim() !== '') { turn.text = text; turn.hasText = true; task._lastText = text; task.hasVisibleText = true; }
         } else if (event?.type === 'tool/call') {
             if (typeof data.callId === 'string' && data.callId !== '' && typeof data.name === 'string' && data.name !== '') {
+                const turn = this._ensureTurn(task);
                 task.toolCalls = (task.toolCalls || 0) + 1;
+                turn.callCount += 1;
+                turn.callIds.add(data.callId);
+                turn.calls.push({ callId: data.callId, name: data.name });
+                this._rememberToolCall(task, data.callId);
                 const pending = this._pendingToolCalls(task);
                 const entry = pending.get(data.callId) || {};
                 entry.called = true;
+                entry.name = data.name;
                 pending.set(data.callId, entry);
+                // DSH goal tools carry the objective/phase in tool arguments.
+                if (data.name === 'create_goal' || data.name === 'update_goal') this._recordGoalArgs(task, turn, data.arguments);
             }
         } else if (event?.type === 'tool/result') {
             const message = data.message;
-            if (message?.source?.kind === 'tool') {
-                task.toolResults = (task.toolResults || 0) + 1;
-                if (message.isError === true) task.toolErrors = (task.toolErrors || 0) + 1;
-                const callId = typeof message.source.callId === 'string' && message.source.callId !== ''
-                    ? message.source.callId
-                    : (typeof message.toolCallId === 'string' ? message.toolCallId : '');
-                const errorCode = data.error && typeof data.error === 'object' ? data.error.code : undefined;
-                const messageId = typeof message.id === 'string' ? message.id : '';
-                // Align with DSH ToolCallRecovery: synthetic closer results are not
-                // evidence of a completed tool. TOOL_OUTCOME_UNKNOWN is an unknown
-                // outcome; TOOL_NOT_STARTED means the call never ran.
-                let recovery = '';
-                if (errorCode === 'TOOL_NOT_STARTED') recovery = 'not-started';
-                else if (errorCode === 'TOOL_OUTCOME_UNKNOWN' || RECOVERY_UNKNOWN_PREFIXES.some(prefix => messageId.startsWith(prefix))) recovery = 'unknown';
-                const pending = this._pendingToolCalls(task);
-                const matched = callId !== '' && pending.has(callId);
-                if (matched) pending.delete(callId);
-                if (recovery === 'unknown') {
-                    task.toolOutcomeUnknown = true;
-                    if (matched) task._toolRecoveryCount = (task._toolRecoveryCount || 0) + 1;
-                } else if (recovery === 'not-started') {
-                    task.toolNotStarted = (task.toolNotStarted || 0) + 1;
-                    if (matched) task._toolRecoveryCount = (task._toolRecoveryCount || 0) + 1;
-                } else if (matched) {
-                    task.toolPaired = (task.toolPaired || 0) + 1;
-                }
+            if (message?.source?.kind === 'tool') this._recordToolResult(task, data, message);
+        } else if (event?.type === 'goal/change' || event?.kind === 'goal/change') {
+            // Reuse DSH goal primitives (goal/change operation + GoalSnapshot).
+            // The goal objective identifies the goal; 'complete' is only a
+            // model-level claim and never substitutes for execution evidence.
+            const goal = data.goal && typeof data.goal === 'object' ? data.goal : null;
+            const objective = typeof goal?.objective === 'string' ? oneLine(goal.objective, 240) : '';
+            const operation = typeof data.operation === 'string' ? data.operation.slice(0, 32) : '';
+            const phase = typeof goal?.phase === 'string' ? goal.phase.slice(0, 32) : (operation === 'clear' ? 'cleared' : '');
+            if (objective !== '') task.goalObjective = objective;
+            if (operation !== '') task.goalOperation = operation;
+            if (phase !== '') task.goalPhase = phase;
+            const turn = turnEvidenceOf(task);
+            if (turn) {
+                if (objective !== '') turn.goalObjective = objective;
+                if (operation !== '') turn.goalOperation = operation;
+                if (phase !== '') turn.goalPhase = phase;
             }
         } else if (event?.type === 'turn/end') {
             task._reason = data.reason;
@@ -1109,6 +1197,106 @@ export class AsyncTaskRunner {
             const kind = normalizeTurnEndKind(data.reason);
             task.turnEndReason = kind || 'unknown';
             this._settleToolPairing(task);
+        }
+    }
+    _ensureTurn(task) {
+        if (!(task._turn && typeof task._turn === 'object')) task._turn = newTurnEvidence();
+        return task._turn;
+    }
+    _rememberToolCall(task, callId) {
+        if (!(task._knownCallIds instanceof Set)) task._knownCallIds = new Set();
+        task._knownCallIds.add(callId);
+    }
+    _recordGoalArgs(task, turn, rawArguments) {
+        let args = rawArguments;
+        if (typeof args === 'string') {
+            try { args = JSON.parse(args); } catch { return; }
+        }
+        if (!args || typeof args !== 'object') return;
+        const objective = typeof args.objective === 'string' ? oneLine(args.objective, 240) : '';
+        if (objective !== '') { task.goalObjective = objective; if (turn) turn.goalObjective = objective; }
+        const phase = typeof args.phase === 'string' ? args.phase.slice(0, 32) : (typeof args.status === 'string' ? args.status.slice(0, 32) : '');
+        if (phase !== '') { task.goalPhase = phase; if (turn) turn.goalPhase = phase; }
+    }
+    _recordToolResult(task, data, message) {
+        const turn = this._ensureTurn(task);
+        const isError = message.isError === true;
+        const callId = typeof message.source.callId === 'string' && message.source.callId !== ''
+            ? message.source.callId
+            : (typeof message.toolCallId === 'string' ? message.toolCallId : '');
+        const errorCode = data.error && typeof data.error === 'object' ? data.error.code : undefined;
+        const messageId = typeof message.id === 'string' ? message.id : '';
+        // Align with DSH ToolCallRecovery: synthetic closer results are not
+        // evidence of a completed tool. TOOL_OUTCOME_UNKNOWN is an unknown
+        // outcome; TOOL_NOT_STARTED means the call never ran.
+        let recovery = '';
+        if (errorCode === 'TOOL_NOT_STARTED') recovery = 'not-started';
+        else if (errorCode === 'TOOL_OUTCOME_UNKNOWN' || RECOVERY_UNKNOWN_PREFIXES.some(prefix => messageId.startsWith(prefix))) recovery = 'unknown';
+        const pending = this._pendingToolCalls(task);
+        if (callId !== '') {
+            // Duplicate or late results (same callId after it was already
+            // resolved, or after turn/end settled the call) must never inflate
+            // counts or create a second success proof.
+            const alreadyResolved = turn.resolved.has(callId);
+            const lateKnown = !pending.has(callId) && task._knownCallIds instanceof Set && task._knownCallIds.has(callId);
+            if (alreadyResolved || lateKnown) {
+                turn.duplicateResults += 1;
+                return;
+            }
+            task.toolResults = (task.toolResults || 0) + 1;
+            if (isError) task.toolErrors = (task.toolErrors || 0) + 1;
+            const matched = pending.has(callId);
+            if (matched) pending.delete(callId);
+            if (recovery === 'unknown') {
+                task.toolOutcomeUnknown = true;
+                turn.outcomeUnknown = true;
+                if (matched) {
+                    task._toolRecoveryCount = (task._toolRecoveryCount || 0) + 1;
+                    turn.recoveredCount += 1;
+                    turn.resolved.set(callId, 'recovery-unknown');
+                }
+            } else if (recovery === 'not-started') {
+                task.toolNotStarted = (task.toolNotStarted || 0) + 1;
+                turn.notStarted += 1;
+                if (matched) {
+                    task._toolRecoveryCount = (task._toolRecoveryCount || 0) + 1;
+                    turn.recoveredCount += 1;
+                    turn.resolved.set(callId, 'recovery-not-started');
+                }
+            } else if (matched) {
+                task.toolPaired = (task.toolPaired || 0) + 1;
+                turn.paired += 1;
+                if (isError) {
+                    turn.errors += 1;
+                    turn.resolved.set(callId, 'error');
+                } else {
+                    turn.successPairedIds.add(callId);
+                    turn.resolved.set(callId, 'paired');
+                }
+            } else {
+                // A result for a different callId must not be paired with an
+                // unrelated pending call; the pending call stays unresolved.
+                turn.mismatchedResults += 1;
+            }
+            return;
+        }
+        // No callId: never fake a tool pairing. Record the result separately so
+        // trusted file receipts and unknown operations remain distinguishable.
+        if (messageId !== '') {
+            if (!(task._seenNoCallIdResultIds instanceof Set)) task._seenNoCallIdResultIds = new Set();
+            if (task._seenNoCallIdResultIds.has(messageId)) { turn.duplicateResults += 1; return; }
+            task._seenNoCallIdResultIds.add(messageId);
+        }
+        task.toolResults = (task.toolResults || 0) + 1;
+        if (isError) task.toolErrors = (task.toolErrors || 0) + 1;
+        task.toolNoCallIdResults = (Number(task.toolNoCallIdResults) || 0) + 1;
+        turn.noCallIdResults += 1;
+        if (recovery === 'unknown') {
+            task.toolOutcomeUnknown = true;
+            turn.outcomeUnknown = true;
+        } else if (recovery === 'not-started') {
+            task.toolNotStarted = (task.toolNotStarted || 0) + 1;
+            turn.notStarted += 1;
         }
     }
     _pendingToolCalls(task) {
@@ -1129,24 +1317,114 @@ export class AsyncTaskRunner {
     }
     _completionDecision(task) {
         this._settleToolPairing(task);
+        const turn = turnEvidenceOf(task);
         const evidenceKind = evidenceKindOf(task);
         task.evidenceKind = evidenceKind;
-        if (Number(task.toolUnpaired) > 0) {
-            return { status: 'failed', outcome: 'unknown', error: '存在 ' + task.toolUnpaired + ' 项工具调用未获得配对结果，实际执行结果未知，不能判定为成功。' };
+        const receipts = Array.isArray(task.effectReceipts) ? task.effectReceipts : [];
+        // Only the latest turn's paired calls count. Earlier turns stay in the
+        // cumulative counters/receipts as historical operation facts.
+        const unresolvedCallIds = [];
+        if (turn) {
+            const seen = new Set();
+            for (const call of turn.calls) {
+                if (!turn.resolved.has(call.callId) && !seen.has(call.callId)) {
+                    seen.add(call.callId);
+                    unresolvedCallIds.push(call.callId);
+                }
+            }
         }
+        const unresolved = turn
+            ? Math.max(0, turn.callCount - turn.paired - turn.recoveredCount)
+            : (Number(task.toolUnpaired) || 0);
+        const receiptCovers = callId => receipts.some(receipt => receipt.callId === callId);
+        const latestText = turn ? String(turn.text || '').trim() : String(task._lastText || '').trim();
         if (task.toolOutcomeUnknown === true) {
             return { status: 'failed', outcome: 'unknown', error: '存在工具调用结果未知（DSH TOOL_OUTCOME_UNKNOWN），实际执行结果未知，不能判定为成功。' };
         }
+        if (unresolved > 0) {
+            // Missing callId is never fabricated into a pairing. When every
+            // unresolved call is covered by an independent trusted file
+            // receipt, keep the real receipt visible under 待核实 instead of
+            // declaring total failure or success.
+            const missingCallIdCovered = turn && turn.noCallIdResults > 0 && unresolvedCallIds.length > 0 &&
+                unresolvedCallIds.every(callId => receiptCovers(callId));
+            if (missingCallIdCovered) {
+                return {
+                    status: 'completed', outcome: 'unverified', result: latestText || undefined,
+                    verificationNote: '存在缺少 callId 的工具结果，未将其伪造为配对成功；另有 ' + unresolvedCallIds.length +
+                        ' 项工具调用未获得配对结果（未知操作）。已登记的可信宿主文件观察回执单独列在下方。',
+                };
+            }
+            return { status: 'failed', outcome: 'unknown', error: '存在 ' + (task.toolUnpaired || unresolved) + ' 项工具调用未获得配对结果，实际执行结果未知，不能判定为成功。' };
+        }
         if (Number(task.toolErrors) > 0 || Number(task.toolNotStarted) > 0) {
-            return { status: 'completed', outcome: 'partial', result: String(task._lastText || '').trim() || undefined };
+            return { status: 'completed', outcome: 'partial', result: latestText || undefined };
         }
         if (evidenceKind === 'none') {
             return { status: 'failed', outcome: 'unknown', error: '回合已正常结束，但未观察到可见文本、配对工具结果或文件回执，无法确认实际成果，不能判定为成功。' };
         }
         if (evidenceKind === 'text-only') {
-            return { status: 'completed', outcome: 'chat-complete', result: String(task._lastText || '').trim() };
+            if ((Number(task.toolCalls) || 0) > 0) {
+                return {
+                    status: 'completed', outcome: 'unverified', result: latestText || undefined,
+                    verificationNote: '最新回合只有文本，没有新的工具执行结果或文件回执；此前回合的操作事实保留在任务记录中，但不能作为本次目标完成的依据。',
+                };
+            }
+            return { status: 'completed', outcome: 'chat-complete', result: latestText };
         }
-        return { status: 'completed', outcome: 'task-complete', result: String(task._lastText || '').trim() || undefined };
+        // Latest turn observed tools/receipts. Match each paired call against
+        // the trusted fs observations by callId; tool success alone is never
+        // treated as proof that the user's goal was achieved.
+        const pairedCalls = [];
+        if (turn) {
+            const seen = new Set();
+            for (const call of turn.calls) {
+                if (turn.successPairedIds.has(call.callId) && !seen.has(call.callId)) {
+                    seen.add(call.callId);
+                    pairedCalls.push(call);
+                }
+            }
+        }
+        const mutatingPaired = pairedCalls.filter(call => toolEffectClass(call.name) !== 'read-only');
+        const allMutatingConfirmed = mutatingPaired.length > 0 && mutatingPaired.every(call => receiptCovers(call.callId));
+        // Goal primitives (DSH goal/change objective) and the latest followup
+        // instruction define the latest goal; fall back to the task prompt.
+        const goalText = (turn && turn.goalObjective) || task._followupInstruction || task.goalObjective || task.prompt;
+        const intent = goalIntentOf(goalText);
+        if (pairedCalls.length === 0) {
+            return {
+                status: 'completed', outcome: 'unverified', result: latestText || undefined,
+                verificationNote: '最新回合未观察到可确认成功的配对工具结果，也缺少能证明目标达成的可信回执。',
+            };
+        }
+        if (intent === 'mutating') {
+            // Mutation goals require the matching trusted file receipt; a
+            // successful read or an unconfirmed write only yields 待核实.
+            if (!allMutatingConfirmed) {
+                return {
+                    status: 'completed', outcome: 'unverified', result: latestText || undefined,
+                    verificationNote: mutatingPaired.length === 0
+                        ? '只读工具的成功结果不能证明文件修改/写入目标已完成，且未观察到可信的宿主文件观察回执。'
+                        : '存在未获得可信宿主文件观察回执的修改类工具调用，无法确认目标文件实际已修改。',
+                };
+            }
+            return { status: 'completed', outcome: 'task-complete', result: latestText || undefined };
+        }
+        if (intent === 'read-only') {
+            // Legitimate read-only goals may complete through real paired
+            // read results. A mutating tool inside such a goal still needs a
+            // receipt before it can be treated as verified.
+            if (mutatingPaired.length > 0 && !allMutatingConfirmed) {
+                return {
+                    status: 'completed', outcome: 'unverified', result: latestText || undefined,
+                    verificationNote: '读取/检查目标伴随未获得可信宿主文件观察回执的修改类工具调用，实际结果待核实。',
+                };
+            }
+            return { status: 'completed', outcome: 'task-complete', result: latestText || undefined };
+        }
+        // No explicit state-changing goal: paired successful tool results
+        // remain the observed execution basis (receipts shown separately).
+        return { status: 'completed', outcome: 'task-complete', result: latestText || undefined };
     }
     async _finalize(task, status, { result, error, outcome, turnEndReason } = {}) {
         if (this._terminal(task)) return;
@@ -1157,6 +1435,7 @@ export class AsyncTaskRunner {
             const decision = this._completionDecision(task);
             if (decision.status === 'completed') {
                 task.outcome = decision.outcome;
+                if (typeof decision.verificationNote === 'string' && decision.verificationNote !== '') task.verificationNote = decision.verificationNote;
                 if (result === undefined) result = decision.result;
             } else {
                 status = 'failed';
@@ -1187,11 +1466,20 @@ export class AsyncTaskRunner {
         const duration = seconds((task.finishedAt ?? this.now()) - (task.startedAt ?? task.createdAt));
         if (task.legacyCompletion === true) {
             const effects = effectNotice(task);
-            return '⚠️ 后台任务 [' + task.id + '] 旧记录，无完成依据（耗时 ' + duration + '）' + (effects ? '\n' + effects : '');
+            const toolWarn = completedToolError(task) ? '\n⚠️ ' + COMPLETED_TOOL_ERROR_LABEL + '：旧记录仍保留当时的工具报错。' : '';
+            return '⚠️ 后台任务 [' + task.id + '] 旧记录，无完成依据（耗时 ' + duration + '）' + toolWarn + (effects ? '\n' + effects : '');
         }
         if (task.status === 'completed') {
             if (task.outcome === 'chat-complete') {
                 return '💬 后台任务 [' + task.id + '] 纯对话回复（仅文本，未观察到工具执行/无实际执行证据，耗时 ' + duration + '）\n\n' + resultForDisplay(task, this.cfg.maxResultChars);
+            }
+            if (task.outcome === 'unverified') {
+                const receipts = effectReceiptNotice(task);
+                return '⚠️ 后台任务 [' + task.id + '] 结果待核实（耗时 ' + duration + '）\n\n' +
+                    (task.verificationNote || '无法确认用户目标已完成，请核对实际结果。') + '\n' +
+                    '以下模型输出不代表实际验收结果：\n' +
+                    resultForDisplay(task, this.cfg.maxResultChars) +
+                    (receipts ? '\n' + receipts : '');
             }
             if (completedToolError(task)) {
                 return '⚠️ 后台任务 [' + task.id + '] ' + COMPLETED_TOOL_ERROR_LABEL + ' · 耗时 ' + duration + '\n\n' +

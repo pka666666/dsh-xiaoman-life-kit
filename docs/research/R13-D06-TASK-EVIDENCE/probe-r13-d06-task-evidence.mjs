@@ -764,7 +764,7 @@ await record('S3-turn-error', '回合 error：failed+failed + effectStatus unkno
   })
 })
 
-await record('S4-timeout', '执行超时：failed+failed（后台任务超时）+ effectStatus unknown', 'fixed-R12', async () => {
+await record('S4-timeout', '执行超时（R15-D06 修订：已派发后副作用未知 => failed+unknown，不再归为普通失败）', 'R15-updated-fixture', async () => {
   return withTemp('s4', async dir => {
     const sent = []
     let handleBox
@@ -781,10 +781,11 @@ await record('S4-timeout', '执行超时：failed+failed（后台任务超时）
         observations: { task: taskSnapshot(task), notification: notif },
         checks: makeChecks([
           ['task.status is failed', task.status, 'failed'],
-          ['outcome is failed', task.outcome, 'failed'],
+          ['outcome is unknown (dispatched side effects unknown)', task.outcome, 'unknown'],
           ['error starts with timeout label', String(task.error || '').startsWith('后台任务超时（60ms）'), true],
           ['effectStatus is unknown', task.effectStatus, 'unknown'],
-          ['notification starts with failure notice', notif.startsWith('❌ 后台任务 [' + task.id + '] 执行失败'), true],
+          ['notification starts with unknown-result notice', notif.startsWith('⚠️ 后台任务 [' + task.id + '] 执行结果未知'), true],
+          ['notification has actual-effect caveat', notif.includes('实际操作结果待核对'), true],
           ['notification has no success marker', hasSuccessWord(notif), false],
         ]),
       }
