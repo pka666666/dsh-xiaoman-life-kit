@@ -121,7 +121,7 @@ test('G3 v1 SQLite 增量迁移保留历史记录，不猜旧反思身份', asyn
     d.prepare("INSERT INTO outbox(id,text,reason,created_at) VALUES(?,?,?,?)").run('v1',row.text,'life-reflection',Date.parse('2026-12-30T02:01:00Z'))
   })
   h.restart()
-  assert.equal(h.db(d=>d.prepare('PRAGMA user_version').get().user_version),2)
+  assert.equal(h.db(d=>d.prepare('PRAGMA user_version').get().user_version),3)
   assert.equal(h.db(d=>d.prepare("SELECT outcome FROM outbox_seen").get().outcome),'legacy')
   h.advance(5*minute)
   assert.equal((await h.bridge.flushProactive()).skipped,'basis-no-longer-valid')

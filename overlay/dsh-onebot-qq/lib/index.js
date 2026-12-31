@@ -811,11 +811,12 @@ export function apply(ctx, config) {
         // 小满 life 自主分享出口：只允许发往已配置的管理员（主人）QQ 私聊，不接受群聊或任意用户目标。
         const lifeOwnerQQ = policy.lifeOwnerQQ;
         let transportGeneration = 0;
-        const qqSendOwnerPrivate = async ({ text, checkBasis } = {}) => {
-            if (!lifeOwnerQQ) return { ok: false, error: 'life-owner-not-configured' };
+        const qqSendOwnerPrivate = async ({ text, checkBasis, onDispatched } = {}) => {
+            const notDispatched = error => ({ ok: false, notDispatched: true, error: 'not-dispatched:' + String(error || 'unknown').slice(0, 100) });
+            if (!lifeOwnerQQ) return notDispatched('life-owner-not-configured');
             const body = String(text ?? '').trim();
-            if (!body) return { ok: false, error: 'empty-message' };
-            if (body.length > 1200) return { ok: false, error: 'message-too-long' };
+            if (!body) return notDispatched('empty-message');
+            if (body.length > 1200) return notDispatched('message-too-long');
             let dispatched = false, blockedBasis = '';
             const basisCurrent = () => {
                 if (typeof checkBasis !== 'function') return true;
@@ -823,26 +824,43 @@ export function apply(ctx, config) {
                 let status;
                 try { status = checkBasis(); } catch { status = 'unavailable'; }
                 if (status === 'valid') return true;
-                blockedBasis = status === 'invalid' ? 'invalid' : 'unavailable';
+                blockedBasis = status === 'malformed' ? 'malformed' : status === 'invalid' ? 'invalid' : 'unavailable';
                 return false;
             };
             const basisCancellation = () => !dispatched && blockedBasis ? {ok:false, notDispatched:true, basisStatus:blockedBasis} : null;
+            const markDispatched = () => {
+                if (dispatched) return;
+                // Persist "RPC started" synchronously before the first wire call. A failed
+                // write must abort before any external write is attempted.
+                if (typeof onDispatched === 'function' && onDispatched() === false) throw new Error('outbox-dispatch-refused');
+                dispatched = true;
+            };
             try {
                 const expectedAccountId = String(connection.selfId ?? '').trim();
                 const generation = transportGeneration;
                 const canCommit = () => generation === transportGeneration && !bridge.stopping && expectedAccountId !== '' &&
                     String(connection.selfId ?? '').trim() === expectedAccountId &&
                     resolveLifeOwnerId(policy.lifeOwnerQQ, policy.adminUsers) === lifeOwnerQQ;
-                if (!canCommit()) return { ok: false, error: 'owner-binding-unavailable' };
+                if (!canCommit()) return notDispatched('owner-binding-unavailable');
                 const ids = await bridge.sendToChat('private:' + lifeOwnerQQ, body, { proactive: true, expectedAccountId,
-                    canCommit: () => canCommit() && basisCurrent(),
-                    ...(typeof checkBasis === 'function' ? { onDispatch: () => { dispatched = true; } } : {}) });
+                    canCommit: () => canCommit() && basisCurrent(), onDispatch: markDispatched });
                 const cancelled = basisCancellation();
                 if (cancelled) return cancelled;
-                return canCommit() && Array.isArray(ids) && ids.some(id => typeof id === 'string' && id.trim())
-                    ? { ok: true } : { ok: false, error: 'outcome-unknown', uncertain: true };
+                if (!dispatched) return notDispatched('no-rpc');
+                // A confirmed receipt is a delivery fact; an authority change after the
+                // receipt cannot undo it and must not downgrade it to unknown.
+                const confirmed = Array.isArray(ids) && ids.some(id => typeof id === 'string' && id.trim());
+                return confirmed ? { ok: true } : { ok: false, error: 'outcome-unknown', uncertain: true };
             }
-            catch { return basisCancellation() || { ok: false, error: 'outcome-unknown', uncertain: true }; }
+            catch (error) {
+                const cancelled = basisCancellation();
+                if (cancelled) return cancelled;
+                if (dispatched) return { ok: false, error: 'outcome-unknown', uncertain: true };
+                const reason = error?.name && error.name !== 'Error'
+                    ? error.name + (error?.message ? ': ' + error.message : '')
+                    : (error?.message || error?.name || 'cancelled');
+                return notDispatched(reason);
+            }
         };
         // 小满 life 自主分享出口：只绑定到已配置的主人文 QQ 私聊；通道是 Symbol 键、非字符串全局。
         let releaseLifeChannel = null;
