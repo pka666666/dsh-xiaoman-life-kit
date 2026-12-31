@@ -1,0 +1,50 @@
+name: R4-H08-G3 fixed candidate evidence
+on:
+  push:
+    branches:
+      - codex/r4-h08-g3-evidence-20261230
+permissions:
+  contents: read
+jobs:
+  evidence:
+    runs-on: windows-latest
+    env:
+      TZ: Asia/Shanghai
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: aed4a98cdf120297fbed75d469f1ce2044f65fb9
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Confirm exact candidate and clock
+        shell: pwsh
+        run: |
+          if ((git rev-parse HEAD) -ne 'aed4a98cdf120297fbed75d469f1ce2044f65fb9') { throw 'wrong HEAD' }
+          node -e "console.log(process.version, Intl.DateTimeFormat().resolvedOptions().timeZone); if (Intl.DateTimeFormat().resolvedOptions().timeZone !== 'Asia/Shanghai') process.exit(1)"
+      - name: Complete ordinary test gate
+        run: node scripts/check-all.mjs
+      - name: Original G3 negative and control
+        run: node --test test/repro/g3-queued-forgotten-basis.repro.mjs
+      - name: Pinned release apply and compare
+        if: always()
+        run: node scripts/verify-patch-apply.mjs
+      - name: Install AST parser
+        if: always()
+        run: npm install --prefix scripts/ast-audit --ignore-scripts --no-audit --no-fund --package-lock=false
+      - name: Verify AST extraction
+        if: always()
+        run: node scripts/ast-audit/verify.mjs
+      - name: Audit pinned release dependency graph with AST
+        if: always()
+        env:
+          XIAOMAN_AST_AUDIT: '1'
+        run: node scripts/verify-patch-apply.mjs
+      - name: Preserve inventory
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: g3-evidence-inventory
+          path: |
+            dependency-inventory.json
+            dependency-inventory-ast.json
