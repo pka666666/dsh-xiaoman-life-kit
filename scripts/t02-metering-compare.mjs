@@ -204,11 +204,12 @@ function parseJsonText(text) {
     return { ok: false, error }
   }
 }
-// Only echo structural identifiers/versions that look like bounded labels; never echo raw content snippets.
-function safeEcho(value) {
-  if (typeof value === 'number' && Number.isFinite(value)) return String(value)
-  if (typeof value === 'string' && /^[A-Za-z0-9._-]{1,64}$/.test(value)) return value
-  return '(非标识符)'
+// 语义校验诊断不回显任何不可信字段值：只报告固定占位说明与 JS 类型名（typeof/Array/null），
+// 不依赖字符串长度或字符集猜测私密性，也不回显字符串/数字原值。
+function safeDiagnosticType(value) {
+  if (value === null) return 'null'
+  if (Array.isArray(value)) return 'array'
+  return typeof value
 }
 
 /** 解析一个文件文本为行记录。仅接受已知版本/结构的 JSON 计量文档或逐行对象的 JSONL；未知格式抛错而非零记录。 */
@@ -229,18 +230,20 @@ export function parseDocument(text, { sourceName } = {}) {
       if (!isPlainObject(parsed)) throw Error(`不支持的 JSON 计量文档结构${where}：顶层不是对象`)
       if (own(parsed, 'kind')) {
         if (typeof parsed.kind !== 'string') throw Error(`不支持的计量文档 kind${where}：kind 不是字符串`)
-        if (!own(SUPPORTED_JSON_KINDS, parsed.kind)) throw Error(`不支持的计量文档 kind${where}: ${safeEcho(parsed.kind)}`)
+        if (!own(SUPPORTED_JSON_KINDS, parsed.kind)) throw Error(`不支持的计量文档 kind${where}: 未知或不支持的 kind（字段值不回显，类型 ${safeDiagnosticType(parsed.kind)}）`)
         const expectedSchema = SUPPORTED_JSON_KINDS[parsed.kind]
         if (!own(parsed, 'schema') && !own(parsed, 'version')) throw Error(`不支持的计量文档版本${where}: 缺少 schema/version（期望 ${expectedSchema}）`)
+        const versionField = own(parsed, 'schema') ? 'schema' : 'version'
         const version = own(parsed, 'schema') ? parsed.schema : parsed.version
-        if (version !== expectedSchema) throw Error(`不支持的计量文档版本${where}: kind=${parsed.kind} version=${safeEcho(version)}（期望 ${expectedSchema}）`)
+        if (version !== expectedSchema) throw Error(`不支持的计量文档版本${where}: kind=${parsed.kind} ${versionField} 不受支持（字段值不回显，类型 ${safeDiagnosticType(version)}；期望 ${expectedSchema}）`)
         if (!Array.isArray(parsed.rows)) throw Error(`计量文档结构非法${where}: kind=${parsed.kind} 缺少 rows 数组`)
         const retainedWindow=parsed.coverageBoundary===RETAINED_BOUNDARY||['local-retained-ledger','local-journal-export'].includes(parsed.evidence)
         return { rows: retainedWindow?parsed.rows.map(row=>isPlainObject(row)?{...row,coverageBoundary:RETAINED_BOUNDARY}:row):parsed.rows, unparsedLines: 0, ...(retainedWindow?{retainedWindow:true}:{}) }
       }
       if (own(parsed, 'schema') || own(parsed, 'version')) {
+        const versionField = own(parsed, 'schema') ? 'schema' : 'version'
         const version = own(parsed, 'schema') ? parsed.schema : parsed.version
-        if (version !== 1) throw Error(`不支持的计量文档版本${where}: ${safeEcho(version)}（期望 1）`)
+        if (version !== 1) throw Error(`不支持的计量文档版本${where}: ${versionField} 不受支持（字段值不回显，类型 ${safeDiagnosticType(version)}；期望 1）`)
       }
       if (Array.isArray(parsed.rows)) return { rows: parsed.rows, unparsedLines: 0 }
       if (Array.isArray(parsed.records)) return { rows: parsed.records, unparsedLines: 0 }
