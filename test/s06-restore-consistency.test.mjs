@@ -9,12 +9,13 @@ import { pathToFileURL, fileURLToPath } from 'node:url'
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const { restoreIdentityMemorySnapshot } = await import(pathToFileURL(path.join(repoRoot, 'overlay/dsh-dafeiyu-life/lib/identity-memory-restore.mjs')).href)
 const { createIdentityMemoryStoreKernel } = await import(pathToFileURL(path.join(repoRoot, 'overlay/dsh-dafeiyu-life/lib/identity-memory-store.mjs')).href)
-const { validateIdentityMemoryBackup } = createIdentityMemoryStoreKernel({
+const identityMemoryKernel = createIdentityMemoryStoreKernel({
   hasSelfMarker: () => false,
   isSelfRecord: () => false,
   validateSelfRecordRows: () => {},
   validEmotionImprint: value => value === undefined || value === null || typeof value === 'number' && Number.isFinite(value),
 })
+const { validateIdentityMemoryBackup } = identityMemoryKernel
 
 const row = (id, text) => ({
   id, text, at: '2026-12-28T00:00:00.000Z', createdAt: '2026-12-28T00:00:00.000Z',
@@ -78,4 +79,49 @@ test('R4-D06-R3 合法旧格式（version 2、无 ID、无 tags、无 ID 墓碑�
   const checked = validateIdentityMemoryBackup(legacyIncoming)
   assert.equal(checked.summary.total, 3)
   assert.equal(checked.summary.deleted, 0)
+})
+
+// R4-D06-R5 (B-R4-1): the live reader and the backup adapter must enumerate
+// archived session files with one locale-independent order and assign the same
+// deterministic identities, otherwise a deletion made after one migration is
+// missed by the other path and the deleted text returns from a legal backup.
+const codeUnit = (a, b) => (a < b ? -1 : a > b ? 1 : 0)
+
+test('R4-D06-R5 旧 session 文件名按码元确定性排序，与区域设置和输入顺序无关', () => {
+  const names = ['session-a.json', 'session-B.json', 'Z.json', 'a.json', 'session_1.json', 'session-1.json', 'A.json', 'a-b_c.json', 'a_b-c.json']
+  const kernelOrder = identityMemoryKernel.listLegacySessionFiles(names)
+  assert.deepEqual(kernelOrder, [...names].sort(codeUnit))
+  for (const shuffled of [[...names].reverse(), [...names].sort((a, b) => a.localeCompare(b)), names.slice(3).concat(names.slice(0, 3))]) {
+    assert.deepEqual(identityMemoryKernel.listLegacySessionFiles(shuffled), kernelOrder)
+  }
+  // Exactly the live reader's selection: canonical file, nested paths and
+  // names outside the archived-session pattern never take part in migration.
+  assert.deepEqual(identityMemoryKernel.listLegacySessionFiles(['dafeiyu.json', 'session-a.json', 'nested/session-b.json', 'session a.json', 'x.y.json', 'notes.txt', 'session-a.json']), ['session-a.json'])
+  // The order differs from locale collation, which is why the two paths diverged.
+  assert.notDeepEqual(kernelOrder, [...names].sort((a, b) => a.localeCompare(b)))
+})
+
+test('R4-D06-R5 旧 session 迁移身份确定：同文取排序首项，无 ID 行与重复 ID 获得稳定且不随机的 ID', () => {
+  const legacy = (memories, deleted = []) => ({ version: 2, memories, deleted })
+  const entries = identityMemoryKernel.listLegacySessionFiles(['session-a.json', 'session-B.json'])
+    .map(name => [name, name === 'session-B.json'
+      ? legacy([{ text: '同文不同来源', category: 'event' }, { ...row('dup'), text: '重复 ID 第一条' }], [])
+      : legacy([{ text: '同文不同来源', category: 'event' }, { ...row('dup'), text: '重复 ID 第二条' }], [])])
+  const first = identityMemoryKernel.normalizeLegacySessionStores(entries, {})
+  const again = identityMemoryKernel.normalizeLegacySessionStores(structuredClone(entries), {})
+  assert.deepEqual(first.memories.map(m => [m.id, m.text]), again.memories.map(m => [m.id, m.text]))
+  assert.deepEqual(first.migration.legacySessionFiles, ['session-B.json', 'session-a.json'])
+  assert.equal(first.memories.filter(m => m.text === '同文不同来源').length, 1)
+  assert.deepEqual(first.memories.map(m => m.id).filter(id => id.startsWith('dup')).sort(), ['dup', 'dup-migrated-2'])
+  const idless = first.memories.find(m => m.text === '同文不同来源').id
+  assert.match(idless, /^migrated-[a-f0-9]{16}$/)
+  // The same source position always yields the same identity, independent of time or randomness.
+  const single = identityMemoryKernel.normalizeLegacySessionStores([['session-B.json', legacy([{ text: '同文不同来源', category: 'event' }])]], {})
+  assert.equal(single.memories[0].id, idless)
+  // An id-less row whose deterministic identity is tombstoned after migration stays deleted on replay.
+  const deleted = identityMemoryKernel.normalizeLegacySessionStores([
+    ['session-B.json', legacy([{ text: '同文不同来源', category: 'event' }], [{ ...row(idless), text: '同文不同来源', deletedAt: '2026-12-29T00:00:00.000Z' }])],
+  ], {})
+  assert.deepEqual(deleted.memories, [])
+  assert.deepEqual(deleted.deleted.map(m => m.id), [idless])
 })
