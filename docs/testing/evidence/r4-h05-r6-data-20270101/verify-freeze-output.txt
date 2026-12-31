@@ -1,0 +1,2 @@
+inputs: 101 truth: 101 groups: 19
+ALL CHECKS PASS

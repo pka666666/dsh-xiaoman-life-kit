@@ -1,0 +1,27 @@
+{
+ "schema": "h05-r6-data.freeze.v1",
+ "frozenAt": "2026-12-31T19:44:16.701Z",
+ "counts": {
+  "sourceGroups": 19,
+  "derivedInputs": 101,
+  "bySplit": {
+   "calibration": 33,
+   "test": 68
+  },
+  "controlledMixes": 54,
+  "synthetic": 5,
+  "realSourceDerived": 47
+ },
+ "manifests": {
+  "groupManifest": "ba820f4435c2391cf41b846bf92e153dcfa735cdd8b211563366426c88c3c7e8",
+  "blindInputs": "bd13e564afceace01021e1b14966c6b86113d57185e778c37cd426efa9b08695",
+  "blindTruth": "8b0078977d361df61116b2c3176d4fe922cd64c6fd25bfafe689eeb62988196d",
+  "licenseLedger": "271c9fecc0e5cc00b2fe729b843be0d30888293d8f75da7069ce3c88edf001ed"
+ },
+ "rules": [
+  "no same sourceGroupId across calibration/test",
+  "music rights: PD/CC0 only (composition+recording)",
+  "truth separated from machine inputs",
+  "labels pending two-listener review; uncertain kept"
+ ]
+}

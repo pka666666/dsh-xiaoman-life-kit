@@ -1,0 +1,384 @@
+{
+ "schema": "h05-r6-data.group-manifest.v1",
+ "frozenAt": "2026-12-31T19:44:16.698Z",
+ "seed": "h05-r6-data-v1",
+ "groups": [
+  {
+   "sourceGroupId": "G-R01",
+   "assetClass": "rain",
+   "split": "calibration",
+   "sourceFiles": [
+    {
+     "anonFileRef": "G-R01",
+     "sha256": "cbfd7b7504bc4e53d6e56ac8d933ba56f97cc28f15a46800c74c2d8eccb3fa89",
+     "bytes": 226945,
+     "durationSec": 18.90358276643991,
+     "origin": "wikimedia-commons",
+     "sourceSha256": "cbfd7b7504bc4e53d6e56ac8d933ba56f97cc28f15a46800c74c2d8eccb3fa89"
+    }
+   ],
+   "derivation": {
+    "windowsPerGroup": 2,
+    "normalized": "mono 16kHz PCM16, window extract, no AGC/noise-reduction/loudness normalization"
+   }
+  },
+  {
+   "sourceGroupId": "G-R02",
+   "assetClass": "rain",
+   "split": "test",
+   "sourceFiles": [
+    {
+     "anonFileRef": "G-R02",
+     "sha256": "85be295e9936fbf003ae5dbc0e106b77e60854ea4b19bfb7b232420f291a737e",
+     "bytes": 1208332,
+     "durationSec": 81.65877551020408,
+     "origin": "wikimedia-commons",
+     "sourceSha256": "85be295e9936fbf003ae5dbc0e106b77e60854ea4b19bfb7b232420f291a737e"
+    }
+   ],
+   "derivation": {
+    "windowsPerGroup": 3,
+    "normalized": "mono 16kHz PCM16, window extract, no AGC/noise-reduction/loudness normalization"
+   }
+  },
+  {
+   "sourceGroupId": "G-R03",
+   "assetClass": "rain",
+   "split": "test",
+   "sourceFiles": [
+    {
+     "anonFileRef": "G-R03",
+     "sha256": "31efcbe952a3989a9276774e2d7be61a2dc98fdd785a94d1435fc19cda9a84d1",
+     "bytes": 585522,
+     "durationSec": 44.95673469387755,
+     "origin": "wikimedia-commons",
+     "sourceSha256": "31efcbe952a3989a9276774e2d7be61a2dc98fdd785a94d1435fc19cda9a84d1"
+    }
+   ],
+   "derivation": {
+    "windowsPerGroup": 3,
+    "normalized": "mono 16kHz PCM16, window extract, no AGC/noise-reduction/loudness normalization"
+   }
+  },
+  {
+   "sourceGroupId": "G-R04",
+   "assetClass": "rain",
+   "split": "calibration",
+   "sourceFiles": [
+    {
+     "anonFileRef": "G-R04",
+     "sha256": "b4e11d463d1bc4675937a3fd927f9171599bf1474e10c03afffd7e42162c9b40",
+     "bytes": 395253,
+     "durationSec": 29.98857142857143,
+     "origin": "wikimedia-commons",
+     "sourceSha256": "b4e11d463d1bc4675937a3fd927f9171599bf1474e10c03afffd7e42162c9b40"
+    }
+   ],
+   "derivation": {
+    "windowsPerGroup": 2,
+    "normalized": "mono 16kHz PCM16, window extract, no AGC/noise-reduction/loudness normalization"
+   }
+  },
+  {
+   "sourceGroupId": "G-R05",
+   "assetClass": "rain",
+   "split": "test",
+   "sourceFiles": [
+    {
+     "anonFileRef": "G-R05",
+     "sha256": "23694214e45be568e912d0eeff764f28c7669a12bd6c1d0c282094e39d8be3a9",
+     "bytes": 1979069,
+     "durationSec": 134.29551020408164,
+     "origin": "wikimedia-commons",
+     "sourceSha256": "23694214e45be568e912d0eeff764f28c7669a12bd6c1d0c282094e39d8be3a9"
+    }
+   ],
+   "derivation": {
+    "windowsPerGroup": 3,
+    "normalized": "mono 16kHz PCM16, window extract, no AGC/noise-reduction/loudness normalization"
+   }
+  },
+  {
+   "sourceGroupId": "G-R06",
+   "assetClass": "rain",
+   "split": "test",
+   "sourceFiles": [
+    {
+     "anonFileRef": "G-R06",
+     "sha256": "21f958d0842eee1dfa938dc62758eaca3415fe3f54caa15af16288d88d26e59d",
+     "bytes": 6050714,
+     "durationSec": null,
+     "origin": "wikimedia-commons",
+     "sourceSha256": "21f958d0842eee1dfa938dc62758eaca3415fe3f54caa15af16288d88d26e59d"
+    }
+   ],
+   "derivation": {
+    "windowsPerGroup": 2,
+    "normalized": "mono 16kHz PCM16, window extract, no AGC/noise-reduction/loudness normalization"
+   }
+  },
+  {
+   "sourceGroupId": "G-R07",
+   "assetClass": "rain",
+   "split": "calibration",
+   "sourceFiles": [
+    {
+     "anonFileRef": "G-R07",
+     "sha256": "e0233652d8173650149adcf3d6e5ddc01b73e8a93ce61b8d7809abfe582251a8",
+     "bytes": 647064,
+     "durationSec": 60.25578231292517,
+     "origin": "wikimedia-commons",
+     "sourceSha256": "e0233652d8173650149adcf3d6e5ddc01b73e8a93ce61b8d7809abfe582251a8"
+    }
+   ],
+   "derivation": {
+    "windowsPerGroup": 3,
+    "normalized": "mono 16kHz PCM16, window extract, no AGC/noise-reduction/loudness normalization"
+   }
+  },
+  {
+   "sourceGroupId": "G-R08",
+   "assetClass": "rain",
+   "split": "test",
+   "sourceFiles": [
+    {
+     "anonFileRef": "G-R08",
+     "sha256": "6c0374c7ad2751aa87d1ca83e0760fd0f1f96189e2baa7ad78e43ca8f4bea17c",
+     "bytes": 433322,
+     "durationSec": 50.20734693877551,
+     "origin": "wikimedia-commons",
+     "sourceSha256": "6c0374c7ad2751aa87d1ca83e0760fd0f1f96189e2baa7ad78e43ca8f4bea17c"
+    }
+   ],
+   "derivation": {
+    "windowsPerGroup": 3,
+    "normalized": "mono 16kHz PCM16, window extract, no AGC/noise-reduction/loudness normalization"
+   }
+  },
+  {
+   "sourceGroupId": "G-W01",
+   "assetClass": "water",
+   "split": "calibration",
+   "sourceFiles": [
+    {
+     "anonFileRef": "G-W01",
+     "sha256": "13b13adce781ab4cb86727e128ed3c8c873bac5cc4e30657edcd3dd9cd33da2b",
+     "bytes": 2650590,
+     "durationSec": null,
+     "origin": "wikimedia-commons",
+     "sourceSha256": "13b13adce781ab4cb86727e128ed3c8c873bac5cc4e30657edcd3dd9cd33da2b"
+    },
+    {
+     "anonFileRef": "G-W01",
+     "sha256": "c77e85b4248b456e4e05cfac82b43fd3a395ccfa24b85b3025f1d89e5f8ad903",
+     "bytes": 2650590,
+     "durationSec": null,
+     "origin": "wikimedia-commons",
+     "sourceSha256": "c77e85b4248b456e4e05cfac82b43fd3a395ccfa24b85b3025f1d89e5f8ad903"
+    }
+   ],
+   "derivation": {
+    "windowsPerGroup": 2,
+    "normalized": "mono 16kHz PCM16, window extract, no AGC/noise-reduction/loudness normalization"
+   }
+  },
+  {
+   "sourceGroupId": "G-W02",
+   "assetClass": "water",
+   "split": "test",
+   "sourceFiles": [
+    {
+     "anonFileRef": "G-W02",
+     "sha256": "e5f0a1c9102ff3760caf3c73bcfefd1da2ca38293b418ffa418733ccfafce5df",
+     "bytes": 48713,
+     "durationSec": null,
+     "origin": "wikimedia-commons",
+     "sourceSha256": "e5f0a1c9102ff3760caf3c73bcfefd1da2ca38293b418ffa418733ccfafce5df"
+    }
+   ],
+   "derivation": {
+    "windowsPerGroup": 1,
+    "normalized": "mono 16kHz PCM16, window extract, no AGC/noise-reduction/loudness normalization"
+   }
+  },
+  {
+   "sourceGroupId": "G-W03",
+   "assetClass": "water",
+   "split": "test",
+   "sourceFiles": [
+    {
+     "anonFileRef": "G-W03",
+     "sha256": "5c5d83d043e106e6ceedeb6d5ce8eb7e584c83087529f0a373998573b40284bb",
+     "bytes": 3933382,
+     "durationSec": null,
+     "origin": "wikimedia-commons",
+     "sourceSha256": "5c5d83d043e106e6ceedeb6d5ce8eb7e584c83087529f0a373998573b40284bb"
+    }
+   ],
+   "derivation": {
+    "windowsPerGroup": 2,
+    "normalized": "mono 16kHz PCM16, window extract, no AGC/noise-reduction/loudness normalization"
+   }
+  },
+  {
+   "sourceGroupId": "G-W04",
+   "assetClass": "water",
+   "split": "calibration",
+   "sourceFiles": [
+    {
+     "anonFileRef": "G-W04",
+     "sha256": "d87d2312c518055ae53e50460adc1d9431ee7dcf6606b3b77079f1f38ddd9d6f",
+     "bytes": 266036,
+     "durationSec": null,
+     "origin": "wikimedia-commons",
+     "sourceSha256": "d87d2312c518055ae53e50460adc1d9431ee7dcf6606b3b77079f1f38ddd9d6f"
+    }
+   ],
+   "derivation": {
+    "windowsPerGroup": 1,
+    "normalized": "mono 16kHz PCM16, window extract, no AGC/noise-reduction/loudness normalization"
+   }
+  },
+  {
+   "sourceGroupId": "G-S01",
+   "assetClass": "speech",
+   "split": "calibration",
+   "sourceFiles": [
+    {
+     "anonFileRef": "G-S01",
+     "sha256": "60e0e0ddfad4545b806d21b94d1f6f9550e6475f96c5aca99b7292f738d55bb6",
+     "bytes": 21780273,
+     "durationSec": 1064.7168027210885,
+     "origin": "wikimedia-commons",
+     "sourceSha256": "60e0e0ddfad4545b806d21b94d1f6f9550e6475f96c5aca99b7292f738d55bb6"
+    }
+   ],
+   "derivation": {
+    "windowsPerGroup": 3,
+    "normalized": "mono 16kHz PCM16, window extract, no AGC/noise-reduction/loudness normalization"
+   }
+  },
+  {
+   "sourceGroupId": "G-S06",
+   "assetClass": "speech",
+   "split": "test",
+   "sourceFiles": [
+    {
+     "anonFileRef": "G-S06",
+     "sha256": "438ee4c06130a0a86d52fee8ce6750a7b4038fca88f14aa6521a273f10a4122b",
+     "bytes": 2909222,
+     "durationSec": 132.57142857142858,
+     "origin": "wikimedia-commons",
+     "sourceSha256": "438ee4c06130a0a86d52fee8ce6750a7b4038fca88f14aa6521a273f10a4122b"
+    }
+   ],
+   "derivation": {
+    "windowsPerGroup": 3,
+    "normalized": "mono 16kHz PCM16, window extract, no AGC/noise-reduction/loudness normalization"
+   }
+  },
+  {
+   "sourceGroupId": "G-S07",
+   "assetClass": "speech",
+   "split": "test",
+   "sourceFiles": [
+    {
+     "anonFileRef": "G-S07",
+     "sha256": "3f92175777aeacc1bdf8ac726849d6de7194b20378648897cc9c4ebc9d3d8526",
+     "bytes": 34930465,
+     "durationSec": 3493.8689115646257,
+     "origin": "wikimedia-commons",
+     "sourceSha256": "3f92175777aeacc1bdf8ac726849d6de7194b20378648897cc9c4ebc9d3d8526"
+    }
+   ],
+   "derivation": {
+    "windowsPerGroup": 3,
+    "normalized": "mono 16kHz PCM16, window extract, no AGC/noise-reduction/loudness normalization"
+   }
+  },
+  {
+   "sourceGroupId": "G-M01",
+   "assetClass": "mechanical",
+   "split": "calibration",
+   "sourceFiles": [
+    {
+     "anonFileRef": "G-M01",
+     "sha256": "bac546ddd06be356facb3dd9c842635afad312412fe058e14d7e2fb07e4f34d0",
+     "bytes": 3710446,
+     "durationSec": null,
+     "origin": "wikimedia-commons",
+     "sourceSha256": "bac546ddd06be356facb3dd9c842635afad312412fe058e14d7e2fb07e4f34d0"
+    },
+    {
+     "anonFileRef": "G-M01",
+     "sha256": "bb9e9358e2b7041cab8f35d93e712727ddccc3490d075ef907b0923bbb0a1861",
+     "bytes": 4770248,
+     "durationSec": null,
+     "origin": "wikimedia-commons",
+     "sourceSha256": "bb9e9358e2b7041cab8f35d93e712727ddccc3490d075ef907b0923bbb0a1861"
+    }
+   ],
+   "derivation": {
+    "windowsPerGroup": 2,
+    "normalized": "mono 16kHz PCM16, window extract, no AGC/noise-reduction/loudness normalization"
+   }
+  },
+  {
+   "sourceGroupId": "G-MU01",
+   "assetClass": "music",
+   "split": "calibration",
+   "sourceFiles": [
+    {
+     "anonFileRef": "G-MU01",
+     "sha256": "eddbe4538107fdb8a2b9f00935a901c4c3beae012653c9fd871a6d7952941799",
+     "bytes": 3868017,
+     "durationSec": 199.41877551020409,
+     "origin": "wikimedia-commons",
+     "sourceSha256": "eddbe4538107fdb8a2b9f00935a901c4c3beae012653c9fd871a6d7952941799"
+    }
+   ],
+   "derivation": {
+    "windowsPerGroup": 3,
+    "normalized": "mono 16kHz PCM16, window extract, no AGC/noise-reduction/loudness normalization"
+   }
+  },
+  {
+   "sourceGroupId": "G-MU02",
+   "assetClass": "music",
+   "split": "test",
+   "sourceFiles": [
+    {
+     "anonFileRef": "G-MU02",
+     "sha256": "57430bfdc8852f4ae54f514218d816e71389a033ddc9066d923d834001e521f3",
+     "bytes": 27336709,
+     "durationSec": 572.7085714285714,
+     "origin": "wikimedia-commons",
+     "sourceSha256": "57430bfdc8852f4ae54f514218d816e71389a033ddc9066d923d834001e521f3"
+    }
+   ],
+   "derivation": {
+    "windowsPerGroup": 3,
+    "normalized": "mono 16kHz PCM16, window extract, no AGC/noise-reduction/loudness normalization"
+   }
+  },
+  {
+   "sourceGroupId": "G-MU03",
+   "assetClass": "music",
+   "split": "test",
+   "sourceFiles": [
+    {
+     "anonFileRef": "G-MU03",
+     "sha256": "e4fecc991f34ce0d347d6ec6bd856104eb0606af9114d3abc5840d98b1b795e5",
+     "bytes": 4355292,
+     "durationSec": 278.15183673469386,
+     "origin": "wikimedia-commons",
+     "sourceSha256": "e4fecc991f34ce0d347d6ec6bd856104eb0606af9114d3abc5840d98b1b795e5"
+    }
+   ],
+   "derivation": {
+    "windowsPerGroup": 3,
+    "normalized": "mono 16kHz PCM16, window extract, no AGC/noise-reduction/loudness normalization"
+   }
+  }
+ ]
+}
