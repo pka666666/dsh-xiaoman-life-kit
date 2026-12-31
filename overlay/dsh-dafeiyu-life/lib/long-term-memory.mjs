@@ -94,6 +94,7 @@ export const validateIdentityMemoryBackup=identityMemoryKernel.validateIdentityM
 export const readIdentityMemoryRecoveryState=identityMemoryKernel.readIdentityRecoveryState
 export const normalizeLegacyIdentityMemory=identityMemoryKernel.normalizeLegacySessionStores
 export const validateLegacyIdentityMemory=identityMemoryKernel.legacySnapshot
+export const listLegacyIdentityMemoryFiles=identityMemoryKernel.listLegacySessionFiles
 
 function appendSelfRecord(data,value){
   const now=Date.now(),text='【自主记录·'+SELF_KINDS[value.kind]+'】'+value.text

@@ -123,6 +123,75 @@ try{
     const before=snapshot(src);const exported=backup.createLifeMemoryBackup(src)
     assert.deepEqual(ids(JSON.parse(exported.files[name])),['keep']);assert.deepEqual(snapshot(src),before)
   })
+  // R4-D06-R5: one locale-independent source order and deterministic legacy
+  // identities for the live reader and the backup adapter (B-R4-1 regression).
+  // names[1] carries from-0 and names[0] carries from-1, so the surviving id reveals the source order rather than the write order.
+  const pairs=[['session-a.json','session-B.json'],['Z.json','a.json'],['session-1.json','session_1.json'],['session-x_1.json','session-x-1.json'],['A_1-B.json','A-1_B.json']]
+  const legacyDirs=names=>Object.fromEntries(names.map((file,i)=>['long-term-memory/'+file,text({memories:[{...row('from-'+(1-i)),text:'synthetic duplicate legacy text'}],deleted:[]})]))
+  const legacyBundle=names=>{const files={...template.files,...legacyDirs(names)};delete files[name];return bundle(files)}
+  test('R5 mixed-case, hyphen and underscore legacy names: live migration, cold adaptation, ordinary restore and export pick one identical surviving id',()=>{
+    for(const names of pairs){
+      const d=make('r5-order-'+names[0]);write(d,{memories:[{...row('from-0'),text:'synthetic duplicate legacy text'}],deleted:[]},names[1]);write(d,{memories:[{...row('from-1'),text:'synthetic duplicate legacy text'}],deleted:[]},names[0])
+      const live=ids({memories:facade(d).list().map(x=>({id:x.id}))});assert.equal(live.length,1)
+      // The property under test is agreement between every path; when the kernel exposes its order rule, live must also follow it.
+      const expected=live[0]
+      if(typeof listLegacyIdentityMemoryFiles==='function')assert.deepEqual(live,[names[0]===listLegacyIdentityMemoryFiles(names)[0]?'from-1':'from-0'],names.join())
+      const c=make('r5-cold-'+names[0]);write(c,state())
+      assert.deepEqual(ids(JSON.parse(backup.protectMemoryRollbackFiles(c,legacyDirs(names))[name])),[expected])
+      const o=make('r5-ord-'+names[0]);backup.restoreLifeMemoryBackup(o,legacyBundle(names));assert.deepEqual(ids(read(o)),[expected])
+      const src=make('r5-export-'+names[0]);fs.mkdirSync(dir(src));for(const [k,v] of Object.entries(legacyDirs(names)))fs.writeFileSync(path.join(src,k),v)
+      assert.deepEqual(ids(JSON.parse(backup.createLifeMemoryBackup(src).files[name])),[expected])
+    }
+  })
+  test('R5 delete after live migration, then restore the pre-migration legacy-only export through O/C/F: text stays deleted',()=>{
+    for(const names of pairs){
+      const textValue='synthetic duplicate legacy text',d=make('r5-resurrect-'+names[0]);fs.mkdirSync(dir(d))
+      for(const [k,v] of Object.entries(legacyDirs(names)))fs.writeFileSync(path.join(d,k),v)
+      const exported=backup.createLifeMemoryBackup(d),memory=facade(d),live=ids({memories:memory.list().map(x=>({id:x.id}))})
+      assert.equal(live.length,1);assert.equal(memory.remove(live[0]),true)
+      const cold=JSON.parse(backup.protectMemoryRollbackFiles(d,exported.files)[name])
+      assert.deepEqual(cold.memories,[]);assert.deepEqual(cold.deleted.map(x=>x.id),live)
+      backup.restoreLifeMemoryBackup(d,exported);assert.deepEqual(ids(read(d)),[]);assert.deepEqual(read(d).deleted.map(x=>x.id),live)
+      memory.restoreBackup(JSON.parse(exported.files[name]));assert.deepEqual(ids(read(d)),[]);assert.ok(!read(d).memories.some(x=>x.text===textValue))
+    }
+  })
+  test('R5 legal same-text different-id memories stay independent: deleting one id never removes the other on restore',()=>{
+    const d=make('r5-same-text');write(d,state([{...row('dup-a'),text:'synthetic same text'},{...row('dup-b'),text:'synthetic same text'},{...row('other'),text:'synthetic other text'}]))
+    const memory=facade(d);assert.equal(memory.remove('dup-a'),true)
+    for(const mode of modes){
+      const restored=restore(mode,d,state([{...row('dup-a'),text:'synthetic same text'},{...row('dup-b'),text:'synthetic same text'},{...row('other'),text:'synthetic other text'}]))
+      assert.deepEqual(ids(restored),['dup-b','other']);assert.deepEqual(restored.deleted.map(x=>x.id),['dup-a'])
+    }
+  })
+  test('R5 legacy rows without ids and repeated ids across files get deterministic identities on both paths',()=>{
+    const noId=[{text:'synthetic id-less legacy row',category:'event'},{text:'synthetic id-less legacy row',category:'event'}]
+    const files={'long-term-memory/session-a.json':text({memories:[noId[0],{...row('dup'),text:'synthetic dup first'}],deleted:[]}),
+      'long-term-memory/session-B.json':text({memories:[noId[1],{...row('dup'),text:'synthetic dup second'}],deleted:[]})}
+    const live=make('r5-identity-live');fs.mkdirSync(dir(live));for(const [k,v] of Object.entries(files))fs.writeFileSync(path.join(live,k),v)
+    const liveIds=ids({memories:facade(live).list().map(x=>({id:x.id}))}),coldIds=ids(JSON.parse(backup.protectMemoryRollbackFiles(make('r5-identity-cold'),files)[name]))
+    const adapted={...template.files,...files};delete adapted[name]
+    const o=make('r5-identity-ord');backup.restoreLifeMemoryBackup(o,bundle(adapted))
+    assert.deepEqual(liveIds,coldIds);assert.deepEqual(liveIds,ids(read(o)));assert.equal(liveIds.length,3)
+    assert.ok(liveIds.includes('dup')&&liveIds.includes('dup-migrated-2'))
+    assert.deepEqual(facade(live).list().filter(x=>x.text==='synthetic id-less legacy row').map(x=>x.id),liveIds.filter(x=>x.startsWith('migrated-')))
+  })
+  test('R5 id-less legacy row deleted after migration is not resurrected by the pre-migration legacy-only export',()=>{
+    const d=make('r5-identity-resurrect');fs.mkdirSync(dir(d))
+    fs.writeFileSync(path.join(dir(d),'session-old.json'),text({memories:[{text:'synthetic id-less legacy row',category:'event'},{...row('keep'),text:'synthetic keep'}],deleted:[]}))
+    const exported=backup.createLifeMemoryBackup(d),memory=facade(d),target=memory.list().find(x=>x.text==='synthetic id-less legacy row').id
+    assert.ok(target.startsWith('migrated-'));assert.equal(memory.remove(target),true)
+    backup.restoreLifeMemoryBackup(d,exported)
+    assert.deepEqual(ids(read(d)),['keep']);assert.deepEqual(read(d).deleted.map(x=>x.id),[target])
+  })
+  test('R5 historical legal backup (pre-adaptation export: empty canonical placeholder plus raw session sources) restores without error and never resurrects deleted text',()=>{
+    const gone={...row('legacy-gone'),text:'synthetic historical deleted text'},files={...template.files,'long-term-memory/session-old.json':text({memories:[gone],deleted:[]}),[name]:backup.emptyIdentityMemorySnapshot()}
+    const incoming=bundle(files)
+    const fresh=make('r5-historical-fresh');backup.restoreLifeMemoryBackup(fresh,incoming)
+    assert.deepEqual(ids(read(fresh)),[]);assert.ok(fs.existsSync(path.join(dir(fresh),'session-old.json')));assert.deepEqual(facade(fresh).list(),[])
+    const live=make('r5-historical-live');write(live,state([{...row('keep'),text:'synthetic keep'}],[{...gone,deletedAt:'2026-12-29T00:00:00.000Z'}]))
+    for(const mode of modes){const restored=restore(mode,live,state([]));assert.deepEqual(ids(restored),[]);assert.deepEqual(restored.deleted.map(x=>x.id),['legacy-gone'])}
+    assert.ok(!read(live).memories.some(x=>x.text===gone.text))
+  })
   test('injected facade rename and ordinary stage/commit failures preserve bytes and directory shape',()=>{
     for(const mode of ['facade','ordinary-stage','ordinary-commit']){
       const d=make('io-'+mode)

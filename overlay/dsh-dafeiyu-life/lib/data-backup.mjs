@@ -12,7 +12,7 @@ import { createHash, randomUUID } from 'node:crypto'
 import { validateCommentMemeRules } from './comment-meme-rules.mjs'
 import {createLifeMemoryDetailStore,validateDetailFragments} from './life-memory-details.mjs'
 import {expandVideoObservationGroups,packVideoObservationGroups} from './video-memory-observation-groups.mjs'
-import {validateSelfRecordRows,IDENTITY_MEMORY_MAX_FILE_BYTES,readIdentityMemoryRecoveryState,normalizeLegacyIdentityMemory,validateLegacyIdentityMemory} from './long-term-memory.mjs'
+import {validateSelfRecordRows,IDENTITY_MEMORY_MAX_FILE_BYTES,readIdentityMemoryRecoveryState,normalizeLegacyIdentityMemory,validateLegacyIdentityMemory,listLegacyIdentityMemoryFiles} from './long-term-memory.mjs'
 import {withDurableFileLock} from './durable-file-lock.mjs'
 import {safeLifeOutboxDiagnostic} from './life-memory-coordinator.mjs'
 import {validGeneralExperienceEpisode,normalizeGeneralExperience,validEmotionImprint} from './life-general-experience.mjs'
@@ -860,10 +860,13 @@ export function restorePortableSettingsFiles(root,backup,{expected}={}){
 const IDENTITY_BACKUP_NAME='long-term-memory/dafeiyu.json'
 // Canonical identity takes precedence over archived migration sources.
 // A legacy-only backup is adapted in memory, not by modifying the original.
+// The same kernel rule selects and orders the sources as the live reader, so
+// both migrations assign identical surviving IDs to the same legacy rows.
 function identityBackupFiles(files){
   if(Object.hasOwn(files,IDENTITY_BACKUP_NAME))return files
-  const entries=Object.entries(files).filter(([name])=>name.startsWith('long-term-memory/'))
-    .sort(([a],[b])=>a.localeCompare(b)).map(([name,content])=>[name.slice('long-term-memory/'.length),JSON.parse(content)])
+  const prefix='long-term-memory/'
+  const entries=listLegacyIdentityMemoryFiles(Object.keys(files).filter(name=>name.startsWith(prefix)).map(name=>name.slice(prefix.length)))
+    .map(name=>[name,JSON.parse(files[prefix+name])])
   if(!entries.length)return files
   const content=JSON.stringify(normalizeLegacyIdentityMemory(entries),null,2)+'\n'
   validateIdentityBackupContent(content)

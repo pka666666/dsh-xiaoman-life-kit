@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto'
 import { closeSync, existsSync, lstatSync, mkdirSync, openSync, readFileSync, readdirSync, renameSync, rmdirSync, unlinkSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { restoreIdentityMemorySnapshot, validateIdentityMemoryStructure, IDENTITY_MEMORY_MAX_BYTES, IDENTITY_MEMORY_MAX_MEMORIES, IDENTITY_MEMORY_MAX_DELETED, IDENTITY_MEMORY_MAX_TRACES } from './identity-memory-restore.mjs'
@@ -123,13 +124,27 @@ function legacySnapshot(raw){
   validateSelfRecordRows(snapshot)
   return snapshot
 }
+// One locale-independent rule decides which archived session files take part
+// in a migration and in which order. The live reader and the backup adapter
+// share it so the same source collection always yields the same surviving
+// memory IDs; otherwise a deletion made after one migration could miss the
+// other ID and restore the deleted text. Never use localeCompare here.
+const LEGACY_SESSION_FILE = /^[a-zA-Z0-9_-]+\.json$/
+function listLegacySessionFiles(names){
+  return [...new Set(names)].filter(name=>LEGACY_SESSION_FILE.test(name)&&name!==IDENTITY_FILE).sort()
+}
+// A legacy row without an ID gets a stable ID derived from its source file and
+// position, so every path assigns the same identity and tombstones still match.
+function legacyRowId(name,index){
+  return 'migrated-'+createHash('sha256').update(name+'\n'+index).digest('hex').slice(0,16)
+}
 function normalizeLegacySessionStores(entries,policy){
-  const data=blank(policy),rows=[]
+  const data=blank(policy),rows=[],origin=new Map()
   // Check each source before merging; a bad source is not an empty ledger.
   for(const [name,raw] of entries){
     const current=legacySnapshot(raw)
     data.migration.legacySessionFiles.push(name)
-    rows.push(...current.memories.filter(row=>!hasSelfMarker(row)))
+    current.memories.forEach((row,index)=>{if(hasSelfMarker(row))return;rows.push(row);origin.set(row,{name,index})})
     data.deleted.push(...current.deleted)
     data.traces.push(...current.traces)
   }
@@ -141,9 +156,10 @@ function normalizeLegacySessionStores(entries,policy){
   data.deleted=replay.deleted
   const seen=new Set(),ids=new Set(data.deleted.filter(row=>row.id).map(row=>String(row.id)))
   for(const row of replay.memories){
-    const m=normalizeImported(row);if(!m)continue
+    const source=origin.get(row),m=normalizeImported(source&&!clean(row?.id,120)?{...row,id:legacyRowId(source.name,source.index)}:row);if(!m)continue
     const dedupe=factKey(m.事实键)+'|'+normalized(m.text);if(seen.has(dedupe))continue;seen.add(dedupe)
-    let id=m.id;while(ids.has(String(id)))id=m.id+'-migrated-'+Math.random().toString(36).slice(2,6)
+    // Deterministic suffix for an ID repeated across sources; no random IDs.
+    let id=m.id;for(let n=2;ids.has(String(id));n++)id=m.id+'-migrated-'+n
     ids.add(String(id))
     data.memories.push({...m,id,source:m.source||'v2478-session-memory-migration'})
   }
@@ -165,7 +181,7 @@ function readIdentityState(storeDir,policy=DEFAULT_MEMORY_POLICY){
     validateSelfRecordRows(raw)
     return {raw,migrated:false}
   }
-  const names=readdirSync(storeDir).filter(n=>/^[a-zA-Z0-9_-]+\.json$/.test(n)&&n!==IDENTITY_FILE).sort()
+  const names=listLegacySessionFiles(readdirSync(storeDir))
   if(!names.length)return {raw:null,migrated:false}
   const data=normalizeLegacySessionStores(names.map(name=>[name,safeReadJson(join(storeDir,name))]),policy)
   return {raw:data,migrated:true}
@@ -372,7 +388,7 @@ function validateSemanticMemoryProposal(args={},sourceText=''){
   if(category!=='stable_profile'&&(key||args?.supersedes))return {ok:false,message:'事实键和事实修订需要明确选择 memory_category=stable_profile'}
   return {ok:true,value:{text,category,importance:clamp(args?.importance,0,1,.5),...(args?.emotion_imprint!==undefined?{emotionImprint:args.emotion_imprint}:{}),tags:Array.isArray(args?.tags)?args.tags:[],supersedes:args?.supersedes,fact_key:key}}
 }
-  return { clean, cleanId, clamp, iso, normalized, policyOf, blank, storePath, safeReadJson, fromRaw, storeOutput, serializedStore, writeStore, factKey, normalizeImported, memoryTime, markReplaced, reconcileFactKeys, readIdentityRecoveryState, normalizeLegacySessionStores, legacySnapshot, isQuestionPlaceholder, safeFactValue, repairInvalidDeterministicFacts, readStore, validateIdentityMemoryBackup, tokenSet, evidence, activation, queryInfo, recall, relative, renderRecall, similarity, legacyCandidateCategory, validMemoryCategory, addLegacyPendingMemory, addSemanticMemoryToStore, addClassifiedMemoryToStore, trimFactValue, isPureMemoryQuery, proposedMemoryHasPlaceholder, validateSemanticMemoryProposal }
+  return { clean, cleanId, clamp, iso, normalized, policyOf, blank, storePath, safeReadJson, fromRaw, storeOutput, serializedStore, writeStore, factKey, normalizeImported, memoryTime, markReplaced, reconcileFactKeys, readIdentityRecoveryState, listLegacySessionFiles, normalizeLegacySessionStores, legacySnapshot, isQuestionPlaceholder, safeFactValue, repairInvalidDeterministicFacts, readStore, validateIdentityMemoryBackup, tokenSet, evidence, activation, queryInfo, recall, relative, renderRecall, similarity, legacyCandidateCategory, validMemoryCategory, addLegacyPendingMemory, addSemanticMemoryToStore, addClassifiedMemoryToStore, trimFactValue, isPureMemoryQuery, proposedMemoryHasPlaceholder, validateSemanticMemoryProposal }
 }
 
 export const IDENTITY_MEMORY_MAX_FILE_BYTES = MAX_FILE
