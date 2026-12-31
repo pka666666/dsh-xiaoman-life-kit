@@ -1,0 +1,291 @@
+--- a/overlay/dsh-dafeiyu-life/lib/qq-durable-store.mjs
++++ b/overlay/dsh-dafeiyu-life/lib/qq-durable-store.mjs
+@@ -9,7 +9,8 @@
+ import path from 'node:path'
+ import { DatabaseSync } from 'node:sqlite'
+ 
+-export const QQ_STORE_SCHEMA_VERSION = 2
++// R2P proposal: v3 = v2 + outbox.dispatched_at (durable "RPC was submitted" marker).
++export const QQ_STORE_SCHEMA_VERSION = 3
+ export const OUTBOX_MAX_PENDING = 20
+ export const OUTBOX_SEEN_LIMIT = 500
+ export const OUTBOX_DEFAULT_LEASE_MS = 10 * 60 * 1000
+@@ -90,7 +91,8 @@
+       lease_until INTEGER NOT NULL DEFAULT 0,
+       sent_at INTEGER NOT NULL DEFAULT 0,
+       error TEXT NOT NULL DEFAULT '',
+-      basis TEXT NOT NULL DEFAULT ''
++      basis TEXT NOT NULL DEFAULT '',
++      dispatched_at INTEGER NOT NULL DEFAULT 0
+     );
+     CREATE INDEX IF NOT EXISTS idx_outbox_due ON outbox(state, next_attempt_at, created_at);
+     CREATE TABLE IF NOT EXISTS outbox_seen (
+@@ -102,7 +104,18 @@
+   // Additive migration: existing non-reflection rows and dedupe receipts remain readable.
+   if (!db.prepare('PRAGMA table_info(outbox)').all().some(c => c.name === 'basis')) db.exec("ALTER TABLE outbox ADD COLUMN basis TEXT NOT NULL DEFAULT ''")
+   if (!db.prepare('PRAGMA table_info(outbox_seen)').all().some(c => c.name === 'outcome')) db.exec("ALTER TABLE outbox_seen ADD COLUMN outcome TEXT NOT NULL DEFAULT 'legacy'")
++  if (!db.prepare('PRAGMA table_info(outbox)').all().some(c => c.name === 'dispatched_at')) db.exec("ALTER TABLE outbox ADD COLUMN dispatched_at INTEGER NOT NULL DEFAULT 0")
++  // R2P proposal: user_version is informational only (older code stamps its own value back).
++  // The monotonic floor lives in meta, which old code never touches; a lowered user_version
++  // means the database was opened by pre-v3 code, which does not re-check reflection bases.
++  const getMetaRaw = key => db.prepare('SELECT value FROM meta WHERE key = ?').get(String(key))?.value
++  const setMetaRaw = (key, value) => db.prepare('INSERT INTO meta(key, value) VALUES(?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value').run(String(key), String(value ?? ''))
++  const userVersionBefore = Number(db.prepare('PRAGMA user_version').get()?.user_version || 0)
++  const schemaFloor = Number(getMetaRaw('outbox.schemaFloor') || 0)
++  const downgraded = schemaFloor >= 3 && userVersionBefore < 3
++  if (schemaFloor < QQ_STORE_SCHEMA_VERSION) setMetaRaw('outbox.schemaFloor', String(QQ_STORE_SCHEMA_VERSION))
+   try { db.exec('PRAGMA user_version = ' + QQ_STORE_SCHEMA_VERSION) } catch { /* non-fatal */ }
++  if (downgraded) { try { warn('outbox 库曾被旧版代码打开（user_version ' + userVersionBefore + ' < ' + QQ_STORE_SCHEMA_VERSION + '）：旧版不执行反思分享依据复核，回退期间可能已发送待发反思；请核对 outbox_seen(outcome=legacy)') } catch { /* ignore */ } }
+ 
+   const tx = fn => {
+     db.exec('BEGIN IMMEDIATE')
+@@ -249,19 +262,30 @@
+   }
+   /**
+    * 领用下一条待发消息：pending 且已到重试时间，或 sending 但租约已过期（崩溃恢复）。
++   * R2P proposal: a stale 'sending' row whose RPC was already submitted (dispatched_at > 0)
++   * is never re-claimed; it is quarantined by recoverStaleOutbox instead.
+    * 返回带 attempts（本次已计入）的行；没有可发的返回 null。
+    */
+   function claimNextOutbox({ at } = {}) {
+     const t = Number.isFinite(at) ? at : now()
+     return tx(() => {
+-      const row = db.prepare(`SELECT * FROM outbox WHERE state IN ('pending','sending') AND next_attempt_at <= ? AND (state = 'pending' OR lease_until <= ?) ORDER BY created_at ASC, rowid ASC LIMIT 1`).get(t, t)
++      const row = db.prepare(`SELECT * FROM outbox WHERE state IN ('pending','sending') AND next_attempt_at <= ? AND (state = 'pending' OR (lease_until <= ? AND dispatched_at = 0)) ORDER BY created_at ASC, rowid ASC LIMIT 1`).get(t, t)
+       if (!row) return null
+       const attempts = Number(row.attempts || 0) + 1
+-      db.prepare("UPDATE outbox SET state = 'sending', attempts = ?, last_attempt_at = ?, lease_until = ?, error = '' WHERE id = ?").run(attempts, t, t + safeLease, row.id)
++      db.prepare("UPDATE outbox SET state = 'sending', attempts = ?, last_attempt_at = ?, lease_until = ?, error = '', dispatched_at = 0 WHERE id = ?").run(attempts, t, t + safeLease, row.id)
+       setMeta('outbox.lastAttemptAt', String(t))
+-      return { ...row, attempts, last_attempt_at: t, lease_until: t + safeLease }
++      return { ...row, attempts, last_attempt_at: t, lease_until: t + safeLease, dispatched_at: 0 }
+     })
+   }
++  /**
++   * R2P proposal: durable "RPC submitted" marker. Must be written synchronously BEFORE the
++   * transport call; only then does a later crash leave evidence that the outcome is unknown.
++   * Returns false when the row is no longer in 'sending' (e.g. closed/drained) — caller must not dispatch.
++   */
++  function markOutboxDispatched(id, { at } = {}) {
++    const t = Number.isFinite(at) ? at : now()
++    return Number(db.prepare("UPDATE outbox SET dispatched_at = ? WHERE id = ? AND state = 'sending'").run(t, String(id))?.changes || 0) === 1
++  }
+   function completeOutbox(id, { at, outcome = 'sent' } = {}) {
+     const t = Number.isFinite(at) ? at : now()
+     return tx(() => {
+@@ -287,22 +311,40 @@
+       if (!row) return false
+       const attempts = Math.max(1, Number(row.attempts || 1))
+       const delay = Math.min(OUTBOX_MAX_RETRY_MS, safeRetry * Math.pow(2, Math.min(6, attempts - 1)))
+-      db.prepare("UPDATE outbox SET state = 'pending', next_attempt_at = ?, lease_until = 0, error = ? WHERE id = ?").run(t + delay, cleanStr(error, 120), String(id))
++      db.prepare("UPDATE outbox SET state = 'pending', next_attempt_at = ?, lease_until = 0, dispatched_at = 0, error = ? WHERE id = ?").run(t + delay, cleanStr(error, 120), String(id))
+       return true
+     })
+   }
+-  /** 启动恢复：把租约过期的 sending 退回 pending（至少再等 retryMs，避免重启瞬间重发）。 */
++  /**
++   * 启动恢复：把租约过期的 sending 退回 pending（至少再等 retryMs，避免重启瞬间重发）。
++   * R2P proposal: a stale 'sending' row split by the durable dispatch marker —
++   *   dispatched_at = 0  → no external write was started, safe to return to pending;
++   *   dispatched_at > 0  → RPC was submitted, result unknown after the crash; keep it as
++   *                       "结果待确认" (same quarantine shape as failOutbox uncertain), never auto-resend.
++   */
+   function recoverStaleOutbox({ at } = {}) {
+     const t = Number.isFinite(at) ? at : now()
+     return tx(() => {
+-      const r = db.prepare("UPDATE outbox SET state = 'pending', next_attempt_at = ?, lease_until = 0, error = 'recovered-stale-lease' WHERE state = 'sending' AND lease_until <= ?").run(t + safeRetry, t)
+-      return Number(r?.changes || 0)
++      const unknown = db.prepare("UPDATE outbox SET state = 'failed', text = '', lease_until = 0, error = 'outcome-unknown' WHERE state = 'sending' AND lease_until <= ? AND dispatched_at > 0").run(t)
++      const r = db.prepare("UPDATE outbox SET state = 'pending', next_attempt_at = ?, lease_until = 0, dispatched_at = 0, error = 'recovered-stale-lease' WHERE state = 'sending' AND lease_until <= ?").run(t + safeRetry, t)
++      return { recovered: Number(r?.changes || 0), quarantinedUnknown: Number(unknown?.changes || 0) }
+     })
+   }
++  /**
++   * R2P proposal: run BEFORE downgrading to code that does not re-check reflection bases
++   * (design 01 §10: 回退先停新动作…再交回执行权). Quarantines every pending/sending
++   * reflection that carries a basis so older code cannot send it unreviewed. Normal
++   * life-share rows are left for the old code, which handles them unchanged.
++   */
++  function drainReflectionsForRollback({ at, error = 'rollback-retired' } = {}) {
++    const t = Number.isFinite(at) ? at : now()
++    return tx(() => Number(db.prepare("UPDATE outbox SET state = 'failed', text = '', lease_until = 0, error = ? WHERE reason = 'life-reflection' AND basis <> '' AND state IN ('pending','sending')").run(cleanStr(error, 120))?.changes || 0))
++  }
+ 
+   importLegacy()
+-  const recoveredOnOpen = recoverStaleOutbox({ at: now() })
+-  if (recoveredOnOpen > 0) { try { warn('outbox 回收 ' + recoveredOnOpen + ' 条中断发送') } catch { /* ignore */ } }
++  const recovered = recoverStaleOutbox({ at: now() })
++  const recoveredOnOpen = recovered.recovered, quarantinedOnOpen = recovered.quarantinedUnknown
++  if (recoveredOnOpen > 0 || quarantinedOnOpen > 0) { try { warn('outbox 回收 ' + recoveredOnOpen + ' 条中断发送，隔离 ' + quarantinedOnOpen + ' 条已提交但结果未知') } catch { /* ignore */ } }
+ 
+   function close() {
+     if (closed) return
+@@ -314,8 +356,10 @@
+     return {
+       file: dbPath, mode: 'sqlite-wal', schema: QQ_STORE_SCHEMA_VERSION,
+       ownerTurns: ownerCount(), groups: groupCount(),
+-      pendingOutbox: outboxPendingCount(), recoveredOnOpen,
++      pendingOutbox: outboxPendingCount(), recoveredOnOpen, quarantinedOnOpen,
+       sending: Number(db.prepare("SELECT COUNT(*) AS n FROM outbox WHERE state = 'sending'").get()?.n || 0),
++      // "结果待确认": crashed-after-dispatch or ambiguous receipts; bodies are erased, never auto-resent.
++      quarantinedUnknown: Number(db.prepare("SELECT COUNT(*) AS n FROM outbox WHERE state = 'failed' AND error = 'outcome-unknown'").get()?.n || 0),
+     }
+   }
+ 
+@@ -324,7 +368,7 @@
+     getMeta, setMeta, getMetaNumber,
+     appendOwnerTurn, hasOwnerTurn, recentOwnerTurns, ownerCount,
+     appendGroupTurn, recentGroupTurns, groupCount, activeGroups,
+-    enqueueOutbox, hasSeenOutbox, outboxPendingCount, claimNextOutbox, completeOutbox, failOutbox, recoverStaleOutbox,
++    enqueueOutbox, hasSeenOutbox, outboxPendingCount, claimNextOutbox, markOutboxDispatched, completeOutbox, failOutbox, recoverStaleOutbox, drainReflectionsForRollback,
+     nextOutboxRetryAt: () => Number(db.prepare("SELECT MIN(next_attempt_at) AS t FROM outbox WHERE state IN ('pending','sending')").get()?.t || 0),
+     outboxAttempts: id => Number(db.prepare('SELECT attempts FROM outbox WHERE id = ?').get(String(id))?.attempts || 0),
+     outboxError: id => String(db.prepare('SELECT error FROM outbox WHERE id = ?').get(String(id))?.error || ''),
+--- a/overlay/dsh-dafeiyu-life/lib/qq-owner-bridge.mjs
++++ b/overlay/dsh-dafeiyu-life/lib/qq-owner-bridge.mjs
+@@ -50,15 +50,16 @@
+     outboxFile: path.join(policyDir, 'qq-owner-outbox.json'),
+     maxTurns: MAX_TURNS, maxGroupTurns: MAX_GROUP_TURNS,
+   }
++  // R2P proposal: recovery/quarantine warnings from the store were silently dropped before.
++  const warn = msg => { try { logger?.warn?.('QQ共享通道：' + msg) } catch { /* ignore */ } }
+   let store
+   try {
+-    store = openQqDurableStore({ dir: policyDir, legacy, now, ...storeOptions })
++    store = openQqDurableStore({ dir: policyDir, legacy, now, warn, ...storeOptions })
+   } catch (error) {
+     throw new Error('QQ 桥持久库打不开（需要 Node.js >= 22.5 的 node:sqlite）：' + String(error?.message || error).slice(0, 160))
+   }
+   const stats = { turns: 0, journaled: 0, redacted: 0, factsAttempted: 0, factsSaved: 0, prepared: 0, recallHits: 0, semanticExtracted: 0, semanticMemories: 0, semanticRejected: 0, moodsUpdated: 0, episodesRecorded: 0, episodeErrors: 0, groupTurns: 0, groupRedacted: 0, proactiveQueued: 0, proactiveSent: 0, duplicateTurns: 0, errors: 0, since: now() }
+   const recallByTurn = new Map(), queryByTurn = new Map(); let legacyTurnKey = '', recallSequence = 0, closed = false
+-  const warn = msg => { try { logger?.warn?.('QQ共享通道：' + msg) } catch { /* ignore */ } }
+   const enabled = () => { try { const c = getConfig(); return c?.masterEnabled !== false && c?.qqOwnerShareEnabled !== false } catch { return true } }
+   const boundOwner = () => {
+     try {
+@@ -340,10 +341,13 @@
+     return JSON.stringify([row.id, digest(JSON.stringify([row.sourceKey || '', row.createdAt, [...new Set(row.evidenceKeys)].sort()]), 64)])
+   }
+   function checkBasis(basis) {
++    let parsed
++    try { parsed = basis ? JSON.parse(basis) : null }
++    catch { return 'malformed' } // R2P proposal: a syntactically broken envelope is stored data that can never
++    // become valid again; retire it instead of treating a parse error as a temporary read failure.
++    if (!basis) return 'invalid' // legacy unbound reflection, never guess from its body
++    if (!Array.isArray(parsed) || parsed.length !== 2 || typeof parsed[0] !== 'string' || !/^[a-f0-9]{64}$/.test(parsed[1])) return 'invalid'
+     try {
+-      if (!basis) return 'invalid' // legacy unbound reflection, never guess from its body
+-      const parsed = JSON.parse(basis)
+-      if (!Array.isArray(parsed) || parsed.length !== 2 || typeof parsed[0] !== 'string' || !/^[a-f0-9]{64}$/.test(parsed[1])) return 'invalid'
+       const result = getLongTermMemory?.()?.readReflectionShareBasis?.(parsed[0])
+       if (result?.status === 'invalid') return 'invalid'
+       if (result?.status !== 'valid') return 'unavailable'
+@@ -355,6 +359,7 @@
+       enqueueOutbox: store.enqueueOutbox.bind(store),
+       outboxPendingCount: store.outboxPendingCount.bind(store),
+       claimNextOutbox: store.claimNextOutbox.bind(store),
++      markOutboxDispatched: store.markOutboxDispatched.bind(store),
+       completeOutbox: store.completeOutbox.bind(store),
+       failOutbox: store.failOutbox.bind(store),
+       getMeta: store.getMeta.bind(store),
+--- a/overlay/dsh-dafeiyu-life/lib/qq-proactive-outbox.mjs
++++ b/overlay/dsh-dafeiyu-life/lib/qq-proactive-outbox.mjs
+@@ -77,8 +77,8 @@
+       const reflection = item.reason === 'life-reflection'
+       const basisStatus = () => reflection ? checkBasis(item.basis) : 'valid'
+       const deferOrRetire = status => {
+-        if (status === 'invalid') {
+-          store.completeOutbox(item.id, { at: now(), outcome: 'basis-invalid' })
++        if (status === 'invalid' || status === 'malformed') {
++          store.completeOutbox(item.id, { at: now(), outcome: status === 'malformed' ? 'basis-malformed' : 'basis-invalid' })
+           return { ok: true, sent: 0, skipped: 'basis-no-longer-valid', pending: store.outboxPendingCount() }
+         }
+         store.failOutbox(item.id, { at: now(), error: 'basis-unavailable' })
+@@ -86,7 +86,10 @@
+       }
+       const before = basisStatus()
+       if (before !== 'valid') return deferOrRetire(before)
+-      const r = await send({ text: item.text, reason: item.reason, ...(reflection ? { checkBasis: basisStatus } : {}) })
++      // R2P proposal: the transport reports "RPC submitted" through this callback BEFORE the
++      // wire call; the durable marker lets crash recovery tell "never submitted" from "unknown".
++      const r = await send({ text: item.text, reason: item.reason, ...(reflection ? { checkBasis: basisStatus } : {}),
++        onDispatched: () => store.markOutboxDispatched(item.id, { at: now() }) })
+       // Only the actual transport can certify that no external write was started.
+       if (reflection && r?.ok === false && r.notDispatched === true && ['invalid','unavailable'].includes(r.basisStatus)) return deferOrRetire(r.basisStatus)
+       if (r?.ok === true) {
+@@ -104,8 +107,10 @@
+         store.failOutbox(item.id, { at: now(), uncertain: true })
+         return { ok: false, reason: 'outcome-unknown', pending: store.outboxPendingCount() }
+       }
++      // R2P proposal: notDispatched (no RPC was started) is a certain non-delivery, so the row
++      // stays pending with backoff instead of being quarantined as outcome-unknown.
+       store.failOutbox(item.id, { at: now(), error: r?.error || 'unknown' })
+-      return { ok: false, reason: 'send-failed', error: clean(r?.error || 'unknown', 100), pending: store.outboxPendingCount() }
++      return { ok: false, reason: r?.notDispatched === true ? 'not-dispatched' : 'send-failed', error: clean(r?.error || 'unknown', 100), pending: store.outboxPendingCount() }
+     } catch {
+       stats.errors++
+       store.failOutbox(item.id, { at: now(), uncertain: true })
+--- a/overlay/dsh-onebot-qq/lib/index.js
++++ b/overlay/dsh-onebot-qq/lib/index.js
+@@ -811,7 +811,7 @@
+         // 小满 life 自主分享出口：只允许发往已配置的管理员（主人）QQ 私聊，不接受群聊或任意用户目标。
+         const lifeOwnerQQ = policy.lifeOwnerQQ;
+         let transportGeneration = 0;
+-        const qqSendOwnerPrivate = async ({ text, checkBasis } = {}) => {
++        const qqSendOwnerPrivate = async ({ text, checkBasis, onDispatched } = {}) => {
+             if (!lifeOwnerQQ) return { ok: false, error: 'life-owner-not-configured' };
+             const body = String(text ?? '').trim();
+             if (!body) return { ok: false, error: 'empty-message' };
+@@ -827,6 +827,9 @@
+                 return false;
+             };
+             const basisCancellation = () => !dispatched && blockedBasis ? {ok:false, notDispatched:true, basisStatus:blockedBasis} : null;
++            // R2P proposal: "RPC was never started" is a certain non-delivery. Report it as such so the
++            // outbox can retry later instead of quarantining the item as outcome-unknown.
++            const notDispatched = cause => ({ ok:false, notDispatched:true, error:'not-dispatched:' + String(cause || 'unknown').slice(0, 60) });
+             try {
+                 const expectedAccountId = String(connection.selfId ?? '').trim();
+                 const generation = transportGeneration;
+@@ -836,13 +839,17 @@
+                 if (!canCommit()) return { ok: false, error: 'owner-binding-unavailable' };
+                 const ids = await bridge.sendToChat('private:' + lifeOwnerQQ, body, { proactive: true, expectedAccountId,
+                     canCommit: () => canCommit() && basisCurrent(),
+-                    ...(typeof checkBasis === 'function' ? { onDispatch: () => { dispatched = true; } } : {}) });
++                    // Durable "submitted" marker first; if it cannot be recorded, do not start the RPC.
++                    onDispatch: () => { if (typeof onDispatched === 'function' && onDispatched() === false) throw new Error('outbox-dispatch-refused'); dispatched = true; } });
+                 const cancelled = basisCancellation();
+                 if (cancelled) return cancelled;
+-                return canCommit() && Array.isArray(ids) && ids.some(id => typeof id === 'string' && id.trim())
+-                    ? { ok: true } : { ok: false, error: 'outcome-unknown', uncertain: true };
++                if (!dispatched) return notDispatched('no-rpc');
++                const confirmed = Array.isArray(ids) && ids.some(id => typeof id === 'string' && id.trim());
++                // A receipt for a submitted RPC is the delivery fact; an account change after the
++                // receipt cannot undo it and must not downgrade it to "unknown".
++                return confirmed ? { ok: true } : { ok: false, error: 'outcome-unknown', uncertain: true };
+             }
+-            catch { return basisCancellation() || { ok: false, error: 'outcome-unknown', uncertain: true }; }
++            catch (error) { return basisCancellation() || (dispatched ? { ok: false, error: 'outcome-unknown', uncertain: true } : notDispatched(error?.name || error?.message || 'cancelled')); }
+         };
+         // 小满 life 自主分享出口：只绑定到已配置的主人文 QQ 私聊；通道是 Symbol 键、非字符串全局。
+         let releaseLifeChannel = null;
+--- a/test/g3-reflection-basis.test.mjs
++++ b/test/g3-reflection-basis.test.mjs
+@@ -121,7 +121,7 @@
+     d.prepare("INSERT INTO outbox(id,text,reason,created_at) VALUES(?,?,?,?)").run('v1',row.text,'life-reflection',Date.parse('2026-12-30T02:01:00Z'))
+   })
+   h.restart()
+-  assert.equal(h.db(d=>d.prepare('PRAGMA user_version').get().user_version),2)
++  assert.equal(h.db(d=>d.prepare('PRAGMA user_version').get().user_version),3)
+   assert.equal(h.db(d=>d.prepare("SELECT outcome FROM outbox_seen").get().outcome),'legacy')
+   h.advance(5*minute)
+   assert.equal((await h.bridge.flushProactive()).skipped,'basis-no-longer-valid')
+--- a/test/qq-outbox-boundary.test.mjs
++++ b/test/qq-outbox-boundary.test.mjs
+@@ -41,7 +41,7 @@
+     ])
+     assert.deepEqual(Reflect.ownKeys(deps.store).sort(), [
+       'claimNextOutbox', 'completeOutbox', 'enqueueOutbox', 'failOutbox',
+-      'getMeta', 'getMetaNumber', 'outboxPendingCount', 'setMeta'
++      'getMeta', 'getMetaNumber', 'markOutboxDispatched', 'outboxPendingCount', 'setMeta'
+     ])
+     assert.equal(typeof deps.resolveSender(), 'function')
+     assert.equal(bridge.queueProactive('offline test').queued, true)
