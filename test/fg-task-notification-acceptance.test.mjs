@@ -195,16 +195,18 @@ test('F01 正常任务完成通知：真实 runner→outbound→模拟 transport
   const task = await startTask(runner, handle)
   runner.onSessionEvent(handle.sessionId, { seq: 1, type: 'turn/start', data: { turn: 1 } })
   runner.onSessionEvent(handle.sessionId, { seq: 2, type: 'assistant/message', data: { message: { content: [{ type: 'text', text: '合成完成结果-42' }] } } })
+  runner.onSessionEvent(handle.sessionId, { seq: 3, type: 'turn/end', data: { reason: { kind: 'completed' } } })
   handle.finish()
   await waitFor(() => task.deliveryState === 'sent-confirmed', 'F01 sent-confirmed')
   await runner.flush()
   const notes = notifications(transport)
   assert.equal(notes.length, 1)
   assert.equal(notes[0].accountId, ACCOUNT_A)
-  assert.match(notes[0].text, /后台任务 \[T1\] 已完成/)
+  assert.match(notes[0].text, /后台任务 \[T1\] 纯对话回复/)
   assert.match(notes[0].text, /合成完成结果-42/)
   assert.deepEqual(sends(transport).map(item => item.text.includes('已接单') ? 'receipt' : 'notification'), ['receipt', 'notification'])
   assert.equal(task.status, 'completed')
+  assert.equal(task.outcome, 'chat-complete')
   assert.equal(task.delivery, 'sent')
   assert.equal(task.notified, true)
   const disk = await readTask(join(dir, 'onebot-async-tasks.json'))
@@ -270,7 +272,9 @@ test('F04 发送前撤销管理员：claim 期间撤权，真实 transport 不�
   t.after(() => cleanup(runner, dir))
   await runner.start()
   const task = await startTask(runner, handle, '合成撤权任务')
-  runner.onSessionEvent(handle.sessionId, { seq: 1, type: 'assistant/message', data: { message: { content: [{ type: 'text', text: '撤权后不应发出的结果' }] } } })
+  runner.onSessionEvent(handle.sessionId, { seq: 1, type: 'turn/start', data: { turn: 1 } })
+  runner.onSessionEvent(handle.sessionId, { seq: 2, type: 'assistant/message', data: { message: { content: [{ type: 'text', text: '撤权后不应发出的结果' }] } } })
+  runner.onSessionEvent(handle.sessionId, { seq: 3, type: 'turn/end', data: { reason: { kind: 'completed' } } })
   const gate = Promise.withResolvers()
   const entered = Promise.withResolvers()
   const originalPersist = runner._persistNow.bind(runner)
@@ -502,7 +506,8 @@ test('F09 claim 持久化后模拟宿主崩溃：真实子进程退出，恢复�
       id: 'T1', chatId: CHAT, ownerId: OWNER, prompt: '合成崩溃恢复任务', executionMode: 'standard',
       status: 'completed', createdAt: 1000, updatedAt: 1500, finishedAt: 1500, startedAt: 1100,
       result: '合成崩溃恢复结果', attempts: 1, notified: false, delivery: 'none', deliveryState: 'pending',
-      turnsStarted: 1, modelSteps: 1, toolCalls: 0, toolResults: 0, toolErrors: 0,
+      turnsStarted: 1, modelSteps: 1, toolCalls: 1, toolResults: 1, toolErrors: 0,
+      outcome: 'task-complete', turnEndReason: 'completed', hasVisibleText: true, evidenceKind: 'tool-observed', toolPaired: 1,
     }],
   }
   const childSource = [
@@ -565,6 +570,7 @@ test('F10 重复事件与重复恢复不重复通知：seq 去重、并发 notif
   await first.runner.start()
   const task = await startTask(first.runner, handle, '合成重复事件任务')
   const message = { seq: 1, type: 'assistant/message', data: { message: { content: [{ type: 'text', text: '第一次且唯一的结果' }] } } }
+  first.runner.onSessionEvent(handle.sessionId, { seq: 0, type: 'turn/start', data: { turn: 1 } })
   first.runner.onSessionEvent(handle.sessionId, message)
   first.runner.onSessionEvent(handle.sessionId, message)
   first.runner.onSessionEvent(handle.sessionId, { seq: 1, type: 'assistant/message', data: { message: { content: [{ type: 'text', text: '重复序号但不同正文' }] } } })
@@ -604,6 +610,7 @@ test('F10b 同账号持久化 pending 恢复仍恰好通知一次：账号绑定
       status: 'completed', result: '同账号待通知结果-恢复一次', createdAt: 1000, updatedAt: 1500, finishedAt: 1500,
       delivery: 'none', deliveryState: 'pending', notified: false, attempts: 1,
       turnsStarted: 1, modelSteps: 1, toolCalls: 0, toolResults: 0, toolErrors: 0,
+      outcome: 'chat-complete', turnEndReason: 'completed', hasVisibleText: true, evidenceKind: 'text-only',
     }],
   }
   await writeFile(stateFile, JSON.stringify(saved, null, 2))

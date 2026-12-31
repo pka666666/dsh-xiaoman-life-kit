@@ -40,10 +40,12 @@ for (const variant of ['independent', 'same-handle', 'same-agent']) {
       assert.equal(first.status, 'running')
       assert.deepEqual([...runner.bySession], [['shared', first.id]])
       assert.deepEqual([...runner.active.keys()], [first.id])
+      runner.onSessionEvent('shared', { seq: 1, type: 'turn/start' })
       runner.onSessionEvent('shared', {
-        seq: 1, type: 'assistant/message',
+        seq: 2, type: 'assistant/message',
         data: { message: { content: [{ type: 'text', text: 'owner-only' }] } }
       })
+      runner.onSessionEvent('shared', { seq: 3, type: 'turn/end', data: { reason: { kind: 'completed' } } })
       idle.resolve()
       await first._done
       assert.equal(first.status, 'completed')
@@ -99,6 +101,9 @@ for (const shared of [false, true]) {
       assert.deepEqual([...runner.bySession], [['new', second.id]])
       assert.deepEqual([...runner.active.keys()], [second.id])
       assert.equal(second.status, 'running')
+      runner.onSessionEvent('new', { seq: 1, type: 'turn/start' })
+      runner.onSessionEvent('new', { seq: 2, type: 'assistant/message', data: { message: { content: [{ type: 'text', text: 'done' }] } } })
+      runner.onSessionEvent('new', { seq: 3, type: 'turn/end', data: { reason: { kind: 'completed' } } })
       idle.resolve()
       await second._done
       assert.equal(second.status, 'completed')
@@ -153,6 +158,7 @@ test('已登记的旧会话超时后，迟到事件不改写新任务或产生�
     await entered.fresh.promise
     assert.equal(first.status, 'failed')
     const before = sent.length
+    runner.onSessionEvent('fresh', { seq: 0, type: 'turn/start' })
     runner.onSessionEvent('fresh', message(1, 'partial'))
     runner.onSessionEvent('old', message(99, 'stale-output'))
     runner.onSessionEvent('old', { seq: 100, type: 'turn/end', data: { reason: 'error' } })
@@ -164,6 +170,7 @@ test('已登记的旧会话超时后，迟到事件不改写新任务或产生�
     assert.deepEqual([...runner.bySession], [['fresh', second.id]])
     assert.deepEqual([...runner.active.keys()], [second.id])
     runner.onSessionEvent('fresh', message(2, 'current-output'))
+    runner.onSessionEvent('fresh', { seq: 3, type: 'turn/end', data: { reason: { kind: 'completed' } } })
     fresh.resolve()
     await second._done
     assert.equal(first.status, 'failed')

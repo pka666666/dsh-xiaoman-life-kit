@@ -291,7 +291,9 @@ test('A08 不同任务的 Session、RuntimeContext、工具权限不能串用', 
     assert.equal(validateRuntimeContextV1(ctxA, { conversationId: 'private:20002' }).reason, 'conversation-mismatch')
     // 事件只写入所属任务。
     h.emitTaskEvent(recA, { seq: 1, type: 'assistant/message', data: { message: { content: [{ type: 'text', text: '甲的结果' }] } } })
+    h.emitTaskEvent(recB, { seq: 0, type: 'turn/start', data: { turn: 1 } })
     h.emitTaskEvent(recB, { seq: 1, type: 'assistant/message', data: { message: { content: [{ type: 'text', text: '乙的结果' }] } } })
+    h.emitTaskEvent(recB, { seq: 2, type: 'turn/end', data: { reason: { kind: 'completed' } } })
     assert.equal(taskA._lastText, '甲的结果')
     assert.equal(taskB._lastText, '乙的结果')
     // 取消甲不影响乙的授权与执行。

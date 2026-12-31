@@ -32,7 +32,7 @@ test('B01 正常任务完成并进入唯一终态，只通知一次', async () =
     h.emitTaskEvent(rec, { seq: 1, type: 'turn/start' })
     h.emitTaskEvent(rec, { seq: 2, type: 'step/start' })
     h.emitTaskEvent(rec, { seq: 3, type: 'tool/call', data: { callId: 'call-1', name: 'read_file' } })
-    h.emitTaskEvent(rec, { seq: 4, type: 'tool/result', data: { message: { source: { kind: 'tool' }, isError: false } } })
+    h.emitTaskEvent(rec, { seq: 4, type: 'tool/result', data: { message: { source: { kind: 'tool', callId: 'call-1' }, isError: false } } })
     h.emitTaskEvent(rec, textMessage(5, '验收结果：全部通过'))
     h.emitTaskEvent(rec, { seq: 6, type: 'turn/end', data: { reason: { kind: 'completed' } } })
     rec.idle.resolve({ kind: 'completed' })
@@ -114,7 +114,11 @@ test('B02 用户主动取消运行中任务与排队任务', async () => {
     assert.equal(q.records.length, 1, 'queued task must never create an Agent')
     assert.equal(notifications(q, queuedTask.id).length, 1)
     assert.match(notifications(q, queuedTask.id)[0].text, /已取消/)
-    q.records[0].idle.resolve({ kind: 'completed' })
+    const firstRec = q.records[0]
+    q.emitTaskEvent(firstRec, { seq: 1, type: 'turn/start' })
+    q.emitTaskEvent(firstRec, { seq: 2, type: 'assistant/message', data: { message: { content: [{ type: 'text', text: '占位任务完成' }] } } })
+    q.emitTaskEvent(firstRec, { seq: 3, type: 'turn/end', data: { reason: { kind: 'completed' } } })
+    firstRec.idle.resolve({ kind: 'completed' })
     await settle(q.task(first.taskId)._done)
     assert.equal(q.task(first.taskId).status, 'completed')
     assert.equal(queuedTask.status, 'cancelled')
@@ -277,8 +281,9 @@ test('B06 插件停止/热重载期间的任务终止与恢复后补发', async 
       assert.equal(h2.runner.active.size + h2.runner.bySession.size, 0)
       const sent = notifications(h2, task.id)
       assert.equal(sent.length, 1)
-      assert.match(sent[0].text, /^❌ 后台任务 \[T1\] 执行失败/)
+      assert.match(sent[0].text, /^⚠️ 后台任务 \[T1\] 执行结果未知/)
       assert.match(sent[0].text, /宿主(重载或停止时任务尚未完成|停止时任务已中断)/)
+      assert.equal(restored.outcome, 'unknown')
       await h2.runner.notifyPending()
       assert.equal(notifications(h2, task.id).length, 1)
     } finally { await h2.stop() }
@@ -324,6 +329,7 @@ test('B07 宿主重启后旧 running 任务不得自动重新执行；队列按�
     }), 'utf8')
     const launched = []
     const sent = []
+    let runner
     const makeRunner = (launched, sent) => new AsyncTaskRunner({
       now: () => Date.now(), log() {}, stateFile: file, adminUsers: ['10001'], transitionRuntimeContext: transitionRuntimeContextV1,
       settings: { enabled: true, maxConcurrent: 2, maxQueued: 8, timeoutMs: 60_000 },
@@ -331,10 +337,21 @@ test('B07 宿主重启后旧 running 任务不得自动重新执行；队列按�
       canNotify: () => true,
       launchAgent: async task => {
         launched.push(task.id)
-        return { sessionId: 'fresh-session-' + task.id, start() {}, async whenIdle() {}, cancel() {}, async dispose() {} }
+        const sessionId = 'fresh-session-' + task.id
+        return {
+          sessionId,
+          start() {
+            queueMicrotask(() => {
+              runner.onSessionEvent(sessionId, { seq: 1, type: 'turn/start' })
+              runner.onSessionEvent(sessionId, { seq: 2, type: 'assistant/message', data: { message: { content: [{ type: 'text', text: '排队任务已完成' }] } } })
+              runner.onSessionEvent(sessionId, { seq: 3, type: 'turn/end', data: { reason: { kind: 'completed' } } })
+            })
+          },
+          async whenIdle() {}, cancel() {}, async dispose() {},
+        }
       },
     })
-    const runner = makeRunner(launched, sent)
+    runner = makeRunner(launched, sent)
     try {
       await runner.start()
       await waitFor(() => runner.tasks.get('T2')?.status === 'completed', { label: 'queued T2 completed' })

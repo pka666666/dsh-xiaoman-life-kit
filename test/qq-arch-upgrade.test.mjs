@@ -229,8 +229,9 @@ test('B 显式 /task：仅管理员本人私聊、编号回执、独立后台执
     assert.equal(admin2.ok, true)
     await tick(5)
     rec = launcher.launches.at(-1)
-    runner.onSessionEvent(rec.sid, { type: 'assistant/message', data: { message: { content: [{ type: 'text', text: '第二位管理员的任务已完成。' }] } } })
-    runner.onSessionEvent(rec.sid, { type: 'turn/end', data: { reason: { kind: 'completed' } } })
+    runner.onSessionEvent(rec.sid, { seq: 1, type: 'turn/start', data: { turn: 1 } })
+    runner.onSessionEvent(rec.sid, { seq: 2, type: 'assistant/message', data: { message: { content: [{ type: 'text', text: '第二位管理员的任务已完成。' }] } } })
+    runner.onSessionEvent(rec.sid, { seq: 3, type: 'turn/end', data: { reason: { kind: 'completed' } } })
     rec.finish()
     await waitUntil(() => runner.tasks.get(admin2.taskId).delivery === 'sent', 'second admin task notification')
     assert.equal(runner.tasks.get(admin2.taskId).status, 'completed')
@@ -402,7 +403,12 @@ test('后台任务硬超时：whenIdle 永不返回时取消/释放会话并继�
       const rec = {
         task, sessionId: 'timeout-session-' + (launches.length + 1),
         cancelled: false, disposed: false,
-        start() {},
+        start() {
+          if (task.prompt.includes('卡住')) return
+          runner.onSessionEvent(this.sessionId, { type: 'turn/start', seq: 1 })
+          runner.onSessionEvent(this.sessionId, { type: 'assistant/message', seq: 2, data: { message: { content: [{ type: 'text', text: '后续任务完成' }] } } })
+          runner.onSessionEvent(this.sessionId, { type: 'turn/end', seq: 3, data: { reason: { kind: 'completed' } } })
+        },
         whenIdle() { return task.prompt.includes('卡住') ? new Promise(() => {}) : Promise.resolve() },
         cancel() { this.cancelled = true },
         dispose() { this.disposed = true },
@@ -441,7 +447,12 @@ test('后台任务工作区挂载卡住也受硬超时约束，Agent 已可取�
         task, sessionId: 'workspace-timeout-session-' + (launches.length + 1),
         started: false, cancelled: false, disposed: false,
         prepare() { return task.prompt.includes('挂载卡住') ? new Promise(() => {}) : Promise.resolve() },
-        start() { this.started = true },
+        start() {
+          this.started = true
+          runner.onSessionEvent(this.sessionId, { type: 'turn/start', seq: 1 })
+          runner.onSessionEvent(this.sessionId, { type: 'assistant/message', seq: 2, data: { message: { content: [{ type: 'text', text: '后续任务完成' }] } } })
+          runner.onSessionEvent(this.sessionId, { type: 'turn/end', seq: 3, data: { reason: { kind: 'completed' } } })
+        },
         whenIdle() { return Promise.resolve() },
         cancel() { this.cancelled = true },
         dispose() { this.disposed = true },
@@ -484,10 +495,10 @@ test('后台任务即使是简单计算也先交给模型判断，再由模型�
         prepare: async () => {},
         start: async () => {
           started += 1
-          runner.onSessionEvent('mock-model-task', { type: 'turn/start', data: {} })
-          runner.onSessionEvent('mock-model-task', { type: 'step/start', data: {} })
-          runner.onSessionEvent('mock-model-task', { type: 'assistant/message', data: { message: { content: [{ type: 'text', text: '计算结果：4736' }] } } })
-          runner.onSessionEvent('mock-model-task', { type: 'turn/end', data: { reason: { kind: 'complete' } } })
+          runner.onSessionEvent('mock-model-task', { type: 'turn/start', seq: 1, data: {} })
+          runner.onSessionEvent('mock-model-task', { type: 'step/start', seq: 2, data: {} })
+          runner.onSessionEvent('mock-model-task', { type: 'assistant/message', seq: 3, data: { message: { content: [{ type: 'text', text: '计算结果：4736' }] } } })
+          runner.onSessionEvent('mock-model-task', { type: 'turn/end', seq: 4, data: { reason: { kind: 'completed' } } })
         },
         whenIdle: async () => {},
         dispose: async () => {},
@@ -563,7 +574,12 @@ test('后台任务 Token Meter 卡住也受硬超时约束，不得阻塞后续�
         task, sessionId: 'meter-timeout-session-' + (launches.length + 1),
         started: false, cancelled: false, disposed: false,
         readPromptTokens() { return task.prompt.includes('计量卡住') ? new Promise(() => {}) : null },
-        start() { this.started = true },
+        start() {
+          this.started = true
+          runner.onSessionEvent(this.sessionId, { type: 'turn/start', seq: 1 })
+          runner.onSessionEvent(this.sessionId, { type: 'assistant/message', seq: 2, data: { message: { content: [{ type: 'text', text: '后续任务完成' }] } } })
+          runner.onSessionEvent(this.sessionId, { type: 'turn/end', seq: 3, data: { reason: { kind: 'completed' } } })
+        },
         whenIdle() { return Promise.resolve() },
         cancel() { this.cancelled = true },
         dispose() { this.disposed = true },
@@ -600,7 +616,12 @@ test('后台任务创建 Agent 超时：未返回会话句柄也不能永久占�
       if (task.prompt.includes('创建阶段卡住')) return new Promise(() => {})
       const rec = {
         task, sessionId: 'launch-timeout-session-' + (launches.length + 1),
-        start() {}, whenIdle() { return Promise.resolve() },
+        start() {
+          runner.onSessionEvent(this.sessionId, { type: 'turn/start', seq: 1 })
+          runner.onSessionEvent(this.sessionId, { type: 'assistant/message', seq: 2, data: { message: { content: [{ type: 'text', text: '后续任务完成' }] } } })
+          runner.onSessionEvent(this.sessionId, { type: 'turn/end', seq: 3, data: { reason: { kind: 'completed' } } })
+        },
+        whenIdle() { return Promise.resolve() },
         cancel() {}, dispose() {},
       }
       launches.push(rec)
@@ -968,7 +989,7 @@ test('QQ 群表情包图库：拒绝指向图库外的符号链接，保留正�
     try {
       await symlink(outsideFile, escapedLink, 'file')
     } catch (error) {
-      if (['EPERM', 'EACCES', 'ENOTSUP', 'UNKNOWN'].includes(error?.code)) {
+      if (['EPERM', 'EACCES', 'ENOTSUP', 'UNKNOWN', 'EBADF'].includes(error?.code)) {
         t.skip('当前 Windows 环境不允许创建符号链接')
         return
       }

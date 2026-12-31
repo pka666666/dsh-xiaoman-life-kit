@@ -85,11 +85,12 @@ test('late QQ output and detached Life writes cannot cross a Session handover', 
     assert.equal(first.status, 'failed')
     assert.equal(old.tools.size + old.listeners.size, 0)
     const before = sent.length
+    runner.onSessionEvent(fresh.id, { seq: 0, type: 'turn/start', data: {} })
     emit(fresh.id, 1, 'partial')
     emit(old.id, 99, 'stale-output')
     assert.equal((await remember(stale)).ok, false)
     assert.equal(memory.list().length, 0)
-    runner.onSessionEvent(old.id, { seq: 100, type: 'turn/end', data: { reason: 'error' } })
+    runner.onSessionEvent(old.id, { seq: 100, type: 'turn/end', data: { reason: { kind: 'error', error: { message: 'old failed' } } } })
     old.idle.resolve()
     await new Promise(resolve => setImmediate(resolve))
     assert.equal(second.status, 'running')
@@ -99,6 +100,7 @@ test('late QQ output and detached Life writes cannot cross a Session handover', 
     assert.equal((await remember(fresh.tools.get('dafeiyu_remember'))).ok, true)
     assert.equal(memory.list().length, 1)
     emit(fresh.id, 2, 'current-output')
+    runner.onSessionEvent(fresh.id, { seq: 3, type: 'turn/end', data: { reason: { kind: 'completed' } } })
     fresh.idle.resolve()
     await second._done
     assert.equal(second.status, 'completed')
