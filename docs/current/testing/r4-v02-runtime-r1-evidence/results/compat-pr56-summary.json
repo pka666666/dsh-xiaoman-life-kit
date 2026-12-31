@@ -1,0 +1,70 @@
+{
+  "fixed": {
+    "pr64": "1b6cd91c698c05f4529d3bd5ff05417b1474bc7e",
+    "basePr52": "f74bc6c6425f1e93f810f79637b9cb2ebe47d9ec",
+    "pr56ReadOnly": "b32aad24f54a49064f06e785b1f38d6da1495c00",
+    "commonAncestor": "c09587029e49a6ba87ed43ce483984eca30e0e14"
+  },
+  "pr64RelativeToBasePr52": {
+    "filesChanged": 5,
+    "insertions": 1019,
+    "deletions": 103
+  },
+  "pr56RelativeToCommonAncestor": {
+    "filesChanged": 114
+  },
+  "sharedChangedPathsPr64AndPr56": {
+    "count": 25,
+    "composition": [
+      "docs/ARCHITECTURE_MIGRATION_LEDGER.md",
+      "docs/PROJECT_PROGRESS.md",
+      "overlay/dsh-onebot-qq/lib/bridge.js",
+      "patches/dsh-onebot-qq-final-sync.patch",
+      "4 T02 offline scripts",
+      "12 T02 fixtures",
+      "1 T02 test helper",
+      "4 T02 offline tests"
+    ]
+  },
+  "t02OfflineChain": {
+    "scriptsTestsFixturesHelpers": "byte-identical between PR #52 and PR #56 (git diff empty for scripts/t02-*, test/t02-*, test/helpers/t02-metering-scenarios.mjs, test/fixtures/t02-metering)",
+    "note": "PR #56 already contains the same 21 offline T02 files; PR #64 does not modify them."
+  },
+  "sha256": {
+    "foregroundUsage": {
+      "commonAncestor": "7235d7172cf50bb50fa2693b6eac205b599a98f5e858231a65b0ab4033e25b99",
+      "pr52": "2719fc0b0d270ccfa893950ac83e60b5e4f3f1b3b7702afebb87002f85c70e55",
+      "pr64": "bd14fb9b94998cde7cef1b3a7e8daf1846ccfdd9a379efa52452c9c9f4025556",
+      "pr56": "7235d7172cf50bb50fa2693b6eac205b599a98f5e858231a65b0ab4033e25b99"
+    },
+    "bridge": {
+      "commonAncestor": "5872265cb66e412e62992a429dd4225414d22113e403c0c4bc38a5d307e6ab34",
+      "pr52": "ee165a362a4907942b297e0784973dec917549d85d28439b5d0b3c2910de00cc",
+      "pr64": "ee165a362a4907942b297e0784973dec917549d85d28439b5d0b3c2910de00cc",
+      "pr56": "873ec4b631e9b469d08ece946458724477ef40cce53dca5d781226d4f3677044"
+    }
+  },
+  "patchFile": {
+    "lineCounts": {
+      "commonAncestor": 981,
+      "pr52": 1102,
+      "pr64": 1369,
+      "pr56": 1309
+    },
+    "pr64EmbeddedForegroundUsage": "updated (matches PR #64 overlay semantics)",
+    "pr56EmbeddedForegroundUsage": "old/common-ancestor version; PR #56 overlay foreground-usage.js hash equals common ancestor"
+  },
+  "mergeSimulation": {
+    "method": "Disposable detached worktree at PR #64 HEAD, git merge --no-commit --no-ff b32aad24..., worktree removed; no branch/ref/commit changed.",
+    "exitCode": 1,
+    "autoMergedCleanly": [
+      "overlay/dsh-onebot-qq/lib/bridge.js (both sides changed different hunks relative to common ancestor)"
+    ],
+    "conflictFiles": {
+      "docs/ARCHITECTURE_MIGRATION_LEDGER.md": 1,
+      "docs/PROJECT_PROGRESS.md": 1,
+      "patches/dsh-onebot-qq-final-sync.patch": 19
+    }
+  },
+  "noMergePerformed": true
+}

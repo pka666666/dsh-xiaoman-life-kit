@@ -1,0 +1,205 @@
+{
+  "meta": {
+    "node": "v22.23.2",
+    "platform": "win32",
+    "osRelease": "10.0.26100"
+  },
+  "scenarios": [
+    {
+      "name": "4x30_budget512K",
+      "writers": 4,
+      "turnsPerWorker": 30,
+      "expectedSamples": 120,
+      "maxFileBytes": 524288,
+      "elapsedMs": 476,
+      "workerExitCodes": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "workerStderrCount": 0,
+      "memoryRowsTotal": 120,
+      "turnEndDurationsMs": {
+        "count": 120,
+        "min": 3,
+        "max": 76,
+        "ge200": 0,
+        "ge240": 0,
+        "ge250": 0,
+        "median": 8
+      },
+      "retained": {
+        "samples": 117,
+        "observed": 0,
+        "unknown": 117,
+        "totals": {
+          "uncachedInputTokens": null,
+          "outputTokens": null,
+          "cacheReadTokens": null,
+          "cacheWriteTokens": null,
+          "totalTokens": null
+        },
+        "integrity": {
+          "readableFiles": 1,
+          "damagedFiles": 0,
+          "damagedLines": 0,
+          "invalidRows": 0,
+          "tornTail": false,
+          "quarantinedFiles": 0
+        },
+        "gaps": {
+          "evictedOrMissingSamples": 3,
+          "duplicateSamples": 0,
+          "windowComplete": false
+        }
+      },
+      "missingSamples": 3,
+      "files": [
+        {
+          "kind": "current",
+          "bytes": 35532
+        }
+      ],
+      "totalLines": 117,
+      "invalidJsonLines": 0,
+      "lockDirEntries": 0,
+      "exportResult": {
+        "ok": true,
+        "rows": 117
+      }
+    },
+    {
+      "name": "4x300_budget512K",
+      "writers": 4,
+      "turnsPerWorker": 300,
+      "expectedSamples": 1200,
+      "maxFileBytes": 524288,
+      "elapsedMs": 3482,
+      "workerExitCodes": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "workerStderrCount": 0,
+      "memoryRowsTotal": 1200,
+      "turnEndDurationsMs": {
+        "count": 1200,
+        "min": 3,
+        "max": 115,
+        "ge200": 0,
+        "ge240": 0,
+        "ge250": 0,
+        "median": 9
+      },
+      "retained": {
+        "samples": 1165,
+        "observed": 0,
+        "unknown": 1165,
+        "totals": {
+          "uncachedInputTokens": null,
+          "outputTokens": null,
+          "cacheReadTokens": null,
+          "cacheWriteTokens": null,
+          "totalTokens": null
+        },
+        "integrity": {
+          "readableFiles": 1,
+          "damagedFiles": 0,
+          "damagedLines": 0,
+          "invalidRows": 0,
+          "tornTail": false,
+          "quarantinedFiles": 0
+        },
+        "gaps": {
+          "evictedOrMissingSamples": 35,
+          "duplicateSamples": 0,
+          "windowComplete": false
+        }
+      },
+      "missingSamples": 35,
+      "files": [
+        {
+          "kind": "current",
+          "bytes": 354909
+        }
+      ],
+      "totalLines": 1165,
+      "invalidJsonLines": 0,
+      "lockDirEntries": 0,
+      "exportResult": {
+        "ok": true,
+        "rows": 1165
+      }
+    },
+    {
+      "name": "8x60_budget512K",
+      "writers": 8,
+      "turnsPerWorker": 60,
+      "expectedSamples": 480,
+      "maxFileBytes": 524288,
+      "elapsedMs": 1666,
+      "workerExitCodes": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "workerStderrCount": 0,
+      "memoryRowsTotal": 480,
+      "turnEndDurationsMs": {
+        "count": 480,
+        "min": 4,
+        "max": 130,
+        "ge200": 0,
+        "ge240": 0,
+        "ge250": 0,
+        "median": 16
+      },
+      "retained": {
+        "samples": 448,
+        "observed": 0,
+        "unknown": 448,
+        "totals": {
+          "uncachedInputTokens": null,
+          "outputTokens": null,
+          "cacheReadTokens": null,
+          "cacheWriteTokens": null,
+          "totalTokens": null
+        },
+        "integrity": {
+          "readableFiles": 1,
+          "damagedFiles": 0,
+          "damagedLines": 0,
+          "invalidRows": 0,
+          "tornTail": false,
+          "quarantinedFiles": 0
+        },
+        "gaps": {
+          "evictedOrMissingSamples": 31,
+          "duplicateSamples": 0,
+          "windowComplete": false
+        }
+      },
+      "missingSamples": 32,
+      "files": [
+        {
+          "kind": "current",
+          "bytes": 136130
+        }
+      ],
+      "totalLines": 448,
+      "invalidJsonLines": 0,
+      "lockDirEntries": 0,
+      "exportResult": {
+        "ok": true,
+        "rows": 448
+      }
+    }
+  ]
+}

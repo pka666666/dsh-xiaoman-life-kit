@@ -1,0 +1,102 @@
+{
+  "meta": {
+    "platform": "linux",
+    "node": "v22.24.0",
+    "npm": "10.9.9",
+    "purpose": "Auxiliary cross-platform verification only; the product target is Windows.",
+    "fixedHead": "1b6cd91c698c05f4529d3bd5ff05417b1474bc7e"
+  },
+  "pr64T02TargetTests": {
+    "command": "node --test test/t02-*.test.mjs",
+    "tests": 74,
+    "pass": 73,
+    "fail": 0,
+    "skipped": 1,
+    "note": "Windows ACL semantics test skipped on non-win32; concurrency test passed in this targeted run, then failed in the full check-all run below (flaky race)."
+  },
+  "checkAll": {
+    "command": "node scripts/check-all.mjs",
+    "exitCode": 1,
+    "gates": {
+      "syntax193Files": "PASS",
+      "verifyPatchCoverage": "PASS",
+      "privacyScan": "PASS",
+      "designLock": "PASS",
+      "offlineTests": "FAIL"
+    },
+    "testFiles": 69,
+    "tests": 455,
+    "pass": 451,
+    "fail": 3,
+    "skipped": 1,
+    "failures": [
+      {
+        "test": "T02 并发与锁：多进程写入不交错/不损坏，预算严格，陈旧锁可恢复，强杀后继续自愈",
+        "location": "test/t02-foreground-ledger-recovery.test.mjs:195",
+        "actual": 119,
+        "expected": 120,
+        "scope": "target regression (same lock race reproduces on Linux)"
+      },
+      {
+        "test": "计划任务 wrapper：带引号调用 node/脚本/配置并把输出追加到日志",
+        "location": "test/memory-backup.test.mjs:147",
+        "scope": "non-target Linux path-semantics platform assumption; not observed on Windows CI"
+      },
+      {
+        "test": "buildLifeMemoryFilesBackupConfig：空目录报错（提示去设置填写）；合法设置生成可执行配置（含保留天数）",
+        "location": "test/plugin-memory-backup.test.mjs:39",
+        "scope": "non-target Linux path-semantics platform assumption; not observed on Windows CI"
+      }
+    ]
+  },
+  "verifyPatchApply": {
+    "command": "node scripts/verify-patch-apply.mjs",
+    "exitCode": 0,
+    "dshDafeiyuLife": {
+      "version": "2.8.7",
+      "filesByteIdenticalLfNormalized": 54
+    },
+    "dshOnebotQq": {
+      "version": "0.12.1",
+      "filesByteIdenticalLfNormalized": 36
+    },
+    "architectureBoundaries": [],
+    "dependencyInventory": {
+      "nodes": 440,
+      "edges": 1106,
+      "unresolved": 0,
+      "external": 671,
+      "dynamic": 6
+    },
+    "note": "Run on Linux auxiliary environment with npm fetching the exact pinned versions; Windows CI never reached this step because check-all failed."
+  },
+  "astAudit": {
+    "commands": [
+      "npm install --prefix scripts/ast-audit --ignore-scripts --no-audit --no-fund --package-lock=false",
+      "node scripts/ast-audit/verify.mjs",
+      "XIAOMAN_AST_AUDIT=1 node scripts/verify-patch-apply.mjs"
+    ],
+    "parser": "acorn 8.15.0",
+    "fixtures": "PASS (Acorn extraction fixtures passed; graph integration fixtures passed)",
+    "verifyPatchApplyExitCode": 0,
+    "astInventory": {
+      "nodes": 440,
+      "edges": 1107,
+      "unresolved": 0,
+      "external": 670,
+      "dynamic": 4,
+      "cycles": 2
+    },
+    "astRegressions": {
+      "forbidden": [],
+      "expandedCycles": []
+    },
+    "architectureBoundaries": [],
+    "architectureClassification": {
+      "classified": 132,
+      "unclassified": 308,
+      "missingClassified": 0
+    },
+    "note": "AST release gate passed on Linux; Windows CI did not reach this step because check-all failed, so fixed-HEAD release status is not green."
+  }
+}

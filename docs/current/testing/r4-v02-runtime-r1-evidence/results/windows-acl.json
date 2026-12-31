@@ -1,0 +1,602 @@
+{
+  "meta": {
+    "node": "v22.23.2",
+    "platform": "win32",
+    "osRelease": "10.0.26100"
+  },
+  "cases": {
+    "fresh": {
+      "child": {
+        "status": 0,
+        "signal": null,
+        "errorCode": null,
+        "stdout": "{\"ok\":true,\"memoryRows\":1,\"retainedSamples\":1,\"turnMs\":66}\n",
+        "stderr": "",
+        "parsed": {
+          "ok": true,
+          "memoryRows": 1,
+          "retainedSamples": 1,
+          "turnMs": 66
+        }
+      },
+      "ledgerDirExists": true,
+      "ledgerFileExists": true,
+      "ledgerDirModeOctal": "666",
+      "ledgerDirAcl": {
+        "icaclsStatus": 0,
+        "aceCount": 1,
+        "inheritedAces": 0,
+        "fullAces": 1,
+        "modifyAces": 0,
+        "writeAces": 0,
+        "readAces": 0,
+        "denyAces": 0,
+        "flags": [
+          "(OI)(CI)(F)"
+        ]
+      },
+      "ledgerFileAcl": {
+        "icaclsStatus": 0,
+        "aceCount": 1,
+        "inheritedAces": 1,
+        "fullAces": 1,
+        "modifyAces": 0,
+        "writeAces": 0,
+        "readAces": 0,
+        "denyAces": 0,
+        "flags": [
+          "(I)(F)"
+        ]
+      },
+      "lockDirAcl": {
+        "icaclsStatus": 0,
+        "aceCount": 7,
+        "inheritedAces": 7,
+        "fullAces": 5,
+        "modifyAces": 2,
+        "writeAces": 0,
+        "readAces": 0,
+        "denyAces": 0,
+        "flags": [
+          "(I)(OI)(CI)(M)",
+          "(I)(OI)(CI)(M)",
+          "(I)(F)",
+          "(I)(OI)(CI)(IO)(F)",
+          "(I)(OI)(CI)(F)",
+          "(I)(OI)(CI)(F)",
+          "(I)(OI)(CI)(F)"
+        ]
+      },
+      "lockDirEntries": 0,
+      "dataDirAcl": {
+        "icaclsStatus": 0,
+        "aceCount": 7,
+        "inheritedAces": 7,
+        "fullAces": 5,
+        "modifyAces": 2,
+        "writeAces": 0,
+        "readAces": 0,
+        "denyAces": 0,
+        "flags": [
+          "(I)(OI)(CI)(M)",
+          "(I)(OI)(CI)(M)",
+          "(I)(F)",
+          "(I)(OI)(CI)(IO)(F)",
+          "(I)(OI)(CI)(F)",
+          "(I)(OI)(CI)(F)",
+          "(I)(OI)(CI)(F)"
+        ]
+      }
+    },
+    "preexistingExplicitEveryoneDir": {
+      "grantStatus": 0,
+      "before": {
+        "icaclsStatus": 0,
+        "aceCount": 8,
+        "inheritedAces": 7,
+        "fullAces": 6,
+        "modifyAces": 2,
+        "writeAces": 0,
+        "readAces": 0,
+        "denyAces": 0,
+        "flags": [
+          "(OI)(CI)(F)",
+          "(I)(OI)(CI)(M)",
+          "(I)(OI)(CI)(M)",
+          "(I)(F)",
+          "(I)(OI)(CI)(IO)(F)",
+          "(I)(OI)(CI)(F)",
+          "(I)(OI)(CI)(F)",
+          "(I)(OI)(CI)(F)"
+        ]
+      },
+      "child": {
+        "status": 0,
+        "signal": null,
+        "errorCode": null,
+        "stdout": "{\"ok\":true,\"memoryRows\":1,\"retainedSamples\":1,\"turnMs\":66}\n",
+        "stderr": "",
+        "parsed": {
+          "ok": true,
+          "memoryRows": 1,
+          "retainedSamples": 1,
+          "turnMs": 66
+        }
+      },
+      "afterDir": {
+        "icaclsStatus": 0,
+        "aceCount": 2,
+        "inheritedAces": 0,
+        "fullAces": 2,
+        "modifyAces": 0,
+        "writeAces": 0,
+        "readAces": 0,
+        "denyAces": 0,
+        "flags": [
+          "(OI)(CI)(F)",
+          "(OI)(CI)(F)"
+        ]
+      },
+      "afterFile": {
+        "icaclsStatus": 0,
+        "aceCount": 2,
+        "inheritedAces": 2,
+        "fullAces": 2,
+        "modifyAces": 0,
+        "writeAces": 0,
+        "readAces": 0,
+        "denyAces": 0,
+        "flags": [
+          "(I)(F)",
+          "(I)(F)"
+        ]
+      }
+    },
+    "preexistingInheritedFile": {
+      "beforeDir": {
+        "icaclsStatus": 0,
+        "aceCount": 7,
+        "inheritedAces": 7,
+        "fullAces": 5,
+        "modifyAces": 2,
+        "writeAces": 0,
+        "readAces": 0,
+        "denyAces": 0,
+        "flags": [
+          "(I)(OI)(CI)(M)",
+          "(I)(OI)(CI)(M)",
+          "(I)(F)",
+          "(I)(OI)(CI)(IO)(F)",
+          "(I)(OI)(CI)(F)",
+          "(I)(OI)(CI)(F)",
+          "(I)(OI)(CI)(F)"
+        ]
+      },
+      "beforeFile": {
+        "icaclsStatus": 0,
+        "aceCount": 6,
+        "inheritedAces": 6,
+        "fullAces": 4,
+        "modifyAces": 2,
+        "writeAces": 0,
+        "readAces": 0,
+        "denyAces": 0,
+        "flags": [
+          "(I)(M)",
+          "(I)(M)",
+          "(I)(F)",
+          "(I)(F)",
+          "(I)(F)",
+          "(I)(F)"
+        ]
+      },
+      "child": {
+        "status": 0,
+        "signal": null,
+        "errorCode": null,
+        "stdout": "{\"ok\":true,\"memoryRows\":1,\"retainedSamples\":2,\"turnMs\":85}\n",
+        "stderr": "",
+        "parsed": {
+          "ok": true,
+          "memoryRows": 1,
+          "retainedSamples": 2,
+          "turnMs": 85
+        }
+      },
+      "afterDir": {
+        "icaclsStatus": 0,
+        "aceCount": 1,
+        "inheritedAces": 0,
+        "fullAces": 1,
+        "modifyAces": 0,
+        "writeAces": 0,
+        "readAces": 0,
+        "denyAces": 0,
+        "flags": [
+          "(OI)(CI)(F)"
+        ]
+      },
+      "afterFile": {
+        "icaclsStatus": 0,
+        "aceCount": 1,
+        "inheritedAces": 1,
+        "fullAces": 1,
+        "modifyAces": 0,
+        "writeAces": 0,
+        "readAces": 0,
+        "denyAces": 0,
+        "flags": [
+          "(I)(F)"
+        ]
+      }
+    },
+    "preexistingExplicitEveryoneFile": {
+      "grantStatus": [
+        0,
+        0
+      ],
+      "beforeFile": {
+        "icaclsStatus": 0,
+        "aceCount": 7,
+        "inheritedAces": 6,
+        "fullAces": 5,
+        "modifyAces": 2,
+        "writeAces": 0,
+        "readAces": 0,
+        "denyAces": 0,
+        "flags": [
+          "(F)",
+          "(I)(M)",
+          "(I)(M)",
+          "(I)(F)",
+          "(I)(F)",
+          "(I)(F)",
+          "(I)(F)"
+        ]
+      },
+      "beforeOld": {
+        "icaclsStatus": 0,
+        "aceCount": 7,
+        "inheritedAces": 6,
+        "fullAces": 5,
+        "modifyAces": 2,
+        "writeAces": 0,
+        "readAces": 0,
+        "denyAces": 0,
+        "flags": [
+          "(F)",
+          "(I)(M)",
+          "(I)(M)",
+          "(I)(F)",
+          "(I)(F)",
+          "(I)(F)",
+          "(I)(F)"
+        ]
+      },
+      "child": {
+        "status": 0,
+        "signal": null,
+        "errorCode": null,
+        "stdout": "{\"ok\":true,\"memoryRows\":1,\"retainedSamples\":3,\"turnMs\":78}\n",
+        "stderr": "",
+        "parsed": {
+          "ok": true,
+          "memoryRows": 1,
+          "retainedSamples": 3,
+          "turnMs": 78
+        }
+      },
+      "afterDir": {
+        "icaclsStatus": 0,
+        "aceCount": 1,
+        "inheritedAces": 0,
+        "fullAces": 1,
+        "modifyAces": 0,
+        "writeAces": 0,
+        "readAces": 0,
+        "denyAces": 0,
+        "flags": [
+          "(OI)(CI)(F)"
+        ]
+      },
+      "afterFile": {
+        "icaclsStatus": 0,
+        "aceCount": 2,
+        "inheritedAces": 1,
+        "fullAces": 2,
+        "modifyAces": 0,
+        "writeAces": 0,
+        "readAces": 0,
+        "denyAces": 0,
+        "flags": [
+          "(F)",
+          "(I)(F)"
+        ]
+      },
+      "afterOld": {
+        "icaclsStatus": 0,
+        "aceCount": 2,
+        "inheritedAces": 1,
+        "fullAces": 2,
+        "modifyAces": 0,
+        "writeAces": 0,
+        "readAces": 0,
+        "denyAces": 0,
+        "flags": [
+          "(F)",
+          "(I)(F)"
+        ]
+      }
+    },
+    "whoamiUnavailable": {
+      "child": {
+        "status": 0,
+        "signal": null,
+        "errorCode": null,
+        "stdout": "{\"ok\":true,\"memoryRows\":1,\"retainedSamples\":1,\"turnMs\":9}\n",
+        "stderr": "",
+        "parsed": {
+          "ok": true,
+          "memoryRows": 1,
+          "retainedSamples": 1,
+          "turnMs": 9
+        }
+      },
+      "ledgerDirExists": true,
+      "ledgerFileExists": true,
+      "ledgerDirAcl": {
+        "icaclsStatus": 0,
+        "aceCount": 7,
+        "inheritedAces": 7,
+        "fullAces": 5,
+        "modifyAces": 2,
+        "writeAces": 0,
+        "readAces": 0,
+        "denyAces": 0,
+        "flags": [
+          "(I)(OI)(CI)(M)",
+          "(I)(OI)(CI)(M)",
+          "(I)(F)",
+          "(I)(OI)(CI)(IO)(F)",
+          "(I)(OI)(CI)(F)",
+          "(I)(OI)(CI)(F)",
+          "(I)(OI)(CI)(F)"
+        ]
+      },
+      "ledgerFileAcl": {
+        "icaclsStatus": 0,
+        "aceCount": 6,
+        "inheritedAces": 6,
+        "fullAces": 4,
+        "modifyAces": 2,
+        "writeAces": 0,
+        "readAces": 0,
+        "denyAces": 0,
+        "flags": [
+          "(I)(M)",
+          "(I)(M)",
+          "(I)(F)",
+          "(I)(F)",
+          "(I)(F)",
+          "(I)(F)"
+        ]
+      }
+    },
+    "whoamiInvalidOutput": {
+      "child": {
+        "status": 0,
+        "signal": null,
+        "errorCode": null,
+        "stdout": "{\"ok\":true,\"memoryRows\":1,\"retainedSamples\":1,\"turnMs\":8}\n",
+        "stderr": "",
+        "parsed": {
+          "ok": true,
+          "memoryRows": 1,
+          "retainedSamples": 1,
+          "turnMs": 8
+        }
+      },
+      "ledgerDirExists": true,
+      "ledgerFileExists": true,
+      "ledgerDirAcl": {
+        "icaclsStatus": 0,
+        "aceCount": 7,
+        "inheritedAces": 7,
+        "fullAces": 5,
+        "modifyAces": 2,
+        "writeAces": 0,
+        "readAces": 0,
+        "denyAces": 0,
+        "flags": [
+          "(I)(OI)(CI)(M)",
+          "(I)(OI)(CI)(M)",
+          "(I)(F)",
+          "(I)(OI)(CI)(IO)(F)",
+          "(I)(OI)(CI)(F)",
+          "(I)(OI)(CI)(F)",
+          "(I)(OI)(CI)(F)"
+        ]
+      },
+      "ledgerFileAcl": {
+        "icaclsStatus": 0,
+        "aceCount": 6,
+        "inheritedAces": 6,
+        "fullAces": 4,
+        "modifyAces": 2,
+        "writeAces": 0,
+        "readAces": 0,
+        "denyAces": 0,
+        "flags": [
+          "(I)(M)",
+          "(I)(M)",
+          "(I)(F)",
+          "(I)(F)",
+          "(I)(F)",
+          "(I)(F)"
+        ]
+      }
+    },
+    "icaclsNonZero": {
+      "child": {
+        "status": 0,
+        "signal": null,
+        "errorCode": null,
+        "stdout": "{\"ok\":true,\"memoryRows\":1,\"retainedSamples\":1,\"turnMs\":38}\n",
+        "stderr": "",
+        "parsed": {
+          "ok": true,
+          "memoryRows": 1,
+          "retainedSamples": 1,
+          "turnMs": 38
+        }
+      },
+      "ledgerDirExists": true,
+      "ledgerFileExists": true,
+      "ledgerDirAcl": {
+        "icaclsStatus": 0,
+        "aceCount": 7,
+        "inheritedAces": 7,
+        "fullAces": 5,
+        "modifyAces": 2,
+        "writeAces": 0,
+        "readAces": 0,
+        "denyAces": 0,
+        "flags": [
+          "(I)(OI)(CI)(M)",
+          "(I)(OI)(CI)(M)",
+          "(I)(F)",
+          "(I)(OI)(CI)(IO)(F)",
+          "(I)(OI)(CI)(F)",
+          "(I)(OI)(CI)(F)",
+          "(I)(OI)(CI)(F)"
+        ]
+      },
+      "ledgerFileAcl": {
+        "icaclsStatus": 0,
+        "aceCount": 6,
+        "inheritedAces": 6,
+        "fullAces": 4,
+        "modifyAces": 2,
+        "writeAces": 0,
+        "readAces": 0,
+        "denyAces": 0,
+        "flags": [
+          "(I)(M)",
+          "(I)(M)",
+          "(I)(F)",
+          "(I)(F)",
+          "(I)(F)",
+          "(I)(F)"
+        ]
+      }
+    },
+    "icaclsHang": {
+      "child": {
+        "status": 0,
+        "signal": null,
+        "errorCode": null,
+        "stdout": "{\"ok\":true,\"memoryRows\":1,\"retainedSamples\":1,\"turnMs\":3064}\n",
+        "stderr": "",
+        "parsed": {
+          "ok": true,
+          "memoryRows": 1,
+          "retainedSamples": 1,
+          "turnMs": 3064
+        }
+      },
+      "ledgerDirExists": true,
+      "ledgerFileExists": true,
+      "ledgerDirAcl": {
+        "icaclsStatus": 0,
+        "aceCount": 7,
+        "inheritedAces": 7,
+        "fullAces": 5,
+        "modifyAces": 2,
+        "writeAces": 0,
+        "readAces": 0,
+        "denyAces": 0,
+        "flags": [
+          "(I)(OI)(CI)(M)",
+          "(I)(OI)(CI)(M)",
+          "(I)(F)",
+          "(I)(OI)(CI)(IO)(F)",
+          "(I)(OI)(CI)(F)",
+          "(I)(OI)(CI)(F)",
+          "(I)(OI)(CI)(F)"
+        ]
+      },
+      "ledgerFileAcl": {
+        "icaclsStatus": 0,
+        "aceCount": 6,
+        "inheritedAces": 6,
+        "fullAces": 4,
+        "modifyAces": 2,
+        "writeAces": 0,
+        "readAces": 0,
+        "denyAces": 0,
+        "flags": [
+          "(I)(M)",
+          "(I)(M)",
+          "(I)(F)",
+          "(I)(F)",
+          "(I)(F)",
+          "(I)(F)"
+        ]
+      }
+    },
+    "whoamiHang": {
+      "child": {
+        "status": 0,
+        "signal": null,
+        "errorCode": null,
+        "stdout": "{\"ok\":true,\"memoryRows\":1,\"retainedSamples\":1,\"turnMs\":2008}\n",
+        "stderr": "",
+        "parsed": {
+          "ok": true,
+          "memoryRows": 1,
+          "retainedSamples": 1,
+          "turnMs": 2008
+        }
+      },
+      "ledgerDirExists": true,
+      "ledgerFileExists": true,
+      "ledgerDirAcl": {
+        "icaclsStatus": 0,
+        "aceCount": 7,
+        "inheritedAces": 7,
+        "fullAces": 5,
+        "modifyAces": 2,
+        "writeAces": 0,
+        "readAces": 0,
+        "denyAces": 0,
+        "flags": [
+          "(I)(OI)(CI)(M)",
+          "(I)(OI)(CI)(M)",
+          "(I)(F)",
+          "(I)(OI)(CI)(IO)(F)",
+          "(I)(OI)(CI)(F)",
+          "(I)(OI)(CI)(F)",
+          "(I)(OI)(CI)(F)"
+        ]
+      },
+      "ledgerFileAcl": {
+        "icaclsStatus": 0,
+        "aceCount": 6,
+        "inheritedAces": 6,
+        "fullAces": 4,
+        "modifyAces": 2,
+        "writeAces": 0,
+        "readAces": 0,
+        "denyAces": 0,
+        "flags": [
+          "(I)(M)",
+          "(I)(M)",
+          "(I)(F)",
+          "(I)(F)",
+          "(I)(F)",
+          "(I)(F)"
+        ]
+      }
+    }
+  }
+}
