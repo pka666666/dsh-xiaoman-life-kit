@@ -15,7 +15,8 @@ import { readRetainedSnapshot, RETAINED_BOUNDARY } from './t02-retained-snapshot
 import {
   LEDGER_DIR, LEDGER_MAX_READ, LEDGER_TAG,
   LEDGER_QUARANTINE_MAX_FILES, LEDGER_QUARANTINE_MAX_BYTES,
-  inspectLedgerLayout, collectQuarantine, parseStoredRow, scanGaps,
+  inspectLedgerLayout, collectQuarantine, parseStoredRow,
+  readLedgerMetadata, computeRetainedGaps, quarantineDiagnostics, inspectLockHealth, deriveRetainedState,
 } from '../overlay/dsh-onebot-qq/lib/foreground-usage.js'
 
 const TAG_MESSAGE = '--tag 必须是 16 位小写 hex'
@@ -56,6 +57,7 @@ export function exportQqForegroundLedger({ dataDir, account, tag, generation } =
   }
   if (layout.state === 'unsafe') {
     if (layout.reason === 'lock-path-unsafe') throw Error('QQ 前台保留账本锁路径不安全')
+    if (layout.reason === 'state-path-unsafe') throw Error('QQ 前台保留账本诊断状态路径不安全')
     throw Error('账本目录不是普通目录')
   }
   const files = [layout.previous, layout.current].filter(checkLedgerFile)
@@ -75,10 +77,14 @@ export function exportQqForegroundLedger({ dataDir, account, tag, generation } =
       rows.push({ ...parsed.row, coverageBoundary: RETAINED_BOUNDARY })
     }
   }
-  if (!snapshots.length || !rows.length) throw Error('该账号没有可导出的保留计量记录')
-
+  const diagnostics = readLedgerMetadata(dataDir, resolvedTag)
+  const lockHealth = inspectLockHealth(layout)
+  if (!snapshots.length || !rows.length) {
+    if (lockHealth.maintenanceRequired) throw Error('该账号没有可导出的保留计量记录；锁状态需维护: ' + lockHealth.lockReason)
+    throw Error('该账号没有可导出的保留计量记录')
+  }
   const quarantine = collectQuarantine(layout.ledgerDir, resolvedTag)
-  const gaps = scanGaps(rows)
+  const gaps = computeRetainedGaps(rows, diagnostics)
   const integrity = {
     readableFiles: snapshots.length,
     damagedFiles: 0,
@@ -91,14 +97,26 @@ export function exportQqForegroundLedger({ dataDir, account, tag, generation } =
     quarantineLimitFiles: LEDGER_QUARANTINE_MAX_FILES,
     quarantineLimitBytes: LEDGER_QUARANTINE_MAX_BYTES,
     pathState: 'ok',
-    lockState: 'ok',
+    lockState: lockHealth.lockState,
+    lockReason: lockHealth.lockReason,
+    maintenanceRequired: lockHealth.maintenanceRequired,
+    metadataState: diagnostics.metaState,
+    eventsState: diagnostics.eventsState,
+    ...quarantineDiagnostics(quarantine, diagnostics),
   }
+  const metaDamaged = diagnostics.metaState === 'damaged' || diagnostics.eventsState === 'damaged'
+  const metaUnsafe = diagnostics.metaState === 'unsafe' || diagnostics.eventsState === 'unsafe'
+  const state = deriveRetainedState({
+    unsafe: metaUnsafe, damaged: metaDamaged, quarantined: quarantine.files > 0,
+    readableFiles: snapshots.length, rowsCount: rows.length, lockHealth,
+    skippedSamples: gaps.skippedSamples,
+  })
   return {
     kind: 'qq-foreground-usage',
     schema: 1,
     evidence: 'local-retained-ledger',
     coverageBoundary: RETAINED_BOUNDARY,
-    state: quarantine.files > 0 ? 'quarantined' : 'ok',
+    state,
     integrity,
     gaps,
     note: '来自 QQ 前台有界保留账本的脱敏导出；仅含投影差值样本，不是完整账单，费用未知。',

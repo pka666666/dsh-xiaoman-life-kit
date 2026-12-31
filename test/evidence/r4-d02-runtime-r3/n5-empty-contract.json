@@ -1,0 +1,251 @@
+{
+  "meta": {
+    "task": "R4-D02-RUNTIME-R3",
+    "baseline": "6bc1ca7a33cb852a930387ae9b39c5e6ef0f72d0",
+    "platform": "win32",
+    "node": "v22.23.4",
+    "osRelease": "Windows NTFS isolated temp dirs",
+    "syntheticOnly": true,
+    "noRealAccountOrBilling": true,
+    "generatedAt": "2026-12-31T18:39:56.122Z"
+  },
+  "emptyFile": {
+    "summary": {
+      "state": "empty",
+      "reason": null,
+      "samples": 0,
+      "observed": 0,
+      "unknown": 0,
+      "totals": {
+        "uncachedInputTokens": null,
+        "outputTokens": null,
+        "cacheReadTokens": null,
+        "cacheWriteTokens": null,
+        "totalTokens": null
+      },
+      "damaged": 0,
+      "lockState": "ok",
+      "lockReason": null,
+      "maintenanceRequired": false,
+      "metadataState": "missing",
+      "eventsState": "missing",
+      "quarantinedFiles": 0,
+      "quarantinedBytes": 0,
+      "quarantineHistory": {
+        "known": false,
+        "activeFiles": 0,
+        "activeBytes": 0,
+        "totalFiles": null,
+        "totalBytes": null,
+        "prunedFiles": null,
+        "prunedBytes": null,
+        "firstQuarantinedAt": null,
+        "lastQuarantinedAt": null,
+        "lastPrunedAt": null
+      },
+      "gaps": {
+        "basis": "retained-window-only",
+        "persistedSamples": 0,
+        "retainedSamples": 0,
+        "skippedSamples": 0,
+        "skippedByReason": {},
+        "evictedSamples": 0,
+        "evictedOrMissingSamples": 0,
+        "knownMissingSamples": 0,
+        "unknownMissingSamples": null,
+        "missingSamplesUnknown": true,
+        "unknownMissingReason": "metadata-missing",
+        "metadataComplete": false,
+        "inProcessUnrecordedSamples": 0,
+        "inProcessUnrecordedByReason": {},
+        "fullyEvictedWriters": [],
+        "evictedWriters": [],
+        "windowComplete": false,
+        "coverageComplete": false
+      }
+    },
+    "export": {
+      "ok": false,
+      "error": "该账号没有可导出的保留计量记录"
+    }
+  },
+  "blankLines": {
+    "summary": {
+      "state": "empty",
+      "reason": null,
+      "samples": 0,
+      "observed": 0,
+      "unknown": 0,
+      "totals": {
+        "uncachedInputTokens": null,
+        "outputTokens": null,
+        "cacheReadTokens": null,
+        "cacheWriteTokens": null,
+        "totalTokens": null
+      },
+      "damaged": 0,
+      "lockState": "ok",
+      "lockReason": null,
+      "maintenanceRequired": false,
+      "metadataState": "missing",
+      "eventsState": "missing",
+      "quarantinedFiles": 0,
+      "quarantinedBytes": 0,
+      "quarantineHistory": {
+        "known": false,
+        "activeFiles": 0,
+        "activeBytes": 0,
+        "totalFiles": null,
+        "totalBytes": null,
+        "prunedFiles": null,
+        "prunedBytes": null,
+        "firstQuarantinedAt": null,
+        "lastQuarantinedAt": null,
+        "lastPrunedAt": null
+      },
+      "gaps": {
+        "basis": "retained-window-only",
+        "persistedSamples": 0,
+        "retainedSamples": 0,
+        "skippedSamples": 0,
+        "skippedByReason": {},
+        "evictedSamples": 0,
+        "evictedOrMissingSamples": 0,
+        "knownMissingSamples": 0,
+        "unknownMissingSamples": null,
+        "missingSamplesUnknown": true,
+        "unknownMissingReason": "metadata-missing",
+        "metadataComplete": false,
+        "inProcessUnrecordedSamples": 0,
+        "inProcessUnrecordedByReason": {},
+        "fullyEvictedWriters": [],
+        "evictedWriters": [],
+        "windowComplete": false,
+        "coverageComplete": false
+      }
+    },
+    "export": {
+      "ok": false,
+      "error": "该账号没有可导出的保留计量记录"
+    }
+  },
+  "missingDir": {
+    "summary": {
+      "state": "missing",
+      "reason": "ledger-dir-missing",
+      "samples": 0,
+      "observed": 0,
+      "unknown": 0,
+      "totals": {
+        "uncachedInputTokens": null,
+        "outputTokens": null,
+        "cacheReadTokens": null,
+        "cacheWriteTokens": null,
+        "totalTokens": null
+      },
+      "damaged": 0,
+      "lockState": "ok",
+      "lockReason": null,
+      "maintenanceRequired": false,
+      "metadataState": "missing",
+      "eventsState": "missing",
+      "quarantinedFiles": 0,
+      "quarantinedBytes": 0,
+      "quarantineHistory": {
+        "known": false,
+        "activeFiles": 0,
+        "activeBytes": 0,
+        "totalFiles": null,
+        "totalBytes": null,
+        "prunedFiles": null,
+        "prunedBytes": null,
+        "firstQuarantinedAt": null,
+        "lastQuarantinedAt": null,
+        "lastPrunedAt": null
+      },
+      "gaps": {
+        "basis": "retained-window-only",
+        "persistedSamples": 0,
+        "retainedSamples": 0,
+        "skippedSamples": 0,
+        "skippedByReason": {},
+        "evictedSamples": 0,
+        "evictedOrMissingSamples": 0,
+        "knownMissingSamples": 0,
+        "unknownMissingSamples": null,
+        "missingSamplesUnknown": true,
+        "unknownMissingReason": "metadata-missing",
+        "metadataComplete": false,
+        "inProcessUnrecordedSamples": 0,
+        "inProcessUnrecordedByReason": {},
+        "fullyEvictedWriters": [],
+        "evictedWriters": [],
+        "windowComplete": false,
+        "coverageComplete": false
+      }
+    },
+    "export": {
+      "ok": false,
+      "error": "未找到 QQ 前台保留账本目录"
+    }
+  },
+  "semantics": {
+    "summary": {
+      "state": "ok",
+      "samples": 3,
+      "observed": 2,
+      "unknown": 1,
+      "totals": {
+        "uncachedInputTokens": 3,
+        "outputTokens": 4,
+        "cacheReadTokens": 0,
+        "cacheWriteTokens": 0,
+        "totalTokens": 7
+      },
+      "damaged": 0
+    },
+    "export": {
+      "state": "ok",
+      "rows": 3,
+      "rowKeys": [
+        "at",
+        "accountTag",
+        "generation",
+        "writer",
+        "sample",
+        "coverage",
+        "status",
+        "outcome",
+        "durationMs",
+        "usage",
+        "cost",
+        "costStatus",
+        "coverageBoundary"
+      ]
+    },
+    "canaryLeakedSummary": false,
+    "canaryLeakedExport": false,
+    "exportedRowKeys": [
+      "at",
+      "accountTag",
+      "generation",
+      "writer",
+      "sample",
+      "coverage",
+      "status",
+      "outcome",
+      "durationMs",
+      "usage",
+      "cost",
+      "costStatus",
+      "coverageBoundary"
+    ],
+    "summaryVsExportConsistent": true,
+    "distinct": {
+      "missing": "missing",
+      "empty": "empty",
+      "unknownOnlyObservedZero": true,
+      "zeroConsumptionTotalIsZero": true
+    }
+  }
+}

@@ -1,0 +1,557 @@
+TAP version 13
+# Subtest: T02 账本残行：未终止尾行不永久毒化后续追加，修复后新记录可读且缺口显式
+ok 1 - T02 账本残行：未终止尾行不永久毒化后续追加，修复后新记录可读且缺口显式
+  ---
+  duration_ms: 608.0129
+  type: 'test'
+  ...
+# Subtest: T02 异常轮转目标：目录/超大旧文件被隔离而不停摆，读侧单文件损坏不隐藏有效数据
+ok 2 - T02 异常轮转目标：目录/超大旧文件被隔离而不停摆，读侧单文件损坏不隐藏有效数据
+  ---
+  duration_ms: 824.4989
+  type: 'test'
+  ...
+# Subtest: T02 摘要与导出校验一致：分量总数不一致/篡改行不计入已观测合计
+ok 3 - T02 摘要与导出校验一致：分量总数不一致/篡改行不计入已观测合计
+  ---
+  duration_ms: 253.9413
+  type: 'test'
+  ...
+# Subtest: T02 严格容量边界与淘汰缺口：预算内两代文件、样本连续范围与未知缺口标记
+ok 4 - T02 严格容量边界与淘汰缺口：预算内两代文件、样本连续范围与未知缺口标记
+  ---
+  duration_ms: 345.2475
+  type: 'test'
+  ...
+# Subtest: T02 并发与锁：多进程写入不交错/不损坏，预算严格，陈旧锁可恢复，强杀后继续自愈
+ok 5 - T02 并发与锁：多进程写入不交错/不损坏，预算严格，陈旧锁可恢复，强杀后继续自愈
+  ---
+  duration_ms: 4653.9391
+  type: 'test'
+  ...
+# Subtest: T02 Windows 权限语义：Node mode 不作为 ACL 证明，账本目录应用所有者 ACL
+ok 6 - T02 Windows 权限语义：Node mode 不作为 ACL 证明，账本目录应用所有者 ACL
+  ---
+  duration_ms: 255.2502
+  type: 'test'
+  ...
+# Subtest: T02 输入边界：generation 必须为正整数，超范围有限时钟保留内存样本并跳过非法落盘
+ok 7 - T02 输入边界：generation 必须为正整数，超范围有限时钟保留内存样本并跳过非法落盘
+  ---
+  duration_ms: 6.9456
+  type: 'test'
+  ...
+# Subtest: T02 QQ 前台保留账本：跨重启读回脱敏聚合，文件不含明文账号/会话/正文且字段白名单
+ok 8 - T02 QQ 前台保留账本：跨重启读回脱敏聚合，文件不含明文账号/会话/正文且字段白名单
+  ---
+  duration_ms: 690.2865
+  type: 'test'
+  ...
+# Subtest: T02 QQ 前台保留账本：按大小两代轮转有界，旧记录被淘汰且不产生第三文件
+ok 9 - T02 QQ 前台保留账本：按大小两代轮转有界，旧记录被淘汰且不产生第三文件
+  ---
+  duration_ms: 394.1052
+  type: 'test'
+  ...
+# Subtest: T02 QQ 前台保留账本：路径异常/写入失败不影响观察、回复与内存记录
+ok 10 - T02 QQ 前台保留账本：路径异常/写入失败不影响观察、回复与内存记录
+  ---
+  duration_ms: 24.003
+  type: 'test'
+  ...
+# Subtest: T02 去重作用域：相同代际下不同 writer 的 sample 不互相去重，同 writer 重复才去重
+ok 11 - T02 去重作用域：相同代际下不同 writer 的 sample 不互相去重，同 writer 重复才去重
+  ---
+  duration_ms: 1.5036
+  type: 'test'
+  ...
+# Subtest: T02/T14 采样导出：保留账本可导出为脱敏快照供对照工具使用，且拒绝空账本/非法参数/目录链接
+ok 12 - T02/T14 采样导出：保留账本可导出为脱敏快照供对照工具使用，且拒绝空账本/非法参数/目录链接
+  ---
+  duration_ms: 254.2105
+  type: 'test'
+  ...
+# Subtest: T02 覆盖缺口：未上报/投影不可用/不完整/时序不明均保持未知且不估算费用
+ok 13 - T02 覆盖缺口：未上报/投影不可用/不完整/时序不明均保持未知且不估算费用
+  ---
+  duration_ms: 5.212
+  type: 'test'
+  ...
+# Subtest: T02 时序不明：轮次不匹配先标记，后续匹配结束仍判 ambiguous；缺失序号/提前事件不猜测归属
+ok 14 - T02 时序不明：轮次不匹配先标记，后续匹配结束仍判 ambiguous；缺失序号/提前事件不猜测归属
+  ---
+  duration_ms: 0.6094
+  type: 'test'
+  ...
+# Subtest: T02 作用域改变：代际/账号/会话/Agent/连接失效以 scope-changed 结束，新作用域重建基线
+ok 15 - T02 作用域改变：代际/账号/会话/Agent/连接失效以 scope-changed 结束，新作用域重建基线
+  ---
+  duration_ms: 0.476
+  type: 'test'
+  ...
+# Subtest: T02 中断：新回合覆盖、移除会话、dispose 均记 interrupted；其后的新回合独立结算
+ok 16 - T02 中断：新回合覆盖、移除会话、dispose 均记 interrupted；其后的新回合独立结算
+  ---
+  duration_ms: 0.3455
+  type: 'test'
+  ...
+# Subtest: T02 重试：同序号重复的 turn/start、attempt、message、turn/end 与重放不重复计数、不重建基线
+ok 17 - T02 重试：同序号重复的 turn/start、attempt、message、turn/end 与重放不重复计数、不重建基线
+  ---
+  duration_ms: 0.2666
+  type: 'test'
+  ...
+# Subtest: T02 缓存：cacheReadTokens/cacheWriteTokens 计入差值；缺失、非法或回退保持未知不补零
+ok 18 - T02 缓存：cacheReadTokens/cacheWriteTokens 计入差值；缺失、非法或回退保持未知不补零
+  ---
+  duration_ms: 0.8613
+  type: 'test'
+  ...
+# Subtest: T02 重置：token 计数器回退、会话替换、代际改变后重建基线，无负值或虚假差值
+ok 19 - T02 重置：token 计数器回退、会话替换、代际改变后重建基线，无负值或虚假差值
+  ---
+  duration_ms: 0.3782
+  type: 'test'
+  ...
+# Subtest: T02 观测失败不外溢：投影/时钟/事件载荷异常均被吞掉，不产生半条或伪造样本
+ok 20 - T02 观测失败不外溢：投影/时钟/事件载荷异常均被吞掉，不产生半条或伪造样本
+  ---
+  duration_ms: 0.5711
+  type: 'test'
+  ...
+# Subtest: T02 持久化默认路径（特征化）：未配置 dataDir 时仅在内存有界保存，重建实例即丢失；不落盘、费用恒为 null
+ok 21 - T02 持久化默认路径（特征化）：未配置 dataDir 时仅在内存有界保存，重建实例即丢失；不落盘、费用恒为 null
+  ---
+  duration_ms: 2.9523
+  type: 'test'
+  ...
+# Subtest: T02 真实 Host 落盘流形状：compact stream 的 usage 记录（chunk.type=usage）也构成合法回执
+ok 22 - T02 真实 Host 落盘流形状：compact stream 的 usage 记录（chunk.type=usage）也构成合法回执
+  ---
+  duration_ms: 0.4824
+  type: 'test'
+  ...
+# Subtest: T02 Host 投影顺序(受控合成)：同一 turn/step 的最终消息替换临时 attempt，重复样本不双计，重试尝试独立累加
+ok 23 - T02 Host 投影顺序(受控合成)：同一 turn/step 的最终消息替换临时 attempt，重复样本不双计，重试尝试独立累加
+  ---
+  duration_ms: 2.2828
+  type: 'test'
+  ...
+# Subtest: T02 Host 投影顺序(受控合成)：累计投影跨回合以新回合基线重新起算；结束前未更新的读数保持未知而非零
+ok 24 - T02 Host 投影顺序(受控合成)：累计投影跨回合以新回合基线重新起算；结束前未更新的读数保持未知而非零
+  ---
+  duration_ms: 0.4528
+  type: 'test'
+  ...
+# Subtest: T02 Host 投影顺序(受控合成)：失败/取消保留已观测差值，缓存归一化零值计入；代际变更保持未知
+ok 25 - T02 Host 投影顺序(受控合成)：失败/取消保留已观测差值，缓存归一化零值计入；代际变更保持未知
+  ---
+  duration_ms: 0.3286
+  type: 'test'
+  ...
+# Subtest: T02 Host 观测失败：onUsage 抛错/异步拒绝/永不返回/篡改对象均不改变模型结果
+ok 26 - T02 Host 观测失败：onUsage 抛错/异步拒绝/永不返回/篡改对象均不改变模型结果
+  ---
+  duration_ms: 78.6251
+  type: 'test'
+  ...
+# Subtest: T02 Host 观测失败：onTiming 抛错/异步拒绝/永不返回均不影响输出，失败调用仍上报阶段耗时
+ok 27 - T02 Host 观测失败：onTiming 抛错/异步拒绝/永不返回均不影响输出，失败调用仍上报阶段耗时
+  ---
+  duration_ms: 14.4445
+  type: 'test'
+  ...
+# Subtest: T02 Host 缓存字段：cacheReadTokens/cacheWriteTokens 缺失保持 null，零值保留为已知，非法值单项拒绝
+ok 28 - T02 Host 缓存字段：cacheReadTokens/cacheWriteTokens 缺失保持 null，零值保留为已知，非法值单项拒绝
+  ---
+  duration_ms: 15.6165
+  type: 'test'
+  ...
+# Subtest: T02 Host 异常 usage 载荷：字段 getter 抛错被吞掉并保留此前合法快照或 null，不改变业务结果
+ok 29 - T02 Host 异常 usage 载荷：字段 getter 抛错被吞掉并保留此前合法快照或 null，不改变业务结果
+  ---
+  duration_ms: 1.5827
+  type: 'test'
+  ...
+# Subtest: T02 Host 已上报 usage 后失败或取消：保留已上报快照，取消前无 usage 保持 null（受控合成流）
+ok 30 - T02 Host 已上报 usage 后失败或取消：保留已上报快照，取消前无 usage 保持 null（受控合成流）
+  ---
+  duration_ms: 13.9067
+  type: 'test'
+  ...
+# Subtest: T02 Life 日志导出：从文件名取账号作用域、白名单字段、两代文件读取、旧行显式保留
+ok 31 - T02 Life 日志导出：从文件名取账号作用域、白名单字段、两代文件读取、旧行显式保留
+  ---
+  duration_ms: 15.3857
+  type: 'test'
+  ...
+# Subtest: T02 Life 旧版日志行仅精确形状映射为 usage-not-reported，其他缺 usageStatus 形状仍拒绝
+ok 32 - T02 Life 旧版日志行仅精确形状映射为 usage-not-reported，其他缺 usageStatus 形状仍拒绝
+  ---
+  duration_ms: 0.2994
+  type: 'test'
+  ...
+# Subtest: T02 Life 日志导出：空/缺失/非法/多账号/损坏日志均报错，不输出零记录
+ok 33 - T02 Life 日志导出：空/缺失/非法/多账号/损坏日志均报错，不输出零记录
+  ---
+  duration_ms: 40.6739
+  type: 'test'
+  ...
+# Subtest: T02 Life 日志导出 CLI：成功输出 JSON、失败退出码 2 且不打印原始行
+ok 34 - T02 Life 日志导出 CLI：成功输出 JSON、失败退出码 2 且不打印原始行
+  ---
+  duration_ms: 197.9253
+  type: 'test'
+  ...
+# Subtest: T02 Life 覆盖缺口：未上报、失败前不可用、部分 usage 与缓存缺失保持未知；日汇总按已知字段样本累计
+ok 35 - T02 Life 覆盖缺口：未上报、失败前不可用、部分 usage 与缓存缺失保持未知；日汇总按已知字段样本累计
+  ---
+  duration_ms: 21.1214
+  type: 'test'
+  ...
+# Subtest: T02 Life 缓存与零值：缓存读/写原样保留，合法全零仍 reported，非整数/负数/超界不伪造为零
+ok 36 - T02 Life 缓存与零值：缓存读/写原样保留，合法全零仍 reported，非整数/负数/超界不伪造为零
+  ---
+  duration_ms: 20.7642
+  type: 'test'
+  ...
+# Subtest: T02 Life 失败分类只落稳定类别，不落原始错误文本
+ok 37 - T02 Life 失败分类只落稳定类别，不落原始错误文本
+  ---
+  duration_ms: 23.214
+  type: 'test'
+  ...
+# Subtest: T02 账号作用域：仅 16 位小写十六进制 tag 可落盘；明文账号/UID/大小写变形被拒绝且不建目录
+ok 38 - T02 账号作用域：仅 16 位小写十六进制 tag 可落盘；明文账号/UID/大小写变形被拒绝且不建目录
+  ---
+  duration_ms: 38.5212
+  type: 'test'
+  ...
+# Subtest: T02 脱敏：提示词/回复/原始错误/供应商额外字段/明文账号与 UID 不落盘，行字段白名单固定
+ok 39 - T02 脱敏：提示词/回复/原始错误/供应商额外字段/明文账号与 UID 不落盘，行字段白名单固定
+  ---
+  duration_ms: 14.6001
+  type: 'test'
+  ...
+# Subtest: T02 字段边界：时长夹取、非法 invocationId 由 UUID 替代、非法 at 拒写
+ok 40 - T02 字段边界：时长夹取、非法 invocationId 由 UUID 替代、非法 at 拒写
+  ---
+  duration_ms: 16.6404
+  type: 'test'
+  ...
+# Subtest: T02 持久化：同一 dataDir 重建 journal 可读取既有 JSONL（进程内重建，不代表跨进程重启实测）
+ok 41 - T02 持久化：同一 dataDir 重建 journal 可读取既有 JSONL（进程内重建，不代表跨进程重启实测）
+  ---
+  duration_ms: 12.6385
+  type: 'test'
+  ...
+# Subtest: T02 写入权限参数：目录 0o700、文件 0o600、O_NOFOLLOW|O_APPEND 追加（参数级受控捕获）
+ok 42 - T02 写入权限参数：目录 0o700、文件 0o600、O_NOFOLLOW|O_APPEND 追加（参数级受控捕获）
+  ---
+  duration_ms: 12.1137
+  type: 'test'
+  ...
+# Windows 不强制执行 POSIX mode 位；本测试只验证传给 openSync/mkdirSync 的 0o600/0o700 参数，NTFS ACL 未验证
+# Subtest: T02 符号链接与不安全路径：拒绝跟随链接、不改变链接目标、不产生新写入
+ok 43 - T02 符号链接与不安全路径：拒绝跟随链接、不改变链接目标、不产生新写入
+  ---
+  duration_ms: 234.2635
+  type: 'test'
+  ...
+# Subtest: T02 轮转：当前文件超过 512KB 转为 .old，只保留两代；跨轮转行不丢、更早历史丢弃
+ok 44 - T02 轮转：当前文件超过 512KB 转为 .old，只保留两代；跨轮转行不丢、更早历史丢弃
+  ---
+  duration_ms: 2175.873
+  type: 'test'
+  ...
+# Subtest: T02 锁：每次写入在 runtime log 锁内完成；锁失败时不抛错、不写入、不改变调用结果
+ok 45 - T02 锁：每次写入在 runtime log 锁内完成；锁失败时不抛错、不写入、不改变调用结果
+  ---
+  duration_ms: 8.7934
+  type: 'test'
+  ...
+# Subtest: T02 invocationId 不内置去重：同键重复写入会重复计入 journal 日汇总（须由下游去重，见对照工具）
+ok 46 - T02 invocationId 不内置去重：同键重复写入会重复计入 journal 日汇总（须由下游去重，见对照工具）
+  ---
+  duration_ms: 9.5845
+  type: 'test'
+  ...
+# Subtest: T02 记录失败不外溢：dataDir 不可用或 tokenUsage 取值抛错时 record 返回 false 且不抛出
+ok 47 - T02 记录失败不外溢：dataDir 不可用或 tokenUsage 取值抛错时 record 返回 false 且不抛出
+  ---
+  duration_ms: 14.4363
+  type: 'test'
+  ...
+# Subtest: T02 固定夹具可复现：由真实计量器在受控模拟下生成的夹具与提交文件逐字节一致
+ok 48 - T02 固定夹具可复现：由真实计量器在受控模拟下生成的夹具与提交文件逐字节一致
+  ---
+  duration_ms: 60.3703
+  type: 'test'
+  ...
+# Subtest: T02 QQ 前台固定对照：按来源分组、覆盖/未知/失败/重试/缓存/重置与已观测用量精确可复算
+ok 49 - T02 QQ 前台固定对照：按来源分组、覆盖/未知/失败/重试/缓存/重置与已观测用量精确可复算
+  ---
+  duration_ms: 3.2213
+  type: 'test'
+  ...
+# Subtest: T02 Life 后台固定对照：去重重试、缓存缺失未知、部分 usage 不计为完整合计或目标总消耗
+ok 50 - T02 Life 后台固定对照：去重重试、缓存缺失未知、部分 usage 不计为完整合计或目标总消耗
+  ---
+  duration_ms: 1.2183
+  type: 'test'
+  ...
+# Subtest: T02 对照相同输入时所有差异为零或未知，不产生正负偏差
+ok 51 - T02 对照相同输入时所有差异为零或未知，不产生正负偏差
+  ---
+  duration_ms: 0.9976
+  type: 'test'
+  ...
+# Subtest: T02 重试去重与冲突：相同事件键不重复计数；同键不同内容列出冲突且不计入确定结果
+ok 52 - T02 重试去重与冲突：相同事件键不重复计数；同键不同内容列出冲突且不计入确定结果
+  ---
+  duration_ms: 0.4264
+  type: 'test'
+  ...
+# Subtest: T02 输入校验：非法状态/usage/费用/coverage/解析失败按原因计数并排除，不抛错、不伪造值
+ok 53 - T02 输入校验：非法状态/usage/费用/coverage/解析失败按原因计数并排除，不抛错、不伪造值
+  ---
+  duration_ms: 7.096
+  type: 'test'
+  ...
+# Subtest: T02 对照输出只含聚合量：不回显原始行、账号、会话或正文，不含任何金额字段
+ok 54 - T02 对照输出只含聚合量：不回显原始行、账号、会话或正文，不含任何金额字段
+  ---
+  duration_ms: 1.6437
+  type: 'test'
+  ...
+# Subtest: T02 CLI：离线运行固定夹具，JSON 与表格输出一致；非法输入/未知格式退出码 2；不读取网络或模型
+ok 55 - T02 CLI：离线运行固定夹具，JSON 与表格输出一致；非法输入/未知格式退出码 2；不读取网络或模型
+  ---
+  duration_ms: 1100.9292
+  type: 'test'
+  ...
+# Subtest: T02 验收反例1：QQ 12 + Life 12 不得直接合计为 24；跨来源仅在显式提供并验证不重叠证明后允许
+ok 56 - T02 验收反例1：QQ 12 + Life 12 不得直接合计为 24；跨来源仅在显式提供并验证不重叠证明后允许
+  ---
+  duration_ms: 175.6537
+  type: 'test'
+  ...
+# Subtest: T02 验收反例2：去重限定来源+有效代际/作用域；跨代际/跨来源同 id 不互相去重；缺失/无效代际排除出确定结论
+ok 57 - T02 验收反例2：去重限定来源+有效代际/作用域；跨代际/跨来源同 id 不互相去重；缺失/无效代际排除出确定结论
+  ---
+  duration_ms: 0.704
+  type: 'test'
+  ...
+# Subtest: T02 验收反例3：同键数值冲突 12/22 列出冲突键与值，不采用先到值、不计入确定总数或对比结论
+ok 58 - T02 验收反例3：同键数值冲突 12/22 列出冲突键与值，不采用先到值、不计入确定总数或对比结论
+  ---
+  duration_ms: 0.6819
+  type: 'test'
+  ...
+# Subtest: T02 验收反例4：未知 kind/版本/结构/文件类型明确报错（非零退出/抛错），不静默解析为零记录
+ok 59 - T02 验收反例4：未知 kind/版本/结构/文件类型明确报错（非零退出/抛错），不静默解析为零记录
+  ---
+  duration_ms: 496.2437
+  type: 'test'
+  ...
+# Subtest: T02 验收反例5：区分已观测样本用量与完整目标总消耗；缺口未知不计为 0，不宣称 complete total/节省
+ok 60 - T02 验收反例5：区分已观测样本用量与完整目标总消耗；缺口未知不计为 0，不宣称 complete total/节省
+  ---
+  duration_ms: 0.6732
+  type: 'test'
+  ...
+# Subtest: R4-D02 D1a：Life totalTokens 与缓存/分类分量不一致时导出拒绝，不导出矛盾用量
+ok 61 - R4-D02 D1a：Life totalTokens 与缓存/分类分量不一致时导出拒绝，不导出矛盾用量
+  ---
+  duration_ms: 13.6361
+  type: 'test'
+  ...
+# Subtest: R4-D02 D1b：Life totalTokens 与分量不一致不得形成完整、确定的统计结果
+ok 62 - R4-D02 D1b：Life totalTokens 与分量不一致不得形成完整、确定的统计结果
+  ---
+  duration_ms: 1.6566
+  type: 'test'
+  ...
+# Subtest: R4-D02 D2：JSON/JSONL 解析错误不回显私密原文到 Error.message 或 CLI stderr
+ok 63 - R4-D02 D2：JSON/JSONL 解析错误不回显私密原文到 Error.message 或 CLI stderr
+  ---
+  duration_ms: 211.0985
+  type: 'test'
+  ...
+# Subtest: R4-D02-R3 D2b：语义校验错误对不可信 kind/schema/version 一律固定诊断，不回显任何字段值
+ok 64 - R4-D02-R3 D2b：语义校验错误对不可信 kind/schema/version 一律固定诊断，不回显任何字段值
+  ---
+  duration_ms: 379.4242
+  type: 'test'
+  ...
+# Subtest: R4-D02 D3：缺少 invocationId 的记录不得产生确定的用量差值
+ok 65 - R4-D02 D3：缺少 invocationId 的记录不得产生确定的用量差值
+  ---
+  duration_ms: 1.5246
+  type: 'test'
+  ...
+# Subtest: R4-D02 D4：未知 schemaVersion 显式拒绝，已知旧版本与精确旧格式仍兼容
+ok 66 - R4-D02 D4：未知 schemaVersion 显式拒绝，已知旧版本与精确旧格式仍兼容
+  ---
+  duration_ms: 8.9991
+  type: 'test'
+  ...
+# Subtest: QQ malformed or wrong-account rows cannot be silently discarded
+ok 67 - QQ malformed or wrong-account rows cannot be silently discarded
+  ---
+  duration_ms: 23.1275
+  type: 'test'
+  ...
+# Subtest: QQ and Life nested raw content cannot pass through token counters
+ok 68 - QQ and Life nested raw content cannot pass through token counters
+  ---
+  duration_ms: 19.905
+  type: 'test'
+  ...
+# Subtest: bounded exports, even fully reported, do not establish complete target consumption
+ok 69 - bounded exports, even fully reported, do not establish complete target consumption
+  ---
+  duration_ms: 18.1958
+  type: 'test'
+  ...
+# Subtest: legacy retained export metadata remains incomplete; account scope separates identical QQ writer and sample
+ok 70 - legacy retained export metadata remains incomplete; account scope separates identical QQ writer and sample
+  ---
+  duration_ms: 0.7565
+  type: 'test'
+  ...
+# Subtest: mixed tagged and old untagged QQ rows do not make a deterministic aggregate
+ok 71 - mixed tagged and old untagged QQ rows do not make a deterministic aggregate
+  ---
+  duration_ms: 0.3292
+  type: 'test'
+  ...
+# Subtest: legacy document row extraction preserves retained boundary; missing record identity is incomplete
+ok 72 - legacy document row extraction preserves retained boundary; missing record identity is incomplete
+  ---
+  duration_ms: 0.5152
+  type: 'test'
+  ...
+# Subtest: rotation during a two-file read is rejected rather than combined
+ok 73 - rotation during a two-file read is rejected rather than combined
+  ---
+  duration_ms: 16.5041
+  type: 'test'
+  ...
+# Subtest: invalid UTF-8 or oversized file fails closed, scalar metadata must not carry objects
+ok 74 - invalid UTF-8 or oversized file fails closed, scalar metadata must not carry objects
+  ---
+  duration_ms: 20.0113
+  type: 'test'
+  ...
+# Subtest: R2 锁路径异常：目录/硬链接锁有界失败并记录缺口，摘要与导出一致拒绝
+ok 75 - R2 锁路径异常：目录/硬链接锁有界失败并记录缺口，摘要与导出一致拒绝
+  ---
+  duration_ms: 496.722
+  type: 'test'
+  ...
+# Subtest: R2 活跃锁与畸形锁不被抢占：等待有界并记录 lock-busy，死 PID 锁仍可恢复
+ok 76 - R2 活跃锁与畸形锁不被抢占：等待有界并记录 lock-busy，死 PID 锁仍可恢复
+  ---
+  duration_ms: 898.6224
+  type: 'test'
+  ...
+# Subtest: R2 Windows ACL：icacls 失败或超时时停止不安全写入并明确记录缺口
+ok 77 - R2 Windows ACL：icacls 失败或超时时停止不安全写入并明确记录缺口
+  ---
+  duration_ms: 1606.9497
+  type: 'test'
+  ...
+# Subtest: R2 quarantine 有界且摘要/导出包含隔离与缺口元数据；超大异常文件拒绝隔离并记缺口
+ok 78 - R2 quarantine 有界且摘要/导出包含隔离与缺口元数据；超大异常文件拒绝隔离并记缺口
+  ---
+  duration_ms: 632.8553
+  type: 'test'
+  ...
+# Subtest: R2 统一白名单与语义区分：额外字段不输出，缺失/不安全/损坏/隔离/未知/零值互不混淆
+ok 79 - R2 统一白名单与语义区分：额外字段不输出，缺失/不安全/损坏/隔离/未知/零值互不混淆
+  ---
+  duration_ms: 41.7645
+  type: 'test'
+  ...
+# Subtest: R2 真实强制终止循环写入进程后：陈旧锁回收、残尾修复并可继续追加读取
+ok 80 - R2 真实强制终止循环写入进程后：陈旧锁回收、残尾修复并可继续追加读取
+  ---
+  duration_ms: 578.9265
+  type: 'test'
+  ...
+# Subtest: R2 多进程竞争压力：4 进程 × 40 回合全部落盘且无缺口/坏行
+ok 81 - R2 多进程竞争压力：4 进程 × 40 回合全部落盘且无缺口/坏行
+  ---
+  duration_ms: 2801.129
+  type: 'test'
+  ...
+# Subtest: R3 N1 异常锁：空/畸形锁显式要求维护、不偷锁、不永久静默且缺口可跨重启核实
+ok 82 - R3 N1 异常锁：空/畸形锁显式要求维护、不偷锁、不永久静默且缺口可跨重启核实
+  ---
+  duration_ms: 633.1177
+  type: 'test'
+  ...
+# Subtest: R3 N1 死 PID 锁：忽略陈旧 .reclaim 守卫可回收，硬链接守卫不跟随且外部内容不变
+ok 83 - R3 N1 死 PID 锁：忽略陈旧 .reclaim 守卫可回收，硬链接守卫不跟随且外部内容不变
+  ---
+  duration_ms: 976.8552
+  type: 'test'
+  ...
+# Subtest: R3 N1 PID 复用：存活 PID 的古早锁不偷取，显式维护并在重启后保留缺口
+ok 84 - R3 N1 PID 复用：存活 PID 的古早锁不偷取，显式维护并在重启后保留缺口
+  ---
+  duration_ms: 625.0953
+  type: 'test'
+  ...
+# Subtest: R3 N2 活跃锁跳过写入：有界等待、不抢占，缺口跨重启在 summary/export 一致可见
+ok 85 - R3 N2 活跃锁跳过写入：有界等待、不抢占，缺口跨重启在 summary/export 一致可见
+  ---
+  duration_ms: 1392.0492
+  type: 'test'
+  ...
+# Subtest: R3 N3 隔离修剪历史：累计与已修剪计数跨重启在 summary/export 一致可追溯
+ok 86 - R3 N3 隔离修剪历史：累计与已修剪计数跨重启在 summary/export 一致可追溯
+  ---
+  duration_ms: 345.024
+  type: 'test'
+  ...
+# Subtest: R3 N4 全淘汰 writer：缺口计数准确且明确列出，summary/export 一致
+ok 87 - R3 N4 全淘汰 writer：缺口计数准确且明确列出，summary/export 一致
+  ---
+  duration_ms: 632.9051
+  type: 'test'
+  ...
+# Subtest: R3 N5 空账本口径：summary 标记 empty、总量未知，export 明确拒绝而非零记录
+ok 88 - R3 N5 空账本口径：summary 标记 empty、总量未知，export 明确拒绝而非零记录
+  ---
+  duration_ms: 18.7769
+  type: 'test'
+  ...
+# Subtest: R3 N1 恶意 reclaim 认领路径：不跟随不删除、显式维护、有界失败并留下持久缺口
+ok 89 - R3 N1 恶意 reclaim 认领路径：不跟随不删除、显式维护、有界失败并留下持久缺口
+  ---
+  duration_ms: 264.3823
+  type: 'test'
+  ...
+# Subtest: R3 N2 ACL 无法验证：不绕过 ACL 写任何缺口文件，本进程 summary 降级且不伪称精确
+ok 90 - R3 N2 ACL 无法验证：不绕过 ACL 写任何缺口文件，本进程 summary 降级且不伪称精确
+  ---
+  duration_ms: 166.9109
+  type: 'test'
+  ...
+# Subtest: R3 N1 发布临时文件残留：死进程残留被清理、活进程等待者临时文件保留
+ok 91 - R3 N1 发布临时文件残留：死进程残留被清理、活进程等待者临时文件保留
+  ---
+  duration_ms: 410.4146
+  type: 'test'
+  ...
+1..91
+# tests 91
+# suites 0
+# pass 91
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 7240.3347

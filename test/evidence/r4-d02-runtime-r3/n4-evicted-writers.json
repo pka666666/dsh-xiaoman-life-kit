@@ -1,0 +1,41 @@
+{
+  "meta": {
+    "task": "R4-D02-RUNTIME-R3",
+    "baseline": "6bc1ca7a33cb852a930387ae9b39c5e6ef0f72d0",
+    "platform": "win32",
+    "node": "v22.23.4",
+    "osRelease": "Windows NTFS isolated temp dirs",
+    "syntheticOnly": true,
+    "noRealAccountOrBilling": true,
+    "generatedAt": "2026-12-31T18:39:56.122Z"
+  },
+  "fullyEvictedWriter": {
+    "retainedRows": [
+      "bbbbbbbb:2",
+      "bbbbbbbb:3"
+    ],
+    "actualMissingByConstruction": 2,
+    "evictedOrMissingSamples": 2,
+    "evictedSamples": 2,
+    "knownMissingSamples": 2,
+    "persistedSamples": 4,
+    "retainedSamples": 2,
+    "fullyEvictedWriters": [
+      "aaaaaaaa"
+    ],
+    "evictedWriters": [
+      "aaaaaaaa",
+      "bbbbbbbb"
+    ],
+    "basis": "persisted-writer-registry",
+    "summaryState": "ok",
+    "restartFullyEvictedWriters": [
+      "aaaaaaaa"
+    ],
+    "exportState": "ok",
+    "exportFullyEvictedWriters": [
+      "aaaaaaaa"
+    ],
+    "exportEvictedOrMissingSamples": 2
+  }
+}

@@ -1,0 +1,158 @@
+{
+  "meta": {
+    "task": "R4-D02-RUNTIME-R3",
+    "baseline": "6bc1ca7a33cb852a930387ae9b39c5e6ef0f72d0",
+    "platform": "win32",
+    "node": "v22.23.4",
+    "osRelease": "Windows NTFS isolated temp dirs",
+    "syntheticOnly": true,
+    "noRealAccountOrBilling": true,
+    "generatedAt": "2026-12-31T18:39:56.122Z"
+  },
+  "b1MultiProcess4x30": {
+    "turns": 30,
+    "elapsedMs": 2759,
+    "results": [
+      {
+        "writer": "11111111",
+        "code": 0,
+        "stderr": "",
+        "persist": {
+          "attempted": 30,
+          "persisted": 30,
+          "skipped": 0,
+          "reasons": {}
+        }
+      },
+      {
+        "writer": "22222222",
+        "code": 0,
+        "stderr": "",
+        "persist": {
+          "attempted": 30,
+          "persisted": 30,
+          "skipped": 0,
+          "reasons": {}
+        }
+      },
+      {
+        "writer": "33333333",
+        "code": 0,
+        "stderr": "",
+        "persist": {
+          "attempted": 30,
+          "persisted": 30,
+          "skipped": 0,
+          "reasons": {}
+        }
+      },
+      {
+        "writer": "44444444",
+        "code": 0,
+        "stderr": "",
+        "persist": {
+          "attempted": 30,
+          "persisted": 30,
+          "skipped": 0,
+          "reasons": {}
+        }
+      }
+    ],
+    "totalPersisted": 120,
+    "survivors": 120,
+    "invalidLines": 0,
+    "lockDirEntries": [],
+    "quarantineFiles": 0,
+    "summaryState": "ok",
+    "gaps": {
+      "skippedSamples": 0,
+      "skippedByReason": {},
+      "knownMissingSamples": 0,
+      "persistedSamples": 120,
+      "retainedSamples": 120
+    },
+    "exportRows": 120,
+    "exportState": "ok"
+  },
+  "b1MultiProcess8x15": {
+    "workers": 8,
+    "turnsPerWorker": 15,
+    "totalAttempted": 120,
+    "totalPersisted": 114,
+    "totalSkipped": 6,
+    "survivors": 114,
+    "summaryState": "degraded",
+    "gaps": {
+      "skippedSamples": 6,
+      "knownMissingSamples": 6,
+      "persistedSamples": 114,
+      "retainedSamples": 114
+    },
+    "lockDirEntries": [],
+    "exportRows": 114
+  },
+  "b1CrashRestart": {
+    "preKillSamples": 3,
+    "lockDirEntriesAfterKill": [
+      "7f87ea2a9b184a87.lock",
+      "7f87ea2a9b184a87.lock.tmp-a80d6fa541d3"
+    ],
+    "recoverMs": 295,
+    "recoveryBounded": true,
+    "persistence": {
+      "attempted": 1,
+      "persisted": 1,
+      "skipped": 0,
+      "reasons": {}
+    },
+    "samplesAfter": 10,
+    "damaged": 0,
+    "tornTail": false,
+    "state": "ok",
+    "lockDirEntriesAfter": [],
+    "exportRows": 10,
+    "exportMatchesSamples": true
+  },
+  "pathSafety": {
+    "lockHardlinkUnsafe": {
+      "waitMs": 160,
+      "bounded": true,
+      "state": "unsafe",
+      "reason": "lock-path-unsafe",
+      "lockState": "unsafe",
+      "persistence": {
+        "attempted": 1,
+        "persisted": 0,
+        "skipped": 1,
+        "reasons": {
+          "lock-path-unsafe": 1
+        }
+      },
+      "exportRejected": true,
+      "exportError": "QQ 前台保留账本锁路径不安全",
+      "outsideContentUnchanged": true,
+      "ledgerExists": false
+    },
+    "stateDirJunctionUnsafe": {
+      "state": "unsafe",
+      "reason": "state-path-unsafe",
+      "exportRejected": true,
+      "exportError": "QQ 前台保留账本诊断状态路径不安全",
+      "victimEntries": []
+    },
+    "ledgerDirJunctionUnsafe": {
+      "state": "unsafe",
+      "reason": "ledger-dir-not-directory",
+      "exportRejected": true,
+      "exportError": "账本目录不是普通目录",
+      "victimEntries": []
+    }
+  },
+  "exportConsistencyNormal": {
+    "summaryState": "ok",
+    "exportState": "ok",
+    "summarySamples": 1,
+    "exportRows": 1,
+    "same": true
+  }
+}

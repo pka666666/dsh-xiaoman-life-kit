@@ -112,7 +112,8 @@ test('R2 活跃锁与畸形锁不被抢占：等待有界并记录 lock-busy，�
   assert.equal(existsSync(lockFile(dir)), true, '活跃 PID 的旧锁不得被偷')
   assert.equal(readFileSync(lockFile(dir), 'utf8'), JSON.stringify(liveAged))
   assert.deepEqual(h.meter.persistenceGaps({ account: ACCOUNT }).reasons, { 'lock-busy': 1 })
-  assert.equal(h.meter.retainedSummary({ account: ACCOUNT }).state, 'missing')
+  // R3：无法核实归属的锁显式标记全部维护要求（不再以 missing 掩盖）
+  assert.equal(h.meter.retainedSummary({ account: ACCOUNT }).state, 'maintenance')
 
   // 畸形锁内容：不删除、不猜测归属，有界失败并记录缺口
   const dir2 = tmp(t)
