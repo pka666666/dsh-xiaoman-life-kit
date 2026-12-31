@@ -1,0 +1,139 @@
+{
+  "schemaVersion": 1,
+  "purpose": "Dynamic dependency dispositions and legacy compatibility/old-entry inventory. Dynamic sites are exact AST operands; any new or changed dynamic load must update this manifest and the gate.",
+  "dynamicLoads": [
+    {
+      "from": "dsh-dafeiyu-life/lib/hostdeps.mjs",
+      "kind": "import",
+      "operand": "url",
+      "target": "host-provided ESM module URL for host dependency discovery",
+      "fallback": "missing dependency fails loudly and reports missing host package",
+      "disposition": "host-runtime-discovery; reviewed, not a hidden plugin dependency"
+    },
+    {
+      "from": "dsh-dafeiyu-life/selfcheck.mjs",
+      "kind": "import",
+      "operand": "TemplateLiteral",
+      "target": "offline self-check loads built plugin entry path derived from script location",
+      "fallback": "preflight fails with explicit error; tooling entry only",
+      "disposition": "tooling-only; never imported by production runtime"
+    },
+    {
+      "from": "dsh-onebot-qq/lib/client.js",
+      "kind": "require",
+      "operand": "HOST_PRIMITIVES_ID",
+      "target": "host frontend static seed @deepseek-ai/dsh-client-ui-primitives",
+      "fallback": "seven-component contract checked; falls back to local fallbackUi(React) shim",
+      "disposition": "browser UI host primitive; reviewed with contract/fallback test"
+    },
+    {
+      "from": "dsh-onebot-qq/lib/gif-sheet.js",
+      "kind": "require",
+      "operand": "name",
+      "target": "optional dependency gifuct-js loaded by name",
+      "fallback": "missing optional module silently degrades GIF sheet generation",
+      "disposition": "optional feature dependency; reviewed"
+    }
+  ],
+  "legacyStatuses": ["active-compat", "retired-error", "watch-only", "delete-candidate"],
+  "legacyPaths": [
+    {
+      "id": "onebot.deprecated-config-aliases",
+      "modules": ["dsh-onebot-qq/lib/index.js", "dsh-onebot-qq/lib/settings-remote.js", "dsh-onebot-qq/lib/client.js"],
+      "evidence": "resolveDeprecatedConfig maps maxImageBytes/imageMaxSize/maxInboundFileBytes to new names and warns once",
+      "status": "active-compat",
+      "exitCondition": "remove after one release cycle when profile configs and client/settings-remote no longer contain old names"
+    },
+    {
+      "id": "onebot.session-recovery-files",
+      "modules": ["dsh-onebot-qq/lib/registry.js", "dsh-onebot-qq/lib/index.js"],
+      "evidence": "ChatRegistry reads/writes chat-sessions.json, retired-sessions.json, switchable-sessions.json, session.jsonl for legacy session recovery/retirement",
+      "status": "active-compat",
+      "exitCondition": "retain until all installed profiles are migrated; split persistence from model selection before removal"
+    },
+    {
+      "id": "qq.workspace-legacy-attach",
+      "modules": ["dsh-onebot-qq/lib/task-workspace.js", "dsh-onebot-qq/lib/registry.js"],
+      "evidence": "legacy ChatRegistry.attachToWorkspace tolerant path alongside strict attachTaskToWorkspace",
+      "status": "active-compat",
+      "exitCondition": "remove legacy chat recovery path after registry migration and tests prove no caller"
+    },
+    {
+      "id": "qq.reload-doctor-host-internals",
+      "modules": ["dsh-onebot-qq/lib/reload-doctor.js"],
+      "evidence": "startup cleanup reaches Cordis internals (registry.values, fiber._disposables, Symbol.for('cordis.effect')) with try/catch and log",
+      "status": "active-compat",
+      "exitCondition": "replace with public host disposal/list API when host exposes it; detect API change and log degraded cleanup"
+    },
+    {
+      "id": "life.video-report-timer",
+      "modules": ["dsh-dafeiyu-life/index.js", "dsh-dafeiyu-life/lib/life-settings-control.mjs", "dsh-dafeiyu-life/lib/legacy-video-report-retirement.mjs"],
+      "evidence": "legacyVideoTimerAllowed=()=>false; assertLegacyVideoPatchCompatible rejects re-enable; retireVideoReportConfig removes dmMode/dmUid and writes _videoReportRetired marker",
+      "status": "retired-error",
+      "exitCondition": "delete migration write path after all backups/configs have _videoReportRetired=1 and old fields absent"
+    },
+    {
+      "id": "life.legacy-vision-mode",
+      "modules": ["dsh-dafeiyu-life/index.js", "dsh-dafeiyu-life/lib/vision-model-route.mjs"],
+      "evidence": "retireLegacyVisionMode rewrites legacy visionMode to independent_native and fixes frame/tile settings; old MCP route not silently converted to paid DSH call",
+      "status": "active-compat",
+      "exitCondition": "remove after legacy visionMode keys no longer appear in saved config or backups"
+    },
+    {
+      "id": "life.legacy-reflection-defaults",
+      "modules": ["dsh-dafeiyu-life/index.js"],
+      "evidence": "loadCfg treats untouched old defaults as touched and migrates legacy reflection schedule once; touched keys keep user values",
+      "status": "active-compat",
+      "exitCondition": "remove once old installs have been migrated through one release with explicit _set markers"
+    },
+    {
+      "id": "life.legacy-friend-lists",
+      "modules": ["dsh-dafeiyu-life/index.js", "dsh-dafeiyu-life/lib/friend-directory.mjs"],
+      "evidence": "mergeLegacyFriendLists/directoryToLegacy convert old three name lists to friendDirectory and back for compatibility",
+      "status": "active-compat",
+      "exitCondition": "remove exporter when no reader/writer uses old three-list config shape"
+    },
+    {
+      "id": "life.legacy-global-relationship-index",
+      "modules": ["dsh-dafeiyu-life/index.js", "dsh-dafeiyu-life/lib/social-relationship-index.mjs"],
+      "evidence": "legacy global relationship index remains read-only for historical familiarity; new outreach requires scoped channel evidence",
+      "status": "active-compat",
+      "exitCondition": "keep read compatibility until historical familiarity migration is approved; never restore as outreach authority"
+    },
+    {
+      "id": "life.retired-domain-migration-entry",
+      "modules": ["dsh-dafeiyu-life/lib/storage-migration-queue.mjs", "dsh-dafeiyu-life/scripts/migrate-bili-duty-after-exit.mjs"],
+      "evidence": "queueDomainMigration rejects domain!=='large' or returnHome; runQueuedMigration fails legacy jobs",
+      "status": "retired-error",
+      "exitCondition": "delete legacy branch after no old queued job files remain; keep large-data migration only"
+    },
+    {
+      "id": "life.local-owner-willingness-scope",
+      "modules": ["dsh-dafeiyu-life/lib/local-owner-contact-scope.mjs", "dsh-dafeiyu-life/lib/life-willingness-scope.mjs", "dsh-dafeiyu-life/index.js"],
+      "evidence": "local owner mode and local willingness scope remain supported alongside account scoped mode",
+      "status": "active-compat",
+      "exitCondition": "keep until local mode is explicitly retired by owner decision; do not treat local default as authorization"
+    },
+    {
+      "id": "life.unified-dm-cutover-marker",
+      "modules": ["dsh-dafeiyu-life/lib/unified-dm-cutover.mjs", "dsh-dafeiyu-life/index.js"],
+      "evidence": "unified-life-dm-owner-cutover.json one-shot marker for owner DM cutover",
+      "status": "active-compat",
+      "exitCondition": "remove marker reader/writer after all installs pass cutover and backups restore correctly"
+    },
+    {
+      "id": "life.pending-legacy-config-fields",
+      "modules": ["dsh-dafeiyu-life/index.js", "dsh-dafeiyu-life/lib/life-settings-control.mjs"],
+      "evidence": "DEFAULTS and Config retain peakValley, peakWindows, favFolderId, mainSessionMemoryDailyQuota and other retired/legacy fields for backup readability",
+      "status": "active-compat",
+      "exitCondition": "remove field by field only when no backup/restore/cold snapshot or old UI reads it; do not add behavior on them"
+    },
+    {
+      "id": "life.dm-prefix-check",
+      "modules": ["dsh-dafeiyu-life/lib/qq-proactive-outbox.mjs", "dsh-onebot-qq/lib/chat.js"],
+      "evidence": "no active runtime dm: channel id emission found in static graph; private: is canonical OneBot chat id",
+      "status": "watch-only",
+      "exitCondition": "keep static/real delivery check; remove watch note after real QQ end-to-end delivery acceptance"
+    }
+  ]
+}

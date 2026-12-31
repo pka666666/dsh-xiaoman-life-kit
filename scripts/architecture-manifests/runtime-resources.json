@@ -1,0 +1,441 @@
+{
+  "schemaVersion": 1,
+  "purpose": "Runtime resource registration/release inventory. Register and release are static review findings from the patched source; unverified runtime behavior is stated in status/evidence.",
+  "kinds": [
+    "lease",
+    "shutdown-participant",
+    "effect",
+    "timer",
+    "interval",
+    "child-process",
+    "socket",
+    "http-route",
+    "tool-registration",
+    "sqlite",
+    "watcher",
+    "subscription",
+    "cache",
+    "global-hook"
+  ],
+  "statuses": [
+    "paired-static",
+    "scope-dependent",
+    "disposer-not-retained",
+    "host-internal-coupled",
+    "timer-unref-only"
+  ],
+  "unresolvedResourceIds": [
+    "life.tools-registration",
+    "life.scope-effects-timers",
+    "qq.followup-tool-disposer",
+    "qq.reload-doctor-internals",
+    "qq.client-host-primitives"
+  ],
+  "resources": [
+    {
+      "id": "life.shared-instance",
+      "ownerModule": "dsh-dafeiyu-life/index.js",
+      "kind": "lease",
+      "registration": "claimSharedInstance(bootRoot,{managed:true}) before plugin body",
+      "release": "instanceShutdown.seal() and ctx.effect stop; failure path registers stop effect only",
+      "status": "paired-static",
+      "evidence": "shared-instance.mjs; index.js boot/shutdown"
+    },
+    {
+      "id": "life.shutdown-registry",
+      "ownerModule": "dsh-dafeiyu-life/lib/instance-shutdown.mjs",
+      "kind": "shutdown-participant",
+      "registration": "instanceShutdown.register(name, stopFn) for bounded background participants",
+      "release": "stop() invokes registered participants in reverse order",
+      "status": "paired-static",
+      "evidence": "instance-shutdown.mjs"
+    },
+    {
+      "id": "life.admitted-work",
+      "ownerModule": "dsh-dafeiyu-life/index.js",
+      "kind": "shutdown-participant",
+      "registration": "register admitted-work participant",
+      "release": "instanceWork.closeAndWait() + pauseableHostModels.abort()",
+      "status": "paired-static",
+      "evidence": "index.js admitted-work participant"
+    },
+    {
+      "id": "life.automatic-session-scope",
+      "ownerModule": "dsh-dafeiyu-life/index.js",
+      "kind": "shutdown-participant",
+      "registration": "register automatic-session-scope participant",
+      "release": "participant stop during instance shutdown",
+      "status": "paired-static",
+      "evidence": "index.js instanceShutdown.register"
+    },
+    {
+      "id": "life.life-resource-scheduler",
+      "ownerModule": "dsh-dafeiyu-life/lib/life-resource-scheduler.mjs",
+      "kind": "shutdown-participant",
+      "registration": "register scheduler with instance shutdown",
+      "release": "lifeResourceScheduler.closeAndWait()",
+      "status": "paired-static",
+      "evidence": "life-resource-scheduler.mjs; index.js registration"
+    },
+    {
+      "id": "life.shared-mcp",
+      "ownerModule": "dsh-dafeiyu-life/lib/mcp.mjs",
+      "kind": "shutdown-participant",
+      "registration": "register shared MCP participant",
+      "release": "participant stop closes MCP clients",
+      "status": "paired-static",
+      "evidence": "mcp.mjs; index.js registration"
+    },
+    {
+      "id": "life.plugin-upgrade",
+      "ownerModule": "dsh-dafeiyu-life/lib/plugin-upgrade.mjs",
+      "kind": "shutdown-participant",
+      "registration": "register plugin upgrade participant",
+      "release": "participant stop during shutdown",
+      "status": "paired-static",
+      "evidence": "plugin-upgrade.mjs; index.js registration"
+    },
+    {
+      "id": "life.interaction-scheduler",
+      "ownerModule": "dsh-dafeiyu-life/lib/interaction-scheduler.mjs",
+      "kind": "shutdown-participant",
+      "registration": "register interaction scheduler/batcher",
+      "release": "stop() + ctx.effect disposer",
+      "status": "paired-static",
+      "evidence": "interaction-scheduler.mjs; interaction-batch.mjs"
+    },
+    {
+      "id": "life.native-notification-receive",
+      "ownerModule": "dsh-dafeiyu-life/lib/native-notification-receive.mjs",
+      "kind": "shutdown-participant",
+      "registration": "register notification receive client",
+      "release": "participant stop",
+      "status": "paired-static",
+      "evidence": "native-notification-receive.mjs"
+    },
+    {
+      "id": "life.embedding-runtime",
+      "ownerModule": "dsh-dafeiyu-life/lib/embedding-runtime-manager.mjs",
+      "kind": "shutdown-participant",
+      "registration": "register embedding runtime + semantic asset timer",
+      "release": "participant stop + effect cleanup",
+      "status": "paired-static",
+      "evidence": "embedding-runtime-manager.mjs"
+    },
+    {
+      "id": "life.emotion-wake-timers",
+      "ownerModule": "dsh-dafeiyu-life/index.js",
+      "kind": "shutdown-participant",
+      "registration": "register emotion wake timers participant",
+      "release": "clear all timeout timers",
+      "status": "paired-static",
+      "evidence": "index.js emotion-wake-timers registration"
+    },
+    {
+      "id": "life.reflection-periodic",
+      "ownerModule": "dsh-dafeiyu-life/lib/life-reflection.mjs",
+      "kind": "shutdown-participant",
+      "registration": "register periodic reflection",
+      "release": "participant stop + effect stop",
+      "status": "paired-static",
+      "evidence": "life-reflection.mjs; index.js registration"
+    },
+    {
+      "id": "life.private-conversation-periodic",
+      "ownerModule": "dsh-dafeiyu-life/lib/private-conversation-experiences.mjs",
+      "kind": "shutdown-participant",
+      "registration": "register periodic private conversation collector",
+      "release": "participant stop + effect stop",
+      "status": "paired-static",
+      "evidence": "private-conversation-experiences.mjs"
+    },
+    {
+      "id": "life.memory-outbox-snapshot",
+      "ownerModule": "dsh-dafeiyu-life/lib/life-memory-coordinator.mjs",
+      "kind": "shutdown-participant",
+      "registration": "register memory coordinator/outbox snapshot",
+      "release": "participant stop + effect stop",
+      "status": "paired-static",
+      "evidence": "life-memory-coordinator.mjs"
+    },
+    {
+      "id": "life.video-action-bridge",
+      "ownerModule": "dsh-dafeiyu-life/lib/life-video-action-bridge.mjs",
+      "kind": "shutdown-participant",
+      "registration": "register video action bridge",
+      "release": "stop() + effect cleanup",
+      "status": "paired-static",
+      "evidence": "life-video-action-bridge.mjs"
+    },
+    {
+      "id": "life.main-session-bridge",
+      "ownerModule": "dsh-dafeiyu-life/lib/main-session-bridge.mjs",
+      "kind": "shutdown-participant",
+      "registration": "register main session bridge/compactor",
+      "release": "stop() + effect cleanup",
+      "status": "paired-static",
+      "evidence": "main-session-bridge.mjs; main-session-compaction.mjs"
+    },
+    {
+      "id": "life.emotion-recall-periodic",
+      "ownerModule": "dsh-dafeiyu-life/lib/emotion-recall.mjs",
+      "kind": "shutdown-participant",
+      "registration": "register emotion recall periodic",
+      "release": "stop() + effect cleanup",
+      "status": "paired-static",
+      "evidence": "emotion-recall.mjs; index.js"
+    },
+    {
+      "id": "life.daily-dynamic-periodic",
+      "ownerModule": "dsh-dafeiyu-life/lib/daily-dynamic.mjs",
+      "kind": "shutdown-participant",
+      "registration": "register daily dynamic periodic",
+      "release": "stop() + effect cleanup",
+      "status": "paired-static",
+      "evidence": "daily-dynamic.mjs"
+    },
+    {
+      "id": "life.meme-learning-periodic",
+      "ownerModule": "dsh-dafeiyu-life/lib/meme-learning.mjs",
+      "kind": "shutdown-participant",
+      "registration": "register meme learning periodic",
+      "release": "stop() + effect cleanup",
+      "status": "paired-static",
+      "evidence": "meme-learning.mjs"
+    },
+    {
+      "id": "life.development-social-workbench",
+      "ownerModule": "dsh-dafeiyu-life/lib/development-social-workbench.mjs",
+      "kind": "shutdown-participant",
+      "registration": "registered only for development workbench path",
+      "release": "participant stop",
+      "status": "paired-static",
+      "evidence": "development-social-workbench.mjs; index.js"
+    },
+    {
+      "id": "life.management-events-sse",
+      "ownerModule": "dsh-dafeiyu-life/lib/life-management-events.mjs",
+      "kind": "effect",
+      "registration": "create SSE event bus during HTTP route setup",
+      "release": "lifeManagementEvents.close() via ctx.effect",
+      "status": "paired-static",
+      "evidence": "life-management-events.mjs; index.js effect"
+    },
+    {
+      "id": "life.relationship-index-sqlite",
+      "ownerModule": "dsh-dafeiyu-life/lib/social-relationship-index.mjs",
+      "kind": "sqlite",
+      "registration": "open relationship SQLite index on demand",
+      "release": "socialRelationships.close() via ctx.effect",
+      "status": "paired-static",
+      "evidence": "social-relationship-index.mjs; index.js effect"
+    },
+    {
+      "id": "life.channel-evidence-sqlite",
+      "ownerModule": "dsh-dafeiyu-life/lib/social-relationship-channels.mjs",
+      "kind": "sqlite",
+      "registration": "open scoped channel evidence sqlite",
+      "release": "scopedChannels.close() via ctx.effect",
+      "status": "paired-static",
+      "evidence": "social-relationship-channels.mjs; index.js effect"
+    },
+    {
+      "id": "life.public-reply-wake-timers",
+      "ownerModule": "dsh-dafeiyu-life/index.js",
+      "kind": "timer",
+      "registration": "public reply wake timer",
+      "release": "clear timer via ctx.effect",
+      "status": "paired-static",
+      "evidence": "index.js public reply effect"
+    },
+    {
+      "id": "life.social-wake-timers",
+      "ownerModule": "dsh-dafeiyu-life/index.js",
+      "kind": "timer",
+      "registration": "social wake and invitation timers",
+      "release": "clear timers via ctx.effect",
+      "status": "paired-static",
+      "evidence": "index.js social wake effects"
+    },
+    {
+      "id": "life.duty-child-process",
+      "ownerModule": "dsh-dafeiyu-life/index.js",
+      "kind": "child-process",
+      "registration": "spawn duty child process for management/diagnostics",
+      "release": "kill child and stop references via ctx.effect",
+      "status": "paired-static",
+      "evidence": "index.js dutyChild disposal"
+    },
+    {
+      "id": "life.management-console-route",
+      "ownerModule": "dsh-dafeiyu-life/index.js",
+      "kind": "http-route",
+      "registration": "register management console and API routes",
+      "release": "route disposers returned by ctx.webServer.register registered as ctx.effect",
+      "status": "paired-static",
+      "evidence": "index.js HTTP route registration"
+    },
+    {
+      "id": "life.log-file-timers",
+      "ownerModule": "dsh-dafeiyu-life/index.js",
+      "kind": "interval",
+      "registration": "log retention, video cache retention, daily backup, memory files backup timers",
+      "release": "clearInterval/clearTimeout in ctx.effect teardown",
+      "status": "paired-static",
+      "evidence": "index.js effect registrations; runtime-log-retention.mjs; backup modules"
+    },
+    {
+      "id": "life.qq-owner-shared-channel",
+      "ownerModule": "dsh-dafeiyu-life/index.js",
+      "kind": "subscription",
+      "registration": "install QQ owner shared bridge/channel and interval",
+      "release": "cleanup interval, uninstall, detach, bridge.close in shutdown component",
+      "status": "paired-static",
+      "evidence": "index.js qq shared channel release"
+    },
+    {
+      "id": "life.global-meme-hook",
+      "ownerModule": "dsh-dafeiyu-life/index.js",
+      "kind": "global-hook",
+      "registration": "assign globalThis.__xiaomanLifeInvokeModelForMemes",
+      "release": "delete globalThis hook on effect teardown",
+      "status": "paired-static",
+      "evidence": "index.js global hook effect"
+    },
+    {
+      "id": "life.tools-registration",
+      "ownerModule": "dsh-dafeiyu-life/index.js",
+      "kind": "tool-registration",
+      "registration": "ctx.tools.register(defineTool(...)) via spec wrapper",
+      "release": "registration disposer not retained in entry; relies on Cordis plugin scope disposal",
+      "status": "disposer-not-retained",
+      "evidence": "index.js tool spec helper; no explicit disposer store"
+    },
+    {
+      "id": "life.scope-effects-timers",
+      "ownerModule": "dsh-dafeiyu-life/index.js",
+      "kind": "timer",
+      "registration": "many setInterval/setTimeout and temporary child timeouts across modules",
+      "release": "most clear on effect teardown; some rely on unref/completion and are not centrally tracked",
+      "status": "scope-dependent",
+      "evidence": "index.js timer sites; instance-shutdown only covers registered participants"
+    },
+    {
+      "id": "qq.onebot-connection",
+      "ownerModule": "dsh-onebot-qq/lib/connection.js",
+      "kind": "socket",
+      "registration": "OneBotConnection constructed in plugin apply",
+      "release": "stop() clears reconnect/self-heal/reverse timers, closes socket/server, fails pending calls",
+      "status": "paired-static",
+      "evidence": "connection.js stop"
+    },
+    {
+      "id": "qq.life-transport-subscription",
+      "ownerModule": "dsh-onebot-qq/lib/index.js",
+      "kind": "subscription",
+      "registration": "subscribeOwnerTransport after bridge/connection start",
+      "release": "disposer increments transportGeneration, releases life channel, stops inject/bridge/connection",
+      "status": "paired-static",
+      "evidence": "index.js lifecycle effect"
+    },
+    {
+      "id": "qq.chat-bridge-scope",
+      "ownerModule": "dsh-onebot-qq/lib/bridge.js",
+      "kind": "effect",
+      "registration": "per-chat Agent scope and bridge components",
+      "release": "stop() disposes foreground usage, inbound queue, stream reply, async tasks, registry, chat tails; per-task agent handles disposed; hold released",
+      "status": "paired-static",
+      "evidence": "bridge.js stop and agent disposal"
+    },
+    {
+      "id": "qq.agreement-tool-registration",
+      "ownerModule": "dsh-onebot-qq/lib/bridge.js",
+      "kind": "tool-registration",
+      "registration": "per-scope owner agreement tool registered from Life channel schema",
+      "release": "T04 scope handle disposes old registration before re-register and on stop/chat removal",
+      "status": "paired-static",
+      "evidence": "bridge.js agreement tool tracker; tools.js"
+    },
+    {
+      "id": "qq.followup-tool-disposer",
+      "ownerModule": "dsh-onebot-qq/lib/tools.js",
+      "kind": "tool-registration",
+      "registration": "registerTaskFollowupTool via host tools register",
+      "release": "returned disposer not stored explicitly; relies on plugin scope disposal",
+      "status": "disposer-not-retained",
+      "evidence": "tools.js registerTaskFollowupTool"
+    },
+    {
+      "id": "qq.async-task-runner",
+      "ownerModule": "dsh-onebot-qq/lib/async-task-runner.js",
+      "kind": "timer",
+      "registration": "task lifecycle timers and task Agent handles",
+      "release": "stop/dispose idempotent; work timeouts cleared; cancelled tasks wait grace period then dispose",
+      "status": "paired-static",
+      "evidence": "async-task-runner.js stop/dispose/timer handling"
+    },
+    {
+      "id": "qq.workspace-registry",
+      "ownerModule": "dsh-onebot-qq/lib/task-workspace.js",
+      "kind": "lease",
+      "registration": "strict attachTaskToWorkspace via host WorkspaceRegistry",
+      "release": "detach paired with task dispose; legacy attach path retains compatibility",
+      "status": "paired-static",
+      "evidence": "task-workspace.js"
+    },
+    {
+      "id": "qq.inject-channel",
+      "ownerModule": "dsh-onebot-qq/lib/inject.js",
+      "kind": "watcher",
+      "registration": "start polling/fs watcher when injectEnabled",
+      "release": "injectChannel.stop() in lifecycle failure and disposer",
+      "status": "paired-static",
+      "evidence": "inject.js; index.js lifecycle"
+    },
+    {
+      "id": "qq.trace-record-deferred-writers",
+      "ownerModule": "dsh-onebot-qq/lib/trace.js",
+      "kind": "timer",
+      "registration": "async writer queues/timers in TraceSink/InboundRecorder/DeferredDelivery",
+      "release": "flush/stop via bridge/registry stop wiring",
+      "status": "paired-static",
+      "evidence": "trace.js; record.js; deferred.js; chat-tails.js stop"
+    },
+    {
+      "id": "qq.foreground-usage",
+      "ownerModule": "dsh-onebot-qq/lib/foreground-usage.js",
+      "kind": "cache",
+      "registration": "foreground usage projection tracking created by ChatBridge",
+      "release": "foregroundUsage.dispose() in bridge.stop; per-turn listener cleanup relies on host event lifecycle",
+      "status": "paired-static",
+      "evidence": "foreground-usage.js; bridge.js stop"
+    },
+    {
+      "id": "qq.reload-doctor-internals",
+      "ownerModule": "dsh-onebot-qq/lib/reload-doctor.js",
+      "kind": "global-hook",
+      "registration": "startup-time cleanup of stale fibers via Cordis internals (registry.values, fiber._disposables, Symbol.for effect)",
+      "release": "one-shot cleanup, not a persistent resource; depends on host internal shape with try/catch fallback",
+      "status": "host-internal-coupled",
+      "evidence": "reload-doctor.js"
+    },
+    {
+      "id": "qq.registry-timers",
+      "ownerModule": "dsh-onebot-qq/lib/registry.js",
+      "kind": "timer",
+      "registration": "session recovery/idle eviction timers and session persistence",
+      "release": "registry.stop() called by bridge.stop; individual eviction timers rely on stop path",
+      "status": "paired-static",
+      "evidence": "registry.js; bridge.js stop"
+    },
+    {
+      "id": "qq.client-host-primitives",
+      "ownerModule": "dsh-onebot-qq/lib/client.js",
+      "kind": "cache",
+      "registration": "browser bundle require of host static UI primitives with local fallback",
+      "release": "not a server resource; dynamic require site guarded by seven-component contract and fallback",
+      "status": "host-internal-coupled",
+      "evidence": "client.js dynamic require; fallbackUi"
+    }
+  ]
+}

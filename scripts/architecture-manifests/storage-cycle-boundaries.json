@@ -1,0 +1,120 @@
+{
+  "schemaVersion": 1,
+  "purpose": "Concrete split boundaries for the remaining legacy Life storage SCCs. Open entries use status planned-not-implemented and must match current SCCs; completed splits stay here as status implemented history (removed edges absent, new/retained edges present) and are excluded from current SCC matching. An empty cycles array is valid only when the current AST SCC list is explicitly empty. Open members must stay within the fixed approved legacyCycles upper bound in scripts/architecture-boundaries.mjs; editable manifest entries alone never grant new cycle allowance. No runtime file is changed by this manifest.",
+  "cycles": [
+    {
+      "id": "life-storage-maintenance-cycle",
+      "members": [
+        "dsh-dafeiyu-life/lib/cold-state-snapshot.mjs",
+        "dsh-dafeiyu-life/lib/portable-disaster-queue.mjs",
+        "dsh-dafeiyu-life/lib/storage-migration-queue.mjs"
+      ],
+      "currentEdges": [
+        {"from": "dsh-dafeiyu-life/lib/cold-state-snapshot.mjs", "to": "dsh-dafeiyu-life/lib/storage-migration-queue.mjs", "symbols": ["assertMigrationStartupSafe"]},
+        {"from": "dsh-dafeiyu-life/lib/portable-disaster-queue.mjs", "to": "dsh-dafeiyu-life/lib/storage-migration-queue.mjs", "symbols": ["readMigrationJob"]},
+        {"from": "dsh-dafeiyu-life/lib/storage-migration-queue.mjs", "to": "dsh-dafeiyu-life/lib/portable-disaster-queue.mjs", "symbols": ["offlineReservationLock", "readPortableDisasterJob"]},
+        {"from": "dsh-dafeiyu-life/lib/portable-disaster-queue.mjs", "to": "dsh-dafeiyu-life/lib/cold-state-snapshot.mjs", "symbols": ["restorePortableDisaster", "restorePortableMemoryRollback", "rollbackSplitColdRestore", "validatePortableMemoryRollback", "businessMemoryRollbackSource"]}
+      ],
+      "newModules": [
+        {
+          "name": "dsh-dafeiyu-life/lib/storage-maintenance-jobs.mjs",
+          "layer": "infra",
+          "purpose": "Read-only maintenance job/lock state accessors shared by migration, portable disaster and startup fence.",
+          "exports": ["offlineReservationLock", "readMigrationJob", "readMigrationCancellation", "readPortableDisasterJob", "MIGRATION_JOB_NAME", "MIGRATION_CANCEL_NAME"],
+          "dependsOn": ["dsh-dafeiyu-life/lib/storage-location.mjs (or storage-path-policy after SCC B split)"],
+          "writes": []
+        },
+        {
+          "name": "dsh-dafeiyu-life/lib/storage-startup-fence.mjs",
+          "layer": "infra",
+          "purpose": "Read-only startup safety assertions: refuse start when migration job waiting/running or Life cleanup job active.",
+          "exports": ["assertMigrationStartupSafe", "assertNoLifeCleanup"],
+          "dependsOn": ["dsh-dafeiyu-life/lib/storage-maintenance-jobs.mjs", "dsh-dafeiyu-life/lib/storage-location.mjs (storagePathEntry)"],
+          "writes": []
+        }
+      ],
+      "newEdges": [
+        {"from": "dsh-dafeiyu-life/lib/cold-state-snapshot.mjs", "to": "dsh-dafeiyu-life/lib/storage-startup-fence.mjs", "symbols": ["assertMigrationStartupSafe"]},
+        {"from": "dsh-dafeiyu-life/lib/portable-disaster-queue.mjs", "to": "dsh-dafeiyu-life/lib/storage-maintenance-jobs.mjs", "symbols": ["readMigrationJob", "offlineReservationLock", "readPortableDisasterJob"]},
+        {"from": "dsh-dafeiyu-life/lib/storage-migration-queue.mjs", "to": "dsh-dafeiyu-life/lib/storage-maintenance-jobs.mjs", "symbols": ["readMigrationJob", "readMigrationCancellation", "offlineReservationLock", "readPortableDisasterJob"]},
+        {"from": "dsh-dafeiyu-life/lib/storage-migration-queue.mjs", "to": "dsh-dafeiyu-life/lib/storage-startup-fence.mjs", "symbols": ["assertMigrationStartupSafe", "assertNoLifeCleanup"]}
+      ],
+      "removedEdges": [
+        {"from": "dsh-dafeiyu-life/lib/cold-state-snapshot.mjs", "to": "dsh-dafeiyu-life/lib/storage-migration-queue.mjs", "symbols": ["assertMigrationStartupSafe"]},
+        {"from": "dsh-dafeiyu-life/lib/portable-disaster-queue.mjs", "to": "dsh-dafeiyu-life/lib/storage-migration-queue.mjs", "symbols": ["readMigrationJob"]},
+        {"from": "dsh-dafeiyu-life/lib/storage-migration-queue.mjs", "to": "dsh-dafeiyu-life/lib/portable-disaster-queue.mjs", "symbols": ["offlineReservationLock", "readPortableDisasterJob"]}
+      ],
+      "retainedEdges": [
+        {"from": "dsh-dafeiyu-life/lib/portable-disaster-queue.mjs", "to": "dsh-dafeiyu-life/lib/cold-state-snapshot.mjs", "symbols": ["restorePortableDisaster", "restorePortableMemoryRollback", "rollbackSplitColdRestore", "validatePortableMemoryRollback", "businessMemoryRollbackSource"], "reason": "portable queue remains restore orchestrator; this edge is one-way and does not form a cycle after other edges move"}
+      ],
+      "compatibility": [
+        "storage-migration-queue.mjs re-exports readMigrationJob, readMigrationCancellation and assertMigrationStartupSafe for existing callers (episodic-startup, storage-external-life-retired, storage-life-cleanup-queue, storage-migration-maintenance, vision-environment-maintenance, cold-state-snapshot, maintenance modules)",
+        "portable-disaster-queue.mjs re-exports offlineReservationLock and readPortableDisasterJob for existing callers (cold-maintenance, episodic-startup, storage-migration-maintenance)",
+        "job file names, JSON schemas, error texts and lock file names unchanged"
+      ],
+      "invariants": [
+        "lock order remains offlineReservationLock then job lock",
+        "startup fails closed while a migration or Life cleanup job is waiting/running",
+        "expired waiting/running migration is not terminal and never auto-retried",
+        "cancellation stays in its separate atomic cancel file",
+        "offline restore still requires stopped confirmation and cold-restore fence",
+        "no new writes or model calls added"
+      ],
+      "acceptance": [
+        "AST graph SCC count drops from 2 to 1; cycle list no longer contains this member set",
+        "re-exports preserve caller imports and existing tests; storage maintenance unit tests cover startup fence and lock helpers",
+        "pinned patch rebuild byte parity and Windows CI pass",
+        "independent review confirms no offline safety semantics changed"
+      ],
+      "status": "planned-not-implemented"
+    },
+    {
+      "id": "life-storage-location-cycle",
+      "members": [
+        "dsh-dafeiyu-life/lib/storage-location.mjs",
+        "dsh-dafeiyu-life/lib/storage-vision-cache-access.mjs"
+      ],
+      "currentEdges": [
+        {"from": "dsh-dafeiyu-life/lib/storage-location.mjs", "to": "dsh-dafeiyu-life/lib/storage-vision-cache-access.mjs", "symbols": ["probeVisionCacheAccess"]},
+        {"from": "dsh-dafeiyu-life/lib/storage-vision-cache-access.mjs", "to": "dsh-dafeiyu-life/lib/storage-location.mjs", "symbols": ["validateLocalDataPath"]}
+      ],
+      "newModules": [
+        {
+          "name": "dsh-dafeiyu-life/lib/storage-path-policy.mjs",
+          "layer": "infra",
+          "purpose": "Pure local path safety policy extracted verbatim from storage-location: entry lstat wrapper and absolute/non-link/non-root directory validation.",
+          "exports": ["storagePathEntry", "validateLocalDataPath"],
+          "dependsOn": ["node:fs", "node:path"],
+          "writes": []
+        }
+      ],
+      "newEdges": [
+        {"from": "dsh-dafeiyu-life/lib/storage-location.mjs", "to": "dsh-dafeiyu-life/lib/storage-path-policy.mjs", "symbols": ["storagePathEntry", "validateLocalDataPath"]},
+        {"from": "dsh-dafeiyu-life/lib/storage-vision-cache-access.mjs", "to": "dsh-dafeiyu-life/lib/storage-path-policy.mjs", "symbols": ["validateLocalDataPath"]}
+      ],
+      "removedEdges": [
+        {"from": "dsh-dafeiyu-life/lib/storage-vision-cache-access.mjs", "to": "dsh-dafeiyu-life/lib/storage-location.mjs", "symbols": ["validateLocalDataPath"]}
+      ],
+      "retainedEdges": [
+        {"from": "dsh-dafeiyu-life/lib/storage-location.mjs", "to": "dsh-dafeiyu-life/lib/storage-vision-cache-access.mjs", "symbols": ["probeVisionCacheAccess"], "reason": "relocation still probes destination vision cache; one-way after vision-cache-access no longer imports storage-location"}
+      ],
+      "compatibility": [
+        "storage-location.mjs re-exports storagePathEntry and validateLocalDataPath as the same function references for existing 35 callers",
+        "error messages and path rejection semantics unchanged"
+      ],
+      "invariants": [
+        "reject relative paths, control chars, UNC/device paths on win32, disk roots, symlink/non-directory segments",
+        "allowMissing permits absent segments but still rejects existing symlink/non-directory entries",
+        "mkdir post-check in probeVisionCacheAccess retained",
+        "probe writes only unpredictable probe-owned files and removes them/empty created dir"
+      ],
+      "acceptance": [
+        "AST cycle removed and no new dynamic/unresolved edges",
+        "storage-location and storage-vision-cache-access re-export/call tests pass",
+        "probe cache script still runs on Windows",
+        "pinned patch rebuild byte parity and Windows CI pass"
+      ],
+      "status": "planned-not-implemented"
+    }
+  ]
+}

@@ -3,7 +3,8 @@
 // Otherwise unpack the exact npm versions targeted by the overlays,
 // apply the distributable patches, then compare every resulting file to overlay/.
 import fs from 'node:fs'
-import { enforceReleaseGraph, classificationCoverage, boundaryViolations, architectureRegressions } from './architecture-boundaries.mjs'
+import { classificationCoverage, boundaryViolations, architectureRegressions, boundLegacyCycles, classified } from './architecture-boundaries.mjs'
+import { loadArchitectureManifests, openLegacyCycles, enforceReleaseArchitecture } from './architecture-gates.mjs'
 import { scanDependencies, findCycles } from './dependency-inventory.mjs'
 import os from 'node:os'
 import path from 'node:path'
@@ -159,15 +160,17 @@ try {
     differences.dynamic = { lexical: inventory.dynamic, ast: ast.dynamic }
     ast.differences = differences
     console.log('[ast-differences] ' + JSON.stringify(differences))
+    const manifestDoc = loadArchitectureManifests()
     ast.cycles = findCycles(ast)
     ast.classification = classificationCoverage(ast.nodes)
-    ast.regressions = architectureRegressions(ast)
+    ast.regressions = architectureRegressions(ast, boundLegacyCycles(openLegacyCycles(manifestDoc)))
     fs.writeFileSync(path.join(repo, 'dependency-inventory-ast.json'), JSON.stringify(ast, null, 2) + '\n')
     console.log('[ast-inventory] ' + JSON.stringify(Object.fromEntries(['nodes','edges','unresolved','external','dynamic','cycles'].map(k => [k, ast[k].length]))))
     console.log('[ast-cycle-sites] ' + JSON.stringify(ast.edges.filter(({from,to}) =>
       ast.cycles.some(group=>group.includes(from) && group.includes(to)))))
     console.log('[ast-regressions] ' + JSON.stringify(ast.regressions))
-    enforceReleaseGraph(ast)
+    const release = enforceReleaseArchitecture(ast, { classifiedMap: classified, manifests: manifestDoc })
+    console.log('[architecture-manifests] ' + JSON.stringify(release.manifests.stats))
   }
   inventory.cycles = findCycles(inventory)
   inventory.boundaryViolations = boundaryViolations(inventory)

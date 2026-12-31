@@ -1,9 +1,9 @@
-name: R4-H07-R2 isolated Windows host and joint verification
+name: R4-H07-R3 isolated Windows host and joint verification
 
 on:
   push:
     branches:
-      - codex/r4-h07-r2-isolated-20261231
+      - codex/r4-h07-r3-isolated-20261231
   workflow_dispatch:
 
 permissions:
@@ -27,7 +27,7 @@ jobs:
       - name: Run targeted offline regression tests
         shell: pwsh
         run: |
-          node --test test/t06-d04-d07-execution-defect.test.mjs
+          node --test test/t06-d04-d07-execution-defect.test.mjs test/t05-passive-observation-wiring.test.mjs test/t07-t05-a02-joint.test.mjs test/t07-r4-h07-r3-composition.test.mjs test/architecture-boundaries.test.mjs test/t02-metering-compare.test.mjs test/t02-life-journal-export.test.mjs test/t02-retained-evidence-integrity.test.mjs test/t02-r4-d02-metering-integrity.test.mjs
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
       - name: Run fixed S01-S06 isolated joint replay
