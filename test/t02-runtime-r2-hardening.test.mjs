@@ -296,6 +296,50 @@ test('R2 统一白名单与语义区分：额外字段不输出，缺失/不安�
   assert.equal(zero.totals.uncachedInputTokens, 0)
 })
 
+test('R2 真实强制终止循环写入进程后：陈旧锁回收、残尾修复并可继续追加读取', async t => {
+  const dir = tmp(t)
+  const worker = join(dir, '_loop.mjs')
+  writeFileSync(worker, `
+import { ForegroundUsageMeter } from ${JSON.stringify(METER_URL)};
+const [dataDir, account, writer] = process.argv.slice(2);
+const scope={account,generation:1,connected:true,session:{id:'S'},agent:{id:'A'}};
+let v={uncachedInputTokens:0,outputTokens:0,cacheReadTokens:0,cacheWriteTokens:0}, clock=1000, seq=0, turn=0;
+const m=new ForegroundUsageMeter({read:()=>v,now:()=>clock++,dataDir,writer,maxFileBytes:512*1024});
+for(;;){
+  turn++;
+  m.observe('c',scope,{seq:++seq,type:'turn/start',data:{turn}});
+  m.observe('c',scope,{seq:++seq,type:'assistant/message',data:{turn,usage:{inputTokens:1}}});
+  v={uncachedInputTokens:v.uncachedInputTokens+1,outputTokens:v.outputTokens+2,cacheReadTokens:0,cacheWriteTokens:0};
+  m.observe('c',scope,{seq:++seq,type:'turn/end',data:{turn,reason:{kind:'completed'}}});
+}
+`)
+  const child = spawn(process.execPath, [worker, dir, ACCOUNT, '77778888'], { stdio: ['ignore', 'ignore', 'pipe'] })
+  t.after(() => { try { child.kill('SIGKILL') } catch {} })
+  const file = ledgerFile(dir)
+  const deadline = Date.now() + 6000
+  let size = 0
+  while (Date.now() < deadline) {
+    const st = lstatSync(file, { throwIfNoEntry: false })
+    if (st && st.size > 760) { size = st.size; break }
+    await new Promise(resolve => setTimeout(resolve, 25))
+  }
+  assert.ok(size > 760, '循环写入进程应在强杀前已落盘至少两行')
+  child.kill('SIGKILL')
+  await new Promise(resolve => child.on('exit', resolve))
+  assert.ok(existsSync(file), '强杀后账本文件存在')
+  const h = harness(dir, { writer: '99990000' })
+  h.turn(1, 1)
+  const summary = h.meter.retainedSummary({ account: ACCOUNT })
+  assert.ok(summary.samples >= 3, '强杀残留的有效行与新行均可读')
+  assert.equal(summary.integrity.damagedLines, 0)
+  assert.equal(summary.integrity.invalidRows, 0)
+  assert.equal(summary.integrity.tornTail, false)
+  assert.ok(summary.totals.totalTokens > 0)
+  const doc = exportQqForegroundLedger({ dataDir: dir, account: ACCOUNT })
+  assert.equal(doc.rows.length, summary.samples)
+  assert.equal(existsSync(lockDir(dir)) ? readdirSync(lockDir(dir)).length : 0, 0)
+})
+
 test('R2 多进程竞争压力：4 进程 × 40 回合全部落盘且无缺口/坏行', async t => {
   const dir = tmp(t)
   const worker = join(dir, '_worker.mjs')
