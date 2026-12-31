@@ -1,0 +1,18 @@
+[check-all] 1/4 语法检查（192 个文件）
+[check-all] 通过：语法检查（192 个文件）
+[check-all] 2/4 发行补丁覆盖检查 (verify-patch-coverage)
+[patch-coverage] 通过: dsh-dafeiyu-life (53 个补丁文件；1 个明确保持上游原样；2 个增量同步层)
+[patch-coverage] 通过: dsh-onebot-qq (36 个补丁文件；0 个明确保持上游原样；2 个增量同步层)
+[check-all] 通过：2/4 发行补丁覆盖检查 (verify-patch-coverage)（77ms）
+[check-all] 3/4 隐私扫描 (privacy-scan)
+扫描了 268 个文本文件（跳过 .git / node_modules / reference / 备份）
+[check-all] 通过：3/4 隐私扫描 (privacy-scan)（121ms）
+[check-all] 设计基线锁定检查
+[check-all] 通过：设计基线锁定检查（50ms）
+[check-all] 4/4 离线测试（68 个测试文件）
+# tests 448
+# suites 0
+# pass 448
+# fail 0
+[check-all] 通过：4/4 离线测试（68 个测试文件）（7717ms）
+[check-all] 全部门禁通过。

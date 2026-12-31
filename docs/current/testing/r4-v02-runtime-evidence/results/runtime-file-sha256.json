@@ -1,0 +1,10 @@
+{
+  "overlay/dsh-onebot-qq/lib/bridge.js": "ee165a362a4907942b297e0784973dec917549d85d28439b5d0b3c2910de00cc",
+  "overlay/dsh-onebot-qq/lib/foreground-usage.js": "2719fc0b0d270ccfa893950ac83e60b5e4f3f1b3b7702afebb87002f85c70e55",
+  "scripts/verify-t02-token-projection-host.mjs": "9d23f2efcb9b7d40cdcf79baa0a65671e67995c28871a68625321f03750b4cfa",
+  "test/t02-foreground-ledger.test.mjs": "665a0ff84826ec35574d71d836c664b89184d9971293f6fe55676709163e7cd7",
+  "test/t02-foreground-metering-gaps.test.mjs": "d039a9409a08dffa99f960e47d2e013ce6ea64bbc711af63f34cacbd9e7f1547",
+  "test/t02-host-projection-order.test.mjs": "f336a736f0f16ef8719ad5f11bd43ba34dab72918f56cb2cb654ccf95c59c2ac",
+  "test/t02-host-usage-resilience.test.mjs": "6b3bda1dffaa8ffd88d89503519e61b872e89a404025e3a2ba2ee41e50a208de",
+  "test/t02-life-journal-metering.test.mjs": "f0eb14c9a74a2ae52125f2ff51084d950d3bfc8fec3542acc53c01634f78e41a"
+}

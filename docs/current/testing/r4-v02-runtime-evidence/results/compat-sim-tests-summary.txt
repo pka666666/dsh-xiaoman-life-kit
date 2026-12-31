@@ -1,0 +1,71 @@
+ok 1 - T02 QQ 前台保留账本：跨重启读回脱敏聚合，文件不含明文账号/会话/正文且字段白名单
+ok 2 - T02 QQ 前台保留账本：按大小两代轮转有界，旧记录被淘汰且不产生第三文件
+ok 3 - T02 QQ 前台保留账本：路径异常/写入失败不影响观察、回复与内存记录
+ok 4 - T02 去重作用域：相同代际下不同 writer 的 sample 不互相去重，同 writer 重复才去重
+ok 5 - T02/T14 采样导出：保留账本可导出为脱敏快照供对照工具使用，且拒绝空账本/非法参数/目录链接
+ok 6 - T02 覆盖缺口：未上报/投影不可用/不完整/时序不明均保持未知且不估算费用
+ok 7 - T02 时序不明：轮次不匹配先标记，后续匹配结束仍判 ambiguous；缺失序号/提前事件不猜测归属
+ok 8 - T02 作用域改变：代际/账号/会话/Agent/连接失效以 scope-changed 结束，新作用域重建基线
+ok 9 - T02 中断：新回合覆盖、移除会话、dispose 均记 interrupted；其后的新回合独立结算
+ok 10 - T02 重试：同序号重复的 turn/start、attempt、message、turn/end 与重放不重复计数、不重建基线
+ok 11 - T02 缓存：cacheReadTokens/cacheWriteTokens 计入差值；缺失、非法或回退保持未知不补零
+ok 12 - T02 重置：token 计数器回退、会话替换、代际改变后重建基线，无负值或虚假差值
+ok 13 - T02 观测失败不外溢：投影/时钟/事件载荷异常均被吞掉，不产生半条或伪造样本
+ok 14 - T02 持久化现状（特征化）：QQ 前台计量仅在内存有界保存，重建实例即丢失；不落盘、费用恒为 null
+ok 15 - T02 真实 Host 落盘流形状：compact stream 的 usage 记录（chunk.type=usage）也构成合法回执
+ok 16 - T02 Host 投影顺序(受控合成)：同一 turn/step 的最终消息替换临时 attempt，重复样本不双计，重试尝试独立累加
+ok 17 - T02 Host 投影顺序(受控合成)：累计投影跨回合以新回合基线重新起算；结束前未更新的读数保持未知而非零
+ok 18 - T02 Host 投影顺序(受控合成)：失败/取消保留已观测差值，缓存归一化零值计入；代际变更保持未知
+ok 19 - T02 Host 观测失败：onUsage 抛错/异步拒绝/永不返回/篡改对象均不改变模型结果
+ok 20 - T02 Host 观测失败：onTiming 抛错/异步拒绝/永不返回均不影响输出，失败调用仍上报阶段耗时
+ok 21 - T02 Host 缓存字段：cacheReadTokens/cacheWriteTokens 缺失保持 null，零值保留为已知，非法值单项拒绝
+ok 22 - T02 Host 异常 usage 载荷：字段 getter 抛错被吞掉并保留此前合法快照或 null，不改变业务结果
+ok 23 - T02 Host 已上报 usage 后失败或取消：保留已上报快照，取消前无 usage 保持 null（受控合成流）
+ok 24 - T02 Life 日志导出：从文件名取账号作用域、白名单字段、两代文件读取、旧行显式保留
+ok 25 - T02 Life 旧版日志行仅精确形状映射为 usage-not-reported，其他缺 usageStatus 形状仍拒绝
+ok 26 - T02 Life 日志导出：空/缺失/非法/多账号/损坏日志均报错，不输出零记录
+ok 27 - T02 Life 日志导出 CLI：成功输出 JSON、失败退出码 2 且不打印原始行
+ok 28 - T02 Life 覆盖缺口：未上报、失败前不可用、部分 usage 与缓存缺失保持未知；日汇总按已知字段样本累计
+ok 29 - T02 Life 缓存与零值：缓存读/写原样保留，合法全零仍 reported，非整数/负数/超界不伪造为零
+ok 30 - T02 Life 失败分类只落稳定类别，不落原始错误文本
+ok 31 - T02 账号作用域：仅 16 位小写十六进制 tag 可落盘；明文账号/UID/大小写变形被拒绝且不建目录
+ok 32 - T02 脱敏：提示词/回复/原始错误/供应商额外字段/明文账号与 UID 不落盘，行字段白名单固定
+ok 33 - T02 字段边界：时长夹取、非法 invocationId 由 UUID 替代、非法 at 拒写
+ok 34 - T02 持久化：同一 dataDir 重建 journal 可读取既有 JSONL（进程内重建，不代表跨进程重启实测）
+ok 35 - T02 写入权限参数：目录 0o700、文件 0o600、O_NOFOLLOW|O_APPEND 追加（参数级受控捕获）
+ok 36 - T02 符号链接与不安全路径：拒绝跟随链接、不改变链接目标、不产生新写入
+ok 37 - T02 轮转：当前文件超过 512KB 转为 .old，只保留两代；跨轮转行不丢、更早历史丢弃
+ok 38 - T02 锁：每次写入在 runtime log 锁内完成；锁失败时不抛错、不写入、不改变调用结果
+ok 39 - T02 invocationId 不内置去重：同键重复写入会重复计入 journal 日汇总（须由下游去重，见对照工具）
+ok 40 - T02 记录失败不外溢：dataDir 不可用或 tokenUsage 取值抛错时 record 返回 false 且不抛出
+ok 41 - T02 固定夹具可复现：由真实计量器在受控模拟下生成的夹具与提交文件逐字节一致
+ok 42 - T02 QQ 前台固定对照：按来源分组、覆盖/未知/失败/重试/缓存/重置与已观测用量精确可复算
+ok 43 - T02 Life 后台固定对照：去重重试、缓存缺失未知、部分 usage 不计为完整合计或目标总消耗
+ok 44 - T02 对照相同输入时所有差异为零或未知，不产生正负偏差
+ok 45 - T02 重试去重与冲突：相同事件键不重复计数；同键不同内容列出冲突且不计入确定结果
+ok 46 - T02 输入校验：非法状态/usage/费用/coverage/解析失败按原因计数并排除，不抛错、不伪造值
+ok 47 - T02 对照输出只含聚合量：不回显原始行、账号、会话或正文，不含任何金额字段
+ok 48 - T02 CLI：离线运行固定夹具，JSON 与表格输出一致；非法输入/未知格式退出码 2；不读取网络或模型
+ok 49 - T02 验收反例1：QQ 12 + Life 12 不得直接合计为 24；跨来源仅在显式提供并验证不重叠证明后允许
+ok 50 - T02 验收反例2：去重限定来源+有效代际/作用域；跨代际/跨来源同 id 不互相去重；缺失/无效代际排除出确定结论
+ok 51 - T02 验收反例3：同键数值冲突 12/22 列出冲突键与值，不采用先到值、不计入确定总数或对比结论
+ok 52 - T02 验收反例4：未知 kind/版本/结构/文件类型明确报错（非零退出/抛错），不静默解析为零记录
+ok 53 - T02 验收反例5：区分已观测样本用量与完整目标总消耗；缺口未知不计为 0，不宣称 complete total/节省
+ok 54 - R4-D02 D1a：Life totalTokens 与缓存/分类分量不一致时导出拒绝，不导出矛盾用量
+ok 55 - R4-D02 D1b：Life totalTokens 与分量不一致不得形成完整、确定的统计结果
+ok 56 - R4-D02 D2：JSON/JSONL 解析错误不回显私密原文到 Error.message 或 CLI stderr
+ok 57 - R4-D02-R3 D2b：语义校验错误对不可信 kind/schema/version 一律固定诊断，不回显任何字段值
+ok 58 - R4-D02 D3：缺少 invocationId 的记录不得产生确定的用量差值
+ok 59 - R4-D02 D4：未知 schemaVersion 显式拒绝，已知旧版本与精确旧格式仍兼容
+ok 60 - QQ malformed or wrong-account rows cannot be silently discarded
+ok 61 - QQ and Life nested raw content cannot pass through token counters
+ok 62 - bounded exports, even fully reported, do not establish complete target consumption
+ok 63 - legacy retained export metadata remains incomplete; account scope separates identical QQ writer and sample
+ok 64 - mixed tagged and old untagged QQ rows do not make a deterministic aggregate
+ok 65 - legacy document row extraction preserves retained boundary; missing record identity is incomplete
+ok 66 - rotation during a two-file read is rejected rather than combined
+ok 67 - invalid UTF-8 or oversized file fails closed, scalar metadata must not carry objects
+# tests 67
+# suites 0
+# pass 67
+# fail 0

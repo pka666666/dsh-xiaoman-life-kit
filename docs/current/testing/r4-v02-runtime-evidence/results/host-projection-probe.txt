@@ -1,0 +1,6 @@
+[t02-projection-host] PASS compact attempt stream, message replacement, duplicate ignore, missing cache buckets normalized to 0
+[t02-projection-host] PASS retry-started slot reset, independent retry accumulation, data.usage precedence
+[t02-projection-host] PASS retry-started for another step does not clear the replacement slot
+[t02-projection-host] PASS failed attempt with compact stream usage is observed (not usage-not-reported)
+[t02-projection-host] PASS late projection update stays unknown at turn end and is not attributed to a later turn
+[t02-projection-host] installed dsh-token-meter 0.3.0-rc.5; 5/5 checks passed

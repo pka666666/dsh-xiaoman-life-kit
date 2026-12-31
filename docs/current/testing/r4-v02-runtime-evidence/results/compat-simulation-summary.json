@@ -1,0 +1,44 @@
+{
+  "fixed_objects": {
+    "pr52": "f74bc6c6425f1e93f810f79637b9cb2ebe47d9ec",
+    "pr30": "9fead531dc91ac33ab5c649fd54c8309ebe8bd0d",
+    "common_ancestor": "c09587029e49a6ba87ed43ce483984eca30e0e14",
+    "pr56": "b32aad24f54a49064f06e785b1f38d6da1495c00"
+  },
+  "overlay_compat_simulation": {
+    "description": "disposable detached worktree at PR56; applied PR52 bridge delta (git diff c095..f74bc6c -- overlay/dsh-onebot-qq/lib/bridge.js) and replaced overlay/dsh-onebot-qq/lib/foreground-usage.js with PR52 version; copied 5 runtime test files and host probe; no commit/push/merge",
+    "bridge_delta_apply_check": "clean",
+    "runtime_tests": {
+      "files": 9,
+      "passed": 67,
+      "failed": 0
+    },
+    "check_all": {
+      "gates": "4/4",
+      "test_files": 76,
+      "tests": 513,
+      "passed": 513,
+      "failed": 0
+    },
+    "host_projection_probe": "5/5 PASS",
+    "verify_patch_apply_without_regenerating_final_sync": "failed",
+    "verify_patch_apply_mismatch_files": [
+      "dsh-onebot-qq: lib/bridge.js",
+      "dsh-onebot-qq: lib/foreground-usage.js"
+    ],
+    "final_sync_patch_sections": {
+      "lib/foreground-usage.js": "both add new file from /dev/null; PR52 body 229 lines vs PR56 body 116 lines -> same path/hunk block conflicts; must regenerate",
+      "lib/bridge.js": "PR52 changes class field + constructor wiring at source lines around 172-197; PR56 patch still carries memory-only field initializer at same hunk region and adds unrelated T05/T06 hunks elsewhere; do not apply PR52 patch section directly to PR56 patch; regenerate final-sync from composed overlay",
+      "other_sections_diff": [
+        "lib/async-task-runner.js",
+        "lib/client.js (only PR52)",
+        "lib/connection.js (only PR56)",
+        "lib/index.js",
+        "lib/outbound.js",
+        "lib/prompt-setup.js"
+      ]
+    },
+    "architecture_manifests_note": "PR56 has architecture manifests (runtime-resources.json / state-ownership.json); PR52 predates them and does not register the new <dshHome>/data/qq-foreground-usage ledger path or update qq.foreground-usage resource entry; composed candidate needs manifest update and AST gate"
+  },
+  "chinese_summary": "PR56 离线消费链与 PR52 逐字节一致；仅在 overlay 层叠加 PR52 运行时增量可干净应用并通过 513 项测试与 5/5 Host 探针；但 final-sync 补丁必须重生成，且需补架构所有权清单更新。"
+}
