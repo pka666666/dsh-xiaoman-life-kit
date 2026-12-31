@@ -71,6 +71,10 @@ export function openQqDurableStore({ dir, file = 'qq-bridge.sqlite', legacy = {}
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       group_id TEXT NOT NULL,
       at INTEGER NOT NULL,
+      source TEXT NOT NULL DEFAULT '',
+      message_id TEXT NOT NULL DEFAULT '',
+      turn_key TEXT NOT NULL DEFAULT '',
+      round_key TEXT NOT NULL DEFAULT '',
       redacted INTEGER NOT NULL DEFAULT 0,
       categories TEXT NOT NULL DEFAULT '[]',
       user_text TEXT,
@@ -98,6 +102,19 @@ export function openQqDurableStore({ dir, file = 'qq-bridge.sqlite', legacy = {}
     );
   `)
   try { db.exec('PRAGMA user_version = ' + QQ_STORE_SCHEMA_VERSION) } catch { /* non-fatal */ }
+  // 旧库增量迁移：保留旧行（source='' 等），新行可带稳定来源/消息身份/回合键。
+  try {
+    const columns = new Set(db.prepare('PRAGMA table_info(group_journal)').all().map(row => String(row.name)))
+    for (const [name, ddl] of [
+      ['source', "TEXT NOT NULL DEFAULT ''"],
+      ['message_id', "TEXT NOT NULL DEFAULT ''"],
+      ['turn_key', "TEXT NOT NULL DEFAULT ''"],
+      ['round_key', "TEXT NOT NULL DEFAULT ''"],
+    ]) {
+      if (!columns.has(name)) db.exec(`ALTER TABLE group_journal ADD COLUMN ${name} ${ddl}`)
+    }
+    db.exec("CREATE UNIQUE INDEX IF NOT EXISTS idx_group_journal_turn ON group_journal(group_id, turn_key) WHERE turn_key <> ''")
+  } catch { /* 旧库/只读场景下由后续查询路径保守过滤 */ }
 
   const tx = fn => {
     db.exec('BEGIN IMMEDIATE')
@@ -198,16 +215,22 @@ export function openQqDurableStore({ dir, file = 'qq-bridge.sqlite', legacy = {}
   function ownerCount() { return Number(db.prepare('SELECT COUNT(*) AS n FROM owner_journal').get()?.n || 0) }
 
   // ---- group journals ----
-  const insertGroupStmt = db.prepare('INSERT INTO group_journal(group_id, at, redacted, categories, user_text, assistant_text, created_at) VALUES (?,?,?,?,?,?,?)')
-  function appendGroupTurn(groupId, { at, redacted = false, categories = [], userText = null, assistantText = null } = {}) {
+  const insertGroupStmt = db.prepare(`INSERT OR IGNORE INTO group_journal
+    (group_id, at, source, message_id, turn_key, round_key, redacted, categories, user_text, assistant_text, created_at)
+    VALUES (?,?,?,?,?,?,?,?,?,?,?)`)
+  function appendGroupTurn(groupId, { at, source = '', messageId = '', turnKey = '', roundKey = '', redacted = false, categories = [], userText = null, assistantText = null } = {}) {
     const gid = String(groupId)
     if (!/^[0-9]{4,15}$/.test(gid)) throw new TypeError('appendGroupTurn 需要数字群号')
     return tx(() => {
-      insertGroupStmt.run(gid, Number(at) || 0, redacted ? 1 : 0, safeJson(Array.isArray(categories) ? categories : [], []),
+      const result = insertGroupStmt.run(gid, Number(at) || 0, cleanStr(source, 40), cleanStr(messageId, 80), cleanStr(turnKey, 80), cleanStr(roundKey, 120),
+        redacted ? 1 : 0, safeJson(Array.isArray(categories) ? categories : [], []),
         redacted ? null : (userText == null ? null : String(userText)), redacted ? null : (assistantText == null ? null : String(assistantText)), now())
-      db.prepare(`DELETE FROM group_journal WHERE group_id = ? AND id NOT IN (SELECT id FROM group_journal WHERE group_id = ? ORDER BY id DESC LIMIT ?)`).run(gid, gid, maxGroupTurns)
-      db.prepare(`DELETE FROM group_journal WHERE group_id NOT IN (SELECT group_id FROM group_journal GROUP BY group_id ORDER BY MAX(id) DESC LIMIT 50)`).run()
-      return true
+      const inserted = Number(result?.changes || 0) > 0
+      if (inserted) {
+        db.prepare(`DELETE FROM group_journal WHERE group_id = ? AND id NOT IN (SELECT id FROM group_journal WHERE group_id = ? ORDER BY id DESC LIMIT ?)`).run(gid, gid, maxGroupTurns)
+        db.prepare(`DELETE FROM group_journal WHERE group_id NOT IN (SELECT group_id FROM group_journal GROUP BY group_id ORDER BY MAX(id) DESC LIMIT 50)`).run()
+      }
+      return inserted
     })
   }
   function recentGroupTurns(groupId, limit = maxGroupTurns) {
@@ -215,7 +238,7 @@ export function openQqDurableStore({ dir, file = 'qq-bridge.sqlite', legacy = {}
     if (!/^[0-9]{4,15}$/.test(gid)) return []
     const rows = db.prepare('SELECT * FROM group_journal WHERE group_id = ? ORDER BY id DESC LIMIT ?').all(gid, clampInt(limit, maxGroupTurns, 1, 100))
     return rows.reverse().map(row => {
-      const out = { at: row.at, redacted: row.redacted === 1, categories: parseJson(row.categories, []) }
+      const out = { at: row.at, source: row.source || '', messageId: row.message_id || '', turnKey: row.turn_key || '', roundKey: row.round_key || '', redacted: row.redacted === 1, categories: parseJson(row.categories, []) }
       if (!out.redacted) { if (row.user_text != null) out.userText = row.user_text; if (row.assistant_text != null) out.assistantText = row.assistant_text }
       return out
     })

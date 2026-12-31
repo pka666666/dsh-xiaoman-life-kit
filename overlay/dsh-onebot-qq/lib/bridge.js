@@ -333,6 +333,7 @@ export class ChatBridge {
             },
             buildBody: (text, media, chatId) => this.buildBody(text, media, chatId),
             expandQuote: (messageId, verifiedData) => this.expandQuote(messageId, verifiedData),
+            isGroupQuoteInWindow: (chatId, messageId) => this.isGroupQuoteInWindow(chatId, messageId),
             dispatchFollowup: (chatId, text, role, nickname, options) => this.dispatchFollowup(chatId, text, role, nickname, options),
             // 群聊旁观 (#58)：mention 门 drop 点喂缓冲；seam 可选（旧测试桩缺席 = 零行为）。
             feedBystander: (chatId, entry) => this.feedBystander(chatId, entry),
@@ -1339,6 +1340,7 @@ export class ChatBridge {
         const c = this.deps.config;
         return {
             enabled: c.groupTopicContextEnabled !== false,
+            maxRounds: GROUP_TOPIC_DEFAULTS.maxRounds,
             maxMessages: c.groupTopicMaxMessages ?? GROUP_TOPIC_DEFAULTS.maxMessages,
             maxChars: c.groupTopicMaxChars ?? GROUP_TOPIC_DEFAULTS.maxChars,
             gapMinutes: c.groupTopicGapMinutes ?? GROUP_TOPIC_DEFAULTS.gapMinutes,
@@ -1360,13 +1362,25 @@ export class ChatBridge {
         if (typeof chatId !== 'string' || !chatId.startsWith('group:'))
             return;
         this.rememberGroupMessage(chatId, {
-            messageId: '',
+            messageId: meta?.messageId === undefined || meta?.messageId === null ? '' : String(meta.messageId),
             atMs: Date.now(),
             userId: '',
             nickname: '小满',
             text: meta?.text || '[发言]',
             isSelf: true,
+            source: 'qq-bot-outbound',
         });
+    }
+    /** 群聊引用是否落在本群最近 20 轮可见窗口内（窗口外引用不能旁路带入旧历史）。 */
+    isGroupQuoteInWindow(chatId, messageId) {
+        if (typeof chatId !== 'string' || !chatId.startsWith('group:'))
+            return false;
+        const opts = this.groupTopicOptions();
+        if (!opts.enabled)
+            return true;
+        if (!this.groupTopics)
+            return true;
+        return this.groupTopics.isMessageInWindow(chatId, messageId, opts, Date.now());
     }
     /** 被 @/引用/唤醒/戳一戳时：从当前这句往上回溯到边界，拼成给模型看的话题上下文。 */
     getGroupTopicContext(chatId, { excludeMessageId = '', nowMs = Date.now() } = {}) {
@@ -1380,11 +1394,11 @@ export class ChatBridge {
             return '';
         const style = this.deps.config.promptStyle === 'plain' ? 'plain' : 'tag';
         const block = formatTopicBlock(result, style);
-        this.deps.log('debug', '群聊话题回溯 ' + chatId + ': ' + result.count + ' 条 / ' + result.chars + ' 字 / 边界=' + String(result.boundary));
+        this.deps.log('debug', '群聊话题回溯 ' + chatId + ': ' + result.count + ' 条 / ' + result.roundCount + ' 轮 / ' + result.chars + ' 字 / 边界=' + String(result.boundary));
         currentTrace()?.emit('topic', {
             ok: true,
             reason: TRACE_REASONS.topicContextAttached,
-            data: { messages: result.count, chars: result.chars, truncated: result.truncated, boundary: result.boundary },
+            data: { messages: result.count, rounds: result.roundCount, chars: result.chars, truncated: result.truncated, boundary: result.boundary },
         });
         return block;
     }
@@ -2580,8 +2594,65 @@ export class ChatBridge {
         const active = this._lifeActiveTurns?.get(chatId);
         const pending = this._lifePendingTurns?.get(chatId)?.[0];
         const state = active ?? pending;
-        try { return String(this._lifeOwnerBridge()?.getPromptContext({ chatId, turnId: state?.turnId }) || ''); }
+        const args = { chatId, turnId: state?.turnId };
+        // 群聊两条上下文路径共享同一个 20 轮联合边界：QQ 内存时间线先占满它
+        // 最近覆盖的轮次；只有它没满、且未碰到空档/时长/字数边界时，Life 才
+        // 用本群持久 journal 里更早的干净轮次补齐剩余名额，并按消息身份排除
+        // 重叠行；不把两路各自 20 轮叠在一起，也不跨群/跨私聊取数。
+        if (typeof chatId === 'string' && chatId.startsWith('group:') && this.groupTopics) {
+            const opts = this.groupTopicOptions();
+            if (opts.enabled) {
+                args.maxChars = Math.max(650, Number(opts.maxChars) || 3000);
+                const full = this.groupTopics.windowInfo(chatId, { nowMs: Date.now() }, opts);
+                if (full === null) {
+                    args.maxTurns = 20;
+                }
+                else {
+                    if (full.boundary !== null)
+                        return '';
+                    const maxRounds = Math.max(1, Math.floor(Number(opts.maxRounds) || 20));
+                    const remaining = Math.max(0, maxRounds - full.roundCount);
+                    if (remaining <= 0)
+                        return '';
+                    args.maxTurns = remaining;
+                    args.excludeMessageIds = full.entries.map(entry => String(entry.messageId ?? '')).filter(Boolean);
+                    const oldest = full.entries[0];
+                    if (oldest !== undefined) {
+                        const nowMs = Date.now();
+                        const gapMinutes = Math.max(0, Number(opts.gapMinutes ?? 10) || 0);
+                        const maxAgeMinutes = Math.max(0, Number(opts.maxAgeMinutes ?? 180) || 0);
+                        args.beforeAtMs = oldest.atMs;
+                        args.gapMinutes = gapMinutes;
+                        if (maxAgeMinutes > 0)
+                            args.minAtMs = nowMs - maxAgeMinutes * 60_000;
+                    }
+                }
+            }
+        }
+        try { return String(this._lifeOwnerBridge()?.getPromptContext(args) || ''); }
         catch (error) { this.deps.log('debug', 'life prompt context failed: ' + describeError(error)); return ''; }
+    }
+    /** 从真实入站 final 里取当前群消息的 QQ message_id（跳过话题回溯虚拟信封）。 */
+    _qqGroupMidFromText(text) {
+        const re = /<user_message\b([^>]*)>([\s\S]*?)<\/user_message>/gi;
+        const raw = String(text ?? '');
+        let mid = '';
+        let match;
+        while ((match = re.exec(raw)) !== null) {
+            const attrs = match[1];
+            if (/nickname=["']群聊话题回溯["']/i.test(attrs))
+                continue;
+            const id = /\bmid=["']([^"']*)["']/i.exec(attrs);
+            if (id && id[1].trim() !== '')
+                mid = id[1].trim();
+        }
+        // promptStyle=plain：严格群抬头末尾的「，这条编号 <mid>：」。
+        const plainRe = /^\d{2}:\d{2} [^（\n]{1,40}（QQ \d{1,20}(?:，(?:成员|管理员)(?:，只回答问题)?)?）在群里(?:说|@了你)(?:，这条编号 ([^\s：，]{1,40}))?：$/gm;
+        while ((match = plainRe.exec(raw)) !== null) {
+            if (match[1] && match[1].trim() !== '')
+                mid = match[1].trim();
+        }
+        return mid;
     }
     _lifeTrackUser(chatId, event) {
         if (!this._isLifeTrackedChat(chatId)) return;
@@ -2595,7 +2666,17 @@ export class ChatBridge {
         if (!this._lifeActiveTurns) this._lifeActiveTurns = new Map();
         const messageId = String(data.id ?? data.message?.id ?? '');
         const turnId = messageId || 'qq-turn-' + String((this._lifeTurnSequence = (this._lifeTurnSequence ?? 0) + 1));
-        const state = { turnId, userText: text, messageId, at: Date.now(), replyParts: [] };
+        const isGroup = typeof chatId === 'string' && chatId.startsWith('group:');
+        const qqMessageId = isGroup ? this._qqGroupMidFromText(text) : '';
+        let roundKey = '';
+        if (isGroup && qqMessageId !== '' && typeof this.groupTopics?.roundKeyForMessage === 'function') {
+            try { roundKey = this.groupTopics.roundKeyForMessage(chatId, qqMessageId, this.groupTopicOptions()); }
+            catch { /* non-fatal: fall back to message/turn identity */ }
+        }
+        const state = {
+            turnId, userText: text, messageId, at: Date.now(), replyParts: [], replyIds: new Set(),
+            qqMessageId, source: isGroup ? 'qq-group-inbound' : '', roundKey,
+        };
         const queue = this._lifePendingTurns.get(chatId) ?? [];
         if (this._lifeActiveTurns.has(chatId) || this.chats.get(chatId)?.busy !== true) {
             queue.push(state);
@@ -2626,7 +2707,15 @@ export class ChatBridge {
         if (!text || isSilenceText(text)) return;
         const state = this._lifeActiveTurns?.get(chatId);
         if (!state) return;
-        if (!state.replyParts.includes(text)) state.replyParts.push(text);
+        // 同一条 assistant 事件重放按消息身份去重；没有身份时保留每一泡，
+        // 不用文本相等去重（允许小满连发两条一样的短气泡）。
+        const replyId = String(event?.data?.message?.id ?? '');
+        if (replyId !== '') {
+            if (!(state.replyIds instanceof Set)) state.replyIds = new Set();
+            if (state.replyIds.has(replyId)) return;
+            state.replyIds.add(replyId);
+        }
+        state.replyParts.push(text);
     }
     _lifeFinishTurn(chatId) {
         if (!this._isLifeTrackedChat(chatId)) return;
@@ -2635,10 +2724,17 @@ export class ChatBridge {
         this._lifeActiveTurns.delete(chatId);
         if (!state.userText) return;
         const bridge = this._lifeOwnerBridge();
+        const isGroup = typeof chatId === 'string' && chatId.startsWith('group:');
         const input = {
-            chatId, messageId: state.messageId || '', userText: state.userText,
+            chatId,
+            messageId: isGroup ? (state.qqMessageId || '') : (state.messageId || ''),
+            userText: state.userText,
             assistantText: state.replyParts.join('\n').trim(), at: state.at,
         };
+        if (isGroup) {
+            input.source = state.source || 'qq-group-inbound';
+            if (state.roundKey) input.roundKey = state.roundKey;
+        }
         const record = typeof bridge?.recordTurn === 'function' ? () => bridge.recordTurn(input) : (this._isOwnerLifePrivateChat(chatId) && typeof bridge?.recordOwnerTurn === 'function' ? () => bridge.recordOwnerTurn(input) : null);
         if (!record) return;
         void Promise.resolve().then(record).catch(error => this.deps.log('debug', 'life record QQ turn failed: ' + describeError(error)));
