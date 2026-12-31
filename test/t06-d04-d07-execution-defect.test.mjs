@@ -525,7 +525,7 @@ test('T06 D07 normal completed task without toolErrors keeps the original succes
             { kind: 'present', version: 'normal-version-b' },
             { name: 'apply_patch', callId: 'patch-normal', agent: { session } },
         ), true)
-        h.emitTaskEvent(rec, { seq: 3, type: 'tool/result', data: { message: { source: { kind: 'tool' }, isError: false } } })
+        h.emitTaskEvent(rec, { seq: 3, type: 'tool/result', data: { message: { source: { kind: 'tool', callId: 'patch-normal' }, isError: false } } })
         h.emitTaskEvent(rec, { seq: 4, type: 'assistant/message', data: { message: { content: [{ type: 'text', text: '正常完成的结果文本。' }] } } })
         h.emitTaskEvent(rec, { seq: 5, type: 'turn/end', data: { reason: { kind: 'completed' } } })
         rec.idle.resolve({ kind: 'completed' })
@@ -569,7 +569,7 @@ test('T06 D07 completed tool-error task with no visible text never falls back to
         rec = h.records[0]
         h.emitTaskEvent(rec, { seq: 1, type: 'turn/start', data: { turn: 1 } })
         h.emitTaskEvent(rec, { seq: 2, type: 'tool/call', data: { callId: 'patch-empty', name: 'apply_patch' } })
-        h.emitTaskEvent(rec, { seq: 3, type: 'tool/result', data: { message: { source: { kind: 'tool' }, isError: true } } })
+        h.emitTaskEvent(rec, { seq: 3, type: 'tool/result', data: { message: { source: { kind: 'tool', callId: 'patch-empty' }, isError: true } } })
         h.emitTaskEvent(rec, { seq: 4, type: 'turn/end', data: { reason: { kind: 'completed' } } })
         rec.idle.resolve({ kind: 'completed' })
         await settle(task._done)

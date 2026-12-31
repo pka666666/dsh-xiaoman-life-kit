@@ -1,0 +1,2749 @@
+{
+  "schema": 1,
+  "task": "R13-D06-TASK-EVIDENCE",
+  "generatedAt": "2026-12-31T14:53:20.583Z",
+  "startedAt": "2026-12-31T14:53:20.029Z",
+  "environment": {
+    "platform": "win32",
+    "node": "v22.23.4",
+    "hostNote": "synthetic isolated local probe; scripted host events + fake launchAgent handle + real temporary files for receipt scenarios; NOT real Host/QQ/model"
+  },
+  "candidate": "b32aad24f54a49064f06e785b1f38d6da1495c00",
+  "runner": {
+    "file": "overlay/dsh-onebot-qq/lib/async-task-runner.js",
+    "sha256": "638be43b84c66ca18966cf16842c48556acf0e60ecd3789cf38f53886f9cae65",
+    "bytes": 63947
+  },
+  "summary": {
+    "total": 28,
+    "passed": 1,
+    "failed": 27
+  },
+  "scenarios": [
+    {
+      "id": "R1-idle-no-events",
+      "title": "无回合、无事件，whenIdle 立即返回不得判完成（空 idle）",
+      "kind": "fixed-R12",
+      "durationMs": 33,
+      "observations": {
+        "launches": 1,
+        "task": {
+          "status": "completed",
+          "legacyCompletion": false,
+          "hasVisibleText": false,
+          "toolPaired": 0,
+          "toolUnpaired": 0,
+          "toolNotStarted": 0,
+          "toolOutcomeUnknown": false,
+          "result": "任务已完成（模型没有返回可见文本）",
+          "turnsStarted": 0,
+          "modelSteps": 0,
+          "toolCalls": 0,
+          "toolResults": 0,
+          "toolErrors": 0,
+          "attempts": 1,
+          "deliveryState": "sent-confirmed",
+          "notified": true,
+          "effectReceiptCount": 0,
+          "effectReceipts": []
+        },
+        "notification": "✅ 后台任务 [T1] 已完成（耗时 2ms）\n\n任务已完成（模型没有返回可见文本）",
+        "notificationCount": 1,
+        "statusQuery": {
+          "status": "completed"
+        },
+        "statusDetail": "[T1] 已完成 · 耗时 2ms · 尝试 1 次\n内容：整理会议记录并保存到文件（合成任务）\n通知：已确认发送\n执行模式：常规\n执行观测：回合 0 · 模型步骤 0 · 工具调用 0（结果 0，错误 0）\n最近一次请求提示词 Token：不可用 → 不可用（供应商上报）\n供应商累计用量：未上报\n结果：任务已完成（模型没有返回可见文本）",
+        "secondFinalizeIgnored": false,
+        "persisted": {
+          "status": "completed",
+          "result": "任务已完成（模型没有返回可见文本）"
+        }
+      },
+      "checks": [
+        {
+          "label": "launchAgent called exactly once",
+          "actual": 1,
+          "expected": 1,
+          "ok": true
+        },
+        {
+          "label": "task.status is failed",
+          "actual": "completed",
+          "expected": "failed",
+          "ok": false
+        },
+        {
+          "label": "outcome is unknown",
+          "expected": "unknown",
+          "ok": false
+        },
+        {
+          "label": "turnEndReason is missing",
+          "expected": "missing",
+          "ok": false
+        },
+        {
+          "label": "result is undefined",
+          "actual": "任务已完成（模型没有返回可见文本）",
+          "ok": false
+        },
+        {
+          "label": "turnsStarted is 0",
+          "actual": 0,
+          "expected": 0,
+          "ok": true
+        },
+        {
+          "label": "toolCalls is 0",
+          "actual": 0,
+          "expected": 0,
+          "ok": true
+        },
+        {
+          "label": "effectStatus is unknown",
+          "expected": "unknown",
+          "ok": false
+        },
+        {
+          "label": "notification starts with unknown notice",
+          "actual": false,
+          "expected": true,
+          "ok": false
+        },
+        {
+          "label": "notification explains missing turn/end",
+          "actual": false,
+          "expected": true,
+          "ok": false
+        },
+        {
+          "label": "notification has no success marker",
+          "actual": true,
+          "expected": false,
+          "ok": false
+        },
+        {
+          "label": "notification sent exactly once",
+          "actual": 1,
+          "expected": 1,
+          "ok": true
+        },
+        {
+          "label": "status query reports failed",
+          "actual": "completed",
+          "expected": "failed",
+          "ok": false
+        },
+        {
+          "label": "status query reports unknown",
+          "expected": "unknown",
+          "ok": false
+        },
+        {
+          "label": "status detail never claims success",
+          "actual": true,
+          "expected": false,
+          "ok": false
+        },
+        {
+          "label": "second finalize cannot mutate terminal result",
+          "actual": false,
+          "expected": true,
+          "ok": false
+        },
+        {
+          "label": "persisted status is failed",
+          "actual": "completed",
+          "expected": "failed",
+          "ok": false
+        },
+        {
+          "label": "persisted outcome is unknown",
+          "expected": "unknown",
+          "ok": false
+        },
+        {
+          "label": "persisted turnEndReason is missing",
+          "expected": "missing",
+          "ok": false
+        },
+        {
+          "label": "persisted result is absent",
+          "actual": "任务已完成（模型没有返回可见文本）",
+          "ok": false
+        }
+      ],
+      "pass": false
+    },
+    {
+      "id": "R2-text-only-operation-prompt",
+      "title": "操作类请求仅模型声称完成、无工具证据：只算纯对话完成，明确无实际执行证据",
+      "kind": "fixed-R12",
+      "durationMs": 11,
+      "observations": {
+        "prompt": "在工作目录创建 note.txt，写入 hello 并核对文件内容",
+        "executionMode": "complex",
+        "task": {
+          "status": "completed",
+          "legacyCompletion": false,
+          "hasVisibleText": false,
+          "toolPaired": 0,
+          "toolUnpaired": 0,
+          "toolNotStarted": 0,
+          "toolOutcomeUnknown": false,
+          "result": "已创建 note.txt 并写入 hello，文件已核对。",
+          "turnsStarted": 1,
+          "modelSteps": 1,
+          "toolCalls": 0,
+          "toolResults": 0,
+          "toolErrors": 0,
+          "attempts": 1,
+          "deliveryState": "sent-confirmed",
+          "notified": true,
+          "effectReceiptCount": 0,
+          "effectReceipts": []
+        },
+        "notification": "✅ 后台任务 [T1] 已完成（耗时 0ms）\n\n已创建 note.txt 并写入 hello，文件已核对。",
+        "statusLabel": "已完成",
+        "statusDetail": "[T1] 已完成 · 耗时 0ms · 尝试 1 次\n内容：在工作目录创建 note.txt，写入 hello 并核对文件内容\n通知：已确认发送\n执行模式：复杂任务\n执行观测：回合 1 · 模型步骤 1 · 工具调用 0（结果 0，错误 0）\n最近一次请求提示词 Token：不可用 → 不可用（供应商上报）\n供应商累计用量：未上报\n结果：已创建 note.txt 并写入 hello，文件已核对。",
+        "statusQuery": {
+          "status": "completed"
+        }
+      },
+      "checks": [
+        {
+          "label": "task.status is completed",
+          "actual": "completed",
+          "expected": "completed",
+          "ok": true
+        },
+        {
+          "label": "outcome is chat-complete (not task-complete)",
+          "expected": "chat-complete",
+          "ok": false
+        },
+        {
+          "label": "evidenceKind is text-only",
+          "expected": "text-only",
+          "ok": false
+        },
+        {
+          "label": "hasVisibleText is true",
+          "expected": true,
+          "ok": false
+        },
+        {
+          "label": "toolCalls is 0",
+          "actual": 0,
+          "expected": 0,
+          "ok": true
+        },
+        {
+          "label": "toolResults is 0",
+          "actual": 0,
+          "expected": 0,
+          "ok": true
+        },
+        {
+          "label": "toolPaired is 0",
+          "expected": 0,
+          "ok": false
+        },
+        {
+          "label": "result is the unverified model claim",
+          "actual": "已创建 note.txt 并写入 hello，文件已核对。",
+          "expected": "已创建 note.txt 并写入 hello，文件已核对。",
+          "ok": true
+        },
+        {
+          "label": "notification starts with pure-dialogue notice",
+          "actual": false,
+          "expected": true,
+          "ok": false
+        },
+        {
+          "label": "notification states no actual execution evidence",
+          "actual": false,
+          "expected": true,
+          "ok": false
+        },
+        {
+          "label": "notification has no success marker",
+          "actual": true,
+          "expected": false,
+          "ok": false
+        },
+        {
+          "label": "status label is pure-dialogue reply",
+          "actual": "已完成",
+          "expected": "已回复（纯对话）",
+          "ok": false
+        },
+        {
+          "label": "status detail labels pure-dialogue completion",
+          "actual": false,
+          "expected": true,
+          "ok": false
+        },
+        {
+          "label": "status query keeps outcome chat-complete",
+          "expected": "chat-complete",
+          "ok": false
+        }
+      ],
+      "pass": false
+    },
+    {
+      "id": "R3-empty-completed-turn",
+      "title": "只有 turn/end completed、无文本无工具：不得判完成，不再返回固定完成句",
+      "kind": "fixed-R12",
+      "durationMs": 18,
+      "observations": {
+        "task": {
+          "status": "completed",
+          "legacyCompletion": false,
+          "hasVisibleText": false,
+          "toolPaired": 0,
+          "toolUnpaired": 0,
+          "toolNotStarted": 0,
+          "toolOutcomeUnknown": false,
+          "result": "任务已完成（模型没有返回可见文本）",
+          "turnsStarted": 1,
+          "modelSteps": 1,
+          "toolCalls": 0,
+          "toolResults": 0,
+          "toolErrors": 0,
+          "attempts": 1,
+          "deliveryState": "sent-confirmed",
+          "notified": true,
+          "effectReceiptCount": 0,
+          "effectReceipts": []
+        },
+        "notification": "✅ 后台任务 [T1] 已完成（耗时 0ms）\n\n任务已完成（模型没有返回可见文本）",
+        "persistedStatus": "completed"
+      },
+      "checks": [
+        {
+          "label": "task.status is failed",
+          "actual": "completed",
+          "expected": "failed",
+          "ok": false
+        },
+        {
+          "label": "outcome is unknown",
+          "expected": "unknown",
+          "ok": false
+        },
+        {
+          "label": "turnEndReason is completed",
+          "expected": "completed",
+          "ok": false
+        },
+        {
+          "label": "evidenceKind is none",
+          "expected": "none",
+          "ok": false
+        },
+        {
+          "label": "result is undefined",
+          "actual": "任务已完成（模型没有返回可见文本）",
+          "ok": false
+        },
+        {
+          "label": "toolCalls is 0",
+          "actual": 0,
+          "expected": 0,
+          "ok": true
+        },
+        {
+          "label": "notification starts with unknown notice",
+          "actual": false,
+          "expected": true,
+          "ok": false
+        },
+        {
+          "label": "notification explains no evidence",
+          "actual": false,
+          "expected": true,
+          "ok": false
+        },
+        {
+          "label": "notification has no fixed completion sentence",
+          "actual": true,
+          "expected": false,
+          "ok": false
+        },
+        {
+          "label": "notification has no success marker",
+          "actual": true,
+          "expected": false,
+          "ok": false
+        },
+        {
+          "label": "persisted status is failed",
+          "actual": "completed",
+          "expected": "failed",
+          "ok": false
+        },
+        {
+          "label": "persisted outcome is unknown",
+          "expected": "unknown",
+          "ok": false
+        }
+      ],
+      "pass": false
+    },
+    {
+      "id": "R4-unhandled-turn-end-reasons",
+      "title": "DSH interrupted/forked/未知扩展结束原因不得归类为 completed",
+      "kind": "fixed-R12",
+      "durationMs": 46,
+      "observations": {
+        "results": [
+          {
+            "reasonKind": "interrupted",
+            "status": "completed",
+            "result": "看起来做完了。",
+            "notification": "✅ 后台任务 [T1] 已完成（耗时 1ms）\n\n看起来做完了。",
+            "notificationStartsWithUnknown": false,
+            "notificationHasSuccess": true,
+            "persistedStatus": "completed"
+          },
+          {
+            "reasonKind": "forked",
+            "status": "completed",
+            "result": "看起来做完了。",
+            "notification": "✅ 后台任务 [T1] 已完成（耗时 0ms）\n\n看起来做完了。",
+            "notificationStartsWithUnknown": false,
+            "notificationHasSuccess": true,
+            "persistedStatus": "completed"
+          },
+          {
+            "reasonKind": "plugin-extended-stop",
+            "status": "completed",
+            "result": "看起来做完了。",
+            "notification": "✅ 后台任务 [T1] 已完成（耗时 0ms）\n\n看起来做完了。",
+            "notificationStartsWithUnknown": false,
+            "notificationHasSuccess": true,
+            "persistedStatus": "completed"
+          }
+        ]
+      },
+      "checks": [
+        {
+          "label": "reason interrupted status is failed",
+          "actual": "completed",
+          "expected": "failed",
+          "ok": false
+        },
+        {
+          "label": "reason interrupted outcome is unknown",
+          "expected": "unknown",
+          "ok": false
+        },
+        {
+          "label": "reason interrupted turnEndReason is preserved",
+          "expected": "interrupted",
+          "ok": false
+        },
+        {
+          "label": "reason interrupted result is undefined",
+          "actual": "看起来做完了。",
+          "ok": false
+        },
+        {
+          "label": "reason interrupted notification starts with unknown notice",
+          "actual": false,
+          "expected": true,
+          "ok": false
+        },
+        {
+          "label": "reason interrupted notification has no success marker",
+          "actual": true,
+          "expected": false,
+          "ok": false
+        },
+        {
+          "label": "reason interrupted persisted status is failed",
+          "actual": "completed",
+          "expected": "failed",
+          "ok": false
+        },
+        {
+          "label": "reason interrupted persisted outcome is unknown",
+          "expected": "unknown",
+          "ok": false
+        },
+        {
+          "label": "reason interrupted persisted reason preserved",
+          "expected": "interrupted",
+          "ok": false
+        },
+        {
+          "label": "reason forked status is failed",
+          "actual": "completed",
+          "expected": "failed",
+          "ok": false
+        },
+        {
+          "label": "reason forked outcome is unknown",
+          "expected": "unknown",
+          "ok": false
+        },
+        {
+          "label": "reason forked turnEndReason is preserved",
+          "expected": "forked",
+          "ok": false
+        },
+        {
+          "label": "reason forked result is undefined",
+          "actual": "看起来做完了。",
+          "ok": false
+        },
+        {
+          "label": "reason forked notification starts with unknown notice",
+          "actual": false,
+          "expected": true,
+          "ok": false
+        },
+        {
+          "label": "reason forked notification has no success marker",
+          "actual": true,
+          "expected": false,
+          "ok": false
+        },
+        {
+          "label": "reason forked persisted status is failed",
+          "actual": "completed",
+          "expected": "failed",
+          "ok": false
+        },
+        {
+          "label": "reason forked persisted outcome is unknown",
+          "expected": "unknown",
+          "ok": false
+        },
+        {
+          "label": "reason forked persisted reason preserved",
+          "expected": "forked",
+          "ok": false
+        },
+        {
+          "label": "reason plugin-extended-stop status is failed",
+          "actual": "completed",
+          "expected": "failed",
+          "ok": false
+        },
+        {
+          "label": "reason plugin-extended-stop outcome is unknown",
+          "expected": "unknown",
+          "ok": false
+        },
+        {
+          "label": "reason plugin-extended-stop turnEndReason is preserved",
+          "expected": "plugin-extended-stop",
+          "ok": false
+        },
+        {
+          "label": "reason plugin-extended-stop result is undefined",
+          "actual": "看起来做完了。",
+          "ok": false
+        },
+        {
+          "label": "reason plugin-extended-stop notification starts with unknown notice",
+          "actual": false,
+          "expected": true,
+          "ok": false
+        },
+        {
+          "label": "reason plugin-extended-stop notification has no success marker",
+          "actual": true,
+          "expected": false,
+          "ok": false
+        },
+        {
+          "label": "reason plugin-extended-stop persisted status is failed",
+          "actual": "completed",
+          "expected": "failed",
+          "ok": false
+        },
+        {
+          "label": "reason plugin-extended-stop persisted outcome is unknown",
+          "expected": "unknown",
+          "ok": false
+        },
+        {
+          "label": "reason plugin-extended-stop persisted reason preserved",
+          "expected": "plugin-extended-stop",
+          "ok": false
+        }
+      ],
+      "pass": false
+    },
+    {
+      "id": "R5-tool-error-completed-status",
+      "title": "toolErrors>0：生命周期完成但 outcome=partial，T06 中性文案保留",
+      "kind": "fixed-R12",
+      "durationMs": 15,
+      "observations": {
+        "task": {
+          "status": "completed",
+          "legacyCompletion": false,
+          "hasVisibleText": false,
+          "toolPaired": 0,
+          "toolUnpaired": 0,
+          "toolNotStarted": 0,
+          "toolOutcomeUnknown": false,
+          "result": "报告可能已生成，请核对。",
+          "turnsStarted": 1,
+          "modelSteps": 1,
+          "toolCalls": 1,
+          "toolResults": 1,
+          "toolErrors": 1,
+          "attempts": 1,
+          "deliveryState": "sent-confirmed",
+          "notified": true,
+          "effectReceiptCount": 0,
+          "effectReceipts": []
+        },
+        "notification": "⚠️ 后台任务 [T1] 执行结束，实际结果待核对（工具调用报错） · 耗时 0ms\n\n执行结束，实际结果待核对（工具调用报错）：本次任务执行期间有工具调用报错，相关操作可能未完成或只部分生效，请先核对实际结果，不要仅凭任务文本认定成功。\n以下模型输出不代表实际验收结果，请先核对实际结果：\n报告可能已生成，请核对。",
+        "statusDetail": "[T1] ⚠️ 执行结束，实际结果待核对（工具调用报错） · 耗时 0ms · 尝试 1 次\n内容：修改 report.md 并生成摘要（合成）\n通知：已确认发送\n执行模式：复杂任务\n执行观测：回合 1 · 模型步骤 1 · 工具调用 1（结果 1，错误 1）\n最近一次请求提示词 Token：不可用 → 不可用（供应商上报）\n供应商累计用量：未上报\n以下模型输出不代表实际验收结果，请先核对实际结果：\n报告可能已生成，请核对。",
+        "statusQuery": {
+          "status": "completed"
+        },
+        "persistedStatus": "completed"
+      },
+      "checks": [
+        {
+          "label": "task.status is completed lifecycle",
+          "actual": "completed",
+          "expected": "completed",
+          "ok": true
+        },
+        {
+          "label": "task.outcome is partial",
+          "expected": "partial",
+          "ok": false
+        },
+        {
+          "label": "toolErrors is 1",
+          "actual": 1,
+          "expected": 1,
+          "ok": true
+        },
+        {
+          "label": "toolPaired is 1",
+          "expected": 1,
+          "ok": false
+        },
+        {
+          "label": "toolUnpaired is 0",
+          "expected": 0,
+          "ok": false
+        },
+        {
+          "label": "evidenceKind is tool-observed",
+          "expected": "tool-observed",
+          "ok": false
+        },
+        {
+          "label": "notification uses T06 neutral caveat",
+          "actual": true,
+          "expected": true,
+          "ok": true
+        },
+        {
+          "label": "notification has no success marker",
+          "actual": false,
+          "expected": false,
+          "ok": true
+        },
+        {
+          "label": "status query keeps partial outcome",
+          "expected": "partial",
+          "ok": false
+        },
+        {
+          "label": "status detail labels partial completion",
+          "actual": false,
+          "expected": true,
+          "ok": false
+        },
+        {
+          "label": "persisted status is completed",
+          "actual": "completed",
+          "expected": "completed",
+          "ok": true
+        },
+        {
+          "label": "persisted outcome is partial",
+          "expected": "partial",
+          "ok": false
+        }
+      ],
+      "pass": false
+    },
+    {
+      "id": "R6-tool-call-without-result",
+      "title": "有 tool/call 无配对 tool/result：不得判完成",
+      "kind": "fixed-R12",
+      "durationMs": 13,
+      "observations": {
+        "task": {
+          "status": "completed",
+          "legacyCompletion": false,
+          "hasVisibleText": false,
+          "toolPaired": 0,
+          "toolUnpaired": 0,
+          "toolNotStarted": 0,
+          "toolOutcomeUnknown": false,
+          "result": "完成了。",
+          "turnsStarted": 1,
+          "modelSteps": 1,
+          "toolCalls": 1,
+          "toolResults": 0,
+          "toolErrors": 0,
+          "attempts": 1,
+          "deliveryState": "sent-confirmed",
+          "notified": true,
+          "effectReceiptCount": 0,
+          "effectReceipts": []
+        },
+        "notification": "✅ 后台任务 [T1] 已完成（耗时 1ms）\n\n完成了。"
+      },
+      "checks": [
+        {
+          "label": "task.status is failed",
+          "actual": "completed",
+          "expected": "failed",
+          "ok": false
+        },
+        {
+          "label": "outcome is unknown",
+          "expected": "unknown",
+          "ok": false
+        },
+        {
+          "label": "toolCalls is 1",
+          "actual": 1,
+          "expected": 1,
+          "ok": true
+        },
+        {
+          "label": "toolResults is 0",
+          "actual": 0,
+          "expected": 0,
+          "ok": true
+        },
+        {
+          "label": "toolPaired is 0",
+          "expected": 0,
+          "ok": false
+        },
+        {
+          "label": "toolUnpaired is 1",
+          "expected": 1,
+          "ok": false
+        },
+        {
+          "label": "notification starts with unknown notice",
+          "actual": false,
+          "expected": true,
+          "ok": false
+        },
+        {
+          "label": "notification says unpaired tool call",
+          "actual": false,
+          "expected": true,
+          "ok": false
+        },
+        {
+          "label": "notification has no success marker",
+          "actual": true,
+          "expected": false,
+          "ok": false
+        }
+      ],
+      "pass": false
+    },
+    {
+      "id": "R7-uncorrelated-session-events",
+      "title": "handle 无 sessionId，事件无法关联：不得因 idle 判完成",
+      "kind": "fixed-R12",
+      "durationMs": 18,
+      "observations": {
+        "task": {
+          "status": "completed",
+          "legacyCompletion": false,
+          "hasVisibleText": false,
+          "toolPaired": 0,
+          "toolUnpaired": 0,
+          "toolNotStarted": 0,
+          "toolOutcomeUnknown": false,
+          "result": "任务已完成（模型没有返回可见文本）",
+          "turnsStarted": 0,
+          "modelSteps": 0,
+          "toolCalls": 0,
+          "toolResults": 0,
+          "toolErrors": 0,
+          "attempts": 1,
+          "deliveryState": "sent-confirmed",
+          "notified": true,
+          "effectReceiptCount": 0,
+          "effectReceipts": []
+        },
+        "notification": "✅ 后台任务 [T1] 已完成（耗时 0ms）\n\n任务已完成（模型没有返回可见文本）",
+        "turnsStarted": 0
+      },
+      "checks": [
+        {
+          "label": "task.status is failed",
+          "actual": "completed",
+          "expected": "failed",
+          "ok": false
+        },
+        {
+          "label": "outcome is unknown",
+          "expected": "unknown",
+          "ok": false
+        },
+        {
+          "label": "turnEndReason is missing",
+          "expected": "missing",
+          "ok": false
+        },
+        {
+          "label": "turnsStarted remains 0 (events uncorrelated)",
+          "actual": 0,
+          "expected": 0,
+          "ok": true
+        },
+        {
+          "label": "notification starts with unknown notice",
+          "actual": false,
+          "expected": true,
+          "ok": false
+        },
+        {
+          "label": "notification has no success marker",
+          "actual": true,
+          "expected": false,
+          "ok": false
+        },
+        {
+          "label": "persisted status is failed",
+          "actual": "completed",
+          "expected": "failed",
+          "ok": false
+        },
+        {
+          "label": "persisted outcome is unknown",
+          "expected": "unknown",
+          "ok": false
+        }
+      ],
+      "pass": false
+    },
+    {
+      "id": "C1-pure-chat-text-reply",
+      "title": "纯对话任务：文本回复 + turn/end completed 归为纯对话完成",
+      "kind": "fixed-R12",
+      "durationMs": 14,
+      "observations": {
+        "executionMode": "standard",
+        "task": {
+          "status": "completed",
+          "legacyCompletion": false,
+          "hasVisibleText": false,
+          "toolPaired": 0,
+          "toolUnpaired": 0,
+          "toolNotStarted": 0,
+          "toolOutcomeUnknown": false,
+          "result": "冒泡排序是重复比较相邻元素并在逆序时交换，使较大元素逐步“浮”到末尾的排序方法。",
+          "turnsStarted": 1,
+          "modelSteps": 1,
+          "toolCalls": 0,
+          "toolResults": 0,
+          "toolErrors": 0,
+          "attempts": 1,
+          "deliveryState": "sent-confirmed",
+          "notified": true,
+          "effectReceiptCount": 0,
+          "effectReceipts": []
+        },
+        "notification": "✅ 后台任务 [T1] 已完成（耗时 0ms）\n\n冒泡排序是重复比较相邻元素并在逆序时交换，使较大元素逐步“浮”到末尾的排序方法。",
+        "statusDetail": "[T1] 已完成 · 耗时 0ms · 尝试 1 次\n内容：用一句话解释什么是冒泡排序\n通知：已确认发送\n执行模式：常规\n执行观测：回合 1 · 模型步骤 1 · 工具调用 0（结果 0，错误 0）\n最近一次请求提示词 Token：不可用 → 不可用（供应商上报）\n供应商累计用量：未上报\n结果：冒泡排序是重复比较相邻元素并在逆序时交换，使较大元素逐步“浮”到末尾的排序方法。"
+      },
+      "checks": [
+        {
+          "label": "task.status is completed",
+          "actual": "completed",
+          "expected": "completed",
+          "ok": true
+        },
+        {
+          "label": "outcome is chat-complete",
+          "expected": "chat-complete",
+          "ok": false
+        },
+        {
+          "label": "toolCalls is 0",
+          "actual": 0,
+          "expected": 0,
+          "ok": true
+        },
+        {
+          "label": "notification starts with pure-dialogue notice",
+          "actual": false,
+          "expected": true,
+          "ok": false
+        },
+        {
+          "label": "notification has no success marker",
+          "actual": true,
+          "expected": false,
+          "ok": false
+        },
+        {
+          "label": "status query keeps chat-complete",
+          "expected": "chat-complete",
+          "ok": false
+        },
+        {
+          "label": "status detail labels pure-dialogue reply",
+          "actual": false,
+          "expected": true,
+          "ok": false
+        }
+      ],
+      "pass": false
+    },
+    {
+      "id": "C2-action-prompt-no-evidence-fields",
+      "title": "任务记录显式携带完成判定/证据字段，操作类 prompt 无证据时不是实际任务完成",
+      "kind": "fixed-R12",
+      "durationMs": 16,
+      "observations": {
+        "executionMode": "complex",
+        "plainKeys": [
+          "attempts",
+          "chatId",
+          "createdAt",
+          "delivery",
+          "deliveryState",
+          "executionMode",
+          "finishedAt",
+          "id",
+          "modelSteps",
+          "notified",
+          "ownerId",
+          "prompt",
+          "receiptMessageId",
+          "result",
+          "sessionId",
+          "startedAt",
+          "status",
+          "toolCalls",
+          "toolErrors",
+          "toolResults",
+          "turnsStarted",
+          "updatedAt"
+        ],
+        "evidenceKeys": [],
+        "task": {
+          "status": "completed",
+          "legacyCompletion": false,
+          "hasVisibleText": false,
+          "toolPaired": 0,
+          "toolUnpaired": 0,
+          "toolNotStarted": 0,
+          "toolOutcomeUnknown": false,
+          "result": "已完成。",
+          "turnsStarted": 1,
+          "modelSteps": 0,
+          "toolCalls": 0,
+          "toolResults": 0,
+          "toolErrors": 0,
+          "attempts": 1,
+          "deliveryState": "sent-confirmed",
+          "notified": true,
+          "effectReceiptCount": 0,
+          "effectReceipts": []
+        },
+        "notification": "✅ 后台任务 [T1] 已完成（耗时 0ms）\n\n已完成。"
+      },
+      "checks": [
+        {
+          "label": "task.status is completed",
+          "actual": "completed",
+          "expected": "completed",
+          "ok": true
+        },
+        {
+          "label": "outcome is chat-complete, not task-complete",
+          "expected": "chat-complete",
+          "ok": false
+        },
+        {
+          "label": "persisted shape carries evidence fields",
+          "actual": false,
+          "expected": true,
+          "ok": false
+        },
+        {
+          "label": "persisted outcome is chat-complete",
+          "expected": "chat-complete",
+          "ok": false
+        },
+        {
+          "label": "persisted evidenceKind is text-only",
+          "expected": "text-only",
+          "ok": false
+        },
+        {
+          "label": "persisted turnEndReason is completed",
+          "expected": "completed",
+          "ok": false
+        },
+        {
+          "label": "notification states no actual execution evidence",
+          "actual": false,
+          "expected": true,
+          "ok": false
+        },
+        {
+          "label": "notification has no success marker",
+          "actual": true,
+          "expected": false,
+          "ok": false
+        }
+      ],
+      "pass": false
+    },
+    {
+      "id": "E1-verified-file-no-visible-text",
+      "title": "真实文件+present 回执、无可见文本：task-complete 且通知/状态展示有效回执",
+      "kind": "fixed-R12",
+      "durationMs": 18,
+      "observations": {
+        "receiptAccepted": true,
+        "diskSha": "74f4ec3251d257bd969ad9c08b9884f88532684e8ba962efe9e3062f1ae909d4",
+        "expectedSha": "74f4ec3251d257bd969ad9c08b9884f88532684e8ba962efe9e3062f1ae909d4",
+        "diskMatchesExpected": true,
+        "task": {
+          "status": "completed",
+          "legacyCompletion": false,
+          "hasVisibleText": false,
+          "toolPaired": 0,
+          "toolUnpaired": 0,
+          "toolNotStarted": 0,
+          "toolOutcomeUnknown": false,
+          "result": "任务已完成（模型没有返回可见文本）",
+          "turnsStarted": 1,
+          "modelSteps": 1,
+          "toolCalls": 1,
+          "toolResults": 1,
+          "toolErrors": 0,
+          "attempts": 1,
+          "deliveryState": "sent-confirmed",
+          "notified": true,
+          "effectReceiptCount": 1,
+          "effectReceipts": [
+            {
+              "path": "work/note.txt",
+              "kind": "present",
+              "hasVersion": true
+            }
+          ]
+        },
+        "persistedReceipts": [
+          {
+            "callId": "call-e1",
+            "path": "work/note.txt",
+            "kind": "present",
+            "version": "74f4ec3251d257bd969ad9c08b9884f88532684e8ba962efe9e3062f1ae909d4",
+            "observedAt": 1798728800217
+          }
+        ],
+        "persistedResult": "任务已完成（模型没有返回可见文本）",
+        "notification": "✅ 后台任务 [T1] 已完成（耗时 1ms）\n\n任务已完成（模型没有返回可见文本）",
+        "statusDetail": "[T1] 已完成 · 耗时 1ms · 尝试 1 次\n内容：创建 work/note.txt 并写入固定内容（合成）\n通知：已确认发送\n执行模式：复杂任务\n执行观测：回合 1 · 模型步骤 1 · 工具调用 1（结果 1，错误 0）\n最近一次请求提示词 Token：不可用 → 不可用（供应商上报）\n供应商累计用量：未上报\n结果：任务已完成（模型没有返回可见文本）",
+        "statusQuery": {
+          "status": "completed"
+        }
+      },
+      "checks": [
+        {
+          "label": "receiptAccepted is true",
+          "actual": true,
+          "expected": true,
+          "ok": true
+        },
+        {
+          "label": "disk file matches expected sha256",
+          "actual": "74f4ec3251d257bd969ad9c08b9884f88532684e8ba962efe9e3062f1ae909d4",
+          "expected": "74f4ec3251d257bd969ad9c08b9884f88532684e8ba962efe9e3062f1ae909d4",
+          "ok": true
+        },
+        {
+          "label": "task.status is completed",
+          "actual": "completed",
+          "expected": "completed",
+          "ok": true
+        },
+        {
+          "label": "outcome is task-complete",
+          "expected": "task-complete",
+          "ok": false
+        },
+        {
+          "label": "evidenceKind is tool-observed",
+          "expected": "tool-observed",
+          "ok": false
+        },
+        {
+          "label": "hasVisibleText is false",
+          "expected": false,
+          "ok": false
+        },
+        {
+          "label": "toolPaired is 1",
+          "expected": 1,
+          "ok": false
+        },
+        {
+          "label": "effectReceiptCount is 1",
+          "actual": 1,
+          "expected": 1,
+          "ok": true
+        },
+        {
+          "label": "task.result is not a fake completion sentence",
+          "actual": "任务已完成（模型没有返回可见文本）",
+          "ok": false
+        },
+        {
+          "label": "notification starts with verified completion notice",
+          "actual": true,
+          "expected": true,
+          "ok": true
+        },
+        {
+          "label": "notification shows no-text receipt pointer",
+          "actual": false,
+          "expected": true,
+          "ok": false
+        },
+        {
+          "label": "notification displays host file receipt",
+          "actual": false,
+          "expected": true,
+          "ok": false
+        },
+        {
+          "label": "notification includes observed path",
+          "actual": false,
+          "expected": true,
+          "ok": false
+        },
+        {
+          "label": "notification omits old no-text fallback",
+          "actual": true,
+          "expected": false,
+          "ok": false
+        },
+        {
+          "label": "status detail states task-complete basis",
+          "actual": false,
+          "expected": true,
+          "ok": false
+        },
+        {
+          "label": "status detail displays receipt path",
+          "actual": true,
+          "expected": true,
+          "ok": true
+        },
+        {
+          "label": "persisted outcome is task-complete",
+          "expected": "task-complete",
+          "ok": false
+        },
+        {
+          "label": "persisted result is absent",
+          "actual": "任务已完成（模型没有返回可见文本）",
+          "ok": false
+        },
+        {
+          "label": "persisted receipt path is work/note.txt",
+          "actual": "work/note.txt",
+          "expected": "work/note.txt",
+          "ok": true
+        }
+      ],
+      "pass": false
+    },
+    {
+      "id": "S1-cancel-queued",
+      "title": "排队中取消：cancelled+cancelled，not-started，不创建 Agent",
+      "kind": "fixed-R12",
+      "durationMs": 27,
+      "observations": {
+        "cancelReply": {
+          "ok": true,
+          "status": "cancelled"
+        },
+        "second": {
+          "status": "cancelled",
+          "legacyCompletion": false,
+          "hasVisibleText": false,
+          "toolPaired": 0,
+          "toolUnpaired": 0,
+          "toolNotStarted": 0,
+          "toolOutcomeUnknown": false,
+          "error": "已取消（尚未开始执行）",
+          "effectStatus": "not-started",
+          "turnsStarted": 0,
+          "modelSteps": 0,
+          "toolCalls": 0,
+          "toolResults": 0,
+          "toolErrors": 0,
+          "attempts": 0,
+          "deliveryState": "sent-confirmed",
+          "notified": true,
+          "effectReceiptCount": 0,
+          "effectReceipts": []
+        },
+        "first": {
+          "status": "completed",
+          "legacyCompletion": false,
+          "hasVisibleText": false,
+          "toolPaired": 0,
+          "toolUnpaired": 0,
+          "toolNotStarted": 0,
+          "toolOutcomeUnknown": false,
+          "result": "第一件完成",
+          "turnsStarted": 1,
+          "modelSteps": 0,
+          "toolCalls": 0,
+          "toolResults": 0,
+          "toolErrors": 0,
+          "attempts": 1,
+          "deliveryState": "sent-confirmed",
+          "notified": true,
+          "effectReceiptCount": 0,
+          "effectReceipts": []
+        },
+        "launches": 1,
+        "secondNotification": "🛑 后台任务 [T2] 已取消。\n任务内容尚未开始执行。"
+      },
+      "checks": [
+        {
+          "label": "cancel accepted",
+          "actual": true,
+          "expected": true,
+          "ok": true
+        },
+        {
+          "label": "queued cancel status is cancelled",
+          "actual": "cancelled",
+          "expected": "cancelled",
+          "ok": true
+        },
+        {
+          "label": "queued cancel outcome is cancelled",
+          "expected": "cancelled",
+          "ok": false
+        },
+        {
+          "label": "queued cancel effectStatus is not-started",
+          "actual": "not-started",
+          "expected": "not-started",
+          "ok": true
+        },
+        {
+          "label": "only one agent was launched",
+          "actual": 1,
+          "expected": 1,
+          "ok": true
+        },
+        {
+          "label": "first task status is completed",
+          "actual": "completed",
+          "expected": "completed",
+          "ok": true
+        },
+        {
+          "label": "first task outcome is chat-complete",
+          "expected": "chat-complete",
+          "ok": false
+        },
+        {
+          "label": "second notification starts with cancelled notice",
+          "actual": true,
+          "expected": true,
+          "ok": true
+        }
+      ],
+      "pass": false
+    },
+    {
+      "id": "S2-cancel-running-partial-write",
+      "title": "运行中已发生部分写入后取消：cancelled+cancelled，effectStatus unknown，不丢磁盘证据",
+      "kind": "fixed-R12",
+      "durationMs": 19,
+      "observations": {
+        "cancelReply": {
+          "ok": true,
+          "status": "cancelling"
+        },
+        "task": {
+          "status": "cancelled",
+          "legacyCompletion": false,
+          "hasVisibleText": false,
+          "toolPaired": 0,
+          "toolUnpaired": 0,
+          "toolNotStarted": 0,
+          "toolOutcomeUnknown": false,
+          "error": "已由主人取消",
+          "effectStatus": "unknown",
+          "turnsStarted": 1,
+          "modelSteps": 1,
+          "toolCalls": 1,
+          "toolResults": 0,
+          "toolErrors": 0,
+          "attempts": 1,
+          "deliveryState": "sent-confirmed",
+          "notified": true,
+          "effectReceiptCount": 0,
+          "effectReceipts": []
+        },
+        "notification": "🛑 后台任务 [T1] 已取消。\n实际操作结果待核对：已发起的操作可能部分生效，不能视为已回滚或未执行。请先核对实际结果，再决定是否补做。",
+        "diskAfterCancel": "after-a",
+        "persistedStatus": "cancelled"
+      },
+      "checks": [
+        {
+          "label": "cancel reply is cancelling",
+          "actual": "cancelling",
+          "expected": "cancelling",
+          "ok": true
+        },
+        {
+          "label": "task.status is cancelled",
+          "actual": "cancelled",
+          "expected": "cancelled",
+          "ok": true
+        },
+        {
+          "label": "outcome is cancelled",
+          "expected": "cancelled",
+          "ok": false
+        },
+        {
+          "label": "effectStatus is unknown",
+          "actual": "unknown",
+          "expected": "unknown",
+          "ok": true
+        },
+        {
+          "label": "notification starts with cancelled notice",
+          "actual": true,
+          "expected": true,
+          "ok": true
+        },
+        {
+          "label": "notification mentions actual result must be checked",
+          "actual": true,
+          "expected": true,
+          "ok": true
+        },
+        {
+          "label": "notification has no success marker",
+          "actual": false,
+          "expected": false,
+          "ok": true
+        },
+        {
+          "label": "first file write remains on disk",
+          "actual": "after-a",
+          "expected": "after-a",
+          "ok": true
+        },
+        {
+          "label": "persisted outcome is cancelled",
+          "expected": "cancelled",
+          "ok": false
+        }
+      ],
+      "pass": false
+    },
+    {
+      "id": "S3-turn-error",
+      "title": "回合 error：failed+failed + effectStatus unknown + ❌ 失败通知",
+      "kind": "fixed-R12",
+      "durationMs": 13,
+      "observations": {
+        "task": {
+          "status": "failed",
+          "legacyCompletion": false,
+          "hasVisibleText": false,
+          "toolPaired": 0,
+          "toolUnpaired": 0,
+          "toolNotStarted": 0,
+          "toolOutcomeUnknown": false,
+          "error": "simulated boom",
+          "effectStatus": "unknown",
+          "turnsStarted": 1,
+          "modelSteps": 0,
+          "toolCalls": 0,
+          "toolResults": 0,
+          "toolErrors": 0,
+          "attempts": 1,
+          "deliveryState": "sent-confirmed",
+          "notified": true,
+          "effectReceiptCount": 0,
+          "effectReceipts": []
+        },
+        "notification": "❌ 后台任务 [T1] 执行失败（耗时 0ms）：simulated boom\n实际操作结果待核对：已发起的操作可能部分生效，不能视为已回滚或未执行。请先核对实际结果，再决定是否补做。"
+      },
+      "checks": [
+        {
+          "label": "task.status is failed",
+          "actual": "failed",
+          "expected": "failed",
+          "ok": true
+        },
+        {
+          "label": "outcome is failed",
+          "expected": "failed",
+          "ok": false
+        },
+        {
+          "label": "error is propagated",
+          "actual": "simulated boom",
+          "expected": "simulated boom",
+          "ok": true
+        },
+        {
+          "label": "effectStatus is unknown",
+          "actual": "unknown",
+          "expected": "unknown",
+          "ok": true
+        },
+        {
+          "label": "notification starts with failure notice",
+          "actual": true,
+          "expected": true,
+          "ok": true
+        },
+        {
+          "label": "notification has no success marker",
+          "actual": false,
+          "expected": false,
+          "ok": true
+        }
+      ],
+      "pass": false
+    },
+    {
+      "id": "S4-timeout",
+      "title": "执行超时：failed+failed（后台任务超时）+ effectStatus unknown",
+      "kind": "fixed-R12",
+      "durationMs": 78,
+      "observations": {
+        "task": {
+          "status": "failed",
+          "legacyCompletion": false,
+          "hasVisibleText": false,
+          "toolPaired": 0,
+          "toolUnpaired": 0,
+          "toolNotStarted": 0,
+          "toolOutcomeUnknown": false,
+          "error": "后台任务超时（60ms）；已请求取消",
+          "effectStatus": "unknown",
+          "turnsStarted": 0,
+          "modelSteps": 0,
+          "toolCalls": 0,
+          "toolResults": 0,
+          "toolErrors": 0,
+          "attempts": 1,
+          "deliveryState": "sent-confirmed",
+          "notified": true,
+          "effectReceiptCount": 0,
+          "effectReceipts": []
+        },
+        "notification": "❌ 后台任务 [T1] 执行失败（耗时 61ms）：后台任务超时（60ms）；已请求取消\n实际操作结果待核对：已发起的操作可能部分生效，不能视为已回滚或未执行。请先核对实际结果，再决定是否补做。"
+      },
+      "checks": [
+        {
+          "label": "task.status is failed",
+          "actual": "failed",
+          "expected": "failed",
+          "ok": true
+        },
+        {
+          "label": "outcome is failed",
+          "expected": "failed",
+          "ok": false
+        },
+        {
+          "label": "error starts with timeout label",
+          "actual": true,
+          "expected": true,
+          "ok": true
+        },
+        {
+          "label": "effectStatus is unknown",
+          "actual": "unknown",
+          "expected": "unknown",
+          "ok": true
+        },
+        {
+          "label": "notification starts with failure notice",
+          "actual": true,
+          "expected": true,
+          "ok": true
+        },
+        {
+          "label": "notification has no success marker",
+          "actual": false,
+          "expected": false,
+          "ok": true
+        }
+      ],
+      "pass": false
+    },
+    {
+      "id": "S5-delivery-outcome-unknown",
+      "title": "通知发送抛错：deliveryState outcome-unknown，不自动重发/不重复发送，判定不被通知失败改写",
+      "kind": "fixed-R12",
+      "durationMs": 17,
+      "observations": {
+        "task": {
+          "status": "completed",
+          "legacyCompletion": false,
+          "hasVisibleText": false,
+          "toolPaired": 0,
+          "toolUnpaired": 0,
+          "toolNotStarted": 0,
+          "toolOutcomeUnknown": false,
+          "result": "通知失败场景的文本回复",
+          "turnsStarted": 1,
+          "modelSteps": 0,
+          "toolCalls": 0,
+          "toolResults": 0,
+          "toolErrors": 0,
+          "attempts": 1,
+          "deliveryState": "outcome-unknown",
+          "notified": true,
+          "effectReceiptCount": 0,
+          "effectReceipts": []
+        },
+        "callsAfterDone": 2,
+        "callsAfterNotifyPending": 2,
+        "persistedDeliveryState": "outcome-unknown"
+      },
+      "checks": [
+        {
+          "label": "task.status is completed",
+          "actual": "completed",
+          "expected": "completed",
+          "ok": true
+        },
+        {
+          "label": "outcome remains chat-complete",
+          "expected": "chat-complete",
+          "ok": false
+        },
+        {
+          "label": "deliveryState is outcome-unknown",
+          "actual": "outcome-unknown",
+          "expected": "outcome-unknown",
+          "ok": true
+        },
+        {
+          "label": "notified flag stays true (no blind resend)",
+          "actual": true,
+          "expected": true,
+          "ok": true
+        },
+        {
+          "label": "notifyPending does not resend",
+          "actual": 2,
+          "expected": 2,
+          "ok": true
+        },
+        {
+          "label": "persisted outcome remains chat-complete",
+          "expected": "chat-complete",
+          "ok": false
+        },
+        {
+          "label": "persisted deliveryState is outcome-unknown",
+          "actual": "outcome-unknown",
+          "expected": "outcome-unknown",
+          "ok": true
+        }
+      ],
+      "pass": false
+    },
+    {
+      "id": "S6-whenIdle-throws",
+      "title": "whenIdle 抛错：failed+unknown + effectStatus unknown，不伪造失败归因或成功",
+      "kind": "fixed-R12",
+      "durationMs": 15,
+      "observations": {
+        "task": {
+          "status": "failed",
+          "legacyCompletion": false,
+          "hasVisibleText": false,
+          "toolPaired": 0,
+          "toolUnpaired": 0,
+          "toolNotStarted": 0,
+          "toolOutcomeUnknown": false,
+          "error": "idle boom",
+          "effectStatus": "unknown",
+          "turnsStarted": 0,
+          "modelSteps": 0,
+          "toolCalls": 0,
+          "toolResults": 0,
+          "toolErrors": 0,
+          "attempts": 1,
+          "deliveryState": "sent-confirmed",
+          "notified": true,
+          "effectReceiptCount": 0,
+          "effectReceipts": []
+        },
+        "notification": "❌ 后台任务 [T1] 执行失败（耗时 0ms）：idle boom\n实际操作结果待核对：已发起的操作可能部分生效，不能视为已回滚或未执行。请先核对实际结果，再决定是否补做。"
+      },
+      "checks": [
+        {
+          "label": "task.status is failed",
+          "actual": "failed",
+          "expected": "failed",
+          "ok": true
+        },
+        {
+          "label": "outcome is unknown after dispatch",
+          "expected": "unknown",
+          "ok": false
+        },
+        {
+          "label": "error includes idle boom",
+          "actual": true,
+          "expected": true,
+          "ok": true
+        },
+        {
+          "label": "effectStatus is unknown",
+          "actual": "unknown",
+          "expected": "unknown",
+          "ok": true
+        },
+        {
+          "label": "notification starts with unknown notice",
+          "actual": false,
+          "expected": true,
+          "ok": false
+        },
+        {
+          "label": "notification has no success marker",
+          "actual": false,
+          "expected": false,
+          "ok": true
+        }
+      ],
+      "pass": false
+    },
+    {
+      "id": "P1-restart-no-resume",
+      "title": "重启恢复：旧 running→failed+unknown 不重放；queued 继续；旧通知补发一次；无步骤级续做",
+      "kind": "fixed-R12",
+      "durationMs": 19,
+      "observations": {
+        "launched": [
+          "T2"
+        ],
+        "t1": {
+          "status": "failed",
+          "legacyCompletion": false,
+          "hasVisibleText": false,
+          "toolPaired": 0,
+          "toolUnpaired": 0,
+          "toolNotStarted": 0,
+          "toolOutcomeUnknown": false,
+          "error": "宿主重载或重启时任务尚未完成，已中断。",
+          "effectStatus": "unknown",
+          "turnsStarted": 1,
+          "modelSteps": 0,
+          "toolCalls": 1,
+          "toolResults": 0,
+          "toolErrors": 0,
+          "attempts": 1,
+          "deliveryState": "sent-confirmed",
+          "notified": true,
+          "effectReceiptCount": 0,
+          "effectReceipts": []
+        },
+        "t2": {
+          "status": "completed",
+          "legacyCompletion": false,
+          "hasVisibleText": false,
+          "toolPaired": 0,
+          "toolUnpaired": 0,
+          "toolNotStarted": 0,
+          "toolOutcomeUnknown": false,
+          "result": "T2 完成",
+          "turnsStarted": 1,
+          "modelSteps": 0,
+          "toolCalls": 0,
+          "toolResults": 0,
+          "toolErrors": 0,
+          "attempts": 1,
+          "deliveryState": "sent-confirmed",
+          "notified": true,
+          "effectReceiptCount": 0,
+          "effectReceipts": []
+        },
+        "t1NotificationCount": 1,
+        "t1Notification": "❌ 后台任务 [T1] 执行失败（耗时 4.0s）：宿主重载或重启时任务尚未完成，已中断。\n实际操作结果待核对：已发起的操作可能部分生效，不能视为已回滚或未执行。请先核对实际结果，再决定是否补做。",
+        "sentStableAfterSecondPending": true,
+        "persisted": {
+          "T1": {
+            "status": "failed",
+            "effectStatus": "unknown",
+            "error": "宿主重载或重启时任务尚未完成，已中断。"
+          },
+          "T2": {
+            "status": "completed"
+          }
+        },
+        "persistedT1Keys": [
+          "id",
+          "chatId",
+          "ownerId",
+          "prompt",
+          "executionMode",
+          "status",
+          "createdAt",
+          "updatedAt",
+          "notified",
+          "delivery",
+          "attempts",
+          "deliveryState",
+          "turnsStarted",
+          "modelSteps",
+          "toolCalls",
+          "toolResults",
+          "toolErrors",
+          "startedAt",
+          "finishedAt",
+          "error",
+          "effectStatus"
+        ],
+        "resumeKeys": []
+      },
+      "checks": [
+        {
+          "label": "only T2 was launched (no replay)",
+          "actual": "[\"T2\"]",
+          "expected": "[\"T2\"]",
+          "ok": true
+        },
+        {
+          "label": "T1 failed on restore",
+          "actual": "failed",
+          "expected": "failed",
+          "ok": true
+        },
+        {
+          "label": "T1 outcome is unknown",
+          "expected": "unknown",
+          "ok": false
+        },
+        {
+          "label": "T1 error mentions host restart",
+          "actual": true,
+          "expected": true,
+          "ok": true
+        },
+        {
+          "label": "T1 effectStatus is unknown",
+          "actual": "unknown",
+          "expected": "unknown",
+          "ok": true
+        },
+        {
+          "label": "T2 resumed from queue and completed",
+          "actual": "completed",
+          "expected": "completed",
+          "ok": true
+        },
+        {
+          "label": "T2 outcome is chat-complete",
+          "expected": "chat-complete",
+          "ok": false
+        },
+        {
+          "label": "T1 had no step/resume checkpoint fields",
+          "actual": 0,
+          "expected": 0,
+          "ok": true
+        },
+        {
+          "label": "T1 notification sent exactly once",
+          "actual": 1,
+          "expected": 1,
+          "ok": true
+        },
+        {
+          "label": "T1 notification starts with unknown notice",
+          "actual": false,
+          "expected": true,
+          "ok": false
+        },
+        {
+          "label": "T1 notification has no success marker",
+          "actual": false,
+          "expected": false,
+          "ok": true
+        },
+        {
+          "label": "T2 notification starts with pure-dialogue notice",
+          "actual": false,
+          "expected": true,
+          "ok": false
+        },
+        {
+          "label": "second notifyPending is idempotent",
+          "actual": true,
+          "expected": true,
+          "ok": true
+        },
+        {
+          "label": "persisted T1 status is failed",
+          "actual": "failed",
+          "expected": "failed",
+          "ok": true
+        },
+        {
+          "label": "persisted T1 outcome is unknown",
+          "expected": "unknown",
+          "ok": false
+        },
+        {
+          "label": "persisted T1 effectStatus is unknown",
+          "actual": "unknown",
+          "expected": "unknown",
+          "ok": true
+        },
+        {
+          "label": "persisted T2 outcome is chat-complete",
+          "expected": "chat-complete",
+          "ok": false
+        }
+      ],
+      "pass": false
+    },
+    {
+      "id": "P2-duplicate-identical-requests",
+      "title": "相同提示词重复 /task：仍创建两个独立任务并各执行一次（不引入请求去重）",
+      "kind": "fixed-R12",
+      "durationMs": 11,
+      "observations": {
+        "taskIds": [
+          "T1",
+          "T2"
+        ],
+        "launches": 2,
+        "statuses": [
+          "completed",
+          "completed"
+        ],
+        "outcomes": [
+          null,
+          null
+        ],
+        "notifications": [
+          1,
+          1
+        ]
+      },
+      "checks": [
+        {
+          "label": "two distinct task ids created",
+          "actual": true,
+          "expected": true,
+          "ok": true
+        },
+        {
+          "label": "two launches occurred",
+          "actual": 2,
+          "expected": 2,
+          "ok": true
+        },
+        {
+          "label": "both tasks completed lifecycle",
+          "actual": "completed,completed",
+          "expected": "completed,completed",
+          "ok": true
+        },
+        {
+          "label": "both outcomes are chat-complete",
+          "actual": "undefined,undefined",
+          "expected": "chat-complete,chat-complete",
+          "ok": false
+        },
+        {
+          "label": "both notifications have no success marker",
+          "actual": false,
+          "expected": true,
+          "ok": false
+        }
+      ],
+      "pass": false
+    },
+    {
+      "id": "N1-normal-text-reply",
+      "title": "正常文本回复（单回合多段文本，无工具）：纯对话完成且展示正常文本",
+      "kind": "added",
+      "durationMs": 16,
+      "observations": {
+        "task": {
+          "status": "completed",
+          "legacyCompletion": false,
+          "hasVisibleText": false,
+          "toolPaired": 0,
+          "toolUnpaired": 0,
+          "toolNotStarted": 0,
+          "toolOutcomeUnknown": false,
+          "result": "短波蓝光更容易被大气散射，所以天空看起来是蓝色的。",
+          "turnsStarted": 1,
+          "modelSteps": 1,
+          "toolCalls": 0,
+          "toolResults": 0,
+          "toolErrors": 0,
+          "attempts": 1,
+          "deliveryState": "sent-confirmed",
+          "notified": true,
+          "effectReceiptCount": 0,
+          "effectReceipts": []
+        },
+        "notification": "✅ 后台任务 [T1] 已完成（耗时 0ms）\n\n短波蓝光更容易被大气散射，所以天空看起来是蓝色的。"
+      },
+      "checks": [
+        {
+          "label": "task status is completed",
+          "actual": "completed",
+          "expected": "completed",
+          "ok": true
+        },
+        {
+          "label": "outcome is chat-complete",
+          "expected": "chat-complete",
+          "ok": false
+        },
+        {
+          "label": "hasVisibleText is true",
+          "expected": true,
+          "ok": false
+        },
+        {
+          "label": "result keeps latest visible text",
+          "actual": "短波蓝光更容易被大气散射，所以天空看起来是蓝色的。",
+          "expected": "短波蓝光更容易被大气散射，所以天空看起来是蓝色的。",
+          "ok": true
+        },
+        {
+          "label": "notification shows the reply text",
+          "actual": true,
+          "expected": true,
+          "ok": true
+        },
+        {
+          "label": "notification starts with pure-dialogue notice",
+          "actual": false,
+          "expected": true,
+          "ok": false
+        },
+        {
+          "label": "notification has no success marker",
+          "actual": true,
+          "expected": false,
+          "ok": false
+        }
+      ],
+      "pass": false
+    },
+    {
+      "id": "N2-real-tool-receipt-success",
+      "title": "真实配对工具成功回执 + 文本：outcome=task-complete，正常 ✅ 完成通知",
+      "kind": "added",
+      "durationMs": 15,
+      "observations": {
+        "task": {
+          "status": "completed",
+          "legacyCompletion": false,
+          "hasVisibleText": false,
+          "toolPaired": 0,
+          "toolUnpaired": 0,
+          "toolNotStarted": 0,
+          "toolOutcomeUnknown": false,
+          "result": "已读取配置：两项均为默认值。",
+          "turnsStarted": 1,
+          "modelSteps": 1,
+          "toolCalls": 1,
+          "toolResults": 1,
+          "toolErrors": 0,
+          "attempts": 1,
+          "deliveryState": "sent-confirmed",
+          "notified": true,
+          "effectReceiptCount": 0,
+          "effectReceipts": []
+        },
+        "notification": "✅ 后台任务 [T1] 已完成（耗时 0ms）\n\n已读取配置：两项均为默认值。",
+        "statusDetail": "[T1] 已完成 · 耗时 0ms · 尝试 1 次\n内容：读取配置文件并汇报\n通知：已确认发送\n执行模式：复杂任务\n执行观测：回合 1 · 模型步骤 1 · 工具调用 1（结果 1，错误 0）\n最近一次请求提示词 Token：不可用 → 不可用（供应商上报）\n供应商累计用量：未上报\n结果：已读取配置：两项均为默认值。"
+      },
+      "checks": [
+        {
+          "label": "task status is completed",
+          "actual": "completed",
+          "expected": "completed",
+          "ok": true
+        },
+        {
+          "label": "outcome is task-complete",
+          "expected": "task-complete",
+          "ok": false
+        },
+        {
+          "label": "toolPaired is 1",
+          "expected": 1,
+          "ok": false
+        },
+        {
+          "label": "toolErrors is 0",
+          "actual": 0,
+          "expected": 0,
+          "ok": true
+        },
+        {
+          "label": "evidenceKind is tool-observed",
+          "expected": "tool-observed",
+          "ok": false
+        },
+        {
+          "label": "notification starts with verified completion notice",
+          "actual": true,
+          "expected": true,
+          "ok": true
+        },
+        {
+          "label": "notification includes model text",
+          "actual": true,
+          "expected": true,
+          "ok": true
+        },
+        {
+          "label": "notification does not claim no execution evidence",
+          "actual": false,
+          "expected": false,
+          "ok": true
+        },
+        {
+          "label": "status query keeps task-complete",
+          "expected": "task-complete",
+          "ok": false
+        },
+        {
+          "label": "status detail states task-complete basis",
+          "actual": false,
+          "expected": true,
+          "ok": false
+        }
+      ],
+      "pass": false
+    },
+    {
+      "id": "N3-partial-execution",
+      "title": "部分执行（一成一败+真实文件回执）：outcome=partial，中性告警并展示回执",
+      "kind": "added",
+      "durationMs": 16,
+      "observations": {
+        "receiptAccepted": true,
+        "task": {
+          "status": "completed",
+          "legacyCompletion": false,
+          "hasVisibleText": false,
+          "toolPaired": 0,
+          "toolUnpaired": 0,
+          "toolNotStarted": 0,
+          "toolOutcomeUnknown": false,
+          "result": "已修改 b.txt，另一个操作失败。",
+          "turnsStarted": 1,
+          "modelSteps": 1,
+          "toolCalls": 2,
+          "toolResults": 2,
+          "toolErrors": 1,
+          "attempts": 1,
+          "deliveryState": "sent-confirmed",
+          "notified": true,
+          "effectReceiptCount": 1,
+          "effectReceipts": [
+            {
+              "path": "work/b.txt",
+              "kind": "present",
+              "hasVersion": true
+            }
+          ]
+        },
+        "notification": "⚠️ 后台任务 [T1] 执行结束，实际结果待核对（工具调用报错） · 耗时 1ms\n\n执行结束，实际结果待核对（工具调用报错）：本次任务执行期间有工具调用报错，相关操作可能未完成或只部分生效，请先核对实际结果，不要仅凭任务文本认定成功。\n宿主文件观察回执（仅正向证据）：\n· work/b.txt：操作后观察为存在\n未观察到回执的操作仍未知；不能据此推断其实际状态，也不要直接再次执行。\n以下模型输出不代表实际验收结果，请先核对实际结果：\n已修改 b.txt，另一个操作失败。",
+        "statusDetail": "[T1] ⚠️ 执行结束，实际结果待核对（工具调用报错） · 耗时 1ms · 尝试 1 次\n内容：修改 b.txt 并同步另一文件（合成）\n通知：已确认发送\n执行模式：复杂任务\n执行观测：回合 1 · 模型步骤 1 · 工具调用 2（结果 2，错误 1）\n最近一次请求提示词 Token：不可用 → 不可用（供应商上报）\n供应商累计用量：未上报\n以下模型输出不代表实际验收结果，请先核对实际结果：\n已修改 b.txt，另一个操作失败。\n宿主文件观察回执（仅正向证据）：\n· work/b.txt：操作后观察为存在\n未观察到回执的操作仍未知；不能据此推断其实际状态，也不要直接再次执行。"
+      },
+      "checks": [
+        {
+          "label": "receiptAccepted is true",
+          "actual": true,
+          "expected": true,
+          "ok": true
+        },
+        {
+          "label": "task status is completed lifecycle",
+          "actual": "completed",
+          "expected": "completed",
+          "ok": true
+        },
+        {
+          "label": "outcome is partial",
+          "expected": "partial",
+          "ok": false
+        },
+        {
+          "label": "toolPaired is 2 (one success, one error)",
+          "expected": 2,
+          "ok": false
+        },
+        {
+          "label": "toolErrors is 1",
+          "actual": 1,
+          "expected": 1,
+          "ok": true
+        },
+        {
+          "label": "toolUnpaired is 0",
+          "expected": 0,
+          "ok": false
+        },
+        {
+          "label": "effectReceiptCount is 1",
+          "actual": 1,
+          "expected": 1,
+          "ok": true
+        },
+        {
+          "label": "notification uses T06 neutral caveat",
+          "actual": true,
+          "expected": true,
+          "ok": true
+        },
+        {
+          "label": "notification displays host file receipt",
+          "actual": true,
+          "expected": true,
+          "ok": true
+        },
+        {
+          "label": "notification has no success marker",
+          "actual": false,
+          "expected": false,
+          "ok": true
+        },
+        {
+          "label": "status query keeps partial outcome",
+          "expected": "partial",
+          "ok": false
+        },
+        {
+          "label": "status detail states partial basis",
+          "actual": false,
+          "expected": true,
+          "ok": false
+        },
+        {
+          "label": "status detail displays receipt path",
+          "actual": true,
+          "expected": true,
+          "ok": true
+        },
+        {
+          "label": "persisted outcome is partial",
+          "expected": "partial",
+          "ok": false
+        }
+      ],
+      "pass": false
+    },
+    {
+      "id": "N4-unknown-result-recovery",
+      "title": "DSH ToolCallRecovery TOOL_OUTCOME_UNKNOWN：失败/未知，不判成功",
+      "kind": "added",
+      "durationMs": 15,
+      "observations": {
+        "task": {
+          "status": "completed",
+          "legacyCompletion": false,
+          "hasVisibleText": false,
+          "toolPaired": 0,
+          "toolUnpaired": 0,
+          "toolNotStarted": 0,
+          "toolOutcomeUnknown": false,
+          "result": "应该已经处理好了。",
+          "turnsStarted": 1,
+          "modelSteps": 0,
+          "toolCalls": 1,
+          "toolResults": 1,
+          "toolErrors": 1,
+          "attempts": 1,
+          "deliveryState": "sent-confirmed",
+          "notified": true,
+          "effectReceiptCount": 0,
+          "effectReceipts": []
+        },
+        "notification": "⚠️ 后台任务 [T1] 执行结束，实际结果待核对（工具调用报错） · 耗时 0ms\n\n执行结束，实际结果待核对（工具调用报错）：本次任务执行期间有工具调用报错，相关操作可能未完成或只部分生效，请先核对实际结果，不要仅凭任务文本认定成功。\n以下模型输出不代表实际验收结果，请先核对实际结果：\n应该已经处理好了。"
+      },
+      "checks": [
+        {
+          "label": "task status is failed",
+          "actual": "completed",
+          "expected": "failed",
+          "ok": false
+        },
+        {
+          "label": "outcome is unknown",
+          "expected": "unknown",
+          "ok": false
+        },
+        {
+          "label": "toolOutcomeUnknown is true",
+          "expected": true,
+          "ok": false
+        },
+        {
+          "label": "toolPaired is 0",
+          "expected": 0,
+          "ok": false
+        },
+        {
+          "label": "toolUnpaired is 0",
+          "expected": 0,
+          "ok": false
+        },
+        {
+          "label": "notification starts with unknown notice",
+          "actual": false,
+          "expected": true,
+          "ok": false
+        },
+        {
+          "label": "notification references TOOL_OUTCOME_UNKNOWN",
+          "actual": false,
+          "expected": true,
+          "ok": false
+        },
+        {
+          "label": "notification has no success marker",
+          "actual": false,
+          "expected": false,
+          "ok": true
+        },
+        {
+          "label": "persisted outcome is unknown",
+          "expected": "unknown",
+          "ok": false
+        },
+        {
+          "label": "persisted toolOutcomeUnknown is true",
+          "expected": true,
+          "ok": false
+        }
+      ],
+      "pass": false
+    },
+    {
+      "id": "N5-tool-not-started-recovery",
+      "title": "DSH ToolCallRecovery TOOL_NOT_STARTED：归为部分完成告警，不判实际任务完成",
+      "kind": "added",
+      "durationMs": 15,
+      "observations": {
+        "task": {
+          "status": "completed",
+          "legacyCompletion": false,
+          "hasVisibleText": false,
+          "toolPaired": 0,
+          "toolUnpaired": 0,
+          "toolNotStarted": 0,
+          "toolOutcomeUnknown": false,
+          "result": "只完成了文字部分。",
+          "turnsStarted": 1,
+          "modelSteps": 0,
+          "toolCalls": 0,
+          "toolResults": 1,
+          "toolErrors": 1,
+          "attempts": 1,
+          "deliveryState": "sent-confirmed",
+          "notified": true,
+          "effectReceiptCount": 0,
+          "effectReceipts": []
+        },
+        "notification": "⚠️ 后台任务 [T1] 执行结束，实际结果待核对（工具调用报错） · 耗时 0ms\n\n执行结束，实际结果待核对（工具调用报错）：本次任务执行期间有工具调用报错，相关操作可能未完成或只部分生效，请先核对实际结果，不要仅凭任务文本认定成功。\n以下模型输出不代表实际验收结果，请先核对实际结果：\n只完成了文字部分。"
+      },
+      "checks": [
+        {
+          "label": "task status is completed lifecycle",
+          "actual": "completed",
+          "expected": "completed",
+          "ok": true
+        },
+        {
+          "label": "outcome is partial",
+          "expected": "partial",
+          "ok": false
+        },
+        {
+          "label": "toolNotStarted is 1",
+          "expected": 1,
+          "ok": false
+        },
+        {
+          "label": "toolCalls is 0",
+          "actual": 0,
+          "expected": 0,
+          "ok": true
+        },
+        {
+          "label": "toolResults is 1",
+          "actual": 1,
+          "expected": 1,
+          "ok": true
+        },
+        {
+          "label": "notification starts with warning notice",
+          "actual": true,
+          "expected": true,
+          "ok": true
+        },
+        {
+          "label": "notification has no success marker",
+          "actual": false,
+          "expected": false,
+          "ok": true
+        }
+      ],
+      "pass": false
+    },
+    {
+      "id": "N6-restart-verified-restore",
+      "title": "重启恢复已验证完成记录：outcome/证据/回执/状态查询一致，不重新派发",
+      "kind": "added",
+      "durationMs": 19,
+      "observations": {
+        "relaunches": 0,
+        "restored": {
+          "status": "completed",
+          "legacyCompletion": false,
+          "hasVisibleText": false,
+          "toolPaired": 0,
+          "toolUnpaired": 0,
+          "toolNotStarted": 0,
+          "toolOutcomeUnknown": false,
+          "result": "任务已完成（模型没有返回可见文本）",
+          "turnsStarted": 1,
+          "modelSteps": 0,
+          "toolCalls": 1,
+          "toolResults": 1,
+          "toolErrors": 0,
+          "attempts": 1,
+          "deliveryState": "sent-confirmed",
+          "notified": true,
+          "effectReceiptCount": 1,
+          "effectReceipts": [
+            {
+              "path": "out/result.txt",
+              "kind": "present",
+              "hasVersion": true
+            }
+          ]
+        },
+        "statusDetail": "[T1] 已完成 · 耗时 1ms · 尝试 1 次\n内容：生成 out/result.txt（合成）\n通知：已确认发送\n执行模式：复杂任务\n执行观测：回合 1 · 模型步骤 0 · 工具调用 1（结果 1，错误 0）\n最近一次请求提示词 Token：不可用 → 不可用（供应商上报）\n供应商累计用量：未上报\n结果：任务已完成（模型没有返回可见文本）",
+        "statusQuery": {
+          "status": "completed"
+        },
+        "redispatched": 0
+      },
+      "checks": [
+        {
+          "label": "no relaunch after restart",
+          "actual": 0,
+          "expected": 0,
+          "ok": true
+        },
+        {
+          "label": "restored status is completed",
+          "actual": "completed",
+          "expected": "completed",
+          "ok": true
+        },
+        {
+          "label": "restored outcome is task-complete",
+          "expected": "task-complete",
+          "ok": false
+        },
+        {
+          "label": "restored turnEndReason is completed",
+          "expected": "completed",
+          "ok": false
+        },
+        {
+          "label": "restored evidenceKind is tool-observed",
+          "expected": "tool-observed",
+          "ok": false
+        },
+        {
+          "label": "restored toolPaired is 1",
+          "expected": 1,
+          "ok": false
+        },
+        {
+          "label": "restored effectReceiptCount is 1",
+          "actual": 1,
+          "expected": 1,
+          "ok": true
+        },
+        {
+          "label": "restored receipt path preserved",
+          "actual": "out/result.txt",
+          "expected": "out/result.txt",
+          "ok": true
+        },
+        {
+          "label": "restored result is absent",
+          "actual": "任务已完成（模型没有返回可见文本）",
+          "ok": false
+        },
+        {
+          "label": "status query keeps task-complete",
+          "expected": "task-complete",
+          "ok": false
+        },
+        {
+          "label": "status detail states task-complete basis",
+          "actual": false,
+          "expected": true,
+          "ok": false
+        },
+        {
+          "label": "status detail displays restored receipt",
+          "actual": true,
+          "expected": true,
+          "ok": true
+        }
+      ],
+      "pass": false
+    },
+    {
+      "id": "N7-notification-failure-task-complete",
+      "title": "实际任务完成但通知失败：outcome=task-complete 保持，deliveryState outcome-unknown，绝不重发",
+      "kind": "added",
+      "durationMs": 28,
+      "observations": {
+        "task": {
+          "status": "completed",
+          "legacyCompletion": false,
+          "hasVisibleText": false,
+          "toolPaired": 0,
+          "toolUnpaired": 0,
+          "toolNotStarted": 0,
+          "toolOutcomeUnknown": false,
+          "result": "读取结果正常。",
+          "turnsStarted": 1,
+          "modelSteps": 0,
+          "toolCalls": 1,
+          "toolResults": 1,
+          "toolErrors": 0,
+          "attempts": 1,
+          "deliveryState": "outcome-unknown",
+          "notified": true,
+          "effectReceiptCount": 0,
+          "effectReceipts": []
+        },
+        "callsAfterDone": 2,
+        "callsAfterNotifyPending": 2,
+        "persistedDeliveryState": "outcome-unknown"
+      },
+      "checks": [
+        {
+          "label": "task status is completed",
+          "actual": "completed",
+          "expected": "completed",
+          "ok": true
+        },
+        {
+          "label": "outcome remains task-complete",
+          "expected": "task-complete",
+          "ok": false
+        },
+        {
+          "label": "deliveryState is outcome-unknown",
+          "actual": "outcome-unknown",
+          "expected": "outcome-unknown",
+          "ok": true
+        },
+        {
+          "label": "notified flag stays true",
+          "actual": true,
+          "expected": true,
+          "ok": true
+        },
+        {
+          "label": "notifyPending never resends",
+          "actual": 2,
+          "expected": 2,
+          "ok": true
+        },
+        {
+          "label": "persisted outcome remains task-complete",
+          "expected": "task-complete",
+          "ok": false
+        },
+        {
+          "label": "persisted deliveryState is outcome-unknown",
+          "actual": "outcome-unknown",
+          "expected": "outcome-unknown",
+          "ok": true
+        }
+      ],
+      "pass": false
+    },
+    {
+      "id": "N8-followup-turn-missing-end",
+      "title": "follow-up 第二回合无 turn/end：不得继承上一回合 completed，判未知",
+      "kind": "added",
+      "durationMs": 14,
+      "observations": {
+        "task": {
+          "status": "completed",
+          "legacyCompletion": false,
+          "hasVisibleText": false,
+          "toolPaired": 0,
+          "toolUnpaired": 0,
+          "toolNotStarted": 0,
+          "toolOutcomeUnknown": false,
+          "result": "第二回合没有结束事件",
+          "turnsStarted": 2,
+          "modelSteps": 0,
+          "toolCalls": 0,
+          "toolResults": 0,
+          "toolErrors": 0,
+          "attempts": 1,
+          "deliveryState": "sent-confirmed",
+          "notified": true,
+          "effectReceiptCount": 0,
+          "effectReceipts": []
+        },
+        "notification": "✅ 后台任务 [T1] 已完成（耗时 0ms）\n\n第二回合没有结束事件"
+      },
+      "checks": [
+        {
+          "label": "task status is failed",
+          "actual": "completed",
+          "expected": "failed",
+          "ok": false
+        },
+        {
+          "label": "outcome is unknown",
+          "expected": "unknown",
+          "ok": false
+        },
+        {
+          "label": "turnEndReason is missing",
+          "expected": "missing",
+          "ok": false
+        },
+        {
+          "label": "turnsStarted is 2",
+          "actual": 2,
+          "expected": 2,
+          "ok": true
+        },
+        {
+          "label": "result is undefined",
+          "actual": "第二回合没有结束事件",
+          "ok": false
+        },
+        {
+          "label": "notification starts with unknown notice",
+          "actual": false,
+          "expected": true,
+          "ok": false
+        },
+        {
+          "label": "notification has no success marker",
+          "actual": true,
+          "expected": false,
+          "ok": false
+        }
+      ],
+      "pass": false
+    },
+    {
+      "id": "N9-permission-guard-boundary",
+      "title": "相邻回归：管理员私聊边界保持，非管理员/群聊不派发、不回执",
+      "kind": "added",
+      "durationMs": 0,
+      "observations": {
+        "group": {
+          "handled": true,
+          "ok": false,
+          "error": "仅管理员本人私聊可用"
+        },
+        "nonAdmin": {
+          "handled": true,
+          "ok": false,
+          "error": "仅管理员本人私聊可用"
+        },
+        "wrongOwner": {
+          "handled": true,
+          "ok": false,
+          "error": "仅管理员本人私聊可用"
+        },
+        "isAdmin": true,
+        "isNotAdmin": false,
+        "launches": 0,
+        "sentCount": 0
+      },
+      "checks": [
+        {
+          "label": "group rejected",
+          "actual": "[true,false]",
+          "expected": "[true,false]",
+          "ok": true
+        },
+        {
+          "label": "non-admin private rejected",
+          "actual": false,
+          "expected": false,
+          "ok": true
+        },
+        {
+          "label": "non-admin chat rejected",
+          "actual": false,
+          "expected": false,
+          "ok": true
+        },
+        {
+          "label": "owner admin private recognized",
+          "actual": true,
+          "expected": true,
+          "ok": true
+        },
+        {
+          "label": "other admin chat cannot be impersonated",
+          "actual": false,
+          "expected": false,
+          "ok": true
+        },
+        {
+          "label": "no agent launched",
+          "actual": 0,
+          "expected": 0,
+          "ok": true
+        },
+        {
+          "label": "no reply sent",
+          "actual": 0,
+          "expected": 0,
+          "ok": true
+        }
+      ],
+      "pass": true
+    },
+    {
+      "id": "N10-mismatched-tool-result-callid",
+      "title": "相邻回归：tool/result 的 callId 不匹配不得算配对，判未知",
+      "kind": "added",
+      "durationMs": 15,
+      "observations": {
+        "task": {
+          "status": "completed",
+          "legacyCompletion": false,
+          "hasVisibleText": false,
+          "toolPaired": 0,
+          "toolUnpaired": 0,
+          "toolNotStarted": 0,
+          "toolOutcomeUnknown": false,
+          "result": "已读取。",
+          "turnsStarted": 1,
+          "modelSteps": 0,
+          "toolCalls": 1,
+          "toolResults": 1,
+          "toolErrors": 0,
+          "attempts": 1,
+          "deliveryState": "sent-confirmed",
+          "notified": true,
+          "effectReceiptCount": 0,
+          "effectReceipts": []
+        },
+        "notification": "✅ 后台任务 [T1] 已完成（耗时 0ms）\n\n已读取。"
+      },
+      "checks": [
+        {
+          "label": "task status is failed",
+          "actual": "completed",
+          "expected": "failed",
+          "ok": false
+        },
+        {
+          "label": "outcome is unknown",
+          "expected": "unknown",
+          "ok": false
+        },
+        {
+          "label": "toolPaired is 0",
+          "expected": 0,
+          "ok": false
+        },
+        {
+          "label": "toolUnpaired is 1",
+          "expected": 1,
+          "ok": false
+        },
+        {
+          "label": "toolCalls is 1",
+          "actual": 1,
+          "expected": 1,
+          "ok": true
+        },
+        {
+          "label": "toolResults is 1",
+          "actual": 1,
+          "expected": 1,
+          "ok": true
+        },
+        {
+          "label": "notification starts with unknown notice",
+          "actual": false,
+          "expected": true,
+          "ok": false
+        },
+        {
+          "label": "notification has no success marker",
+          "actual": true,
+          "expected": false,
+          "ok": false
+        }
+      ],
+      "pass": false
+    }
+  ]
+}

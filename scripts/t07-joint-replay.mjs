@@ -292,6 +292,7 @@ async function runS01(ctx, sc, exp, env) {
         sessionId: 'sim-s01-' + task.id,
         start: async () => {
           sid = handle.sessionId
+          runner.onSessionEvent(sid, { type: 'turn/start', seq: ++turnSeq, data: {} })
           runner.onSessionEvent(sid, { type: 'assistant/message', seq: ++turnSeq, data: { message: { content: [{ type: 'text', text: '模拟清单任务完成（L1 脚本桩，未产生真实文件）' }] } } })
           runner.onSessionEvent(sid, { type: 'turn/end', seq: ++turnSeq, data: { reason: { kind: 'completed' } } })
         },
@@ -366,6 +367,7 @@ async function runS02(ctx, sc, exp, env) {
           agent.finalOrder = ordered.map(x => x.name)
           const text = sc.scriptedAgent.resultTemplate.replace('{order}', agent.finalOrder.join(' > '))
           const sid = handle.sessionId
+          runner.onSessionEvent(sid, { type: 'turn/start', seq: ++seq, data: {} })
           runner.onSessionEvent(sid, { type: 'assistant/message', seq: ++seq, data: { message: { content: [{ type: 'text', text }] } } })
           runner.onSessionEvent(sid, { type: 'turn/end', seq: ++seq, data: { reason: { kind: 'completed' } } })
         },
@@ -1101,12 +1103,14 @@ async function runS06(ctx, sc, exp, env) {
   // --- case C: execution completed, notification outcome unknown; control sent-confirmed ---
   {
     const e = exp.completedNotificationFailed
-    const makeAgent = (text) => async task => {
+    const makeAgent = (text, getRunner = () => runner) => async task => {
       const handle = {
         sessionId: 'sim-s06-c-' + task.id,
         start: async () => {
-          runner.onSessionEvent(handle.sessionId, { type: 'assistant/message', seq: 1, data: { message: { content: [{ type: 'text', text }] } } })
-          runner.onSessionEvent(handle.sessionId, { type: 'turn/end', seq: 2, data: { reason: { kind: 'completed' } } })
+          const activeRunner = getRunner()
+          activeRunner.onSessionEvent(handle.sessionId, { type: 'turn/start', seq: 1, data: {} })
+          activeRunner.onSessionEvent(handle.sessionId, { type: 'assistant/message', seq: 2, data: { message: { content: [{ type: 'text', text }] } } })
+          activeRunner.onSessionEvent(handle.sessionId, { type: 'turn/end', seq: 3, data: { reason: { kind: 'completed' } } })
         },
         whenIdle: async () => {},
         cancel: async () => {},
@@ -1173,7 +1177,7 @@ async function runS06(ctx, sc, exp, env) {
         sentCtrl.push({ chatId: targetChat, text })
         return [/已接单/.test(text) ? 'sim-ctrl-receipt' : 'sim-ctrl-notice']
       },
-      launchAgent: makeAgent(sc.completedNotificationFailed.controlResult),
+      launchAgent: makeAgent(sc.completedNotificationFailed.controlResult, () => ctrlRunner),
     })
     await ctrlRunner.start()
     const ctrlAccepted = await ctrlRunner.handleCommand({ chatId, userId: owner, text: sc.completedNotificationFailed.controlTaskText })
