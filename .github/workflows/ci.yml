@@ -12,6 +12,9 @@ jobs:
   check:
     name: check-all (windows-latest)
     runs-on: windows-latest
+    env:
+      # S11 quiet-hours/本地时钟测试按产品时区运行；GitHub Windows runner 默认 UTC。
+      TZ: Asia/Shanghai
     steps:
       - name: Checkout
         uses: actions/checkout@v4
