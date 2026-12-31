@@ -514,7 +514,7 @@ test('R13-D06 通知失败不盲重发，超时失败与 whenIdle 抛错相邻�
   assert.equal(saved.outcome, 'chat-complete')
   assert.equal(saved.deliveryState, 'outcome-unknown')
 
-  // Timeout stays failed/failed with unknown effects (adjacent regression).
+  // R15-D06: timeout after dispatch has unknown side effects -> failed/unknown (was failed/failed before the fix).
   const timeoutDir = await mkdtemp(join(tmpdir(), 'r13-d06-timeout-'))
   t.after(() => rm(timeoutDir, { recursive: true, force: true }))
   const timeoutRunner = new AsyncTaskRunner({
@@ -535,7 +535,7 @@ test('R13-D06 通知失败不盲重发，超时失败与 whenIdle 抛错相邻�
   const tTask = timeoutRunner.tasks.get(tAccepted.taskId)
   await finishTask(tTask)
   assert.equal(tTask.status, 'failed')
-  assert.equal(tTask.outcome, 'failed')
+  assert.equal(tTask.outcome, 'unknown')
   assert.equal(tTask.effectStatus, 'unknown')
   assert.match(tTask.error, /超时/)
 

@@ -137,6 +137,8 @@ test('B03 任务执行超时与创建执行会话超时均以失败终态结束'
     const rec = h.records[0]
     await settle(task._done)
     assert.equal(task.status, 'failed')
+    assert.equal(task.outcome, 'unknown')
+    assert.equal(task.effectStatus, 'unknown')
     assert.match(task.error, /^后台任务超时（60ms）/)
     assert.equal(task.timeoutRequested, undefined, 'finalize clears internal markers')
     assert.equal(task.runtimeContext.lifecycle, 'failed')
@@ -144,8 +146,11 @@ test('B03 任务执行超时与创建执行会话超时均以失败终态结束'
     assert.equal(rec.disposed, 1)
     const done = notifications(h, task.id)
     assert.equal(done.length, 1)
-    assert.match(done[0].text, /^❌ 后台任务 \[T1\] 执行失败/)
+    // R15-D06: the session was dispatched before the timeout, so side effects are unknown, not an ordinary failure.
+    assert.match(done[0].text, /^⚠️ 后台任务 \[T1\] 执行结果未知/)
     assert.match(done[0].text, /超时/)
+    assert.match(done[0].text, /实际操作结果待核对/)
+    assert.doesNotMatch(done[0].text, /✅|已完成/)
     assert.match(h.dispatch(rec), /已取消|已结束/)
     assert.equal(h.runner.active.size + h.runner.bySession.size, 0)
   } finally { await h.stop() }
@@ -159,6 +164,7 @@ test('B03 任务执行超时与创建执行会话超时均以失败终态结束'
     const task = c.task(accepted.taskId)
     await settle(task._done)
     assert.equal(task.status, 'failed')
+    assert.equal(task.outcome, 'failed')
     assert.match(task.error, /后台任务超时（60ms）：创建执行会话未能及时完成/)
     assert.equal(task.runtimeContext.lifecycle, 'failed')
     assert.equal(c.records.length, 0)
