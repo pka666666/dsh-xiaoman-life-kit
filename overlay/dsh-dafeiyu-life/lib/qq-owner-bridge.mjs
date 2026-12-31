@@ -43,6 +43,7 @@ function buildOwnerVoiceStyleCandidates(store, chatId, turn, user, reply) {
 }
 export function createQQOwnerBridge({ dataDir, getConfig = () => ({}), refreshConfig, getVoice, getLongTermMemory, getMemoryRetriever, getEpisodeRecall, getMemoryGuard, invokeModel, onMood, onVoiceStyleProposals, recordEpisode, sendOwnerPrivate, getTransport, getOwnerId, describeQqImage: describeQqImageImpl, ownerAgreement, ownerAgreementTool, storeOptions = {}, logger = console, now = () => Date.now() } = {}) {
   if (!dataDir) throw new TypeError('QQ 桥需要 dataDir')
+  const warn = msg => { try { logger?.warn?.('QQ共享通道：' + msg) } catch { /* ignore */ } }
   const policyDir = path.join(dataDir, 'memory-policy')
   const legacy = {
     journalFile: path.join(policyDir, 'qq-owner-journal.json'),
@@ -52,13 +53,12 @@ export function createQQOwnerBridge({ dataDir, getConfig = () => ({}), refreshCo
   }
   let store
   try {
-    store = openQqDurableStore({ dir: policyDir, legacy, now, ...storeOptions })
+    store = openQqDurableStore({ dir: policyDir, legacy, now, warn, ...storeOptions })
   } catch (error) {
     throw new Error('QQ 桥持久库打不开（需要 Node.js >= 22.5 的 node:sqlite）：' + String(error?.message || error).slice(0, 160))
   }
   const stats = { turns: 0, journaled: 0, redacted: 0, factsAttempted: 0, factsSaved: 0, prepared: 0, recallHits: 0, semanticExtracted: 0, semanticMemories: 0, semanticRejected: 0, moodsUpdated: 0, episodesRecorded: 0, episodeErrors: 0, groupTurns: 0, groupRedacted: 0, proactiveQueued: 0, proactiveSent: 0, duplicateTurns: 0, errors: 0, since: now() }
   const recallByTurn = new Map(), queryByTurn = new Map(); let legacyTurnKey = '', recallSequence = 0, closed = false
-  const warn = msg => { try { logger?.warn?.('QQ共享通道：' + msg) } catch { /* ignore */ } }
   const enabled = () => { try { const c = getConfig(); return c?.masterEnabled !== false && c?.qqOwnerShareEnabled !== false } catch { return true } }
   const boundOwner = () => {
     try {
@@ -342,7 +342,8 @@ export function createQQOwnerBridge({ dataDir, getConfig = () => ({}), refreshCo
   function checkBasis(basis) {
     try {
       if (!basis) return 'invalid' // legacy unbound reflection, never guess from its body
-      const parsed = JSON.parse(basis)
+      let parsed
+      try { parsed = JSON.parse(basis) } catch { return 'malformed' } // unparseable envelope is permanently invalid, not a transient read failure
       if (!Array.isArray(parsed) || parsed.length !== 2 || typeof parsed[0] !== 'string' || !/^[a-f0-9]{64}$/.test(parsed[1])) return 'invalid'
       const result = getLongTermMemory?.()?.readReflectionShareBasis?.(parsed[0])
       if (result?.status === 'invalid') return 'invalid'
@@ -355,6 +356,7 @@ export function createQQOwnerBridge({ dataDir, getConfig = () => ({}), refreshCo
       enqueueOutbox: store.enqueueOutbox.bind(store),
       outboxPendingCount: store.outboxPendingCount.bind(store),
       claimNextOutbox: store.claimNextOutbox.bind(store),
+      markOutboxDispatched: store.markOutboxDispatched.bind(store),
       completeOutbox: store.completeOutbox.bind(store),
       failOutbox: store.failOutbox.bind(store),
       getMeta: store.getMeta.bind(store),

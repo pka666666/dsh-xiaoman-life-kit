@@ -41,7 +41,7 @@ test('outbox gets only scoped dependencies and preserves the sender receiver', a
     ])
     assert.deepEqual(Reflect.ownKeys(deps.store).sort(), [
       'claimNextOutbox', 'completeOutbox', 'enqueueOutbox', 'failOutbox',
-      'getMeta', 'getMetaNumber', 'outboxPendingCount', 'setMeta'
+      'getMeta', 'getMetaNumber', 'markOutboxDispatched', 'outboxPendingCount', 'setMeta'
     ])
     assert.equal(typeof deps.resolveSender(), 'function')
     assert.equal(bridge.queueProactive('offline test').queued, true)
