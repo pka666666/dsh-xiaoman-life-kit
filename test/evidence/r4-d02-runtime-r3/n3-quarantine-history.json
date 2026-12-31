@@ -1,0 +1,69 @@
+{
+  "meta": {
+    "task": "R4-D02-RUNTIME-R3",
+    "baseline": "6bc1ca7a33cb852a930387ae9b39c5e6ef0f72d0",
+    "platform": "win32",
+    "node": "v22.23.4",
+    "osRelease": "Windows NTFS isolated temp dirs",
+    "syntheticOnly": true,
+    "noRealAccountOrBilling": true,
+    "generatedAt": "2026-12-31T18:39:56.122Z"
+  },
+  "quarantinePruningHistory": {
+    "rounds": [
+      {
+        "round": 1,
+        "activeFiles": 1,
+        "activeBytes": 2097152,
+        "totalFiles": 1,
+        "prunedFiles": 0
+      },
+      {
+        "round": 2,
+        "activeFiles": 2,
+        "activeBytes": 4194304,
+        "totalFiles": 2,
+        "prunedFiles": 0
+      },
+      {
+        "round": 3,
+        "activeFiles": 2,
+        "activeBytes": 4194304,
+        "totalFiles": 3,
+        "prunedFiles": 1
+      },
+      {
+        "round": 4,
+        "activeFiles": 2,
+        "activeBytes": 4194304,
+        "totalFiles": 4,
+        "prunedFiles": 2
+      }
+    ],
+    "summaryHistory": {
+      "known": true,
+      "activeFiles": 2,
+      "activeBytes": 4194304,
+      "totalFiles": 4,
+      "totalBytes": 8388608,
+      "prunedFiles": 2,
+      "prunedBytes": 4194304,
+      "firstQuarantinedAt": "2026-12-31T18:39:46.455Z",
+      "lastQuarantinedAt": "2026-12-31T18:39:46.549Z",
+      "lastPrunedAt": "2026-12-31T18:39:46.549Z"
+    },
+    "flat": {
+      "totalFiles": 4,
+      "totalBytes": 8388608,
+      "prunedFiles": 2,
+      "prunedBytes": 4194304,
+      "firstAt": "2026-12-31T18:39:46.455Z",
+      "lastAt": "2026-12-31T18:39:46.549Z",
+      "lastPrunedAt": "2026-12-31T18:39:46.549Z"
+    },
+    "restartHistoryMatches": true,
+    "exportHistoryMatches": true,
+    "summaryState": "quarantined",
+    "exportState": "quarantined"
+  }
+}

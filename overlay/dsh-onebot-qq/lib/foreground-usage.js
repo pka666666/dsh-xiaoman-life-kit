@@ -3,15 +3,26 @@
 // Optional bounded per-account JSONL retention keeps sanitized samples across
 // restarts; ledger failures are swallowed and never change session behavior.
 //
-// Durability model (minimal adaptation of the existing append-only JSONL files
-// and the repository's established durable-lock protocol):
+// Durability model (minimal in-format hardening of the existing append-only
+// JSONL files; no storage format replacement or new runtime dependency):
 // - one per-account lock with a random ownership token serializes
-//   rotate/repair/append across processes of this user. Stale locks are only
-//   reclaimed when the recorded owner PID is confirmed dead, removal is
-//   serialized through an exclusive reclaim guard with an ownership recheck,
-//   and every wait/retry path is strictly deadline-bounded. Abnormal lock
-//   paths (directory/symlink/hardlink) are never deleted or awaited forever:
-//   persistence fails closed and records a sanitized gap reason;
+//   rotate/repair/append across processes of this user. The complete owner
+//   payload is published atomically (temp file + hardlink, so a live lock can
+//   never be observed empty/truncated). Dead-owner locks are reclaimed without
+//   a persistent reclaim guard by an exclusive hardlink claim with ownership
+//   re-verification; legacy .reclaim leftovers never block recovery and are
+//   cleaned without following links. Empty/malformed locks and aged live-PID
+//   locks (possible PID reuse) are never stolen; they fail closed as explicit
+//   maintenance-needed state and durable gap records. Every wait/retry path is
+//   strictly deadline-bounded. Abnormal lock paths (directory/symlink/
+//   hardlink) are never deleted or awaited forever: persistence fails closed
+//   and records a sanitized gap reason;
+// - an owner-only sidecar state directory (bounded atomic JSON + append-only
+//   gap event journal under the same ACL/lock rules) records writer high-water
+//   marks, persisted/skipped counters with reasons and quarantine/pruning
+//   history so gaps and trimmed quarantine data remain auditable after restart.
+//   When the ACL cannot be verified, nothing is written anywhere (no bypass)
+//   and the limitation is surfaced rather than claiming exact health;
 // - a torn tail left by a crash is repaired before the next append (a complete
 //   row without its newline is terminated, anything else is truncated back to
 //   the last complete line) so later records stay readable;
@@ -29,8 +40,8 @@
 //   DACL through a short-lived helper process with a bounded wait. If the DACL
 //   cannot be applied and verified, no ledger data is written and a gap is
 //   recorded. This is never allowed to turn into an unbounded foreground wait.
-import {lstatSync,mkdirSync,openSync,closeSync,writeSync,readSync,fsyncSync,fstatSync,ftruncateSync,readFileSync,readdirSync,renameSync,unlinkSync,rmdirSync,chmodSync,rmSync,existsSync,constants as fsConstants} from 'node:fs'
-import {join} from 'node:path'
+import {lstatSync,mkdirSync,openSync,closeSync,writeSync,readSync,fsyncSync,fstatSync,ftruncateSync,readFileSync,readdirSync,renameSync,unlinkSync,rmdirSync,chmodSync,rmSync,existsSync,linkSync,constants as fsConstants} from 'node:fs'
+import {join,dirname,basename} from 'node:path'
 import {spawn} from 'node:child_process'
 import {createHash,randomBytes} from 'node:crypto'
 import {tmpdir} from 'node:os'
@@ -67,18 +78,30 @@ const sameScope = (a,b) => scopeValid(b) && a.account === b.account && a.generat
 
 export const LEDGER_DIR='qq-foreground-usage';
 export const LEDGER_LOCK_DIR='qq-foreground-usage-locks';
+export const LEDGER_STATE_DIR='qq-foreground-usage-state';
 const LEDGER_MAX_FILE=512*1024;
 export const LEDGER_MAX_READ=2*1024*1024;
 export const LEDGER_TAG=/^[a-f0-9]{16}$/;
 const LEDGER_WRITER=/^[a-f0-9]{8}$/;
 const LEDGER_LOCK_SUFFIX='.lock';
 const LEDGER_LOCK_TIMEOUT_MS=800;
+// A lock file is published atomically with a complete owner payload. Any lock
+// without a parseable owner (empty/truncated) or an owner PID that is alive but
+// older than this budget is never stolen; it is surfaced as maintenance-needed.
+const LEDGER_LOCK_STALE_MS=30000;
+const LEDGER_LOCK_CLAIM_SUFFIX='.claim-';
+const PROCESS_STARTED_AT=Math.floor(Date.now()-process.uptime()*1000);
+const heldLockTokens=new Set();
 // Sub-millisecond retry avoids the ~15ms Windows timer quantization of
 // Atomics.wait(ms>=1), which otherwise lets the releasing process reacquire
 // the lock before sleeping waiters wake and starves peers into lock-busy.
 const LEDGER_LOCK_RETRY_MS=0.5;
 const LEDGER_RELEASE_YIELD_MS=1;
 const LEDGER_RECLAIM_SUFFIX='.reclaim';
+const LEDGER_META_MAX=128*1024;
+const LEDGER_EVENTS_MAX=128*1024;
+const LEDGER_META_WRITERS_MAX=1024;
+const LEDGER_SKIP_REASONS=new Set(['invalid-clock','ledger-path-unsafe','acl-unverified','lock-busy','lock-path-unsafe','quarantine-limit','ledger-file-unsafe','persist-error']);
 const LEDGER_ACL_TIMEOUT_MS=1200;
 export const LEDGER_QUARANTINE_MAX_FILES=2;
 export const LEDGER_QUARANTINE_MAX_BYTES=4*1024*1024;
@@ -196,7 +219,8 @@ const summarize=rows=>{
     return {samples:rows.length,observed:observed.length,unknown:rows.length-observed.length,totals,cost:null};
 };
 // Per-writer sample counters expose evicted/truncated samples without trusting
-// the bounded window to be complete.
+// the bounded window to be complete. When a durable writer registry exists the
+// result also accounts for writers whose rows were completely evicted.
 export function scanGaps(rows){
     const byWriter=new Map();
     for(const row of rows){
@@ -214,11 +238,349 @@ export function scanGaps(rows){
     }
     return {evictedOrMissingSamples:missing,duplicateSamples:duplicates,windowComplete:false};
 }
+const emptyMeta=tag=>({kind:'qq-foreground-usage-meta',schema:1,accountTag:tag,writers:{},
+    persistedSamples:0,skippedSamples:0,skippedByReason:{},
+    quarantine:{totalFiles:0,totalBytes:0,prunedFiles:0,prunedBytes:0,firstAt:null,lastAt:null,lastPrunedAt:null},writersOverflow:false});
+const safeCount=n=>Number.isSafeInteger(n)&&n>=0;
+const cloneMeta=meta=>({kind:meta.kind,schema:meta.schema,accountTag:meta.accountTag,
+    writers:Object.fromEntries(Object.entries(meta.writers).map(([k,v])=>[k,{maxSample:v.maxSample,persisted:v.persisted}])),
+    persistedSamples:meta.persistedSamples,skippedSamples:meta.skippedSamples,
+    skippedByReason:{...meta.skippedByReason},quarantine:{...meta.quarantine},writersOverflow:!!meta.writersOverflow});
+function normalizeMeta(raw,tag){
+    if(!isRecord(raw)||raw.kind!=='qq-foreground-usage-meta'||raw.schema!==1||raw.accountTag!==tag) return null;
+    const meta=emptyMeta(tag);
+    meta.persistedSamples=safeCount(raw.persistedSamples)?raw.persistedSamples:0;
+    meta.skippedSamples=safeCount(raw.skippedSamples)?raw.skippedSamples:0;
+    meta.writersOverflow=raw.writersOverflow===true;
+    if(isRecord(raw.writers)){
+        for(const [writer,value] of Object.entries(raw.writers)){
+            if(!LEDGER_WRITER.test(writer)||!isRecord(value)) continue;
+            if(!safeCount(value.maxSample)||!safeCount(value.persisted)) continue;
+            meta.writers[writer]={maxSample:value.maxSample,persisted:value.persisted};
+        }
+    }
+    if(isRecord(raw.skippedByReason)){
+        for(const [reason,n] of Object.entries(raw.skippedByReason)){
+            if(LEDGER_SKIP_REASONS.has(reason)&&safeCount(n)) meta.skippedByReason[reason]=n;
+        }
+    }
+    const q=raw.quarantine;
+    if(isRecord(q)){
+        const iso=v=>typeof v==='string'&&LEDGER_AT.test(v)&&Number.isFinite(Date.parse(v))?v:null;
+        for(const key of ['totalFiles','totalBytes','prunedFiles','prunedBytes'])
+            meta.quarantine[key]=safeCount(q[key])?q[key]:0;
+        meta.quarantine.firstAt=iso(q.firstAt);
+        meta.quarantine.lastAt=iso(q.lastAt);
+        meta.quarantine.lastPrunedAt=iso(q.lastPrunedAt);
+    }
+    return meta;
+}
+function parseEventLine(line,tag){
+    try{
+        const event=JSON.parse(line);
+        if(!isRecord(event)||typeof event.writer!=='string'||!LEDGER_WRITER.test(event.writer)||
+            !Number.isSafeInteger(event.sample)||event.sample<=0||!LEDGER_SKIP_REASONS.has(event.reason)) return null;
+        return {writer:event.writer,sample:event.sample,reason:event.reason};
+    }catch{return null;}
+}
+const applyEventsToMeta=(meta,events)=>{
+    for(const event of events){
+        const writer=meta.writers[event.writer];
+        if(writer){
+            if(event.sample>writer.maxSample) writer.maxSample=event.sample;
+        }else if(Object.keys(meta.writers).length<LEDGER_META_WRITERS_MAX){
+            meta.writers[event.writer]={maxSample:event.sample,persisted:0};
+        }else meta.writersOverflow=true;
+        meta.skippedSamples++;
+        meta.skippedByReason[event.reason]=(meta.skippedByReason[event.reason]||0)+1;
+    }
+    return meta;
+};
+// Read the durable per-account diagnostics sidecar (writer registry, gap
+// counters, quarantine pruning history) without following links. Missing files
+// are a legacy ledger: gaps then fall back to retained-window inference and
+// explicitly report that pre-window losses are unknown.
+export function readLedgerMetadata(dataDir,tag){
+    const result={stateDir:join(dataDir,LEDGER_STATE_DIR),metaFile:null,eventsFile:null,
+        meta:emptyMeta(tag),metaState:'missing',events:[],eventsState:'missing',complete:false};
+    if(typeof dataDir!=='string'||!dataDir||!LEDGER_TAG.test(String(tag||''))) return result;
+    const stateDir=result.stateDir,metaFile=join(stateDir,tag+'.json'),eventsFile=join(stateDir,tag+'.events.jsonl');
+    result.metaFile=metaFile;result.eventsFile=eventsFile;
+    let dst=null;
+    try{dst=lstatSync(stateDir,{throwIfNoEntry:false});}catch{result.metaState='unsafe';result.eventsState='unsafe';return result;}
+    if(!dst) return result;
+    if(dst.isSymbolicLink()||!dst.isDirectory()){result.metaState='unsafe';result.eventsState='unsafe';return result;}
+    let mst=null;
+    try{mst=lstatSync(metaFile,{throwIfNoEntry:false});}catch{result.metaState='unsafe';}
+    if(result.metaState!=='unsafe'){
+        if(!mst) result.metaState='missing';
+        else if(mst.isSymbolicLink()||!mst.isFile()||Number(mst.nlink)!==1||Number(mst.size)>LEDGER_META_MAX) result.metaState='unsafe';
+        else{
+            try{
+                const parsed=normalizeMeta(JSON.parse(readFileSync(metaFile,'utf8')),tag);
+                if(parsed){result.meta=parsed;result.metaState='ok';}else result.metaState='damaged';
+            }catch{result.metaState='damaged';}
+        }
+    }
+    let est=null;
+    try{est=lstatSync(eventsFile,{throwIfNoEntry:false});}catch{result.eventsState='unsafe';}
+    if(result.eventsState!=='unsafe'){
+        if(!est) result.eventsState='missing';
+        else if(est.isSymbolicLink()||!est.isFile()||Number(est.nlink)!==1||Number(est.size)>LEDGER_EVENTS_MAX) result.eventsState='unsafe';
+        else{
+            try{
+                const text=readFileSync(eventsFile,'utf8');
+                let bad=0;
+                for(const line of text.split('\n')){
+                    if(!line.trim()) continue;
+                    const event=parseEventLine(line,tag);
+                    if(event) result.events.push(event); else bad++;
+                }
+                result.eventsState=bad?'damaged':'ok';
+            }catch{result.eventsState='damaged';}
+        }
+    }
+    result.complete=result.metaState==='ok'&&(result.eventsState==='ok'||result.eventsState==='missing')&&!result.meta.writersOverflow;
+    return result;
+}
+export function computeRetainedGaps(rows,diagnostics){
+    const legacy=scanGaps(rows);
+    const meta=diagnostics?.meta, events=diagnostics?.events||[];
+    const registry=diagnostics&&(diagnostics.metaState==='ok'||events.length>0);
+    if(!registry){
+        const damaged=diagnostics&&(diagnostics.metaState==='damaged'||diagnostics.metaState==='unsafe'||diagnostics.eventsState==='damaged'||diagnostics.eventsState==='unsafe');
+        const stateReason=diagnostics?.metaState==='damaged'?'metadata-damaged':diagnostics?.metaState==='unsafe'?'metadata-unsafe':'metadata-missing';
+        return {...legacy,basis:'retained-window-only',persistedSamples:rows.length,retainedSamples:rows.length,
+            skippedSamples:0,skippedByReason:{},evictedSamples:legacy.evictedOrMissingSamples,
+            knownMissingSamples:legacy.evictedOrMissingSamples,
+            unknownMissingSamples:null,missingSamplesUnknown:true,unknownMissingReason:stateReason,
+            metadataComplete:false,
+            fullyEvictedWriters:[],evictedWriters:[],
+            metadataState:damaged?'damaged':'missing',eventsState:diagnostics?.eventsState||'missing',
+            inProcessUnrecordedSamples:0,inProcessUnrecordedByReason:{},
+            coverageComplete:false};
+    }
+    const writers=new Map();
+    if(meta&&diagnostics.metaState==='ok'){
+        for(const [writer,value] of Object.entries(meta.writers)) writers.set(writer,{...value});
+    }
+    let skippedSamples=0;
+    const skippedByReason={};
+    if(meta&&diagnostics.metaState==='ok'){
+        skippedSamples+=meta.skippedSamples;
+        for(const [reason,n] of Object.entries(meta.skippedByReason)) skippedByReason[reason]=(skippedByReason[reason]||0)+n;
+    }
+    const metaForEvents={writers:Object.fromEntries(writers),skippedSamples:0,skippedByReason:{},writersOverflow:diagnostics?.meta?.writersOverflow};
+    // Apply lock-free skip events into a temporary registry copy.
+    const eventWriters=metaForEvents.writers;
+    for(const event of events){
+        const current=eventWriters[event.writer];
+        if(current) current.maxSample=Math.max(current.maxSample,event.sample);
+        else if(Object.keys(eventWriters).length<LEDGER_META_WRITERS_MAX) eventWriters[event.writer]={maxSample:event.sample,persisted:0};
+        else metaForEvents.writersOverflow=true;
+        skippedSamples++;
+        skippedByReason[event.reason]=(skippedByReason[event.reason]||0)+1;
+    }
+    for(const [writer,value] of Object.entries(eventWriters)) writers.set(writer,{...value});
+    const retainedByWriter=new Map();
+    for(const row of rows){
+        let set=retainedByWriter.get(row.writer);
+        if(!set){set=new Set();retainedByWriter.set(row.writer,set);}
+        set.add(row.sample);
+    }
+    let totalMissing=0,evictedSamples=0;
+    const fullyEvictedWriters=[],evictedWriters=[];
+    for(const [writer,value] of writers){
+        const retained=retainedByWriter.get(writer)?.size||0;
+        const missing=Math.max(0,value.maxSample-retained);
+        const evicted=Math.max(0,Math.min(missing,value.persisted-Math.min(retained,value.persisted)));
+        totalMissing+=missing;
+        evictedSamples+=evicted;
+        if(evicted>0) evictedWriters.push(writer);
+        if(value.persisted>0&&value.maxSample>0&&retained===0) fullyEvictedWriters.push(writer);
+    }
+    // Rows without a registry entry (e.g. metadata loss) keep their in-window
+    // sequence gaps visible; fully evicted writers remain explicitly unknown.
+    let unregisteredMissing=0;
+    for(const [writer,set] of retainedByWriter){
+        if(writers.has(writer)) continue;
+        const sorted=[...set].sort((a,b)=>a-b);
+        if(sorted.length&&sorted[0]>1) unregisteredMissing+=sorted[0]-1;
+        for(let i=1;i<sorted.length;i++) if(sorted[i]>sorted[i-1]+1) unregisteredMissing+=sorted[i]-sorted[i-1]-1;
+    }
+    totalMissing+=unregisteredMissing;
+    const accountingComplete=diagnostics.metaState==='ok'&&diagnostics.eventsState!=='damaged'&&diagnostics.eventsState!=='unsafe'&&!metaForEvents.writersOverflow;
+    // Even with a complete sidecar, writes skipped for unverifiable ACL/unsafe
+    // paths (which must not bypass ACL to journal) or lost between append and
+    // journal cannot be counted. The unknown amount is therefore never claimed
+    // to be zero: only durably accounted missing samples are reported exactly.
+    const unknownReason=diagnostics.metaState!=='ok'
+        ? (diagnostics.metaState==='damaged'?'metadata-damaged':diagnostics.metaState==='unsafe'?'metadata-unsafe':'metadata-missing')
+        : diagnostics.eventsState==='damaged'?'events-damaged':diagnostics.eventsState==='unsafe'?'events-unsafe'
+        : metaForEvents.writersOverflow?'writers-overflow':'unrecorded-skips-possible';
+    return {
+        evictedOrMissingSamples:totalMissing,
+        duplicateSamples:legacy.duplicateSamples,
+        windowComplete:false,
+        basis:'persisted-writer-registry',
+        persistedSamples:meta&&diagnostics.metaState==='ok'?meta.persistedSamples:null,
+        retainedSamples:rows.length,
+        skippedSamples,
+        skippedByReason,
+        evictedSamples,
+        knownMissingSamples:totalMissing,
+        unknownMissingSamples:null,
+        missingSamplesUnknown:true,
+        unknownMissingReason:unknownReason,
+        metadataComplete:accountingComplete,
+        fullyEvictedWriters:fullyEvictedWriters.sort(),
+        evictedWriters:evictedWriters.sort(),
+        metadataState:diagnostics.metaState,
+        eventsState:diagnostics.eventsState,
+        inProcessUnrecordedSamples:0,inProcessUnrecordedByReason:{},
+        coverageComplete:false,
+    };
+}
+export function quarantineDiagnostics(current,diagnostics){
+    const meta=diagnostics?.meta, known=diagnostics?.metaState==='ok'&&meta;
+    const history=known?meta.quarantine:{totalFiles:0,totalBytes:0,prunedFiles:0,prunedBytes:0,firstAt:null,lastAt:null,lastPrunedAt:null};
+    const totalFiles=known?Math.max(history.totalFiles,current.files):null;
+    const totalBytes=known?Math.max(history.totalBytes,current.bytes):null;
+    return {
+        quarantinedTotalFiles:totalFiles,
+        quarantinedTotalBytes:totalBytes,
+        quarantinedPrunedFiles:known?history.prunedFiles:null,
+        quarantinedPrunedBytes:known?history.prunedBytes:null,
+        quarantinedFirstAt:known?history.firstAt:null,
+        quarantinedLastAt:known?history.lastAt:null,
+        quarantinedLastPrunedAt:known?history.lastPrunedAt:null,
+        quarantineHistory:{known:!!known,activeFiles:current.files,activeBytes:current.bytes,
+            totalFiles,totalBytes,prunedFiles:known?history.prunedFiles:null,prunedBytes:known?history.prunedBytes:null,
+            firstQuarantinedAt:known?history.firstAt:null,lastQuarantinedAt:known?history.lastAt:null,
+            lastPrunedAt:known?history.lastPrunedAt:null},
+        metadataState:diagnostics?.metaState||'missing',
+        eventsState:diagnostics?.eventsState||'missing',
+    };
+}
+// Lock owner parsing shared by the writer, summary and offline exporter. The
+// lock payload is published atomically (complete JSON via temp+hardlink), so a
+// missing/empty/malformed payload can only be an old crash artefact; it is
+// never silently treated as healthy or stolen from a possibly live owner.
+function readLockRecord(file){
+    let st=null;
+    try{st=lstatSync(file,{throwIfNoEntry:false});}catch{return {kind:'unreadable'};}
+    if(!st) return {kind:'missing'};
+    if(st.isSymbolicLink()||!st.isFile()||Number(st.size)>512) return {kind:'unsafe'};
+    let raw='';
+    try{raw=readFileSync(file,'utf8').trim();}catch{return {kind:'unreadable'};}
+    if(!raw) return {kind:'empty',size:Number(st.size)};
+    if(raw.startsWith('{')){
+        try{
+            const parsed=JSON.parse(raw);
+            if(!isRecord(parsed)||typeof parsed.token!=='string'||!/^[a-f0-9]{32}$/.test(parsed.token)||
+                !Number.isSafeInteger(parsed.pid)||parsed.pid<=0) return {kind:'malformed'};
+            const at=Number.isFinite(parsed.at)&&parsed.at>=0?parsed.at:null;
+            const startedAt=Number.isFinite(parsed.startedAt)&&parsed.startedAt>=0?parsed.startedAt:null;
+            return {kind:'json',pid:parsed.pid,token:parsed.token,at,startedAt,raw};
+        }catch{return {kind:'malformed'};}
+    }
+    if(/^\d+$/.test(raw)){
+        const pid=Number(raw);
+        if(!Number.isSafeInteger(pid)||pid<=0) return {kind:'malformed'};
+        return {kind:'legacy',pid,raw,at:null,startedAt:null};
+    }
+    return {kind:'malformed'};
+}
+const sameLockOwner=(a,b)=>{
+    if(!a||!b||a.kind!==b.kind||a.pid!==b.pid) return false;
+    return a.kind==='json'?a.token===b.token:a.raw===b.raw;
+};
+function classifyLock(record,now=Date.now()){
+    if(!record||record.kind==='missing') return null;
+    if(record.kind==='unreadable') return {busy:true};
+    if(record.kind!=='json'&&record.kind!=='legacy')
+        return {maintenance:true,reason:'lock-'+(record.kind||'unreadable')};
+    if(!pidAlive(record.pid)) return {stale:true};
+    if(record.kind==='json'){
+        if(record.pid===process.pid&&!heldLockTokens.has(record.token)){
+            // The recorded owner PID is this process but this process holds no
+            // such lock token. With a start stamp in the payload this is either
+            // an orphan of this process (e.g. interrupted release) or a reused
+            // PID from an earlier process instance, and is safe to reclaim.
+            // Without a start stamp the owner cannot be verified: never steal.
+            if(record.startedAt!==null) return {stale:true};
+            return {maintenance:true,reason:'lock-owner-unverified'};
+        }
+        if(record.at!==null&&now-record.at>LEDGER_LOCK_STALE_MS)
+            return {maintenance:true,reason:'lock-owner-aged'};
+    }
+    return {busy:true};
+}
+function lockClaimPath(layout,record){
+    if(!record||!layout?.lockFile) return null;
+    if(record.kind==='json') return layout.lockFile+'.claim-'+record.token.slice(0,12);
+    if(record.kind==='legacy') return layout.lockFile+'.claim-legacy-'+record.pid;
+    return null;
+}
+export function inspectLockHealth(layout){
+    if(!layout||layout.state!=='ok'||!layout.lockFile) return {lockState:'ok',lockReason:null,maintenanceRequired:false};
+    const record=readLockRecord(layout.lockFile);
+    // A non-regular reclaim claim (symlink/directory) is never followed or
+    // deleted: surface it as explicit maintenance instead of silently looping.
+    const claim=lockClaimPath(layout,record);
+    if(claim){
+        let cs=null;
+        try{cs=lstatSync(claim,{throwIfNoEntry:false});}catch{cs=null;}
+        if(cs&&(cs.isSymbolicLink()||!cs.isFile()))
+            return {lockState:'maintenance-needed',lockReason:'lock-claim-unsafe',maintenanceRequired:true};
+    }
+    const cls=classifyLock(record);
+    if(cls===null) return {lockState:'ok',lockReason:null,maintenanceRequired:false};
+    if(cls.maintenance) return {lockState:'maintenance-needed',lockReason:cls.reason,maintenanceRequired:true};
+    if(cls.stale) return {lockState:'stale-owner',lockReason:'lock-owner-dead',maintenanceRequired:false};
+    if(cls.busy) return {lockState:'busy',lockReason:record.kind==='json'?'lock-owner-live':'lock-owner-legacy-live',maintenanceRequired:false};
+    return {lockState:'ok',lockReason:null,maintenanceRequired:false};
+}
+export function deriveRetainedState({unsafe=false,damaged=false,quarantined=false,readableFiles=0,rowsCount=0,lockHealth=null,skippedSamples=0}={}){
+    if(unsafe) return 'unsafe';
+    if(damaged) return 'damaged';
+    // Explicit maintenance outranks missing/empty/quarantined so a blocked lock
+    // or unsafe claim is never presented as an ordinary missing/healthy ledger.
+    if(lockHealth?.maintenanceRequired) return 'maintenance';
+    if(quarantined) return 'quarantined';
+    if(readableFiles===0) return 'missing';
+    if(rowsCount===0) return 'empty';
+    if(skippedSamples>0) return 'degraded';
+    return 'ok';
+}
+function lockFileStatSafe(lockFile){
+    let st=null;
+    try{st=lstatSync(lockFile,{throwIfNoEntry:false});}catch{return false;}
+    if(!st) return true;
+    if(st.isSymbolicLink()||!st.isFile()||Number(st.size)>512) return false;
+    if(Number(st.nlink)===1) return true;
+    // A transient publish temp or reclaim claim is a hardlink to this lock in
+    // the same directory. The creator removes it immediately after publishing,
+    // so also accept a fresh stat showing the transient link has disappeared.
+    try{
+        const dir=dirname(lockFile),base=basename(lockFile);
+        for(const name of readdirSync(dir)){
+            if(!name.startsWith(base+'.')) continue;
+            if(!name.startsWith(base+LEDGER_LOCK_CLAIM_SUFFIX)&&!name.startsWith(base+'.tmp-')) continue;
+            const cs=lstatSync(join(dir,name),{throwIfNoEntry:false});
+            if(cs&&cs.isFile()&&!cs.isSymbolicLink()&&cs.dev===st.dev&&cs.ino===st.ino) return true;
+        }
+    }catch{}
+    try{
+        const fresh=lstatSync(lockFile,{throwIfNoEntry:false});
+        return !!fresh&&!fresh.isSymbolicLink()&&fresh.isFile()&&Number(fresh.size)<=512&&Number(fresh.nlink)===1;
+    }catch{return false;}
+}
 // Shared safe layout inspection for reader/summary/exporter. Never follows a
 // symlink/junction and never treats an unsafe path as an empty healthy ledger.
 export function inspectLedgerLayout(dataDir,tag){
     if(typeof dataDir!=='string'||!dataDir||!LEDGER_TAG.test(String(tag||''))) return {state:'missing',reason:'unconfigured'};
-    const ledgerDir=join(dataDir,LEDGER_DIR),lockDir=join(dataDir,LEDGER_LOCK_DIR);
+    const ledgerDir=join(dataDir,LEDGER_DIR),lockDir=join(dataDir,LEDGER_LOCK_DIR),stateDir=join(dataDir,LEDGER_STATE_DIR);
     let dst=null;
     try{dst=lstatSync(ledgerDir,{throwIfNoEntry:false});}catch{return {state:'unsafe',reason:'ledger-path-unreadable',ledgerDir,lockDir};}
     if(!dst) return {state:'missing',reason:'ledger-dir-missing',ledgerDir,lockDir};
@@ -227,13 +589,21 @@ export function inspectLedgerLayout(dataDir,tag){
     try{lockDirStat=lstatSync(lockDir,{throwIfNoEntry:false});}catch{return {state:'unsafe',reason:'lock-path-unsafe',ledgerDir,lockDir};}
     if(lockDirStat&&(lockDirStat.isSymbolicLink()||!lockDirStat.isDirectory())) return {state:'unsafe',reason:'lock-path-unsafe',ledgerDir,lockDir};
     const lockFile=join(lockDir,tag+LEDGER_LOCK_SUFFIX);
-    if(lockDirStat){
-        let fileStat=null;
-        try{fileStat=lstatSync(lockFile,{throwIfNoEntry:false});}catch{return {state:'unsafe',reason:'lock-path-unsafe',ledgerDir,lockDir,lockFile};}
-        if(fileStat&&(fileStat.isSymbolicLink()||!fileStat.isFile()||Number(fileStat.nlink)!==1||Number(fileStat.size)>512))
-            return {state:'unsafe',reason:'lock-path-unsafe',ledgerDir,lockDir,lockFile};
+    if(lockDirStat&&!lockFileStatSafe(lockFile)) return {state:'unsafe',reason:'lock-path-unsafe',ledgerDir,lockDir,lockFile};
+    let stateStat=null;
+    try{stateStat=lstatSync(stateDir,{throwIfNoEntry:false});}catch{return {state:'unsafe',reason:'state-path-unsafe',ledgerDir,lockDir,lockFile,stateDir};}
+    if(stateStat&&(stateStat.isSymbolicLink()||!stateStat.isDirectory())) return {state:'unsafe',reason:'state-path-unsafe',ledgerDir,lockDir,lockFile,stateDir};
+    if(stateStat){
+        for(const [name,limit] of [[tag+'.json',LEDGER_META_MAX],[tag+'.events.jsonl',LEDGER_EVENTS_MAX]]){
+            const full=join(stateDir,name);
+            let st=null;
+            try{st=lstatSync(full,{throwIfNoEntry:false});}catch{return {state:'unsafe',reason:'state-path-unsafe',ledgerDir,lockDir,lockFile,stateDir};}
+            if(st&&(st.isSymbolicLink()||!st.isFile()||Number(st.nlink)!==1||Number(st.size)>limit))
+                return {state:'unsafe',reason:'state-path-unsafe',ledgerDir,lockDir,lockFile,stateDir};
+        }
     }
-    return {state:'ok',ledgerDir,lockDir,lockFile,current:join(ledgerDir,tag+'.jsonl'),previous:join(ledgerDir,tag+'.jsonl.old')};
+    return {state:'ok',ledgerDir,lockDir,stateDir,lockFile,
+        current:join(ledgerDir,tag+'.jsonl'),previous:join(ledgerDir,tag+'.jsonl.old')};
 }
 // Windows owner-only DACL helper. Runs in a short-lived child process so the
 // foreground never blocks in a synchronous external process. The helper uses
@@ -279,6 +649,7 @@ function aclHelperMain(resultFile,workDir,jobsJson){
             if(!r||r.status!==0) return finish({ok:false,reason:'acl-restore-failed'});
         }
         for(const job of jobs){
+            if(job.verify===false) continue;
             if(!query(job.target)) return finish({ok:false,reason:'acl-verify-failed'});
         }
         finish({ok:true});
@@ -311,6 +682,7 @@ export class ForegroundUsageMeter {
     #aclState = process.platform==='win32' ? 'pending' : 'not-needed';
     #aclReason = null;
     #persistStats = new Map();
+    #unrecordedStats = new Map();
     constructor({read, now = Date.now, dataDir, writer, maxFileBytes = LEDGER_MAX_FILE} = {}) {
         this.#read = read;
         this.#clock = now;
@@ -325,12 +697,21 @@ export class ForegroundUsageMeter {
         if(!this.#persistStats.has(tag)) this.#persistStats.set(tag,{attempted:0,persisted:0,skipped:0,reasons:{}});
         return this.#persistStats.get(tag);
     }
-    #recordPersist(tag,outcome,reason=null) {
+    #recordPersist(tag,outcome,reason=null,{durable=true}={}) {
         const stats=this.#statFor(tag);
         if(outcome==='attempted'){stats.attempted++;return;}
         if(outcome==='persisted'){stats.persisted++;return;}
         stats.skipped++;
         if(reason) stats.reasons[reason]=(stats.reasons[reason]||0)+1;
+        // Skips that could not be durably journaled (e.g. ACL unverifiable or an
+        // unsafe path) stay visible in this process' summary/gaps but are never
+        // written by bypassing ACL and are never claimed as exact after restart.
+        if(!durable){
+            let extra=this.#unrecordedStats.get(tag);
+            if(!extra){extra={skipped:0,reasons:{}};this.#unrecordedStats.set(tag,extra);}
+            extra.skipped++;
+            if(reason) extra.reasons[reason]=(extra.reasons[reason]||0)+1;
+        }
     }
     persistenceGaps(scope={}) {
         const tag=typeof scope?.account==='string'&&scope.account?accountTagOf(scope.account):null;
@@ -350,7 +731,7 @@ export class ForegroundUsageMeter {
         try{
             const dataDir=this.#dataDir;
             if(!dataDir) return null;
-            const ledgerDir=join(dataDir,LEDGER_DIR),lockDir=join(dataDir,LEDGER_LOCK_DIR);
+            const ledgerDir=join(dataDir,LEDGER_DIR),lockDir=join(dataDir,LEDGER_LOCK_DIR),stateDir=join(dataDir,LEDGER_STATE_DIR);
             let dst=lstatSync(ledgerDir,{throwIfNoEntry:false});
             if(!dst){
                 mkdirSync(ledgerDir,{recursive:true,mode:0o700});
@@ -363,7 +744,13 @@ export class ForegroundUsageMeter {
                 lst=lstatSync(lockDir,{throwIfNoEntry:false});
             }
             if(!lst||lst.isSymbolicLink()||!lst.isDirectory()) return null;
-            return {dataDir,ledgerDir,lockDir};
+            let sst=lstatSync(stateDir,{throwIfNoEntry:false});
+            if(!sst){
+                mkdirSync(stateDir,{recursive:true,mode:0o700});
+                sst=lstatSync(stateDir,{throwIfNoEntry:false});
+            }
+            if(!sst||sst.isSymbolicLink()||!sst.isDirectory()) return null;
+            return {dataDir,ledgerDir,lockDir,stateDir};
         }catch{return null;}
     }
     #ensureAcl(paths,tag) {
@@ -376,6 +763,7 @@ export class ForegroundUsageMeter {
             const jobs=[
                 {isDir:true,parent:paths.dataDir,name:LEDGER_DIR,target:paths.ledgerDir},
                 {isDir:true,parent:paths.dataDir,name:LEDGER_LOCK_DIR,target:paths.lockDir},
+                {isDir:true,parent:paths.dataDir,name:LEDGER_STATE_DIR,target:paths.stateDir,verify:false},
             ];
             const addExisting=(dir,accept)=>{
                 let names=[];
@@ -390,7 +778,8 @@ export class ForegroundUsageMeter {
                 }
             };
             addExisting(paths.ledgerDir,name=>name.startsWith(tag+'.jsonl'));
-            addExisting(paths.lockDir,name=>name===tag+LEDGER_LOCK_SUFFIX||name===tag+LEDGER_LOCK_SUFFIX+LEDGER_RECLAIM_SUFFIX);
+            addExisting(paths.lockDir,name=>name.startsWith(tag+LEDGER_LOCK_SUFFIX));
+            addExisting(paths.stateDir,name=>name.startsWith(tag+'.'));
             workDir=join(tmpdir(),'xmt02-acl-'+randomBytes(8).toString('hex'));
             mkdirSync(workDir,{recursive:true,mode:0o700});
             const resultFile=join(workDir,'result.json');
@@ -430,7 +819,111 @@ export class ForegroundUsageMeter {
             }
         }
     }
-    #quarantine(file,tag) {
+    #mutateMeta(paths,tag,mutator,{compactEvents=true}={}) {
+        if(!paths?.stateDir) return false;
+        try{
+            const sst=lstatSync(paths.stateDir,{throwIfNoEntry:false});
+            if(!sst||sst.isSymbolicLink()||!sst.isDirectory()) return false;
+            const metaFile=join(paths.stateDir,tag+'.json');
+            const eventsFile=join(paths.stateDir,tag+'.events.jsonl');
+            let mst=null;
+            try{mst=lstatSync(metaFile,{throwIfNoEntry:false});}catch{return false;}
+            if(mst&&(mst.isSymbolicLink()||!mst.isFile()||Number(mst.nlink)!==1||Number(mst.size)>LEDGER_META_MAX)) return false;
+            let meta=emptyMeta(tag);
+            if(mst){
+                try{
+                    const parsed=normalizeMeta(JSON.parse(readFileSync(metaFile,'utf8')),tag);
+                    if(parsed) meta=parsed;
+                }catch{return false;}
+            }
+            let movedEvents=null;
+            if(compactEvents){
+                let est=null;
+                try{est=lstatSync(eventsFile,{throwIfNoEntry:false});}catch{est=null;}
+                if(est&&!est.isSymbolicLink()&&est.isFile()&&Number(est.nlink)===1&&Number(est.size)<=LEDGER_EVENTS_MAX){
+                    const moved=eventsFile+'.merge-'+randomBytes(6).toString('hex');
+                    try{renameSync(eventsFile,moved);movedEvents=moved;}catch{movedEvents=null;}
+                    if(movedEvents){
+                        try{
+                            const events=[];
+                            for(const line of readFileSync(movedEvents,'utf8').split('\n')){
+                                if(!line.trim()) continue;
+                                const event=parseEventLine(line,tag);
+                                if(event) events.push(event);
+                            }
+                            applyEventsToMeta(meta,events);
+                        }catch{}
+                    }
+                }
+            }
+            mutator(meta);
+            if(Object.keys(meta.writers).length>LEDGER_META_WRITERS_MAX) meta.writersOverflow=true;
+            const payload=Buffer.from(JSON.stringify(meta));
+            if(payload.length>LEDGER_META_MAX){
+                if(movedEvents){try{renameSync(movedEvents,eventsFile);}catch{}}
+                return false;
+            }
+            const tmp=metaFile+'.tmp-'+randomBytes(6).toString('hex');
+            let fd=-1,written=0;
+            try{
+                fd=openSync(tmp,fsConstants.O_WRONLY|fsConstants.O_CREAT|fsConstants.O_EXCL|(fsConstants.O_NOFOLLOW||0),0o600);
+                while(written<payload.length){
+                    const n=writeSync(fd,payload,written,payload.length-written);
+                    if(!n) throw Error('short meta write');
+                    written+=n;
+                }
+                closeSync(fd);fd=-1;
+                const before=lstatSync(metaFile,{throwIfNoEntry:false});
+                if(before&&(before.isSymbolicLink()||!before.isFile()||Number(before.nlink)!==1)) throw Error('unsafe meta target');
+                renameSync(tmp,metaFile);
+                if(movedEvents){try{unlinkSync(movedEvents);}catch{}movedEvents=null;}
+                return true;
+            }catch{
+                if(fd>=0) try{closeSync(fd);}catch{}
+                try{unlinkSync(tmp);}catch{}
+                if(movedEvents){try{renameSync(movedEvents,eventsFile);}catch{}}
+                return false;
+            }
+        }catch{return false;}
+    }
+    #recordMetaOutcome(paths,tag,sample,outcome,reason=null) {
+        return this.#mutateMeta(paths,tag,meta=>{
+            let writer=meta.writers[this.#writer];
+            if(!writer){
+                if(Object.keys(meta.writers).length>=LEDGER_META_WRITERS_MAX){meta.writersOverflow=true;return;}
+                writer={maxSample:0,persisted:0};meta.writers[this.#writer]=writer;
+            }
+            if(sample>writer.maxSample) writer.maxSample=sample;
+            if(outcome==='persisted'){writer.persisted++;meta.persistedSamples++;}
+            else{
+                meta.skippedSamples++;
+                if(reason&&LEDGER_SKIP_REASONS.has(reason)) meta.skippedByReason[reason]=(meta.skippedByReason[reason]||0)+1;
+            }
+        });
+    }
+    #appendGapEvent(paths,tag,event) {
+        if(!paths?.stateDir||!LEDGER_SKIP_REASONS.has(event.reason)) return false;
+        try{
+            const sst=lstatSync(paths.stateDir,{throwIfNoEntry:false});
+            if(!sst||sst.isSymbolicLink()||!sst.isDirectory()) return false;
+            const eventsFile=join(paths.stateDir,tag+'.events.jsonl');
+            let est=null;
+            try{est=lstatSync(eventsFile,{throwIfNoEntry:false});}catch{return false;}
+            const line=Buffer.from(JSON.stringify({writer:this.#writer,sample:event.sample,reason:event.reason})+'\n');
+            if(est&&(est.isSymbolicLink()||!est.isFile()||Number(est.nlink)!==1||Number(est.size)+line.length>LEDGER_EVENTS_MAX)) return false;
+            const fd=openSync(eventsFile,fsConstants.O_WRONLY|fsConstants.O_CREAT|fsConstants.O_APPEND|(fsConstants.O_NOFOLLOW||0),0o600);
+            try{
+                let written=0;
+                while(written<line.length){
+                    const n=writeSync(fd,line,written,line.length-written);
+                    if(!n) throw Error('short event write');
+                    written+=n;
+                }
+            }finally{try{closeSync(fd);}catch{}}
+            return true;
+        }catch{return false;}
+    }
+    #quarantine(file,tag,paths) {
         // Move an abnormal rotation/current target aside without following links
         // or deleting user data. Quarantine count/bytes stay strictly bounded:
         // room is reserved (oldest entries pruned without following links)
@@ -442,24 +935,49 @@ export class ForegroundUsageMeter {
             entryBytes=entryBytesNoFollow(file,LEDGER_QUARANTINE_MAX_BYTES+1);
             if(entryBytes>LEDGER_QUARANTINE_MAX_BYTES) return false;
         }catch{return false;}
-        const dir=join(file,'..');
-        if(!this.#pruneQuarantine(dir,tag,1,entryBytes)) return false;
-        const target=file+'.quarantine-'+this.#writer+'-'+randomBytes(2).toString('hex');
-        try{renameSync(file,target);}
+        const dir=dirname(file);
+        const pruned=this.#pruneQuarantine(dir,tag,1,entryBytes);
+        if(!pruned.ok) return false;
+        const nowIso=new Date().toISOString();
+        const recordPruned=()=>{
+            if(!paths||!pruned.prunedFiles) return;
+            this.#mutateMeta(paths,tag,meta=>{
+                meta.quarantine.prunedFiles+=pruned.prunedFiles;
+                meta.quarantine.prunedBytes+=pruned.prunedBytes;
+                meta.quarantine.lastPrunedAt=nowIso;
+            });
+        };
+        let renamed=false,removed=false;
+        try{renameSync(file,file+'.quarantine-'+this.#writer+'-'+randomBytes(2).toString('hex'));renamed=true;}
         catch{
             let st=null;
             try{st=lstatSync(file,{throwIfNoEntry:false});}catch{}
-            if(!st) return true;
-            if(st.isSymbolicLink()||st.isFile()||Number(st.nlink)>1){
-                if(!safeUnlink(file)) return false;
-            }else return false; // real directory that could not be renamed
+            if(!st){removed=true;}
+            else if(st.isSymbolicLink()||st.isFile()||Number(st.nlink)>1){
+                if(safeUnlink(file)) removed=true; else {recordPruned();return false;}
+            }else {recordPruned();return false;}
+        }
+        if(paths){
+            this.#mutateMeta(paths,tag,meta=>{
+                if(pruned.prunedFiles){
+                    meta.quarantine.prunedFiles+=pruned.prunedFiles;
+                    meta.quarantine.prunedBytes+=pruned.prunedBytes;
+                    meta.quarantine.lastPrunedAt=nowIso;
+                }
+                if(renamed){
+                    meta.quarantine.totalFiles++;
+                    meta.quarantine.totalBytes+=entryBytes;
+                    if(!meta.quarantine.firstAt) meta.quarantine.firstAt=nowIso;
+                    meta.quarantine.lastAt=nowIso;
+                }
+            });
         }
         return true;
     }
     #pruneQuarantine(dir,tag,extraFiles=0,extraBytes=0) {
         const entries=[];
         let names=[];
-        try{names=readdirSync(dir);}catch{return extraFiles<=LEDGER_QUARANTINE_MAX_FILES&&extraBytes<=LEDGER_QUARANTINE_MAX_BYTES;}
+        try{names=readdirSync(dir);}catch{return {ok:extraFiles<=LEDGER_QUARANTINE_MAX_FILES&&extraBytes<=LEDGER_QUARANTINE_MAX_BYTES,prunedFiles:0,prunedBytes:0};}
         for(const name of names){
             if(!isQuarantineName(name,tag)) continue;
             const full=join(dir,name);
@@ -470,107 +988,205 @@ export class ForegroundUsageMeter {
         }
         entries.sort((a,b)=>a.mtime-b.mtime);
         let totalFiles=entries.length+extraFiles,totalBytes=entries.reduce((n,e)=>n+e.bytes,0)+extraBytes;
+        let prunedFiles=0,prunedBytes=0;
         for(const entry of entries){
             if(totalFiles<=LEDGER_QUARANTINE_MAX_FILES&&totalBytes<=LEDGER_QUARANTINE_MAX_BYTES) break;
             if(removeEntryNoFollow(entry.full)){
-                totalFiles--;totalBytes-=entry.bytes;
+                totalFiles--;totalBytes-=entry.bytes;prunedFiles++;prunedBytes+=entry.bytes;
             }
         }
-        return totalFiles<=LEDGER_QUARANTINE_MAX_FILES&&totalBytes<=LEDGER_QUARANTINE_MAX_BYTES;
+        return {ok:totalFiles<=LEDGER_QUARANTINE_MAX_FILES&&totalBytes<=LEDGER_QUARANTINE_MAX_BYTES,prunedFiles,prunedBytes};
     }
     #readLockOwner(file) {
-        try{
-            const st=lstatSync(file,{throwIfNoEntry:false});
-            if(!st||st.isSymbolicLink()||!st.isFile()||Number(st.nlink)!==1||Number(st.size)>512) return null;
-            const raw=readFileSync(file,'utf8').trim();
-            if(!raw) return null;
-            if(raw.startsWith('{')){
-                const parsed=JSON.parse(raw);
-                if(!isRecord(parsed)||typeof parsed.token!=='string'||!/^[a-f0-9]{32}$/.test(parsed.token)||
-                    !Number.isSafeInteger(parsed.pid)||parsed.pid<=0) return null;
-                return {kind:'json',pid:parsed.pid,token:parsed.token};
-            }
-            if(/^\d+$/.test(raw)){
-                const pid=Number(raw);
-                if(!Number.isSafeInteger(pid)||pid<=0) return null;
-                return {kind:'legacy',pid,raw};
-            }
-            return null;
-        }catch{return null;}
+        return readLockRecord(file);
     }
     #sameOwner(a,b) {
-        if(!a||!b||a.kind!==b.kind||a.pid!==b.pid) return false;
-        return a.kind==='json'?a.token===b.token:a.raw===b.raw;
+        return sameLockOwner(a,b);
+    }
+    #cleanupLockDir(lockFile) {
+        try{
+            const dir=dirname(lockFile),base=basename(lockFile);
+            let names=[];
+            try{names=readdirSync(dir);}catch{return;}
+            for(const name of names){
+                const isTmp=name.startsWith(base+'.tmp-');
+                if(!isTmp&&name!==base+LEDGER_RECLAIM_SUFFIX) continue;
+                const full=join(dir,name);
+                let st=null;
+                try{st=lstatSync(full,{throwIfNoEntry:false});}catch{continue;}
+                if(!st||!(st.isSymbolicLink()||st.isFile())) continue;
+                // Another process may be preparing its publish temp file for an
+                // acquisition that started before this lock was taken; keep fresh
+                // temp files, but remove those whose owner record names a dead
+                // process (orphan left behind by a crash). Legacy .reclaim
+                // guards are never reused by this protocol and are removed.
+                if(isTmp&&Date.now()-Number(st.mtimeMs||0)<30000){
+                    const owner=readLockRecord(full);
+                    // A valid record naming a live process is a waiter's prepared
+                    // temp: keep it. Dead-owner records are crash leftovers. An
+                    // empty/partial record is either a crash leftover or a live
+                    // writer mid-write; removing it is safe because a publisher
+                    // whose temp vanished gets ENOENT and simply re-prepares.
+                    const orphan=owner.kind==='json'
+                        ? owner.pid!==process.pid&&!pidAlive(owner.pid)
+                        : owner.kind==='empty'||owner.kind==='malformed';
+                    if(!orphan) continue;
+                }
+                safeUnlink(full);
+            }
+        }catch{}
     }
     #reclaimStaleLock(lockFile,owner) {
-        const guard=lockFile+LEDGER_RECLAIM_SUFFIX;
-        const token=randomBytes(16).toString('hex');
-        let fd=-1;
+        const identity=owner.kind==='json'?owner.token.slice(0,12):'legacy-'+owner.pid;
+        const claim=lockFile+'.claim-'+identity;
         try{
-            fd=openSync(guard,fsConstants.O_WRONLY|fsConstants.O_CREAT|fsConstants.O_EXCL|(fsConstants.O_NOFOLLOW||0),0o600);
-            try{writeSync(fd,JSON.stringify({pid:process.pid,token}));}catch{}
-        }catch{
-            if(fd>=0) try{closeSync(fd);}catch{}
-            return false;
-        }
-        try{
-            const current=this.#readLockOwner(lockFile);
-            if(!current||!this.#sameOwner(current,owner)||pidAlive(current.pid)) return false;
-            if(!safeUnlink(lockFile)) return false;
+            try{linkSync(lockFile,claim);}
+            catch(error){
+                if(error?.code==='EEXIST'){
+                    try{
+                        const ls=lstatSync(lockFile,{throwIfNoEntry:false});
+                        const cs=lstatSync(claim,{throwIfNoEntry:false});
+                        if(cs&&(cs.isSymbolicLink()||!cs.isFile())) return 'unsafe';
+                        if(cs&&ls&&ls.dev===cs.dev&&ls.ino===cs.ino){
+                            if(Date.now()-Number(cs.mtimeMs||0)>500){
+                                const now=this.#readLockOwner(lockFile);
+                                if(now&&(now.kind==='json'||now.kind==='legacy')&&this.#sameOwner(now,owner)&&!pidAlive(now.pid)){
+                                    try{unlinkSync(lockFile);}catch{}
+                                    try{unlinkSync(claim);}catch{}
+                                    return true;
+                                }
+                            }
+                        }else if(cs&&(!ls||ls.dev!==cs.dev||ls.ino!==cs.ino)){try{unlinkSync(claim);}catch{}}
+                    }catch{return 'unsafe';}
+                }
+                return false;
+            }
+            const ls=lstatSync(lockFile,{throwIfNoEntry:false});
+            const cs=lstatSync(claim,{throwIfNoEntry:false});
+            const now=this.#readLockOwner(claim);
+            if(!ls||!cs||ls.dev!==cs.dev||ls.ino!==cs.ino||!now||!this.#sameOwner(now,owner)||pidAlive(now.pid)){
+                try{unlinkSync(claim);}catch{}
+                return false;
+            }
+            try{unlinkSync(lockFile);}catch{}
+            try{unlinkSync(claim);}catch{}
             return true;
-        }finally{
-            try{closeSync(fd);}catch{}
-            const guardOwner=this.#readLockOwner(guard);
-            if(guardOwner?.kind==='json'&&guardOwner.token===token) safeUnlink(guard);
-        }
+        }catch{try{unlinkSync(claim);}catch{};return false;}
     }
     #acquireLock(lockFile) {
         const token=randomBytes(16).toString('hex');
         const deadline=Date.now()+LEDGER_LOCK_TIMEOUT_MS;
-        for(;;){
-            let st=null;
-            try{st=lstatSync(lockFile,{throwIfNoEntry:false});}catch{st=null;}
-            if(st&&(st.isSymbolicLink()||!st.isFile()||Number(st.nlink)!==1||Number(st.size)>512)) return {ok:false,reason:'lock-path-unsafe'};
+        const lockDir=dirname(lockFile),base=basename(lockFile);
+        const payload=Buffer.from(JSON.stringify({v:2,pid:process.pid,token,at:Date.now(),startedAt:PROCESS_STARTED_AT}));
+        // Prepare one atomic-publish temp file per acquisition and reuse it for
+        // every retry: while the lock is held waiters only poll the lock path and
+        // do not create/delete files, keeping the critical section short and the
+        // lock-free handoff window small under contention.
+        let tmp=null,tmpReady=false;
+        const prepare=()=>{
+            if(tmpReady) return true;
+            const candidate=join(lockDir,base+'.tmp-'+token.slice(0,12));
+            let fd=-1;
             try{
-                const fd=openSync(lockFile,
-                    fsConstants.O_WRONLY|fsConstants.O_CREAT|fsConstants.O_EXCL|(fsConstants.O_NOFOLLOW||0),0o600);
-                try{
-                    const payload=Buffer.from(JSON.stringify({pid:process.pid,token,at:Date.now()}));
-                    let written=0;
-                    while(written<payload.length){
-                        const n=writeSync(fd,payload,written,payload.length-written);
-                        if(!n) throw Error('short lock write');
-                        written+=n;
+                fd=openSync(candidate,fsConstants.O_WRONLY|fsConstants.O_CREAT|fsConstants.O_EXCL|(fsConstants.O_NOFOLLOW||0),0o600);
+                let written=0;
+                while(written<payload.length){
+                    const n=writeSync(fd,payload,written,payload.length-written);
+                    if(!n) throw Error('short lock write');
+                    written+=n;
+                }
+                tmp=candidate;tmpReady=true;
+                return true;
+            }catch{
+                return false;
+            }finally{if(fd>=0) try{closeSync(fd);}catch{}}
+        };
+        // Cache the parsed owner by lock-file identity while waiting: the lock
+        // inode/payload is immutable for an owner, so waiters avoid re-opening
+        // and reading a contended lock file on every short retry.
+        let cachedSig='',cachedOwner=null;
+        try{
+            for(;;){
+                let st=null;
+                try{st=lstatSync(lockFile,{throwIfNoEntry:false});}catch{st=null;}
+                if(st&&(st.isSymbolicLink()||!st.isFile()||Number(st.size)>512))
+                    return {ok:false,reason:'lock-path-unsafe'};
+                if(st&&Number(st.nlink)!==1&&!lockFileStatSafe(lockFile))
+                    return {ok:false,reason:'lock-path-unsafe'};
+                if(st){
+                    const sig=st.dev+':'+st.ino+':'+st.size+':'+Number(st.mtimeMs)+':'+Number(st.nlink);
+                    if(sig!==cachedSig){cachedOwner=this.#readLockOwner(lockFile);cachedSig=sig;}
+                }else{cachedOwner=null;cachedSig='';}
+                let linked=false;
+                if(!st&&prepare()){
+                    try{
+                        linkSync(tmp,lockFile);
+                        linked=true;
+                        // Drop the publish hardlink immediately: keeping it would
+                        // expose a transient nlink=2 lock to waiters that check
+                        // link safety, and widen the window for false positives.
+                        try{unlinkSync(tmp);}catch{}
+                        tmp=null;tmpReady=false;
+                    }catch(error){
+                        const code=error?.code;
+                        if(code==='ENOENT'){tmp=null;tmpReady=false;}
+                        if(code==='EEXIST'||code==='ENOENT'){ /* raced with another publisher: classify owner below */ }
+                        else if(code==='EPERM'||code==='EACCES'||code==='ENOTSUP'||code==='EOPNOTSUPP'||code==='EXDEV'){
+                            // Filesystem without hardlink support: fall back to an
+                            // exclusive create with the same owner payload. A crash
+                            // in the write window leaves an empty/partial lock which
+                            // is then surfaced as explicit maintenance (never stolen).
+                            let efd=-1;
+                            try{
+                                efd=openSync(lockFile,fsConstants.O_WRONLY|fsConstants.O_CREAT|fsConstants.O_EXCL|(fsConstants.O_NOFOLLOW||0),0o600);
+                                let written=0;
+                                while(written<payload.length){
+                                    const n=writeSync(efd,payload,written,payload.length-written);
+                                    if(!n) throw Error('short lock write');
+                                    written+=n;
+                                }
+                                linked=true;
+                            }catch{ /* existing lock or unsafe path: classify below */ }
+                            finally{if(efd>=0) try{closeSync(efd);}catch{}}
+                        }else return {ok:false,reason:'lock-busy'};
                     }
-                }catch(error){
-                    try{closeSync(fd);}catch{}
-                    safeUnlink(lockFile);
-                    throw error;
                 }
-                closeSync(fd);
-                return {ok:true,lockFile,token};
-            }catch(error){
-                if(error?.code==='EEXIST'){
-                    const owner=this.#readLockOwner(lockFile);
-                    if(owner&&!pidAlive(owner.pid)) this.#reclaimStaleLock(lockFile,owner);
+                if(linked){
+                    heldLockTokens.add(token);
+                    this.#cleanupLockDir(lockFile);
+                    return {ok:true,lockFile,token};
                 }
+                const owner=st?cachedOwner:this.#readLockOwner(lockFile);
+                const cls=classifyLock(owner);
+                if(cls?.stale){
+                    const reclaimed=this.#reclaimStaleLock(lockFile,owner);
+                    if(reclaimed===true) continue;
+                    if(reclaimed==='unsafe') return {ok:false,reason:'lock-busy',maintenance:true,maintenanceReason:'lock-claim-unsafe'};
+                }else if(cls?.maintenance){
+                    return {ok:false,reason:'lock-busy',maintenance:true,maintenanceReason:cls.reason};
+                }
+                const remaining=deadline-Date.now();
+                if(remaining<=0) return {ok:false,reason:'lock-busy'};
+                sleepSync(Math.min(remaining,LEDGER_LOCK_RETRY_MS*(0.5+Math.random())));
             }
-            const remaining=deadline-Date.now();
-            if(remaining<=0) return {ok:false,reason:'lock-busy'};
-            // Jittered sub-millisecond retry so contenders do not wake in
-            // lockstep and the previous owner cannot monopolize the lock.
-            sleepSync(Math.min(remaining,LEDGER_LOCK_RETRY_MS*(0.5+Math.random())));
+        }finally{
+            if(tmp) try{unlinkSync(tmp);}catch{}
         }
     }
     #releaseLock(lockFile,token) {
         try{
-            const owner=this.#readLockOwner(lockFile);
-            if(owner?.kind==='json'&&owner.token===token&&safeUnlink(lockFile)){
-                // Yield after releasing so a waiting peer can acquire before
-                // this process starts its next write (bounded handoff).
-                sleepSync(LEDGER_RELEASE_YIELD_MS*(0.5+Math.random()));
+            for(let attempt=0;attempt<20;attempt++){
+                const owner=this.#readLockOwner(lockFile);
+                if(!owner||owner.kind==='missing') break;
+                if(owner.kind==='json'&&owner.token===token){
+                    if(safeUnlink(lockFile)){
+                        sleepSync(LEDGER_RELEASE_YIELD_MS*(0.5+Math.random()));
+                        break;
+                    }
+                }else if(owner.kind!=='unreadable') break;
+                sleepSync(1);
             }
-        }catch{}
+        }catch{}finally{heldLockTokens.delete(token);}
     }
     #repairTail(fd, tag) {
         // Returns the size after making the file end on a complete line.
@@ -616,11 +1232,11 @@ export class ForegroundUsageMeter {
             throw error;
         }
     }
-    #rotate(dir,current,previous,tag) {
+    #rotate(dir,current,previous,tag,paths) {
         const prev=lstatSync(previous,{throwIfNoEntry:false});
         if(prev){
             if(isUnsafeFileStat(prev)||Number(prev.size)>LEDGER_MAX_READ){
-                if(!this.#quarantine(previous,tag)) return false;
+                if(!this.#quarantine(previous,tag,paths)) return false;
             }
         }
         try{renameSync(current,previous);}
@@ -629,7 +1245,7 @@ export class ForegroundUsageMeter {
             const now=lstatSync(previous,{throwIfNoEntry:false});
             if(now){
                 if(isUnsafeFileStat(now)||Number(now.size)>LEDGER_MAX_READ){
-                    if(!this.#quarantine(previous,tag)) return false;
+                    if(!this.#quarantine(previous,tag,paths)) return false;
                 }else if(!safeUnlink(previous)) return false;
             }
             renameSync(current,previous);
@@ -644,41 +1260,60 @@ export class ForegroundUsageMeter {
             tag = accountTagOf(record.scope.account);
             if (!LEDGER_TAG.test(tag)) return;
             this.#recordPersist(tag,'attempted');
-            if (!at) { this.#recordPersist(tag,'skipped','invalid-clock'); return; }
+            if (!at) { this.#recordPersist(tag,'skipped','invalid-clock',{durable:false}); return; }
             const paths=this.#ensurePaths();
-            if(!paths){ this.#recordPersist(tag,'skipped','ledger-path-unsafe'); return; }
-            if(!this.#ensureAcl(paths,tag)){ this.#recordPersist(tag,'skipped','acl-unverified'); return; }
+            if(!paths){ this.#recordPersist(tag,'skipped','ledger-path-unsafe',{durable:false}); return; }
+            if(!this.#ensureAcl(paths,tag)){ this.#recordPersist(tag,'skipped','acl-unverified',{durable:false}); return; }
             const current=join(paths.ledgerDir,tag+'.jsonl'),previous=current+'.old';
             const lockFile=join(paths.lockDir,tag+LEDGER_LOCK_SUFFIX);
             const lock=this.#acquireLock(lockFile);
-            if(!lock.ok){ this.#recordPersist(tag,'skipped',lock.reason); return; }
+            if(!lock.ok){
+                // Lock path/ACL are verified here, so a bounded skip can be
+                // journaled durably without taking the contended lock. If the
+                // journal itself cannot be written the skip stays in-process
+                // only and is never counted as durably accounted.
+                const journaled=lock.reason==='lock-busy'&&
+                    this.#appendGapEvent(paths,tag,{sample:row.sample,reason:'lock-busy'});
+                this.#recordPersist(tag,'skipped',lock.reason,{durable:journaled});
+                return;
+            }
             try {
                 // Revalidate directories after ACL/lock so a symlink swap cannot redirect writes.
                 let dst=lstatSync(paths.ledgerDir,{throwIfNoEntry:false});
                 let lst=lstatSync(paths.lockDir,{throwIfNoEntry:false});
                 if(!dst||dst.isSymbolicLink()||!dst.isDirectory()||!lst||lst.isSymbolicLink()||!lst.isDirectory()){
-                    this.#recordPersist(tag,'skipped','ledger-path-unsafe'); return;
+                    this.#recordPersist(tag,'skipped','ledger-path-unsafe',{durable:false}); return;
                 }
                 const entry={at,accountTag:tag,generation:record.scope.generation,writer:this.#writer,...row};
                 const line=Buffer.from(JSON.stringify(entry)+'\n');
                 let cur=lstatSync(current,{throwIfNoEntry:false});
                 if(cur&&(isUnsafeFileStat(cur)||Number(cur.size)>LEDGER_MAX_READ)){
-                    if(!this.#quarantine(current,tag)){ this.#recordPersist(tag,'skipped','quarantine-limit'); return; }
+                    if(!this.#quarantine(current,tag,paths)){
+                        const rec=this.#recordMetaOutcome(paths,tag,row.sample,'skipped','quarantine-limit');
+                        this.#recordPersist(tag,'skipped','quarantine-limit',{durable:rec}); return;
+                    }
                     cur=null;
                 }
                 let fd;
                 try{fd=this.#openCurrent(current);}
-                catch{ this.#recordPersist(tag,'skipped','ledger-file-unsafe'); return; }
+                catch{
+                    const rec=this.#recordMetaOutcome(paths,tag,row.sample,'skipped','ledger-file-unsafe');
+                    this.#recordPersist(tag,'skipped','ledger-file-unsafe',{durable:rec}); return;
+                }
                 try{
                     let size=this.#repairTail(fd,tag);
                     if(size>0&&size+line.length>this.#maxFileBytes){
                         closeSync(fd);
                         fd=-1;
-                        if(!this.#rotate(paths.ledgerDir,current,previous,tag)){
-                            this.#recordPersist(tag,'skipped','quarantine-limit'); return;
+                        if(!this.#rotate(paths.ledgerDir,current,previous,tag,paths)){
+                            const rec=this.#recordMetaOutcome(paths,tag,row.sample,'skipped','quarantine-limit');
+                            this.#recordPersist(tag,'skipped','quarantine-limit',{durable:rec}); return;
                         }
                         try{fd=this.#openCurrent(current);}
-                        catch{ this.#recordPersist(tag,'skipped','ledger-file-unsafe'); return; }
+                        catch{
+                            const rec=this.#recordMetaOutcome(paths,tag,row.sample,'skipped','ledger-file-unsafe');
+                            this.#recordPersist(tag,'skipped','ledger-file-unsafe',{durable:rec}); return;
+                        }
                         size=0;
                     }
                     let written=0;
@@ -691,14 +1326,16 @@ export class ForegroundUsageMeter {
                 }finally{
                     if(fd>=0) try{closeSync(fd);}catch{}
                 }
+                this.#recordMetaOutcome(paths,tag,row.sample,'persisted');
                 this.#recordPersist(tag,'persisted');
             } catch {
-                this.#recordPersist(tag,'skipped','persist-error');
+                const rec=this.#recordMetaOutcome(paths,tag,row.sample,'skipped','persist-error');
+                this.#recordPersist(tag,'skipped','persist-error',{durable:rec});
             } finally {
                 this.#releaseLock(lockFile,lock.token);
             }
         } catch {
-            if(tag&&LEDGER_TAG.test(tag)) this.#recordPersist(tag,'skipped','persist-error');
+            if(tag&&LEDGER_TAG.test(tag)) this.#recordPersist(tag,'skipped','persist-error',{durable:false});
         }
     }
     #finish(chat, record, status, usage = null, outcome = 'unknown') {
@@ -794,8 +1431,15 @@ export class ForegroundUsageMeter {
     #scanRetained(scope = {}) {
         const baseIntegrity=()=>({readableFiles:0,damagedFiles:0,damagedLines:0,invalidRows:0,tornTail:false,unsafeFiles:0,
             quarantinedFiles:0,quarantinedBytes:0,quarantineLimitFiles:LEDGER_QUARANTINE_MAX_FILES,
-            quarantineLimitBytes:LEDGER_QUARANTINE_MAX_BYTES,pathState:'missing',lockState:'ok'});
-        const fail=(state,reason,extra={})=>({state,reason,rows:[],integrity:{...baseIntegrity(),...extra}});
+            quarantineLimitBytes:LEDGER_QUARANTINE_MAX_BYTES,pathState:'missing',lockState:'ok',
+            lockReason:null,maintenanceRequired:false,
+            quarantinedTotalFiles:null,quarantinedTotalBytes:null,quarantinedPrunedFiles:null,quarantinedPrunedBytes:null,
+            quarantinedFirstAt:null,quarantinedLastAt:null,quarantinedLastPrunedAt:null,
+            quarantineHistory:{known:false,activeFiles:0,activeBytes:0,totalFiles:null,totalBytes:null,prunedFiles:null,prunedBytes:null,
+                firstQuarantinedAt:null,lastQuarantinedAt:null,lastPrunedAt:null},
+            metadataState:'missing',eventsState:'missing'});
+        const fail=(state,reason,extra={})=>({state,reason,rows:[],integrity:{...baseIntegrity(),...extra},
+            gaps:computeRetainedGaps([],null)});
         try {
             if (!this.#dataDir || typeof scope.account !== 'string' || !scope.account) return fail('missing','unconfigured');
             const tag = accountTagOf(scope.account);
@@ -808,12 +1452,20 @@ export class ForegroundUsageMeter {
                 else {integrity.pathState='unsafe';integrity.lockState='unknown';}
                 integrity.unsafeFiles=1;
                 integrity.damagedFiles=1;
-                return {state:'unsafe',reason:layout.reason,rows:[],integrity};
+                return {state:'unsafe',reason:layout.reason,rows:[],integrity,gaps:computeRetainedGaps([],null)};
             }
             const integrity={...baseIntegrity(),pathState:'ok'};
+            const diagnostics=readLedgerMetadata(this.#dataDir,tag);
+            const lockHealth=inspectLockHealth(layout);
+            integrity.lockState=lockHealth.lockState;
+            integrity.lockReason=lockHealth.lockReason;
+            integrity.maintenanceRequired=lockHealth.maintenanceRequired;
+            integrity.metadataState=diagnostics.metaState;
+            integrity.eventsState=diagnostics.eventsState;
             const quarantines=collectQuarantine(layout.ledgerDir,tag);
             integrity.quarantinedFiles=quarantines.files;
             integrity.quarantinedBytes=quarantines.bytes;
+            Object.assign(integrity,quarantineDiagnostics(quarantines,diagnostics));
             const rows=[];
             const decoder=new TextDecoder('utf-8',{fatal:true});
             for (const filename of [layout.previous, layout.current]) {
@@ -849,12 +1501,20 @@ export class ForegroundUsageMeter {
                     rows.push(parsed.row);
                 }
             }
-            let state='ok';
-            if(integrity.unsafeFiles>0) state='unsafe';
-            else if(integrity.damagedFiles>0||integrity.damagedLines>0||integrity.invalidRows>0||integrity.tornTail) state='damaged';
-            else if(integrity.quarantinedFiles>0) state='quarantined';
-            else if(integrity.readableFiles===0) state='missing';
-            return {state,reason:null,rows,integrity};
+            const gaps=computeRetainedGaps(rows,diagnostics);
+            const metaDamaged=diagnostics.metaState==='damaged'||diagnostics.eventsState==='damaged';
+            const metaUnsafe=diagnostics.metaState==='unsafe'||diagnostics.eventsState==='unsafe';
+            const state=deriveRetainedState({
+                unsafe:integrity.unsafeFiles>0||metaUnsafe,
+                damaged:integrity.damagedFiles>0||integrity.damagedLines>0||integrity.invalidRows>0||integrity.tornTail||metaDamaged,
+                quarantined:integrity.quarantinedFiles>0,
+                readableFiles:integrity.readableFiles,
+                rowsCount:rows.length,
+                lockHealth,
+                skippedSamples:gaps.skippedSamples,
+            });
+            const stateReason=state==='maintenance'?lockHealth.lockReason:state==='unsafe'&&metaUnsafe?'state-path-unsafe':null;
+            return {state,reason:stateReason,rows,integrity,gaps};
         } catch { return fail('damaged','scan-error',{damagedFiles:1}); }
     }
     // Sanitized retained rows for the given account (optionally a generation).
@@ -865,21 +1525,42 @@ export class ForegroundUsageMeter {
         return this.#scanRetained(scope).rows;
     }
     retainedSummary(scope = {}) {
-        const {rows, integrity, state, reason} = this.#scanRetained(scope);
+        const {rows, integrity, state, reason, gaps} = this.#scanRetained(scope);
         const summary = summarize(rows);
         const damagedCount=integrity.damagedFiles+integrity.damagedLines+integrity.invalidRows;
         const incomplete=state==='unsafe'||state==='damaged';
         // An inconsistent/unsafe/damaged ledger cannot yield a trustworthy sum;
         // keep component totals unknown rather than silently reporting a partial sum.
         const totals = incomplete ? Object.fromEntries(keepKeys.map(k => [k, null])) : summary.totals;
+        // Merge skips that this process could not journal durably (ACL
+        // unverifiable or unsafe path). They must never be written by bypassing
+        // ACL, but the current process still knows them and must not present a
+        // healthy state; after restart they remain explicitly unknown, not zero.
+        const tag = typeof scope?.account==='string'&&scope.account?accountTagOf(scope.account):null;
+        const unrecorded=tag&&LEDGER_TAG.test(tag)?this.#unrecordedStats.get(tag):null;
+        let effectiveGaps=gaps, effectiveState=state, effectiveReason=reason||null;
+        if(unrecorded&&unrecorded.skipped>0){
+            const skippedByReason={...gaps.skippedByReason};
+            for(const [k,v] of Object.entries(unrecorded.reasons)) skippedByReason[k]=(skippedByReason[k]||0)+v;
+            effectiveGaps={...gaps,
+                skippedSamples:gaps.skippedSamples+unrecorded.skipped,
+                skippedByReason,
+                knownMissingSamples:(typeof gaps.knownMissingSamples==='number'?gaps.knownMissingSamples:0)+unrecorded.skipped,
+                inProcessUnrecordedSamples:unrecorded.skipped,
+                inProcessUnrecordedByReason:{...unrecorded.reasons}};
+            if(['ok','empty','missing','quarantined'].includes(effectiveState)){
+                effectiveState='degraded';
+                effectiveReason=effectiveReason||'in-process-unrecorded-skips';
+            }
+        }
         return {
             ...summary,
             totals,
             damaged: damagedCount,
             integrity,
-            state,
-            reason: reason||null,
-            gaps: scanGaps(rows),
+            state: effectiveState,
+            reason: effectiveReason,
+            gaps: effectiveGaps,
             cost: null,
             coverage: 'retained-bounded-jsonl',
             coverageBoundary: LEDGER_BOUNDARY,
