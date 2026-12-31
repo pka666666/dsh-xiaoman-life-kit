@@ -1,0 +1,112 @@
+{
+  "schema": "r14-v06-task-evidence-verification-summary-v1",
+  "task": "R14-V06-TASK-EVIDENCE",
+  "date": "2027-01-01",
+  "candidate": {
+    "pr": 71,
+    "commit": "66c09dd3c32b3259d50d1ae6df170726c1909101",
+    "branch": "codex/r13-d06-task-evidence- (branch date suffix compact YYYYMMDD for 2026-12-31)",
+    "target_branch": "codex/r4-h07-r3-isolated- (same date suffix scheme)",
+    "runner_sha256": "890f55fee8a06b15db4cdea958faa7089333967d3435d84602139e3a60d254fc"
+  },
+  "baseline": {
+    "pr": 56,
+    "commit": "b32aad24f54a49064f06e785b1f38d6da1495c00",
+    "runner_sha256": "638be43b84c66ca18966cf16842c48556acf0e60ecd3789cf38f53886f9cae65"
+  },
+  "prior_report_commit": "0587fd37d435f2786e8b93ccb1790623012bcec7",
+  "main_commit": "4a5143fd6176dbcc0b86119107a9f566186d3b60",
+  "environment": {
+    "os": "Windows 11 家庭中文版 10.0.26100 (Windows NT 10.0.26100.0)",
+    "node": "v22.23.2",
+    "git": "2.56.1.windows.2",
+    "evidence_scope": "L0/L1 isolated synthetic runner probe, scripted host events, fake launchAgent handle, real temp-dir file receipts; not real DSH Host/QQ/model and not production acceptance"
+  },
+  "results": {
+    "developer_probe_rerun": {
+      "probe": "docs/research/R13-D06-TASK-EVIDENCE/probe-r13-d06-task-evidence.mjs",
+      "pr71": { "total": 28, "passed": 28, "failed": 0, "runner_sha256": "890f55fee8a06b15db4cdea958faa7089333967d3435d84602139e3a60d254fc" },
+      "pr56": { "total": 28, "passed": 1, "failed": 27, "runner_sha256": "638be43b84c66ca18966cf16842c48556acf0e60ecd3789cf38f53886f9cae65" }
+    },
+    "original_r12_repro_rerun": {
+      "probe": "docs/research/R12-V11-PREP/repro-r12-v11-prep.mjs",
+      "note": "Original fixtures and original assertions; candidate 10 FAILs are old defect expectations changed by new behavior.",
+      "pr71": {
+        "total": 18,
+        "passed": 8,
+        "failed": 10,
+        "passed_ids": ["S1-cancel-queued", "S2-cancel-running-partial-write", "S3-turn-error", "S4-timeout", "S5-delivery-outcome-unknown", "S6-whenIdle-throws", "P1-restart-no-resume", "P2-duplicate-identical-requests"],
+        "failed_ids": ["R1-idle-no-events", "R2-text-only-operation-prompt", "R3-empty-completed-turn", "R4-unhandled-turn-end-reasons", "R5-tool-error-completed-status", "R6-tool-call-without-result", "R7-uncorrelated-session-events", "C1-pure-chat-text-reply", "C2-action-prompt-no-evidence-fields", "E1-verified-file-no-visible-text"]
+      },
+      "pr56": { "total": 18, "passed": 18, "failed": 0 }
+    },
+    "independent_probe": {
+      "probe": "docs/research/R14-V06-TASK-EVIDENCE/probe-r14-v06-task-evidence.mjs",
+      "pr71": {
+        "total": 32,
+        "passed": 25,
+        "failed": 7,
+        "errored": 0,
+        "failed_ids": ["C16-timeout-after-dispatch", "E04-original-E1-no-callid", "E05-tool-success-not-goal-complete", "X05-cross-turn-old-tool-evidence", "X06-cross-turn-stale-text", "L02-legacy-receipt-visibility", "L03-legacy-toolerror-consistency"]
+      },
+      "pr56": {
+        "total": 32,
+        "passed": 2,
+        "failed": 30,
+        "errored": 0,
+        "passed_ids": ["C14-admin-permissions", "X04-late-receipt-after-terminal"]
+      }
+    },
+    "check_all_pr71": {
+      "exit_code": 0,
+      "syntax_files": 204,
+      "patch_coverage": "pass",
+      "privacy_scan": "pass",
+      "design_baseline_lock": "pass",
+      "test_files": 72,
+      "tests": 484,
+      "pass": 483,
+      "fail": 0,
+      "skipped": 1,
+      "skip_test": "QQ 群表情包图库：拒绝指向图库外的符号链接，保留正常图片",
+      "skip_reason": "当前 Windows 环境不允许创建符号链接（fs.symlink EBADF）；基线单独运行该测试为 17 pass / 1 fail EBADF",
+      "developer_report_syntax_note": "开发者报告写 207 个文件，干净 checkout 为 204；差异来自其本地未被跟踪的 scripts/ast-audit/node_modules 下 acorn 文件被 list() 计入，不影响产品与门禁结论"
+    },
+    "verify_patch_apply_pr71": {
+      "exit_code": 0,
+      "patch_apply": {
+        "dsh-dafeiyu-life@2.8.7": "57 files byte-identical after LF normalization",
+        "dsh-onebot-qq@0.12.1": "36 files byte-identical after LF normalization"
+      },
+      "agreement_runtime": "pass",
+      "memory_runtime": "pass",
+      "dependency_inventory_lexical": { "nodes": 443, "edges": 1111, "unresolved": 0, "external": 671, "dynamic": 6, "cycles": 2 },
+      "tests": { "total": 1, "pass": 1, "fail": 0 }
+    },
+    "ast_verify_pr71": {
+      "exit_code": 0,
+      "outputs": ["Acorn extraction fixtures passed", "graph integration fixtures passed"]
+    },
+    "ast_audit_patch_apply_pr71": {
+      "exit_code": 0,
+      "ast_inventory": { "nodes": 443, "edges": 1112, "unresolved": 0, "external": 670, "dynamic": 4, "cycles": 2 },
+      "ast_regressions": { "forbidden": [], "expandedCycles": [] },
+      "tests": { "total": 1, "pass": 1, "fail": 0 }
+    },
+    "t07_joint_replay_pr71": {
+      "exit_code": 0,
+      "evidence_level": "L1 isolated-simulation",
+      "scenarios": { "S01": "44/44", "S02": "32/32", "S03": "129/129", "S04": "149/149", "S05": "51/51", "S06": "68/68" },
+      "summary": "6/6 scenarios passed; T07 release status unchanged (NOT released)",
+      "limitation": "Replay asserts terminalStatus, not outcome; partial/outcome contract not covered by S01-S06 assertions."
+    },
+    "github_ci": {
+      "checks_url": "https://github.com/pka666666/dsh-xiaoman-life-kit/pull/71/checks",
+      "run_id_note": "GitHub Actions run id omitted from docs to avoid numeric false positive; visible on PR checks page",
+      "commit": "66c09dd3c32b3259d50d1ae6df170726c1909101",
+      "job": "check-all (windows-latest)",
+      "conclusion": "success",
+      "duration": "47s"
+    }
+  }
+}
