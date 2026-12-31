@@ -80,7 +80,7 @@
 - **新增回归测试**：`test/r14-d09-group-context.test.mjs` **15/15 PASS**，已纳入 `check-all`；相关既有测试（T09 隔离、`qq-owner-bridge`、`qq-durable-store`、T12 入口隔离等）通过。
 - **`check-all` 本地**：语法检查 208 文件通过；发行补丁覆盖通过；隐私扫描通过；设计基线锁定通过；离线测试 **489/490 PASS**（74 个测试文件，含新增 15 项）。唯一失败是既有无关 Windows 环境测试 `QQ 群表情包图库：拒绝指向图库外的符号链接，保留正常图片`（`fs.symlink` 报 `EBADF`，PR #54 本地基线同样失败，与本次改动无关）。日志见 `evidence/check-all-local-output.txt`。
 - **发行重放**：`verify-patch-coverage` 通过；`verify-patch-apply --local-archives` 通过（两个包共 90 个 overlay 文件逐字节 LF 归一一致）；**AST 提取校验通过**；`XIAOMAN_AST_AUDIT=1 verify-patch-apply --local-archives` 通过（`ast-regressions` 无 forbidden/expandedCycles；`unresolved=0`；`evidence/verify-patch-coverage-and-apply-output.txt`、`evidence/ast-verify-output.txt`、`evidence/verify-patch-apply-ast-output.txt`）。
-- **Windows CI**：Draft PR 建立后由 GitHub Actions `check-all (windows-latest)` 自动运行，实际结果与运行链接见交付 PR/CI 记录；本地上述唯一 symlink 失败若在托管 Windows Runner 复现则属同一既有环境测试，与本候选逻辑无关。
+- **Windows CI（GitHub Actions，实际已核实）**：隔离 Draft PR #75 的 Windows 工作流 [run](https://github.com/pka666666/dsh-xiaoman-life-kit/actions/runs/53009588588) 对产品代码候选提交 `71f596b979c97c88f9d611cd55c3bab5191d447a` **success**；`check-all (windows-latest)` 全部步骤通过，包括语法/补丁覆盖/隐私/离线测试、固定上游补丁重放与 overlay 对比、AST 提取、`XIAOMAN_AST_AUDIT=1` 依赖图审计与产物保留。托管 Windows Runner 未复现本地符号链接 EBADF，确认该失败属于本机环境既有问题。
 
 ### 3.2 上下文实际字符/字节变化（同候选数据与同 ID 基线逐场景实测）
 
@@ -136,7 +136,8 @@
   node scripts/ast-audit/verify.mjs
   XIAOMAN_AST_AUDIT=1 node scripts/verify-patch-apply.mjs --local-archives <pinned-tarballs-dir>
   ```
-- 未完成/限制：T09 前置未满足，本候选仅 Draft，不开放功能、不合并；本地 Windows 唯一失败为既有符号链接测试（见 3.1）；Draft PR 的远端 Windows CI 实际结果将在推送后回写到交付回执。
+- 远端交付：隔离 Draft PR #75 https://github.com/pka666666/dsh-xiaoman-life-kit/pull/75 ；head `codex/r14-d09-context-20270101`，base 为固定基线分支 `codex/r4-h08-c-t12a-t12b-s11-combo-20261231`（PR #54 head，提交 `04912042fe1a2b79d5c2881859bbeaef72d54058`）；产品代码候选提交 `71f596b979c97c88f9d611cd55c3bab5191d447a`；Windows CI [run](https://github.com/pka666666/dsh-xiaoman-life-kit/actions/runs/53009588588) success。本报告与证据位于同分支 `docs/research/R14-D09-CONTEXT/`。
+- 未完成/限制：T09 前置未满足，本候选仅 Draft，不开放功能、不合并；本地 Windows 唯一失败为既有符号链接测试（见 3.1，CI 已通过该测试）；不添加 reviewer、不 @ 用户、不发送邮件、不重复评论。
 
 ## 5. 风险与未发生事项
 
