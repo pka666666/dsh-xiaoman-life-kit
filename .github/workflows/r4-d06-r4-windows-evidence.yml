@@ -44,9 +44,9 @@ jobs:
           if ((Get-FileHash dsh-dafeiyu-life-2.8.7.tgz -Algorithm SHA256).Hash.ToLower() -ne 'c7d3a617d450776254d546051e471721d45ef1eb1a277c1439e0c8f9fb357b87') { throw 'life archive hash' }
           if ((Get-FileHash dsh-onebot-qq-0.12.1.tgz -Algorithm SHA256).Hash.ToLower() -ne '6d7ca869d77ffda63c2eb1f014ee807a3944def36bc666938e5a9d8fc600aad3') { throw 'onebot archive hash' }
           New-Item -ItemType Directory life-2.8.7, onebot-0.12.1 | Out-Null
-          tar -xzf dsh-dafeiyu-life-2.8.7.tgz -C life-2.8.7
+          python -c "import tarfile; tarfile.open('dsh-dafeiyu-life-2.8.7.tgz','r:gz').extractall('life-2.8.7',filter='data')"
           if ($LASTEXITCODE) { throw 'life extract' }
-          tar -xzf dsh-onebot-qq-0.12.1.tgz -C onebot-0.12.1
+          python -c "import tarfile; tarfile.open('dsh-onebot-qq-0.12.1.tgz','r:gz').extractall('onebot-0.12.1',filter='data')"
           if ($LASTEXITCODE) { throw 'onebot extract' }
           Pop-Location
       - name: Verified disposable baseline and candidate stages
