@@ -1,0 +1,109 @@
+{
+  "run_id": 52878382318,
+  "run_url": "https://github.com/pka666666/dsh-xiaoman-life-kit/actions/runs/52878382318",
+  "name": "CI",
+  "event": "pull_request",
+  "status": "completed",
+  "conclusion": "success",
+  "head_sha": "71054799ba47807504187a1fde5c822de5e2420c",
+  "head_branch": "codex/r4-d06-r3-backup-recovery",
+  "pull_requests": [
+    {
+      "number": 51,
+      "url": "https://api.github.com/repos/pka666666/dsh-xiaoman-life-kit/pulls/51",
+      "head": {
+        "sha": "71054799ba47807504187a1fde5c822de5e2420c",
+        "ref": "codex/r4-d06-r3-backup-recovery"
+      }
+    }
+  ],
+  "created_at": "2026-12-31T01:24:53Z",
+  "run_started_at": "2026-12-31T01:24:53Z",
+  "updated_at": "2026-12-31T01:25:43Z",
+  "jobs": [
+    {
+      "id": 163700765498,
+      "name": "check-all (windows-latest)",
+      "status": "completed",
+      "conclusion": "success",
+      "runner_name": "GitHub Actions 1000001163",
+      "started_at": "2026-12-31T01:24:55Z",
+      "completed_at": "2026-12-31T01:25:43Z",
+      "html_url": "https://github.com/pka666666/dsh-xiaoman-life-kit/actions/runs/52878382318/job/163700765498",
+      "steps": [
+        {
+          "number": 1,
+          "name": "Set up job",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "number": 2,
+          "name": "Checkout",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "number": 3,
+          "name": "Setup Node.js 24",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "number": 4,
+          "name": "Syntax, patch coverage, privacy scan, offline tests",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "number": 5,
+          "name": "Apply pinned upstream patches and compare to overlay",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "number": 6,
+          "name": "Install isolated AST audit parser",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "number": 7,
+          "name": "Verify real AST extraction",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "number": 8,
+          "name": "Audit patched release dependency graph with AST",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "number": 9,
+          "name": "Preserve dependency inventory evidence",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "number": 17,
+          "name": "Post Setup Node.js 24",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "number": 18,
+          "name": "Post Checkout",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "number": 19,
+          "name": "Complete job",
+          "status": "completed",
+          "conclusion": "success"
+        }
+      ]
+    }
+  ]
+}

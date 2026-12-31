@@ -1,0 +1,22 @@
+[patch-apply] 通过: dsh-dafeiyu-life@2.8.7 (55 个文件逐字节 LF 归一一致)
+[agreement-runtime] controlled main-session registration, real plan lock, restart, revision, revocation, identity handover passed
+[memory-runtime] native ESM facade/kernel/adapter integration passed
+[patch-apply] 通过: dsh-onebot-qq@0.12.1 (36 个文件逐字节 LF 归一一致)
+[ast-differences] {"edges":[{"reference":["dsh-dafeiyu-life/lib/cold-maintenance.mjs","./cold-state-snapshot.mjs","dsh-dafeiyu-life/lib/cold-state-snapshot.mjs"],"lexical":0,"ast":1}],"external":[{"reference":["dsh-dafeiyu-life/lib/portable-disaster-queue.mjs","node:fs",null],"lexical":2,"ast":1},{"reference":["dsh-dafeiyu-life/lib/portable-disaster-queue.mjs","node:worker_threads",null],"lexical":2,"ast":1},{"reference":["dsh-dafeiyu-life/lib/portable-disaster-queue.mjs","node:sqlite",null],"lexical":1,"ast":0},{"reference":["dsh-dafeiyu-life/lib/cold-state-snapshot.mjs","node:fs",null],"lexical":0,"ast":1},{"reference":["dsh-dafeiyu-life/lib/runtime-log-archive.mjs","node:fs",null],"lexical":0,"ast":1}],"unresolved":[],"dynamic":{"lexical":[{"from":"dsh-dafeiyu-life/lib/hostdeps.mjs","line":88},{"from":"dsh-dafeiyu-life/lib/qq-durable-store.mjs","line":117},{"from":"dsh-dafeiyu-life/selfcheck.mjs","line":63},{"from":"dsh-onebot-qq/lib/client.js","line":88},{"from":"dsh-onebot-qq/lib/gif-sheet.js","line":20},{"from":"dsh-onebot-qq/lib/t2i/fonts.js","line":278}],"ast":[{"from":"dsh-dafeiyu-life/lib/hostdeps.mjs","kind":"import","line":88,"operand":"url"},{"from":"dsh-dafeiyu-life/selfcheck.mjs","kind":"import","line":63,"operand":"TemplateLiteral"},{"from":"dsh-onebot-qq/lib/client.js","kind":"require","line":88,"operand":"HOST_PRIMITIVES_ID"},{"from":"dsh-onebot-qq/lib/gif-sheet.js","kind":"require","line":20,"operand":"name"}]}}
+[ast-inventory] {"nodes":441,"edges":1109,"unresolved":0,"external":666,"dynamic":4,"cycles":2}
+[ast-cycle-sites] [{"from":"dsh-dafeiyu-life/lib/cold-state-snapshot.mjs","to":"dsh-dafeiyu-life/lib/storage-migration-queue.mjs","spec":"./storage-migration-queue.mjs","kind":"static","line":22,"bindings":["assertMigrationStartupSafe"]},{"from":"dsh-dafeiyu-life/lib/portable-disaster-queue.mjs","to":"dsh-dafeiyu-life/lib/storage-migration-queue.mjs","spec":"./storage-migration-queue.mjs","kind":"static","line":12,"bindings":["readMigrationJob"]},{"from":"dsh-dafeiyu-life/lib/portable-disaster-queue.mjs","to":"dsh-dafeiyu-life/lib/cold-state-snapshot.mjs","spec":"./cold-state-snapshot.mjs","kind":"static","line":14,"bindings":["restorePortableDisaster","restorePortableMemoryRollback","rollbackSplitColdRestore","validatePortableMemoryRollback","businessMemoryRollbackSource"]},{"from":"dsh-dafeiyu-life/lib/storage-location.mjs","to":"dsh-dafeiyu-life/lib/storage-vision-cache-access.mjs","spec":"./storage-vision-cache-access.mjs","kind":"static","line":11,"bindings":["probeVisionCacheAccess"]},{"from":"dsh-dafeiyu-life/lib/storage-migration-queue.mjs","to":"dsh-dafeiyu-life/lib/portable-disaster-queue.mjs","spec":"./portable-disaster-queue.mjs","kind":"static","line":16,"bindings":["offlineReservationLock","readPortableDisasterJob"]},{"from":"dsh-dafeiyu-life/lib/storage-vision-cache-access.mjs","to":"dsh-dafeiyu-life/lib/storage-location.mjs","spec":"./storage-location.mjs","kind":"static","line":10,"bindings":["validateLocalDataPath"]}]
+[ast-regressions] {"forbidden":[],"expandedCycles":[]}
+[architecture-classification] {"classified":132,"unclassified":309,"missingClassified":0}
+[architecture-boundaries] []
+[dependency-cycles] [["dsh-dafeiyu-life/lib/cold-state-snapshot.mjs","dsh-dafeiyu-life/lib/portable-disaster-queue.mjs","dsh-dafeiyu-life/lib/storage-migration-queue.mjs"],["dsh-dafeiyu-life/lib/storage-location.mjs","dsh-dafeiyu-life/lib/storage-vision-cache-access.mjs"]]
+[dependency-inventory] {"nodes":441,"edges":1108,"unresolved":0,"external":667,"dynamic":6}
+[architecture] Lexical comparison only. Release gate requires XIAOMAN_AST_AUDIT=1.
+✔ late QQ output and detached Life writes cannot cross a Session handover (36.1015ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 1
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 38.6283
