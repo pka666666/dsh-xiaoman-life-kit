@@ -25,14 +25,40 @@ export function validateIdentityMemoryStructure(raw) {
   return raw
 }
 
-export function mergeIdentityMemoryDeletionTombstones(current, incoming) {
+// Pre-versioned per-session stores legally omit version, traces and deleted.
+// Everything else (capacity, row shape, tags) obeys the same strict rule, so a
+// damaged legacy ledger fails closed instead of being quietly skipped.
+export function validateLegacyIdentityMemoryStore(raw) {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw) || !Array.isArray(raw.memories)) throw Error('长期记忆结构不兼容')
+  if (raw.traces !== undefined && !Array.isArray(raw.traces)) throw Error('长期记忆结构不兼容')
+  if (raw.deleted !== undefined && !Array.isArray(raw.deleted)) throw Error('长期记忆结构不兼容')
+  return validateIdentityMemoryStructure({ ...raw, version: Number(raw.version) || 2, traces: raw.traces ?? [], deleted: raw.deleted ?? [] })
+}
+
+const collectTombstones = ledgers => {
   const tombstones = new Map()
-  for (const row of [...(Array.isArray(current?.deleted) ? current.deleted : []), ...(Array.isArray(incoming?.deleted) ? incoming.deleted : [])]) {
+  for (const row of ledgers.filter(Array.isArray).flat()) {
     if (!row || (!hasId(row) && !normalizeText(row.text))) continue
     const key = rowKey(row)
     if (!tombstones.has(key)) tombstones.set(key, row)
   }
-  const deleted = [...tombstones.values()]
+  return [...tombstones.values()]
+}
+
+// The current-side snapshot a restore replays deletions from. The canonical
+// store is the single current source once it exists; un-migrated per-session
+// stores speak only while it is missing, and only through their deletion
+// decisions: current memories are replaced by the backup in either case. Every
+// source is validated whole and the union is validated again, so an
+// over-capacity ledger is rejected here, never sliced into looking legal.
+export function resolveIdentityMemoryRestoreCurrent(current, legacySessions = []) {
+  if (current != null) return validateIdentityMemoryStructure(current)
+  const legacy = legacySessions.map(validateLegacyIdentityMemoryStore)
+  return validateIdentityMemoryStructure({ version: 3, scope: 'dafeiyu-identity', policy: {}, memories: [], traces: [], deleted: collectTombstones(legacy.map(store => store.deleted)) })
+}
+
+export function mergeIdentityMemoryDeletionTombstones(current, incoming) {
+  const deleted = collectTombstones([current?.deleted, incoming?.deleted])
   const deletedIds = new Set(deleted.filter(hasId).map(row => String(row.id)))
   const legacyDeletedTexts = new Set(deleted.filter(row => !hasId(row)).map(row => normalizeText(row.text)).filter(Boolean))
   const allDeletedTexts = new Set(deleted.map(row => normalizeText(row.text)).filter(Boolean))

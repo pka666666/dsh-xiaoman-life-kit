@@ -374,6 +374,105 @@ test('identity memory facade restoreBackup replays current deletions without del
   }
 })
 
+// R4-D06-R4: the public facade must obtain the current state through the
+// kernel's read-only restore reader. readStore slices to capacity, migrates
+// and repairs with a write, so a restore that read through it could resurrect
+// a truncated tombstone or mutate live data before rejecting a damaged store.
+async function restoreFacadeCase(prepare) {
+  const dir = tempDir()
+  const createLongTermMemory = await loadFacadeFactory()
+  const memory = createLongTermMemory({
+    dataDir: dir,
+    getConfig: () => ({}),
+    defineTool: spec => spec,
+    logger: { warn() {} },
+  })
+  try {
+    fs.mkdirSync(memory.storeDir, { recursive: true })
+    return prepare({ memory, identityPath: path.join(memory.storeDir, IDENTITY_FILE) })
+  } finally {
+    memory.stop()
+    cleanup(dir)
+  }
+}
+const restoreRow = (id, text, extra = {}) => ({
+  id, text, at: '2026-12-28T00:00:00.000Z', createdAt: '2026-12-28T00:00:00.000Z',
+  category: 'event', importance: 0.5, tags: [], source: 'owner', sourceKey: '', evidenceKeys: [], ...extra,
+})
+const restoreTomb = (id, text) => ({ ...restoreRow(id, text), deletedAt: '2026-12-29T00:00:00.000Z' })
+const restoreState = (memories, deleted = [], version = 3) => ({
+  version, scope: 'dafeiyu-identity', policy: {}, memories, traces: [], deleted,
+  migration: { legacySessionFiles: [] },
+})
+const wrappedBackup = memory => ({ format: MEMORY_BACKUP_FORMAT, schema: MEMORY_BACKUP_SCHEMA, createdAt: '2026-12-30T00:00:00.000Z', memory })
+const listLeftovers = dir => fs.readdirSync(dir).filter(name => /\.tmp$|\.restore-|\.rollback-/.test(name))
+
+test('R4-D06-R4 facade restore rejects an over-capacity current deletion ledger instead of truncating it', async () => {
+  await restoreFacadeCase(({ memory, identityPath }) => {
+    const text = '超限当前账本不应复活的记忆'
+    const ledger = [restoreTomb('resurrect', text), ...Array.from({ length: 1500 }, (_, i) => restoreTomb('t' + i, '超限墓碑 ' + i))]
+    const before = JSON.stringify(restoreState([], ledger), null, 2) + '\n'
+    fs.writeFileSync(identityPath, before)
+    assert.throws(() => memory.restoreBackup(wrappedBackup(restoreState([
+      restoreRow('resurrect', text), restoreRow('keep', '保留项'),
+    ]))), /超过安全限制/)
+    assert.equal(fs.readFileSync(identityPath, 'utf8'), before)
+    assert.deepEqual(listLeftovers(memory.storeDir), [])
+  })
+})
+
+test('R4-D06-R4 facade restore rejects malformed current rows without repairing or rewriting the live store first', async () => {
+  await restoreFacadeCase(({ memory, identityPath }) => {
+    const badFact = restoreRow('bad-det', '主人喜欢「什么」', { source: 'owner-deterministic', 事实键: '主人.偏好.饮料' })
+    const before = JSON.stringify(restoreState([restoreRow('keep', '保留项'), badFact, { id: 'bad-empty', text: '  ' }]), null, 2) + '\n'
+    fs.writeFileSync(identityPath, before)
+    assert.throws(() => memory.restoreBackup(wrappedBackup(restoreState([restoreRow('incoming', '新记录')]))), /条目内容不合法/)
+    // The deterministic-fact repair used to be persisted by the read path
+    // before validation; a failed restore must leave the bytes untouched.
+    assert.equal(fs.readFileSync(identityPath, 'utf8'), before)
+    assert.deepEqual(listLeftovers(memory.storeDir), [])
+  })
+})
+
+test('R4-D06-R4 facade restore commits the deterministic-fact repair only together with a successful restore', async () => {
+  await restoreFacadeCase(({ memory, identityPath }) => {
+    const badFact = restoreRow('bad-det', '主人喜欢「什么」', { source: 'owner-deterministic', 事实键: '主人.偏好.饮料' })
+    fs.writeFileSync(identityPath, JSON.stringify(restoreState([restoreRow('keep', '保留项'), badFact]), null, 2) + '\n')
+    // The repair the normal read path would persist becomes an in-memory
+    // deletion decision of the current side; the backup's copy of the same
+    // invalid fact is filtered by it, and the tombstone lands with the write.
+    const summary = memory.restoreBackup(wrappedBackup(restoreState([restoreRow('keep', '保留项'), badFact, restoreRow('incoming', '新记录')])))
+    const after = JSON.parse(fs.readFileSync(identityPath, 'utf8'))
+    assert.deepEqual(after.memories.map(m => m.id).sort(), ['incoming', 'keep'])
+    assert.deepEqual(after.deleted.map(m => m.id), ['bad-det'])
+    assert.equal(summary.total, 2)
+    assert.equal(summary.deleted, 1)
+  })
+})
+
+test('R4-D06-R4 facade restore replays un-migrated legacy session tombstones and prefers the canonical store once it exists', async () => {
+  await restoreFacadeCase(({ memory, identityPath }) => {
+    const text = '旧会话已删除的记忆'
+    const legacy = JSON.stringify({ memories: [restoreRow('legacy-keep', '旧会话保留')], deleted: [restoreTomb('legacy-del', text)] }, null, 2) + '\n'
+    fs.writeFileSync(path.join(memory.storeDir, 'session-legacy.json'), legacy)
+    memory.restoreBackup(wrappedBackup(restoreState([
+      restoreRow('legacy-del', text), restoreRow('legacy-other', text), restoreRow('legacy-keep', '旧会话保留'),
+    ])))
+    const after = JSON.parse(fs.readFileSync(identityPath, 'utf8'))
+    assert.deepEqual(after.memories.map(m => m.id).sort(), ['legacy-keep', 'legacy-other'])
+    assert.deepEqual(after.deleted.map(m => m.id), ['legacy-del'])
+    // The legacy source file is evidence, never rewritten by a restore.
+    assert.equal(fs.readFileSync(path.join(memory.storeDir, 'session-legacy.json'), 'utf8'), legacy)
+
+    // Canonical present: legacy stores are already migrated and stay silent.
+    fs.writeFileSync(path.join(memory.storeDir, 'session-stale.json'), JSON.stringify({ memories: [], deleted: [restoreTomb('stale', '已迁移后的旧墓碑')] }))
+    memory.restoreBackup(wrappedBackup(restoreState([restoreRow('stale', '已迁移后的旧墓碑'), restoreRow('fresh', '新记录')])))
+    const canonical = JSON.parse(fs.readFileSync(identityPath, 'utf8'))
+    assert.deepEqual(canonical.memories.map(m => m.id).sort(), ['fresh', 'stale'])
+    assert.equal(canonical.deleted.some(m => m.id === 'stale'), false)
+  })
+})
+
 
 test('main-session memory tools are rebound on revision and session changes, then disposed on stop', async () => {
   const createLongTermMemory = await loadFacadeFactory()

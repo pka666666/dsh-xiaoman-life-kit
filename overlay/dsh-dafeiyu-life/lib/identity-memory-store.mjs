@@ -1,6 +1,6 @@
 import { existsSync, lstatSync, mkdirSync, readFileSync, readdirSync, renameSync, unlinkSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { validateIdentityMemoryStructure, IDENTITY_MEMORY_MAX_BYTES, IDENTITY_MEMORY_MAX_MEMORIES, IDENTITY_MEMORY_MAX_DELETED, IDENTITY_MEMORY_MAX_TRACES } from './identity-memory-restore.mjs'
+import { validateIdentityMemoryStructure, resolveIdentityMemoryRestoreCurrent, IDENTITY_MEMORY_MAX_BYTES, IDENTITY_MEMORY_MAX_MEMORIES, IDENTITY_MEMORY_MAX_DELETED, IDENTITY_MEMORY_MAX_TRACES } from './identity-memory-restore.mjs'
 
 export const STORE_VERSION = 3
 export const MEMORY_BACKUP_FORMAT = 'dsh-dafeiyu-identity-memory-backup'
@@ -101,14 +101,21 @@ function reconcileFactKeys(data){
   const newest=new Map()
   for(const m of data.memories||[]){if(!m||m.已被取代)continue;const key=factKey(m.事实键);if(!key)continue;const old=newest.get(key);if(!old||memoryTime(m)>=memoryTime(old)){if(old&&old!==m)markReplaced(old,m.id,'升级到身份级记忆时合并同一事实键');newest.set(key,m)}else markReplaced(m,old.id,'升级到身份级记忆时合并同一事实键')}
 }
+// Pre-identity per-session stores that the normal read path migrates once.
+// One recognition rule for migration and for the restore precondition read.
+function legacySessionStoreNames(storeDir){
+  if(!existsSync(storeDir))return []
+  try{return readdirSync(storeDir).filter(n=>/^[a-zA-Z0-9_-]+\.json$/.test(n)&&n!==IDENTITY_FILE)}catch{return []}
+}
+const isLegacySessionStore=raw=>Boolean(raw)&&typeof raw==='object'&&!Array.isArray(raw)&&Array.isArray(raw.memories)
 function migrateLegacySessionStores(storeDir,policy){
   const data=blank(policy)
   if(!existsSync(storeDir))return data
-  let names=[];try{names=readdirSync(storeDir).filter(n=>/^[a-zA-Z0-9_-]+\.json$/.test(n)&&n!==IDENTITY_FILE)}catch{return data}
+  const names=legacySessionStoreNames(storeDir)
   const seen=new Set()
   for(const name of names){
     let raw;try{raw=safeReadJson(join(storeDir,name))}catch{continue}
-    if(!raw||!Array.isArray(raw.memories))continue
+    if(!isLegacySessionStore(raw))continue
     data.migration.legacySessionFiles.push(name)
     for(const row of raw.memories){
       const m=normalizeImported(row);if(!m||hasSelfMarker(m))continue
@@ -166,6 +173,51 @@ function readStore(storeDir,policy){
   const fixed=repairInvalidDeterministicFacts(data)
   if(fixed.changed)writeStore(storeDir,data)
   return data
+}
+// Restore precondition read. readStore keeps the agent running at the cost of
+// evidence: it slices to capacity, migrates legacy stores and persists repairs.
+// A restore must instead see the current state exactly as persisted before it
+// decides anything, so this reader never truncates, migrates or writes. The raw
+// snapshot is validated whole before the deterministic-fact repair, and that
+// repair stays in memory: it reaches disk only inside the caller's single
+// restore commit. Legacy per-session stores contribute only while the
+// canonical file is missing, mirroring the normal read path's precedence.
+function restoreStateNode(file){
+  let st;try{st=lstatSync(file)}catch(e){if(e.code==='ENOENT')return null;throw e}
+  if(!st.isFile()||st.isSymbolicLink()||st.nlink!==1||st.size>MAX_FILE)throw Error('长期记忆文件不安全或过大')
+  return st
+}
+function parseRestoreState(file){
+  let raw;try{raw=JSON.parse(readFileSync(file,'utf8'))}catch{throw Error('长期身份记忆文件格式损坏，停止恢复并保留原文件，请从可靠备份修复')}
+  if(!raw||typeof raw!=='object'||Array.isArray(raw))throw Error('长期身份记忆文件格式损坏，停止恢复并保留原文件，请从可靠备份修复')
+  return raw
+}
+function repairRestoreSnapshot(snapshot){
+  const repaired=structuredClone(snapshot),fixed=repairInvalidDeterministicFacts(repaired)
+  // The repair moves rows into the deletion ledger. Refuse instead of letting
+  // its capacity slice evict the oldest persisted tombstone.
+  if(fixed.changed&&snapshot.deleted.length+fixed.removed>MAX_DELETED)throw Error('长期记忆条目数量超过安全限制')
+  return repaired
+}
+function readRestoreState(storeDir){
+  const canonical=storePath(storeDir),legacySessions=[]
+  let current=null
+  if(restoreStateNode(canonical)){
+    // The canonical file is the only current source once it exists.
+    const raw=parseRestoreState(canonical)
+    validateSelfRecordRows(raw)
+    current=repairRestoreSnapshot(validateIdentityMemoryStructure(raw))
+  }else for(const name of legacySessionStoreNames(storeDir)){
+    const file=join(storeDir,name)
+    if(!restoreStateNode(file))continue
+    const raw=parseRestoreState(file)
+    // Same recognition as the migration; anything else is not a session store.
+    if(!isLegacySessionStore(raw))continue
+    validateSelfRecordRows(raw)
+    legacySessions.push({name,raw})
+  }
+  const snapshot=resolveIdentityMemoryRestoreCurrent(current,legacySessions.map(store=>store.raw))
+  return {snapshot,legacySessionFiles:legacySessions.map(store=>store.name)}
 }
 
 
@@ -320,7 +372,7 @@ function validateSemanticMemoryProposal(args={},sourceText=''){
   if(category!=='stable_profile'&&(key||args?.supersedes))return {ok:false,message:'事实键和事实修订需要明确选择 memory_category=stable_profile'}
   return {ok:true,value:{text,category,importance:clamp(args?.importance,0,1,.5),...(args?.emotion_imprint!==undefined?{emotionImprint:args.emotion_imprint}:{}),tags:Array.isArray(args?.tags)?args.tags:[],supersedes:args?.supersedes,fact_key:key}}
 }
-  return { clean, cleanId, clamp, iso, normalized, policyOf, blank, storePath, safeReadJson, fromRaw, storeOutput, serializedStore, writeStore, factKey, normalizeImported, memoryTime, markReplaced, reconcileFactKeys, migrateLegacySessionStores, isQuestionPlaceholder, safeFactValue, repairInvalidDeterministicFacts, readStore, validateIdentityMemoryBackup, tokenSet, evidence, activation, queryInfo, recall, relative, renderRecall, similarity, legacyCandidateCategory, validMemoryCategory, addLegacyPendingMemory, addSemanticMemoryToStore, addClassifiedMemoryToStore, trimFactValue, isPureMemoryQuery, proposedMemoryHasPlaceholder, validateSemanticMemoryProposal }
+  return { clean, cleanId, clamp, iso, normalized, policyOf, blank, storePath, safeReadJson, fromRaw, storeOutput, serializedStore, writeStore, factKey, normalizeImported, memoryTime, markReplaced, reconcileFactKeys, migrateLegacySessionStores, isQuestionPlaceholder, safeFactValue, repairInvalidDeterministicFacts, readStore, readRestoreState, validateIdentityMemoryBackup, tokenSet, evidence, activation, queryInfo, recall, relative, renderRecall, similarity, legacyCandidateCategory, validMemoryCategory, addLegacyPendingMemory, addSemanticMemoryToStore, addClassifiedMemoryToStore, trimFactValue, isPureMemoryQuery, proposedMemoryHasPlaceholder, validateSemanticMemoryProposal }
 }
 
 export const IDENTITY_MEMORY_MAX_FILE_BYTES = MAX_FILE
