@@ -1,0 +1,105 @@
+{
+  "candidate_head": "71054799ba47807504187a1fde5c822de5e2420c",
+  "candidate_tree": "43802f7611594b54c8ebbf3c595d50d1f4a0e08e",
+  "candidate_parent": "94ceea8484a89f03cb94ebca728b26df61e1e5ad",
+  "baseline_head": "94ceea8484a89f03cb94ebca728b26df61e1e5ad",
+  "baseline_tree": "8e79891459501bd666400db8d6288440dcb9dac3",
+  "baseline_parent": "bdfd9beab61c81712c2b6e7d754a4d4b4fd8867d",
+  "main_head": "26d0258c4f0ae43e1ecf587f8b9b952436b8ab51",
+  "management_status_head": "75b44d062392c8fc4b004bd2e9a5dffd926169aa",
+  "management_status_note": "task card read only; not modified",
+  "candidate_files": [
+    {
+      "path": "overlay/dsh-dafeiyu-life/lib/identity-memory-restore.mjs",
+      "sha256": "93a0811257821c7b637579daf042ed704a916b33f1f1c698025a45277d73c1c4",
+      "bytes": 4288
+    },
+    {
+      "path": "overlay/dsh-dafeiyu-life/lib/identity-memory-store.mjs",
+      "sha256": "b93f2d1113ad2986077027a063b039f7e380efad292e9d091b79ea0670dee313",
+      "bytes": 22838
+    },
+    {
+      "path": "overlay/dsh-dafeiyu-life/lib/data-backup.mjs",
+      "sha256": "192adc799a5ad086e6e3b231288eae15f7013e86115aa475d8680b7324c0a777",
+      "bytes": 105417
+    },
+    {
+      "path": "overlay/dsh-dafeiyu-life/lib/long-term-memory.mjs",
+      "sha256": "ac1af95d05a7e957b7feb5366ca34707946f59c898170bf915045e1e41d8cdda",
+      "bytes": 100520
+    },
+    {
+      "path": "overlay/dsh-dafeiyu-life/lib/memory-files-backup.mjs",
+      "sha256": "40efc85bd8281d833d5c3002e46e4d235b860f078bec35b55c975fbce6903e08",
+      "bytes": 24261
+    },
+    {
+      "path": "patches/dsh-dafeiyu-life-final-sync.patch",
+      "sha256": "a3cac5de4f6f5513bd209cd05c269ccda34ee939a5e8e860ad466e90f55d4672",
+      "bytes": 26277
+    },
+    {
+      "path": "scripts/verify-recovery.mjs",
+      "sha256": "6c7d7a12a632fab4f0633776fefeee54e41301a594fa00b504bfa35ab7ef8b22",
+      "bytes": 37638
+    },
+    {
+      "path": "test/memory-kernel-characterization.test.mjs",
+      "sha256": "f169512825c41345fa36f4f9143a84b852575ef50a0f45c73108376682452dde",
+      "bytes": 24975
+    },
+    {
+      "path": "test/s06-restore-consistency.test.mjs",
+      "sha256": "5f71af81ac3530822db456b1514039b326e6441537698816e5715478f0e66e51",
+      "bytes": 4473
+    },
+    {
+      "path": "docs/R4_D06_R3_REPAIR_REPORT_20261231.md",
+      "sha256": "c299dfc4ade03e9951b8c0b7b01b80c6b738d582d92e0d370c199088b1780521",
+      "bytes": 10219
+    }
+  ],
+  "baseline_files": [
+    {
+      "path": "overlay/dsh-dafeiyu-life/lib/identity-memory-restore.mjs",
+      "sha256": "6b5e1b53fb6145c6fd915bb3cb868162474de8967862d48244bb11661de46caf",
+      "bytes": 1890
+    },
+    {
+      "path": "overlay/dsh-dafeiyu-life/lib/identity-memory-store.mjs",
+      "sha256": "baea5527511ad8f432a16f9b6e0baa587af9708c0bcddf7e4a10bec402e349f3",
+      "bytes": 23314
+    },
+    {
+      "path": "overlay/dsh-dafeiyu-life/lib/data-backup.mjs",
+      "sha256": "a13d491fc54d2b177132f6dad539de4cf973d342eeccdef2aba5060607e2cb18",
+      "bytes": 104897
+    },
+    {
+      "path": "overlay/dsh-dafeiyu-life/lib/long-term-memory.mjs",
+      "sha256": "91dff6d2723cb7c42f823a922767b5f8ca2a2d09275d46f45c3f7990d135eade",
+      "bytes": 100536
+    },
+    {
+      "path": "overlay/dsh-dafeiyu-life/lib/memory-files-backup.mjs",
+      "sha256": "40efc85bd8281d833d5c3002e46e4d235b860f078bec35b55c975fbce6903e08",
+      "bytes": 24261
+    },
+    {
+      "path": "patches/dsh-dafeiyu-life-final-sync.patch",
+      "sha256": "aa78a189afd71cb3ab49e72f6a213ccc798fe3330a2c31f66e09f54760884b22",
+      "bytes": 18588
+    },
+    {
+      "path": "scripts/verify-recovery.mjs",
+      "sha256": "1654c95f23e150dc47344ee2f578e1ab019f281f4e75615de6770efbce4b036d",
+      "bytes": 31312
+    },
+    {
+      "path": "test/memory-kernel-characterization.test.mjs",
+      "sha256": "afad07632908a23cfd90e8a538bd28024ad9acd3167462aa0a0a248d93d6c709",
+      "bytes": 24909
+    }
+  ]
+}
