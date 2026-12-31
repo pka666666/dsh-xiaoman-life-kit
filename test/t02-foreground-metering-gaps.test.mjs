@@ -390,7 +390,7 @@ test('T02 观测失败不外溢：投影/时钟/事件载荷异常均被吞掉�
   assert.equal(empty.summary(null).samples, 0)
 })
 
-test('T02 持久化现状（特征化）：QQ 前台计量仅在内存有界保存，重建实例即丢失；不落盘、费用恒为 null', () => {
+test('T02 持久化默认路径（特征化）：未配置 dataDir 时仅在内存有界保存，重建实例即丢失；不落盘、费用恒为 null', () => {
   const first = harness()
   first.emit(1, 'turn/start', 1)
   first.set(proj(110, 25, 12, 6))
