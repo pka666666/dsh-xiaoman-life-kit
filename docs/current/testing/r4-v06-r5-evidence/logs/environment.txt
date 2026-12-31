@@ -1,0 +1,19 @@
+R4-V06-R5 independent acceptance environment (sanitized)
+OS: Windows 11 (Windows NT 10.0.26100.0), win32 x64, NTFS temp dirs
+Node: v22.23.4 (local; Node 24 used by fixed-HEAD Windows CI run 52973…9567)
+Python: 3.13.12
+Git: 2.55.0.windows.3
+Upstream archives:
+  dsh-dafeiyu-life@2.8.7 sha256 c7d3a617d450776254d546051e471721d45ef1eb1a277c1439e0c8f9fb357b87
+  dsh-onebot-qq@0.12.1  sha256 6d7ca869d77ffda63c2eb1f014ee807a3944def36bc666938e5a9d8fc600aad3
+Candidate: PR#65 f8664335fc0616b637ca2648a1166a8eb12aa13e tree a98ed74ca46069732a02c8f006b8b2609d90ef3a
+Baseline:  PR#58 dbfd0f05c8c9765a7b000487e4d5c5f4482199b1 tree 2f28a53d8a4c9cc8a921f3d911442349e8a53e1c
+Prior report: PR#62 6ff5718b8dd30ea14a80445cee029c62fd988185
+Main at acceptance: bfa9eeb21c4d6f129f8a6e1acdbf01addec3aa0f
+Status branch at acceptance: 7588abaa843364a94373e08f769a3441455fa831
+Staged core module sha256 (baseline -> candidate):
+  identity-memory-store.mjs 991d8e45e9495bce98686220d9e97eaf22e09d027578d37745c19e65a66f53d8 -> 13aea584b7fbbcbdfea49ab762784f823f7e5d522761382d32ee43a49bf344a4
+  data-backup.mjs           c347bba095fba448e70dfc6f2c67b8b732a7bc7cc0ec3499f9fc98959e8a10b4 -> c650e06a644afedd7124aae1d97ba5c7141b66ce9394465426dd4630fd847d35
+  long-term-memory.mjs      b24b65b4f119c240d4bbcce451ea268c50720d6a7c9d52f82367aef6f0808758 -> 15f2b7966ba6533e24bb87e115040005526d1c1db62c20bc33671a5081395648
+  identity-memory-restore.mjs 93a0811257821c7b637579daf042ed704a916b33f1f1c698025a45277d73c1c4 (unchanged)
+  memory-files-backup.mjs   40efc85bd8281d833d5c3002e46e4d235b860f078bec35b55c975fbce6903e08 (unchanged)

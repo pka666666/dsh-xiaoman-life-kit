@@ -1,0 +1,1 @@
+{"label":"candidate","id":"S-R2-01 1000 same-second backups unique/complete/clean","ok":true,"detail":{"okRuns":1000,"failedRuns":0,"firstError":null,"dirCount":1000,"namesMatch":true,"first":"2026-12-30_112233","last":"2026-12-30_112233-1000","manifestBad":0,"hashBad":0,"copyBad":0,"leftovers":[],"latest":"2026-12-30_112233-1000","elapsedMs":24342}}

@@ -1,0 +1,13 @@
+ ...LEGACY_IDENTITY_ORDER_REPAIR_REPORT_20261231.md |  68 +++++++++++++
+ .../testing/r4-d06-r5-evidence/REPRODUCE.md        |  48 +++++++++
+ .../probes/r5-diag-divergence.mjs                  | 110 +++++++++++++++++++++
+ .../probes/r5-mini-legacy-backup.mjs               |  11 +++
+ .../r4-d06-r5-evidence/tools/build_stage.py        |  14 +++
+ .../r4-d06-r5-evidence/tools/regen_final_sync.py   |  64 ++++++++++++
+ overlay/dsh-dafeiyu-life/lib/data-backup.mjs       |   9 +-
+ .../dsh-dafeiyu-life/lib/identity-memory-store.mjs |  28 ++++--
+ overlay/dsh-dafeiyu-life/lib/long-term-memory.mjs  |   1 +
+ patches/dsh-dafeiyu-life-final-sync.patch          | 100 +++++++++++--------
+ scripts/verify-identity-recovery-consistency.mjs   |  69 +++++++++++++
+ test/s06-restore-consistency.test.mjs              |  48 ++++++++-
+ 12 files changed, 521 insertions(+), 49 deletions(-)
