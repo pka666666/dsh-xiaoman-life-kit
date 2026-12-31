@@ -112,20 +112,47 @@ async function main(stage) {
 
     await checkAsync('真实多进程并发备份互斥，仅一方成功且无半成品目录', async () => {
       const dest = sub('concurrent')
-      const cfgPath = path.join(dest, 'config.json')
+      const syncDir = sub('concurrent-sync')
+      // 足够大的载荷让胜出方在锁内停留可观测时间，配合启动栅栏确保三方真正同时竞争。
+      const concSrc = sub('concurrent-src')
+      fs.writeFileSync(path.join(concSrc, 'payload.bin'), crypto.randomBytes(16 * 1024 * 1024))
+      const cfgPath = path.join(syncDir, 'config.json')
       fs.writeFileSync(cfgPath, JSON.stringify({
-        time: '04:00', destination: dest, sources: [{ path: src, as: '.dsh/bili-duty/life-memory' }],
+        time: '04:00', destination: dest, sources: [{ path: concSrc, as: '.dsh/bili-duty/life-memory' }],
       }))
       const cli = path.join(repo, 'scripts/memory-backup.mjs')
-      // 直接并发拉起 3 个独立 Node 进程，竞争同一 destination 的 .memory-backup.lock。
-      const runCli = () => new Promise(resolve => {
-        const p = spawn(process.execPath, [cli, '--config', cfgPath], { cwd: repo, stdio: 'pipe' })
+      const barrier = path.join(syncDir, 'barrier.go')
+      const ready = id => path.join(syncDir, `ready-${id}`)
+      // 预加载模块并等待同一栅栏释放后再抢锁，避免“前一方已完成才启动下一方”的假并发。
+      const workerPath = path.join(syncDir, 'concurrent-worker.mjs')
+      fs.writeFileSync(workerPath, [
+        "import fs from 'node:fs'",
+        "import { pathToFileURL } from 'node:url'",
+        "const [cli, cfg, readyFile, barrierFile] = process.argv.slice(2)",
+        "const backup = await import(pathToFileURL(cli).href)",
+        "fs.writeFileSync(readyFile, String(process.pid))",
+        "const deadline = Date.now() + 15000",
+        "while (!fs.existsSync(barrierFile)) { if (Date.now() > deadline) process.exit(2); await new Promise(r => setTimeout(r, 5)) }",
+        "const config = backup.normalizeBackupConfig(JSON.parse(fs.readFileSync(cfg, 'utf8')))",
+        "const r = await backup.runBackup({ config, log: s => { if (s) console.log(s) } })",
+        "if (!r.ok) process.exit(r.exitCode || (r.busy ? 3 : 2))",
+        "process.exit(r.exitCode || 0)",
+      ].join('\n'))
+      const runWorker = id => new Promise(resolve => {
+        const p = spawn(process.execPath, [workerPath, cli, cfgPath, ready(id), barrier], { cwd: repo, stdio: 'pipe' })
         let stdout = '', stderr = ''
         p.stdout.on('data', d => { stdout += d })
         p.stderr.on('data', d => { stderr += d })
-        p.on('close', code => resolve({ status: code, stdout, stderr }))
+        p.on('close', code => resolve({ id, status: code, stdout, stderr }))
       })
-      const procs = await Promise.all([runCli(), runCli(), runCli()])
+      const procsPromise = Promise.all([runWorker('a'), runWorker('b'), runWorker('c')])
+      const readyDeadline = Date.now() + 15000
+      while (!['a', 'b', 'c'].every(id => fs.existsSync(ready(id)))) {
+        if (Date.now() > readyDeadline) throw new Error('concurrent workers did not reach start barrier')
+        await new Promise(r => setTimeout(r, 5))
+      }
+      fs.writeFileSync(barrier, 'go')
+      const procs = await procsPromise
       const ok = procs.filter(p => p.status === 0).length
       const busy = procs.filter(p => p.status === 3).length
       assert(ok === 1 && busy === 2, 'expected 1 success + 2 busy, got ' + procs.map(p => `${p.status}:${(p.stderr || p.stdout).trim().slice(0, 120)}`).join(' | '))
@@ -355,6 +382,62 @@ async function main(stage) {
       writeIdentity(facadeDir, currentState)
       memory.restoreBackup(facadeBackup)
       assertRestored('facade restoreBackup', JSON.parse(fs.readFileSync(identityPath(facadeDir), 'utf8')))
+    })
+
+    await checkAsync('备份自身删除账本在缺当前文件/空账本时仍生效，畸形身份行被统一拒绝', async () => {
+      const r = (id, text) => ({ id, text, at: '2026-12-28T00:00:00.000Z', createdAt: '2026-12-28T00:00:00.000Z', category: 'event', importance: 0.5, tags: [], source: 'owner', sourceKey: '', evidenceKeys: [] })
+      const tomb = (id, text) => ({ ...r(id, text), deletedAt: '2026-12-29T00:00:00.000Z' })
+      const identity = (memories, deleted = []) => ({ version: 3, scope: 'dafeiyu-identity', policy: {}, memories, traces: [], deleted, migration: { legacySessionFiles: [] } })
+      const idFile = dir => path.join(dir, 'long-term-memory', 'dafeiyu.json')
+      const seed = (name, state, dropIdentity = false) => {
+        const dir = sub(name)
+        fs.mkdirSync(path.join(dir, 'long-term-memory'), { recursive: true })
+        fs.writeFileSync(idFile(dir), JSON.stringify(state, null, 2) + '\n')
+        if (dropIdentity) fs.rmSync(idFile(dir))
+        return dir
+      }
+      const ownText = '隔离自有删除账本条目'
+      const srcDir = seed('own-ledger-src', identity([r('mem-own', ownText), r('keep-own', '隔离保留条目')], [tomb('mem-own', ownText)]))
+      const bundle = dataBackup.createLifeMemoryBackup(srcDir)
+
+      // 普通恢复：当前身份文件不存在时仍重放备份自身删除账本。
+      const missingDir = seed('own-ledger-missing', identity([]), true)
+      dataBackup.restoreLifeMemoryBackup(missingDir, bundle)
+      const afterOrdinary = JSON.parse(fs.readFileSync(idFile(missingDir), 'utf8'))
+      assert(afterOrdinary.memories.some(m => m.id === 'mem-own') === false, 'backup own tombstone resurrected by ordinary restore without current identity')
+      assert(afterOrdinary.deleted.some(m => m.id === 'mem-own'), 'ordinary restore without current identity lost backup tombstone')
+      assert(afterOrdinary.memories.some(m => m.id === 'keep-own'), 'ordinary restore without current identity lost kept memory')
+
+      // 冷回退：当前删除账本为空时仍重放备份自身删除账本。
+      const coldDir = seed('own-ledger-cold-empty', identity([r('keep-own', '隔离保留条目')], []))
+      const protectedFiles = dataBackup.protectMemoryRollbackFiles(coldDir, { ...bundle.files })
+      const protectedIdentity = JSON.parse(protectedFiles['long-term-memory/dafeiyu.json'])
+      assert(protectedIdentity.memories.some(m => m.id === 'mem-own') === false, 'backup own tombstone resurrected by cold rollback with empty live ledger')
+      assert(protectedIdentity.deleted.some(m => m.id === 'mem-own'), 'cold rollback with empty live ledger lost backup tombstone')
+      assert(protectedIdentity.memories.some(m => m.id === 'keep-own'), 'cold rollback lost kept memory')
+
+      // 畸形身份行：inspect、普通恢复、冷回退统一 fail closed，不写活体。
+      const badText = JSON.stringify(identity([{ id: 'bad-empty', text: '  ' }, { id: 'bad-missing' }, null, r('keep-bad', '隔离畸形行保留项')]), null, 2) + '\n'
+      const rebuild = text => {
+        const files = { ...bundle.files, 'long-term-memory/dafeiyu.json': text }
+        const hashes = Object.fromEntries(Object.keys(files).map(k => [k, crypto.createHash('sha256').update(files[k]).digest('hex')]))
+        return { ...bundle, files, hashes }
+      }
+      const malformed = rebuild(badText)
+      const badDir = seed('malformed-live', identity([r('keep-bad', '隔离畸形行保留项')]))
+      const before = fs.readFileSync(idFile(badDir), 'utf8')
+      let inspectRejected = false
+      try { dataBackup.inspectLifeMemoryBackup(malformed) } catch { inspectRejected = true }
+      let ordinaryRejected = false
+      try { dataBackup.restoreLifeMemoryBackup(badDir, malformed) } catch { ordinaryRejected = true }
+      let coldRejected = false
+      try { dataBackup.protectMemoryRollbackFiles(badDir, { ...malformed.files }) } catch { coldRejected = true }
+      const leftovers = fs.readdirSync(path.join(badDir, 'long-term-memory')).filter(n => n.includes('.restore-') || n.includes('.tmp'))
+      assert(inspectRejected, 'inspectLifeMemoryBackup accepted malformed identity rows')
+      assert(ordinaryRejected, 'ordinary restore accepted malformed identity rows')
+      assert(coldRejected, 'cold rollback accepted malformed identity rows')
+      assert(fs.readFileSync(idFile(badDir), 'utf8') === before, 'malformed restore changed live identity file')
+      assert(leftovers.length === 0, 'malformed restore left temp files: ' + leftovers.join(','))
     })
 
     // ---- 3. 重启前后的任务、约定与通知状态（真实持久化模块） ----

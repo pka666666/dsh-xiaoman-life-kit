@@ -1,8 +1,29 @@
 // Merge irreversible identity-memory deletion decisions into a restored snapshot.
-// Pure and storage-agnostic so ordinary restore and cold rollback share one rule.
+// Pure and storage-agnostic so ordinary restore, cold rollback and the public
+// facade share one deletion and validation rule.
+export const IDENTITY_MEMORY_MAX_BYTES = 8 * 1024 * 1024
+export const IDENTITY_MEMORY_MAX_MEMORIES = 5000
+export const IDENTITY_MEMORY_MAX_DELETED = 1500
+export const IDENTITY_MEMORY_MAX_TRACES = 100
+export const IDENTITY_MEMORY_MAX_ROW_TEXT = 3000
+
 const normalizeText = value => String(value || '').trim().replace(/\s+/g, ' ').toLowerCase()
 const hasId = row => Boolean(row?.id)
 const rowKey = row => hasId(row) ? 'id:' + String(row.id) : 'text:' + normalizeText(row?.text)
+
+// One strict row-level schema for every restore entry. Callers must reject a
+// damaged snapshot before merging, staging or writing anything.
+export function validateIdentityMemoryStructure(raw) {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) throw Error('不是有效的大肥鱼长期记忆备份')
+  if (![2, 3].includes(Number(raw.version)) || !Array.isArray(raw.memories) || !Array.isArray(raw.traces) || !Array.isArray(raw.deleted)) throw Error('长期记忆结构不兼容')
+  if (raw.memories.length > IDENTITY_MEMORY_MAX_MEMORIES || raw.deleted.length > IDENTITY_MEMORY_MAX_DELETED || raw.traces.length > IDENTITY_MEMORY_MAX_TRACES) throw Error('长期记忆条目数量超过安全限制')
+  if (Buffer.byteLength(JSON.stringify(raw), 'utf8') > IDENTITY_MEMORY_MAX_BYTES) throw Error('长期记忆备份超过 8MB 安全上限')
+  for (const row of [...raw.memories, ...raw.deleted]) {
+    if (!row || typeof row !== 'object' || Array.isArray(row) || typeof row.text !== 'string' || !row.text.trim() || row.text.length > IDENTITY_MEMORY_MAX_ROW_TEXT) throw Error('长期记忆条目内容不合法')
+    if (row.tags !== undefined && (!Array.isArray(row.tags) || row.tags.length > 20 || row.tags.some(x => typeof x !== 'string' || x.length > 100))) throw Error('长期记忆标签不合法')
+  }
+  return raw
+}
 
 export function mergeIdentityMemoryDeletionTombstones(current, incoming) {
   const tombstones = new Map()
@@ -29,4 +50,17 @@ export function mergeIdentityMemoryDeletionTombstones(current, incoming) {
     return !(text && allDeletedTexts.has(text))
   })
   return { memory: { ...incoming, memories, deleted }, removedCount: (incoming?.memories?.length || 0) - memories.length }
+}
+
+// The single restore rule shared by ordinary restore, cold rollback and the
+// public identity-memory facade. Both sides are validated before merging; a
+// missing current snapshot is treated as an empty deletion ledger, never as a
+// reason to skip the incoming backup's own tombstones. The merged snapshot is
+// validated again before any caller may stage or write it.
+export function restoreIdentityMemorySnapshot(current, incoming) {
+  const currentSnapshot = current == null ? null : validateIdentityMemoryStructure(current)
+  const incomingSnapshot = validateIdentityMemoryStructure(incoming)
+  const result = mergeIdentityMemoryDeletionTombstones(currentSnapshot || {}, incomingSnapshot)
+  validateIdentityMemoryStructure(result.memory)
+  return result
 }
