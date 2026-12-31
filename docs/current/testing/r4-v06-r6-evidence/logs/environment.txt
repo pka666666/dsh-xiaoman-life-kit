@@ -1,0 +1,15 @@
+os: Windows-11-10.0.26100-SP0
+machine: AMD64
+node: v22.23.4
+python: Python 3.13.14
+git: git version 2.55.0.windows.3
+candidate_sha: b587aa7cfcdcb12dbfce46ed4363a6c4f52d1a4b
+candidate_impl_sha: 90983f88b2ab8e9aa4ddc4df308595a788da4908
+baseline_pr65_sha: f8664335fc0616b637ca2648a1166a8eb12aa13e
+prior_report_pr68_sha: 7507cb8cb16b1941e1c96141f79318e85bc3f483
+main_sha: 4a5143fd6176dbcc0b86119107a9f566186d3b60
+management_status_sha: 6f3786a61d692264b7cf23f30c1f50e6565d470f
+design_01_blob: 8b87958f6ece32057a82e15c7af890ee0e6745ad
+design_02_blob: 75aaffc5c27c726ce166f43613b59173701d7937
+upstream_archives: {'life-2.8.7.tgz': 'c7d3a617d450776254d546051e471721d45ef1eb1a277c1439e0c8f9fb357b87', 'onebot-0.12.1.tgz': '6d7ca869d77ffda63c2eb1f014ee807a3944def36bc666938e5a9d8fc600aad3'}
+staged_candidate_lib_sha256: {'identity-memory-store.mjs': '5edeae49acdb538277b8653ac8006ab8e1ef3a62c24eeec241e653e3c83b5370', 'identity-memory-restore.mjs': '281ecb96cf596d4b284f3066bba41c0ad8a1b187fd29d3949d8c579e285a2b6a', 'data-backup.mjs': '3cebec68a24bfc7a9b564528cb9197fa4594e341dfda8d0141081526a185902e', 'long-term-memory.mjs': 'cf1f7fbb7daab3397decf106049f8642c0cdcae86d473b20ed359ccf803857fc'}

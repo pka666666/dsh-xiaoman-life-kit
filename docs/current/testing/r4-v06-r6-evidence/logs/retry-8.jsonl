@@ -1,0 +1,11 @@
+(node:62916) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+{"label":"cand","id":"R-R2-01 two EPERM then success retries boundedly and commits","ok":true,"detail":{"ok":true,"calls":3,"items":["2026-12-30_102030"]}}
+{"label":"cand","id":"R-R2-02 mixed EBUSY/EACCES then success retries boundedly","ok":true,"detail":{"ok":true,"calls":3}}
+{"label":"cand","id":"R-R2-03 persistent EPERM bounded at six attempts with clean rollback","ok":true,"detail":{"ok":false,"phase":"commit","errorCode":"EPERM","calls":6,"elapsedMs":364,"entries":[]}}
+{"label":"cand","id":"R-R2-04 non-retryable ENOSPC fails immediately and cleans up","ok":true,"detail":{"ok":false,"phase":"commit","errorCode":"ENOSPC","calls":1,"leftovers":[]}}
+{"label":"cand","id":"R-R2-05 retry refuses to overwrite existing legal backup target on failure","ok":true,"detail":{"ok":false,"phase":"commit","errorCode":"EPERM","calls":1,"sentinelIntact":true,"targetEntries":["keep.txt","manifest.json"]}}
+{"label":"cand","id":"R-R2-06 race-created existing target during retry is not overwritten by real rename","ok":true,"detail":{"ok":false,"phase":"commit","errorCode":"EPERM","calls":2,"sentinelIntact":true,"targetEntries":["keep.txt","manifest.json"]}}
+{"label":"cand","id":"R-R2-07 same-second second run preserves first legal backup unchanged","ok":true,"detail":{"first":"2026-12-30_102030","second":"2026-12-30_102030-2","firstUnchanged":true,"secondManifestOk":true}}
+{"label":"cand","id":"R-R2-08 hashFile close handling: empty+512KiB files verified over 20 runs","ok":true,"detail":{"count":20,"entries":20,"leftovers":[]}}
+{"label":"cand","summary":{"total":8,"passed":8,"failed":0,"failedIds":[]}}
