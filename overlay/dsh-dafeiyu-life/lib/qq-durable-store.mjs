@@ -363,11 +363,15 @@ export function openQqDurableStore({ dir, file = 'qq-bridge.sqlite', legacy = {}
     return tx(() => {
       const row = db.prepare('SELECT * FROM outbox WHERE id = ?').get(String(id))
       if (!row) return false
+      // 与 completeOutbox 相同的在途守卫：只有已领取的行才能由发送失败结算；
+      // 已落盘发起标记的行外部写入可能已经发生，绝不能重置 dispatched_at 或退回待发（禁止盲目重发）。
+      if (row.state !== 'sending' && !(row.state === 'held' && Number(row.lease_until || 0) > 0)) return false
+      if (Number(row.dispatched_at || 0) > 0) return false
       const attempts = Math.max(1, Number(row.attempts || 1))
       const delay = Math.min(OUTBOX_MAX_RETRY_MS, safeRetry * Math.pow(2, Math.min(6, attempts - 1)))
       const nextState = row.state === 'held' || isBoundReflection(row) ? 'held' : 'pending'
-      db.prepare('UPDATE outbox SET state = ?, next_attempt_at = ?, lease_until = 0, dispatched_at = 0, error = ? WHERE id = ?').run(nextState, t + delay, cleanStr(error, 120), String(id))
-      return true
+      const r = db.prepare('UPDATE outbox SET state = ?, next_attempt_at = ?, lease_until = 0, dispatched_at = 0, error = ? WHERE id = ? AND dispatched_at = 0').run(nextState, t + delay, cleanStr(error, 120), String(id))
+      return Number(r?.changes || 0) === 1
     })
   }
   /**
@@ -384,6 +388,32 @@ export function openQqDurableStore({ dir, file = 'qq-bridge.sqlite', legacy = {}
       const rSending = db.prepare("UPDATE outbox SET state = 'pending', next_attempt_at = ?, lease_until = 0, error = 'recovered-stale-lease' WHERE state = 'sending' AND dispatched_at = 0 AND lease_until <= ?").run(t + safeRetry, t)
       const rHeld = db.prepare("UPDATE outbox SET next_attempt_at = ?, lease_until = 0, error = 'recovered-stale-lease' WHERE state = 'held' AND dispatched_at = 0 AND lease_until > 0 AND lease_until <= ?").run(t + safeRetry, t)
       return { recovered: Number(rSending?.changes || 0) + Number(rHeld?.changes || 0), quarantinedUnknown }
+    })
+  }
+  /**
+   * 回退交接前的在途结算（单一事务，幂等）。停写后由回退准备工具复用：
+   * ① state IN (sending, held) 且 dispatched_at > 0 → 隔离 unknown（清正文、保留发起标记，任何版本都不得重发）；
+   * ② 未写发起标记的 sending → 退回 pending（外部写入从未开始），至少再等 retryMs；
+   * ③ 已领取但未发起（dispatched_at = 0, lease_until > 0）的 held → 释放租约、保持 held 并退避。
+   * 未领取 held、普通 pending 与 failed 行不动。
+   */
+  function settleInflightForHandover({ at } = {}) {
+    const t = Number.isFinite(at) ? at : now()
+    return tx(() => {
+      const dispatchedRows = db.prepare("SELECT id FROM outbox WHERE state IN ('sending','held') AND dispatched_at > 0 ORDER BY created_at ASC, rowid ASC").all()
+      const quarantine = db.prepare("UPDATE outbox SET state = 'failed', text = '', lease_until = 0, error = 'outcome-unknown' WHERE id = ? AND dispatched_at > 0 AND (state = 'sending' OR state = 'held')")
+      const quarantinedIds = []
+      for (const row of dispatchedRows) {
+        if (Number(quarantine.run(String(row.id))?.changes || 0) === 1) quarantinedIds.push(String(row.id))
+      }
+      if (quarantinedIds.length > 0) {
+        db.prepare("DELETE FROM outbox WHERE state = 'failed' AND id NOT IN (SELECT id FROM outbox WHERE state = 'failed' ORDER BY last_attempt_at DESC, rowid DESC LIMIT ?)").run(OUTBOX_SEEN_LIMIT)
+      }
+      const rSending = db.prepare("UPDATE outbox SET state = 'pending', next_attempt_at = ?, lease_until = 0, error = 'handover-undispatched' WHERE state = 'sending' AND dispatched_at = 0").run(t + safeRetry)
+      const rHeld = db.prepare("UPDATE outbox SET next_attempt_at = ?, lease_until = 0, error = 'handover-undispatched' WHERE state = 'held' AND dispatched_at = 0 AND lease_until > 0").run(t + safeRetry)
+      return {
+        quarantinedUnknown: quarantinedIds.length, returnedToPending: Number(rSending?.changes || 0), releasedHeld: Number(rHeld?.changes || 0), quarantinedIds,
+      }
     })
   }
   /** 显式回退辅助（非唯一防线）：停写后由运维把尚未发起的带依据反思退役，不触碰未知结果行。 */
@@ -412,6 +442,7 @@ export function openQqDurableStore({ dir, file = 'qq-bridge.sqlite', legacy = {}
       file: dbPath, mode: 'sqlite-wal', schema: QQ_STORE_SCHEMA_VERSION, schemaFloor,
       ownerTurns: ownerCount(), groups: groupCount(),
       pendingOutbox: outboxPendingCount(), recoveredOnOpen, quarantinedOnOpen,
+      reopenedByOldCode: Boolean(reopenedByOldCode), legacyInFlightQuarantined,
       sending: Number(db.prepare("SELECT COUNT(*) AS n FROM outbox WHERE state = 'sending'").get()?.n || 0),
       heldReflections: Number(db.prepare("SELECT COUNT(*) AS n FROM outbox WHERE state = 'held'").get()?.n || 0),
       quarantinedUnknown: Number(db.prepare("SELECT COUNT(*) AS n FROM outbox WHERE state = 'failed' AND error = 'outcome-unknown'").get()?.n || 0),
@@ -424,7 +455,7 @@ export function openQqDurableStore({ dir, file = 'qq-bridge.sqlite', legacy = {}
     appendOwnerTurn, hasOwnerTurn, recentOwnerTurns, ownerCount,
     appendGroupTurn, recentGroupTurns, groupCount, activeGroups,
     enqueueOutbox, hasSeenOutbox, outboxPendingCount, claimNextOutbox, markOutboxDispatched, completeOutbox, failOutbox, recoverStaleOutbox,
-    drainReflectionsForRollback,
+    settleInflightForHandover, drainReflectionsForRollback,
     nextOutboxRetryAt: () => Number(db.prepare("SELECT MIN(next_attempt_at) AS t FROM outbox WHERE state IN ('pending','sending','held')").get()?.t || 0),
     outboxAttempts: id => Number(db.prepare('SELECT attempts FROM outbox WHERE id = ?').get(String(id))?.attempts || 0),
     outboxError: id => String(db.prepare('SELECT error FROM outbox WHERE id = ?').get(String(id))?.error || ''),
