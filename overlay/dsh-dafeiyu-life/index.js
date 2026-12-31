@@ -4791,13 +4791,13 @@ logger:{warn:m=>log('统一待办回访：'+m)}})
   // Owner DM is authenticated at the platform inbox boundary; no LLM may dispatch arbitrary
   // tools. Every write type has its own default-off permission and an exact command grammar.
   async function runOwnerDmAction(action){
-    refreshCfg()
-    if(cfg.masterEnabled!==true||cfg.dmWatch!==true||cfg.ownerDmActionsEnabled!==true)return {ok:false,error:'主人私信操作总开关未打开'}
-    // Revalidate the real sender immediately before every write, including in-flight work.
-    if(!String(action.actorUid||'')||String(action.actorUid)!==String(cfg.dmOwnerUid||''))return {ok:false,error:'授权主人 UID 已撤销或切换，操作未执行'}
-    const flag=OWNER_DM_ACTION_FLAGS[action.type]
-    if(!flag||cfg[flag]!==true)return {ok:false,error:'此类主人私信操作未单独授权：'+action.type}
-    if(!hasCredential())return {ok:false,error:'B站尚未登录'}
+    const current=()=>{refreshCfg();return action.isCurrent?.()===true&&!accountBinding.status().blocked&&Boolean(trustedLifeAccountTag())&&cfg.masterEnabled===true&&cfg.dmWatch===true&&cfg.ownerDmAgentEnabled===true&&cfg.ownerDmActionsEnabled===true&&Boolean(action.actorUid)&&String(action.actorUid||'')===String(cfg.dmOwnerUid||'')&&Boolean(OWNER_DM_ACTION_FLAGS[action.type])&&cfg[OWNER_DM_ACTION_FLAGS[action.type]]===true}
+    const notAttempted=()=>({ok:false,notAttempted:true,error:'原主人私信账号、代次或授权已变化，未提交'})
+    if(!current())return notAttempted()
+    // The request boundary may wait for MCP or a social lane. Recheck the original turn at the wire, not a newly captured account.
+    let admitted=false
+    const scopedCall=(name,args,write=true)=>call(name,args,{isCurrent:current,beforeDispatch:()=>{if(!current())return false;if(write)admitted=true;return true}})
+    if(!hasCredential())return {ok:false,notAttempted:true,error:'B站尚未登录'}
     const bvid=String(action.bvid||''),uid=String(action.uid||'')
     const reason='B站已认证主人通过私信明确请求'
     let result
@@ -4805,21 +4805,22 @@ logger:{warn:m=>log('统一待办回访：'+m)}})
       switch(action.type){
         case 'like':
           if(Number(cfg.autoVideoLikeDailyLimit)<=0)return {ok:false,error:'今日点赞额度设为 0'}
-          result=parseMaybeJson(await call('bili_video_like_manual',{bvid,reason}));
-          return result?.ok===true&&result?.liked===true?{ok:true,summary:'已确认点赞 '+bvid}:{ok:false,uncertain:result?.no_retry===true,error:String(result?.error||'点赞未获平台确认')}
+          result=parseMaybeJson(await scopedCall('bili_video_like_manual',{bvid,reason}));
+          return result?.ok===true&&result?.liked===true?{ok:true,summary:'已确认点赞 '+bvid}:{ok:false,uncertain:result?.no_retry===true,notAttempted:result?.notAttempted===true,error:String(result?.error||'点赞未获平台确认')}
         case 'collect':
-          result=parseMaybeJson(await call('bili_video_collect_manual',{bvid,folder_title:action.folderTitle,create_folder:false,reason,confirm:true}))
-          return result?.ok===true&&result?.collected===true?{ok:true,summary:'已确认收藏 '+bvid+' 到指定收藏夹'}:{ok:false,uncertain:result?.uncertain===true||result?.status==='uncertain-no-retry',error:String(result?.error||'收藏未获确认')}
+          result=parseMaybeJson(await scopedCall('bili_video_collect_manual',{bvid,folder_title:action.folderTitle,create_folder:false,reason,confirm:true}))
+          return result?.ok===true&&result?.collected===true?{ok:true,summary:'已确认收藏 '+bvid+' 到指定收藏夹'}:{ok:false,uncertain:result?.uncertain===true||result?.status==='uncertain-no-retry',notAttempted:result?.notAttempted===true,error:String(result?.error||'收藏未获确认')}
         case 'follow':
-          result=parseMaybeJson(await call('bili_follow_creator_manual',{bvid,reason,confirm:true}))
+          result=parseMaybeJson(await scopedCall('bili_follow_creator_manual',{bvid,reason,confirm:true}))
           return result?.ok===true&&result?.action==='follow'?{ok:true,summary:'已确认关注 '+bvid+' 的 UP 主'}:{ok:false,uncertain:result?.status==='uncertain-no-retry',error:String(result?.error||'关注未获确认')}
         case 'unfollow':
-          result=parseMaybeJson(await call('bili_unfollow_creator_manual',{uid:Number(uid),reason,confirm:true}))
+          result=parseMaybeJson(await scopedCall('bili_unfollow_creator_manual',{uid:Number(uid),reason,confirm:true}))
           return result?.ok===true&&result?.action==='unfollow'?{ok:true,summary:'已确认取关 UID '+uid}:{ok:false,uncertain:result?.status==='uncertain-no-retry',error:String(result?.error||'取关未获确认；只有本插件关注满7天的账号可取关')}
         case 'comment_draft': {
-          const info=parseMaybeJson(await call('bili_video_info',{bvid}))
+          const info=parseMaybeJson(await scopedCall('bili_video_info',{bvid},false))
           if(!info||info?.error||info?.ok===false)return {ok:false,error:'读取视频资料失败，未生成评论'}
-          let comments=[];try{comments=parseMaybeJson(await call('bili_comments',{bvid,num:6}))}catch{}
+          let comments=[];try{comments=parseMaybeJson(await scopedCall('bili_comments',{bvid,num:6},false))}catch{}
+          if(!current())return notAttempted()
           const prompt=[
             lifeVoiceContext({scene:'comment',uid:String(cfg.dmOwnerUid||''),query:reason,maxChars:2700}),
             '你是小满的公开视频评论草稿编辑，只根据下面可核验的 B站视频资料草拟一条具体自然的中文评论。',
@@ -4830,6 +4831,7 @@ logger:{warn:m=>log('统一待办回访：'+m)}})
             '热门评论摘要：'+boundedJson(comments,1600),
           ].join('\n')
           const raw=String(await invokeInteractionPrompt(prompt,2000,{modelRoute:'interaction'})).trim()
+          if(!current())return notAttempted()
           let draftText='';try{const m=raw.match(/\{[\s\S]*\}/);draftText=String(JSON.parse(m?.[0]||'{}').text||'').trim()}catch{}
           if(!draftText||draftText.length>180||/[\r\n\u0000-\u001f]/.test(draftText)||/https?:\/\/|cookie|token|密码|验证码|UID/i.test(draftText))return {ok:false,error:'模型未生成满足事实及长度要求的评论草稿'}
           const draft=ownerDmActions.addDraft({bvid,text:draftText})
@@ -4839,36 +4841,35 @@ logger:{warn:m=>log('统一待办回访：'+m)}})
           // Atomically mark attempted before sending: uncertain B站 results are never retried.
           const draft=ownerDmActions.lockDraft(action.draftId)
           if(!draft)return {ok:false,error:'找不到未发布评论草稿或该草稿已经尝试发布'}
-          return await runOwnerDmPublishComment(draft.bvid,draft.text)
+          return await runOwnerDmPublishComment(draft.bvid,draft.text,current,scopedCall)
         }
-        case 'comment_publish': return await runOwnerDmPublishComment(bvid,action.text)
+        case 'comment_publish': return await runOwnerDmPublishComment(bvid,action.text,current,scopedCall)
         case 'dynamic_draft': {
-          result=await dailyDynamic.createDraft()
-          return result?.draft?{ok:true,draftId:result.draft.id,summary:`已生成未发布动态草稿，ID：${result.draft.id}。请在管理中心预览；确认后私信「大肥鱼 发布动态草稿 ${result.draft.id}」`}:{ok:false,error:String(result?.error||result?.reason||result?.skipped||'本次未生成动态草稿')}
+          result=await dailyDynamic.createDraft({isCurrent:current})
+          return result?.draft?{ok:true,draftId:result.draft.id,summary:`已生成未发布动态草稿，ID：${result.draft.id}。请在管理中心预览；确认后私信「大肥鱼 发布动态草稿 ${result.draft.id}」`}:{ok:false,notAttempted:!current(),error:String(result?.error||result?.reason||result?.skipped||'本次未生成动态草稿')}
         }
         case 'dynamic_publish': {
-          result=await dailyDynamic.sendDraft(action.draftId,{manual:true})
-          return result?.ok===true?{ok:true,summary:'B站已接受动态草稿发布请求（不代表已公开可见）'}:{ok:false,uncertain:result?.status==='uncertain',error:String(result?.error||result?.result||'动态发布未成功，可能状态不确定，勿重复发送')}
+          result=await dailyDynamic.sendDraft(action.draftId,{manual:true,isCurrent:current})
+          return result?.ok===true?{ok:true,summary:'B站已接受动态草稿发布请求（不代表已公开可见）'}:{ok:false,uncertain:result?.status==='uncertain',notAttempted:result?.notAttempted===true||result?.status==='not-sent',error:String(result?.error||result?.result||'动态发布未成功，可能状态不确定，勿重复发送')}
         }
         case 'message': {
           let friends=[];try{friends=JSON.parse(normalizeFriendDirectory(cfg.friendDirectory))}catch{}
           if(!friends.some(x=>String(x.uid)===uid&&x.dm===true))return {ok:false,error:'目标 UID 未在好友名册中获得私信权限'}
-          result=parseMaybeJson(await lifeSocialWrite('dm',()=>call('bili_send_message_manual',{receiver_uid:Number(uid),text:action.text,confirm:true})))
-          return result?.ok===true&&result?.action==='dm'?{ok:true,summary:'已确认给白名单 UID '+uid+' 发私信'}:{ok:false,uncertain:result?.uncertain===true||result?.status==='uncertain-no-retry',error:String(result?.error||'私信未获确认')}
+          result=parseMaybeJson(await lifeSocialWrite('dm',()=>current()?scopedCall('bili_send_message_manual',{receiver_uid:Number(uid),text:action.text,confirm:true}):notAttempted()))
+          return result?.ok===true&&result?.action==='dm'?{ok:true,summary:'已确认给白名单 UID '+uid+' 发私信'}:{ok:false,uncertain:result?.uncertain===true||result?.status==='uncertain-no-retry',notAttempted:result?.notAttempted===true,error:String(result?.error||'私信未获确认')}
         }
         default:return {ok:false,error:'未知主人私信动作'}
       }
-    }catch(e){return {ok:false,uncertain:!['comment_draft','dynamic_draft'].includes(action.type),error:String(e?.message||e).slice(0,180)}}
+    }catch(e){if(!admitted&&!current())return notAttempted();return {ok:false,uncertain:admitted||!['comment_draft','dynamic_draft'].includes(action.type),error:String(e?.message||e).slice(0,180)}}
   }
-  async function runOwnerDmPublishComment(bvid,body){
+  async function runOwnerDmPublishComment(bvid,body,current,scopedCall){
     return lifeSocialWrite('comment',async()=>{
+    if(!current())return {ok:false,notAttempted:true,error:'原主人私信授权已变化，未提交'}
     if(Number(cfg.commentDailyLimit)<=0)return {ok:false,error:'当前公开评论额度为 0'}
     const text=String(body||'').trim()
     if(!/^BV[0-9A-Za-z]{10}$/.test(bvid)||text.length<1||text.length>600)return {ok:false,error:'BV 号或评论正文无效'}
-    try{
-      const r=parseMaybeJson(await call('bili_reply_manual',{bvid,text,rpid:0,root:0,confirm:true}))
+    const r=parseMaybeJson(await scopedCall('bili_reply_manual',{bvid,text,rpid:0,root:0,confirm:true}))
       return confirmedOwnerCommentReceipt(r,'comment').ok?{ok:true,summary:'B站已接受发表评论到 '+bvid}:{ok:false,uncertain:r?.no_retry===true||r?.uncertain===true||r?.status==='uncertain-no-retry',error:String(r?.error||'评论未获确认，勿自动重试')}
-    }catch(e){return {ok:false,uncertain:true,error:String(e?.message||e).slice(0,180)}}
     })
   }
 
@@ -4893,7 +4894,7 @@ logger:{warn:m=>log('统一待办回访：'+m)}})
     probeOwnerIncoming:uid=>getNewDmMessages({probeOnly:true,forceUid:uid}),
     reserveOwnerContact:params=>mainSessionBridge?.reserveOwnerContact(params)||{ok:false,reason:'shared-contact-policy-unavailable'},
     settleOwnerContact:params=>mainSessionBridge?.settleOwnerContact(params)||{ok:false},
-    getConfig:()=>{refreshCfg();return cfg},
+    getConfig:()=>{refreshCfg();return {...cfg,masterEnabled:cfg.masterEnabled===true&&Boolean(trustedLifeAccountTag())&&!accountBinding.status().blocked}},
     invokeModel:(prompt,maxChars)=>invokeInteractionPrompt(prompt,maxChars,{modelRoute:'ownerDmAgent'}),
     readMainContext:async(opt)=>mainSessionBridge?.ownerDmContext(opt)||{available:false,lines:[]},
     getPersona:()=>lifeVoiceContext({scene:'owner-dm',uid:String(cfg.dmOwnerUid||''),maxChars:2600}),
@@ -4951,14 +4952,16 @@ logger:{warn:m=>log('统一待办回访：'+m)}})
     },
     revisitVideo:({uid,request,offeredBvids,isCurrent,incomingText})=>contextualRevisit({request,offeredBvids,scene:'dm',uid,incomingText,
       authorized:()=>isCurrent()&&cfg.dmWatch===true&&cfg.ownerDmAgentEnabled===true&&cfg.ownerDmAgentEnabled===true&&cfg.ownerDmReadCommandsEnabled===true&&String(cfg.dmOwnerUid||'')===String(uid)}),
-    onTodoSuggested:async({uid,messageId,at,task})=>{
+    onTodoSuggested:async({uid,messageId,at,task,isCurrent})=>{
+      if(isCurrent?.()!==true)return {ok:false,notAttempted:true,error:'账号代次已变化'}
       refreshCfg()
       if(cfg.masterEnabled!==true||cfg.dmWatch!==true||cfg.ownerDmAgentEnabled!==true||cfg.ownerDmReadCommandsEnabled!==true||String(cfg.dmOwnerUid||'')!==String(uid))return {ok:false,error:'主人只读待办权限未启用'}
       return ownerTodos.add({...task,sourceKey:'owner-ai:'+uid+':'+messageId,
         note:'主人私信经 AI 识别的未来只读建议；尚未实际执行，不代表已经听过或看过。',
         origin:{kind:'owner-dm',uid,messageId,quotedText:'',at},ownerAuthorized:false},{source:'owner'})
     },
-    onConfirmedReply:async({uid,text,eventId,at,receiptId=''})=>{
+    onConfirmedReply:async({uid,text,eventId,at,receiptId='',isCurrent})=>{
+      if(isCurrent?.()!==true)return
       // Never treat a model reply or a transport ACK as an Episode. The DM
       // channel must return a real Bilibili message receipt, same owner/scope.
       if(receiptId&&String(uid)===String(cfg.dmOwnerUid||'')&&!accountBinding.status().blocked){
@@ -4981,7 +4984,8 @@ logger:{warn:m=>log('统一待办回访：'+m)}})
       try{await privateConversationExperiences?.markSettled({uid,role:'owner'})}
       catch{log('主人私信自然收尾标记失败（不记录正文）')}
     },
-    onPrivateExperience:async({uid,text,eventId,at,messages})=>{
+    onPrivateExperience:async({uid,text,eventId,at,messages,isCurrent,expectedAccountTag})=>{
+      if(isCurrent?.()!==true)return
       // The owner Agent is processed before the ordinary DM onIncoming callback.
       // Offer a bounded Life read-only opportunity without running any read here.
       if(String(uid)===String(cfg.dmOwnerUid||'')){
@@ -4994,7 +4998,8 @@ logger:{warn:m=>log('统一待办回访：'+m)}})
       // extraction (rather than keyword filters per incoming line) projects
       // only reviewed summaries into the EXISTING fading Life memory.
       try{for(const row of Array.isArray(messages)&&messages.length?messages:[{eventId,text,at}]){
-        const result=await privateConversationExperiences?.observe({uid,role:'owner',direction:'incoming',eventId:row.eventId,text:row.text,at:row.at})
+        if(isCurrent?.()!==true)break
+        const result=await privateConversationExperiences?.observe({uid,role:'owner',direction:'incoming',eventId:row.eventId,text:row.text,at:row.at,expectedAccountTag})
         if(result?.reason==='buffer-full')log('主人私信临时缓冲已满，未收录本条（不记录正文）')
       }}catch{log('主人私信临时经历暂存失败（不记录正文）')}
     },
@@ -5015,15 +5020,17 @@ logger:{warn:m=>log('统一待办回访：'+m)}})
     canWriteMain:e=>{refreshCfg();return mainSessionBridge?.ownerDmWriteReady(e)===true},
     writeMain:async(e)=>{refreshCfg();return mainSessionBridge?.injectOwnerDmExperience(e)||{ok:false}},
     executeRead:async(step)=>{
+      if(step.isCurrent?.()!==true)return {ok:false,notAttempted:true,error:'原账号代次已变化'}
       const task={type:step.action==='search'?'search_videos':step.action==='watch'?'watch_video':step.action, bvid:step.bvid,uid:step.uid,topic:step.query,viewDepth:step.viewDepth}
       const r=await executeOwnerTodo(task)
-      return r
+      return step.isCurrent?.()===true?r:{ok:false,error:'原账号代次已变化，不使用读取结果'}
     },
-    executeWrite:async(step)=>runOwnerDmAction({type:step.action,bvid:step.bvid,uid:step.uid,text:step.text,folderTitle:step.folderTitle,draftId:step.draftId,actorUid:step.actorUid}),
-    send:async({uid,text,eventId})=>{
-      refreshCfg();if(cfg.masterEnabled!==true||cfg.dmWatch!==true||cfg.ownerDmAgentEnabled!==true||String(cfg.dmOwnerUid||'')!==String(uid))return {ok:false,error:'主人私信 Agent 未授权'}
-      const r=await lifeDmWithReceipt({uid,text,eventKey:eventId})
-      return {ok:r?.ok===true,receiptId:r?.ok===true?String(r.receiptId||''):'',error:String(r?.error||r?.reason||'B站回执未知')}
+    executeWrite:async(step)=>runOwnerDmAction({type:step.action,bvid:step.bvid,uid:step.uid,text:step.text,folderTitle:step.folderTitle,draftId:step.draftId,actorUid:step.actorUid,isCurrent:step.isCurrent}),
+    send:async({uid,text,eventId,isCurrent})=>{
+      const current=()=>{refreshCfg();return isCurrent?.()===true&&!accountBinding.status().blocked&&Boolean(trustedLifeAccountTag())&&cfg.masterEnabled===true&&cfg.dmWatch===true&&cfg.ownerDmAgentEnabled===true&&String(cfg.dmOwnerUid||'')===String(uid)}
+      if(!current())return {ok:false,notAttempted:true,error:'主人私信 Agent 未授权或原账号代次已变化'}
+      const r=await lifeDmWithReceipt({uid,text,eventKey:eventId,isCurrent:current})
+      return {ok:r?.ok===true,notAttempted:r?.notAttempted===true,uncertain:r?.uncertain===true||r?.status==='uncertain-no-retry',receiptId:r?.ok===true?String(r.receiptId||''):'',error:String(r?.error||r?.reason||'B站回执未知')}
     },
     logger:{warn:m=>log('主人私信 Agent：'+m)},
   })
@@ -9045,7 +9052,8 @@ logger:{warn:m=>log('社交意图：'+m)}
       return completion?.ok===true
     },
     invokeModel:(prompt,maxChars)=>invokeInteractionPrompt(prompt,maxChars,{modelRoute:'dailyDynamic'}),
-    publish:(text,limit)=>new Promise((resolve,reject)=>{
+    publish:(text,limit,isCurrent=()=>true)=>new Promise((resolve,reject)=>{
+      if(isCurrent()!==true)return resolve({status:'owner-account-changed',notAttempted:true})
       // Synchronous admission immediately precedes the Python launch; once launched, settle the real result.
       if(!automaticSession.current())return resolve({status:'session-integration-paused',notAttempted:true})
       let releasePublish
