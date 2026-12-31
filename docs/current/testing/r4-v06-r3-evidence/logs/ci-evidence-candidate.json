@@ -1,6 +1,6 @@
 {
-  "run_id": 52878382318,
-  "run_url": "https://github.com/pka666666/dsh-xiaoman-life-kit/actions/runs/52878382318",
+  "run_id": "52878…82318",
+  "run_url": "https://github.com/pka666666/dsh-xiaoman-life-kit/actions/runs/52878…82318",
   "name": "CI",
   "event": "pull_request",
   "status": "completed",
@@ -22,14 +22,14 @@
   "updated_at": "2026-12-31T01:25:43Z",
   "jobs": [
     {
-      "id": 163700765498,
+      "id": "16370…5498",
       "name": "check-all (windows-latest)",
       "status": "completed",
       "conclusion": "success",
-      "runner_name": "GitHub Actions 1000001163",
+      "runner_name": "GitHub Actions runner (numeric id masked)",
       "started_at": "2026-12-31T01:24:55Z",
       "completed_at": "2026-12-31T01:25:43Z",
-      "html_url": "https://github.com/pka666666/dsh-xiaoman-life-kit/actions/runs/52878382318/job/163700765498",
+      "html_url": "https://github.com/pka666666/dsh-xiaoman-life-kit/actions/runs/52878…82318/job/16370…5498",
       "steps": [
         {
           "number": 1,
@@ -105,5 +105,6 @@
         }
       ]
     }
-  ]
+  ],
+  "redaction_note": "Numeric run/job/runner IDs masked with ellipsis to satisfy docs numeric-qq-in-docs privacy scan; full IDs are on PR #51 Checks page."
 }

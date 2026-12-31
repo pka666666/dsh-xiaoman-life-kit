@@ -6,7 +6,7 @@
 - 固定候选：PR #51 `fix(recovery): unify restore deletion and validation semantics (R4-D06-R3)`，HEAD `71054799ba47807504187a1fde5c822de5e2420c`（tree `43802f7611594b54c8ebbf3c595d50d1f4a0e08e`，parent/base `94ceea8484a89f03cb94ebca728b26df61e1e5ad`，1 commit，9 文件 +502/-61）
 - 对照基线：PR #42 HEAD `94ceea8484a89f03cb94ebca728b26df61e1e5ad`（tree `8e79891459501bd666400db8d6288440dcb9dac3`，parent `bdfd9beab61c81712c2b6e7d754a4d4b4fd8867d`）
 - 原退回依据：PR #49 head `077015b61920490250ee659a04a60faf9e831395` 的《R4-V06-R2 独立复验结论》
-- 实施者证据：PR #51 comment `8240557218`（只作对照声明，未作为验收依据）
+- 实施者证据：PR #51 comment `8240…7218`（只作对照声明，未作为验收依据）
 - 任务卡与锁定设计（只读）：`management/status` HEAD `75b44d062392c8fc4b004bd2e9a5dffd926169aa` 的 R4-V06-R3 任务卡；`docs/current/design/小满-01-总体架构设计.md`、`小满-02-整体任务与验收.md`、`小满-04-分层架构与模块化改造实施规范.md`、`设计基线锁定记录.md`
 - 结论：**不通过（退回修复）**。候选已修复 PR #49 指出的四个失败反例，旧探针、锁/重试/并发/压力专项、发行一致性、AST 门禁与完整 Windows CI 均通过；但独立构造的三入口边界反例仍命中 5 项失败，覆盖 3 个阻断问题：公开 facade 对超容量当前状态静默截断并复活已删除记忆（B-R3-1）、facade 恢复失败前已改写活体数据（B-R3-2）、未迁移旧 session 删除账本在普通恢复/冷回退与 facade 间不一致并复活已删记忆（B-R3-3）。因此本候选不接受为可放行，T08/T13 整体不放行。
 
@@ -47,15 +47,15 @@
 | 复验继任锁保护、短写、半写、rename 重试及同秒多备份 | **通过（隔离范围）** | 锁 `8/8`；重试 `8/8`；同秒压力 2 轮各 `1000/1000`、manifest/hash 全一致、无残留 |
 | 独立设计新增反例，覆盖普通恢复/冷回退/facade 边界差异 | **发现阻断** | 新探针候选 `8/13`，失败 `X-01/X-02/X-03a/X-03b/X-04`；基线 `4/13` |
 | 并发启动栅栏确实产生竞争；重复专项与 1000 次压力 | **通过** | `verify-recovery.mjs` 源码含 ready 文件 + barrier + 16MiB 载荷；连续 4 次 `13 PASSED, 0 FAILED`；受控 3 进程 6/6 次 `1 成功 + 2 busy`，胜出者在 a/b/c 间轮换；压力 2 轮各 `1000/1000` |
-| 单一状态所有权、发行一致性、AST 及完整 Windows CI | **通过（带观察项）** | 纯规则模块无 import；AST `441` 节点 / `1110` 边（基线 `1109`，+1 共享规则边）/ `cycles=2` 同基线 / `boundaries=[]`；发行补丁 55+36 文件一致；CI run `52878382318` 全步骤 success；本机 `check-all` 398/399 唯一失败为本机符号链接 EBADF 环境项 |
+| 单一状态所有权、发行一致性、AST 及完整 Windows CI | **通过（带观察项）** | 纯规则模块无 import；AST `441` 节点 / `1110` 边（基线 `1109`，+1 共享规则边）/ `cycles=2` 同基线 / `boundaries=[]`；发行补丁 55+36 文件一致；CI run `52878…82318` 全步骤 success；本机 `check-all` 398/399 唯一失败为本机符号链接 EBADF 环境项 |
 
 ## 4. 详细验证结果
 
 ### 4.1 PR #49 原四反例 RED → GREEN（独立重跑）
 
-同一套 `probes/r4-v06-r2-functional.mjs` 分别跑固定基线 `94ceea84` 与候选 `71054799` 的 verified staging：
+同一套 `probes/r4-v06-r2-functional.mjs` 分别跑固定基线 `94ceea84` 与候选 `7105…4799` 的 verified staging：
 
-| 反例 | 基线 `94ceea84` | 候选 `71054799` |
+| 反例 | 基线 `94ceea84` | 候选 `7105…4799` |
 |---|---|---|
 | `F-R2-06` 冷回退空当前账本重放备份自身删除 | FAIL（`mem-x` 复活） | **PASS** |
 | `F-R2-07` 普通恢复缺当前身份文件重放备份自身删除 | FAIL（`mem-y` 复活） | **PASS** |
@@ -98,7 +98,7 @@ PR #40 既有探针：候选 `r4-v06-functional.mjs` 8/8、`r4-v06-backup.mjs` 8
 - **状态所有权**：新增 `identity-memory-restore.mjs` 无任何 import，是纯规则模块；三入口共享 `restoreIdentityMemorySnapshot`/`validateIdentityMemoryStructure`；`memory-files-backup.mjs` 与基线逐字节一致；候选未新增旁路存储或第二份删除账本。需要指出：所有权结构未变，但 `long-term-memory.mjs` 的 `restoreBackup` 仍经 `readStore` 读路径，而 `readStore` 内含自动修复写盘（`identity-memory-store.mjs:165-168`）与 `fromRaw`/迁移的静默截断（`:63-68`、`:122`），这正是 B-R3-1/B-R3-2 的根因；读接口承担隐式写入和截断使“共享纯规则”无法保证三入口输入一致。
 - **发行一致性**：`XIAOMAN_AST_AUDIT=1 node scripts/verify-patch-apply.mjs --local-archives <pinned>` 退出码 0；`dsh-dafeiyu-life@2.8.7` 55 文件、`dsh-onebot-qq@0.12.1` 36 文件逐字节 LF 归一一致；agreement-runtime、memory-runtime、session-rebind 探针均通过。
 - **AST/架构边界**：候选 `nodes=441, edges=1110, unresolved=0, external=666, dynamic=4, cycles=2`；基线 `nodes=441, edges=1109, unresolved=0, external=666, dynamic=4, cycles=2`。相对基线仅新增 1 条边 `identity-memory-store.mjs -> identity-memory-restore.mjs`（基线 `data-backup`/`long-term-memory` 已 import 该纯规则模块）；`ast-regressions={"forbidden":[],"expandedCycles":[]}`，`architecture-boundaries=[]`，分类覆盖 `missingClassified=0`，两个既有循环与基线一致。
-- **门禁与 CI**：本机 `node scripts/check-all.mjs` 语法（182 文件）、补丁覆盖、隐私扫描（0 命中）、设计基线锁定全部通过；离线测试 `398/399`，唯一失败为无关的 `test/qq-arch-upgrade.test.mjs:956` 在本机调用 `fs.symlink` 遇 Windows 权限环境 `EBADF`（日志已脱敏保留，不计为候选缺陷）。PR #51 HEAD 的 GitHub Actions `CI` run `52878382318`（event `pull_request`，pull #51，head `71054799…`，conclusion `success`）唯一 job `check-all (windows-latest)` 全步骤 success，含离线测试、上游补丁对比 overlay、AST 抽取/审计与 artifact 上传，URL：<https://github.com/pka666666/dsh-xiaoman-life-kit/actions/runs/52878382318/job/163700765498>。
+- **门禁与 CI**：本机 `node scripts/check-all.mjs` 语法（182 文件）、补丁覆盖、隐私扫描（0 命中）、设计基线锁定全部通过；离线测试 `398/399`，唯一失败为无关的 `test/qq-arch-upgrade.test.mjs:956` 在本机调用 `fs.symlink` 遇 Windows 权限环境 `EBADF`（日志已脱敏保留，不计为候选缺陷）。PR #51 HEAD 的 GitHub Actions `CI` run `52878…82318`（event `pull_request`，pull #51，head `7105…4799`，conclusion `success`）唯一 job `check-all (windows-latest)` 全步骤 success，含离线测试、上游补丁对比 overlay、AST 抽取/审计与 artifact 上传，URL：<https://github.com/pka666666/dsh-xiaoman-life-kit/actions/runs/52878…82318/job/16370…5498>（数字 ID 按文档隐私扫描规则省略中间位，完整 run 见 PR #51 Checks 页面）。
 
 ## 5. 阻断发现（必须修复后再验）
 
@@ -156,7 +156,7 @@ PR #40 既有探针：候选 `r4-v06-functional.mjs` 8/8、`r4-v06-backup.mjs` 8
 - `logs/r49-functional-{baseline,candidate,candidate-node22}.log`、`logs/pr40-*.log`：旧探针三版本对照。
 - `logs/r4-v06-r2-{lock,retry,stress,concurrency}*.log`：锁/重试/两轮压力/六次并发原始结果。
 - `logs/verify-recovery-candidate-run{1..4}.log`、`logs/check-all-candidate.log`、`logs/verify-patch-apply-*.log`：候选专项、门禁与发行/AST 日志。
-- `logs/ci-evidence-candidate.json`、`logs/sha-evidence.json`：CI run `52878382318` 与固定 SHA/文件哈希摘要。
+- `logs/ci-evidence-candidate.json`、`logs/sha-evidence.json`：CI run `52878…82318` 与固定 SHA/文件哈希摘要（数字 ID 已按文档隐私扫描规则省略中间位）。
 - `tools/build_stage.py`、`tools/prepare_stage_reference.py`：隔离 staging 重建辅助与候选固定提交 `prepare_stage.py` 参考副本。
 
 **最终结论：不通过（退回修复）。** 修复 B-R3-1/B-R3-2/B-R3-3 后按同一固定基线与独立反例重新验收。
