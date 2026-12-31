@@ -1,0 +1,201 @@
+MANIFEST {"rows": 126, "uniqueIds": 126, "audioMissing": 0, "audioShaMismatches": 0, "audioShaVerified": 126, "manifestSha256": "ded8bbbbcf973708cc3a04dc23efb626ae65bfe841c07f41df5a47d35672a903"}
+TRUTH {"truthSha256": "bea730c50b1b4b5054a6b75918c0a9b020967de9507e1fd96fcdc833ad453d15", "splits": {"calibration": 39, "test": 87}, "scenarios": {"wind-synthetic": 10, "rain-synthetic": 10, "stream-synthetic": 10, "music-synthetic": 10, "other-synthetic": 10, "unknown_noise-synthetic": 10, "digital-silence": 5, "duration-coverage": 5, "localized-wind-first-half": 1, "localized-music-last-half": 1, "localized-wind-then-music": 1, "clipped-low-quality": 1, "very-low-level-quality": 1, "windows-sapi-locally-generated-speech": 10, "mixed-wind-rain": 7, "mixed-rain-speech": 7, "mixed-wind-music": 7, "weak-background-music": 20}, "labels": {"wind": 31, "rain": 44, "stream": 10, "music": 39, "other": 10, "speech": 17}}
+LABELS_SHA cdd1049833c4b86127c2773ac0d14a2754b6a6d0d1798002ed5c66e699708429
+STRICT {"files": 12, "rows": 1512, "metadataOk": 1512, "sampleMaxDevMs": 0.5, "fullEntries": 3615220, "groupMapMaxErr": 0.0, "rtfMaxErr": 1.0000000000001327e-06, "partialWindows": 44, "windows": 6860}
+AGG_IDENTICAL_COPIES True schema h05-r5.evidence.v2 nevals 12
+AGG_MISMATCH_COUNT 0
+MAXDIFFS {"groups.apTest": 0.0, "groups.apCal": 0.0, "groups.testSupport": 0.0, "groups.calibrationSupport": 0.0, "groups.thresholdCal": 0.0}
+THREADS {"zipformer-small-int8-t2-w10": {"rawScoresBitEqual": true, "maxGroupScoreAbsDiff": 0.0, "maxFullScoreAbsDiff": 0.0, "metricsDecisionsEqual": true}, "zipformer-small-int8-t4-w10": {"rawScoresBitEqual": false, "maxGroupScoreAbsDiff": 0.0019612299999999944, "maxFullScoreAbsDiff": 0.012589930000000082, "metricsDecisionsEqual": true}, "ced-mini-int8-t2-w10": {"rawScoresBitEqual": true, "maxGroupScoreAbsDiff": 0.0, "maxFullScoreAbsDiff": 0.0, "metricsDecisionsEqual": true}, "ced-mini-int8-t4-w10": {"rawScoresBitEqual": true, "maxGroupScoreAbsDiff": 0.0, "maxFullScoreAbsDiff": 0.0, "metricsDecisionsEqual": true}, "ced-small-int8-t2-w10": {"rawScoresBitEqual": true, "maxGroupScoreAbsDiff": 0.0, "maxFullScoreAbsDiff": 0.0, "metricsDecisionsEqual": true}, "ced-small-int8-t4-w10": {"rawScoresBitEqual": true, "maxGroupScoreAbsDiff": 0.0, "maxFullScoreAbsDiff": 0.0, "metricsDecisionsEqual": true}}
+OLD_VS_FRESH {
+ "zipformer-small-int8-t1-w10": {
+  "oldRows": 126,
+  "oldWindowsScored": 143,
+  "oldSkippedWindows": 0,
+  "oldRowsWithSkipped": 0,
+  "oldZeroWindowRows": 0,
+  "matchedOldWindowsFullEqual": 143,
+  "mismatched": 0,
+  "freshAdditionalWindows": 0,
+  "freshTotalWindows": 143
+ },
+ "ced-tiny-int8-t1-w10": {
+  "oldRows": 126,
+  "oldWindowsScored": 143,
+  "oldSkippedWindows": 0,
+  "oldRowsWithSkipped": 0,
+  "oldZeroWindowRows": 0,
+  "matchedOldWindowsFullEqual": 143,
+  "mismatched": 0,
+  "freshAdditionalWindows": 0,
+  "freshTotalWindows": 143
+ },
+ "ced-mini-int8-t1-w10": {
+  "oldRows": 126,
+  "oldWindowsScored": 143,
+  "oldSkippedWindows": 0,
+  "oldRowsWithSkipped": 0,
+  "oldZeroWindowRows": 0,
+  "matchedOldWindowsFullEqual": 143,
+  "mismatched": 0,
+  "freshAdditionalWindows": 0,
+  "freshTotalWindows": 143
+ },
+ "ced-small-int8-t1-w10": {
+  "oldRows": 126,
+  "oldWindowsScored": 143,
+  "oldSkippedWindows": 0,
+  "oldRowsWithSkipped": 0,
+  "oldZeroWindowRows": 0,
+  "matchedOldWindowsFullEqual": 143,
+  "mismatched": 0,
+  "freshAdditionalWindows": 0,
+  "freshTotalWindows": 143
+ },
+ "zipformer-small-int8-t1-w5": {
+  "oldRows": 126,
+  "oldWindowsScored": 400,
+  "oldSkippedWindows": 0,
+  "oldRowsWithSkipped": 0,
+  "oldZeroWindowRows": 0,
+  "matchedOldWindowsFullEqual": 400,
+  "mismatched": 0,
+  "freshAdditionalWindows": 0,
+  "freshTotalWindows": 400
+ },
+ "ced-tiny-int8-t1-w5": {
+  "oldRows": 126,
+  "oldWindowsScored": 400,
+  "oldSkippedWindows": 0,
+  "oldRowsWithSkipped": 0,
+  "oldZeroWindowRows": 0,
+  "matchedOldWindowsFullEqual": 400,
+  "mismatched": 0,
+  "freshAdditionalWindows": 0,
+  "freshTotalWindows": 400
+ },
+ "ced-mini-int8-t1-w5": {
+  "oldRows": 126,
+  "oldWindowsScored": 400,
+  "oldSkippedWindows": 0,
+  "oldRowsWithSkipped": 0,
+  "oldZeroWindowRows": 0,
+  "matchedOldWindowsFullEqual": 400,
+  "mismatched": 0,
+  "freshAdditionalWindows": 0,
+  "freshTotalWindows": 400
+ },
+ "ced-small-int8-t1-w5": {
+  "oldRows": 126,
+  "oldWindowsScored": 400,
+  "oldSkippedWindows": 0,
+  "oldRowsWithSkipped": 0,
+  "oldZeroWindowRows": 0,
+  "matchedOldWindowsFullEqual": 400,
+  "mismatched": 0,
+  "freshAdditionalWindows": 0,
+  "freshTotalWindows": 400
+ },
+ "zipformer-small-int8-t1-w2": {
+  "oldRows": 126,
+  "oldWindowsScored": 1000,
+  "oldSkippedWindows": 172,
+  "oldRowsWithSkipped": 18,
+  "oldZeroWindowRows": 17,
+  "matchedOldWindowsFullEqual": 1000,
+  "mismatched": 0,
+  "freshAdditionalWindows": 172,
+  "freshTotalWindows": 1172
+ },
+ "ced-tiny-int8-t1-w2": {
+  "oldRows": 126,
+  "oldWindowsScored": 1000,
+  "oldSkippedWindows": 172,
+  "oldRowsWithSkipped": 18,
+  "oldZeroWindowRows": 17,
+  "matchedOldWindowsFullEqual": 1000,
+  "mismatched": 0,
+  "freshAdditionalWindows": 172,
+  "freshTotalWindows": 1172
+ },
+ "ced-mini-int8-t1-w2": {
+  "oldRows": 126,
+  "oldWindowsScored": 1000,
+  "oldSkippedWindows": 172,
+  "oldRowsWithSkipped": 18,
+  "oldZeroWindowRows": 17,
+  "matchedOldWindowsFullEqual": 1000,
+  "mismatched": 0,
+  "freshAdditionalWindows": 172,
+  "freshTotalWindows": 1172
+ },
+ "ced-small-int8-t1-w2": {
+  "oldRows": 126,
+  "oldWindowsScored": 1000,
+  "oldSkippedWindows": 172,
+  "oldRowsWithSkipped": 18,
+  "oldZeroWindowRows": 17,
+  "matchedOldWindowsFullEqual": 1000,
+  "mismatched": 0,
+  "freshAdditionalWindows": 172,
+  "freshTotalWindows": 1172
+ }
+}
+
+=== INDEPENDENT RECOMPUTE SUMMARY (w10) ===
+zipformer-small-int8 rows {'total': 126, 'cal': 39, 'test': 87, 'calQualityOk': 37, 'testQualityOk': 81, 'calQualityRejected': 2, 'testQualityRejected': 6, 'testQualityRejectedScenarios': ['clipped-low-quality', 'digital-silence', 'duration-coverage', 'very-low-level-quality']} rtf {'n': 143, 'p50': 0.013, 'p95': 0.014, 'min': 0.01238, 'max': 0.021182, 'partialWindows': 8} rss {'first': 218.4, 'last': 389.4, 'min': 218.4, 'max': 389.4, 'slopeKiBPerRow': 1400.5, 'gcFirst': 218.5, 'gcLast': 389.4, 'gcSlopeKiBPerRow': 1399.6}
+   wind apTest 0.245786 thr None test {'threshold': None, 'predictedPositive': 0, 'tp': 0, 'fp': 0, 'fn': 20, 'tn': 61, 'unknown': 0, 'precision': None, 'recall': 0.0, 'f1': 0}
+   rain apTest 0.597815 thr None test {'threshold': None, 'predictedPositive': 0, 'tp': 0, 'fp': 0, 'fn': 34, 'tn': 47, 'unknown': 0, 'precision': None, 'recall': 0.0, 'f1': 0}
+   water apTest 1.0 thr 0.12311965 test {'threshold': 0.12311965, 'predictedPositive': 6, 'tp': 6, 'fp': 0, 'fn': 0, 'tn': 75, 'unknown': 0, 'precision': 1.0, 'recall': 1.0, 'f1': 1.0}
+   speech apTest 1.0 thr 0.91589057 test {'threshold': 0.91589057, 'predictedPositive': 8, 'tp': 8, 'fp': 0, 'fn': 2, 'tn': 71, 'unknown': 0, 'precision': 1.0, 'recall': 0.8, 'f1': 0.8889}
+   music apTest 0.735776 thr 0.35380375 test {'threshold': 0.35380375, 'predictedPositive': 10, 'tp': 9, 'fp': 1, 'fn': 23, 'tn': 48, 'unknown': 0, 'precision': 0.9, 'recall': 0.2813, 'f1': 0.4286}
+   other apTest 0.930556 thr 0.0047237 test {'threshold': 0.0047237, 'predictedPositive': 9, 'tp': 6, 'fp': 3, 'fn': 0, 'tn': 72, 'unknown': 0, 'precision': 0.6667, 'recall': 1.0, 'f1': 0.8}
+ced-tiny-int8 rows {'total': 126, 'cal': 39, 'test': 87, 'calQualityOk': 37, 'testQualityOk': 81, 'calQualityRejected': 2, 'testQualityRejected': 6, 'testQualityRejectedScenarios': ['clipped-low-quality', 'digital-silence', 'duration-coverage', 'very-low-level-quality']} rtf {'n': 143, 'p50': 0.002, 'p95': 0.003, 'min': 0.002399, 'max': 0.005024, 'partialWindows': 8} rss {'first': 88.2, 'last': 219.1, 'min': 88.2, 'max': 219.1, 'slopeKiBPerRow': 1072.4, 'gcFirst': 88.3, 'gcLast': 219.1, 'gcSlopeKiBPerRow': 1071.6}
+   wind apTest 0.610422 thr None test {'threshold': None, 'predictedPositive': 0, 'tp': 0, 'fp': 0, 'fn': 20, 'tn': 61, 'unknown': 0, 'precision': None, 'recall': 0.0, 'f1': 0}
+   rain apTest 0.994204 thr 0.00054353 test {'threshold': 0.00054353, 'predictedPositive': 37, 'tp': 34, 'fp': 3, 'fn': 0, 'tn': 44, 'unknown': 0, 'precision': 0.9189, 'recall': 1.0, 'f1': 0.9577}
+   water apTest 0.396513 thr None test {'threshold': None, 'predictedPositive': 0, 'tp': 0, 'fp': 0, 'fn': 6, 'tn': 75, 'unknown': 0, 'precision': None, 'recall': 0.0, 'f1': 0}
+   speech apTest 1.0 thr 0.53180373 test {'threshold': 0.53180373, 'predictedPositive': 9, 'tp': 9, 'fp': 0, 'fn': 1, 'tn': 71, 'unknown': 0, 'precision': 1.0, 'recall': 0.9, 'f1': 0.9474}
+   music apTest 0.742314 thr 0.41748339 test {'threshold': 0.41748339, 'predictedPositive': 12, 'tp': 12, 'fp': 0, 'fn': 20, 'tn': 49, 'unknown': 0, 'precision': 1.0, 'recall': 0.375, 'f1': 0.5455}
+   other apTest 1.0 thr 0.04769272 test {'threshold': 0.04769272, 'predictedPositive': 4, 'tp': 4, 'fp': 0, 'fn': 2, 'tn': 75, 'unknown': 0, 'precision': 1.0, 'recall': 0.6667, 'f1': 0.8}
+ced-mini-int8 rows {'total': 126, 'cal': 39, 'test': 87, 'calQualityOk': 37, 'testQualityOk': 81, 'calQualityRejected': 2, 'testQualityRejected': 6, 'testQualityRejectedScenarios': ['clipped-low-quality', 'digital-silence', 'duration-coverage', 'very-low-level-quality']} rtf {'n': 143, 'p50': 0.003, 'p95': 0.004, 'min': 0.0031558, 'max': 0.006496, 'partialWindows': 8} rss {'first': 92.2, 'last': 225.3, 'min': 92.2, 'max': 225.3, 'slopeKiBPerRow': 1089.8, 'gcFirst': 92.4, 'gcLast': 225.3, 'gcSlopeKiBPerRow': 1088.7}
+   wind apTest 0.57844 thr None test {'threshold': None, 'predictedPositive': 0, 'tp': 0, 'fp': 0, 'fn': 20, 'tn': 61, 'unknown': 0, 'precision': None, 'recall': 0.0, 'f1': 0}
+   rain apTest 0.887857 thr 0.00070938 test {'threshold': 0.00070938, 'predictedPositive': 38, 'tp': 30, 'fp': 8, 'fn': 4, 'tn': 39, 'unknown': 0, 'precision': 0.7895, 'recall': 0.8824, 'f1': 0.8334}
+   water apTest 0.129797 thr None test {'threshold': None, 'predictedPositive': 0, 'tp': 0, 'fp': 0, 'fn': 6, 'tn': 75, 'unknown': 0, 'precision': None, 'recall': 0.0, 'f1': 0}
+   speech apTest 1.0 thr 0.44381908 test {'threshold': 0.44381908, 'predictedPositive': 9, 'tp': 9, 'fp': 0, 'fn': 1, 'tn': 71, 'unknown': 0, 'precision': 1.0, 'recall': 0.9, 'f1': 0.9474}
+   music apTest 0.716597 thr 0.54207098 test {'threshold': 0.54207098, 'predictedPositive': 11, 'tp': 11, 'fp': 0, 'fn': 21, 'tn': 49, 'unknown': 0, 'precision': 1.0, 'recall': 0.3438, 'f1': 0.5117}
+   other apTest 1.0 thr 0.08986485 test {'threshold': 0.08986485, 'predictedPositive': 3, 'tp': 3, 'fp': 0, 'fn': 3, 'tn': 75, 'unknown': 0, 'precision': 1.0, 'recall': 0.5, 'f1': 0.6667}
+ced-small-int8 rows {'total': 126, 'cal': 39, 'test': 87, 'calQualityOk': 37, 'testQualityOk': 81, 'calQualityRejected': 2, 'testQualityRejected': 6, 'testQualityRejectedScenarios': ['clipped-low-quality', 'digital-silence', 'duration-coverage', 'very-low-level-quality']} rtf {'n': 143, 'p50': 0.005, 'p95': 0.005, 'min': 0.0049292, 'max': 0.00828, 'partialWindows': 8} rss {'first': 106.1, 'last': 239.7, 'min': 106.1, 'max': 239.7, 'slopeKiBPerRow': 1094.7, 'gcFirst': 106.2, 'gcLast': 239.7, 'gcSlopeKiBPerRow': 1093.8}
+   wind apTest 0.578674 thr None test {'threshold': None, 'predictedPositive': 0, 'tp': 0, 'fp': 0, 'fn': 20, 'tn': 61, 'unknown': 0, 'precision': None, 'recall': 0.0, 'f1': 0}
+   rain apTest 0.854432 thr 0.0004378 test {'threshold': 0.0004378, 'predictedPositive': 25, 'tp': 21, 'fp': 4, 'fn': 13, 'tn': 43, 'unknown': 0, 'precision': 0.84, 'recall': 0.6176, 'f1': 0.7118}
+   water apTest 0.677183 thr None test {'threshold': None, 'predictedPositive': 0, 'tp': 0, 'fp': 0, 'fn': 6, 'tn': 75, 'unknown': 0, 'precision': None, 'recall': 0.0, 'f1': 0}
+   speech apTest 1.0 thr 0.44971728 test {'threshold': 0.44971728, 'predictedPositive': 10, 'tp': 10, 'fp': 0, 'fn': 0, 'tn': 71, 'unknown': 0, 'precision': 1.0, 'recall': 1.0, 'f1': 1.0}
+   music apTest 0.670011 thr 0.68673491 test {'threshold': 0.68673491, 'predictedPositive': 8, 'tp': 8, 'fp': 0, 'fn': 24, 'tn': 49, 'unknown': 0, 'precision': 1.0, 'recall': 0.25, 'f1': 0.4}
+   other apTest 1.0 thr 0.05952993 test {'threshold': 0.05952993, 'predictedPositive': 4, 'tp': 4, 'fp': 0, 'fn': 2, 'tn': 75, 'unknown': 0, 'precision': 1.0, 'recall': 0.6667, 'f1': 0.8}
+
+=== WEAK/MIXED ===
+zipformer-small-int8-t1-w10 weakTotals {'n': 20, 'qualityOk': 20, 'detectedAtCalThreshold': 0, 'missed': 20} mixed {'mixed-wind-rain': 0, 'mixed-rain-speech': 0, 'mixed-wind-music': 0}
+ced-tiny-int8-t1-w10 weakTotals {'n': 20, 'qualityOk': 20, 'detectedAtCalThreshold': 0, 'missed': 20} mixed {'mixed-wind-rain': 0, 'mixed-rain-speech': 3, 'mixed-wind-music': 0}
+ced-mini-int8-t1-w10 weakTotals {'n': 20, 'qualityOk': 20, 'detectedAtCalThreshold': 0, 'missed': 20} mixed {'mixed-wind-rain': 0, 'mixed-rain-speech': 3, 'mixed-wind-music': 0}
+ced-small-int8-t1-w10 weakTotals {'n': 20, 'qualityOk': 20, 'detectedAtCalThreshold': 0, 'missed': 20} mixed {'mixed-wind-rain': 0, 'mixed-rain-speech': 4, 'mixed-wind-music': 0}
+zipformer-small-int8-t1-w5 weakTotals {'n': 20, 'qualityOk': 20, 'detectedAtCalThreshold': 0, 'missed': 20} mixed {'mixed-wind-rain': 0, 'mixed-rain-speech': 0, 'mixed-wind-music': 0}
+ced-tiny-int8-t1-w5 weakTotals {'n': 20, 'qualityOk': 20, 'detectedAtCalThreshold': 0, 'missed': 20} mixed {'mixed-wind-rain': 0, 'mixed-rain-speech': 2, 'mixed-wind-music': 0}
+ced-mini-int8-t1-w5 weakTotals {'n': 20, 'qualityOk': 20, 'detectedAtCalThreshold': 0, 'missed': 20} mixed {'mixed-wind-rain': 0, 'mixed-rain-speech': 3, 'mixed-wind-music': 0}
+ced-small-int8-t1-w5 weakTotals {'n': 20, 'qualityOk': 20, 'detectedAtCalThreshold': 0, 'missed': 20} mixed {'mixed-wind-rain': 0, 'mixed-rain-speech': 3, 'mixed-wind-music': 0}
+zipformer-small-int8-t1-w2 weakTotals {'n': 20, 'qualityOk': 20, 'detectedAtCalThreshold': 1, 'missed': 19} mixed {'mixed-wind-rain': 0, 'mixed-rain-speech': 0, 'mixed-wind-music': 0}
+ced-tiny-int8-t1-w2 weakTotals {'n': 20, 'qualityOk': 20, 'detectedAtCalThreshold': 0, 'missed': 20} mixed {'mixed-wind-rain': 0, 'mixed-rain-speech': 1, 'mixed-wind-music': 0}
+ced-mini-int8-t1-w2 weakTotals {'n': 20, 'qualityOk': 20, 'detectedAtCalThreshold': 0, 'missed': 20} mixed {'mixed-wind-rain': 0, 'mixed-rain-speech': 1, 'mixed-wind-music': 0}
+ced-small-int8-t1-w2 weakTotals {'n': 20, 'qualityOk': 20, 'detectedAtCalThreshold': 0, 'missed': 20} mixed {'mixed-wind-rain': 0, 'mixed-rain-speech': 0, 'mixed-wind-music': 0}
+
+=== ALL THRESHOLDS/AP (t1) ===
+zipformer-small-int8-t1-w10 {'wind': (None, 0.245786), 'rain': (None, 0.597815), 'water': (0.12311965, 1.0), 'speech': (0.91589057, 1.0), 'music': (0.35380375, 0.735776), 'other': (0.0047237, 0.930556)}
+ced-tiny-int8-t1-w10 {'wind': (None, 0.610422), 'rain': (0.00054353, 0.994204), 'water': (None, 0.396513), 'speech': (0.53180373, 1.0), 'music': (0.41748339, 0.742314), 'other': (0.04769272, 1.0)}
+ced-mini-int8-t1-w10 {'wind': (None, 0.57844), 'rain': (0.00070938, 0.887857), 'water': (None, 0.129797), 'speech': (0.44381908, 1.0), 'music': (0.54207098, 0.716597), 'other': (0.08986485, 1.0)}
+ced-small-int8-t1-w10 {'wind': (None, 0.578674), 'rain': (0.0004378, 0.854432), 'water': (None, 0.677183), 'speech': (0.44971728, 1.0), 'music': (0.68673491, 0.670011), 'other': (0.05952993, 1.0)}
+zipformer-small-int8-t1-w5 {'wind': (None, 0.253309), 'rain': (None, 0.566067), 'water': (0.08669913, 0.97619), 'speech': (0.93053544, 1.0), 'music': (0.38106391, 0.735919), 'other': (0.02932188, 0.948413)}
+ced-tiny-int8-t1-w5 {'wind': (None, 0.538387), 'rain': (0.00160167, 0.995935), 'water': (None, 0.343939), 'speech': (0.55148596, 1.0), 'music': (0.52161008, 0.758941), 'other': (0.11574772, 1.0)}
+ced-mini-int8-t1-w5 {'wind': (None, 0.563676), 'rain': (0.00222239, 0.841611), 'water': (None, 0.190062), 'speech': (0.46896878, 1.0), 'music': (0.61350399, 0.720396), 'other': (0.20300505, 1.0)}
+ced-small-int8-t1-w5 {'wind': (None, 0.557486), 'rain': (0.00193587, 0.837481), 'water': (None, 0.588258), 'speech': (0.50470543, 1.0), 'music': (0.71519959, 0.669967), 'other': (0.12075377, 1.0)}
+zipformer-small-int8-t1-w2 {'wind': (None, 0.292581), 'rain': (None, 0.680671), 'water': (0.50519168, 0.805013), 'speech': (0.93030024, 1.0), 'music': (0.6495769, 0.644001), 'other': (0.01680872, 0.532708)}
+ced-tiny-int8-t1-w2 {'wind': (None, 0.557466), 'rain': (0.00480628, 0.760653), 'water': (0.36477029, 0.554544), 'speech': (0.58527213, 1.0), 'music': (0.61837131, 0.755374), 'other': (0.09210309, 1.0)}
+ced-mini-int8-t1-w2 {'wind': (None, 0.479845), 'rain': (0.00801691, 0.746653), 'water': (None, 0.261255), 'speech': (0.4673906, 1.0), 'music': (0.76686764, 0.725181), 'other': (0.18395039, 1.0)}
+ced-small-int8-t1-w2 {'wind': (None, 0.508942), 'rain': (None, 0.622218), 'water': (0.25821275, 0.756944), 'speech': (0.5185023, 1.0), 'music': (0.83789009, 0.657208), 'other': (0.17080995, 1.0)}
+WROTE independent-recompute-reviewer.json
