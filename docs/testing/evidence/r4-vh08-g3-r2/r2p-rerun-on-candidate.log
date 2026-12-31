@@ -1,0 +1,137 @@
+TAP version 13
+# (node:25192) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: R2P-A1 畸形(非JSON) basis 在 24h 内持续 pending：不退役、不占额度，但周期性占用一次领取并触发 60s retry-wait
+ok 1 - R2P-A1 畸形(非JSON) basis 在 24h 内持续 pending：不退役、不占额度，但周期性占用一次领取并触发 60s retry-wait
+  ---
+  duration_ms: 157.2724
+  type: 'test'
+  ...
+# PATCHED=true malformed=retired wrongShape=retired stalls=0 normalSentAtMinute=3 seen=["sent","basis-malformed","basis-invalid","sent"] dayCount=2
+# Subtest: R2P-A2 畸形项只在队列溢出时被当作“最旧 pending”静默删除（无 seen 记录）
+ok 2 - R2P-A2 畸形项只在队列溢出时被当作“最旧 pending”静默删除（无 seen 记录）
+  ---
+  duration_ms: 91.7533
+  type: 'test'
+  ...
+# proposal retires malformed basis on first flush; overflow path not applicable
+# PATCHED=true malformedAfterOverflow=dropped pending=20 seen=["sent"]
+# Subtest: R2P-B1 RPC 已被客户端接受后进程崩溃：租约到期重启后同一内容被再次提交，额度双计（候选与 C08 相同）
+ok 3 - R2P-B1 RPC 已被客户端接受后进程崩溃：租约到期重启后同一内容被再次提交，额度双计（候选与 C08 相同）
+  ---
+  duration_ms: 163.9026
+  type: 'test'
+  ...
+# PATCHED=true afterRestart=failed/error=outcome-unknown/dispatched_at=1798596360000 secondWireCalls=0 ledger=1 dayCount=1 quarantinedUnknown=1 warns=["QQ共享通道：outbox 有 1 条已发起但结果未知，保留待确认，不自动重发"]
+# Subtest: R2P-B2 对照：RPC 尚未发起即崩溃，重启后安全补发一次（候选与方案一致，不应被方案误伤）
+not ok 4 - R2P-B2 对照：RPC 尚未发起即崩溃，重启后安全补发一次（候选与方案一致，不应被方案误伤）
+  ---
+  duration_ms: 156.3818
+  type: 'test'
+  location: 'D:\\WB\\Temp\\2026-12-31-17-52-53\\wt-evidence\\test\\acceptance\\r4-h08-g3-r2p-probes.test.mjs:176:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    
+    'held' !== 'pending'
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 'pending'
+  actual: 'held'
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///D:/WB/Temp/2026-12-31-17-52-53/wt-evidence/test/acceptance/r4-h08-g3-r2p-probes.test.mjs:179:10)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# PATCHED=true afterRestart=held/dispatched_at=0 secondWireCalls=1 dayCount=2
+# Subtest: R2P-C1 串行等待中账号切换：RPC 未发起，候选却记为 outcome-unknown 并清空正文（分享永久丢失）
+not ok 5 - R2P-C1 串行等待中账号切换：RPC 未发起，候选却记为 outcome-unknown 并清空正文（分享永久丢失）
+  ---
+  duration_ms: 128.7926
+  type: 'test'
+  location: 'D:\\WB\\Temp\\2026-12-31-17-52-53\\wt-evidence\\test\\acceptance\\r4-h08-g3-r2p-probes.test.mjs:202:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    
+    'held' !== 'pending'
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 'pending'
+  actual: 'held'
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///D:/WB/Temp/2026-12-31-17-52-53/wt-evidence/test/acceptance/r4-h08-g3-r2p-probes.test.mjs:207:12)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# PATCHED=true first=not-dispatched/not-dispatched:OneBotActionError row=held/textKept=true/error=not-dispatched:OneBotActionError wireBeforeRetry=0 retry=1 dayCount=2 seen=["sent","sent"]
+# Subtest: R2P-C2 QQ 未连接时 flush：OneBotNotConnectedError 属确定未提交，候选仍记为 outcome-unknown 隔离
+not ok 6 - R2P-C2 QQ 未连接时 flush：OneBotNotConnectedError 属确定未提交，候选仍记为 outcome-unknown 隔离
+  ---
+  duration_ms: 125.3991
+  type: 'test'
+  location: 'D:\\WB\\Temp\\2026-12-31-17-52-53\\wt-evidence\\test\\acceptance\\r4-h08-g3-r2p-probes.test.mjs:219:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    
+    'held' !== 'pending'
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 'pending'
+  actual: 'held'
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///D:/WB/Temp/2026-12-31-17-52-53/wt-evidence/test/acceptance/r4-h08-g3-r2p-probes.test.mjs:230:67)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# PATCHED=true first=not-dispatched/not-dispatched:OneBotNotConnectedError row=held/error=not-dispatched:OneBotNotConnectedError retry=1 wireBeforeRetry=0 wireAfterRetry=1
+# Subtest: R2P-C3 反向误分类：RPC 已确认送达后账号才切换，候选把已送达记为 outcome-unknown（不占额度）
+ok 7 - R2P-C3 反向误分类：RPC 已确认送达后账号才切换，候选把已送达记为 outcome-unknown（不占额度）
+  ---
+  duration_ms: 128.3837
+  type: 'test'
+  ...
+# PATCHED=true result=sent/ ledger=1 dayCount=2 seen=["sent","sent"]
+# Subtest: R2P-D1 全链路回退：C08 生产桥读取 v2 库，不执行依据复核，把已遗忘/暂缓的反思直接发出
+not ok 8 - R2P-D1 全链路回退：C08 生产桥读取 v2 库，不执行依据复核，把已遗忘/暂缓的反思直接发出
+  ---
+  duration_ms: 198.2461
+  type: 'test'
+  location: 'D:\\WB\\Temp\\2026-12-31-17-52-53\\wt-evidence\\test\\acceptance\\r4-h08-g3-r2p-probes.test.mjs:260:1'
+  failureType: 'testCodeFailure'
+  error: 'C08 sends the reflection whose memory row was deleted (forget decision not honoured across rollback)'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+  stack: |-
+    TestContext.<anonymous> (file:///D:/WB/Temp/2026-12-31-17-52-53/wt-evidence/test/acceptance/r4-h08-g3-r2p-probes.test.mjs:277:10)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# PATCHED=true oldCodeDelivered=["主人，这是回退前排队的一条普通分享。"] user_version(old)=1 user_version(new)=3 seen=["sent","legacy"] warns=["QQ共享通道：检测到旧版代码打开过 QQ 持久库（库内版本 1，当前要求 3）；带依据反思仍处于隔离状态，已重新校验"]
+# Subtest: R2P-D2 方案：回退前执行 drainReflectionsForRollback 后，C08 只发出普通分享，不再触碰任何带依据的反思
+ok 9 - R2P-D2 方案：回退前执行 drainReflectionsForRollback 后，C08 只发出普通分享，不再触碰任何带依据的反思
+  ---
+  duration_ms: 227.5514
+  type: 'test'
+  ...
+# drained=2 oldCodeDelivered=["主人，这是回退前排队的一条普通分享。"] warns=["QQ共享通道：检测到旧版代码打开过 QQ 持久库（库内版本 1，当前要求 3）；带依据反思仍处于隔离状态，已重新校验"]
+1..9
+# tests 9
+# suites 0
+# pass 5
+# fail 4
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 1545.5007
+EXIT=1

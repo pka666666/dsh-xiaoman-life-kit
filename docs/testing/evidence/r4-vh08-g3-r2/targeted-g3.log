@@ -1,0 +1,394 @@
+TAP version 13
+# (node:55808) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: R2P-A1 复验：非 JSON/错形 basis 首次 flush 即确定退役，不占额度、不再阻塞后续普通分享
+ok 1 - R2P-A1 复验：非 JSON/错形 basis 首次 flush 即确定退役，不占额度、不再阻塞后续普通分享
+  ---
+  duration_ms: 200.8571
+  type: 'test'
+  ...
+# Subtest: R2P-A2 复验：未 flush 前队列溢出仍只会静默淘汰最旧 pending（不发送、无 seen，既有溢出语义）
+ok 2 - R2P-A2 复验：未 flush 前队列溢出仍只会静默淘汰最旧 pending（不发送、无 seen，既有溢出语义）
+  ---
+  duration_ms: 121.5817
+  type: 'test'
+  ...
+# Subtest: R2P-A3 复验：暂时读取失败保持 held 可重试、不写 seen；恢复后同一项发出
+ok 3 - R2P-A3 复验：暂时读取失败保持 held 可重试、不写 seen；恢复后同一项发出
+  ---
+  duration_ms: 168.3096
+  type: 'test'
+  ...
+# Subtest: R2P-B1 修复复验：RPC 已提交后崩溃 -> 保留结果待确认（failed/outcome-unknown，清空正文），不自动重发、额度只计实际送达、重复启动保持
+ok 4 - R2P-B1 修复复验：RPC 已提交后崩溃 -> 保留结果待确认（failed/outcome-unknown，清空正文），不自动重发、额度只计实际送达、重复启动保持
+  ---
+  duration_ms: 248.2276
+  type: 'test'
+  ...
+# Subtest: R2P-B2 复验：RPC 尚未发起即崩溃 -> 重启后 held 保持可重试，等退避后安全补发一次
+ok 5 - R2P-B2 复验：RPC 尚未发起即崩溃 -> 重启后 held 保持可重试，等退避后安全补发一次
+  ---
+  duration_ms: 203.7649
+  type: 'test'
+  ...
+# Subtest: R2P-C1 修复复验：串行等待中账号切换 -> not-dispatched，保留正文为 held，恢复账号后只发一次
+ok 6 - R2P-C1 修复复验：串行等待中账号切换 -> not-dispatched，保留正文为 held，恢复账号后只发一次
+  ---
+  duration_ms: 137.189
+  type: 'test'
+  ...
+# Subtest: R2P-C2 修复复验：QQ 未连接 OneBotNotConnectedError 属确定未提交 -> not-dispatched，重连后发出一次
+ok 7 - R2P-C2 修复复验：QQ 未连接 OneBotNotConnectedError 属确定未提交 -> not-dispatched，重连后发出一次
+  ---
+  duration_ms: 129.5778
+  type: 'test'
+  ...
+# Subtest: R2P-C3 修复复验：真实回执确认送达后账号才切换 -> 按已送达结算并计入额度
+ok 8 - R2P-C3 修复复验：真实回执确认送达后账号才切换 -> 按已送达结算并计入额度
+  ---
+  duration_ms: 123.8311
+  type: 'test'
+  ...
+# Subtest: G3-R2 新反例：RPC 返回缺少 message_id -> 结果未知隔离，不伪造成功、不重发、不占额度
+ok 9 - G3-R2 新反例：RPC 返回缺少 message_id -> 结果未知隔离，不伪造成功、不重发、不占额度
+  ---
+  duration_ms: 120.0825
+  type: 'test'
+  ...
+# Subtest: R2P-D1 修复复验：回退 C08 读取 v3 库（无需人工 drain）-> 旧版只发普通分享，不触碰任何带依据反思；重开提示旧版并继续复核
+ok 10 - R2P-D1 修复复验：回退 C08 读取 v3 库（无需人工 drain）-> 旧版只发普通分享，不触碰任何带依据反思；重开提示旧版并继续复核
+  ---
+  duration_ms: 201.1413
+  type: 'test'
+  ...
+# Subtest: R2P-D2 修复复验：旧版 SQL 口径直接验证 held 不可见；显式 drain 仍作为附加运维辅助有效
+ok 11 - R2P-D2 修复复验：旧版 SQL 口径直接验证 held 不可见；显式 drain 仍作为附加运维辅助有效
+  ---
+  duration_ms: 132.8665
+  type: 'test'
+  ...
+# Subtest: G3-R2 新反例：发起前 dispatched_at 持久化写入失败 -> 不发起任何 RPC，保留 held 待重试，故障恢复后只发一次
+ok 12 - G3-R2 新反例：发起前 dispatched_at 持久化写入失败 -> 不发起任何 RPC，保留 held 待重试，故障恢复后只发一次
+  ---
+  duration_ms: 123.5385
+  type: 'test'
+  ...
+# Subtest: G3-R2 新反例：RPC 已确认送达但结算落库失败 -> 保留 outcome-unknown，不伪造成功额度、不重发
+ok 13 - G3-R2 新反例：RPC 已确认送达但结算落库失败 -> 保留 outcome-unknown，不伪造成功额度、不重发
+  ---
+  duration_ms: 124.9634
+  type: 'test'
+  ...
+# (node:47644) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: G3-R2 存储 v3 从 v2 迁移：带依据 pending 转 held；旧版在途无标记行按结果未知隔离；普通项与 seen 保留且重复打开幂等
+ok 14 - G3-R2 存储 v3 从 v2 迁移：带依据 pending 转 held；旧版在途无标记行按结果未知隔离；普通项与 seen 保留且重复打开幂等
+  ---
+  duration_ms: 274.8235
+  type: 'test'
+  ...
+# Subtest: G3-R2 回退保护：旧版只查 pending/sending，看不到 held；旧版 stamp 版本后重开只告警不破坏隔离
+ok 15 - G3-R2 回退保护：旧版只查 pending/sending，看不到 held；旧版 stamp 版本后重开只告警不破坏隔离
+  ---
+  duration_ms: 256.3842
+  type: 'test'
+  ...
+# Subtest: G3-R2 崩溃边界：未写发起标记前崩溃安全补发一次；已写标记后崩溃隔离为结果未知且重复启动不重发
+ok 16 - G3-R2 崩溃边界：未写发起标记前崩溃安全补发一次；已写标记后崩溃隔离为结果未知且重复启动不重发
+  ---
+  duration_ms: 172.8061
+  type: 'test'
+  ...
+# Subtest: G3-R2 迟到回执：已隔离 failed 行不能被 completeOutbox 改写为成功，也不产生 seen/额度
+ok 17 - G3-R2 迟到回执：已隔离 failed 行不能被 completeOutbox 改写为成功，也不产生 seen/额度
+  ---
+  duration_ms: 45.6373
+  type: 'test'
+  ...
+# Subtest: G3-R2 drainReflectionsForRollback 是显式辅助而非唯一防线：只退役未发起的带依据 held，不覆盖已发起事实
+ok 18 - G3-R2 drainReflectionsForRollback 是显式辅助而非唯一防线：只退役未发起的带依据 held，不覆盖已发起事实
+  ---
+  duration_ms: 47.775
+  type: 'test'
+  ...
+# Subtest: G3-R2 held 队列上限语义：溢出只淘汰未领取的 pending/held，不淘汰 sending 或已领取 held
+ok 19 - G3-R2 held 队列上限语义：溢出只淘汰未领取的 pending/held，不淘汰 sending 或已领取 held
+  ---
+  duration_ms: 44.1495
+  type: 'test'
+  ...
+# (node:61576) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: G3 实际出队前复核：入队后撤销 QQ 主动开关或总开关，flushProactive 不调用发送器
+ok 20 - G3 实际出队前复核：入队后撤销 QQ 主动开关或总开关，flushProactive 不调用发送器
+  ---
+  duration_ms: 135.346
+  type: 'test'
+  ...
+# Subtest: G3 实际出队前复核：发送通道不可用时挂起而非丢消息，通道恢复后才发送
+ok 21 - G3 实际出队前复核：发送通道不可用时挂起而非丢消息，通道恢复后才发送
+  ---
+  duration_ms: 99.7484
+  type: 'test'
+  ...
+# Subtest: S11 实际出队前复核：冷却/静默结束后每次 flush 至多一条，不一股脑补推
+ok 22 - S11 实际出队前复核：冷却/静默结束后每次 flush 至多一条，不一股脑补推
+  ---
+  duration_ms: 101.4733
+  type: 'test'
+  ...
+# Subtest: G3/S11 emotion-recall 发送前复核：模型思考期间进入静默时段则不发送
+ok 23 - G3/S11 emotion-recall 发送前复核：模型思考期间进入静默时段则不发送
+  ---
+  duration_ms: 37.3691
+  type: 'test'
+  ...
+# Subtest: G3/S11 emotion-recall 发送前复核：模型思考期间 B站主人 UID 变更时不发往新目标也不沿用旧授权
+ok 24 - G3/S11 emotion-recall 发送前复核：模型思考期间 B站主人 UID 变更时不发往新目标也不沿用旧授权
+  ---
+  duration_ms: 40.8012
+  type: 'test'
+  ...
+# Subtest: G3 emotion-recall 发送前复核：记忆仍列在门面中但底层证据在网关层已不可用时保持沉默
+ok 25 - G3 emotion-recall 发送前复核：记忆仍列在门面中但底层证据在网关层已不可用时保持沉默
+  ---
+  duration_ms: 45.2516
+  type: 'test'
+  ...
+# Subtest: G3 emotion-recall 发送前复核：模型思考期间自动会话授权失效则不调用发送器
+ok 26 - G3 emotion-recall 发送前复核：模型思考期间自动会话授权失效则不调用发送器
+  ---
+  duration_ms: 29.1939
+  type: 'test'
+  ...
+# (node:60936) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: G3 长反思带截断标注：真实身份有效且重启仍发送
+ok 27 - G3 长反思带截断标注：真实身份有效且重启仍发送
+  ---
+  duration_ms: 217.6873
+  type: 'test'
+  ...
+# Subtest: G3 存储瞬时缺失/损坏：不退役、不写 seen，恢复后同一项发出
+ok 28 - G3 存储瞬时缺失/损坏：不退役、不写 seen，恢复后同一项发出
+  ---
+  duration_ms: 211.8711
+  type: 'test'
+  ...
+# 旧长期记忆证据索引回填失败：temporary list failure
+# Subtest: G3 同文异源：原行删除后不借另一个反思身份发送；退役不占额度
+ok 29 - G3 同文异源：原行删除后不借另一个反思身份发送；退役不占额度
+  ---
+  duration_ms: 176.208
+  type: 'test'
+  ...
+# Subtest: G3 无原始身份的历史队列项不按文本猜测，普通分享保持可用
+ok 30 - G3 无原始身份的历史队列项不按文本猜测，普通分享保持可用
+  ---
+  duration_ms: 157.7318
+  type: 'test'
+  ...
+# Subtest: G3 v1 SQLite 增量迁移保留历史记录，不猜旧反思身份
+ok 31 - G3 v1 SQLite 增量迁移保留历史记录，不猜旧反思身份
+  ---
+  duration_ms: 165.8391
+  type: 'test'
+  ...
+# Subtest: G3 提交成功的准确反思行不依赖后续列表读取，重复不通知
+ok 32 - G3 提交成功的准确反思行不依赖后续列表读取，重复不通知
+  ---
+  duration_ms: 111.0372
+  type: 'test'
+  ...
+# Subtest: G3 实际 OneBot 串行等待删依据：未提交 RPC，退役不消耗额度
+ok 33 - G3 实际 OneBot 串行等待删依据：未提交 RPC，退役不消耗额度
+  ---
+  duration_ms: 147.2445
+  type: 'test'
+  ...
+# Subtest: G3 OneBot 串行等待中读取失败，不视为已提交或已退役
+ok 34 - G3 OneBot 串行等待中读取失败，不视为已提交或已退役
+  ---
+  duration_ms: 121.0402
+  type: 'test'
+  ...
+# Subtest: G3 外部 RPC 已发起才删除：真实确认送达照实结算，审计已送达后依据失效，不重发
+ok 35 - G3 外部 RPC 已发起才删除：真实确认送达照实结算，审计已送达后依据失效，不重发
+  ---
+  duration_ms: 139.6476
+  type: 'test'
+  ...
+# Subtest: G3 外部 RPC 已发起但结果未知：保留未知结果、清空正文，不自动重试
+ok 36 - G3 外部 RPC 已发起但结果未知：保留未知结果、清空正文，不自动重试
+  ---
+  duration_ms: 135.6508
+  type: 'test'
+  ...
+# (node:56536) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: 旧版 JSON 迁移进 SQLite：主人日志、群日志、outbox 与配额元数据不丢，重复打开不重复导入
+ok 37 - 旧版 JSON 迁移进 SQLite：主人日志、群日志、outbox 与配额元数据不丢，重复打开不重复导入
+  ---
+  duration_ms: 110.23
+  type: 'test'
+  ...
+# Subtest: 日志裁剪：主人日志最多 40 轮、每群最多 20 轮、最多保留 50 个群
+ok 38 - 日志裁剪：主人日志最多 40 轮、每群最多 20 轮、最多保留 50 个群
+  ---
+  duration_ms: 57.466
+  type: 'test'
+  ...
+# Subtest: outbox 状态机：幂等入队、上限 20、领用租约、崩溃回收、指数退避、发送后去重
+ok 39 - outbox 状态机：幂等入队、上限 20、领用租约、崩溃回收、指数退避、发送后去重
+  ---
+  duration_ms: 76.9671
+  type: 'test'
+  ...
+# Subtest: 回合写入幂等：同一 messageId+at+原文只记一次、只调一次提炼模型；重启后仍判重
+ok 40 - 回合写入幂等：同一 messageId+at+原文只记一次、只调一次提炼模型；重启后仍判重
+  ---
+  duration_ms: 80.9763
+  type: 'test'
+  ...
+# Subtest: 主人私聊键兼容 private:<owner>；必须显式绑定主人身份
+ok 41 - 主人私聊键兼容 private:<owner>；必须显式绑定主人身份
+  ---
+  duration_ms: 53.9636
+  type: 'test'
+  ...
+# (node:53588) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: outbox gets only scoped dependencies and preserves the sender receiver
+ok 42 - outbox gets only scoped dependencies and preserves the sender receiver
+  ---
+  duration_ms: 504.0589
+  type: 'test'
+  ...
+# Subtest: owner outbox rejects unavailable policy and preserves pending messages until configuration recovers
+ok 43 - owner outbox rejects unavailable policy and preserves pending messages until configuration recovers
+  ---
+  duration_ms: 397.7369
+  type: 'test'
+  ...
+# (node:66060) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: 文本清理与稳定事实触发词
+ok 44 - 文本清理与稳定事实触发词
+  ---
+  duration_ms: 1.3591
+  type: 'test'
+  ...
+# Subtest: owner identity is unbound: private-looking chat IDs fail closed
+ok 45 - owner identity is unbound: private-looking chat IDs fail closed
+  ---
+  duration_ms: 48.2106
+  type: 'test'
+  ...
+# Subtest: 只接主人私聊：群聊/非 dm 不读不写
+ok 46 - 只接主人私聊：群聊/非 dm 不读不写
+  ---
+  duration_ms: 41.2326
+  type: 'test'
+  ...
+# Subtest: 主人私聊：写入 QQ 日志、注入 life 声音+记忆、明确稳定事实进入长期记忆
+ok 47 - 主人私聊：写入 QQ 日志、注入 life 声音+记忆、明确稳定事实进入长期记忆
+  ---
+  duration_ms: 55.2667
+  type: 'test'
+  ...
+# Subtest: 敏感内容隔离：含安全/凭据词的 QQ 对话不写原文、不进 life 上下文、不写长期记忆
+ok 48 - 敏感内容隔离：含安全/凭据词的 QQ 对话不写原文、不进 life 上下文、不写长期记忆
+  ---
+  duration_ms: 58.0231
+  type: 'test'
+  ...
+# Subtest: 并发记忆预取：较早发起但较晚完成的旧检索不能覆盖当前回合
+ok 49 - 并发记忆预取：较早发起但较晚完成的旧检索不能覆盖当前回合
+  ---
+  duration_ms: 45.5238
+  type: 'test'
+  ...
+# Subtest: 显式 turnId：乱序完成的检索只写入各自回合上下文
+ok 50 - 显式 turnId：乱序完成的检索只写入各自回合上下文
+  ---
+  duration_ms: 33.7371
+  type: 'test'
+  ...
+# Subtest: 预取记忆含提示注入样文本时不进入 QQ 上下文
+ok 51 - 预取记忆含提示注入样文本时不进入 QQ 上下文
+  ---
+  duration_ms: 35.6357
+  type: 'test'
+  ...
+# Subtest: 群聊隔离：同群只读自己的日志，不串群、不进主人私聊/life 私密上下文，敏感内容不落原文
+ok 52 - 群聊隔离：同群只读自己的日志，不串群、不进主人私聊/life 私密上下文，敏感内容不落原文
+  ---
+  duration_ms: 52.6025
+  type: 'test'
+  ...
+# Subtest: 主人 QQ 深写：语义提炼写长期记忆、更新 life 情绪、写入 owner-private 可衰减经历并进入反思候选参数
+ok 53 - 主人 QQ 深写：语义提炼写长期记忆、更新 life 情绪、写入 owner-private 可衰减经历并进入反思候选参数
+  ---
+  duration_ms: 46.2073
+  type: 'test'
+  ...
+# Subtest: 语义提炼防幻觉/注入：无依据的模型记忆不写，非法情绪忽略，敏感原文不调用模型
+ok 54 - 语义提炼防幻觉/注入：无依据的模型记忆不写，非法情绪忽略，敏感原文不调用模型
+  ---
+  duration_ms: 41.0415
+  type: 'test'
+  ...
+# Subtest: life 主动分享：outbox 只发主人私聊、敏感拒绝、冷却和每日上限、反思新记忆入队
+ok 55 - life 主动分享：outbox 只发主人私聊、敏感拒绝、冷却和每日上限、反思新记忆入队
+  ---
+  duration_ms: 48.1084
+  type: 'test'
+  ...
+# Subtest: 同一 QQ turnKey 并发到达只执行一次模型与记忆副作用
+ok 56 - 同一 QQ turnKey 并发到达只执行一次模型与记忆副作用
+  ---
+  duration_ms: 45.2719
+  type: 'test'
+  ...
+# Subtest: group interests retain bridge compatibility and prioritize stable over growing
+ok 57 - group interests retain bridge compatibility and prioritize stable over growing
+  ---
+  duration_ms: 0.6848
+  type: 'test'
+  ...
+# Subtest: owner bridge instance supplies current group interests only while enabled and open
+ok 58 - owner bridge instance supplies current group interests only while enabled and open
+  ---
+  duration_ms: 43.1795
+  type: 'test'
+  ...
+# Subtest: owner outbox rejects concurrent flush and persists retry across bridge recreation
+ok 59 - owner outbox rejects concurrent flush and persists retry across bridge recreation
+  ---
+  duration_ms: 72.7735
+  type: 'test'
+  ...
+# (node:67556) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: ambiguous proactive send cannot be automatically retried; thrown=false
+ok 60 - ambiguous proactive send cannot be automatically retried; thrown=false
+  ---
+  duration_ms: 71.3298
+  type: 'test'
+  ...
+# Subtest: ambiguous proactive send cannot be automatically retried; thrown=true
+ok 61 - ambiguous proactive send cannot be automatically retried; thrown=true
+  ---
+  duration_ms: 52.5628
+  type: 'test'
+  ...
+1..61
+# tests 61
+# suites 0
+# pass 61
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 2223.7603
+EXIT=0

@@ -1,0 +1,73 @@
+TAP version 13
+# (node:51192) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: IND-01 malformed/invalid/unavailable 三分：退役零额度零模型调用，暂时失败保留正文可恢复，且不阻塞后续分享
+ok 1 - IND-01 malformed/invalid/unavailable 三分：退役零额度零模型调用，暂时失败保留正文可恢复，且不阻塞后续分享
+  ---
+  duration_ms: 171.0911
+  type: 'test'
+  ...
+# Subtest: IND-02 RPC stub 内部读库证明 dispatched_at 已在 send_msg 之前落盘
+ok 2 - IND-02 RPC stub 内部读库证明 dispatched_at 已在 send_msg 之前落盘
+  ---
+  duration_ms: 135.8804
+  type: 'test'
+  ...
+# Subtest: IND-03 发起标记持久化失败 -> 零 RPC、保留 held 正文；故障解除后恰好补发一次
+ok 3 - IND-03 发起标记持久化失败 -> 零 RPC、保留 held 正文；故障解除后恰好补发一次
+  ---
+  duration_ms: 157.7891
+  type: 'test'
+  ...
+# Subtest: IND-04 RPC 已发起后崩溃 -> outcome-unknown 隔离；迟到与重复回执均被生产存储拒绝，重启不复活
+ok 4 - IND-04 RPC 已发起后崩溃 -> outcome-unknown 隔离；迟到与重复回执均被生产存储拒绝，重启不复活
+  ---
+  duration_ms: 192.4306
+  type: 'test'
+  ...
+# Subtest: IND-05 RPC 尚未发起即崩溃 -> held 保留正文，退避后恰好补发一次、额度正确
+ok 5 - IND-05 RPC 尚未发起即崩溃 -> held 保留正文，退避后恰好补发一次、额度正确
+  ---
+  duration_ms: 165.5736
+  type: 'test'
+  ...
+# Subtest: IND-06 停止与账号切换发生在 RPC 前 -> not-dispatched 保留正文；恢复后只发一次；确认回执后切号不降级
+ok 6 - IND-06 停止与账号切换发生在 RPC 前 -> not-dispatched 保留正文；恢复后只发一次；确认回执后切号不降级
+  ---
+  duration_ms: 158.1728
+  type: 'test'
+  ...
+# Subtest: IND-07 手工 v2 库经生产 v3 迁移：字段保留、在途无标记隔离、seen/meta 保留、重复打开幂等
+ok 7 - IND-07 手工 v2 库经生产 v3 迁移：字段保留、在途无标记隔离、seen/meta 保留、重复打开幂等
+  ---
+  duration_ms: 71.1528
+  type: 'test'
+  ...
+# Subtest: IND-08 真实 C08 全链路回退：只发普通分享、held 不可见不可淘汰；再升级日志/额度/seen 不丢失
+ok 8 - IND-08 真实 C08 全链路回退：只发普通分享、held 不可见不可淘汰；再升级日志/额度/seen 不丢失
+  ---
+  duration_ms: 237.1115
+  type: 'test'
+  ...
+# Subtest: IND-09 已知未闭合缺口（RED 记录）：从未被 v3 打开的 v2 库直退 C08，已删除记忆反思仍会被发出
+ok 9 - IND-09 已知未闭合缺口（RED 记录）：从未被 v3 打开的 v2 库直退 C08，已删除记忆反思仍会被发出
+  ---
+  duration_ms: 84.1287
+  type: 'test'
+  ...
+# Subtest: IND-10 drain 只退役未发起带依据反思；已发起/未知结果行不受影响；溢出保护在途与已领取 held
+ok 10 - IND-10 drain 只退役未发起带依据反思；已发起/未知结果行不受影响；溢出保护在途与已领取 held
+  ---
+  duration_ms: 173.3907
+  type: 'test'
+  ...
+1..10
+# tests 10
+# suites 0
+# pass 10
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 1711.6052
+EXIT=0

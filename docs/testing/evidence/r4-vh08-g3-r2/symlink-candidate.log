@@ -1,0 +1,119 @@
+TAP version 13
+# Subtest: A 流式首泡：分界、推理不外泄、无可见文字零发送、尾段对齐不重、撤回/改水位取消
+ok 1 - A 流式首泡：分界、推理不外泄、无可见文字零发送、尾段对齐不重、撤回/改水位取消
+  ---
+  duration_ms: 41.4083
+  type: 'test'
+  ...
+# Subtest: B 显式 /task：仅管理员本人私聊、编号回执、独立后台执行、状态/取消/并发/持久化恢复与通知不重复
+ok 2 - B 显式 /task：仅管理员本人私聊、编号回执、独立后台执行、状态/取消/并发/持久化恢复与通知不重复
+  ---
+  duration_ms: 296.3644
+  type: 'test'
+  ...
+# Subtest: 后台任务执行画像只提供粗略规模提示，Skill 与执行器由模型自主选择
+ok 3 - 后台任务执行画像只提供粗略规模提示，Skill 与执行器由模型自主选择
+  ---
+  duration_ms: 0.6852
+  type: 'test'
+  ...
+# Subtest: 后台任务区分 Skill 读取能力与显式 Skill 编写能力
+ok 4 - 后台任务区分 Skill 读取能力与显式 Skill 编写能力
+  ---
+  duration_ms: 0.1994
+  type: 'test'
+  ...
+# Subtest: 后台任务工作区：cwd 必须匹配，成功登记归属，失败时 fail closed 并可解绑
+ok 5 - 后台任务工作区：cwd 必须匹配，成功登记归属，失败时 fail closed 并可解绑
+  ---
+  duration_ms: 0.4607
+  type: 'test'
+  ...
+# Subtest: 后台任务硬超时：whenIdle 永不返回时取消/释放会话并继续队列
+ok 6 - 后台任务硬超时：whenIdle 永不返回时取消/释放会话并继续队列
+  ---
+  duration_ms: 2159.5675
+  type: 'test'
+  ...
+# Subtest: 后台任务工作区挂载卡住也受硬超时约束，Agent 已可取消释放
+ok 7 - 后台任务工作区挂载卡住也受硬超时约束，Agent 已可取消释放
+  ---
+  duration_ms: 2129.2128
+  type: 'test'
+  ...
+# Subtest: 后台任务即使是简单计算也先交给模型判断，再由模型决定执行路径
+ok 8 - 后台任务即使是简单计算也先交给模型判断，再由模型决定执行路径
+  ---
+  duration_ms: 28.6186
+  type: 'test'
+  ...
+# Subtest: 旧版 quick 任务恢复后强制走模型执行路径，不再存在无模型快速通道
+ok 9 - 旧版 quick 任务恢复后强制走模型执行路径，不再存在无模型快速通道
+  ---
+  duration_ms: 17.9173
+  type: 'test'
+  ...
+# Subtest: 后台任务 Token Meter 卡住也受硬超时约束，不得阻塞后续任务
+ok 10 - 后台任务 Token Meter 卡住也受硬超时约束，不得阻塞后续任务
+  ---
+  duration_ms: 2111.686
+  type: 'test'
+  ...
+# Subtest: 后台任务创建 Agent 超时：未返回会话句柄也不能永久占用执行位
+ok 11 - 后台任务创建 Agent 超时：未返回会话句柄也不能永久占用执行位
+  ---
+  duration_ms: 98.4591
+  type: 'test'
+  ...
+# Subtest: C 群发送发后回查：永久错误优先、歧义只读 get_group_msg_history 指纹匹配、命中按成功、绝不重发写
+ok 12 - C 群发送发后回查：永久错误优先、歧义只读 get_group_msg_history 指纹匹配、命中按成功、绝不重发写
+  ---
+  duration_ms: 3.2271
+  type: 'test'
+  ...
+# Subtest: 群聊活跃期接话候选：普通续聊可交模型判断，命令/引用/@对象不绕过触发门
+ok 13 - 群聊活跃期接话候选：普通续聊可交模型判断，命令/引用/@对象不绕过触发门
+  ---
+  duration_ms: 0.3715
+  type: 'test'
+  ...
+# Subtest: QQ 入站调用顺序：命令先于限频，忙回合拦截只发生在全部门控之后
+ok 14 - QQ 入站调用顺序：命令先于限频，忙回合拦截只发生在全部门控之后
+  ---
+  duration_ms: 1.5883
+  type: 'test'
+  ...
+# Subtest: 真实 InboundPipeline：OneBot 私聊消息完成规范化和派发，命令不消耗普通消息限频额度
+ok 15 - 真实 InboundPipeline：OneBot 私聊消息完成规范化和派发，命令不消耗普通消息限频额度
+  ---
+  duration_ms: 20.7864
+  type: 'test'
+  ...
+# Subtest: D 禁言/解禁/被踢/回群/120/110 有界退避：仅目标为 bot 的群 notice、恢复后等真实 @、私聊不受影响
+ok 16 - D 禁言/解禁/被踢/回群/120/110 有界退避：仅目标为 bot 的群 notice、恢复后等真实 @、私聊不受影响
+  ---
+  duration_ms: 0.7054
+  type: 'test'
+  ...
+# Subtest: 后台任务恢复与关闭：撤权任务不重放，卡住的 Agent 在 stop 宽限期后强制释放
+ok 17 - 后台任务恢复与关闭：撤权任务不重放，卡住的 Agent 在 stop 宽限期后强制释放
+  ---
+  duration_ms: 34.4958
+  type: 'test'
+  ...
+# Subtest: QQ 群表情包图库：拒绝指向图库外的符号链接，保留正常图片
+ok 18 - QQ 群表情包图库：拒绝指向图库外的符号链接，保留正常图片
+  ---
+  duration_ms: 16.7748
+  type: 'test'
+  ...
+1..18
+# tests 18
+# suites 0
+# pass 18
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 7093.5366
+EXIT=0

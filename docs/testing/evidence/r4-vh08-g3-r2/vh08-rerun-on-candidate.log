@@ -1,0 +1,168 @@
+TAP version 13
+# (node:56688) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: VH08-G3-01 basis 列绑定原行 id+指纹而非展示文字；仅篡改 basis 而文字完好也退役，不占额度
+ok 1 - VH08-G3-01 basis 列绑定原行 id+指纹而非展示文字；仅篡改 basis 而文字完好也退役，不占额度
+  ---
+  duration_ms: 142.322
+  type: 'test'
+  ...
+# flush={"ok":true,"sent":0,"skipped":"basis-no-longer-valid","pending":0}
+# Subtest: VH08-G3-02 同文主人手工记忆不能顶替已删除的反思身份
+ok 2 - VH08-G3-02 同文主人手工记忆不能顶替已删除的反思身份
+  ---
+  duration_ms: 127.2706
+  type: 'test'
+  ...
+# Subtest: VH08-G3-03 依据行被合成改写来源证据/创建时间 → 判失效退役；仅证据顺序变化 → 仍有效并发出
+ok 3 - VH08-G3-03 依据行被合成改写来源证据/创建时间 → 判失效退役；仅证据顺序变化 → 仍有效并发出
+  ---
+  duration_ms: 122.6703
+  type: 'test'
+  ...
+# reorder flush={"ok":true,"sent":1,"pending":0} meta=[{"key":"outbox.schemaFloor","value":"3"},{"key":"legacy_imported","value":"1"},{"key":"outbox.day","value":"2026-12-30"},{"key":"outbox.dayCount","value":"2"},{"key":"outbox.lastAttemptAt","value":"1798596360000"},{"key":"outbox.lastSentAt","value":"1798596360000"}]
+# changed-source flush={"ok":true,"sent":0,"skipped":"basis-no-longer-valid","pending":0}
+# Subtest: VH08-G3-04 记忆接口未装配时保持 pending、不写 seen、不占额度；装回后同一项发出
+ok 4 - VH08-G3-04 记忆接口未装配时保持 pending、不写 seen、不占额度；装回后同一项发出
+  ---
+  duration_ms: 113.4079
+  type: 'test'
+  ...
+# Subtest: VH08-G3-05 畸形 basis（非JSON / 长度错 / 三元 / 指向手工行）不发送、不占额度；记录退役与暂时不可用的归类
+not ok 5 - VH08-G3-05 畸形 basis（非JSON / 长度错 / 三元 / 指向手工行）不发送、不占额度；记录退役与暂时不可用的归类
+  ---
+  duration_ms: 154.2931
+  type: 'test'
+  location: 'D:\\WB\\Temp\\2026-12-31-17-52-53\\wt-evidence\\test\\acceptance\\vh08-g3-independent-probes.test.mjs:147:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+      {
+    +   '0': 'retired',
+    -   '0': 'deferred',
+        '1': 'retired',
+        '2': 'retired',
+        '3': 'retired'
+      }
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0: 'deferred'
+    1: 'retired'
+    2: 'retired'
+    3: 'retired'
+  actual:
+    0: 'retired'
+    1: 'retired'
+    2: 'retired'
+    3: 'retired'
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///D:/WB/Temp/2026-12-31-17-52-53/wt-evidence/test/acceptance/vh08-g3-independent-probes.test.mjs:170:10)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# malformed basis classification={"0":"retired","1":"retired","2":"retired","3":"retired"} seen=[{"id":"da9d4bf1217e6c5f36bdba7a","outcome":"sent"},{"id":"bad0","outcome":"basis-malformed"},{"id":"bad1","outcome":"basis-invalid"},{"id":"bad2","outcome":"basis-invalid"},{"id":"bad3","outcome":"basis-invalid"}] final=[]
+# Subtest: VH08-G3-06 队首暂不可用项退避后，后续普通分享仅延迟一个 retry-wait，不被退役或丢失
+ok 6 - VH08-G3-06 队首暂不可用项退避后，后续普通分享仅延迟一个 retry-wait，不被退役或丢失
+  ---
+  duration_ms: 106.4126
+  type: 'test'
+  ...
+# queue normal={"ok":true,"queued":true,"pending":2}
+# delivered=["主人，小满刚才在 lif","主人，这是一条排在后面的"] pending=0
+# Subtest: VH08-G3-07 OneBot 入口：checkBasis 抛错或返回未知值均不提交 RPC 且保持 pending；无 checkBasis 的普通分享照常发出
+ok 7 - VH08-G3-07 OneBot 入口：checkBasis 抛错或返回未知值均不提交 RPC 且保持 pending；无 checkBasis 的普通分享照常发出
+  ---
+  duration_ms: 121.8996
+  type: 'test'
+  ...
+# Subtest: VH08-G3-08 串行等待期间宿主停止（非依据原因）：未提交 RPC，但被记为 outcome-unknown 隔离（残留观察项）
+not ok 8 - VH08-G3-08 串行等待期间宿主停止（非依据原因）：未提交 RPC，但被记为 outcome-unknown 隔离（残留观察项）
+  ---
+  duration_ms: 124.3867
+  type: 'test'
+  location: 'D:\\WB\\Temp\\2026-12-31-17-52-53\\wt-evidence\\test\\acceptance\\vh08-g3-independent-probes.test.mjs:218:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    + actual - expected
+    
+    + 'not-dispatched'
+    - 'outcome-unknown'
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 'outcome-unknown'
+  actual: 'not-dispatched'
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///D:/WB/Temp/2026-12-31-17-52-53/wt-evidence/test/acceptance/vh08-g3-independent-probes.test.mjs:229:10)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: VH08-G3-09 RPC 在途时租约到期并重启：恢复为 pending 后再次提交（既有 crash-lease 残留）；旧桥迟到回执触及已关闭存储
+not ok 9 - VH08-G3-09 RPC 在途时租约到期并重启：恢复为 pending 后再次提交（既有 crash-lease 残留）；旧桥迟到回执触及已关闭存储
+  ---
+  duration_ms: 141.0402
+  type: 'test'
+  location: 'D:\\WB\\Temp\\2026-12-31-17-52-53\\wt-evidence\\test\\acceptance\\vh08-g3-independent-probes.test.mjs:233:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    expired lease recovered on reopen
+    + actual - expected
+    
+    + 'failed'
+    - 'pending'
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 'pending'
+  actual: 'failed'
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///D:/WB/Temp/2026-12-31-17-52-53/wt-evidence/test/acceptance/vh08-g3-independent-probes.test.mjs:242:10)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: VH08-G3-10 真实 v1 库由基线模块创建 → v2 增量迁移；回退基线模块仍可读写（但不执行 G3 校验）
+not ok 10 - VH08-G3-10 真实 v1 库由基线模块创建 → v2 增量迁移；回退基线模块仍可读写（但不执行 G3 校验）
+  ---
+  duration_ms: 370.844
+  type: 'test'
+  location: 'D:\\WB\\Temp\\2026-12-31-17-52-53\\wt-evidence\\test\\acceptance\\vh08-g3-independent-probes.test.mjs:257:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    
+    3 !== 2
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 2
+  actual: 3
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///D:/WB/Temp/2026-12-31-17-52-53/wt-evidence/test/acceptance/vh08-g3-independent-probes.test.mjs:274:10)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: VH08-G3-11 正常主动分享与小满自主性不受误伤：普通分享连续发出、有效反思重启后发出、不可绑定的行不排队
+ok 11 - VH08-G3-11 正常主动分享与小满自主性不受误伤：普通分享连续发出、有效反思重启后发出、不可绑定的行不排队
+  ---
+  duration_ms: 124.1075
+  type: 'test'
+  ...
+1..11
+# tests 11
+# suites 0
+# pass 7
+# fail 4
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 1766.2778
+EXIT=1
