@@ -1,0 +1,16 @@
+{
+  "repository": "pka666666/dsh-xiaoman-life-kit",
+  "workflow": "CI",
+  "jobName": "check-all (windows-latest)",
+  "event": "pull_request",
+  "status": "completed",
+  "conclusion": "success",
+  "runAttempt": 1,
+  "headBranch": "codex/r4-d06-r4-identity-recovery (2026-12-31)",
+  "headSha": "dbfd0f05c8c9765a7b000487e4d5c5f4482199b1",
+  "jobStepsAllSuccess": true,
+  "checkedAt": "2026-12-31",
+  "note": "GitHub API queried from independent workspace; job step conclusions all success. Local check-all also 399/399.",
+  "runIdMasked": "52926…3545",
+  "checksUrl": "https://github.com/pka666666/dsh-xiaoman-life-kit/pull/58/checks"
+}
