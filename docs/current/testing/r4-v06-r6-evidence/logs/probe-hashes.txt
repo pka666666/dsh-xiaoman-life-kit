@@ -1,0 +1,4 @@
+Fixed probes used unchanged (sha256):
+  bbb037c178a34d2514140c4238811bdc5da95ee82d781a1c94f4c2093e1d79f9  r4-v06-r5-independent.mjs (PR #68 fixed commit)
+  a60e6f2dc742041c1beb9a5b8ba247dbb19a9b90bb9f0eafefc1f3b08ee67ade  r4-v06-r4-independent.mjs (PR #62 fixed commit)
+  16bdb3f6f7e8d9861bda1bd4f06ca62e75917d3d6cf3ca8a2a94b925d18b51d8  r6-independent-boundary.mjs (acceptance-authored)

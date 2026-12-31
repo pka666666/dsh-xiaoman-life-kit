@@ -1,0 +1,11 @@
+(node:54104) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+{"label":"cand","id":"L-R2-01 zero-byte token write EIO cleans own lock and retry succeeds","ok":true,"detail":{"first":{"ok":false,"reason":"exception","phase":"lock","errorCode":"EIO","error":"injected zero-byte lock write failure","exitCode":2},"afterFirst":[],"retryOk":true}}
+{"label":"cand","id":"L-R2-02 partial token write EIO cleans own lock and retry succeeds","ok":true,"detail":{"first":{"ok":false,"reason":"exception","phase":"lock","errorCode":"EIO","error":"injected partial lock token write failure","exitCode":2},"afterFirst":[],"retryOk":true}}
+{"label":"cand","id":"L-R2-03 releaseMemoryBackupLock token and file-identity ownership cases","ok":true,"detail":{"match":true,"successorToken":true,"foreignEmpty":true,"ownEmpty":true,"ownPartial":true,"replacedInode":true,"emptyToken":true}}
+{"label":"cand","id":"L-R2-04 token write failure keeps successor complete lock (new inode)","ok":true,"detail":{"result":{"ok":false,"reason":"exception","phase":"lock","errorCode":"EIO","error":"injected token write failure after successor replaced lock","exitCode":2},"kept":true}}
+{"label":"cand","id":"L-R2-05 failed call keeps successor partial lock file (different file identity)","ok":true,"detail":{"result":{"ok":false,"reason":"exception","phase":"manifest","errorCode":"EIO","error":"injected manifest failure after partial successor lock","exitCode":2},"keptText":"{\"partial-successor\""}}
+{"label":"cand","id":"L-R2-06 fresh foreign empty/partial locks untouched; stale recovered","ok":true,"detail":{"empty":{"fresh":{"ok":false,"busy":true},"untouched":true,"stale":{"ok":true},"leftovers":[]},"partial":{"fresh":{"ok":false,"busy":true},"untouched":true,"stale":{"ok":true},"leftovers":[]}}}
+{"label":"cand","id":"L-R2-07 concurrent same-process backups: one winner, seven busy, clean","ok":true,"detail":{"okCount":1,"busyCount":7,"dirs":1,"leftovers":[]}}
+{"label":"cand","id":"L-R2-08 short token write without throw still cleans own half-written lock","ok":true,"detail":{"result":{"ok":true,"backupDir":"<TEMP>\\r4v06r2-lock-pDGjFh\\9-short-write-no-throw\\2027-01-01_004001"},"leftovers":[]}}
+{"label":"cand","summary":{"total":8,"passed":8,"failed":0,"failedIds":[]}}
