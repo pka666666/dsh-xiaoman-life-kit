@@ -1,0 +1,11 @@
+{"label":"cand","id":"F1 ordinary-entry deleted-not-resurrected+ledger-kept+keep-kept","ok":true,"detail":{"memories":["mem-keep-1"],"deleted":["mem-deleted-1"]}}
+{"label":"cand","id":"F2 both deletion ledgers preserved","ok":true,"detail":{"memories":["mem-keep-2"],"deleted":["mem-current-deleted","mem-backup-deleted"]}}
+{"label":"cand","id":"F3 legacy id-less text tombstone prevents revival","ok":true,"detail":{"memories":["mem-keep-3"],"deleted":["R4V06 旧格式 已删除记忆 F"]}}
+{"label":"cand","id":"F4 undeleted distinct-id same-text memory kept by ordinary restore","ok":true,"detail":{"memories":["mem-other-4"],"deleted":["mem-deleted-4"]}}
+{"label":"cand","id":"F5 cold rollback deleted-not-resurrected+ledger-kept+keep-kept","ok":true,"detail":{"memories":["mem-keep-5"],"deleted":["mem-deleted-5"]}}
+{"label":"cand","id":"F6 cold rollback keeps undeleted distinct-id same-text memory","ok":true,"detail":{"memories":["mem-other-6"],"deleted":["mem-deleted-6"]}}
+{"label":"cand","id":"F7 facade long-term-memory.restoreBackup replays current deletions","ok":true,"detail":{"memories":["mem-keep-7"],"deleted":["mem-deleted-7"]}}
+{"label":"cand","id":"F8 ordinary restore fails closed on damaged current identity","ok":true,"detail":{"threw":true,"unchanged":true}}
+{"label":"cand","summary":{"total":8,"passed":8,"failed":0,"failedIds":[]}}
+(node:45868) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)

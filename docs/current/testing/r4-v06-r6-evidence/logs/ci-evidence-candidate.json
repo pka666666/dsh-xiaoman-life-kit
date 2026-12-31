@@ -1,0 +1,31 @@
+{
+  "repository": "pka666666/dsh-xiaoman-life-kit",
+  "workflow": "CI",
+  "jobName": "check-all (windows-latest)",
+  "event": "pull_request",
+  "status": "completed",
+  "conclusion": "success",
+  "runAttempt": 1,
+  "headSha": "b587aa7cfcdcb12dbfce46ed4363a6c4f52d1a4b",
+  "jobStepsAllSuccess": true,
+  "nodeVersionInCi": "24",
+  "checkedAt": "2027-01-01",
+  "runIdMasked": "5298…5528",
+  "jobIdMasked": "1640…4822",
+  "checksUrl": "https://github.com/pka666666/dsh-xiaoman-life-kit/pull/69/checks",
+  "steps": [
+    "Set up job",
+    "Checkout",
+    "Setup Node.js 24",
+    "Syntax, patch coverage, privacy scan, offline tests",
+    "Apply pinned upstream patches and compare to overlay",
+    "Install isolated AST audit parser",
+    "Verify real AST extraction",
+    "Audit patched release dependency graph with AST",
+    "Preserve dependency inventory evidence",
+    "Post Setup Node.js 24",
+    "Post Checkout",
+    "Complete job"
+  ],
+  "note": "Every job step conclusion success; fixed HEAD matches candidate b587aa7c…; validated independently via GitHub API."
+}
