@@ -77,8 +77,8 @@ export function createProactiveOutbox({
       const reflection = item.reason === 'life-reflection'
       const basisStatus = () => reflection ? checkBasis(item.basis) : 'valid'
       const deferOrRetire = status => {
-        if (status === 'invalid') {
-          store.completeOutbox(item.id, { at: now(), outcome: 'basis-invalid' })
+        if (status === 'invalid' || status === 'malformed') {
+          store.completeOutbox(item.id, { at: now(), outcome: status === 'malformed' ? 'basis-malformed' : 'basis-invalid' })
           return { ok: true, sent: 0, skipped: 'basis-no-longer-valid', pending: store.outboxPendingCount() }
         }
         store.failOutbox(item.id, { at: now(), error: 'basis-unavailable' })
@@ -86,12 +86,16 @@ export function createProactiveOutbox({
       }
       const before = basisStatus()
       if (before !== 'valid') return deferOrRetire(before)
-      const r = await send({ text: item.text, reason: item.reason, ...(reflection ? { checkBasis: basisStatus } : {}) })
+      const r = await send({
+        text: item.text, reason: item.reason,
+        ...(reflection ? { checkBasis: basisStatus } : {}),
+        onDispatched: () => store.markOutboxDispatched(item.id, { at: now() }),
+      })
       // Only the actual transport can certify that no external write was started.
-      if (reflection && r?.ok === false && r.notDispatched === true && ['invalid','unavailable'].includes(r.basisStatus)) return deferOrRetire(r.basisStatus)
+      if (reflection && r?.ok === false && r.notDispatched === true && ['invalid','unavailable','malformed'].includes(r.basisStatus)) return deferOrRetire(r.basisStatus)
       if (r?.ok === true) {
         const after = basisStatus()
-        const outcome = after === 'valid' ? 'sent' : after === 'invalid' ? 'sent-basis-invalidated' : 'sent-basis-unavailable'
+        const outcome = after === 'valid' ? 'sent' : after === 'invalid' ? 'sent-basis-invalidated' : after === 'malformed' ? 'sent-basis-invalidated' : 'sent-basis-unavailable'
         store.completeOutbox(item.id, { at: now(), outcome })
         if (after !== 'valid') warn('Reflection basis changed or unavailable after confirmed delivery; delivery cannot be undone')
         store.setMeta('outbox.lastSentAt', String(now()))
@@ -105,6 +109,7 @@ export function createProactiveOutbox({
         return { ok: false, reason: 'outcome-unknown', pending: store.outboxPendingCount() }
       }
       store.failOutbox(item.id, { at: now(), error: r?.error || 'unknown' })
+      if (r?.notDispatched === true) return { ok: false, reason: 'not-dispatched', error: clean(r?.error || 'not-dispatched', 100), pending: store.outboxPendingCount() }
       return { ok: false, reason: 'send-failed', error: clean(r?.error || 'unknown', 100), pending: store.outboxPendingCount() }
     } catch {
       stats.errors++

@@ -811,7 +811,7 @@ export function apply(ctx, config) {
         // 小满 life 自主分享出口：只允许发往已配置的管理员（主人）QQ 私聊，不接受群聊或任意用户目标。
         const lifeOwnerQQ = policy.lifeOwnerQQ;
         let transportGeneration = 0;
-        const qqSendOwnerPrivate = async ({ text, checkBasis } = {}) => {
+        const qqSendOwnerPrivate = async ({ text, checkBasis, onDispatched } = {}) => {
             if (!lifeOwnerQQ) return { ok: false, error: 'life-owner-not-configured' };
             const body = String(text ?? '').trim();
             if (!body) return { ok: false, error: 'empty-message' };
@@ -823,26 +823,39 @@ export function apply(ctx, config) {
                 let status;
                 try { status = checkBasis(); } catch { status = 'unavailable'; }
                 if (status === 'valid') return true;
-                blockedBasis = status === 'invalid' ? 'invalid' : 'unavailable';
+                blockedBasis = status === 'malformed' ? 'malformed' : status === 'invalid' ? 'invalid' : 'unavailable';
                 return false;
             };
             const basisCancellation = () => !dispatched && blockedBasis ? {ok:false, notDispatched:true, basisStatus:blockedBasis} : null;
+            const notDispatched = error => ({ ok: false, notDispatched: true, error: 'not-dispatched:' + String(error || 'unknown').slice(0, 80) });
+            const markDispatched = () => {
+                // Durable marker write must finish before any RPC is attempted.
+                if (typeof onDispatched === 'function' && onDispatched() === false) throw new Error('outbox-dispatch-refused');
+                dispatched = true;
+            };
             try {
                 const expectedAccountId = String(connection.selfId ?? '').trim();
                 const generation = transportGeneration;
                 const canCommit = () => generation === transportGeneration && !bridge.stopping && expectedAccountId !== '' &&
                     String(connection.selfId ?? '').trim() === expectedAccountId &&
                     resolveLifeOwnerId(policy.lifeOwnerQQ, policy.adminUsers) === lifeOwnerQQ;
-                if (!canCommit()) return { ok: false, error: 'owner-binding-unavailable' };
+                if (!canCommit()) return notDispatched('owner-binding-unavailable');
                 const ids = await bridge.sendToChat('private:' + lifeOwnerQQ, body, { proactive: true, expectedAccountId,
                     canCommit: () => canCommit() && basisCurrent(),
-                    ...(typeof checkBasis === 'function' ? { onDispatch: () => { dispatched = true; } } : {}) });
+                    onDispatch: markDispatched });
                 const cancelled = basisCancellation();
                 if (cancelled) return cancelled;
-                return canCommit() && Array.isArray(ids) && ids.some(id => typeof id === 'string' && id.trim())
+                // A confirmed receipt is a delivery fact even if authority changes afterwards.
+                return Array.isArray(ids) && ids.some(id => typeof id === 'string' && id.trim())
                     ? { ok: true } : { ok: false, error: 'outcome-unknown', uncertain: true };
             }
-            catch { return basisCancellation() || { ok: false, error: 'outcome-unknown', uncertain: true }; }
+            catch (error) {
+                const cancelled = basisCancellation();
+                if (cancelled) return cancelled;
+                if (dispatched) return { ok: false, error: 'outcome-unknown', uncertain: true };
+                const reason = error?.name && error.name !== 'Error' ? error.name : (error?.message || error?.name || 'cancelled');
+                return notDispatched(reason);
+            }
         };
         // 小满 life 自主分享出口：只绑定到已配置的主人文 QQ 私聊；通道是 Symbol 键、非字符串全局。
         let releaseLifeChannel = null;

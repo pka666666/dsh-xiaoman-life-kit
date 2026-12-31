@@ -3,13 +3,15 @@
 // 设计目标（借鉴成熟桥接项目的交付纪律，独立实现）：
 // 1. 主人私聊日志 / 各群隔离日志 / 主动分享 outbox 落同一份 SQLite（WAL），不再整份 JSON 覆写；
 // 2. 回合写入按 turn_key 幂等，重复的 turn/end 不会重复写日志、重复调模型提炼；
-// 3. outbox 是显式状态机 pending → sending → sent / pending(退避重试)，崩溃留下的 sending 在启动时按租约回收；
+// 3. outbox 是显式状态机：普通分享 pending → sending → 确认送达/待确认未知；
+//    带依据的反思固定存放在 'held' 状态（旧版代码不认识该状态，只查 pending/sending），
+//    发起 RPC 前必须先持久化 dispatched_at 标记；崩溃边界按该事实结算。
 // 4. 敏感回合只存分类与哈希，不存原文；删旧日志、裁剪群日志都在事务里做。
 import fs from 'node:fs'
 import path from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
 
-export const QQ_STORE_SCHEMA_VERSION = 2
+export const QQ_STORE_SCHEMA_VERSION = 3
 export const OUTBOX_MAX_PENDING = 20
 export const OUTBOX_SEEN_LIMIT = 500
 export const OUTBOX_DEFAULT_LEASE_MS = 10 * 60 * 1000
@@ -43,6 +45,27 @@ export function openQqDurableStore({ dir, file = 'qq-bridge.sqlite', legacy = {}
   const safeLease = clampInt(leaseMs, OUTBOX_DEFAULT_LEASE_MS, 1000, 24 * 3600_000)
   const safeRetry = clampInt(retryMs, OUTBOX_DEFAULT_RETRY_MS, 1000, 3600_000)
 
+  const tx = fn => {
+    db.exec('BEGIN IMMEDIATE')
+    try { const out = fn(); db.exec('COMMIT'); return out }
+    catch (error) { try { db.exec('ROLLBACK') } catch { /* ignore */ } throw error }
+  }
+
+  const OUTBOX_DDL = `CREATE TABLE IF NOT EXISTS outbox (
+      id TEXT PRIMARY KEY,
+      text TEXT NOT NULL,
+      reason TEXT NOT NULL DEFAULT '',
+      created_at INTEGER NOT NULL,
+      state TEXT NOT NULL DEFAULT 'pending' CHECK (state IN ('pending', 'sending', 'sent', 'failed', 'held')),
+      attempts INTEGER NOT NULL DEFAULT 0,
+      last_attempt_at INTEGER NOT NULL DEFAULT 0,
+      next_attempt_at INTEGER NOT NULL DEFAULT 0,
+      lease_until INTEGER NOT NULL DEFAULT 0,
+      sent_at INTEGER NOT NULL DEFAULT 0,
+      error TEXT NOT NULL DEFAULT '',
+      basis TEXT NOT NULL DEFAULT '',
+      dispatched_at INTEGER NOT NULL DEFAULT 0
+    );`
   db.exec(`
     PRAGMA journal_mode = WAL;
     PRAGMA synchronous = NORMAL;
@@ -78,20 +101,7 @@ export function openQqDurableStore({ dir, file = 'qq-bridge.sqlite', legacy = {}
       created_at INTEGER NOT NULL
     );
     CREATE INDEX IF NOT EXISTS idx_group_journal_gid ON group_journal(group_id, id DESC);
-    CREATE TABLE IF NOT EXISTS outbox (
-      id TEXT PRIMARY KEY,
-      text TEXT NOT NULL,
-      reason TEXT NOT NULL DEFAULT '',
-      created_at INTEGER NOT NULL,
-      state TEXT NOT NULL DEFAULT 'pending' CHECK (state IN ('pending', 'sending', 'sent', 'failed')),
-      attempts INTEGER NOT NULL DEFAULT 0,
-      last_attempt_at INTEGER NOT NULL DEFAULT 0,
-      next_attempt_at INTEGER NOT NULL DEFAULT 0,
-      lease_until INTEGER NOT NULL DEFAULT 0,
-      sent_at INTEGER NOT NULL DEFAULT 0,
-      error TEXT NOT NULL DEFAULT '',
-      basis TEXT NOT NULL DEFAULT ''
-    );
+    ${OUTBOX_DDL}
     CREATE INDEX IF NOT EXISTS idx_outbox_due ON outbox(state, next_attempt_at, created_at);
     CREATE TABLE IF NOT EXISTS outbox_seen (
       id TEXT PRIMARY KEY,
@@ -99,16 +109,52 @@ export function openQqDurableStore({ dir, file = 'qq-bridge.sqlite', legacy = {}
       outcome TEXT NOT NULL DEFAULT 'legacy'
     );
   `)
-  // Additive migration: existing non-reflection rows and dedupe receipts remain readable.
-  if (!db.prepare('PRAGMA table_info(outbox)').all().some(c => c.name === 'basis')) db.exec("ALTER TABLE outbox ADD COLUMN basis TEXT NOT NULL DEFAULT ''")
-  if (!db.prepare('PRAGMA table_info(outbox_seen)').all().some(c => c.name === 'outcome')) db.exec("ALTER TABLE outbox_seen ADD COLUMN outcome TEXT NOT NULL DEFAULT 'legacy'")
-  try { db.exec('PRAGMA user_version = ' + QQ_STORE_SCHEMA_VERSION) } catch { /* non-fatal */ }
 
-  const tx = fn => {
-    db.exec('BEGIN IMMEDIATE')
-    try { const out = fn(); db.exec('COMMIT'); return out }
-    catch (error) { try { db.exec('ROLLBACK') } catch { /* ignore */ } throw error }
+  // ---- schema v3 migration (additive where possible) ----
+  // v3 facts: (a) bound reflections live in state 'held', which pre-v3 code never
+  // selects or recovers, so a rollback cannot send them without basis review;
+  // (b) dispatched_at records the durable submission boundary before any RPC;
+  // (c) outbox.schemaFloor detects a database reopened by older code.
+  const outboxColumns = () => db.prepare('PRAGMA table_info(outbox)').all()
+  if (!outboxColumns().some(c => c.name === 'basis')) db.exec("ALTER TABLE outbox ADD COLUMN basis TEXT NOT NULL DEFAULT ''")
+  if (!outboxColumns().some(c => c.name === 'dispatched_at')) db.exec('ALTER TABLE outbox ADD COLUMN dispatched_at INTEGER NOT NULL DEFAULT 0')
+  if (!db.prepare('PRAGMA table_info(outbox_seen)').all().some(c => c.name === 'outcome')) db.exec("ALTER TABLE outbox_seen ADD COLUMN outcome TEXT NOT NULL DEFAULT 'legacy'")
+
+  const prevVersion = Number(db.prepare('PRAGMA user_version').get()?.user_version || 0)
+  const prevFloorRaw = db.prepare("SELECT value FROM meta WHERE key = 'outbox.schemaFloor'").get()?.value
+  const prevFloor = Number(prevFloorRaw || 0)
+  const reopenedByOldCode = prevFloor >= QQ_STORE_SCHEMA_VERSION && prevVersion < QQ_STORE_SCHEMA_VERSION
+  let legacyInFlightQuarantined = 0
+  if (prevVersion < QQ_STORE_SCHEMA_VERSION) {
+    // Pre-v3 code had no durable dispatch marker: a leftover sending row may or
+    // may not have reached OneBot. Keep it pending-confirmation, never resend.
+    const r = db.prepare("UPDATE outbox SET state = 'failed', text = '', lease_until = 0, error = 'outcome-unknown' WHERE state = 'sending'").run()
+    legacyInFlightQuarantined = Number(r?.changes || 0)
   }
+  const outboxSql = String(db.prepare("SELECT sql FROM sqlite_master WHERE type = 'table' AND name = 'outbox'").get()?.sql || '')
+  let outboxRebuilt = false
+  if (!outboxSql.includes("'held'")) {
+    tx(() => {
+      db.exec('DROP TABLE IF EXISTS outbox_v3')
+      db.exec(OUTBOX_DDL.replace('CREATE TABLE IF NOT EXISTS outbox', 'CREATE TABLE outbox_v3'))
+      db.exec(`INSERT INTO outbox_v3
+        (id, text, reason, created_at, state, attempts, last_attempt_at, next_attempt_at, lease_until, sent_at, error, basis, dispatched_at)
+        SELECT id, text, reason, created_at,
+          CASE WHEN state = 'pending' AND reason = 'life-reflection' AND basis <> '' THEN 'held' ELSE state END,
+          attempts, last_attempt_at, next_attempt_at, lease_until, sent_at, error, basis, dispatched_at
+        FROM outbox`)
+      db.exec('DROP TABLE outbox')
+      db.exec('ALTER TABLE outbox_v3 RENAME TO outbox')
+      db.exec('CREATE INDEX IF NOT EXISTS idx_outbox_due ON outbox(state, next_attempt_at, created_at)')
+    })
+    outboxRebuilt = true
+  }
+  const schemaFloor = Math.max(prevFloor, QQ_STORE_SCHEMA_VERSION)
+  db.prepare("INSERT INTO meta(key, value) VALUES('outbox.schemaFloor', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value").run(String(schemaFloor))
+  try { db.exec('PRAGMA user_version = ' + QQ_STORE_SCHEMA_VERSION) } catch { /* non-fatal */ }
+  if (reopenedByOldCode) try { warn('检测到旧版代码打开过 QQ 持久库（库内版本 ' + prevVersion + '，当前要求 ' + QQ_STORE_SCHEMA_VERSION + '）；带依据反思仍处于隔离状态，已重新校验') } catch { /* ignore */ }
+  if (legacyInFlightQuarantined > 0) try { warn('旧版在途消息缺少发起标记，' + legacyInFlightQuarantined + ' 条按结果未知保留，不自动重发') } catch { /* ignore */ }
+  if (outboxRebuilt) try { warn('QQ 持久库已迁移到 v' + QQ_STORE_SCHEMA_VERSION + '（反思隔离状态/发起标记）') } catch { /* ignore */ }
 
   const getMetaStmt = db.prepare('SELECT value FROM meta WHERE key = ?')
   const setMetaStmt = db.prepare('INSERT INTO meta(key, value) VALUES(?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value')
@@ -229,37 +275,63 @@ export function openQqDurableStore({ dir, file = 'qq-bridge.sqlite', legacy = {}
   function activeGroups() { return db.prepare('SELECT DISTINCT group_id FROM group_journal').all().map(r => r.group_id) }
 
   // ---- outbox state machine ----
-  function outboxPendingCount() { return Number(db.prepare("SELECT COUNT(*) AS n FROM outbox WHERE state IN ('pending','sending')").get()?.n || 0) }
+  // 'held' 是带依据反思的专用等待状态：旧版代码只查 pending/sending，因此回退旧版时
+  // 不会认领、回收、计数或删除这些行；只有当前版本会复核依据后再发送或退役。
+  const isBoundReflection = row => row?.reason === 'life-reflection' && String(row?.basis || '') !== ''
+  function outboxPendingCount() { return Number(db.prepare("SELECT COUNT(*) AS n FROM outbox WHERE state IN ('pending','sending','held')").get()?.n || 0) }
   function hasSeenOutbox(id) { return Boolean(db.prepare('SELECT 1 AS x FROM outbox_seen WHERE id = ? LIMIT 1').get(String(id))) }
   const insertOutboxStmt = db.prepare('INSERT OR IGNORE INTO outbox(id, text, reason, created_at, state, basis) VALUES (?,?,?,?,?,?)')
   function enqueueOutbox({ id, text, reason = '', at, basis = '' } = {}) {
     if (!id || typeof text !== 'string' || !text) throw new TypeError('enqueueOutbox 需要 id/text')
     return tx(() => {
       if (hasSeenOutbox(id)) return { queued: false, duplicate: true }
-      const r = insertOutboxStmt.run(String(id), text, cleanStr(reason, 40), Number(at) || now(), 'pending', String(basis))
+      const cleanReason = cleanStr(reason, 40)
+      const initialState = isBoundReflection({ reason: cleanReason, basis }) ? 'held' : 'pending'
+      const r = insertOutboxStmt.run(String(id), text, cleanReason, Number(at) || now(), initialState, String(basis))
       if (Number(r?.changes || 0) === 0) return { queued: false, duplicate: true }
-      // 超出上限时丢弃最旧的 pending（不动 sending，防止打断在途发送）。
-      const pendingCount = Number(db.prepare("SELECT COUNT(*) AS n FROM outbox WHERE state = 'pending'").get()?.n || 0)
+      // 超出上限时丢弃最旧的 pending/未领取 held（不动 sending 或已领取的 held，防止打断在途发送）。
+      const evictable = "state = 'pending' OR (state = 'held' AND lease_until = 0)"
+      const pendingCount = Number(db.prepare('SELECT COUNT(*) AS n FROM outbox WHERE ' + evictable).get()?.n || 0)
       const excess = pendingCount - OUTBOX_MAX_PENDING
       if (excess > 0) {
-        db.prepare("DELETE FROM outbox WHERE id IN (SELECT id FROM outbox WHERE state = 'pending' ORDER BY created_at ASC, rowid ASC LIMIT ?)").run(excess)
+        db.prepare('DELETE FROM outbox WHERE id IN (SELECT id FROM outbox WHERE ' + evictable + ' ORDER BY created_at ASC, rowid ASC LIMIT ?)').run(excess)
       }
       return { queued: true, duplicate: false }
     })
   }
   /**
-   * 领用下一条待发消息：pending 且已到重试时间，或 sending 但租约已过期（崩溃恢复）。
-   * 返回带 attempts（本次已计入）的行；没有可发的返回 null。
+   * 领用下一条待发消息：pending/held 且已到重试时间，或 lease 过期的未发起 sending。
+   * held 行在领取期间保持 held，只更新 attempts/lease，旧版代码始终看不到它。
+   * 已持久化 dispatched_at 的在途行绝不重新领取。
    */
   function claimNextOutbox({ at } = {}) {
     const t = Number.isFinite(at) ? at : now()
     return tx(() => {
-      const row = db.prepare(`SELECT * FROM outbox WHERE state IN ('pending','sending') AND next_attempt_at <= ? AND (state = 'pending' OR lease_until <= ?) ORDER BY created_at ASC, rowid ASC LIMIT 1`).get(t, t)
+      const row = db.prepare(`SELECT * FROM outbox
+        WHERE next_attempt_at <= ? AND (
+          state = 'pending' OR
+          (state = 'held' AND lease_until <= ?) OR
+          (state = 'sending' AND lease_until <= ? AND dispatched_at = 0)
+        )
+        ORDER BY created_at ASC, rowid ASC LIMIT 1`).get(t, t, t)
       if (!row) return null
       const attempts = Number(row.attempts || 0) + 1
-      db.prepare("UPDATE outbox SET state = 'sending', attempts = ?, last_attempt_at = ?, lease_until = ?, error = '' WHERE id = ?").run(attempts, t, t + safeLease, row.id)
+      const leaseUntil = t + safeLease
+      if (row.state === 'held') {
+        db.prepare("UPDATE outbox SET attempts = ?, last_attempt_at = ?, lease_until = ?, error = '', dispatched_at = 0 WHERE id = ? AND state = 'held'").run(attempts, t, leaseUntil, row.id)
+      } else {
+        db.prepare("UPDATE outbox SET state = 'sending', attempts = ?, last_attempt_at = ?, lease_until = ?, error = '', dispatched_at = 0 WHERE id = ? AND state IN ('pending','sending')").run(attempts, t, leaseUntil, row.id)
+      }
       setMeta('outbox.lastAttemptAt', String(t))
-      return { ...row, attempts, last_attempt_at: t, lease_until: t + safeLease }
+      return { ...row, state: row.state === 'held' ? 'held' : 'sending', attempts, last_attempt_at: t, lease_until: leaseUntil, dispatched_at: 0 }
+    })
+  }
+  /** 实际发起外部 RPC 之前写入的持久化边界标记；返回 false 时调用方不得发起 RPC。 */
+  function markOutboxDispatched(id, { at } = {}) {
+    const t = Number.isFinite(at) ? at : now()
+    return tx(() => {
+      const r = db.prepare("UPDATE outbox SET dispatched_at = ? WHERE id = ? AND dispatched_at = 0 AND (state = 'sending' OR (state = 'held' AND lease_until > 0))").run(t, String(id))
+      return Number(r?.changes || 0) === 1
     })
   }
   function completeOutbox(id, { at, outcome = 'sent' } = {}) {
@@ -267,17 +339,23 @@ export function openQqDurableStore({ dir, file = 'qq-bridge.sqlite', legacy = {}
     return tx(() => {
       const row = db.prepare('SELECT * FROM outbox WHERE id = ?').get(String(id))
       if (!row) return false
+      // Only an in-flight row can be settled by a receipt/verdict. Quarantined
+      // 'failed' rows are never rewritten by a late or repeated callback.
+      if (row.state !== 'sending' && !(row.state === 'held' && Number(row.lease_until || 0) > 0)) return false
       db.prepare('DELETE FROM outbox WHERE id = ?').run(String(id))
       db.prepare('INSERT OR IGNORE INTO outbox_seen(id, seen_at, outcome) VALUES (?, ?, ?)').run(String(id), t, outcome)
       db.prepare('DELETE FROM outbox_seen WHERE id NOT IN (SELECT id FROM outbox_seen ORDER BY seen_at DESC LIMIT ?)').run(OUTBOX_SEEN_LIMIT)
       return true
     })
   }
-  /** 发送失败：退回 pending 并设置指数退避（基数 retryMs，封顶 OUTBOX_MAX_RETRY_MS）。 */
+  /**
+   * 发送失败：普通项退回 pending、带依据反思退回 held，并设置指数退避（基数 retryMs，封顶 OUTBOX_MAX_RETRY_MS）。
+   * uncertain 只用于外部写入可能已经发生的未知结果：清空正文并隔离，禁止自动重发。
+   */
   function failOutbox(id, { at, error = '', uncertain = false } = {}) {
     // Quarantine ambiguous receipts without retaining the private body.
     if (uncertain) return tx(() => {
-      const result = db.prepare("UPDATE outbox SET state = 'failed', text = '', lease_until = 0, error = 'outcome-unknown' WHERE id = ? AND state = 'sending'").run(String(id))
+      const result = db.prepare("UPDATE outbox SET state = 'failed', text = '', lease_until = 0, error = 'outcome-unknown' WHERE id = ? AND (state = 'sending' OR state = 'held')").run(String(id))
       db.prepare("DELETE FROM outbox WHERE state = 'failed' AND id NOT IN (SELECT id FROM outbox WHERE state = 'failed' ORDER BY last_attempt_at DESC, rowid DESC LIMIT ?)").run(OUTBOX_SEEN_LIMIT)
       return result.changes === 1
     })
@@ -287,22 +365,41 @@ export function openQqDurableStore({ dir, file = 'qq-bridge.sqlite', legacy = {}
       if (!row) return false
       const attempts = Math.max(1, Number(row.attempts || 1))
       const delay = Math.min(OUTBOX_MAX_RETRY_MS, safeRetry * Math.pow(2, Math.min(6, attempts - 1)))
-      db.prepare("UPDATE outbox SET state = 'pending', next_attempt_at = ?, lease_until = 0, error = ? WHERE id = ?").run(t + delay, cleanStr(error, 120), String(id))
+      const nextState = row.state === 'held' || isBoundReflection(row) ? 'held' : 'pending'
+      db.prepare('UPDATE outbox SET state = ?, next_attempt_at = ?, lease_until = 0, dispatched_at = 0, error = ? WHERE id = ?').run(nextState, t + delay, cleanStr(error, 120), String(id))
       return true
     })
   }
-  /** 启动恢复：把租约过期的 sending 退回 pending（至少再等 retryMs，避免重启瞬间重发）。 */
+  /**
+   * 启动恢复：租约过期的在途行按发起事实结算——
+   * - dispatched_at > 0：外部写入可能已发生但回执缺失，隔离为 outcome-unknown，不自动重发；
+   * - dispatched_at = 0：尚未发起外部 RPC，退回待发（held 保持 held / 普通项 pending），至少再等 retryMs。
+   */
   function recoverStaleOutbox({ at } = {}) {
     const t = Number.isFinite(at) ? at : now()
     return tx(() => {
-      const r = db.prepare("UPDATE outbox SET state = 'pending', next_attempt_at = ?, lease_until = 0, error = 'recovered-stale-lease' WHERE state = 'sending' AND lease_until <= ?").run(t + safeRetry, t)
+      const qSending = db.prepare("UPDATE outbox SET state = 'failed', text = '', lease_until = 0, error = 'outcome-unknown' WHERE dispatched_at > 0 AND lease_until > 0 AND lease_until <= ? AND state = 'sending'").run(t)
+      const qHeld = db.prepare("UPDATE outbox SET state = 'failed', text = '', lease_until = 0, error = 'outcome-unknown' WHERE dispatched_at > 0 AND lease_until > 0 AND lease_until <= ? AND state = 'held'").run(t)
+      const quarantinedUnknown = Number(qSending?.changes || 0) + Number(qHeld?.changes || 0)
+      const rSending = db.prepare("UPDATE outbox SET state = 'pending', next_attempt_at = ?, lease_until = 0, error = 'recovered-stale-lease' WHERE state = 'sending' AND dispatched_at = 0 AND lease_until <= ?").run(t + safeRetry, t)
+      const rHeld = db.prepare("UPDATE outbox SET next_attempt_at = ?, lease_until = 0, error = 'recovered-stale-lease' WHERE state = 'held' AND dispatched_at = 0 AND lease_until > 0 AND lease_until <= ?").run(t + safeRetry, t)
+      return { recovered: Number(rSending?.changes || 0) + Number(rHeld?.changes || 0), quarantinedUnknown }
+    })
+  }
+  /** 显式回退辅助（非唯一防线）：停写后由运维把尚未发起的带依据反思退役，不触碰未知结果行。 */
+  function drainReflectionsForRollback({ at, error = 'rollback-retired' } = {}) {
+    return tx(() => {
+      const r = db.prepare("UPDATE outbox SET state = 'failed', text = '', lease_until = 0, error = ? WHERE reason = 'life-reflection' AND basis <> '' AND state IN ('pending','held') AND dispatched_at = 0").run(cleanStr(error, 120))
       return Number(r?.changes || 0)
     })
   }
 
   importLegacy()
-  const recoveredOnOpen = recoverStaleOutbox({ at: now() })
-  if (recoveredOnOpen > 0) { try { warn('outbox 回收 ' + recoveredOnOpen + ' 条中断发送') } catch { /* ignore */ } }
+  const recoveryOnOpen = recoverStaleOutbox({ at: now() })
+  const recoveredOnOpen = recoveryOnOpen.recovered
+  const quarantinedOnOpen = legacyInFlightQuarantined + recoveryOnOpen.quarantinedUnknown
+  if (recoveredOnOpen > 0) { try { warn('outbox 回收 ' + recoveredOnOpen + ' 条中断尚未发起的发送') } catch { /* ignore */ } }
+  if (recoveryOnOpen.quarantinedUnknown > 0) { try { warn('outbox 有 ' + recoveryOnOpen.quarantinedUnknown + ' 条已发起但结果未知，保留待确认，不自动重发') } catch { /* ignore */ } }
 
   function close() {
     if (closed) return
@@ -312,10 +409,12 @@ export function openQqDurableStore({ dir, file = 'qq-bridge.sqlite', legacy = {}
   }
   function stats() {
     return {
-      file: dbPath, mode: 'sqlite-wal', schema: QQ_STORE_SCHEMA_VERSION,
+      file: dbPath, mode: 'sqlite-wal', schema: QQ_STORE_SCHEMA_VERSION, schemaFloor,
       ownerTurns: ownerCount(), groups: groupCount(),
-      pendingOutbox: outboxPendingCount(), recoveredOnOpen,
+      pendingOutbox: outboxPendingCount(), recoveredOnOpen, quarantinedOnOpen,
       sending: Number(db.prepare("SELECT COUNT(*) AS n FROM outbox WHERE state = 'sending'").get()?.n || 0),
+      heldReflections: Number(db.prepare("SELECT COUNT(*) AS n FROM outbox WHERE state = 'held'").get()?.n || 0),
+      quarantinedUnknown: Number(db.prepare("SELECT COUNT(*) AS n FROM outbox WHERE state = 'failed' AND error = 'outcome-unknown'").get()?.n || 0),
     }
   }
 
@@ -324,8 +423,9 @@ export function openQqDurableStore({ dir, file = 'qq-bridge.sqlite', legacy = {}
     getMeta, setMeta, getMetaNumber,
     appendOwnerTurn, hasOwnerTurn, recentOwnerTurns, ownerCount,
     appendGroupTurn, recentGroupTurns, groupCount, activeGroups,
-    enqueueOutbox, hasSeenOutbox, outboxPendingCount, claimNextOutbox, completeOutbox, failOutbox, recoverStaleOutbox,
-    nextOutboxRetryAt: () => Number(db.prepare("SELECT MIN(next_attempt_at) AS t FROM outbox WHERE state IN ('pending','sending')").get()?.t || 0),
+    enqueueOutbox, hasSeenOutbox, outboxPendingCount, claimNextOutbox, markOutboxDispatched, completeOutbox, failOutbox, recoverStaleOutbox,
+    drainReflectionsForRollback,
+    nextOutboxRetryAt: () => Number(db.prepare("SELECT MIN(next_attempt_at) AS t FROM outbox WHERE state IN ('pending','sending','held')").get()?.t || 0),
     outboxAttempts: id => Number(db.prepare('SELECT attempts FROM outbox WHERE id = ?').get(String(id))?.attempts || 0),
     outboxError: id => String(db.prepare('SELECT error FROM outbox WHERE id = ?').get(String(id))?.error || ''),
     close, stats,
