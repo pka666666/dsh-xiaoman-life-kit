@@ -821,6 +821,7 @@ export class OutboundPipeline {
         const startedAtMs = this.now();
         let data;
         try {
+            options?.onDispatch?.();
             data = await this.ctx.call('send_msg', params, chatId);
         }
         catch (error) {
@@ -924,9 +925,11 @@ export class OutboundPipeline {
         if (!Number.isFinite(target))
             throw new OneBotActionError('invalid chat target: ' + chatId);
         if (ref.kind === 'group') {
+            options?.onDispatch?.();
             await this.ctx.call('send_forward_msg', { group_id: target, messages }, chatId);
         }
         else {
+            options?.onDispatch?.();
             await this.ctx.call('send_private_forward_msg', { user_id: target, messages }, chatId);
         }
         // 合并转发同样是机器人发言（本机补丁：续期群聊接话活跃期）。

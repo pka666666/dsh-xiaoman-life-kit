@@ -151,11 +151,12 @@ function repairInvalidDeterministicFacts(data){
   }
   return {changed:true,removed:removed.length}
 }
-function readStore(storeDir,policy){
+function readStore(storeDir,policy,{requireExisting=false}={}){
   // A damaged existing memory is never equivalent to a new empty identity.
   // Swallowing JSON/IO errors can turn a temporary disk fault into permanent
   // loss when the next save overwrites the supposed empty store.
   const raw=safeReadJson(storePath(storeDir))
+  if(requireExisting&&raw===null)throw Error("Reflection basis store unavailable")
   if(raw!==null&&(!raw||typeof raw!=='object'||Array.isArray(raw)||
     ![2,3].includes(Number(raw.version))||!Array.isArray(raw.memories)||
     !Array.isArray(raw.traces)||!Array.isArray(raw.deleted)))

@@ -332,6 +332,24 @@ export function createQQOwnerBridge({ dataDir, getConfig = () => ({}), refreshCo
       ? transport.sendOwnerPrivate.bind(transport)
       : null
   }
+  // Stable origin identity, never the decorated/truncated display text. The
+  // memory owner supplies the exact current row; the outbox receives no store.
+  function captureBasis(row) {
+    if (row?.source !== 'life-reflection' || typeof row.id !== 'string' || !row.id ||
+        typeof row.createdAt !== 'string' || !row.createdAt || !Array.isArray(row.evidenceKeys) || !row.evidenceKeys.length) return ''
+    return JSON.stringify([row.id, digest(JSON.stringify([row.sourceKey || '', row.createdAt, [...new Set(row.evidenceKeys)].sort()]), 64)])
+  }
+  function checkBasis(basis) {
+    try {
+      if (!basis) return 'invalid' // legacy unbound reflection, never guess from its body
+      const parsed = JSON.parse(basis)
+      if (!Array.isArray(parsed) || parsed.length !== 2 || typeof parsed[0] !== 'string' || !/^[a-f0-9]{64}$/.test(parsed[1])) return 'invalid'
+      const result = getLongTermMemory?.()?.readReflectionShareBasis?.(parsed[0])
+      if (result?.status === 'invalid') return 'invalid'
+      if (result?.status !== 'valid') return 'unavailable'
+      return captureBasis(result.row) === basis ? 'valid' : 'invalid'
+    } catch { return 'unavailable' }
+  }
   const { queueProactive, notifyLifeReflection, flushProactive } = createProactiveOutbox({
     store: {
       enqueueOutbox: store.enqueueOutbox.bind(store),
@@ -345,7 +363,7 @@ export function createQQOwnerBridge({ dataDir, getConfig = () => ({}), refreshCo
     },
     stats, isClosed: () => closed, getConfig,
     classify: body => getMemoryGuard?.()?.classify?.(body),
-    clean, digest, now, warn, resolveSender,
+    clean, digest, now, warn, resolveSender, captureBasis, checkBasis,
   })
   function close() {
     if (closed) return

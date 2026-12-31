@@ -1,5 +1,5 @@
 diff --git a/index.js b/index.js
-index d96c755..4cf8562 100644
+index d96c755..666a84f 100644
 --- a/index.js
 +++ b/index.js
 @@ -1906,7 +1906,9 @@ logger:{warn:m=>log('统一待办回访：'+m)}})
@@ -13,12 +13,48 @@ index d96c755..4cf8562 100644
      const growth=buildGrowthContext(stateDir,{scene:growthScene,query:String(query||'').slice(0,500),maxChars:950})
      // Optional simulated state must not erase the whole identity on a read
      // error. The planner already reports unavailable state independently.
+@@ -7524,11 +7526,9 @@ ${persona ? '你在这个场景下的角色人格与表达方式（真实性和
+     },
+     invokeModel: (prompt,maxChars,opt={}) => invokeInteractionPrompt(prompt,maxChars,{...opt,modelRoute:'reflection'}),
+     commitMemories: (items) => {
+-      let before=new Set()
+-      try{before=new Set(longTermMemory.activeMemories().map(m=>String(m.id)))}catch{}
+-      const result=longTermMemory.addReflectedMemories(items)
+-      try{if(result?.added>0){const fresh=longTermMemory.activeMemories().filter(m=>!before.has(String(m.id))).slice(-3);if(fresh.length)void qqOwnerBridge?.notifyLifeReflection?.(fresh)}}catch{}
+-      return result
++      return longTermMemory.addReflectedMemories(items,{onCommitted:fresh=>{
++        if(fresh.length)void qqOwnerBridge?.notifyLifeReflection?.(fresh.slice(-3))
++      }})
+     },
+     onEmotion: ({mood,intensity,source='life-reflection',summary='',eventKey=''})=>{try{const result=emotionalState.update({mood,intensity,source,summary,eventKey});if(result?.duplicate!==true&&emotionRecall){scheduleEmotionRecall()}return result}catch(e){log('人生反思情绪更新失败：'+String(e?.message||e).slice(0,100));return {ok:false}}},
+     logger: {warn:(m)=>log('⚠️ '+m),info:(m)=>log(m)},
 diff --git a/lib/long-term-memory.mjs b/lib/long-term-memory.mjs
-index ab75f1a..7ff8a05 100644
+index ab75f1a..31f6b60 100644
 --- a/lib/long-term-memory.mjs
 +++ b/lib/long-term-memory.mjs
-@@ -734,10 +734,27 @@ export function createLongTermMemory({dataDir,dshHome,agents={},getConfig,define
-   const addReflectedMemories=(items=[])=>{
+@@ -723,6 +723,16 @@ export function createLongTermMemory({dataDir,dshHome,agents={},getConfig,define
+   const status=()=>{const c=cfg(),data=readStore(storeDir,c.policy);const current=Boolean(c.enabled&&mounted&&mounted.sid===c.id&&mounted.mode===c.mode&&mounted.revision===c.revision&&mounted.persona===c.persona&&mounted.automaticMemory===c.automaticMemory&&mounted.agent===agentById(c.id));const ext=c.id?join(dshHome||'', 'fish-memory',cleanId(c.id)+'.json'):'';return {ok:true,enabled:c.enabled,scope:'identity',identityFile:join('long-term-memory',IDENTITY_FILE),sessionId:c.id,identityMounted:current&&c.persona,automaticMemoryMounted:current&&c.automaticMemory,mounted:current&&mounted.memoryEnabled===true,integrationMode:c.mode,count:data.memories.filter(m=>!m.已被取代).length,total:data.memories.length,deleted:data.deleted.length,legacySessionFiles:data.migration?.legacySessionFiles||[],externalFishMemoryAvailable:Boolean(ext&&existsSync(ext)),policy:c.policy,pendingCandidates:(data.pendingCandidates||[]).length}}
+   const selfRecallMemories=()=>{const c=cfg(),data=readStore(storeDir,c.policy);return data.memories.filter(m=>isSelfRecord(m)&&!m.已被取代&&validSelfRow(m)&&activation(m,data.policy,Date.now())>=data.policy.threshold)}
+   const activeMemories=()=>{const c=cfg(),data=readStore(storeDir,c.policy);return data.memories.filter(m=>m&&!m.已被取代&&!isSelfRecord(m)&&clean(m.text))}
++  // A missing/unreadable store is not proof that an already queued basis was deleted.
++  const readReflectionShareBasis=id=>{
++    const c=cfg();if(!c.enabled)return {status:"unavailable"}
++    const data=readStore(storeDir,c.policy,{requireExisting:true})
++    const rows=data.memories.filter(m=>m&&String(m.id)===id)
++    if(rows.length>1)return {status:"unavailable"}
++    const row=rows[0]
++    return row&&!row.已被取代&&!isSelfRecord(row)&&row.source==="life-reflection"&&clean(row.text)
++      ?{status:"valid",row}:{status:"invalid"}
++  }
+   const displayTime=m=>Date.parse(m?.at||m?.createdAt||'')||0
+   const listForVisualization=(limit=1000)=>activeMemories().slice().reverse().sort((a,b)=>displayTime(b)-displayTime(a)).slice(0,Math.max(1,Math.min(10000,Math.floor(Number(limit)||1000))))
+   const list=(query='',limit=100)=>{const c=cfg(),data=readStore(storeDir,c.policy),q=clean(query,120).toLowerCase();let rows=data.memories.slice().reverse().sort((a,b)=>displayTime(b)-displayTime(a));if(q)rows=rows.filter(m=>[m.text,(m.tags||[]).join(' '),m.事实键,m.source].some(x=>String(x||'').toLowerCase().includes(q)));return rows.slice(0,Math.max(1,Math.min(300,Number(limit)||100)))}
+@@ -731,17 +741,41 @@ export function createLongTermMemory({dataDir,dshHome,agents={},getConfig,define
+   // v2.4.81: B站事件不再逐条直接塞进人生长期记忆。该旧入口仅保留兼容，
+   // 实际新事件先进入 life-memory 候选池，再由受限反思流程凝练。
+   const importBiliEvents=(_sid,_events=[])=>({added:0,deferred:true,message:'B站经历已改为候选池 → 自主反思 → 人生记忆凝练'})
+-  const addReflectedMemories=(items=[])=>{
++  const addReflectedMemories=(items=[],{onCommitted}={})=>{
      const c=cfg();if(!c.enabled)return {added:0,rows:[],error:'大肥鱼跨 Session 长期记忆未开启'}
      const data=readStore(storeDir,c.policy);data.policy=c.policy;let added=0;const rows=[]
 +    const deletedRows=Array.isArray(data.deleted)?data.deleted:[]
@@ -46,7 +82,19 @@ index ab75f1a..7ff8a05 100644
        if(r.ok&&!r.duplicate)added++
        if(r.ok){const saved=data.memories.find(m=>m.id===r.id);if(saved&&['experience','relationship'].includes(item?.kind))saved.memoryKind=item.kind;rows.push({id:r.id||'',candidateIds,duplicate:r.duplicate===true})}
      }
-@@ -765,7 +782,26 @@ export function createLongTermMemory({dataDir,dshHome,agents={},getConfig,define
+-    if(rows.length)save(data);return {added,rows}
++    if(rows.length)save(data)
++    // Notify only after a successful write, from that exact committed snapshot.
++    // No second disk read is required to discover the new sharing candidates.
++    if(added&&typeof onCommitted==='function'){
++      const ids=new Set(rows.filter(r=>!r.duplicate).map(r=>r.id))
++      try{onCommitted(data.memories.filter(m=>ids.has(m.id)&&!m.已被取代&&m.source==='life-reflection'))}catch{}
++    }
++    return {added,rows}
+   }
+   // Only the trusted current owner inbox adapter may call this method. The
+   // model chooses a literal excerpt; the program never invents a fact or grants
+@@ -765,7 +799,26 @@ export function createLongTermMemory({dataDir,dshHome,agents={},getConfig,define
  
    const exportBackup=()=>{const c=cfg(),memory=readStore(storeDir,c.policy);return {format:MEMORY_BACKUP_FORMAT,schema:MEMORY_BACKUP_SCHEMA,createdAt:new Date().toISOString(),version:'2.4.82',scope:'dafeiyu-identity',memory}}
    const inspectBackup=input=>validateIdentityMemoryBackup(input,cfg().policy).summary
@@ -74,6 +122,15 @@ index ab75f1a..7ff8a05 100644
    const clear=()=>{const c=cfg(),f=storePath(storeDir);if(!existsSync(f))return false;if(lstatSync(f).isSymbolicLink())throw Error('长期记忆文件是符号链接，拒绝操作');const bak=f+'.clear-'+Date.now()+'.bak';renameSync(f,bak);writeStore(storeDir,blank(c.policy));return true}
    const consolidate=({sourceIds=[],sourceSnapshots=[],text='',importance=.6}={})=>{
      const data=readStore(storeDir,cfg().policy),ids=[...new Set(sourceIds.map(String))]
+@@ -786,7 +839,7 @@ export function createLongTermMemory({dataDir,dshHome,agents={},getConfig,define
+     for(const row of rows)markReplaced(row,result.id,'经来源证据约束的记忆整理')
+     save(data);return {...result,sourceIds:ids}
+   }
+-  return {start,stop,refreshSessionMount,status,captureBoundPrivateRead:()=>mounted?.off.capturePrivateRead?.()||null,capturePrivateRead:agent=>mounted&&agent&&mounted.agent===agent?mounted.off.capturePrivateRead?.():null,captureDmRead:(agent,uid)=>mounted&&agent&&mounted.agent===agent?mounted.off.captureDmRead?.(uid):null,isBoundAgent:agent=>{const c=cfg();return !!agent&&c.enabled&&agentById(c.id)===agent&&mounted?.agent===agent&&mounted.sid===c.id&&mounted.mode===c.mode&&mounted.revision===c.revision&&mounted.persona===c.persona&&mounted.automaticMemory===c.automaticMemory},list,activeMemories,selfRecallMemories,listForVisualization,remove,addManual,importBiliEvents,addReflectedMemories,importExternal,exportBackup,inspectBackup,restoreBackup,clear,storeDir,flushPending,consolidate,rememberOwnerDmFact,rememberCompletedExperience}
++  return {start,stop,refreshSessionMount,status,captureBoundPrivateRead:()=>mounted?.off.capturePrivateRead?.()||null,capturePrivateRead:agent=>mounted&&agent&&mounted.agent===agent?mounted.off.capturePrivateRead?.():null,captureDmRead:(agent,uid)=>mounted&&agent&&mounted.agent===agent?mounted.off.captureDmRead?.(uid):null,isBoundAgent:agent=>{const c=cfg();return !!agent&&c.enabled&&agentById(c.id)===agent&&mounted?.agent===agent&&mounted.sid===c.id&&mounted.mode===c.mode&&mounted.revision===c.revision&&mounted.persona===c.persona&&mounted.automaticMemory===c.automaticMemory},list,activeMemories,readReflectionShareBasis,selfRecallMemories,listForVisualization,remove,addManual,importBiliEvents,addReflectedMemories,importExternal,exportBackup,inspectBackup,restoreBackup,clear,storeDir,flushPending,consolidate,rememberOwnerDmFact,rememberCompletedExperience}
+ }
+ 
+ export const __test={tokenSet,recall,renderRecall,addLegacyPendingMemory,addSemanticMemoryToStore,addClassifiedMemoryToStore,eventMemory,policyOf,cleanId,TOOL_KEY,storePath,IDENTITY_FILE,validateIdentityMemoryBackup,isQuestionPlaceholder,repairInvalidDeterministicFacts,isPureMemoryQuery,proposedMemoryHasPlaceholder,validateSemanticMemoryProposal}
 diff --git a/lib/personality-evolution.mjs b/lib/personality-evolution.mjs
 index e498280..c4c6237 100644
 --- a/lib/personality-evolution.mjs
@@ -94,10 +151,71 @@ index e498280..c4c6237 100644
      try{
        const options=scope==='public-event'?{visibility:'public-event'}:privateEvidenceScope('owner-private','owner')
 diff --git a/lib/qq-durable-store.mjs b/lib/qq-durable-store.mjs
-index 547cdd4..7bf11e7 100644
+index 547cdd4..eb3a6b4 100644
 --- a/lib/qq-durable-store.mjs
 +++ b/lib/qq-durable-store.mjs
-@@ -269,7 +269,13 @@ export function openQqDurableStore({ dir, file = 'qq-bridge.sqlite', legacy = {}
+@@ -9,7 +9,7 @@ import fs from 'node:fs'
+ import path from 'node:path'
+ import { DatabaseSync } from 'node:sqlite'
+ 
+-export const QQ_STORE_SCHEMA_VERSION = 1
++export const QQ_STORE_SCHEMA_VERSION = 2
+ export const OUTBOX_MAX_PENDING = 20
+ export const OUTBOX_SEEN_LIMIT = 500
+ export const OUTBOX_DEFAULT_LEASE_MS = 10 * 60 * 1000
+@@ -89,14 +89,19 @@ export function openQqDurableStore({ dir, file = 'qq-bridge.sqlite', legacy = {}
+       next_attempt_at INTEGER NOT NULL DEFAULT 0,
+       lease_until INTEGER NOT NULL DEFAULT 0,
+       sent_at INTEGER NOT NULL DEFAULT 0,
+-      error TEXT NOT NULL DEFAULT ''
++      error TEXT NOT NULL DEFAULT '',
++      basis TEXT NOT NULL DEFAULT ''
+     );
+     CREATE INDEX IF NOT EXISTS idx_outbox_due ON outbox(state, next_attempt_at, created_at);
+     CREATE TABLE IF NOT EXISTS outbox_seen (
+       id TEXT PRIMARY KEY,
+-      seen_at INTEGER NOT NULL
++      seen_at INTEGER NOT NULL,
++      outcome TEXT NOT NULL DEFAULT 'legacy'
+     );
+   `)
++  // Additive migration: existing non-reflection rows and dedupe receipts remain readable.
++  if (!db.prepare('PRAGMA table_info(outbox)').all().some(c => c.name === 'basis')) db.exec("ALTER TABLE outbox ADD COLUMN basis TEXT NOT NULL DEFAULT ''")
++  if (!db.prepare('PRAGMA table_info(outbox_seen)').all().some(c => c.name === 'outcome')) db.exec("ALTER TABLE outbox_seen ADD COLUMN outcome TEXT NOT NULL DEFAULT 'legacy'")
+   try { db.exec('PRAGMA user_version = ' + QQ_STORE_SCHEMA_VERSION) } catch { /* non-fatal */ }
+ 
+   const tx = fn => {
+@@ -226,12 +231,12 @@ export function openQqDurableStore({ dir, file = 'qq-bridge.sqlite', legacy = {}
+   // ---- outbox state machine ----
+   function outboxPendingCount() { return Number(db.prepare("SELECT COUNT(*) AS n FROM outbox WHERE state IN ('pending','sending')").get()?.n || 0) }
+   function hasSeenOutbox(id) { return Boolean(db.prepare('SELECT 1 AS x FROM outbox_seen WHERE id = ? LIMIT 1').get(String(id))) }
+-  const insertOutboxStmt = db.prepare('INSERT OR IGNORE INTO outbox(id, text, reason, created_at, state) VALUES (?,?,?,?,?)')
+-  function enqueueOutbox({ id, text, reason = '', at } = {}) {
++  const insertOutboxStmt = db.prepare('INSERT OR IGNORE INTO outbox(id, text, reason, created_at, state, basis) VALUES (?,?,?,?,?,?)')
++  function enqueueOutbox({ id, text, reason = '', at, basis = '' } = {}) {
+     if (!id || typeof text !== 'string' || !text) throw new TypeError('enqueueOutbox 需要 id/text')
+     return tx(() => {
+       if (hasSeenOutbox(id)) return { queued: false, duplicate: true }
+-      const r = insertOutboxStmt.run(String(id), text, cleanStr(reason, 40), Number(at) || now(), 'pending')
++      const r = insertOutboxStmt.run(String(id), text, cleanStr(reason, 40), Number(at) || now(), 'pending', String(basis))
+       if (Number(r?.changes || 0) === 0) return { queued: false, duplicate: true }
+       // 超出上限时丢弃最旧的 pending（不动 sending，防止打断在途发送）。
+       const pendingCount = Number(db.prepare("SELECT COUNT(*) AS n FROM outbox WHERE state = 'pending'").get()?.n || 0)
+@@ -257,19 +262,25 @@ export function openQqDurableStore({ dir, file = 'qq-bridge.sqlite', legacy = {}
+       return { ...row, attempts, last_attempt_at: t, lease_until: t + safeLease }
+     })
+   }
+-  function completeOutbox(id, { at } = {}) {
++  function completeOutbox(id, { at, outcome = 'sent' } = {}) {
+     const t = Number.isFinite(at) ? at : now()
+     return tx(() => {
+       const row = db.prepare('SELECT * FROM outbox WHERE id = ?').get(String(id))
+       if (!row) return false
+       db.prepare('DELETE FROM outbox WHERE id = ?').run(String(id))
+-      db.prepare('INSERT OR IGNORE INTO outbox_seen(id, seen_at) VALUES (?, ?)').run(String(id), t)
++      db.prepare('INSERT OR IGNORE INTO outbox_seen(id, seen_at, outcome) VALUES (?, ?, ?)').run(String(id), t, outcome)
+       db.prepare('DELETE FROM outbox_seen WHERE id NOT IN (SELECT id FROM outbox_seen ORDER BY seen_at DESC LIMIT ?)').run(OUTBOX_SEEN_LIMIT)
+       return true
      })
    }
    /** 发送失败：退回 pending 并设置指数退避（基数 retryMs，封顶 OUTBOX_MAX_RETRY_MS）。 */
@@ -113,11 +231,84 @@ index 547cdd4..7bf11e7 100644
      return tx(() => {
        const row = db.prepare('SELECT * FROM outbox WHERE id = ?').get(String(id))
 diff --git a/lib/qq-proactive-outbox.mjs b/lib/qq-proactive-outbox.mjs
-index 56cdd2e..3b3fdd6 100644
+index 56cdd2e..77407c2 100644
 --- a/lib/qq-proactive-outbox.mjs
 +++ b/lib/qq-proactive-outbox.mjs
-@@ -80,13 +80,17 @@ export function createProactiveOutbox({
-         return { ok: true, sent: 1, pending: store.outboxPendingCount() }
+@@ -3,7 +3,7 @@ const shanghaiDay = t => new Date(t).toLocaleDateString('en-CA', { timeZone: 'As
+ // One queue per owner bridge. Store lifetime and configuration stay with the caller.
+ export function createProactiveOutbox({
+   store, stats, isClosed, getConfig, classify, clean, digest, now, warn,
+-  resolveSender,
++  resolveSender, captureBasis, checkBasis,
+ }) {
+   let flushing = false
+ 
+@@ -17,7 +17,7 @@ export function createProactiveOutbox({
+     } catch { return null }
+   }
+ 
+-  function queueProactive(text, { reason = 'life-share', dedupeKey = '' } = {}) {
++  function queueProactive(text, { reason = 'life-share', dedupeKey = '', basis = '' } = {}) {
+     if (isClosed()) return { ok: false, reason: 'closed' }
+     const c = readPolicy()
+     if (!c) return { ok: false, reason: 'config-unavailable' }
+@@ -33,8 +33,9 @@ export function createProactiveOutbox({
+       }
+       if (categories.length || sensitivity === 'restricted') return { ok: false, reason: 'sensitive', categories }
+     } catch { return { ok: false, reason: 'classification-unavailable' } }
+-    const id = digest((dedupeKey || '') + ':' + body, 24)
+-    const r = store.enqueueOutbox({ id, text: body, reason: clean(reason, 40), at: now() })
++    if (reason === 'life-reflection' && !basis) return { ok: false, reason: 'basis-unbound' }
++    const id = digest(reason === 'life-reflection' ? 'reflection:' + basis : (dedupeKey || '') + ':' + body, 24)
++    const r = store.enqueueOutbox({ id, text: body, reason: clean(reason, 40), at: now(), basis })
+     if (r.duplicate) return { ok: true, duplicate: true, pending: store.outboxPendingCount() }
+     stats.proactiveQueued++
+     return { ok: true, queued: true, pending: store.outboxPendingCount() }
+@@ -42,10 +43,12 @@ export function createProactiveOutbox({
+   function notifyLifeReflection(items = []) {
+     if (!Array.isArray(items)) return { ok: false }
+     for (const item of items.slice(0, 2)) {
++      const basis = captureBasis(item)
++      if (!basis) continue
+       const text = clean(item?.text, 240)
+       if (text.length < 8) continue
+       const message = '主人，小满刚才在 life 里有了个新念头，想告诉你：' + text
+-      const r = queueProactive(message, { reason: 'life-reflection', dedupeKey: 'reflection:' + digest(text, 12) })
++      const r = queueProactive(message, { reason: 'life-reflection', basis })
+       if (r.reason === 'classification-unavailable' || r.reason === 'config-unavailable') return r
+       if (r?.ok && !r.duplicate) { void flushProactive(); break }
+     }
+@@ -71,22 +74,43 @@ export function createProactiveOutbox({
+     if (!item) return { ok: false, reason: 'retry-wait', pending: pendingNow }
+     flushing = true
+     try {
+-      const r = await send({ text: item.text, reason: item.reason })
++      const reflection = item.reason === 'life-reflection'
++      const basisStatus = () => reflection ? checkBasis(item.basis) : 'valid'
++      const deferOrRetire = status => {
++        if (status === 'invalid') {
++          store.completeOutbox(item.id, { at: now(), outcome: 'basis-invalid' })
++          return { ok: true, sent: 0, skipped: 'basis-no-longer-valid', pending: store.outboxPendingCount() }
++        }
++        store.failOutbox(item.id, { at: now(), error: 'basis-unavailable' })
++        return { ok: false, reason: 'basis-unavailable', pending: store.outboxPendingCount() }
++      }
++      const before = basisStatus()
++      if (before !== 'valid') return deferOrRetire(before)
++      const r = await send({ text: item.text, reason: item.reason, ...(reflection ? { checkBasis: basisStatus } : {}) })
++      // Only the actual transport can certify that no external write was started.
++      if (reflection && r?.ok === false && r.notDispatched === true && ['invalid','unavailable'].includes(r.basisStatus)) return deferOrRetire(r.basisStatus)
+       if (r?.ok === true) {
+-        store.completeOutbox(item.id, { at: now() })
++        const after = basisStatus()
++        const outcome = after === 'valid' ? 'sent' : after === 'invalid' ? 'sent-basis-invalidated' : 'sent-basis-unavailable'
++        store.completeOutbox(item.id, { at: now(), outcome })
++        if (after !== 'valid') warn('Reflection basis changed or unavailable after confirmed delivery; delivery cannot be undone')
+         store.setMeta('outbox.lastSentAt', String(now()))
+         store.setMeta('outbox.day', day); store.setMeta('outbox.dayCount', String(dayCount + 1))
+         stats.proactiveSent++
+-        return { ok: true, sent: 1, pending: store.outboxPendingCount() }
++        return { ok: true, sent: 1, pending: store.outboxPendingCount(), ...(after !== 'valid' ? { basisAfterSend: after } : {}) }
        }
        stats.errors++
 +      if (r?.uncertain === true || typeof r?.ok !== 'boolean') {
@@ -138,3 +329,109 @@ index 56cdd2e..3b3fdd6 100644
      } finally { flushing = false }
    }
  
+diff --git a/lib/identity-memory-store.mjs b/lib/identity-memory-store.mjs
+index 08b45f6..bba1db4 100644
+--- a/lib/identity-memory-store.mjs
++++ b/lib/identity-memory-store.mjs
+@@ -151,11 +151,12 @@ function repairInvalidDeterministicFacts(data){
+   }
+   return {changed:true,removed:removed.length}
+ }
+-function readStore(storeDir,policy){
++function readStore(storeDir,policy,{requireExisting=false}={}){
+   // A damaged existing memory is never equivalent to a new empty identity.
+   // Swallowing JSON/IO errors can turn a temporary disk fault into permanent
+   // loss when the next save overwrites the supposed empty store.
+   const raw=safeReadJson(storePath(storeDir))
++  if(requireExisting&&raw===null)throw Error("Reflection basis store unavailable")
+   if(raw!==null&&(!raw||typeof raw!=='object'||Array.isArray(raw)||
+     ![2,3].includes(Number(raw.version))||!Array.isArray(raw.memories)||
+     !Array.isArray(raw.traces)||!Array.isArray(raw.deleted)))
+diff --git a/lib/conservative-memory-guard.mjs b/lib/conservative-memory-guard.mjs
+index b0413a7..99d0fd0 100644
+--- a/lib/conservative-memory-guard.mjs
++++ b/lib/conservative-memory-guard.mjs
+@@ -350,6 +350,12 @@ export function createConservativeMemoryGuard({ dataDir, getConfig = () => ({}),
+     backfillCascade()
+     const guarded = { ...base }
+     guarded.activeMemories = function () { return filterRows(base.activeMemories(), 'longterm', 'activeMemories').map(decorate) }
++    guarded.readReflectionShareBasis = function (id) {
++      const result = base.readReflectionShareBasis?.(id)
++      if (result?.status !== 'valid') return { status: result?.status === 'invalid' ? 'invalid' : 'unavailable' }
++      return filterRows([result.row], 'longterm', 'readReflectionShareBasis').length
++        ? result : { status: 'invalid' }
++    }
+     guarded.selfRecallMemories = function () { return filterRows(base.selfRecallMemories(), 'longterm', 'selfRecallMemories').map(decorate) }
+     guarded.listForVisualization = function (limit) { return filterRows(base.listForVisualization(limit), 'longterm', 'listForVisualization').map(decorate) }
+     guarded.addManual = function (text, importance, tags) {
+@@ -360,8 +366,8 @@ export function createConservativeMemoryGuard({ dataDir, getConfig = () => ({}),
+       if (result?.ok) noteAllowed('longterm', 'addManual', AUTHORITY.addManual, text, { id: result.id || null })
+       return result
+     }
+-    guarded.addReflectedMemories = function (items = []) {
+-      if (!enabled()) return base.addReflectedMemories(items)
++    guarded.addReflectedMemories = function (items = [], { onCommitted } = {}) {
++      if (!enabled()) return base.addReflectedMemories(items, { onCommitted })
+       const allowed = []
+       for (const item of arr(items)) {
+         const verdict = check(item?.text, arr(item?.tags))
+@@ -369,15 +375,19 @@ export function createConservativeMemoryGuard({ dataDir, getConfig = () => ({}),
+         allowed.push(item)
+       }
+       if (!allowed.length) return { added: 0, rows: [], filtered: arr(items).length }
+-      const result = base.addReflectedMemories(allowed)
++      let fresh = []
++      const result = base.addReflectedMemories(allowed, { onCommitted: rows => { fresh = rows } })
+       let stored = []
+       try { stored = base.list('', 100000) } catch { /* 列表不可用时只少标注，不影响写入 */ }
+       if (Array.isArray(result?.rows)) for (const row of result.rows) {
+         if (!row || row.id === '') continue
+-        const saved = stored.find(m => String(m.id) === String(row.id))
++        const saved = fresh.find(m => String(m.id) === String(row.id)) || stored.find(m => String(m.id) === String(row.id))
+         if (row.id) indexMemoryEdges(row.id, row.candidateIds || [])
+         if (saved?.text) noteAllowed('longterm', 'addReflectedMemories', AUTHORITY.addReflectedMemories, saved.text, { id: row.id })
+       }
++      if (fresh.length && typeof onCommitted === 'function') {
++        try { onCommitted(filterRows(fresh, 'longterm', 'reflection-share').map(decorate)) } catch { /* committed memory remains committed */ }
++      }
+       return arr(items).length === allowed.length ? result : { ...result, filtered: arr(items).length - allowed.length }
+     }
+     guarded.rememberCompletedExperience = async function (args = {}) {
+diff --git a/lib/qq-owner-bridge.mjs b/lib/qq-owner-bridge.mjs
+index b314678..f3eaf02 100644
+--- a/lib/qq-owner-bridge.mjs
++++ b/lib/qq-owner-bridge.mjs
+@@ -332,6 +332,24 @@ export function createQQOwnerBridge({ dataDir, getConfig = () => ({}), refreshCo
+       ? transport.sendOwnerPrivate.bind(transport)
+       : null
+   }
++  // Stable origin identity, never the decorated/truncated display text. The
++  // memory owner supplies the exact current row; the outbox receives no store.
++  function captureBasis(row) {
++    if (row?.source !== 'life-reflection' || typeof row.id !== 'string' || !row.id ||
++        typeof row.createdAt !== 'string' || !row.createdAt || !Array.isArray(row.evidenceKeys) || !row.evidenceKeys.length) return ''
++    return JSON.stringify([row.id, digest(JSON.stringify([row.sourceKey || '', row.createdAt, [...new Set(row.evidenceKeys)].sort()]), 64)])
++  }
++  function checkBasis(basis) {
++    try {
++      if (!basis) return 'invalid' // legacy unbound reflection, never guess from its body
++      const parsed = JSON.parse(basis)
++      if (!Array.isArray(parsed) || parsed.length !== 2 || typeof parsed[0] !== 'string' || !/^[a-f0-9]{64}$/.test(parsed[1])) return 'invalid'
++      const result = getLongTermMemory?.()?.readReflectionShareBasis?.(parsed[0])
++      if (result?.status === 'invalid') return 'invalid'
++      if (result?.status !== 'valid') return 'unavailable'
++      return captureBasis(result.row) === basis ? 'valid' : 'invalid'
++    } catch { return 'unavailable' }
++  }
+   const { queueProactive, notifyLifeReflection, flushProactive } = createProactiveOutbox({
+     store: {
+       enqueueOutbox: store.enqueueOutbox.bind(store),
+@@ -345,7 +363,7 @@ export function createQQOwnerBridge({ dataDir, getConfig = () => ({}), refreshCo
+     },
+     stats, isClosed: () => closed, getConfig,
+     classify: body => getMemoryGuard?.()?.classify?.(body),
+-    clean, digest, now, warn, resolveSender,
++    clean, digest, now, warn, resolveSender, captureBasis, checkBasis,
+   })
+   function close() {
+     if (closed) return

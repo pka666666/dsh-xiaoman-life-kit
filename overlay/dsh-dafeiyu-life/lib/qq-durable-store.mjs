@@ -9,7 +9,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
 
-export const QQ_STORE_SCHEMA_VERSION = 1
+export const QQ_STORE_SCHEMA_VERSION = 2
 export const OUTBOX_MAX_PENDING = 20
 export const OUTBOX_SEEN_LIMIT = 500
 export const OUTBOX_DEFAULT_LEASE_MS = 10 * 60 * 1000
@@ -89,14 +89,19 @@ export function openQqDurableStore({ dir, file = 'qq-bridge.sqlite', legacy = {}
       next_attempt_at INTEGER NOT NULL DEFAULT 0,
       lease_until INTEGER NOT NULL DEFAULT 0,
       sent_at INTEGER NOT NULL DEFAULT 0,
-      error TEXT NOT NULL DEFAULT ''
+      error TEXT NOT NULL DEFAULT '',
+      basis TEXT NOT NULL DEFAULT ''
     );
     CREATE INDEX IF NOT EXISTS idx_outbox_due ON outbox(state, next_attempt_at, created_at);
     CREATE TABLE IF NOT EXISTS outbox_seen (
       id TEXT PRIMARY KEY,
-      seen_at INTEGER NOT NULL
+      seen_at INTEGER NOT NULL,
+      outcome TEXT NOT NULL DEFAULT 'legacy'
     );
   `)
+  // Additive migration: existing non-reflection rows and dedupe receipts remain readable.
+  if (!db.prepare('PRAGMA table_info(outbox)').all().some(c => c.name === 'basis')) db.exec("ALTER TABLE outbox ADD COLUMN basis TEXT NOT NULL DEFAULT ''")
+  if (!db.prepare('PRAGMA table_info(outbox_seen)').all().some(c => c.name === 'outcome')) db.exec("ALTER TABLE outbox_seen ADD COLUMN outcome TEXT NOT NULL DEFAULT 'legacy'")
   try { db.exec('PRAGMA user_version = ' + QQ_STORE_SCHEMA_VERSION) } catch { /* non-fatal */ }
 
   const tx = fn => {
@@ -226,12 +231,12 @@ export function openQqDurableStore({ dir, file = 'qq-bridge.sqlite', legacy = {}
   // ---- outbox state machine ----
   function outboxPendingCount() { return Number(db.prepare("SELECT COUNT(*) AS n FROM outbox WHERE state IN ('pending','sending')").get()?.n || 0) }
   function hasSeenOutbox(id) { return Boolean(db.prepare('SELECT 1 AS x FROM outbox_seen WHERE id = ? LIMIT 1').get(String(id))) }
-  const insertOutboxStmt = db.prepare('INSERT OR IGNORE INTO outbox(id, text, reason, created_at, state) VALUES (?,?,?,?,?)')
-  function enqueueOutbox({ id, text, reason = '', at } = {}) {
+  const insertOutboxStmt = db.prepare('INSERT OR IGNORE INTO outbox(id, text, reason, created_at, state, basis) VALUES (?,?,?,?,?,?)')
+  function enqueueOutbox({ id, text, reason = '', at, basis = '' } = {}) {
     if (!id || typeof text !== 'string' || !text) throw new TypeError('enqueueOutbox 需要 id/text')
     return tx(() => {
       if (hasSeenOutbox(id)) return { queued: false, duplicate: true }
-      const r = insertOutboxStmt.run(String(id), text, cleanStr(reason, 40), Number(at) || now(), 'pending')
+      const r = insertOutboxStmt.run(String(id), text, cleanStr(reason, 40), Number(at) || now(), 'pending', String(basis))
       if (Number(r?.changes || 0) === 0) return { queued: false, duplicate: true }
       // 超出上限时丢弃最旧的 pending（不动 sending，防止打断在途发送）。
       const pendingCount = Number(db.prepare("SELECT COUNT(*) AS n FROM outbox WHERE state = 'pending'").get()?.n || 0)
@@ -257,13 +262,13 @@ export function openQqDurableStore({ dir, file = 'qq-bridge.sqlite', legacy = {}
       return { ...row, attempts, last_attempt_at: t, lease_until: t + safeLease }
     })
   }
-  function completeOutbox(id, { at } = {}) {
+  function completeOutbox(id, { at, outcome = 'sent' } = {}) {
     const t = Number.isFinite(at) ? at : now()
     return tx(() => {
       const row = db.prepare('SELECT * FROM outbox WHERE id = ?').get(String(id))
       if (!row) return false
       db.prepare('DELETE FROM outbox WHERE id = ?').run(String(id))
-      db.prepare('INSERT OR IGNORE INTO outbox_seen(id, seen_at) VALUES (?, ?)').run(String(id), t)
+      db.prepare('INSERT OR IGNORE INTO outbox_seen(id, seen_at, outcome) VALUES (?, ?, ?)').run(String(id), t, outcome)
       db.prepare('DELETE FROM outbox_seen WHERE id NOT IN (SELECT id FROM outbox_seen ORDER BY seen_at DESC LIMIT ?)').run(OUTBOX_SEEN_LIMIT)
       return true
     })

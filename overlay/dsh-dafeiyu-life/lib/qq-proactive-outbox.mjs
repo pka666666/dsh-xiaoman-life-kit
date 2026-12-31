@@ -3,7 +3,7 @@ const shanghaiDay = t => new Date(t).toLocaleDateString('en-CA', { timeZone: 'As
 // One queue per owner bridge. Store lifetime and configuration stay with the caller.
 export function createProactiveOutbox({
   store, stats, isClosed, getConfig, classify, clean, digest, now, warn,
-  resolveSender,
+  resolveSender, captureBasis, checkBasis,
 }) {
   let flushing = false
 
@@ -17,7 +17,7 @@ export function createProactiveOutbox({
     } catch { return null }
   }
 
-  function queueProactive(text, { reason = 'life-share', dedupeKey = '' } = {}) {
+  function queueProactive(text, { reason = 'life-share', dedupeKey = '', basis = '' } = {}) {
     if (isClosed()) return { ok: false, reason: 'closed' }
     const c = readPolicy()
     if (!c) return { ok: false, reason: 'config-unavailable' }
@@ -33,8 +33,9 @@ export function createProactiveOutbox({
       }
       if (categories.length || sensitivity === 'restricted') return { ok: false, reason: 'sensitive', categories }
     } catch { return { ok: false, reason: 'classification-unavailable' } }
-    const id = digest((dedupeKey || '') + ':' + body, 24)
-    const r = store.enqueueOutbox({ id, text: body, reason: clean(reason, 40), at: now() })
+    if (reason === 'life-reflection' && !basis) return { ok: false, reason: 'basis-unbound' }
+    const id = digest(reason === 'life-reflection' ? 'reflection:' + basis : (dedupeKey || '') + ':' + body, 24)
+    const r = store.enqueueOutbox({ id, text: body, reason: clean(reason, 40), at: now(), basis })
     if (r.duplicate) return { ok: true, duplicate: true, pending: store.outboxPendingCount() }
     stats.proactiveQueued++
     return { ok: true, queued: true, pending: store.outboxPendingCount() }
@@ -42,10 +43,12 @@ export function createProactiveOutbox({
   function notifyLifeReflection(items = []) {
     if (!Array.isArray(items)) return { ok: false }
     for (const item of items.slice(0, 2)) {
+      const basis = captureBasis(item)
+      if (!basis) continue
       const text = clean(item?.text, 240)
       if (text.length < 8) continue
       const message = '主人，小满刚才在 life 里有了个新念头，想告诉你：' + text
-      const r = queueProactive(message, { reason: 'life-reflection', dedupeKey: 'reflection:' + digest(text, 12) })
+      const r = queueProactive(message, { reason: 'life-reflection', basis })
       if (r.reason === 'classification-unavailable' || r.reason === 'config-unavailable') return r
       if (r?.ok && !r.duplicate) { void flushProactive(); break }
     }
@@ -71,13 +74,30 @@ export function createProactiveOutbox({
     if (!item) return { ok: false, reason: 'retry-wait', pending: pendingNow }
     flushing = true
     try {
-      const r = await send({ text: item.text, reason: item.reason })
+      const reflection = item.reason === 'life-reflection'
+      const basisStatus = () => reflection ? checkBasis(item.basis) : 'valid'
+      const deferOrRetire = status => {
+        if (status === 'invalid') {
+          store.completeOutbox(item.id, { at: now(), outcome: 'basis-invalid' })
+          return { ok: true, sent: 0, skipped: 'basis-no-longer-valid', pending: store.outboxPendingCount() }
+        }
+        store.failOutbox(item.id, { at: now(), error: 'basis-unavailable' })
+        return { ok: false, reason: 'basis-unavailable', pending: store.outboxPendingCount() }
+      }
+      const before = basisStatus()
+      if (before !== 'valid') return deferOrRetire(before)
+      const r = await send({ text: item.text, reason: item.reason, ...(reflection ? { checkBasis: basisStatus } : {}) })
+      // Only the actual transport can certify that no external write was started.
+      if (reflection && r?.ok === false && r.notDispatched === true && ['invalid','unavailable'].includes(r.basisStatus)) return deferOrRetire(r.basisStatus)
       if (r?.ok === true) {
-        store.completeOutbox(item.id, { at: now() })
+        const after = basisStatus()
+        const outcome = after === 'valid' ? 'sent' : after === 'invalid' ? 'sent-basis-invalidated' : 'sent-basis-unavailable'
+        store.completeOutbox(item.id, { at: now(), outcome })
+        if (after !== 'valid') warn('Reflection basis changed or unavailable after confirmed delivery; delivery cannot be undone')
         store.setMeta('outbox.lastSentAt', String(now()))
         store.setMeta('outbox.day', day); store.setMeta('outbox.dayCount', String(dayCount + 1))
         stats.proactiveSent++
-        return { ok: true, sent: 1, pending: store.outboxPendingCount() }
+        return { ok: true, sent: 1, pending: store.outboxPendingCount(), ...(after !== 'valid' ? { basisAfterSend: after } : {}) }
       }
       stats.errors++
       if (r?.uncertain === true || typeof r?.ok !== 'boolean') {

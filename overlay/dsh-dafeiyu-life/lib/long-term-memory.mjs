@@ -723,6 +723,16 @@ export function createLongTermMemory({dataDir,dshHome,agents={},getConfig,define
   const status=()=>{const c=cfg(),data=readStore(storeDir,c.policy);const current=Boolean(c.enabled&&mounted&&mounted.sid===c.id&&mounted.mode===c.mode&&mounted.revision===c.revision&&mounted.persona===c.persona&&mounted.automaticMemory===c.automaticMemory&&mounted.agent===agentById(c.id));const ext=c.id?join(dshHome||'', 'fish-memory',cleanId(c.id)+'.json'):'';return {ok:true,enabled:c.enabled,scope:'identity',identityFile:join('long-term-memory',IDENTITY_FILE),sessionId:c.id,identityMounted:current&&c.persona,automaticMemoryMounted:current&&c.automaticMemory,mounted:current&&mounted.memoryEnabled===true,integrationMode:c.mode,count:data.memories.filter(m=>!m.已被取代).length,total:data.memories.length,deleted:data.deleted.length,legacySessionFiles:data.migration?.legacySessionFiles||[],externalFishMemoryAvailable:Boolean(ext&&existsSync(ext)),policy:c.policy,pendingCandidates:(data.pendingCandidates||[]).length}}
   const selfRecallMemories=()=>{const c=cfg(),data=readStore(storeDir,c.policy);return data.memories.filter(m=>isSelfRecord(m)&&!m.已被取代&&validSelfRow(m)&&activation(m,data.policy,Date.now())>=data.policy.threshold)}
   const activeMemories=()=>{const c=cfg(),data=readStore(storeDir,c.policy);return data.memories.filter(m=>m&&!m.已被取代&&!isSelfRecord(m)&&clean(m.text))}
+  // A missing/unreadable store is not proof that an already queued basis was deleted.
+  const readReflectionShareBasis=id=>{
+    const c=cfg();if(!c.enabled)return {status:"unavailable"}
+    const data=readStore(storeDir,c.policy,{requireExisting:true})
+    const rows=data.memories.filter(m=>m&&String(m.id)===id)
+    if(rows.length>1)return {status:"unavailable"}
+    const row=rows[0]
+    return row&&!row.已被取代&&!isSelfRecord(row)&&row.source==="life-reflection"&&clean(row.text)
+      ?{status:"valid",row}:{status:"invalid"}
+  }
   const displayTime=m=>Date.parse(m?.at||m?.createdAt||'')||0
   const listForVisualization=(limit=1000)=>activeMemories().slice().reverse().sort((a,b)=>displayTime(b)-displayTime(a)).slice(0,Math.max(1,Math.min(10000,Math.floor(Number(limit)||1000))))
   const list=(query='',limit=100)=>{const c=cfg(),data=readStore(storeDir,c.policy),q=clean(query,120).toLowerCase();let rows=data.memories.slice().reverse().sort((a,b)=>displayTime(b)-displayTime(a));if(q)rows=rows.filter(m=>[m.text,(m.tags||[]).join(' '),m.事实键,m.source].some(x=>String(x||'').toLowerCase().includes(q)));return rows.slice(0,Math.max(1,Math.min(300,Number(limit)||100)))}
@@ -731,7 +741,7 @@ export function createLongTermMemory({dataDir,dshHome,agents={},getConfig,define
   // v2.4.81: B站事件不再逐条直接塞进人生长期记忆。该旧入口仅保留兼容，
   // 实际新事件先进入 life-memory 候选池，再由受限反思流程凝练。
   const importBiliEvents=(_sid,_events=[])=>({added:0,deferred:true,message:'B站经历已改为候选池 → 自主反思 → 人生记忆凝练'})
-  const addReflectedMemories=(items=[])=>{
+  const addReflectedMemories=(items=[],{onCommitted}={})=>{
     const c=cfg();if(!c.enabled)return {added:0,rows:[],error:'大肥鱼跨 Session 长期记忆未开启'}
     const data=readStore(storeDir,c.policy);data.policy=c.policy;let added=0;const rows=[]
     const deletedRows=Array.isArray(data.deleted)?data.deleted:[]
@@ -758,7 +768,14 @@ export function createLongTermMemory({dataDir,dshHome,agents={},getConfig,define
       if(r.ok&&!r.duplicate)added++
       if(r.ok){const saved=data.memories.find(m=>m.id===r.id);if(saved&&['experience','relationship'].includes(item?.kind))saved.memoryKind=item.kind;rows.push({id:r.id||'',candidateIds,duplicate:r.duplicate===true})}
     }
-    if(rows.length)save(data);return {added,rows}
+    if(rows.length)save(data)
+    // Notify only after a successful write, from that exact committed snapshot.
+    // No second disk read is required to discover the new sharing candidates.
+    if(added&&typeof onCommitted==='function'){
+      const ids=new Set(rows.filter(r=>!r.duplicate).map(r=>r.id))
+      try{onCommitted(data.memories.filter(m=>ids.has(m.id)&&!m.已被取代&&m.source==='life-reflection'))}catch{}
+    }
+    return {added,rows}
   }
   // Only the trusted current owner inbox adapter may call this method. The
   // model chooses a literal excerpt; the program never invents a fact or grants
@@ -822,7 +839,7 @@ export function createLongTermMemory({dataDir,dshHome,agents={},getConfig,define
     for(const row of rows)markReplaced(row,result.id,'经来源证据约束的记忆整理')
     save(data);return {...result,sourceIds:ids}
   }
-  return {start,stop,refreshSessionMount,status,captureBoundPrivateRead:()=>mounted?.off.capturePrivateRead?.()||null,capturePrivateRead:agent=>mounted&&agent&&mounted.agent===agent?mounted.off.capturePrivateRead?.():null,captureDmRead:(agent,uid)=>mounted&&agent&&mounted.agent===agent?mounted.off.captureDmRead?.(uid):null,isBoundAgent:agent=>{const c=cfg();return !!agent&&c.enabled&&agentById(c.id)===agent&&mounted?.agent===agent&&mounted.sid===c.id&&mounted.mode===c.mode&&mounted.revision===c.revision&&mounted.persona===c.persona&&mounted.automaticMemory===c.automaticMemory},list,activeMemories,selfRecallMemories,listForVisualization,remove,addManual,importBiliEvents,addReflectedMemories,importExternal,exportBackup,inspectBackup,restoreBackup,clear,storeDir,flushPending,consolidate,rememberOwnerDmFact,rememberCompletedExperience}
+  return {start,stop,refreshSessionMount,status,captureBoundPrivateRead:()=>mounted?.off.capturePrivateRead?.()||null,capturePrivateRead:agent=>mounted&&agent&&mounted.agent===agent?mounted.off.capturePrivateRead?.():null,captureDmRead:(agent,uid)=>mounted&&agent&&mounted.agent===agent?mounted.off.captureDmRead?.(uid):null,isBoundAgent:agent=>{const c=cfg();return !!agent&&c.enabled&&agentById(c.id)===agent&&mounted?.agent===agent&&mounted.sid===c.id&&mounted.mode===c.mode&&mounted.revision===c.revision&&mounted.persona===c.persona&&mounted.automaticMemory===c.automaticMemory},list,activeMemories,readReflectionShareBasis,selfRecallMemories,listForVisualization,remove,addManual,importBiliEvents,addReflectedMemories,importExternal,exportBackup,inspectBackup,restoreBackup,clear,storeDir,flushPending,consolidate,rememberOwnerDmFact,rememberCompletedExperience}
 }
 
 export const __test={tokenSet,recall,renderRecall,addLegacyPendingMemory,addSemanticMemoryToStore,addClassifiedMemoryToStore,eventMemory,policyOf,cleanId,TOOL_KEY,storePath,IDENTITY_FILE,validateIdentityMemoryBackup,isQuestionPlaceholder,repairInvalidDeterministicFacts,isPureMemoryQuery,proposedMemoryHasPlaceholder,validateSemanticMemoryProposal}
