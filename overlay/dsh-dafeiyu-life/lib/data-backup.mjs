@@ -12,7 +12,7 @@ import { createHash, randomUUID } from 'node:crypto'
 import { validateCommentMemeRules } from './comment-meme-rules.mjs'
 import {createLifeMemoryDetailStore,validateDetailFragments} from './life-memory-details.mjs'
 import {expandVideoObservationGroups,packVideoObservationGroups} from './video-memory-observation-groups.mjs'
-import {validateSelfRecordRows,IDENTITY_MEMORY_MAX_FILE_BYTES} from './long-term-memory.mjs'
+import {validateSelfRecordRows,IDENTITY_MEMORY_MAX_FILE_BYTES,readIdentityMemoryRestoreState} from './long-term-memory.mjs'
 import {withDurableFileLock} from './durable-file-lock.mjs'
 import {safeLifeOutboxDiagnostic} from './life-memory-coordinator.mjs'
 import {validGeneralExperienceEpisode,normalizeGeneralExperience,validEmotionImprint} from './life-general-experience.mjs'
@@ -856,12 +856,16 @@ export function restorePortableSettingsFiles(root,backup,{expected}={}){
  return restoreBackupFiles(root,backup,{reconcileDetails:false})
 }
 
-// Replay deletion decisions from both the current store and the backup itself.
-// A missing current identity file means an empty current ledger, never "skip
-// the backup's own tombstones"; the merged result is validated before staging.
+// Replay deletion decisions from the current store and the backup itself.
+// The current side is read through the identity kernel's read-only restore
+// reader, exactly like cold rollback and the public facade: strict, never
+// truncated, never migrated or repaired on disk, and including un-migrated
+// legacy per-session stores while the canonical file is missing. A missing
+// current store means an empty current ledger, never "skip the backup's own
+// tombstones"; the merged result is validated before staging.
 function restoreIdentityMemoryContent(path,content){
   const incoming=validateIdentityBackupContent(content)
-  const current=existsSync(path)?validateIdentityBackupContent(readFileSync(path,'utf8')):null
+  const current=readIdentityMemoryRestoreState(dirname(path)).snapshot
   const merged=restoreIdentityMemorySnapshot(current,incoming).memory
   // Validate the exact merged image before any restore file is staged.
   const restoredContent=JSON.stringify(merged,null,2)+'\n'
@@ -977,14 +981,11 @@ export function protectMemoryRollbackFiles(root,files){
  if(target[identityName]){
   // Always apply the backup's own deletion ledger, even when the live store is
   // missing or has no tombstones yet. Damaged live/incoming data fails closed.
+  // The live side uses the same read-only kernel reader as ordinary restore
+  // and the facade, so un-migrated legacy session stores are honoured here too.
   let live=null
-  if(backupDirectoryNode(root,'long-term-memory')){
-   const path=storageDataPath(root,identityName),st=existingNode(path)
-   if(st){
-    if(!st.isFile()||st.isSymbolicLink()||st.nlink!==1||st.size>IDENTITY_MEMORY_MAX_FILE_BYTES)throw Error('当前长期记忆文件不安全或过大')
-    live=validateIdentityBackupContent(readFileSync(path,'utf8'))
-   }
-  }
+  const storeDir=backupDirectoryNode(root,'long-term-memory')
+  if(storeDir)live=readIdentityMemoryRestoreState(storeDir).snapshot
   const incoming=validateIdentityBackupContent(target[identityName])
   const content=JSON.stringify(restoreIdentityMemorySnapshot(live,incoming).memory,null,2)+'\n'
   // Reuse the existing limits; never silently truncate deletion evidence.
