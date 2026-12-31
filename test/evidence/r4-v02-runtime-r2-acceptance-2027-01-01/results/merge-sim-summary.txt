@@ -1,0 +1,15 @@
+R4-V02-RUNTIME-R2 read-only merge simulation (PR #70 candidate into PR #56)
+Command: detached worktree of 6bc1ca7a33cb852a930387ae9b39c5e6ef0f72d0; git merge --no-commit --no-ff b32aad24f54a49064f06e785b1f38d6da1495c00; aborted and worktree removed afterwards.
+Merge base: c09587029e49a6ba87ed43ce483984eca30e0e14
+Result: CONFLICT (content/add-add), 4 conflicted files, 28 conflict blocks total.
+  1  docs/ARCHITECTURE_MIGRATION_LEDGER.md
+  1  docs/PROJECT_PROGRESS.md
+ 19  patches/dsh-onebot-qq-final-sync.patch
+  7  scripts/t02-qq-foreground-export.mjs (add/add)
+Auto-merged without conflict: overlay/dsh-onebot-qq/lib/bridge.js, docs/... (others) — no combined behavior/gate test performed.
+Blob comparison (candidate 6bc1ca7 vs PR #56 b32aad2):
+  foreground-usage.js: 6623e11ecca53f144382784beaef19e0fcc7ae4e vs a4bc4e28be3121dfe8e29fcbf6f64f920d85531f (different; PR #56 is legacy 116-line no-persistence version)
+  bridge.js: a98cfd2d27d3a0a2ba9a1c23f3002f94eb1f4222 vs 977f13d42a807daa7816cfadb1cedd3c98d9c6a4 (different; PR #56 constructs ForegroundUsageMeter without dataDir)
+  t02-qq-foreground-export.mjs: 29ac0dd4f8d6139234c993f1d6ab2cfcc753880e vs 4f98ff2ce1e388b31c36fa93ef67c8be4851d2fa (different, add/add)
+  t02-metering-compare.mjs: 6c89c3a8ecc719ead4fe1dd768353d733c09d18c (identical)
+  t02-retained-snapshot.mjs: 7accd5081a3d7adecc11f2c908dd6f828638564e (identical)

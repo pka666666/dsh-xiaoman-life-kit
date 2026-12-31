@@ -1,0 +1,187 @@
+{
+  "meta": {
+    "node": "v22.23.4",
+    "platform": "win32",
+    "osRelease": "10.0.26100"
+  },
+  "cases": {
+    "aclWindowSwap": [
+      {
+        "trial": 0,
+        "turnMs": 189,
+        "outsideAclBefore": 7,
+        "outsideAclAfter": 7,
+        "outsideEntriesBefore": [],
+        "outsideEntriesAfter": [],
+        "ledgerDirIsJunction": true,
+        "movedExists": true,
+        "movedEntries": [],
+        "persistence": {
+          "attempted": 1,
+          "persisted": 0,
+          "skipped": 1,
+          "reasons": {
+            "ledger-path-unsafe": 1
+          }
+        },
+        "memoryRows": 1,
+        "summary": {
+          "state": "unsafe",
+          "reason": "ledger-dir-not-directory",
+          "samples": 0
+        }
+      },
+      {
+        "trial": 1,
+        "turnMs": 193,
+        "outsideAclBefore": 7,
+        "outsideAclAfter": 7,
+        "outsideEntriesBefore": [],
+        "outsideEntriesAfter": [],
+        "ledgerDirIsJunction": true,
+        "movedExists": true,
+        "movedEntries": [],
+        "persistence": {
+          "attempted": 1,
+          "persisted": 0,
+          "skipped": 1,
+          "reasons": {
+            "ledger-path-unsafe": 1
+          }
+        },
+        "memoryRows": 1,
+        "summary": {
+          "state": "unsafe",
+          "reason": "ledger-dir-not-directory",
+          "samples": 0
+        }
+      },
+      {
+        "trial": 2,
+        "turnMs": 185,
+        "outsideAclBefore": 7,
+        "outsideAclAfter": 7,
+        "outsideEntriesBefore": [],
+        "outsideEntriesAfter": [],
+        "ledgerDirIsJunction": true,
+        "movedExists": true,
+        "movedEntries": [],
+        "persistence": {
+          "attempted": 1,
+          "persisted": 0,
+          "skipped": 1,
+          "reasons": {
+            "ledger-path-unsafe": 1
+          }
+        },
+        "memoryRows": 1,
+        "summary": {
+          "state": "unsafe",
+          "reason": "ledger-dir-not-directory",
+          "samples": 0
+        }
+      },
+      {
+        "trial": 3,
+        "turnMs": 194,
+        "outsideAclBefore": 7,
+        "outsideAclAfter": 7,
+        "outsideEntriesBefore": [],
+        "outsideEntriesAfter": [],
+        "ledgerDirIsJunction": true,
+        "movedExists": true,
+        "movedEntries": [],
+        "persistence": {
+          "attempted": 1,
+          "persisted": 0,
+          "skipped": 1,
+          "reasons": {
+            "ledger-path-unsafe": 1
+          }
+        },
+        "memoryRows": 1,
+        "summary": {
+          "state": "unsafe",
+          "reason": "ledger-dir-not-directory",
+          "samples": 0
+        }
+      },
+      {
+        "trial": 4,
+        "turnMs": 194,
+        "outsideAclBefore": 7,
+        "outsideAclAfter": 7,
+        "outsideEntriesBefore": [],
+        "outsideEntriesAfter": [],
+        "ledgerDirIsJunction": true,
+        "movedExists": true,
+        "movedEntries": [],
+        "persistence": {
+          "attempted": 1,
+          "persisted": 0,
+          "skipped": 1,
+          "reasons": {
+            "ledger-path-unsafe": 1
+          }
+        },
+        "memoryRows": 1,
+        "summary": {
+          "state": "unsafe",
+          "reason": "ledger-dir-not-directory",
+          "samples": 0
+        }
+      }
+    ],
+    "continuousSwap": {
+      "turnsAttempted": 560,
+      "racerStats": {
+        "swaps": 20,
+        "errors": 3722
+      },
+      "persistence": {
+        "attempted": 561,
+        "persisted": 547,
+        "skipped": 14,
+        "reasons": {
+          "ledger-path-unsafe": 14
+        }
+      },
+      "outsideEntries": [],
+      "outsideRows": 0,
+      "ledgerDirIsJunction": false,
+      "backupExists": true,
+      "insideEntries": [
+        {
+          "n": "current",
+          "bytes": 209580
+        }
+      ],
+      "summary": {
+        "state": "ok",
+        "reason": null,
+        "samples": 546,
+        "damaged": 0,
+        "integrity": {
+          "readableFiles": 1,
+          "damagedFiles": 0,
+          "damagedLines": 0,
+          "invalidRows": 0,
+          "tornTail": false,
+          "unsafeFiles": 0,
+          "quarantinedFiles": 0,
+          "quarantinedBytes": 0,
+          "quarantineLimitFiles": 2,
+          "quarantineLimitBytes": 4194304,
+          "pathState": "ok",
+          "lockState": "ok"
+        },
+        "gaps": {
+          "evictedOrMissingSamples": 15,
+          "duplicateSamples": 0,
+          "windowComplete": false
+        }
+      }
+    }
+  },
+  "racersDir": null
+}

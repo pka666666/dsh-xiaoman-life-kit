@@ -1,0 +1,443 @@
+{
+  "meta": {
+    "node": "v22.23.4",
+    "platform": "win32"
+  },
+  "cases": {
+    "currentSymlink": {
+      "outside": "OUTSIDE_SYMLINK_KEEP",
+      "ledger": [
+        {
+          "kind": "current",
+          "isLink": false,
+          "bytes": 382
+        },
+        {
+          "kind": "quarantine",
+          "isLink": true,
+          "bytes": 72
+        }
+      ],
+      "state": {
+        "state": "quarantined",
+        "reason": null,
+        "samples": 1,
+        "totals": {
+          "uncachedInputTokens": 5,
+          "outputTokens": 8,
+          "cacheReadTokens": 3,
+          "cacheWriteTokens": 1,
+          "totalTokens": 17
+        },
+        "gaps": {
+          "evictedOrMissingSamples": 0,
+          "duplicateSamples": 0,
+          "windowComplete": false
+        },
+        "integrity": {
+          "readableFiles": 1,
+          "damagedFiles": 0,
+          "damagedLines": 0,
+          "invalidRows": 0,
+          "tornTail": false,
+          "unsafeFiles": 0,
+          "quarantinedFiles": 1,
+          "quarantinedBytes": 0,
+          "quarantineLimitFiles": 2,
+          "quarantineLimitBytes": 4194304,
+          "pathState": "ok",
+          "lockState": "ok"
+        },
+        "export": {
+          "ok": true,
+          "rows": 1,
+          "state": "quarantined",
+          "integrity": {
+            "readableFiles": 1,
+            "damagedFiles": 0,
+            "damagedLines": 0,
+            "invalidRows": 0,
+            "tornTail": false,
+            "unsafeFiles": 0,
+            "quarantinedFiles": 1,
+            "quarantinedBytes": 0,
+            "quarantineLimitFiles": 2,
+            "quarantineLimitBytes": 4194304,
+            "pathState": "ok",
+            "lockState": "ok"
+          },
+          "gaps": {
+            "evictedOrMissingSamples": 0,
+            "duplicateSamples": 0,
+            "windowComplete": false
+          }
+        }
+      },
+      "persistence": {
+        "attempted": 1,
+        "persisted": 1,
+        "skipped": 0,
+        "reasons": {}
+      }
+    },
+    "currentHardlink": {
+      "outside": "OUTSIDE_HARDLINK_KEEP",
+      "outsideBytes": 21,
+      "ledger": [
+        {
+          "kind": "current",
+          "isLink": false,
+          "bytes": 382
+        },
+        {
+          "kind": "quarantine",
+          "isLink": false,
+          "bytes": 21
+        }
+      ],
+      "state": {
+        "state": "quarantined",
+        "reason": null,
+        "samples": 1,
+        "totals": {
+          "uncachedInputTokens": 5,
+          "outputTokens": 8,
+          "cacheReadTokens": 3,
+          "cacheWriteTokens": 1,
+          "totalTokens": 17
+        },
+        "gaps": {
+          "evictedOrMissingSamples": 0,
+          "duplicateSamples": 0,
+          "windowComplete": false
+        },
+        "integrity": {
+          "readableFiles": 1,
+          "damagedFiles": 0,
+          "damagedLines": 0,
+          "invalidRows": 0,
+          "tornTail": false,
+          "unsafeFiles": 0,
+          "quarantinedFiles": 1,
+          "quarantinedBytes": 21,
+          "quarantineLimitFiles": 2,
+          "quarantineLimitBytes": 4194304,
+          "pathState": "ok",
+          "lockState": "ok"
+        },
+        "export": {
+          "ok": true,
+          "rows": 1,
+          "state": "quarantined",
+          "integrity": {
+            "readableFiles": 1,
+            "damagedFiles": 0,
+            "damagedLines": 0,
+            "invalidRows": 0,
+            "tornTail": false,
+            "unsafeFiles": 0,
+            "quarantinedFiles": 1,
+            "quarantinedBytes": 21,
+            "quarantineLimitFiles": 2,
+            "quarantineLimitBytes": 4194304,
+            "pathState": "ok",
+            "lockState": "ok"
+          },
+          "gaps": {
+            "evictedOrMissingSamples": 0,
+            "duplicateSamples": 0,
+            "windowComplete": false
+          }
+        }
+      },
+      "persistence": {
+        "attempted": 1,
+        "persisted": 1,
+        "skipped": 0,
+        "reasons": {}
+      }
+    },
+    "oldSymlink": {
+      "outside": "OUTSIDE_OLD_KEEP",
+      "ledger": [
+        {
+          "kind": "current",
+          "isLink": false,
+          "bytes": 382
+        },
+        {
+          "kind": "old",
+          "isLink": false,
+          "bytes": 382
+        },
+        {
+          "kind": "quarantine",
+          "isLink": true,
+          "bytes": 68
+        }
+      ],
+      "state": {
+        "state": "quarantined",
+        "reason": null,
+        "samples": 2,
+        "totals": {
+          "uncachedInputTokens": 10,
+          "outputTokens": 16,
+          "cacheReadTokens": 6,
+          "cacheWriteTokens": 2,
+          "totalTokens": 34
+        },
+        "gaps": {
+          "evictedOrMissingSamples": 0,
+          "duplicateSamples": 1,
+          "windowComplete": false
+        },
+        "integrity": {
+          "readableFiles": 2,
+          "damagedFiles": 0,
+          "damagedLines": 0,
+          "invalidRows": 0,
+          "tornTail": false,
+          "unsafeFiles": 0,
+          "quarantinedFiles": 1,
+          "quarantinedBytes": 0,
+          "quarantineLimitFiles": 2,
+          "quarantineLimitBytes": 4194304,
+          "pathState": "ok",
+          "lockState": "ok"
+        },
+        "export": {
+          "ok": true,
+          "rows": 2,
+          "state": "quarantined",
+          "integrity": {
+            "readableFiles": 2,
+            "damagedFiles": 0,
+            "damagedLines": 0,
+            "invalidRows": 0,
+            "tornTail": false,
+            "unsafeFiles": 0,
+            "quarantinedFiles": 1,
+            "quarantinedBytes": 0,
+            "quarantineLimitFiles": 2,
+            "quarantineLimitBytes": 4194304,
+            "pathState": "ok",
+            "lockState": "ok"
+          },
+          "gaps": {
+            "evictedOrMissingSamples": 0,
+            "duplicateSamples": 1,
+            "windowComplete": false
+          }
+        }
+      },
+      "persistence": {
+        "attempted": 1,
+        "persisted": 1,
+        "skipped": 0,
+        "reasons": {}
+      }
+    },
+    "oldHardlink": {
+      "outside": "OUTSIDE_OLD_HL_KEEP",
+      "outsideBytes": 19,
+      "ledger": [
+        {
+          "kind": "current",
+          "isLink": false,
+          "bytes": 382
+        },
+        {
+          "kind": "old",
+          "isLink": false,
+          "bytes": 382
+        },
+        {
+          "kind": "quarantine",
+          "isLink": false,
+          "bytes": 19
+        }
+      ],
+      "state": {
+        "state": "quarantined",
+        "reason": null,
+        "samples": 2,
+        "totals": {
+          "uncachedInputTokens": 10,
+          "outputTokens": 16,
+          "cacheReadTokens": 6,
+          "cacheWriteTokens": 2,
+          "totalTokens": 34
+        },
+        "gaps": {
+          "evictedOrMissingSamples": 0,
+          "duplicateSamples": 1,
+          "windowComplete": false
+        },
+        "integrity": {
+          "readableFiles": 2,
+          "damagedFiles": 0,
+          "damagedLines": 0,
+          "invalidRows": 0,
+          "tornTail": false,
+          "unsafeFiles": 0,
+          "quarantinedFiles": 1,
+          "quarantinedBytes": 19,
+          "quarantineLimitFiles": 2,
+          "quarantineLimitBytes": 4194304,
+          "pathState": "ok",
+          "lockState": "ok"
+        },
+        "export": {
+          "ok": true,
+          "rows": 2,
+          "state": "quarantined",
+          "integrity": {
+            "readableFiles": 2,
+            "damagedFiles": 0,
+            "damagedLines": 0,
+            "invalidRows": 0,
+            "tornTail": false,
+            "unsafeFiles": 0,
+            "quarantinedFiles": 1,
+            "quarantinedBytes": 19,
+            "quarantineLimitFiles": 2,
+            "quarantineLimitBytes": 4194304,
+            "pathState": "ok",
+            "lockState": "ok"
+          },
+          "gaps": {
+            "evictedOrMissingSamples": 0,
+            "duplicateSamples": 1,
+            "windowComplete": false
+          }
+        }
+      },
+      "persistence": {
+        "attempted": 1,
+        "persisted": 1,
+        "skipped": 0,
+        "reasons": {}
+      }
+    },
+    "lockSymlink": {
+      "turnMs": 209,
+      "outside": "OUTSIDE_LOCK_KEEP",
+      "ledgerFileExists": false,
+      "lockStillSymlink": true,
+      "state": {
+        "state": "unsafe",
+        "reason": "lock-path-unsafe",
+        "samples": 0,
+        "totals": {
+          "uncachedInputTokens": null,
+          "outputTokens": null,
+          "cacheReadTokens": null,
+          "cacheWriteTokens": null,
+          "totalTokens": null
+        },
+        "gaps": {
+          "evictedOrMissingSamples": 0,
+          "duplicateSamples": 0,
+          "windowComplete": false
+        },
+        "integrity": {
+          "readableFiles": 0,
+          "damagedFiles": 1,
+          "damagedLines": 0,
+          "invalidRows": 0,
+          "tornTail": false,
+          "unsafeFiles": 1,
+          "quarantinedFiles": 0,
+          "quarantinedBytes": 0,
+          "quarantineLimitFiles": 2,
+          "quarantineLimitBytes": 4194304,
+          "pathState": "ok",
+          "lockState": "unsafe"
+        },
+        "export": {
+          "ok": false,
+          "error": "QQ 前台保留账本锁路径不安全"
+        }
+      },
+      "persistence": {
+        "attempted": 1,
+        "persisted": 0,
+        "skipped": 1,
+        "reasons": {
+          "lock-path-unsafe": 1
+        }
+      }
+    },
+    "guardHardlink": {
+      "turnMs": 1156,
+      "outside": "OUTSIDE_GUARD_KEEP",
+      "outsideBytes": 18,
+      "guardStillExists": true,
+      "lockStillExists": true,
+      "state": {
+        "state": "ok",
+        "reason": null,
+        "samples": 1,
+        "totals": {
+          "uncachedInputTokens": 5,
+          "outputTokens": 8,
+          "cacheReadTokens": 3,
+          "cacheWriteTokens": 1,
+          "totalTokens": 17
+        },
+        "gaps": {
+          "evictedOrMissingSamples": 0,
+          "duplicateSamples": 0,
+          "windowComplete": false
+        },
+        "integrity": {
+          "readableFiles": 1,
+          "damagedFiles": 0,
+          "damagedLines": 0,
+          "invalidRows": 0,
+          "tornTail": false,
+          "unsafeFiles": 0,
+          "quarantinedFiles": 0,
+          "quarantinedBytes": 0,
+          "quarantineLimitFiles": 2,
+          "quarantineLimitBytes": 4194304,
+          "pathState": "ok",
+          "lockState": "ok"
+        },
+        "export": {
+          "ok": true,
+          "rows": 1,
+          "state": "ok",
+          "integrity": {
+            "readableFiles": 1,
+            "damagedFiles": 0,
+            "damagedLines": 0,
+            "invalidRows": 0,
+            "tornTail": false,
+            "unsafeFiles": 0,
+            "quarantinedFiles": 0,
+            "quarantinedBytes": 0,
+            "quarantineLimitFiles": 2,
+            "quarantineLimitBytes": 4194304,
+            "pathState": "ok",
+            "lockState": "ok"
+          },
+          "gaps": {
+            "evictedOrMissingSamples": 0,
+            "duplicateSamples": 0,
+            "windowComplete": false
+          }
+        }
+      },
+      "persistence": {
+        "attempted": 1,
+        "persisted": 0,
+        "skipped": 1,
+        "reasons": {
+          "lock-busy": 1
+        }
+      }
+    }
+  }
+}

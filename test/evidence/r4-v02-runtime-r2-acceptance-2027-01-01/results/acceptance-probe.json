@@ -1,0 +1,2035 @@
+{
+  "meta": {
+    "node": "v22.23.4",
+    "platform": "win32",
+    "arch": "x64"
+  },
+  "candidate": "pr70",
+  "cases": {
+    "emptyLock": {
+      "turnMs": [
+        1042,
+        1052
+      ],
+      "persistence": [
+        {
+          "attempted": 1,
+          "persisted": 0,
+          "skipped": 1,
+          "reasons": {
+            "lock-busy": 1
+          }
+        },
+        {
+          "attempted": 1,
+          "persisted": 0,
+          "skipped": 1,
+          "reasons": {
+            "lock-busy": 1
+          }
+        }
+      ],
+      "ledgerExists": false,
+      "lockExists": true,
+      "lockBytes": 0,
+      "lockDirEntries": [
+        "d7570cf329e2dedf.lock"
+      ],
+      "restart": {
+        "summary": {
+          "state": "missing",
+          "reason": null,
+          "samples": 0,
+          "observed": 0,
+          "unknown": 0,
+          "totals": {
+            "uncachedInputTokens": null,
+            "outputTokens": null,
+            "cacheReadTokens": null,
+            "cacheWriteTokens": null,
+            "totalTokens": null
+          },
+          "gaps": {
+            "evictedOrMissingSamples": 0,
+            "duplicateSamples": 0,
+            "windowComplete": false
+          },
+          "damaged": 0,
+          "integrity": {
+            "readableFiles": 0,
+            "damagedFiles": 0,
+            "damagedLines": 0,
+            "invalidRows": 0,
+            "tornTail": false,
+            "unsafeFiles": 0,
+            "quarantinedFiles": 0,
+            "quarantinedBytes": 0,
+            "quarantineLimitFiles": 2,
+            "quarantineLimitBytes": 4194304,
+            "pathState": "ok",
+            "lockState": "ok"
+          },
+          "keys": [
+            "samples",
+            "observed",
+            "unknown",
+            "totals",
+            "cost",
+            "damaged",
+            "integrity",
+            "state",
+            "reason",
+            "gaps",
+            "coverage",
+            "coverageBoundary",
+            "retention"
+          ]
+        },
+        "readerRows": 0,
+        "export": {
+          "ok": false,
+          "error": "该账号没有可导出的保留计量记录"
+        }
+      }
+    },
+    "malformedLock": {
+      "turnMs": 1037,
+      "persistence": {
+        "attempted": 1,
+        "persisted": 0,
+        "skipped": 1,
+        "reasons": {
+          "lock-busy": 1
+        }
+      },
+      "lockExists": true,
+      "lockBytes": 23,
+      "ledgerExists": false,
+      "restart": {
+        "summary": {
+          "state": "missing",
+          "reason": null,
+          "samples": 0,
+          "observed": 0,
+          "unknown": 0,
+          "totals": {
+            "uncachedInputTokens": null,
+            "outputTokens": null,
+            "cacheReadTokens": null,
+            "cacheWriteTokens": null,
+            "totalTokens": null
+          },
+          "gaps": {
+            "evictedOrMissingSamples": 0,
+            "duplicateSamples": 0,
+            "windowComplete": false
+          },
+          "damaged": 0,
+          "integrity": {
+            "readableFiles": 0,
+            "damagedFiles": 0,
+            "damagedLines": 0,
+            "invalidRows": 0,
+            "tornTail": false,
+            "unsafeFiles": 0,
+            "quarantinedFiles": 0,
+            "quarantinedBytes": 0,
+            "quarantineLimitFiles": 2,
+            "quarantineLimitBytes": 4194304,
+            "pathState": "ok",
+            "lockState": "ok"
+          },
+          "keys": [
+            "samples",
+            "observed",
+            "unknown",
+            "totals",
+            "cost",
+            "damaged",
+            "integrity",
+            "state",
+            "reason",
+            "gaps",
+            "coverage",
+            "coverageBoundary",
+            "retention"
+          ]
+        },
+        "readerRows": 0,
+        "export": {
+          "ok": false,
+          "error": "该账号没有可导出的保留计量记录"
+        }
+      }
+    },
+    "staleGuard_json": {
+      "turnMs": [
+        1111,
+        799
+      ],
+      "persistence": {
+        "attempted": 2,
+        "persisted": 0,
+        "skipped": 2,
+        "reasons": {
+          "lock-busy": 2
+        }
+      },
+      "lockStillExists": true,
+      "guardStillExists": true,
+      "lockDirEntries": [
+        "d7570cf329e2dedf.lock",
+        "d7570cf329e2dedf.lock.reclaim"
+      ],
+      "outsideUnchanged": null,
+      "restart": {
+        "summary": {
+          "state": "ok",
+          "reason": null,
+          "samples": 1,
+          "observed": 1,
+          "unknown": 0,
+          "totals": {
+            "uncachedInputTokens": 5,
+            "outputTokens": 8,
+            "cacheReadTokens": 3,
+            "cacheWriteTokens": 1,
+            "totalTokens": 17
+          },
+          "gaps": {
+            "evictedOrMissingSamples": 0,
+            "duplicateSamples": 0,
+            "windowComplete": false
+          },
+          "damaged": 0,
+          "integrity": {
+            "readableFiles": 1,
+            "damagedFiles": 0,
+            "damagedLines": 0,
+            "invalidRows": 0,
+            "tornTail": false,
+            "unsafeFiles": 0,
+            "quarantinedFiles": 0,
+            "quarantinedBytes": 0,
+            "quarantineLimitFiles": 2,
+            "quarantineLimitBytes": 4194304,
+            "pathState": "ok",
+            "lockState": "ok"
+          },
+          "keys": [
+            "samples",
+            "observed",
+            "unknown",
+            "totals",
+            "cost",
+            "damaged",
+            "integrity",
+            "state",
+            "reason",
+            "gaps",
+            "coverage",
+            "coverageBoundary",
+            "retention"
+          ]
+        },
+        "readerRows": 1,
+        "export": {
+          "ok": true,
+          "rows": 1,
+          "state": "ok",
+          "gaps": {
+            "evictedOrMissingSamples": 0,
+            "duplicateSamples": 0,
+            "windowComplete": false
+          },
+          "integrity": {
+            "readableFiles": 1,
+            "damagedFiles": 0,
+            "damagedLines": 0,
+            "invalidRows": 0,
+            "tornTail": false,
+            "unsafeFiles": 0,
+            "quarantinedFiles": 0,
+            "quarantinedBytes": 0,
+            "quarantineLimitFiles": 2,
+            "quarantineLimitBytes": 4194304,
+            "pathState": "ok",
+            "lockState": "ok"
+          },
+          "keys": [
+            "kind",
+            "schema",
+            "evidence",
+            "coverageBoundary",
+            "state",
+            "integrity",
+            "gaps",
+            "note",
+            "rows"
+          ],
+          "rowKeys": [
+            "at",
+            "accountTag",
+            "generation",
+            "writer",
+            "sample",
+            "coverage",
+            "status",
+            "outcome",
+            "durationMs",
+            "usage",
+            "cost",
+            "costStatus",
+            "coverageBoundary"
+          ]
+        }
+      }
+    },
+    "staleGuard_empty": {
+      "turnMs": [
+        1102,
+        800
+      ],
+      "persistence": {
+        "attempted": 2,
+        "persisted": 0,
+        "skipped": 2,
+        "reasons": {
+          "lock-busy": 2
+        }
+      },
+      "lockStillExists": true,
+      "guardStillExists": true,
+      "lockDirEntries": [
+        "d7570cf329e2dedf.lock",
+        "d7570cf329e2dedf.lock.reclaim"
+      ],
+      "outsideUnchanged": null,
+      "restart": {
+        "summary": {
+          "state": "ok",
+          "reason": null,
+          "samples": 1,
+          "observed": 1,
+          "unknown": 0,
+          "totals": {
+            "uncachedInputTokens": 5,
+            "outputTokens": 8,
+            "cacheReadTokens": 3,
+            "cacheWriteTokens": 1,
+            "totalTokens": 17
+          },
+          "gaps": {
+            "evictedOrMissingSamples": 0,
+            "duplicateSamples": 0,
+            "windowComplete": false
+          },
+          "damaged": 0,
+          "integrity": {
+            "readableFiles": 1,
+            "damagedFiles": 0,
+            "damagedLines": 0,
+            "invalidRows": 0,
+            "tornTail": false,
+            "unsafeFiles": 0,
+            "quarantinedFiles": 0,
+            "quarantinedBytes": 0,
+            "quarantineLimitFiles": 2,
+            "quarantineLimitBytes": 4194304,
+            "pathState": "ok",
+            "lockState": "ok"
+          },
+          "keys": [
+            "samples",
+            "observed",
+            "unknown",
+            "totals",
+            "cost",
+            "damaged",
+            "integrity",
+            "state",
+            "reason",
+            "gaps",
+            "coverage",
+            "coverageBoundary",
+            "retention"
+          ]
+        },
+        "readerRows": 1,
+        "export": {
+          "ok": true,
+          "rows": 1,
+          "state": "ok",
+          "gaps": {
+            "evictedOrMissingSamples": 0,
+            "duplicateSamples": 0,
+            "windowComplete": false
+          },
+          "integrity": {
+            "readableFiles": 1,
+            "damagedFiles": 0,
+            "damagedLines": 0,
+            "invalidRows": 0,
+            "tornTail": false,
+            "unsafeFiles": 0,
+            "quarantinedFiles": 0,
+            "quarantinedBytes": 0,
+            "quarantineLimitFiles": 2,
+            "quarantineLimitBytes": 4194304,
+            "pathState": "ok",
+            "lockState": "ok"
+          },
+          "keys": [
+            "kind",
+            "schema",
+            "evidence",
+            "coverageBoundary",
+            "state",
+            "integrity",
+            "gaps",
+            "note",
+            "rows"
+          ],
+          "rowKeys": [
+            "at",
+            "accountTag",
+            "generation",
+            "writer",
+            "sample",
+            "coverage",
+            "status",
+            "outcome",
+            "durationMs",
+            "usage",
+            "cost",
+            "costStatus",
+            "coverageBoundary"
+          ]
+        }
+      }
+    },
+    "staleGuard_hardlink": {
+      "turnMs": [
+        1089,
+        800
+      ],
+      "persistence": {
+        "attempted": 2,
+        "persisted": 0,
+        "skipped": 2,
+        "reasons": {
+          "lock-busy": 2
+        }
+      },
+      "lockStillExists": true,
+      "guardStillExists": true,
+      "lockDirEntries": [
+        "d7570cf329e2dedf.lock",
+        "d7570cf329e2dedf.lock.reclaim"
+      ],
+      "outsideUnchanged": true,
+      "restart": {
+        "summary": {
+          "state": "ok",
+          "reason": null,
+          "samples": 1,
+          "observed": 1,
+          "unknown": 0,
+          "totals": {
+            "uncachedInputTokens": 5,
+            "outputTokens": 8,
+            "cacheReadTokens": 3,
+            "cacheWriteTokens": 1,
+            "totalTokens": 17
+          },
+          "gaps": {
+            "evictedOrMissingSamples": 0,
+            "duplicateSamples": 0,
+            "windowComplete": false
+          },
+          "damaged": 0,
+          "integrity": {
+            "readableFiles": 1,
+            "damagedFiles": 0,
+            "damagedLines": 0,
+            "invalidRows": 0,
+            "tornTail": false,
+            "unsafeFiles": 0,
+            "quarantinedFiles": 0,
+            "quarantinedBytes": 0,
+            "quarantineLimitFiles": 2,
+            "quarantineLimitBytes": 4194304,
+            "pathState": "ok",
+            "lockState": "ok"
+          },
+          "keys": [
+            "samples",
+            "observed",
+            "unknown",
+            "totals",
+            "cost",
+            "damaged",
+            "integrity",
+            "state",
+            "reason",
+            "gaps",
+            "coverage",
+            "coverageBoundary",
+            "retention"
+          ]
+        },
+        "readerRows": 1,
+        "export": {
+          "ok": true,
+          "rows": 1,
+          "state": "ok",
+          "gaps": {
+            "evictedOrMissingSamples": 0,
+            "duplicateSamples": 0,
+            "windowComplete": false
+          },
+          "integrity": {
+            "readableFiles": 1,
+            "damagedFiles": 0,
+            "damagedLines": 0,
+            "invalidRows": 0,
+            "tornTail": false,
+            "unsafeFiles": 0,
+            "quarantinedFiles": 0,
+            "quarantinedBytes": 0,
+            "quarantineLimitFiles": 2,
+            "quarantineLimitBytes": 4194304,
+            "pathState": "ok",
+            "lockState": "ok"
+          },
+          "keys": [
+            "kind",
+            "schema",
+            "evidence",
+            "coverageBoundary",
+            "state",
+            "integrity",
+            "gaps",
+            "note",
+            "rows"
+          ],
+          "rowKeys": [
+            "at",
+            "accountTag",
+            "generation",
+            "writer",
+            "sample",
+            "coverage",
+            "status",
+            "outcome",
+            "durationMs",
+            "usage",
+            "cost",
+            "costStatus",
+            "coverageBoundary"
+          ]
+        }
+      }
+    },
+    "pidReuseLiveOwner": {
+      "turnMs": 1081,
+      "persistence": {
+        "attempted": 1,
+        "persisted": 0,
+        "skipped": 1,
+        "reasons": {
+          "lock-busy": 1
+        }
+      },
+      "lockStillExists": true,
+      "lockContentPreserved": "{\"pid\":64580,\"token\":\"eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee\",\"at\":1}",
+      "restart": {
+        "summary": {
+          "state": "ok",
+          "reason": null,
+          "samples": 1,
+          "observed": 1,
+          "unknown": 0,
+          "totals": {
+            "uncachedInputTokens": 5,
+            "outputTokens": 8,
+            "cacheReadTokens": 3,
+            "cacheWriteTokens": 1,
+            "totalTokens": 17
+          },
+          "gaps": {
+            "evictedOrMissingSamples": 0,
+            "duplicateSamples": 0,
+            "windowComplete": false
+          },
+          "damaged": 0,
+          "integrity": {
+            "readableFiles": 1,
+            "damagedFiles": 0,
+            "damagedLines": 0,
+            "invalidRows": 0,
+            "tornTail": false,
+            "unsafeFiles": 0,
+            "quarantinedFiles": 0,
+            "quarantinedBytes": 0,
+            "quarantineLimitFiles": 2,
+            "quarantineLimitBytes": 4194304,
+            "pathState": "ok",
+            "lockState": "ok"
+          },
+          "keys": [
+            "samples",
+            "observed",
+            "unknown",
+            "totals",
+            "cost",
+            "damaged",
+            "integrity",
+            "state",
+            "reason",
+            "gaps",
+            "coverage",
+            "coverageBoundary",
+            "retention"
+          ]
+        },
+        "readerRows": 1,
+        "export": {
+          "ok": true,
+          "rows": 1,
+          "state": "ok",
+          "gaps": {
+            "evictedOrMissingSamples": 0,
+            "duplicateSamples": 0,
+            "windowComplete": false
+          },
+          "integrity": {
+            "readableFiles": 1,
+            "damagedFiles": 0,
+            "damagedLines": 0,
+            "invalidRows": 0,
+            "tornTail": false,
+            "unsafeFiles": 0,
+            "quarantinedFiles": 0,
+            "quarantinedBytes": 0,
+            "quarantineLimitFiles": 2,
+            "quarantineLimitBytes": 4194304,
+            "pathState": "ok",
+            "lockState": "ok"
+          },
+          "keys": [
+            "kind",
+            "schema",
+            "evidence",
+            "coverageBoundary",
+            "state",
+            "integrity",
+            "gaps",
+            "note",
+            "rows"
+          ],
+          "rowKeys": [
+            "at",
+            "accountTag",
+            "generation",
+            "writer",
+            "sample",
+            "coverage",
+            "status",
+            "outcome",
+            "durationMs",
+            "usage",
+            "cost",
+            "costStatus",
+            "coverageBoundary"
+          ]
+        }
+      }
+    },
+    "deadPidRecovery_json": {
+      "turnMs": 242,
+      "deadPidAlive": false,
+      "persistence": {
+        "attempted": 1,
+        "persisted": 1,
+        "skipped": 0,
+        "reasons": {}
+      },
+      "lockDirEntries": [],
+      "restart": {
+        "summary": {
+          "state": "ok",
+          "reason": null,
+          "samples": 1,
+          "observed": 1,
+          "unknown": 0,
+          "totals": {
+            "uncachedInputTokens": 5,
+            "outputTokens": 8,
+            "cacheReadTokens": 3,
+            "cacheWriteTokens": 1,
+            "totalTokens": 17
+          },
+          "gaps": {
+            "evictedOrMissingSamples": 0,
+            "duplicateSamples": 0,
+            "windowComplete": false
+          },
+          "damaged": 0,
+          "integrity": {
+            "readableFiles": 1,
+            "damagedFiles": 0,
+            "damagedLines": 0,
+            "invalidRows": 0,
+            "tornTail": false,
+            "unsafeFiles": 0,
+            "quarantinedFiles": 0,
+            "quarantinedBytes": 0,
+            "quarantineLimitFiles": 2,
+            "quarantineLimitBytes": 4194304,
+            "pathState": "ok",
+            "lockState": "ok"
+          },
+          "keys": [
+            "samples",
+            "observed",
+            "unknown",
+            "totals",
+            "cost",
+            "damaged",
+            "integrity",
+            "state",
+            "reason",
+            "gaps",
+            "coverage",
+            "coverageBoundary",
+            "retention"
+          ]
+        },
+        "readerRows": 1,
+        "export": {
+          "ok": true,
+          "rows": 1,
+          "state": "ok",
+          "gaps": {
+            "evictedOrMissingSamples": 0,
+            "duplicateSamples": 0,
+            "windowComplete": false
+          },
+          "integrity": {
+            "readableFiles": 1,
+            "damagedFiles": 0,
+            "damagedLines": 0,
+            "invalidRows": 0,
+            "tornTail": false,
+            "unsafeFiles": 0,
+            "quarantinedFiles": 0,
+            "quarantinedBytes": 0,
+            "quarantineLimitFiles": 2,
+            "quarantineLimitBytes": 4194304,
+            "pathState": "ok",
+            "lockState": "ok"
+          },
+          "keys": [
+            "kind",
+            "schema",
+            "evidence",
+            "coverageBoundary",
+            "state",
+            "integrity",
+            "gaps",
+            "note",
+            "rows"
+          ],
+          "rowKeys": [
+            "at",
+            "accountTag",
+            "generation",
+            "writer",
+            "sample",
+            "coverage",
+            "status",
+            "outcome",
+            "durationMs",
+            "usage",
+            "cost",
+            "costStatus",
+            "coverageBoundary"
+          ]
+        }
+      }
+    },
+    "deadPidRecovery_legacy": {
+      "turnMs": 258,
+      "deadPidAlive": false,
+      "persistence": {
+        "attempted": 1,
+        "persisted": 1,
+        "skipped": 0,
+        "reasons": {}
+      },
+      "lockDirEntries": [],
+      "restart": {
+        "summary": {
+          "state": "ok",
+          "reason": null,
+          "samples": 1,
+          "observed": 1,
+          "unknown": 0,
+          "totals": {
+            "uncachedInputTokens": 5,
+            "outputTokens": 8,
+            "cacheReadTokens": 3,
+            "cacheWriteTokens": 1,
+            "totalTokens": 17
+          },
+          "gaps": {
+            "evictedOrMissingSamples": 0,
+            "duplicateSamples": 0,
+            "windowComplete": false
+          },
+          "damaged": 0,
+          "integrity": {
+            "readableFiles": 1,
+            "damagedFiles": 0,
+            "damagedLines": 0,
+            "invalidRows": 0,
+            "tornTail": false,
+            "unsafeFiles": 0,
+            "quarantinedFiles": 0,
+            "quarantinedBytes": 0,
+            "quarantineLimitFiles": 2,
+            "quarantineLimitBytes": 4194304,
+            "pathState": "ok",
+            "lockState": "ok"
+          },
+          "keys": [
+            "samples",
+            "observed",
+            "unknown",
+            "totals",
+            "cost",
+            "damaged",
+            "integrity",
+            "state",
+            "reason",
+            "gaps",
+            "coverage",
+            "coverageBoundary",
+            "retention"
+          ]
+        },
+        "readerRows": 1,
+        "export": {
+          "ok": true,
+          "rows": 1,
+          "state": "ok",
+          "gaps": {
+            "evictedOrMissingSamples": 0,
+            "duplicateSamples": 0,
+            "windowComplete": false
+          },
+          "integrity": {
+            "readableFiles": 1,
+            "damagedFiles": 0,
+            "damagedLines": 0,
+            "invalidRows": 0,
+            "tornTail": false,
+            "unsafeFiles": 0,
+            "quarantinedFiles": 0,
+            "quarantinedBytes": 0,
+            "quarantineLimitFiles": 2,
+            "quarantineLimitBytes": 4194304,
+            "pathState": "ok",
+            "lockState": "ok"
+          },
+          "keys": [
+            "kind",
+            "schema",
+            "evidence",
+            "coverageBoundary",
+            "state",
+            "integrity",
+            "gaps",
+            "note",
+            "rows"
+          ],
+          "rowKeys": [
+            "at",
+            "accountTag",
+            "generation",
+            "writer",
+            "sample",
+            "coverage",
+            "status",
+            "outcome",
+            "durationMs",
+            "usage",
+            "cost",
+            "costStatus",
+            "coverageBoundary"
+          ]
+        }
+      }
+    },
+    "skippedWriteRestart": {
+      "turnMs": 1082,
+      "persistenceDuring": {
+        "attempted": 1,
+        "persisted": 0,
+        "skipped": 1,
+        "reasons": {
+          "lock-busy": 1
+        }
+      },
+      "actualLostSamples": 1,
+      "afterRestart": {
+        "summary": {
+          "state": "ok",
+          "reason": null,
+          "samples": 1,
+          "observed": 1,
+          "unknown": 0,
+          "totals": {
+            "uncachedInputTokens": 5,
+            "outputTokens": 8,
+            "cacheReadTokens": 3,
+            "cacheWriteTokens": 1,
+            "totalTokens": 17
+          },
+          "gaps": {
+            "evictedOrMissingSamples": 0,
+            "duplicateSamples": 0,
+            "windowComplete": false
+          },
+          "damaged": 0,
+          "integrity": {
+            "readableFiles": 1,
+            "damagedFiles": 0,
+            "damagedLines": 0,
+            "invalidRows": 0,
+            "tornTail": false,
+            "unsafeFiles": 0,
+            "quarantinedFiles": 0,
+            "quarantinedBytes": 0,
+            "quarantineLimitFiles": 2,
+            "quarantineLimitBytes": 4194304,
+            "pathState": "ok",
+            "lockState": "ok"
+          },
+          "keys": [
+            "samples",
+            "observed",
+            "unknown",
+            "totals",
+            "cost",
+            "damaged",
+            "integrity",
+            "state",
+            "reason",
+            "gaps",
+            "coverage",
+            "coverageBoundary",
+            "retention"
+          ]
+        },
+        "readerRows": 1,
+        "export": {
+          "ok": true,
+          "rows": 1,
+          "state": "ok",
+          "gaps": {
+            "evictedOrMissingSamples": 0,
+            "duplicateSamples": 0,
+            "windowComplete": false
+          },
+          "integrity": {
+            "readableFiles": 1,
+            "damagedFiles": 0,
+            "damagedLines": 0,
+            "invalidRows": 0,
+            "tornTail": false,
+            "unsafeFiles": 0,
+            "quarantinedFiles": 0,
+            "quarantinedBytes": 0,
+            "quarantineLimitFiles": 2,
+            "quarantineLimitBytes": 4194304,
+            "pathState": "ok",
+            "lockState": "ok"
+          },
+          "keys": [
+            "kind",
+            "schema",
+            "evidence",
+            "coverageBoundary",
+            "state",
+            "integrity",
+            "gaps",
+            "note",
+            "rows"
+          ],
+          "rowKeys": [
+            "at",
+            "accountTag",
+            "generation",
+            "writer",
+            "sample",
+            "coverage",
+            "status",
+            "outcome",
+            "durationMs",
+            "usage",
+            "cost",
+            "costStatus",
+            "coverageBoundary"
+          ]
+        }
+      }
+    },
+    "windowEviction": {
+      "actualTurnsWritten": 4,
+      "retainedRows": 2,
+      "retainedSamples": [
+        "bbbbbbbb:2",
+        "bbbbbbbb:3"
+      ],
+      "writersRetained": [
+        "bbbbbbbb"
+      ],
+      "writerAaaaaaaaaPresent": false,
+      "gapsReported": {
+        "evictedOrMissingSamples": 1,
+        "duplicateSamples": 0,
+        "windowComplete": false
+      },
+      "actualMissingSamples": 2,
+      "windowComplete": false,
+      "restart": {
+        "summary": {
+          "state": "ok",
+          "reason": null,
+          "samples": 2,
+          "observed": 2,
+          "unknown": 0,
+          "totals": {
+            "uncachedInputTokens": 10,
+            "outputTokens": 16,
+            "cacheReadTokens": 6,
+            "cacheWriteTokens": 2,
+            "totalTokens": 34
+          },
+          "gaps": {
+            "evictedOrMissingSamples": 1,
+            "duplicateSamples": 0,
+            "windowComplete": false
+          },
+          "damaged": 0,
+          "integrity": {
+            "readableFiles": 2,
+            "damagedFiles": 0,
+            "damagedLines": 0,
+            "invalidRows": 0,
+            "tornTail": false,
+            "unsafeFiles": 0,
+            "quarantinedFiles": 0,
+            "quarantinedBytes": 0,
+            "quarantineLimitFiles": 2,
+            "quarantineLimitBytes": 4194304,
+            "pathState": "ok",
+            "lockState": "ok"
+          },
+          "keys": [
+            "samples",
+            "observed",
+            "unknown",
+            "totals",
+            "cost",
+            "damaged",
+            "integrity",
+            "state",
+            "reason",
+            "gaps",
+            "coverage",
+            "coverageBoundary",
+            "retention"
+          ]
+        },
+        "readerRows": 2,
+        "export": {
+          "ok": true,
+          "rows": 2,
+          "state": "ok",
+          "gaps": {
+            "evictedOrMissingSamples": 1,
+            "duplicateSamples": 0,
+            "windowComplete": false
+          },
+          "integrity": {
+            "readableFiles": 2,
+            "damagedFiles": 0,
+            "damagedLines": 0,
+            "invalidRows": 0,
+            "tornTail": false,
+            "unsafeFiles": 0,
+            "quarantinedFiles": 0,
+            "quarantinedBytes": 0,
+            "quarantineLimitFiles": 2,
+            "quarantineLimitBytes": 4194304,
+            "pathState": "ok",
+            "lockState": "ok"
+          },
+          "keys": [
+            "kind",
+            "schema",
+            "evidence",
+            "coverageBoundary",
+            "state",
+            "integrity",
+            "gaps",
+            "note",
+            "rows"
+          ],
+          "rowKeys": [
+            "at",
+            "accountTag",
+            "generation",
+            "writer",
+            "sample",
+            "coverage",
+            "status",
+            "outcome",
+            "durationMs",
+            "usage",
+            "cost",
+            "costStatus",
+            "coverageBoundary"
+          ]
+        }
+      }
+    },
+    "quarantineBoundsHistory": {
+      "limits": {
+        "files": 2,
+        "bytes": 4194304
+      },
+      "payloadEach": 2097152,
+      "rounds": [
+        {
+          "round": 1,
+          "quarantineFiles": 1,
+          "quarantineBytes": 2097152,
+          "names": [
+            "d7570cf329e2dedf.jsonl.old.quarantine-11112222-e7e0"
+          ]
+        },
+        {
+          "round": 2,
+          "quarantineFiles": 2,
+          "quarantineBytes": 4194304,
+          "names": [
+            "d7570cf329e2dedf.jsonl.old.quarantine-11112222-e5ba",
+            "d7570cf329e2dedf.jsonl.old.quarantine-11112222-e7e0"
+          ]
+        },
+        {
+          "round": 3,
+          "quarantineFiles": 2,
+          "quarantineBytes": 4194304,
+          "names": [
+            "d7570cf329e2dedf.jsonl.old.quarantine-11112222-e5ba",
+            "d7570cf329e2dedf.jsonl.old.quarantine-11112222-fe5f"
+          ]
+        },
+        {
+          "round": 4,
+          "quarantineFiles": 2,
+          "quarantineBytes": 4194304,
+          "names": [
+            "d7570cf329e2dedf.jsonl.old.quarantine-11112222-515a",
+            "d7570cf329e2dedf.jsonl.old.quarantine-11112222-fe5f"
+          ]
+        }
+      ],
+      "restart": {
+        "summary": {
+          "state": "quarantined",
+          "reason": null,
+          "samples": 2,
+          "observed": 2,
+          "unknown": 0,
+          "totals": {
+            "uncachedInputTokens": 10,
+            "outputTokens": 16,
+            "cacheReadTokens": 6,
+            "cacheWriteTokens": 2,
+            "totalTokens": 34
+          },
+          "gaps": {
+            "evictedOrMissingSamples": 3,
+            "duplicateSamples": 0,
+            "windowComplete": false
+          },
+          "damaged": 0,
+          "integrity": {
+            "readableFiles": 2,
+            "damagedFiles": 0,
+            "damagedLines": 0,
+            "invalidRows": 0,
+            "tornTail": false,
+            "unsafeFiles": 0,
+            "quarantinedFiles": 2,
+            "quarantinedBytes": 4194304,
+            "quarantineLimitFiles": 2,
+            "quarantineLimitBytes": 4194304,
+            "pathState": "ok",
+            "lockState": "ok"
+          },
+          "keys": [
+            "samples",
+            "observed",
+            "unknown",
+            "totals",
+            "cost",
+            "damaged",
+            "integrity",
+            "state",
+            "reason",
+            "gaps",
+            "coverage",
+            "coverageBoundary",
+            "retention"
+          ]
+        },
+        "readerRows": 2,
+        "export": {
+          "ok": true,
+          "rows": 2,
+          "state": "quarantined",
+          "gaps": {
+            "evictedOrMissingSamples": 3,
+            "duplicateSamples": 0,
+            "windowComplete": false
+          },
+          "integrity": {
+            "readableFiles": 2,
+            "damagedFiles": 0,
+            "damagedLines": 0,
+            "invalidRows": 0,
+            "tornTail": false,
+            "unsafeFiles": 0,
+            "quarantinedFiles": 2,
+            "quarantinedBytes": 4194304,
+            "quarantineLimitFiles": 2,
+            "quarantineLimitBytes": 4194304,
+            "pathState": "ok",
+            "lockState": "ok"
+          },
+          "keys": [
+            "kind",
+            "schema",
+            "evidence",
+            "coverageBoundary",
+            "state",
+            "integrity",
+            "gaps",
+            "note",
+            "rows"
+          ],
+          "rowKeys": [
+            "at",
+            "accountTag",
+            "generation",
+            "writer",
+            "sample",
+            "coverage",
+            "status",
+            "outcome",
+            "durationMs",
+            "usage",
+            "cost",
+            "costStatus",
+            "coverageBoundary"
+          ]
+        }
+      },
+      "historyVisible": false,
+      "stateKeys": [
+        "samples",
+        "observed",
+        "unknown",
+        "totals",
+        "cost",
+        "damaged",
+        "integrity",
+        "state",
+        "reason",
+        "gaps",
+        "coverage",
+        "coverageBoundary",
+        "retention"
+      ],
+      "exportKeys": [
+        "kind",
+        "schema",
+        "evidence",
+        "coverageBoundary",
+        "state",
+        "integrity",
+        "gaps",
+        "note",
+        "rows"
+      ]
+    },
+    "semanticsMatrix": {
+      "missing": {
+        "summary": {
+          "state": "missing",
+          "reason": "ledger-dir-missing",
+          "samples": 0,
+          "observed": 0,
+          "unknown": 0,
+          "totals": {
+            "uncachedInputTokens": null,
+            "outputTokens": null,
+            "cacheReadTokens": null,
+            "cacheWriteTokens": null,
+            "totalTokens": null
+          },
+          "gaps": {
+            "evictedOrMissingSamples": 0,
+            "duplicateSamples": 0,
+            "windowComplete": false
+          },
+          "damaged": 0,
+          "integrity": {
+            "readableFiles": 0,
+            "damagedFiles": 0,
+            "damagedLines": 0,
+            "invalidRows": 0,
+            "tornTail": false,
+            "unsafeFiles": 0,
+            "quarantinedFiles": 0,
+            "quarantinedBytes": 0,
+            "quarantineLimitFiles": 2,
+            "quarantineLimitBytes": 4194304,
+            "pathState": "missing",
+            "lockState": "ok"
+          },
+          "keys": [
+            "samples",
+            "observed",
+            "unknown",
+            "totals",
+            "cost",
+            "damaged",
+            "integrity",
+            "state",
+            "reason",
+            "gaps",
+            "coverage",
+            "coverageBoundary",
+            "retention"
+          ]
+        },
+        "readerRows": 0,
+        "export": {
+          "ok": false,
+          "error": "未找到 QQ 前台保留账本目录"
+        }
+      },
+      "emptyFile": {
+        "summary": {
+          "state": "ok",
+          "reason": null,
+          "samples": 0,
+          "observed": 0,
+          "unknown": 0,
+          "totals": {
+            "uncachedInputTokens": null,
+            "outputTokens": null,
+            "cacheReadTokens": null,
+            "cacheWriteTokens": null,
+            "totalTokens": null
+          },
+          "gaps": {
+            "evictedOrMissingSamples": 0,
+            "duplicateSamples": 0,
+            "windowComplete": false
+          },
+          "damaged": 0,
+          "integrity": {
+            "readableFiles": 1,
+            "damagedFiles": 0,
+            "damagedLines": 0,
+            "invalidRows": 0,
+            "tornTail": false,
+            "unsafeFiles": 0,
+            "quarantinedFiles": 0,
+            "quarantinedBytes": 0,
+            "quarantineLimitFiles": 2,
+            "quarantineLimitBytes": 4194304,
+            "pathState": "ok",
+            "lockState": "ok"
+          },
+          "keys": [
+            "samples",
+            "observed",
+            "unknown",
+            "totals",
+            "cost",
+            "damaged",
+            "integrity",
+            "state",
+            "reason",
+            "gaps",
+            "coverage",
+            "coverageBoundary",
+            "retention"
+          ]
+        },
+        "readerRows": 0,
+        "export": {
+          "ok": false,
+          "error": "该账号没有可导出的保留计量记录"
+        }
+      },
+      "blankFile": {
+        "summary": {
+          "state": "ok",
+          "reason": null,
+          "samples": 0,
+          "observed": 0,
+          "unknown": 0,
+          "totals": {
+            "uncachedInputTokens": null,
+            "outputTokens": null,
+            "cacheReadTokens": null,
+            "cacheWriteTokens": null,
+            "totalTokens": null
+          },
+          "gaps": {
+            "evictedOrMissingSamples": 0,
+            "duplicateSamples": 0,
+            "windowComplete": false
+          },
+          "damaged": 0,
+          "integrity": {
+            "readableFiles": 1,
+            "damagedFiles": 0,
+            "damagedLines": 0,
+            "invalidRows": 0,
+            "tornTail": false,
+            "unsafeFiles": 0,
+            "quarantinedFiles": 0,
+            "quarantinedBytes": 0,
+            "quarantineLimitFiles": 2,
+            "quarantineLimitBytes": 4194304,
+            "pathState": "ok",
+            "lockState": "ok"
+          },
+          "keys": [
+            "samples",
+            "observed",
+            "unknown",
+            "totals",
+            "cost",
+            "damaged",
+            "integrity",
+            "state",
+            "reason",
+            "gaps",
+            "coverage",
+            "coverageBoundary",
+            "retention"
+          ]
+        },
+        "readerRows": 0,
+        "export": {
+          "ok": false,
+          "error": "该账号没有可导出的保留计量记录"
+        }
+      },
+      "unknownOnly": {
+        "summary": {
+          "state": "ok",
+          "reason": null,
+          "samples": 1,
+          "observed": 0,
+          "unknown": 1,
+          "totals": {
+            "uncachedInputTokens": null,
+            "outputTokens": null,
+            "cacheReadTokens": null,
+            "cacheWriteTokens": null,
+            "totalTokens": null
+          },
+          "gaps": {
+            "evictedOrMissingSamples": 0,
+            "duplicateSamples": 0,
+            "windowComplete": false
+          },
+          "damaged": 0,
+          "integrity": {
+            "readableFiles": 1,
+            "damagedFiles": 0,
+            "damagedLines": 0,
+            "invalidRows": 0,
+            "tornTail": false,
+            "unsafeFiles": 0,
+            "quarantinedFiles": 0,
+            "quarantinedBytes": 0,
+            "quarantineLimitFiles": 2,
+            "quarantineLimitBytes": 4194304,
+            "pathState": "ok",
+            "lockState": "ok"
+          },
+          "keys": [
+            "samples",
+            "observed",
+            "unknown",
+            "totals",
+            "cost",
+            "damaged",
+            "integrity",
+            "state",
+            "reason",
+            "gaps",
+            "coverage",
+            "coverageBoundary",
+            "retention"
+          ]
+        },
+        "readerRows": 1,
+        "export": {
+          "ok": true,
+          "rows": 1,
+          "state": "ok",
+          "gaps": {
+            "evictedOrMissingSamples": 0,
+            "duplicateSamples": 0,
+            "windowComplete": false
+          },
+          "integrity": {
+            "readableFiles": 1,
+            "damagedFiles": 0,
+            "damagedLines": 0,
+            "invalidRows": 0,
+            "tornTail": false,
+            "unsafeFiles": 0,
+            "quarantinedFiles": 0,
+            "quarantinedBytes": 0,
+            "quarantineLimitFiles": 2,
+            "quarantineLimitBytes": 4194304,
+            "pathState": "ok",
+            "lockState": "ok"
+          },
+          "keys": [
+            "kind",
+            "schema",
+            "evidence",
+            "coverageBoundary",
+            "state",
+            "integrity",
+            "gaps",
+            "note",
+            "rows"
+          ],
+          "rowKeys": [
+            "at",
+            "accountTag",
+            "generation",
+            "writer",
+            "sample",
+            "coverage",
+            "status",
+            "outcome",
+            "durationMs",
+            "usage",
+            "cost",
+            "costStatus",
+            "coverageBoundary"
+          ]
+        }
+      },
+      "actualZero": {
+        "summary": {
+          "state": "ok",
+          "reason": null,
+          "samples": 1,
+          "observed": 1,
+          "unknown": 0,
+          "totals": {
+            "uncachedInputTokens": 0,
+            "outputTokens": 0,
+            "cacheReadTokens": 0,
+            "cacheWriteTokens": 0,
+            "totalTokens": 0
+          },
+          "gaps": {
+            "evictedOrMissingSamples": 0,
+            "duplicateSamples": 0,
+            "windowComplete": false
+          },
+          "damaged": 0,
+          "integrity": {
+            "readableFiles": 1,
+            "damagedFiles": 0,
+            "damagedLines": 0,
+            "invalidRows": 0,
+            "tornTail": false,
+            "unsafeFiles": 0,
+            "quarantinedFiles": 0,
+            "quarantinedBytes": 0,
+            "quarantineLimitFiles": 2,
+            "quarantineLimitBytes": 4194304,
+            "pathState": "ok",
+            "lockState": "ok"
+          },
+          "keys": [
+            "samples",
+            "observed",
+            "unknown",
+            "totals",
+            "cost",
+            "damaged",
+            "integrity",
+            "state",
+            "reason",
+            "gaps",
+            "coverage",
+            "coverageBoundary",
+            "retention"
+          ]
+        },
+        "readerRows": 1,
+        "export": {
+          "ok": true,
+          "rows": 1,
+          "state": "ok",
+          "gaps": {
+            "evictedOrMissingSamples": 0,
+            "duplicateSamples": 0,
+            "windowComplete": false
+          },
+          "integrity": {
+            "readableFiles": 1,
+            "damagedFiles": 0,
+            "damagedLines": 0,
+            "invalidRows": 0,
+            "tornTail": false,
+            "unsafeFiles": 0,
+            "quarantinedFiles": 0,
+            "quarantinedBytes": 0,
+            "quarantineLimitFiles": 2,
+            "quarantineLimitBytes": 4194304,
+            "pathState": "ok",
+            "lockState": "ok"
+          },
+          "keys": [
+            "kind",
+            "schema",
+            "evidence",
+            "coverageBoundary",
+            "state",
+            "integrity",
+            "gaps",
+            "note",
+            "rows"
+          ],
+          "rowKeys": [
+            "at",
+            "accountTag",
+            "generation",
+            "writer",
+            "sample",
+            "coverage",
+            "status",
+            "outcome",
+            "durationMs",
+            "usage",
+            "cost",
+            "costStatus",
+            "coverageBoundary"
+          ]
+        }
+      },
+      "tornTail": {
+        "summary": {
+          "state": "damaged",
+          "reason": null,
+          "samples": 1,
+          "observed": 1,
+          "unknown": 0,
+          "totals": {
+            "uncachedInputTokens": null,
+            "outputTokens": null,
+            "cacheReadTokens": null,
+            "cacheWriteTokens": null,
+            "totalTokens": null
+          },
+          "gaps": {
+            "evictedOrMissingSamples": 0,
+            "duplicateSamples": 0,
+            "windowComplete": false
+          },
+          "damaged": 1,
+          "integrity": {
+            "readableFiles": 1,
+            "damagedFiles": 0,
+            "damagedLines": 1,
+            "invalidRows": 0,
+            "tornTail": true,
+            "unsafeFiles": 0,
+            "quarantinedFiles": 0,
+            "quarantinedBytes": 0,
+            "quarantineLimitFiles": 2,
+            "quarantineLimitBytes": 4194304,
+            "pathState": "ok",
+            "lockState": "ok"
+          },
+          "keys": [
+            "samples",
+            "observed",
+            "unknown",
+            "totals",
+            "cost",
+            "damaged",
+            "integrity",
+            "state",
+            "reason",
+            "gaps",
+            "coverage",
+            "coverageBoundary",
+            "retention"
+          ]
+        },
+        "readerRows": 1,
+        "export": {
+          "ok": false,
+          "error": "QQ 账本第 2 行解析失败"
+        }
+      },
+      "damagedJson": {
+        "summary": {
+          "state": "damaged",
+          "reason": null,
+          "samples": 1,
+          "observed": 1,
+          "unknown": 0,
+          "totals": {
+            "uncachedInputTokens": null,
+            "outputTokens": null,
+            "cacheReadTokens": null,
+            "cacheWriteTokens": null,
+            "totalTokens": null
+          },
+          "gaps": {
+            "evictedOrMissingSamples": 0,
+            "duplicateSamples": 0,
+            "windowComplete": false
+          },
+          "damaged": 1,
+          "integrity": {
+            "readableFiles": 1,
+            "damagedFiles": 0,
+            "damagedLines": 1,
+            "invalidRows": 0,
+            "tornTail": false,
+            "unsafeFiles": 0,
+            "quarantinedFiles": 0,
+            "quarantinedBytes": 0,
+            "quarantineLimitFiles": 2,
+            "quarantineLimitBytes": 4194304,
+            "pathState": "ok",
+            "lockState": "ok"
+          },
+          "keys": [
+            "samples",
+            "observed",
+            "unknown",
+            "totals",
+            "cost",
+            "damaged",
+            "integrity",
+            "state",
+            "reason",
+            "gaps",
+            "coverage",
+            "coverageBoundary",
+            "retention"
+          ]
+        },
+        "readerRows": 1,
+        "export": {
+          "ok": false,
+          "error": "QQ 账本第 2 行解析失败"
+        }
+      },
+      "ledgerDirJunction": {
+        "summary": {
+          "state": "unsafe",
+          "reason": "ledger-dir-not-directory",
+          "samples": 0,
+          "observed": 0,
+          "unknown": 0,
+          "totals": {
+            "uncachedInputTokens": null,
+            "outputTokens": null,
+            "cacheReadTokens": null,
+            "cacheWriteTokens": null,
+            "totalTokens": null
+          },
+          "gaps": {
+            "evictedOrMissingSamples": 0,
+            "duplicateSamples": 0,
+            "windowComplete": false
+          },
+          "damaged": 1,
+          "integrity": {
+            "readableFiles": 0,
+            "damagedFiles": 1,
+            "damagedLines": 0,
+            "invalidRows": 0,
+            "tornTail": false,
+            "unsafeFiles": 1,
+            "quarantinedFiles": 0,
+            "quarantinedBytes": 0,
+            "quarantineLimitFiles": 2,
+            "quarantineLimitBytes": 4194304,
+            "pathState": "unsafe",
+            "lockState": "unknown"
+          },
+          "keys": [
+            "samples",
+            "observed",
+            "unknown",
+            "totals",
+            "cost",
+            "damaged",
+            "integrity",
+            "state",
+            "reason",
+            "gaps",
+            "coverage",
+            "coverageBoundary",
+            "retention"
+          ]
+        },
+        "readerRows": 0,
+        "export": {
+          "ok": false,
+          "error": "账本目录不是普通目录"
+        }
+      },
+      "lockDirJunction": {
+        "summary": {
+          "state": "unsafe",
+          "reason": "lock-path-unsafe",
+          "samples": 0,
+          "observed": 0,
+          "unknown": 0,
+          "totals": {
+            "uncachedInputTokens": null,
+            "outputTokens": null,
+            "cacheReadTokens": null,
+            "cacheWriteTokens": null,
+            "totalTokens": null
+          },
+          "gaps": {
+            "evictedOrMissingSamples": 0,
+            "duplicateSamples": 0,
+            "windowComplete": false
+          },
+          "damaged": 1,
+          "integrity": {
+            "readableFiles": 0,
+            "damagedFiles": 1,
+            "damagedLines": 0,
+            "invalidRows": 0,
+            "tornTail": false,
+            "unsafeFiles": 1,
+            "quarantinedFiles": 0,
+            "quarantinedBytes": 0,
+            "quarantineLimitFiles": 2,
+            "quarantineLimitBytes": 4194304,
+            "pathState": "ok",
+            "lockState": "unsafe"
+          },
+          "keys": [
+            "samples",
+            "observed",
+            "unknown",
+            "totals",
+            "cost",
+            "damaged",
+            "integrity",
+            "state",
+            "reason",
+            "gaps",
+            "coverage",
+            "coverageBoundary",
+            "retention"
+          ]
+        },
+        "readerRows": 0,
+        "export": {
+          "ok": false,
+          "error": "QQ 前台保留账本锁路径不安全"
+        }
+      },
+      "extraFields": {
+        "summary": {
+          "state": "ok",
+          "reason": null,
+          "samples": 1,
+          "observed": 1,
+          "unknown": 0,
+          "totals": {
+            "uncachedInputTokens": 5,
+            "outputTokens": 2,
+            "cacheReadTokens": 0,
+            "cacheWriteTokens": 0,
+            "totalTokens": 7
+          },
+          "gaps": {
+            "evictedOrMissingSamples": 0,
+            "duplicateSamples": 0,
+            "windowComplete": false
+          },
+          "damaged": 0,
+          "integrity": {
+            "readableFiles": 1,
+            "damagedFiles": 0,
+            "damagedLines": 0,
+            "invalidRows": 0,
+            "tornTail": false,
+            "unsafeFiles": 0,
+            "quarantinedFiles": 0,
+            "quarantinedBytes": 0,
+            "quarantineLimitFiles": 2,
+            "quarantineLimitBytes": 4194304,
+            "pathState": "ok",
+            "lockState": "ok"
+          },
+          "keys": [
+            "samples",
+            "observed",
+            "unknown",
+            "totals",
+            "cost",
+            "damaged",
+            "integrity",
+            "state",
+            "reason",
+            "gaps",
+            "coverage",
+            "coverageBoundary",
+            "retention"
+          ]
+        },
+        "readerRows": 1,
+        "export": {
+          "ok": true,
+          "rows": 1,
+          "state": "ok",
+          "gaps": {
+            "evictedOrMissingSamples": 0,
+            "duplicateSamples": 0,
+            "windowComplete": false
+          },
+          "integrity": {
+            "readableFiles": 1,
+            "damagedFiles": 0,
+            "damagedLines": 0,
+            "invalidRows": 0,
+            "tornTail": false,
+            "unsafeFiles": 0,
+            "quarantinedFiles": 0,
+            "quarantinedBytes": 0,
+            "quarantineLimitFiles": 2,
+            "quarantineLimitBytes": 4194304,
+            "pathState": "ok",
+            "lockState": "ok"
+          },
+          "keys": [
+            "kind",
+            "schema",
+            "evidence",
+            "coverageBoundary",
+            "state",
+            "integrity",
+            "gaps",
+            "note",
+            "rows"
+          ],
+          "rowKeys": [
+            "at",
+            "accountTag",
+            "generation",
+            "writer",
+            "sample",
+            "coverage",
+            "status",
+            "outcome",
+            "durationMs",
+            "usage",
+            "cost",
+            "costStatus",
+            "coverageBoundary"
+          ]
+        },
+        "canaryInReaderSummaryExport": false
+      }
+    },
+    "consistency": {
+      "summarySamples": 2,
+      "readerRows": 2,
+      "exportRows": 2,
+      "state": "ok",
+      "exportState": "ok",
+      "gapsEqual": true,
+      "quarantineEqual": true,
+      "summaryKeys": [
+        "samples",
+        "observed",
+        "unknown",
+        "totals",
+        "cost",
+        "damaged",
+        "integrity",
+        "state",
+        "reason",
+        "gaps",
+        "coverage",
+        "coverageBoundary",
+        "retention"
+      ],
+      "exportKeys": [
+        "kind",
+        "schema",
+        "evidence",
+        "coverageBoundary",
+        "state",
+        "integrity",
+        "gaps",
+        "note",
+        "rows"
+      ],
+      "rowKeys": [
+        "at",
+        "accountTag",
+        "generation",
+        "writer",
+        "sample",
+        "coverage",
+        "status",
+        "outcome",
+        "durationMs",
+        "usage",
+        "cost",
+        "costStatus",
+        "coverageBoundary"
+      ]
+    }
+  }
+}

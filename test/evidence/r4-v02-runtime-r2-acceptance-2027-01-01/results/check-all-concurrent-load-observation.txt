@@ -1,0 +1,5 @@
+Observation only (not the canonical gate run):
+When node scripts/check-all.mjs was executed concurrently with a separate node --test test/t02-*.test.mjs run on the same machine, 453/462 tests passed and 9 failed.
+All nine failures involved T02 tests whose first Windows ACL helper call timed out under CPU contention and recorded acl-unverified (safe fail-closed: no unsafe ledger write), e.g. R2 lock tests received reasons.acl-unverified instead of the expected lock reason, and multi-process persistence expected 40 persisted but observed 40 acl-unverified skips.
+A clean standalone rerun of node scripts/check-all.mjs with no competing load passed 462/462 (results/check-all-candidate.txt).
+Interpretation: ACL failure is bounded and safe, but the 1200 ms ACL budget is load-sensitive; every timeout becomes a silent skipped sample (see N2).

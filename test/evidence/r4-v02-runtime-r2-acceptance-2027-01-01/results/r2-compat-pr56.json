@@ -1,0 +1,251 @@
+{
+  "meta": {
+    "node": "v22.23.4",
+    "platform": "win32"
+  },
+  "candidateRoot": "pr70",
+  "pr56Root": "pr56",
+  "cases": {
+    "normalObserved": {
+      "exportTopKeys": [
+        "kind",
+        "schema",
+        "evidence",
+        "coverageBoundary",
+        "state",
+        "integrity",
+        "gaps",
+        "note",
+        "rows"
+      ],
+      "state": "ok",
+      "gaps": {
+        "evictedOrMissingSamples": 0,
+        "duplicateSamples": 0,
+        "windowComplete": false
+      },
+      "integrity": {
+        "readableFiles": 1,
+        "damagedFiles": 0,
+        "damagedLines": 0,
+        "invalidRows": 0,
+        "tornTail": false,
+        "unsafeFiles": 0,
+        "quarantinedFiles": 0,
+        "quarantinedBytes": 0,
+        "quarantineLimitFiles": 2,
+        "quarantineLimitBytes": 4194304,
+        "pathState": "ok",
+        "lockState": "ok"
+      },
+      "rows": 1,
+      "parseOk": true,
+      "parsedRows": 1,
+      "compareOk": true,
+      "groupObservedTotal": 7,
+      "groupTargetTotal": null,
+      "targetCompleteCoverage": false,
+      "targetReasons": [
+        "retained-window-not-complete-target"
+      ],
+      "costStatus": "unknown-not-estimated"
+    },
+    "unknownOnly": {
+      "exportTopKeys": [
+        "kind",
+        "schema",
+        "evidence",
+        "coverageBoundary",
+        "state",
+        "integrity",
+        "gaps",
+        "note",
+        "rows"
+      ],
+      "state": "ok",
+      "gaps": {
+        "evictedOrMissingSamples": 0,
+        "duplicateSamples": 0,
+        "windowComplete": false
+      },
+      "integrity": {
+        "readableFiles": 1,
+        "damagedFiles": 0,
+        "damagedLines": 0,
+        "invalidRows": 0,
+        "tornTail": false,
+        "unsafeFiles": 0,
+        "quarantinedFiles": 0,
+        "quarantinedBytes": 0,
+        "quarantineLimitFiles": 2,
+        "quarantineLimitBytes": 4194304,
+        "pathState": "ok",
+        "lockState": "ok"
+      },
+      "rows": 1,
+      "parseOk": true,
+      "parsedRows": 1,
+      "compareOk": true,
+      "groupObservedTotal": null,
+      "groupTargetTotal": null,
+      "targetCompleteCoverage": false,
+      "targetReasons": [
+        "retained-window-not-complete-target",
+        "coverage-gaps-unknown"
+      ],
+      "costStatus": "unknown-not-estimated"
+    },
+    "zero": {
+      "exportTopKeys": [
+        "kind",
+        "schema",
+        "evidence",
+        "coverageBoundary",
+        "state",
+        "integrity",
+        "gaps",
+        "note",
+        "rows"
+      ],
+      "state": "ok",
+      "gaps": {
+        "evictedOrMissingSamples": 0,
+        "duplicateSamples": 0,
+        "windowComplete": false
+      },
+      "integrity": {
+        "readableFiles": 1,
+        "damagedFiles": 0,
+        "damagedLines": 0,
+        "invalidRows": 0,
+        "tornTail": false,
+        "unsafeFiles": 0,
+        "quarantinedFiles": 0,
+        "quarantinedBytes": 0,
+        "quarantineLimitFiles": 2,
+        "quarantineLimitBytes": 4194304,
+        "pathState": "ok",
+        "lockState": "ok"
+      },
+      "rows": 1,
+      "parseOk": true,
+      "parsedRows": 1,
+      "compareOk": true,
+      "groupObservedTotal": 0,
+      "groupTargetTotal": null,
+      "targetCompleteCoverage": false,
+      "targetReasons": [
+        "retained-window-not-complete-target"
+      ],
+      "costStatus": "unknown-not-estimated"
+    },
+    "mixed": {
+      "exportTopKeys": [
+        "kind",
+        "schema",
+        "evidence",
+        "coverageBoundary",
+        "state",
+        "integrity",
+        "gaps",
+        "note",
+        "rows"
+      ],
+      "state": "ok",
+      "gaps": {
+        "evictedOrMissingSamples": 3,
+        "duplicateSamples": 0,
+        "windowComplete": false
+      },
+      "integrity": {
+        "readableFiles": 1,
+        "damagedFiles": 0,
+        "damagedLines": 0,
+        "invalidRows": 0,
+        "tornTail": false,
+        "unsafeFiles": 0,
+        "quarantinedFiles": 0,
+        "quarantinedBytes": 0,
+        "quarantineLimitFiles": 2,
+        "quarantineLimitBytes": 4194304,
+        "pathState": "ok",
+        "lockState": "ok"
+      },
+      "rows": 3,
+      "parseOk": true,
+      "parsedRows": 3,
+      "compareOk": true,
+      "groupObservedTotal": 7,
+      "groupTargetTotal": null,
+      "targetCompleteCoverage": false,
+      "targetReasons": [
+        "retained-window-not-complete-target",
+        "coverage-gaps-unknown"
+      ],
+      "costStatus": "unknown-not-estimated"
+    },
+    "extraFields": {
+      "exportTopKeys": [
+        "kind",
+        "schema",
+        "evidence",
+        "coverageBoundary",
+        "state",
+        "integrity",
+        "gaps",
+        "note",
+        "rows"
+      ],
+      "state": "ok",
+      "gaps": {
+        "evictedOrMissingSamples": 0,
+        "duplicateSamples": 0,
+        "windowComplete": false
+      },
+      "integrity": {
+        "readableFiles": 1,
+        "damagedFiles": 0,
+        "damagedLines": 0,
+        "invalidRows": 0,
+        "tornTail": false,
+        "unsafeFiles": 0,
+        "quarantinedFiles": 0,
+        "quarantinedBytes": 0,
+        "quarantineLimitFiles": 2,
+        "quarantineLimitBytes": 4194304,
+        "pathState": "ok",
+        "lockState": "ok"
+      },
+      "rows": 1,
+      "parseOk": true,
+      "parsedRows": 1,
+      "compareOk": true,
+      "groupObservedTotal": 7,
+      "groupTargetTotal": null,
+      "targetCompleteCoverage": false,
+      "targetReasons": [
+        "retained-window-not-complete-target"
+      ],
+      "costStatus": "unknown-not-estimated"
+    },
+    "pr56RetainedEvidenceExpectations": {
+      "utf8Error": "账本含无效 UTF-8",
+      "utf8Matches": true,
+      "bigError": "日志文件超过读取上限",
+      "bigMatches": true,
+      "badAtError": "QQ 账本第 1 行时间字段非法",
+      "badAtMatches": true
+    },
+    "pr56StaticFacts": {
+      "pr56BridgePassesDataDir": false,
+      "pr56BridgeCallsForegroundUsageMeter": true,
+      "pr56ForegroundUsageHasPersistence": false,
+      "candidateForegroundUsageAcceptsDataDir": true,
+      "candidateExportImportsOverlay": true,
+      "pr56ExportHasR2StateIntegrityGaps": false,
+      "pr56ManifestMentionsLedgerDir": false,
+      "pr56ManifestMentionsLockDir": false,
+      "pr56ManifestMentionsForegroundUsage": true
+    }
+  }
+}

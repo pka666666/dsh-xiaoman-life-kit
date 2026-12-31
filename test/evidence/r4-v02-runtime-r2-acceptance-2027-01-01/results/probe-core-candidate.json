@@ -1,0 +1,124 @@
+{
+  "meta": {
+    "node": "v22.23.4",
+    "platform": "win32",
+    "osRelease": "10.0.26100",
+    "candidate": null,
+    "files": {
+      "overlay/dsh-onebot-qq/lib/foreground-usage.js": "f47e0f70c4ba59862303a749b37f547f592cd9c9a83a38b6353fb8e34c1c8c93",
+      "overlay/dsh-onebot-qq/lib/bridge.js": "ee165a362a4907942b297e0784973dec917549d85d28439b5d0b3c2910de00cc",
+      "scripts/t02-qq-foreground-export.mjs": "10afb911861b6bbf5a5f190066230098a9086e0c6ea7543810fa24404b5baa57",
+      "scripts/t02-metering-compare.mjs": "5a311368db8eaf807ddc305258cd214a2103a502a6fd113d8823c9f3f3a6be7e",
+      "scripts/t02-retained-snapshot.mjs": "9659357861a32a18bcd12522f0aa0a8a0809fde42b05d202805cb405a8076e54",
+      "scripts/verify-t02-token-projection-host.mjs": "9d23f2efcb9b7d40cdcf79baa0a65671e67995c28871a68625321f03750b4cfa"
+    },
+    "environment": {
+      "os": "Windows 10.0.26100",
+      "node": "v22.23.4"
+    }
+  },
+  "checks": {
+    "normalSettlement": {
+      "status": "PASS",
+      "fieldsWhitelisted": true,
+      "plaintextLeaked": false,
+      "totals": {
+        "uncachedInputTokens": 5,
+        "outputTokens": 8,
+        "cacheReadTokens": 3,
+        "cacheWriteTokens": 1,
+        "totalTokens": 17
+      },
+      "targetStatus": "unknown",
+      "costStatus": "unknown-not-estimated"
+    },
+    "unknownReceipts": {
+      "status": "PASS",
+      "rowStatuses": [
+        "usage-not-reported",
+        "projection-unavailable-or-reset"
+      ],
+      "totals": {
+        "uncachedInputTokens": null,
+        "outputTokens": null,
+        "cacheReadTokens": null,
+        "cacheWriteTokens": null,
+        "totalTokens": null
+      },
+      "cost": null
+    },
+    "scopeDuplicatePrecision": {
+      "status": "PASS",
+      "scopeChangedStatus": "scope-changed",
+      "duplicateConflictTotal": null,
+      "distinctWriterTotal": 18,
+      "mismatchedTotalInvalidated": true
+    },
+    "compactUsage": {
+      "status": "PASS",
+      "compactTotal": 5,
+      "flatTotal": 7,
+      "earlierPositiveLastZeroDeltaStatus": "projection-incomplete",
+      "note": "Host last-chunk semantics vs meter any-positive flag is conservative (unknown, not zero)"
+    }
+  },
+  "defects": {
+    "crashTailPoison": {
+      "injected": "truncate last 20 bytes of valid row (simulated interrupted write)",
+      "beforeSummary": {
+        "samples": 0,
+        "observed": 0
+      },
+      "afterNextAppendSummary": {
+        "samples": 1,
+        "observed": 1,
+        "totals": {
+          "uncachedInputTokens": 5,
+          "outputTokens": 8,
+          "cacheReadTokens": 3,
+          "cacheWriteTokens": 1,
+          "totalTokens": 17
+        }
+      },
+      "exportResult": "succeeded",
+      "freshProcessSummary": {
+        "samples": 1,
+        "observed": 1
+      },
+      "inMemoryRowsAfter": 2,
+      "fileValidLines": 1
+    },
+    "oldTargetStall": {
+      "injected": "directory at .jsonl.old when rotation is due",
+      "currentSizeBefore": 382,
+      "currentSizeAfter": 382,
+      "inMemoryRows": 3,
+      "retainedSummarySamples": 2,
+      "retainedSummaryObserved": 2,
+      "oldIsDirectory": false,
+      "note": "write failures swallowed; all later rows silently dropped; retained read returns empty because reading .old throws and outer catch returns []"
+    },
+    "clockRangeDrop": {
+      "injected": "clock returns finite 1e20",
+      "threw": false,
+      "memoryRows": 1,
+      "retainedRows": 0,
+      "note": "Date.toISOString RangeError caught by observe catch after active delete; sample disappears without unknown marker"
+    },
+    "retainedSummaryNoCrossCheck": {
+      "tamperedRow": {
+        "componentsSum": 17,
+        "totalTokens": 999
+      },
+      "retainedSummaryTotals": {
+        "uncachedInputTokens": null,
+        "outputTokens": null,
+        "cacheReadTokens": null,
+        "cacheWriteTokens": null,
+        "totalTokens": null
+      },
+      "exportResult": "rejected: QQ 账本第 1 行计量结构非法",
+      "note": "retainedSummary sums tampered row without checking component sum; export/compare reject"
+    }
+  }
+}
