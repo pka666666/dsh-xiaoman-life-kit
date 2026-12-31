@@ -1,0 +1,105 @@
+name: R4-D06-R4 fixed SHA Windows isolated evidence
+on:
+  push:
+    branches: [codex/r4-d06-r4-windows-evidence-20261231]
+permissions:
+  contents: read
+jobs:
+  recovery:
+    runs-on: windows-latest
+    timeout-minutes: 25
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: dbfd0f05c8c9765a7b000487e4d5c5f4482199b1
+          path: candidate
+      - uses: actions/checkout@v4
+        with:
+          ref: 71054799ba47807504187a1fde5c822de5e2420c
+          path: baseline
+      - uses: actions/checkout@v4
+        with:
+          ref: 615f6702f4b23f83bc767b64f5f50f7098883a29
+          path: independent
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Verify fixed commits and pinned release archives
+        run: |
+          if ((git -C candidate rev-parse HEAD) -ne 'dbfd0f05c8c9765a7b000487e4d5c5f4482199b1') { throw 'candidate SHA mismatch' }
+          if ((git -C baseline rev-parse HEAD) -ne '71054799ba47807504187a1fde5c822de5e2420c') { throw 'baseline SHA mismatch' }
+          if ((git -C independent rev-parse HEAD) -ne '615f6702f4b23f83bc767b64f5f50f7098883a29') { throw 'evidence SHA mismatch' }
+          node --version
+          [System.Environment]::OSVersion.VersionString
+          New-Item -ItemType Directory upstream, logs | Out-Null
+          Push-Location upstream
+          npm pack dsh-dafeiyu-life@2.8.7 dsh-onebot-qq@0.12.1 --silent
+          if ($LASTEXITCODE) { throw 'npm pack failed' }
+          if ((Get-FileHash dsh-dafeiyu-life-2.8.7.tgz -Algorithm SHA256).Hash.ToLower() -ne 'c7d3a617d450776254d546051e471721d45ef1eb1a277c1439e0c8f9fb357b87') { throw 'life archive hash' }
+          if ((Get-FileHash dsh-onebot-qq-0.12.1.tgz -Algorithm SHA256).Hash.ToLower() -ne '6d7ca869d77ffda63c2eb1f014ee807a3944def36bc666938e5a9d8fc600aad3') { throw 'onebot archive hash' }
+          New-Item -ItemType Directory life-2.8.7, onebot-0.12.1 | Out-Null
+          tar -xzf dsh-dafeiyu-life-2.8.7.tgz -C life-2.8.7
+          if ($LASTEXITCODE) { throw 'life extract' }
+          tar -xzf dsh-onebot-qq-0.12.1.tgz -C onebot-0.12.1
+          if ($LASTEXITCODE) { throw 'onebot extract' }
+          Pop-Location
+      - name: Verified disposable baseline and candidate stages
+        run: |
+          $env:XIAOMAN_UPSTREAM = (Resolve-Path upstream).Path
+          $builder = 'independent/docs/current/testing/r4-v06-r3-evidence/tools/build_stage.py'
+          python $builder (Resolve-Path baseline).Path (Join-Path $env:RUNNER_TEMP 'r4-d06-r4-red') | Tee-Object logs/stage-red.log
+          if ($LASTEXITCODE) { throw 'baseline stage failed' }
+          python $builder (Resolve-Path candidate).Path (Join-Path $env:RUNNER_TEMP 'r4-d06-r4-green') | Tee-Object logs/stage-green.log
+          if ($LASTEXITCODE) { throw 'candidate stage failed' }
+      - name: RED to GREEN original 13 independent probes
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $false
+          $probe = 'independent/docs/current/testing/r4-v06-r3-evidence/probes/r4-v06-r3-adversarial.mjs'
+          node $probe (Join-Path $env:RUNNER_TEMP 'r4-d06-r4-red') red | Tee-Object logs/adversarial-red.log
+          $redExit = $LASTEXITCODE
+          $red = (Get-Content logs/adversarial-red.log -Tail 1 | ConvertFrom-Json).summary
+          $ids = @($red.failedIds | ForEach-Object { ($_ -split ' ')[0] })
+          if ($redExit -ne 1 -or $red.total -ne 13 -or $red.passed -ne 8 -or (Compare-Object $ids @('X-01','X-02','X-03a','X-03b','X-04'))) { throw 'unexpected RED' }
+          node $probe (Join-Path $env:RUNNER_TEMP 'r4-d06-r4-green') green | Tee-Object logs/adversarial-green.log
+          if ($LASTEXITCODE) { throw 'GREEN failed' }
+          $green = (Get-Content logs/adversarial-green.log -Tail 1 | ConvertFrom-Json).summary
+          if ($green.total -ne 13 -or $green.passed -ne 13) { throw 'GREEN count mismatch' }
+      - name: Original PR40 PR49 and new recovery boundary probes
+        run: |
+          $stage = Join-Path $env:RUNNER_TEMP 'r4-d06-r4-green'
+          $probes = 'independent/docs/current/testing/r4-v06-r3-evidence/probes'
+          foreach ($p in @('r4-v06-r2-functional','pr40/r4-v06-functional','pr40/r4-v06-backup','r4-v06-r2-lock','r4-v06-r2-retry')) {
+            node "$probes/$p.mjs" $stage green | Tee-Object "logs/$($p.Replace('/','-')).log"
+            if ($LASTEXITCODE) { throw "$p failed" }
+          }
+          node candidate/scripts/verify-identity-recovery-consistency.mjs $stage | Tee-Object logs/supplement.log
+          if ($LASTEXITCODE) { throw 'supplement failed' }
+      - name: Real Windows controlled contention, recovery and pressure
+        run: |
+          $stage = Join-Path $env:RUNNER_TEMP 'r4-d06-r4-green'
+          $probes = 'independent/docs/current/testing/r4-v06-r3-evidence/probes'
+          foreach ($i in 1..6) {
+            node "$probes/r4-v06-r2-concurrency.mjs" $stage green | Tee-Object "logs/concurrency-$i.log"
+            if ($LASTEXITCODE) { throw 'concurrency failed' }
+          }
+          foreach ($i in 1..4) {
+            node candidate/scripts/verify-recovery.mjs --stage $stage | Tee-Object "logs/recovery-$i.log"
+            if ($LASTEXITCODE) { throw 'recovery failed' }
+          }
+          foreach ($i in 1..2) {
+            node "$probes/r4-v06-r2-stress.mjs" $stage green | Tee-Object "logs/stress-$i.log"
+            if ($LASTEXITCODE) { throw 'stress failed' }
+          }
+      - name: Preserve isolated evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: r4-d06-r4-windows-evidence
+          path: logs
+          if-no-files-found: warn
