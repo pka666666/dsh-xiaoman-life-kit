@@ -1,0 +1,191 @@
+diff --git a/overlay/dsh-dafeiyu-life/lib/qq-owner-bridge.mjs b/overlay/dsh-dafeiyu-life/lib/qq-owner-bridge.mjs
+index b314678..72a1c9c 100644
+--- a/overlay/dsh-dafeiyu-life/lib/qq-owner-bridge.mjs
++++ b/overlay/dsh-dafeiyu-life/lib/qq-owner-bridge.mjs
+@@ -19,6 +19,18 @@ const digest = (v, n = 16) => createHash('sha256').update(String(v)).digest('hex
+ export function cleanQqText(raw) {
+   return clean(String(raw ?? '').replace(/^\[\d{1,2}:\d{2}\]\s*/, '').replace(/<user_message\b[^>]*>/gi, ' ').replace(/<\/user_message>/gi, ' ').replace(/<system-reminder>[\s\S]*?<\/system-reminder>/gi, ' '), MAX_CHARS)
+ }
++/** R13-P09 局部提案：群聊回合先把 QQ 侧回溯块（[群聊话题回溯] + <user_message nickname="群聊话题回溯">…</user_message>）
++ *  与框架群前缀剥掉，只留下本回合真正的群友原文；避免 final 整段被写进 group_journal。 */
++function cleanGroupUserText(raw) {
++  let text = String(raw ?? '')
++  if (text.startsWith('[群聊话题回溯]')) {
++    const close = text.indexOf('</user_message>')
++    if (close >= 0) text = text.slice(close + '</user_message>'.length)
++  }
++  text = text.replace(/<user_message\b[^>]*>/gi, ' ').replace(/<\/user_message>/gi, ' ').replace(/<system-reminder>[\s\S]*?<\/system-reminder>/gi, ' ')
++  text = text.replace(/^\s*\[[^\]\n]*\d{1,2}:\d{2}[^\]\n]*\](?:\[@我\])?\s*/, '')
++  return clean(text.trim(), MAX_CHARS)
++}
+ const FACT_CUE = /(?:记住|记一下|记下来|别忘了|以后(?:都|也|要|别|不要|可以|叫我|喊我|你可以|你叫我)|今后|从现在起|我喜欢|我最喜欢|我不喜欢|我讨厌|我习惯|我通常|我对.{1,12}过敏|我生日|我住在|我在.{1,20}(?:工作|上班|上学)|我的.{1,16}叫|我打算|我准备|我计划|提醒我|我的偏好|我的原则|我决定)/i
+ export function looksLikeStableOwnerFact(text) {
+   const s = cleanQqText(text)
+@@ -94,13 +106,17 @@ export function createQQOwnerBridge({ dataDir, getConfig = () => ({}), refreshCo
+     }
+     return lines.length ? header + '\n' + lines.reverse().join('\n') : ''
+   }
+-  function groupContext(chatId, maxChars = 650) {
++  function groupContext(chatId, maxChars = 650, excludeBlock = '') {
+     if (!enabled() || closed || !isGroupChat(chatId)) return ''
+     const gid = chatId.slice(6), rows = store.recentGroupTurns(gid, MAX_GROUP_TURNS).filter(x => x && !x.redacted && x.userText).slice(-6).reverse()
+     if (!rows.length) return ''
+     const header = '【本群自己的近期聊天记忆（只在本群可见；不包含主人私聊、不是主人的话，其他群不可见）】'
+     const lines = []; let used = header.length
+     for (const row of rows) {
++      const userSnippet = clean(row.userText, 100)
++      const coreSnippet = userSnippet.replace(/^\[引用[^\]]*\]\s*/i, '')
++      // R13-P09 局部提案：QQ 回溯块已包含的同一行不再由 Life 重复注入；excludeBlock 为空（重启后 buffer 空）时保留 Life 兜底。
++      if (excludeBlock && ((userSnippet && excludeBlock.includes(userSnippet)) || (coreSnippet && coreSnippet !== userSnippet && excludeBlock.includes(coreSnippet)))) continue
+       const utc = new Date(row.at).toLocaleString('zh-CN', { timeZone: 'Asia/Shanghai', hour12: false, month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' })
+       const line = `- ${utc} 群友：${clean(row.userText, 100)}${row.assistantText ? '；我：' + clean(row.assistantText, 100) : ''}`
+       if (used + line.length + 1 > maxChars) break
+@@ -108,9 +124,9 @@ export function createQQOwnerBridge({ dataDir, getConfig = () => ({}), refreshCo
+     }
+     return lines.length ? header + '\n' + lines.reverse().join('\n') : ''
+   }
+-  function getPromptContext({ chatId, turnId } = {}) {
++  function getPromptContext({ chatId, turnId, excludeBlock = '' } = {}) {
+     if (!enabled() || closed) return ''
+-    if (isGroupChat(chatId)) return groupContext(chatId)
++    if (isGroupChat(chatId)) return groupContext(chatId, 650, excludeBlock)
+     if (!isOwnerChat(chatId)) return ''
+     const key = turnId !== undefined && turnId !== null && String(turnId) ? String(turnId) : legacyTurnKey
+     const query = key ? queryByTurn.get(key) || '' : ''
+@@ -298,7 +314,7 @@ export function createQQOwnerBridge({ dataDir, getConfig = () => ({}), refreshCo
+   }
+   async function recordGroupTurn({ chatId, userText = '', assistantText = '', at = now() } = {}) {
+     if (!enabled() || closed || !isGroupChat(chatId)) return { ok: false, reason: 'not-qq-group' }
+-    const user = cleanQqText(userText), reply = cleanQqText(assistantText)
++    const user = cleanGroupUserText(userText), reply = cleanQqText(assistantText)
+     if (!user) return { ok: false, reason: 'empty-group-message' }
+     stats.groupTurns++
+     const gid = chatId.slice(6)
+diff --git a/overlay/dsh-onebot-qq/lib/bridge.js b/overlay/dsh-onebot-qq/lib/bridge.js
+index b31550e..e2af3b5 100644
+--- a/overlay/dsh-onebot-qq/lib/bridge.js
++++ b/overlay/dsh-onebot-qq/lib/bridge.js
+@@ -2580,7 +2580,16 @@ export class ChatBridge {
+         const active = this._lifeActiveTurns?.get(chatId);
+         const pending = this._lifePendingTurns?.get(chatId)?.[0];
+         const state = active ?? pending;
+-        try { return String(this._lifeOwnerBridge()?.getPromptContext({ chatId, turnId: state?.turnId }) || ''); }
++        try {
++            // R13-P09 局部提案：把当前 QQ 回溯块传给 Life，用于过滤同群 journal 中已出现的重复行；
++            // 不改变隔离边界（只读本群 buffer），也不新增模型调用。
++            let excludeBlock = '';
++            if (typeof chatId === 'string' && chatId.startsWith('group:')) {
++                const result = this.groupTopics.build(chatId, { nowMs: Date.now() }, this.groupTopicOptions());
++                if (result !== null) excludeBlock = formatTopicBlock(result, this.deps.config.promptStyle === 'plain' ? 'plain' : 'tag');
++            }
++            return String(this._lifeOwnerBridge()?.getPromptContext({ chatId, turnId: state?.turnId, excludeBlock }) || '');
++        }
+         catch (error) { this.deps.log('debug', 'life prompt context failed: ' + describeError(error)); return ''; }
+     }
+     _lifeTrackUser(chatId, event) {
+diff --git a/overlay/dsh-onebot-qq/lib/group-topic.js b/overlay/dsh-onebot-qq/lib/group-topic.js
+index fd0ff23..ef0b2dc 100644
+--- a/overlay/dsh-onebot-qq/lib/group-topic.js
++++ b/overlay/dsh-onebot-qq/lib/group-topic.js
+@@ -18,6 +18,9 @@ import { formatClock, indentPlainBody, sanitizeNickname } from './chat.js';
+ /** 缺省参数（bridge 侧缺字段时逐项兜底）。 */
+ export const GROUP_TOPIC_DEFAULTS = {
+     enabled: true,
++    // R13-P09 局部提案（待主控裁定“轮”的机械口径后启用）：主限制=最近 20 轮；
++    // maxMessages 仅在显式 maxRounds=0（回退旧行为）时作为条数上限使用。
++    maxRounds: 20,
+     maxMessages: 40,
+     maxChars: 3000,
+     gapMinutes: 10,
+@@ -43,6 +46,34 @@ function positiveOr(value, fallback) {
+     return Number.isFinite(n) && n > 0 ? n : fallback;
+ }
+ 
++/** R13-P09 候选口径 A（待主控裁定，不是已锁定产品定义）：
++ *  同一发言人的连续消息簇=同一轮；换发言人/超过 gapMinutes 空档/
++ *  小满回复后的下一条群友消息开新轮；小满的多条回复气泡归入当前轮。
++ *  返回新数组（带 round 字段），不修改入参。 */
++export function assignTopicRounds(entries, { gapMinutes = GROUP_TOPIC_DEFAULTS.gapMinutes } = {}) {
++    const gapMs = gapMinutes > 0 ? gapMinutes * 60_000 : Infinity;
++    const out = [];
++    let round = 0;
++    let last = null;
++    for (const entry of entries) {
++        const sender = entry.isSelf === true ? '__self__' : String(entry.userId || entry.nickname || '?');
++        if (last === null) {
++            round = 1;
++        }
++        else if (last.isSelf && entry.isSelf !== true) {
++            round += 1;
++        }
++        else if (last.isSelf !== true && entry.isSelf !== true) {
++            const gapCrossed = Number.isFinite(gapMs) && entry.atMs - last.atMs > gapMs;
++            if (sender !== last.sender || gapCrossed)
++                round += 1;
++        }
++        out.push({ ...entry, round });
++        last = { atMs: entry.atMs, isSelf: entry.isSelf === true, sender };
++    }
++    return out;
++}
++
+ /**
+  * 每群一条的近期消息时间线。entries 按到达顺序（n 递增）保存。
+  * 只做记录、裁剪与纯规则回溯，不调用模型/网络。
+@@ -102,19 +133,37 @@ export class GroupTopicBuffer {
+         if (chat === undefined || chat.entries.length === 0)
+             return null;
+         const maxMessages = Math.floor(positiveOr(opts.maxMessages, GROUP_TOPIC_DEFAULTS.maxMessages));
++        const maxRounds = Number(opts.maxRounds) === 0 ? 0 : Math.floor(positiveOr(opts.maxRounds, GROUP_TOPIC_DEFAULTS.maxRounds));
++        const useRounds = maxRounds > 0;
+         const maxChars = Math.floor(positiveOr(opts.maxChars, GROUP_TOPIC_DEFAULTS.maxChars));
+         const gapMinutes = Math.max(0, Number(opts.gapMinutes ?? GROUP_TOPIC_DEFAULTS.gapMinutes));
+         const gapMs = gapMinutes * 60_000;
+         const maxAgeMinutes = Math.max(0, Number(opts.maxAgeMinutes ?? GROUP_TOPIC_DEFAULTS.maxAgeMinutes));
+         const cutoff = maxAgeMinutes > 0 ? nowMs - maxAgeMinutes * 60_000 : -Infinity;
++        const assigned = useRounds ? assignTopicRounds(chat.entries, { gapMinutes }) : chat.entries;
++        let roundFloor = -Infinity;
++        if (useRounds) {
++            let latestRound = 0;
++            for (let i = assigned.length - 1; i >= 0; i--) {
++                if (excludeMessageId !== '' && assigned[i].messageId === excludeMessageId)
++                    continue;
++                latestRound = assigned[i].round;
++                break;
++            }
++            roundFloor = latestRound - maxRounds + 1;
++        }
+         const picked = [];
+         let chars = 0;
+         let boundary = null;
+         let youngerAt = nowMs;
+-        for (let i = chat.entries.length - 1; i >= 0; i--) {
+-            const entry = chat.entries[i];
++        for (let i = assigned.length - 1; i >= 0; i--) {
++            const entry = assigned[i];
+             if (excludeMessageId !== '' && entry.messageId === excludeMessageId)
+                 continue;
++            if (useRounds && entry.round < roundFloor) {
++                boundary = 'max-rounds';
++                break;
++            }
+             if (entry.atMs < cutoff) {
+                 boundary = 'max-age';
+                 break;
+@@ -123,7 +172,7 @@ export class GroupTopicBuffer {
+                 boundary = 'gap';
+                 break;
+             }
+-            if (picked.length >= maxMessages) {
++            if (!useRounds && picked.length >= maxMessages) {
+                 boundary = 'max-messages';
+                 break;
+             }
+@@ -142,6 +191,7 @@ export class GroupTopicBuffer {
+         return {
+             entries: picked.map(entry => ({ ...entry, atSec: Math.floor(entry.atMs / 1000) })),
+             count: picked.length,
++            roundCount: useRounds ? new Set(picked.map(entry => entry.round)).size : undefined,
+             chars,
+             boundary,
+             truncated: boundary !== null,

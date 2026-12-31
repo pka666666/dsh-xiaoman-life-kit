@@ -1,0 +1,24 @@
+PASS source #54 key files match fixed blob hashes
+PASS C08 read-only compare: context path files identical to PR54; bridge.js differs only in non-context hunks
+(node:67152) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+PASS S1a 20 轮（1+1 模式）→ QQ 回溯块 40 条=20 轮，第 1 轮 canary 仍在；Life journal 20 行
+PASS S1b 21 轮（1+1 模式）→ 现有 maxMessages=40 巧合地留下第 2–21 轮，R01 消失；Life journal 裁剪为 20 行
+PASS S1 参考适配：20 轮/21 轮两种快照均按轮计数为 20 轮，且内容与预期一致
+PASS S2a 连发 20 轮（每轮 3 条群友+2 条小满=5 条）→ 现有 maxMessages=40 只剩 8 轮，削掉 12 轮必要上下文
+PASS S2a 参考适配：最近 20 轮完整保留（100 条消息，含连发 3 条与小满 2 气泡）
+PASS S2a 连发 21 轮 → 现有实现只留第 14–21 轮（8 轮），第 2–13 轮必要上下文缺失，但第 1 轮 canary 恰好不在
+PASS S2a 参考适配：21 轮窗口 = 第 2–21 轮（20 轮 / 100 条），第 1 轮出窗
+PASS S2a Life journal 入口：21 轮写入后 SQLite 只留最近 20 行（最旧行=第 2 轮），但旧轮文本仍被后续行的回溯前缀夹带
+PASS S2b 22 轮纯群友闲聊（无小满）→ 现有 group-topic 默认把 22 轮全部放进上下文，第 1 轮 canary 仍在（复现超 20 轮）
+PASS S2b 参考适配：只保留最近 20 轮（第 3–22 轮），第 1、2 轮出窗
+PASS S3 引用触发：引用小满消息无需显式 @ 也能触发本轮，final 带引用展开与话题B新内容
+PASS S3 21 轮含 2 气泡回复与引用后：现有 maxMessages=40 只从第 4 轮中间切入，第 2–4 轮必要上下文缺失；第 1 轮话题A旧线索不在
+PASS S3 参考适配：最近 20 轮 = 第 2–21 轮完整保留；话题切换/引用所在轮与旧话题 2–8 轮都在窗口内，第 1 轮出窗
+PASS S3 实际 Life 生命周期：第 9 轮（引用触发/话题切换）写入 group_journal 的 user_text 以“[群聊话题回溯]”开头，当前问题因 360 字截断未写入
+PASS S4 跨群/私聊隔离（QQ 回溯块、Life 群 journal、owner 私聊、ChatBridge 注入点）
+PASS S5 实际生命周期：第 2–8 轮写入 group_journal 的 user_text 均以“[群聊话题回溯]”开头（把回溯块当成群友原文），Life groupContext 4 行（650 字上限）全是回溯题头、不含真实群聊内容；去重 4 行后为空
+PASS S5 干净 journal 基线：Life 6 行全部是 QQ 回溯块里已出现的同一批轮次（6 轮语义重复），去重后 6 行全删；topic 为空时保留 Life 兜底
+
+DONE: 19 checks passed; networkCalls=0; modelCalls=0
+evidence -> D:\DB\R13-P09-CONTEXT\repo\docs\research\R13-P09-CONTEXT\evidence\r13-p09-results.json

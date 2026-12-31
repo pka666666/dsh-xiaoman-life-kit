@@ -1,0 +1,8 @@
+PASS patch group-topic: defaults include maxRounds=20; burst 21 rounds -> 20 rounds / 100 msgs / boundary max-rounds
+PASS patch group-topic: pure chatter 22 rounds -> keep rounds 3..22 (20 msgs)
+(node:49944) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+PASS patch Life recordGroupTurn: strips [群聊话题回溯] block + group prefix, keeps current question (and quote)
+PASS patch Life groupContext/getPromptContext: dedupes rows already in QQ excludeBlock; empty excludeBlock keeps Life fallback
+
+DONE: 4 checks passed; fetchCount=0

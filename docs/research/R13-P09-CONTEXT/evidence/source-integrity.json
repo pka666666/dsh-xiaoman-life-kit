@@ -1,0 +1,97 @@
+{
+  "source": "D:/DB/R13-P09-CONTEXT/wt-54",
+  "compare": "D:/DB/R13-P09-CONTEXT/wt-c08",
+  "fixedCommits": {
+    "pr54": "04912042fe1a2b79d5c2881859bbeaef72d54058",
+    "c08": "cc63507703268756d1e9bd59f92fba08698e53ba",
+    "report67": "32914a2c6d062428f47153a3f45bd0bb84e925a6"
+  },
+  "files": {
+    "overlay/dsh-onebot-qq/lib/group-topic.js": {
+      "bytes": 9757,
+      "gitBlob": "fd0ff23748acf44a4b074b2aa0a8490ed2a239e1",
+      "sha256": "16ab3669f61f28bba51768dcd1bfb1728411ebb6eb797a1bb3f5a00c73e0e0be",
+      "matchesPR54": true
+    },
+    "overlay/dsh-onebot-qq/lib/inbound.js": {
+      "bytes": 60704,
+      "gitBlob": "fe5a3e31c2258c69e0fe266a65014b00e6ea616e",
+      "sha256": "5007b79ec7247054ff673cfdf0037b38befa69f64125905c7e068e6273b40cb3",
+      "matchesPR54": true
+    },
+    "overlay/dsh-onebot-qq/lib/bridge.js": {
+      "bytes": 155323,
+      "gitBlob": "b31550e9bec97229f1daaa0ac7113ceb6357c770",
+      "sha256": "2ca30947bcdb4967de727c43d7bfd290eb63fa38f06a2a81c0fb1394bc282fe2",
+      "matchesPR54": true
+    },
+    "overlay/dsh-onebot-qq/lib/prompt.js": {
+      "bytes": 14967,
+      "gitBlob": "9364456c93f647c1e7aa945608daeb744d35bd8f",
+      "sha256": "c86c8e3ee684c0698838eedd36008b2be8939f9bcfc7bf4ff635b1bd0a61e2e6",
+      "matchesPR54": true
+    },
+    "overlay/dsh-dafeiyu-life/lib/qq-owner-bridge.mjs": {
+      "bytes": 29242,
+      "gitBlob": "b314678b5a44d3abc29d61c4d430fabd1176281b",
+      "sha256": "25939527d10a0cac9fa0b9efb0c9ffed4228cee4aca7fdb5a1a6d9672330ac6c",
+      "matchesPR54": true
+    },
+    "overlay/dsh-dafeiyu-life/lib/qq-durable-store.mjs": {
+      "bytes": 19359,
+      "gitBlob": "7bf11e732fac250a4ffcf83d6c16b6ec2df6c8c6",
+      "sha256": "9cac1bafbd2f821ecff6995dde0859f40c5ce9bbb82638c3d57bc6acb2d81c51",
+      "matchesPR54": true
+    },
+    "shared/qq-bridge-channel.mjs": {
+      "bytes": 5533,
+      "gitBlob": "a59d9cc7779360d1f14c28ccace7097ffadf0597",
+      "sha256": "e2573ccdd1edcdcc36c48296afae9aa0954092f05372d5f0d48b0bb2e8913191",
+      "matchesPR54": true
+    }
+  },
+  "compareFiles": {
+    "overlay/dsh-onebot-qq/lib/group-topic.js": {
+      "bytes": 9757,
+      "gitBlob": "fd0ff23748acf44a4b074b2aa0a8490ed2a239e1",
+      "sha256": "16ab3669f61f28bba51768dcd1bfb1728411ebb6eb797a1bb3f5a00c73e0e0be",
+      "identicalToPR54": true
+    },
+    "overlay/dsh-onebot-qq/lib/inbound.js": {
+      "bytes": 60704,
+      "gitBlob": "fe5a3e31c2258c69e0fe266a65014b00e6ea616e",
+      "sha256": "5007b79ec7247054ff673cfdf0037b38befa69f64125905c7e068e6273b40cb3",
+      "identicalToPR54": true
+    },
+    "overlay/dsh-onebot-qq/lib/bridge.js": {
+      "bytes": 154983,
+      "gitBlob": "258a5ce394ab81b762aaef45c2ea48408843bbbb",
+      "sha256": "5872265cb66e412e62992a429dd4225414d22113e403c0c4bc38a5d307e6ab34",
+      "identicalToPR54": false
+    },
+    "overlay/dsh-onebot-qq/lib/prompt.js": {
+      "bytes": 14967,
+      "gitBlob": "9364456c93f647c1e7aa945608daeb744d35bd8f",
+      "sha256": "c86c8e3ee684c0698838eedd36008b2be8939f9bcfc7bf4ff635b1bd0a61e2e6",
+      "identicalToPR54": true
+    },
+    "overlay/dsh-dafeiyu-life/lib/qq-owner-bridge.mjs": {
+      "bytes": 29242,
+      "gitBlob": "b314678b5a44d3abc29d61c4d430fabd1176281b",
+      "sha256": "25939527d10a0cac9fa0b9efb0c9ffed4228cee4aca7fdb5a1a6d9672330ac6c",
+      "identicalToPR54": true
+    },
+    "overlay/dsh-dafeiyu-life/lib/qq-durable-store.mjs": {
+      "bytes": 19359,
+      "gitBlob": "7bf11e732fac250a4ffcf83d6c16b6ec2df6c8c6",
+      "sha256": "9cac1bafbd2f821ecff6995dde0859f40c5ce9bbb82638c3d57bc6acb2d81c51",
+      "identicalToPR54": true
+    },
+    "shared/qq-bridge-channel.mjs": {
+      "bytes": 5533,
+      "gitBlob": "a59d9cc7779360d1f14c28ccace7097ffadf0597",
+      "sha256": "e2573ccdd1edcdcc36c48296afae9aa0954092f05372d5f0d48b0bb2e8913191",
+      "identicalToPR54": true
+    }
+  }
+}
