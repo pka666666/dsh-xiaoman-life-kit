@@ -1,0 +1,43 @@
+{
+  "candidate": {
+    "pr": 58,
+    "sha": "dbfd0f05c8c9765a7b000487e4d5c5f4482199b1",
+    "tree": "2f28a53d8a4c9cc8a921f3d911442349e8a53e1c",
+    "parent": "71054799ba47807504187a1fde5c822de5e2420c"
+  },
+  "baseline": {
+    "pr": 51,
+    "sha": "71054799ba47807504187a1fde5c822de5e2420c",
+    "tree": "43802f7611594b54c8ebbf3c595d50d1f4a0e08e"
+  },
+  "previousRejectedReport": {
+    "pr": 55,
+    "sha": "615f6702f4b23f83bc767b64f5f50f7098883a29"
+  },
+  "upstreamArchives": {
+    "dsh-dafeiyu-life-2.8.7.tgz": "c7d3a617d450776254d546051e471721d45ef1eb1a277c1439e0c8f9fb357b87",
+    "dsh-onebot-qq-0.12.1.tgz": "6d7ca869d77ffda63c2eb1f014ee807a3944def36bc666938e5a9d8fc600aad3"
+  },
+  "candidateModulesSha256": {
+    "identity-memory-store.mjs": "991d8e45e9495bce98686220d9e97eaf22e09d027578d37745c19e65a66f53d8",
+    "data-backup.mjs": "c347bba095fba448e70dfc6f2c67b8b732a7bc7cc0ec3499f9fc98959e8a10b4",
+    "long-term-memory.mjs": "b24b65b4f119c240d4bbcce451ea268c50720d6a7c9d52f82367aef6f0808758",
+    "identity-memory-restore.mjs": "93a0811257821c7b637579daf042ed704a916b33f1f1c698025a45277d73c1c4",
+    "memory-files-backup.mjs": "40efc85bd8281d833d5c3002e46e4d235b860f078bec35b55c975fbce6903e08"
+  },
+  "baselineModulesSha256": {
+    "identity-memory-store.mjs": "b93f2d1113ad2986077027a063b039f7e380efad292e9d091b79ea0670dee313",
+    "data-backup.mjs": "192adc799a5ad086e6e3b231288eae15f7013e86115aa475d8680b7324c0a777",
+    "long-term-memory.mjs": "ac1af95d05a7e957b7feb5366ca34707946f59c898170bf915045e1e41d8cdda",
+    "identity-memory-restore.mjs": "93a0811257821c7b637579daf042ed704a916b33f1f1c698025a45277d73c1c4",
+    "memory-files-backup.mjs": "40efc85bd8281d833d5c3002e46e4d235b860f078bec35b55c975fbce6903e08"
+  },
+  "candidateDiffFiles": [
+    "docs/current/testing/R4_D06_R4_REPAIR_REPORT_20261231.md",
+    "overlay/dsh-dafeiyu-life/lib/data-backup.mjs",
+    "overlay/dsh-dafeiyu-life/lib/identity-memory-store.mjs",
+    "overlay/dsh-dafeiyu-life/lib/long-term-memory.mjs",
+    "patches/dsh-dafeiyu-life-final-sync.patch",
+    "scripts/verify-identity-recovery-consistency.mjs"
+  ]
+}
