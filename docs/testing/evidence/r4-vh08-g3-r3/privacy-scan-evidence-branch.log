@@ -1,0 +1,4 @@
+privacy-scan: 发现 3 处命中（请人工确认；真实凭据请先轮换）：
+  [numeric-qq-in-docs] docs/testing/R4_H08_G3_R3_ROLLBACK_IMPLEMENTATION_20270101.md:19  文档/示例里的疑似真实 QQ 号或群号（应为占位符）  -> 53004470588
+  [numeric-qq-in-docs] docs/testing/R4_H08_G3_R3_ROLLBACK_IMPLEMENTATION_20270101.md:19  文档/示例里的疑似真实 QQ 号或群号（应为占位符）  -> 52926151693
+  [numeric-qq-in-docs] docs/testing/R4_H08_G3_R3_ROLLBACK_IMPLEMENTATION_20270101.md:140  文档/示例里的疑似真实 QQ 号或群号（应为占位符）  -> 53004470588

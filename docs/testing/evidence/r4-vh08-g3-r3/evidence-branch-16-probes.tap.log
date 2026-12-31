@@ -1,0 +1,112 @@
+TAP version 13
+# (node:50228) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: R3-L1 全链路（真实 C08 生产桥）：v3 停写→prepare/authorize→C08 仅发普通分享→reconcile 再升级→删除/撤回反思退役、有效反思恰好一次、unknown 不重发
+ok 1 - R3-L1 全链路（真实 C08 生产桥）：v3 停写→prepare/authorize→C08 仅发普通分享→reconcile 再升级→删除/撤回反思退役、有效反思恰好一次、unknown 不重发
+  ---
+  duration_ms: 286.7136
+  type: 'test'
+  ...
+# Subtest: R3-L2 明确边界（RED by design）：从未迁移/未建闸门的旧库直接启动 C08，新版代码无法阻止其发送
+ok 2 - R3-L2 明确边界（RED by design）：从未迁移/未建闸门的旧库直接启动 C08，新版代码无法阻止其发送
+  ---
+  duration_ms: 61.2811
+  type: 'test'
+  ...
+# (node:56968) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: R3-T11 failOutbox 非 uncertain 在途守卫：已发起/未领取/已隔离行一律拒绝，不重置 dispatched_at，不退回待发
+ok 3 - R3-T11 failOutbox 非 uncertain 在途守卫：已发起/未领取/已隔离行一律拒绝，不重置 dispatched_at，不退回待发
+  ---
+  duration_ms: 31.1735
+  type: 'test'
+  ...
+# Subtest: R3-T12 settleInflightForHandover：已发起→unknown（保留发起标记清正文）、未发起→退避、未领取 held 不动；幂等且不重发
+ok 4 - R3-T12 settleInflightForHandover：已发起→unknown（保留发起标记清正文）、未发起→退避、未领取 held 不动；幂等且不重发
+  ---
+  duration_ms: 31.1356
+  type: 'test'
+  ...
+# Subtest: R3-T13 settleInflightForHandover 是单一事务：后续语句失败时已执行的隔离更新一并回滚
+ok 5 - R3-T13 settleInflightForHandover 是单一事务：后续语句失败时已执行的隔离更新一并回滚
+  ---
+  duration_ms: 71.1964
+  type: 'test'
+  ...
+# Subtest: R3-T14 stats 显式暴露回退字段：fresh 库 reopenedByOldCode=false / legacyInFlightQuarantined=0；旧版重开后可读
+ok 6 - R3-T14 stats 显式暴露回退字段：fresh 库 reopenedByOldCode=false / legacyInFlightQuarantined=0；旧版重开后可读
+  ---
+  duration_ms: 47.6584
+  type: 'test'
+  ...
+# (node:51092) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: R3-T1 prepare（v2→v3）：快照先于迁移；held 保留；旧版在途隔离 unknown；风险清零；闸门未授权拒绝旧版写入；授权幂等
+ok 7 - R3-T1 prepare（v2→v3）：快照先于迁移；held 保留；旧版在途隔离 unknown；风险清零；闸门未授权拒绝旧版写入；授权幂等
+  ---
+  duration_ms: 186.5689
+  type: 'test'
+  ...
+# Subtest: R3-T2 快照失败不交接；修复后重跑幂等（复用快照）；授权后重复 prepare 不改状态
+ok 8 - R3-T2 快照失败不交接；修复后重跑幂等（复用快照）；授权后重复 prepare 不改状态
+  ---
+  duration_ms: 179.7611
+  type: 'test'
+  ...
+# Subtest: R3-T3 迁移失败不交接（不装闸门/不授权）；移除冲突后重跑可完成
+ok 9 - R3-T3 迁移失败不交接（不装闸门/不授权）；移除冲突后重跑可完成
+  ---
+  duration_ms: 156.3434
+  type: 'test'
+  ...
+# Subtest: R3-T4 结算落库失败不交接（不装闸门/不授权、在途行原样保留）；修复后重跑隔离 unknown
+ok 10 - R3-T4 结算落库失败不交接（不装闸门/不授权、在途行原样保留）；修复后重跑隔离 unknown
+  ---
+  duration_ms: 125.5655
+  type: 'test'
+  ...
+# Subtest: R3-T5 闸门建立失败不交接（事务回滚不留半套闸门/标志）；移除冲突后重跑成功
+ok 11 - R3-T5 闸门建立失败不交接（事务回滚不留半套闸门/标志）；移除冲突后重跑成功
+  ---
+  duration_ms: 117.7759
+  type: 'test'
+  ...
+# Subtest: R3-T6 中途崩溃停点不交接：只在闸门武装后才可授权；武装未授权期间旧版写入仍被拒绝；解除闸门幂等
+ok 12 - R3-T6 中途崩溃停点不交接：只在闸门武装后才可授权；武装未授权期间旧版写入仍被拒绝；解除闸门幂等
+  ---
+  duration_ms: 139.6905
+  type: 'test'
+  ...
+# Subtest: R3-T7 旧版运行痕迹与再升级核对：legacy seen/额度连续、迟到回执拒绝、核对幂等
+ok 13 - R3-T7 旧版运行痕迹与再升级核对：legacy seen/额度连续、迟到回执拒绝、核对幂等
+  ---
+  duration_ms: 215.5991
+  type: 'test'
+  ...
+# Subtest: R3-T8 旧版运行中途崩溃（遗留 sending）：再升级保守隔离 unknown，不重发、不静默丢行
+ok 14 - R3-T8 旧版运行中途崩溃（遗留 sending）：再升级保守隔离 unknown，不重发、不静默丢行
+  ---
+  duration_ms: 201.6429
+  type: 'test'
+  ...
+# Subtest: R3-T9 v1（旧版 C08 形状）库直迁：additive 列/重建 held；风险清零后闸门与授权可用
+ok 15 - R3-T9 v1（旧版 C08 形状）库直迁：additive 列/重建 held；风险清零后闸门与授权可用
+  ---
+  duration_ms: 137.7022
+  type: 'test'
+  ...
+# Subtest: R3-T10 停写检查：另一连接持有写事务时拒绝进入准备，不产生快照/迁移/闸门
+ok 16 - R3-T10 停写检查：另一连接持有写事务时拒绝进入准备，不产生快照/迁移/闸门
+  ---
+  duration_ms: 247.0054
+  type: 'test'
+  ...
+1..16
+# tests 16
+# suites 0
+# pass 16
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 2453.0029

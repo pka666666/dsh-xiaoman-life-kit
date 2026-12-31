@@ -1,0 +1,12 @@
+Temporary tree compatibility check for PR #47 test hunk on top of PR #73 HEAD (local only; candidate tree and CI untouched)
+PR #73 HEAD: 6069ccd55caf042d623d50267e29c4d1f8ed6df4
+PR #47:     28baedc29dfd3abae94647c1df53ab135b702717
+candidate S11 test blob: 9f9ce3ae734e3b69c56e58d717f17fd1f0769d17
+PR #47 S11 test blob:    9c39e99ee16b37c8aff3faf4903347e77fe80885
+PR #47 parent:           cc63507703268756d1e9bd59f92fba08698e53ba
+Patch files: test/s07-s11-s14-missing-counterexamples.test.mjs
+git apply --check on candidate worktree (dry-run, no modification): exit=0
+git apply --reverse --check on tmp-tree-47 (proves applied state): exit=0
+tmp-tree-47 S11 test file blob: 9c39e99ee16b37c8aff3faf4903347e77fe80885
+diff --stat of #47:  test/s07-s11-s14-missing-counterexamples.test.mjs | 95 ++++++++++++++++-------  1 file changed, 65 insertions(+), 30 deletions(-)
+

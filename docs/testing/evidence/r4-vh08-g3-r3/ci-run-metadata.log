@@ -1,0 +1,83 @@
+{
+  "run_id": 53004843025,
+  "run_url": "https://github.com/pka666666/dsh-xiaoman-life-kit/actions/runs/53004843025",
+  "head_sha": "6069ccd55caf042d623d50267e29c4d1f8ed6df4",
+  "event": "pull_request",
+  "status": "completed",
+  "conclusion": "failure",
+  "created_at": "2026-12-31T17:03:42Z",
+  "updated_at": "2026-12-31T17:04:27Z",
+  "html_url": "https://github.com/pka666666/dsh-xiaoman-life-kit/actions/runs/53004843025",
+  "jobs": [
+    {
+      "id": 164119823672,
+      "name": "check-all (windows-latest)",
+      "status": "completed",
+      "conclusion": "failure",
+      "started_at": "2026-12-31T17:03:45Z",
+      "completed_at": "2026-12-31T17:04:26Z",
+      "steps": [
+        {
+          "name": "Set up job",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "Checkout",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "Setup Node.js 24",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "Syntax, patch coverage, privacy scan, offline tests",
+          "status": "completed",
+          "conclusion": "failure"
+        },
+        {
+          "name": "Apply pinned upstream patches and compare to overlay",
+          "status": "completed",
+          "conclusion": "skipped"
+        },
+        {
+          "name": "Install isolated AST audit parser",
+          "status": "completed",
+          "conclusion": "skipped"
+        },
+        {
+          "name": "Verify real AST extraction",
+          "status": "completed",
+          "conclusion": "skipped"
+        },
+        {
+          "name": "Audit patched release dependency graph with AST",
+          "status": "completed",
+          "conclusion": "skipped"
+        },
+        {
+          "name": "Preserve dependency inventory evidence",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "Post Setup Node.js 24",
+          "status": "completed",
+          "conclusion": "skipped"
+        },
+        {
+          "name": "Post Checkout",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "Complete job",
+          "status": "completed",
+          "conclusion": "success"
+        }
+      ]
+    }
+  ]
+}

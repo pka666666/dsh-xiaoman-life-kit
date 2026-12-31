@@ -1,0 +1,72 @@
+TAP version 13
+# (node:67180) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: VP-01 全链路：普通/反思均不盲重发；未授权闸门拒写；授权后 C08 只发合法普通；删除/撤回不复活；额度/seen/日志连续
+ok 1 - VP-01 全链路：普通/反思均不盲重发；未授权闸门拒写；授权后 C08 只发合法普通；删除/撤回不复活；额度/seen/日志连续
+  ---
+  duration_ms: 298.3825
+  type: 'test'
+  ...
+# Subtest: VP-02 settleInflightForHandover 全状态矩阵/幂等；迟到回执不改写；failOutbox 守卫拒绝非在途与已发起行
+ok 2 - VP-02 settleInflightForHandover 全状态矩阵/幂等；迟到回执不改写；failOutbox 守卫拒绝非在途与已发起行
+  ---
+  duration_ms: 79.3979
+  type: 'test'
+  ...
+# Subtest: VP-04 旧版 v1 库直迁：sending 无发起标记→unknown 清正文不重发；pending 普通保留；迁移/结算幂等
+ok 3 - VP-04 旧版 v1 库直迁：sending 无发起标记→unknown 清正文不重发；pending 普通保留；迁移/结算幂等
+  ---
+  duration_ms: 138.1755
+  type: 'test'
+  ...
+# Subtest: VP-05 未授权闸门拒绝真实 C08 写入/发送与 SQL；旧版提前启动污染版本→授权拒绝；重跑准备恢复后可授权
+ok 4 - VP-05 未授权闸门拒绝真实 C08 写入/发送与 SQL；旧版提前启动污染版本→授权拒绝；重跑准备恢复后可授权
+  ---
+  duration_ms: 290.052
+  type: 'test'
+  ...
+# Subtest: VP-06 分阶段崩溃后重跑幂等；重复授权/重复解除闸门/重复 reconcile 状态连续
+ok 5 - VP-06 分阶段崩溃后重跑幂等；重复授权/重复解除闸门/重复 reconcile 状态连续
+  ---
+  duration_ms: 284.8262
+  type: 'test'
+  ...
+# Subtest: VP-07 停写边界：空闲连接/空闲旧进程不被 checkWriteStop 发现；停写后窗口内仍有写入且 prepare 可返回 ok；空闲 C08 可在准备窗口外发
+ok 6 - VP-07 停写边界：空闲连接/空闲旧进程不被 checkWriteStop 发现；停写后窗口内仍有写入且 prepare 可返回 ok；空闲 C08 可在准备窗口外发
+  ---
+  duration_ms: 372.2301
+  type: 'test'
+  ...
+# Subtest: VP-08 快照复用边界：同一路径只校验完整性即复用；跨回退周期会静默复用旧周期快照（不包含当前库数据）
+ok 7 - VP-08 快照复用边界：同一路径只校验完整性即复用；跨回退周期会静默复用旧周期快照（不包含当前库数据）
+  ---
+  duration_ms: 174.1997
+  type: 'test'
+  ...
+# Subtest: VP-09 撤回约定：完整回退/恢复流程不改写约定存储，已撤回约定保持 revoked 且不可重放复活
+ok 8 - VP-09 撤回约定：完整回退/恢复流程不改写约定存储，已撤回约定保持 revoked 且不可重放复活
+  ---
+  duration_ms: 121.3997
+  type: 'test'
+  ...
+# Subtest: VP-10 未迁移旧库绕过工具直接启动旧版：协议无法拦截其发送；风险扫描列出全部缺口；reconcile 拒绝冒领
+ok 9 - VP-10 未迁移旧库绕过工具直接启动旧版：协议无法拦截其发送；风险扫描列出全部缺口；reconcile 拒绝冒领
+  ---
+  duration_ms: 68.6139
+  type: 'test'
+  ...
+# Subtest: VP-12 失败路径：快照/结算/闸门失败不交接且事务回滚；修复后重跑成功
+ok 10 - VP-12 失败路径：快照/结算/闸门失败不交接且事务回滚；修复后重跑成功
+  ---
+  duration_ms: 299.1656
+  type: 'test'
+  ...
+1..10
+# tests 10
+# suites 0
+# pass 10
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 2237.166

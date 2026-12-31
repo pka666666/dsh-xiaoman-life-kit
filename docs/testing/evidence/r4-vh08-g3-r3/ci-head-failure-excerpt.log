@@ -1,0 +1,35 @@
+CI evidence excerpt (PR #73 HEAD 6069ccd55caf042d623d50267e29c4d1f8ed6df4)
+Run URL: https://github.com/pka666666/dsh-xiaoman-life-kit/actions/runs/53004843025
+Job: check-all (windows-latest) / conclusion=failure
+Failing step: Syntax, patch coverage, privacy scan, offline tests
+Subsequent steps: Apply pinned upstream patches = skipped; AST steps = skipped
+
+--- privacy-scan findings ---
+2026-12-31T17:03:55.2796437Z [check-all] 1/4 语法检查（207 个文件）
+2026-12-31T17:04:02.2738387Z [check-all] 通过：语法检查（207 个文件）
+2026-12-31T17:04:02.2739129Z [check-all] 2/4 发行补丁覆盖检查 (verify-patch-coverage)
+2026-12-31T17:04:02.4048317Z [check-all] 通过：2/4 发行补丁覆盖检查 (verify-patch-coverage)（131ms）
+2026-12-31T17:04:02.4048958Z [check-all] 3/4 隐私扫描 (privacy-scan)
+2026-12-31T17:04:02.5630176Z privacy-scan: 发现 3 处命中（请人工确认；真实凭据请先轮换）：
+2026-12-31T17:04:02.5632142Z   [numeric-qq-in-docs] docs/testing/R4_H08_G3_R3_ROLLBACK_IMPLEMENTATION_20270101.md:19  文档/示例里的疑似真实 QQ 号或群号（应为占位符）  -> 53004470588
+2026-12-31T17:04:02.5633506Z   [numeric-qq-in-docs] docs/testing/R4_H08_G3_R3_ROLLBACK_IMPLEMENTATION_20270101.md:19  文档/示例里的疑似真实 QQ 号或群号（应为占位符）  -> 52926151693
+2026-12-31T17:04:02.5634841Z   [numeric-qq-in-docs] docs/testing/R4_H08_G3_R3_ROLLBACK_IMPLEMENTATION_20270101.md:140  文档/示例里的疑似真实 QQ 号或群号（应为占位符）  -> 53004470588
+2026-12-31T17:04:02.5768315Z [check-all] 失败：3/4 隐私扫描 (privacy-scan)（exit=1，172ms）
+2026-12-31T17:04:02.5769603Z [check-all] 设计基线锁定检查
+2026-12-31T17:04:02.6269869Z [check-all] 通过：设计基线锁定检查（50ms）
+2026-12-31T17:04:02.6280296Z [check-all] 4/4 离线测试（75 个测试文件）
+2026-12-31T17:04:22.4431746Z ℹ tests 481
+2026-12-31T17:04:22.4432224Z ℹ pass 477
+2026-12-31T17:04:22.4432454Z ℹ fail 1
+2026-12-31T17:04:22.4432966Z ℹ skipped 3
+2026-12-31T17:04:22.4434153Z test at test\s07-s11-s14-missing-counterexamples.test.mjs:365:1
+2026-12-31T17:04:22.4435346Z   AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+2026-12-31T17:04:22.4437473Z       at TestContext.<anonymous> (file:///D:/a/dsh-xiaoman-life-kit/dsh-xiaoman-life-kit/test/s07-s11-s14-missing-counterexamples.test.mjs:372:10)
+2026-12-31T17:04:22.4440759Z     actual: undefined,
+2026-12-31T17:04:22.4441025Z     expected: 'quiet-hours',
+2026-12-31T17:04:22.4488972Z [check-all] 失败：4/4 离线测试（75 个测试文件）（exit=1，19821ms）
+2026-12-31T17:04:22.4489524Z [check-all] 以下门禁未通过：
+2026-12-31T17:04:22.4489812Z  - 3/4 隐私扫描 (privacy-scan)（exit=1，172ms）
+2026-12-31T17:04:22.5382917Z ##[error]Process completed with exit code 1.
+
+--- offline test summary / S11 failure ---
