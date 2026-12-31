@@ -1,0 +1,3 @@
+{"phase":"after-migration","preIds":["from-B"],"liveIds":["from-B"],"canonicalIds":["from-B"],"legacyFiles":["session-B.json","session-a.json"]}
+{"phase":"after-delete","victim":"from-B","removed":true,"memories":[],"tombstones":["from-B"]}
+{"phase":"after-restore-legacy-backup","memories":[],"tombstones":["from-B"],"textResurrected":false}

@@ -29,6 +29,24 @@ export const DEFAULT_MEMORY_POLICY = Object.freeze({
   unknownActivation: 0.5,
 })
 
+// A store-written empty ledger is output by storeOutput(): default policy
+// values, pendingCandidates and the migration ledger are always serialized.
+// Only that exact shape is authoritative; unknown empty shapes are ambiguous
+// when legacy sources coexist and must fail closed rather than guess.
+export function isAuthoritativeEmptyIdentityLedger(raw) {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return false
+  if (Object.keys(raw).sort().join(',') !== 'deleted,memories,migration,pendingCandidates,policy,scope,traces,version') return false
+  if (Number(raw.version) !== 3 || raw.scope !== 'dafeiyu-identity') return false
+  if (!Array.isArray(raw.memories) || raw.memories.length || !Array.isArray(raw.traces) || raw.traces.length || !Array.isArray(raw.deleted) || raw.deleted.length) return false
+  if (!raw.policy || typeof raw.policy !== 'object' || Array.isArray(raw.policy)) return false
+  for (const key of Object.keys(DEFAULT_MEMORY_POLICY)) if (!Number.isFinite(raw.policy[key])) return false
+  if (!Array.isArray(raw.pendingCandidates)) return false
+  const migration = raw.migration
+  return Boolean(migration && typeof migration === 'object' && !Array.isArray(migration) &&
+    Object.keys(migration).length === 1 && Array.isArray(migration.legacySessionFiles) &&
+    migration.legacySessionFiles.every(name => typeof name === 'string' && name))
+}
+
 export function createIdentityMemoryStoreKernel(dependencies = {}) {
   const { hasSelfMarker, isSelfRecord, validateSelfRecordRows, validEmotionImprint } = dependencies
   for (const [name, fn] of Object.entries({ hasSelfMarker, isSelfRecord, validateSelfRecordRows, validEmotionImprint })) {

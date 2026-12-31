@@ -34,8 +34,8 @@ import { ownerAgreementTool } from './life-agreement-application.mjs'
  * Stored data may keep the upstream Chinese field `事实键` for import compatibility.
  */
 import {preserveSearchGoal} from './todo-search-context.mjs'
-import {createIdentityMemoryStoreKernel,DEFAULT_MEMORY_POLICY,IDENTITY_FILE,MAX_FILE,MAX_MEMORIES,IDENTITY_MEMORY_MAX_FILE_BYTES,MEMORY_BACKUP_FORMAT,MEMORY_BACKUP_SCHEMA} from './identity-memory-store.mjs'
-import {restoreIdentityMemorySnapshot} from './identity-memory-restore.mjs'
+import {createIdentityMemoryStoreKernel,DEFAULT_MEMORY_POLICY,isAuthoritativeEmptyIdentityLedger,IDENTITY_FILE,MAX_FILE,MAX_MEMORIES,IDENTITY_MEMORY_MAX_FILE_BYTES,MEMORY_BACKUP_FORMAT,MEMORY_BACKUP_SCHEMA} from './identity-memory-store.mjs'
+import {restoreIdentityMemorySnapshot,isIdentityMemoryExportPlaceholder} from './identity-memory-restore.mjs'
 export { DEFAULT_MEMORY_POLICY,IDENTITY_MEMORY_MAX_FILE_BYTES,MEMORY_BACKUP_FORMAT,MEMORY_BACKUP_SCHEMA }
 import { existsSync, lstatSync, mkdirSync, readFileSync, readdirSync, renameSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
@@ -770,7 +770,16 @@ export function createLongTermMemory({dataDir,dshHome,agents={},getConfig,define
 
   const exportBackup=()=>{const c=cfg(),memory=readStore(storeDir,c.policy);return {format:MEMORY_BACKUP_FORMAT,schema:MEMORY_BACKUP_SCHEMA,createdAt:new Date().toISOString(),version:'2.4.82',scope:'dafeiyu-identity',memory}}
   const inspectBackup=input=>validateIdentityMemoryBackup(input,cfg().policy).summary
-  const restoreBackup=input=>{const c=cfg(),checked=validateIdentityMemoryBackup(input,c.policy),current=readIdentityRecoveryState(storeDir,c.policy).data,merged=restoreIdentityMemorySnapshot(current,checked.data).memory,next=validateIdentityMemoryBackup(merged,c.policy);next.data.policy={...c.policy};save(next.data);return {...next.summary,createdAt:checked.summary.createdAt}}
+  // A raw historical export placeholder is not an authoritative empty ledger.
+  // Without the backup's raw legacy sources this entry cannot recover them, so
+  // reject instead of silently clearing live memories. Unknown empty shapes
+  // are likewise rejected unless they are a store-written authoritative ledger.
+  const restoreBackup=input=>{
+    const raw=input?.format===MEMORY_BACKUP_FORMAT?input.memory:input
+    const empty=raw&&typeof raw==='object'&&!Array.isArray(raw)&&Array.isArray(raw.memories)&&raw.memories.length===0&&Array.isArray(raw.traces)&&raw.traces.length===0&&Array.isArray(raw.deleted)&&raw.deleted.length===0
+    if(isIdentityMemoryExportPlaceholder(raw))throw Error('历史导出空占位快照未包含原始旧 session 记忆，不能当作权威空账本恢复；请使用人生记忆备份恢复入口')
+    if(empty&&!isAuthoritativeEmptyIdentityLedger(raw))throw Error('长期记忆空快照格式无法判定为权威空账本，拒绝恢复以避免静默丢失或复活记忆')
+    const c=cfg(),checked=validateIdentityMemoryBackup(input,c.policy),current=readIdentityRecoveryState(storeDir,c.policy).data,merged=restoreIdentityMemorySnapshot(current,checked.data).memory,next=validateIdentityMemoryBackup(merged,c.policy);next.data.policy={...c.policy};save(next.data);return {...next.summary,createdAt:checked.summary.createdAt}}
   const clear=()=>{const c=cfg(),f=storePath(storeDir);if(!existsSync(f))return false;if(lstatSync(f).isSymbolicLink())throw Error('长期记忆文件是符号链接，拒绝操作');const bak=f+'.clear-'+Date.now()+'.bak';renameSync(f,bak);writeStore(storeDir,blank(c.policy));return true}
   const consolidate=({sourceIds=[],sourceSnapshots=[],text='',importance=.6}={})=>{
     const data=readStore(storeDir,cfg().policy),ids=[...new Set(sourceIds.map(String))]

@@ -7,8 +7,9 @@ import path from 'node:path'
 import { pathToFileURL, fileURLToPath } from 'node:url'
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
-const { restoreIdentityMemorySnapshot } = await import(pathToFileURL(path.join(repoRoot, 'overlay/dsh-dafeiyu-life/lib/identity-memory-restore.mjs')).href)
+const { restoreIdentityMemorySnapshot, isIdentityMemoryExportPlaceholder } = await import(pathToFileURL(path.join(repoRoot, 'overlay/dsh-dafeiyu-life/lib/identity-memory-restore.mjs')).href)
 const { createIdentityMemoryStoreKernel } = await import(pathToFileURL(path.join(repoRoot, 'overlay/dsh-dafeiyu-life/lib/identity-memory-store.mjs')).href)
+const { isAuthoritativeEmptyIdentityLedger, DEFAULT_MEMORY_POLICY } = await import(pathToFileURL(path.join(repoRoot, 'overlay/dsh-dafeiyu-life/lib/identity-memory-store.mjs')).href)
 const identityMemoryKernel = createIdentityMemoryStoreKernel({
   hasSelfMarker: () => false,
   isSelfRecord: () => false,
@@ -124,4 +125,37 @@ test('R4-D06-R5 旧 session 迁移身份确定：同文取排序首项，无 ID 
   ], {})
   assert.deepEqual(deleted.memories, [])
   assert.deepEqual(deleted.deleted.map(m => m.id), [idless])
+})
+
+test('R4-D06-R6 历史导出空占位与 store 写出的权威空账本按精确结构区分，未知空形状不误判', () => {
+  const placeholder = {
+    version: 3, scope: 'dafeiyu-identity', policy: {}, memories: [], traces: [], deleted: [],
+    migration: { legacySessionFiles: [] },
+  }
+  assert.equal(isIdentityMemoryExportPlaceholder(placeholder), true)
+  assert.equal(isAuthoritativeEmptyIdentityLedger(placeholder), false)
+  const policy = { ...DEFAULT_MEMORY_POLICY }
+  const storeEmpty = {
+    version: 3, scope: 'dafeiyu-identity', policy, memories: [], traces: [], deleted: [],
+    migration: { legacySessionFiles: ['session-old.json'] }, pendingCandidates: [],
+  }
+  assert.equal(isAuthoritativeEmptyIdentityLedger(storeEmpty), true)
+  assert.equal(isIdentityMemoryExportPlaceholder(storeEmpty), false)
+  // Unknown/damaged empty shapes must not be accepted as either authority.
+  const ambiguous = [
+    { ...storeEmpty, pendingCandidates: undefined },
+    { ...storeEmpty, policy: {} },
+    { ...storeEmpty, policy: { maxItems: 6 } },
+    { ...storeEmpty, extra: true },
+    { ...placeholder, migration: { legacySessionFiles: ['session-old.json'] } },
+    { ...storeEmpty, version: 2 },
+  ]
+  for (const raw of ambiguous) {
+    assert.equal(isIdentityMemoryExportPlaceholder(raw), false)
+    assert.equal(isAuthoritativeEmptyIdentityLedger(raw), false)
+  }
+  // Non-empty valid snapshots are never treated as empty authority or placeholder.
+  const filled = { ...storeEmpty, memories: [row('keep', '独立记忆')] }
+  assert.equal(isAuthoritativeEmptyIdentityLedger(filled), false)
+  assert.equal(isIdentityMemoryExportPlaceholder(filled), false)
 })

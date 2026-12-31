@@ -183,14 +183,70 @@ try{
     backup.restoreLifeMemoryBackup(d,exported)
     assert.deepEqual(ids(read(d)),['keep']);assert.deepEqual(read(d).deleted.map(x=>x.id),[target])
   })
-  test('R5 historical legal backup (pre-adaptation export: empty canonical placeholder plus raw session sources) restores without error and never resurrects deleted text',()=>{
-    const gone={...row('legacy-gone'),text:'synthetic historical deleted text'},files={...template.files,'long-term-memory/session-old.json':text({memories:[gone],deleted:[]}),[name]:backup.emptyIdentityMemorySnapshot()}
+  test('R5/R6 historical legal backup (export placeholder canonical plus raw session sources) restores legitimate memories without resurrecting deleted text',()=>{
+    const gone={...row('legacy-gone'),text:'synthetic historical deleted text'},keep={...row('legacy-keep'),text:'synthetic historical keep'}
+    const legacySource=text({memories:[gone,keep],deleted:[gone]})
+    const files={...template.files,'long-term-memory/session-old.json':legacySource,[name]:backup.emptyIdentityMemorySnapshot()}
     const incoming=bundle(files)
     const fresh=make('r5-historical-fresh');backup.restoreLifeMemoryBackup(fresh,incoming)
-    assert.deepEqual(ids(read(fresh)),[]);assert.ok(fs.existsSync(path.join(dir(fresh),'session-old.json')));assert.deepEqual(facade(fresh).list(),[])
-    const live=make('r5-historical-live');write(live,state([{...row('keep'),text:'synthetic keep'}],[{...gone,deletedAt:'2026-12-29T00:00:00.000Z'}]))
-    for(const mode of modes){const restored=restore(mode,live,state([]));assert.deepEqual(ids(restored),[]);assert.deepEqual(restored.deleted.map(x=>x.id),['legacy-gone'])}
+    assert.deepEqual(ids(read(fresh)),['legacy-keep']);assert.ok(fs.existsSync(path.join(dir(fresh),'session-old.json')))
+    assert.deepEqual(ids({memories:facade(fresh).list()}),['legacy-keep'])
+    const coldDir=make('r5-historical-cold');write(coldDir,state())
+    const cold=JSON.parse(backup.protectMemoryRollbackFiles(coldDir,incoming.files)[name])
+    assert.deepEqual(ids(cold),['legacy-keep'])
+    const deletedAt='2026-12-29T00:00:00.000Z'
+    const live=make('r5-historical-live');write(live,state([], [{...gone,deletedAt}]))
+    const rawPlaceholder=JSON.parse(backup.emptyIdentityMemorySnapshot()),beforeLive=snapshot(live)
+    assert.throws(()=>facade(live).restoreBackup(rawPlaceholder),/占位/)
+    assert.deepEqual(snapshot(live),beforeLive)
+    backup.restoreLifeMemoryBackup(live,incoming)
+    assert.deepEqual(ids(read(live)),['legacy-keep']);assert.deepEqual(read(live).deleted.map(x=>x.id),['legacy-gone'])
     assert.ok(!read(live).memories.some(x=>x.text===gone.text))
+    const coldLive=make('r5-historical-cold-live');write(coldLive,state([], [{...gone,deletedAt}]))
+    const coldProtected=JSON.parse(backup.protectMemoryRollbackFiles(coldLive,incoming.files)[name])
+    assert.deepEqual(ids(coldProtected),['legacy-keep']);assert.deepEqual(coldProtected.deleted.map(x=>x.id),['legacy-gone'])
+    // The facade receives the identity snapshot adapted by the same kernel adapter.
+    const legacyDir=make('r5-historical-adapted');fs.mkdirSync(dir(legacyDir));fs.writeFileSync(path.join(dir(legacyDir),'session-old.json'),legacySource)
+    const adapted=backup.createLifeMemoryBackup(legacyDir)
+    const facadeLive=make('r5-historical-facade');write(facadeLive,state([], [{...gone,deletedAt}]))
+    facade(facadeLive).restoreBackup(JSON.parse(adapted.files[name]))
+    assert.deepEqual(ids(read(facadeLive)),['legacy-keep']);assert.deepEqual(read(facadeLive).deleted.map(x=>x.id),['legacy-gone'])
+  })
+  test('R6 ambiguous empty canonical with legacy sources fails closed; store-written empty ledger remains authoritative',()=>{
+    const legacy={'long-term-memory/session-old.json':text({memories:[row('legacy-keep','synthetic legacy keep')],deleted:[]})}
+    const policy={baseHalfLifeDays:30,emotionHalfLifeDays:7,baselineWeight:0.55,activationWeight:0.25,importanceWeight:0.15,emotionWeight:0.05,threshold:0.35,maxItems:6,maxChars:800,rarityK:1,queryGate:0.8,factsMax:2,unknownActivation:0.5}
+    const ambiguous={
+      'policy-empty-with-migration-source':{version:3,scope:'dafeiyu-identity',policy:{},memories:[],traces:[],deleted:[],migration:{legacySessionFiles:['session-old.json']}},
+      'empty-policy-with-pending':{version:3,scope:'dafeiyu-identity',policy:{},memories:[],traces:[],deleted:[],migration:{legacySessionFiles:[]},pendingCandidates:[]},
+      'partial-policy':{version:3,scope:'dafeiyu-identity',policy:{maxItems:6},memories:[],traces:[],deleted:[],migration:{legacySessionFiles:[]},pendingCandidates:[]},
+      'extra-field':{version:3,scope:'dafeiyu-identity',policy,memories:[],traces:[],deleted:[],migration:{legacySessionFiles:[]},pendingCandidates:[],unknown:true},
+      'missing-migration':{version:3,scope:'dafeiyu-identity',policy,memories:[],traces:[],deleted:[],pendingCandidates:[]},
+      'version-2-policy-empty':{version:2,scope:'dafeiyu-identity',policy:{},memories:[],traces:[],deleted:[],migration:{legacySessionFiles:[]},pendingCandidates:[]},
+    }
+    for(const [label,canon] of Object.entries(ambiguous)){
+      const files={...template.files,...legacy,[name]:text(canon)}
+      const dO=make('r6-ambiguous-o-'+label),beforeO=snapshot(dO)
+      assert.throws(()=>backup.restoreLifeMemoryBackup(dO,bundle(files)),/无法判定/,label)
+      assert.deepEqual(snapshot(dO),beforeO,label)
+      const dC=make('r6-ambiguous-c-'+label);write(dC,state());const beforeC=snapshot(dC)
+      assert.throws(()=>backup.protectMemoryRollbackFiles(dC,{...files}),/无法判定/,label)
+      assert.deepEqual(snapshot(dC),beforeC,label)
+    }
+    // Raw ambiguous empty snapshots and the historical export placeholder are rejected by the facade too.
+    for(const [i,raw] of [{version:3,scope:'dafeiyu-identity',policy:{},memories:[],traces:[],deleted:[],migration:{legacySessionFiles:[]},pendingCandidates:[]},JSON.parse(backup.emptyIdentityMemorySnapshot())].entries()){
+      const d=make('r6-facade-ambiguous-'+i);write(d,state([row('live','synthetic live')]));const before=snapshot(d)
+      assert.throws(()=>facade(d).restoreBackup(raw),/占位|无法判定/)
+      assert.deepEqual(snapshot(d),before)
+    }
+    const storeEmpty={version:3,scope:'dafeiyu-identity',policy,memories:[],traces:[],deleted:[],migration:{legacySessionFiles:['session-old.json']},pendingCandidates:[]}
+    for(const mode of modes){
+      const d=make('r6-authoritative-'+mode);write(d,state())
+      const incoming=bundle({...template.files,...legacy,[name]:text(storeEmpty)})
+      if(mode==='ordinary')backup.restoreLifeMemoryBackup(d,incoming)
+      else if(mode==='cold'){const out=JSON.parse(backup.protectMemoryRollbackFiles(d,incoming.files)[name]);assert.deepEqual(ids(out),[])}
+      else facade(d).restoreBackup(JSON.parse(incoming.files[name]))
+      if(mode!=='cold')assert.deepEqual(ids(read(d)),[])
+    }
   })
   test('injected facade rename and ordinary stage/commit failures preserve bytes and directory shape',()=>{
     for(const mode of ['facade','ordinary-stage','ordinary-commit']){

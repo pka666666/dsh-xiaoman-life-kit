@@ -13,11 +13,12 @@ import { validateCommentMemeRules } from './comment-meme-rules.mjs'
 import {createLifeMemoryDetailStore,validateDetailFragments} from './life-memory-details.mjs'
 import {expandVideoObservationGroups,packVideoObservationGroups} from './video-memory-observation-groups.mjs'
 import {validateSelfRecordRows,IDENTITY_MEMORY_MAX_FILE_BYTES,readIdentityMemoryRecoveryState,normalizeLegacyIdentityMemory,validateLegacyIdentityMemory,listLegacyIdentityMemoryFiles} from './long-term-memory.mjs'
+import {isAuthoritativeEmptyIdentityLedger} from './identity-memory-store.mjs'
 import {withDurableFileLock} from './durable-file-lock.mjs'
 import {safeLifeOutboxDiagnostic} from './life-memory-coordinator.mjs'
 import {validGeneralExperienceEpisode,normalizeGeneralExperience,validEmotionImprint} from './life-general-experience.mjs'
 import {desiredStage,verifyOriginalPublicWatch,readRetentionWitness} from './life-memory-gateway.mjs'
-import {validateIdentityMemoryStructure,restoreIdentityMemorySnapshot} from './identity-memory-restore.mjs'
+import {validateIdentityMemoryStructure,restoreIdentityMemorySnapshot,isIdentityMemoryExportPlaceholder} from './identity-memory-restore.mjs'
 
 export const FORMAT = 'dsh-dafeiyu-life-backup'
 export const SCHEMA = 2
@@ -858,19 +859,37 @@ export function restorePortableSettingsFiles(root,backup,{expected}={}){
 }
 
 const IDENTITY_BACKUP_NAME='long-term-memory/dafeiyu.json'
-// Canonical identity takes precedence over archived migration sources.
-// A legacy-only backup is adapted in memory, not by modifying the original.
-// The same kernel rule selects and orders the sources as the live reader, so
-// both migrations assign identical surviving IDs to the same legacy rows.
-function identityBackupFiles(files){
-  if(Object.hasOwn(files,IDENTITY_BACKUP_NAME))return files
+const legacyIdentitySourceNames=files=>listLegacyIdentityMemoryFiles(Object.keys(files).filter(name=>name.startsWith('long-term-memory/')).map(name=>name.slice('long-term-memory/'.length)))
+// Reuse the one legacy-session adapter shared with the live reader. The source
+// order, deterministic IDs, deletion replay, validation and capacity rules are
+// entirely the kernel's; this only builds the canonical envelope in memory.
+function adaptLegacyIdentityBackupFiles(files,names){
   const prefix='long-term-memory/'
-  const entries=listLegacyIdentityMemoryFiles(Object.keys(files).filter(name=>name.startsWith(prefix)).map(name=>name.slice(prefix.length)))
-    .map(name=>[name,JSON.parse(files[prefix+name])])
-  if(!entries.length)return files
+  const entries=names.map(name=>[name,JSON.parse(files[prefix+name])])
+  if(!entries.length)return null
   const content=JSON.stringify(normalizeLegacyIdentityMemory(entries),null,2)+'\n'
   validateIdentityBackupContent(content)
   return {...files,[IDENTITY_BACKUP_NAME]:content}
+}
+// Canonical identity takes precedence over archived migration sources.
+// A legacy-only backup is adapted in memory, not by modifying the original.
+// Historical exports could write an exact empty placeholder canonical file
+// alongside raw legacy sessions; only that explicit placeholder is replaced by
+// the legacy adapter. A real store-written empty ledger stays authoritative.
+function identityBackupFiles(files){
+  const names=legacyIdentitySourceNames(files)
+  if(!Object.hasOwn(files,IDENTITY_BACKUP_NAME))return adaptLegacyIdentityBackupFiles(files,names)||files
+  const canonical=validateIdentityBackupContent(files[IDENTITY_BACKUP_NAME])
+  const hasContent=canonical.memories.length||canonical.traces.length||canonical.deleted.length||
+    (Array.isArray(canonical.pendingCandidates)&&canonical.pendingCandidates.length)
+  if(hasContent)return files
+  if(isIdentityMemoryExportPlaceholder(canonical)){
+    if(!names.length)return files
+    return adaptLegacyIdentityBackupFiles(files,names)
+  }
+  if(isAuthoritativeEmptyIdentityLedger(canonical))return files
+  if(names.length)throw Error('长期记忆备份中的空 canonical 账本格式无法判定为历史导出占位或权威空账本，拒绝恢复或回退，避免静默丢失或复活记忆')
+  return files
 }
 // Both maintenance entry points obtain exactly the same read-only state as the
 // facade. The current reader checks canonical/legacy input before any repair.
