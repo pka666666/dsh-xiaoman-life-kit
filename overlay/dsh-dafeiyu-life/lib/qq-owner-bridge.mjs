@@ -19,6 +19,69 @@ const digest = (v, n = 16) => createHash('sha256').update(String(v)).digest('hex
 export function cleanQqText(raw) {
   return clean(String(raw ?? '').replace(/^\[\d{1,2}:\d{2}\]\s*/, '').replace(/<user_message\b[^>]*>/gi, ' ').replace(/<\/user_message>/gi, ' ').replace(/<system-reminder>[\s\S]*?<\/system-reminder>/gi, ' '), MAX_CHARS)
 }
+const GROUP_PLAIN_INDENT = String.fromCharCode(0x3000, 0x3000)
+const GROUP_PLAIN_GROUP_HEADER_RE = /^\d{2}:\d{2} [^（\n]{1,40}（QQ \d{1,20}(?:，(?:成员|管理员)(?:，只回答问题)?)?）在群里(?:说|@了你)(?:，这条编号 ([^\s：，]{1,40}))?：$/
+const GROUP_RECALL_POLLUTION_RE = /\[群聊话题回溯\]\s*现在有人在群里找你|<user_message\b[^>]*\bnickname\s*=\s*["']群聊话题回溯["'][^>]*>/i
+function tagAttributes(raw) {
+  const attrs = {}
+  const re = /([a-zA-Z_][\w-]*)\s*=\s*(?:"([^"]*)"|'([^']*)')/g
+  let m
+  while ((m = re.exec(String(raw ?? ''))) !== null) attrs[m[1].toLowerCase()] = m[2] ?? m[3] ?? ''
+  return attrs
+}
+export function isPollutedGroupJournalText(raw) {
+  return GROUP_RECALL_POLLUTION_RE.test(String(raw ?? ''))
+}
+/**
+ * 从 QQ 群聊真实 final 里只取「当前这条群友消息」：
+ * - 跳过 [群聊话题回溯] 虚拟信封，不把历史回溯块写进 journal；
+ * - tag 信封取最后一个非回溯 <user_message> 的正文与 mid；
+ * - plain 信封取最后一个严格群抬头（…在群里@了你/在群里说…）后的缩进正文与编号；
+ * - 只有回溯污染标记却找不到当前消息时返回空，按保守策略不写入/不注入。
+ */
+export function parseGroupUserText(raw) {
+  const original = String(raw ?? '')
+  const tagRe = /<user_message\b([^>]*)>([\s\S]*?)<\/user_message>/gi
+  let current = null
+  let m
+  while ((m = tagRe.exec(original)) !== null) {
+    const attrs = tagAttributes(m[1])
+    if (String(attrs.nickname ?? '') === '群聊话题回溯') continue
+    current = { body: m[2], mid: String(attrs.mid ?? '') }
+  }
+  if (current !== null) {
+    const body = current.body.replace(/<system-reminder>[\s\S]*?<\/system-reminder>/gi, ' ')
+    return { text: clean(body, MAX_CHARS), messageId: clean(current.mid, 80), source: 'qq-group-inbound', parsed: true, polluted: false }
+  }
+  const lines = original.split(/\r?\n/)
+  let headerIdx = -1
+  let plainMid = ''
+  for (let i = 0; i < lines.length; i++) {
+    const hit = GROUP_PLAIN_GROUP_HEADER_RE.exec(lines[i].trim())
+    if (hit) { headerIdx = i; plainMid = hit[1] || '' }
+  }
+  if (headerIdx >= 0) {
+    const bodyLines = []
+    for (let i = headerIdx + 1; i < lines.length; i++) {
+      const line = lines[i]
+      if (line.startsWith(GROUP_PLAIN_INDENT)) bodyLines.push(line.slice(GROUP_PLAIN_INDENT.length))
+      else if (line === '') bodyLines.push('')
+      else break
+    }
+    return { text: clean(bodyLines.join('\n'), MAX_CHARS), messageId: clean(plainMid, 80), source: 'qq-group-inbound', parsed: true, polluted: false }
+  }
+  if (GROUP_RECALL_POLLUTION_RE.test(original)) {
+    return { text: '', messageId: '', source: 'qq-group-inbound', parsed: false, polluted: true }
+  }
+  const body = original
+    .replace(/^\[受限用户[:：][^\]]*\]\s*/, '')
+    .replace(/<system-reminder>[\s\S]*?<\/system-reminder>/gi, ' ')
+    .replace(/<\/?user_message\b[^>]*>/gi, ' ')
+  return { text: clean(body, MAX_CHARS), messageId: '', source: 'qq-group-inbound', parsed: false, polluted: false }
+}
+export function cleanGroupUserText(raw) {
+  return parseGroupUserText(raw).text
+}
 const FACT_CUE = /(?:记住|记一下|记下来|别忘了|以后(?:都|也|要|别|不要|可以|叫我|喊我|你可以|你叫我)|今后|从现在起|我喜欢|我最喜欢|我不喜欢|我讨厌|我习惯|我通常|我对.{1,12}过敏|我生日|我住在|我在.{1,20}(?:工作|上班|上学)|我的.{1,16}叫|我打算|我准备|我计划|提醒我|我的偏好|我的原则|我决定)/i
 export function looksLikeStableOwnerFact(text) {
   const s = cleanQqText(text)
@@ -94,23 +157,75 @@ export function createQQOwnerBridge({ dataDir, getConfig = () => ({}), refreshCo
     }
     return lines.length ? header + '\n' + lines.reverse().join('\n') : ''
   }
-  function groupContext(chatId, maxChars = 650) {
+  function groupContext(chatId, maxChars = 650, options = {}) {
     if (!enabled() || closed || !isGroupChat(chatId)) return ''
-    const gid = chatId.slice(6), rows = store.recentGroupTurns(gid, MAX_GROUP_TURNS).filter(x => x && !x.redacted && x.userText).slice(-6).reverse()
-    if (!rows.length) return ''
+    const cfg = options && typeof options === 'object' ? options : {}
+    const maxTurnsRaw = Number(cfg.maxTurns)
+    const maxTurns = cfg.maxTurns === undefined || cfg.maxTurns === null || !Number.isFinite(maxTurnsRaw)
+      ? 6 : Math.max(0, Math.min(MAX_GROUP_TURNS, Math.floor(maxTurnsRaw)))
+    if (maxTurns === 0) return ''
+    const charLimit = Number.isFinite(Number(maxChars)) && Number(maxChars) > 0 ? Math.floor(Number(maxChars)) : 650
+    const excludeIds = new Set((Array.isArray(cfg.excludeMessageIds) ? cfg.excludeMessageIds : []).map(v => clean(v, 80)).filter(Boolean))
+    const beforeAt = cfg.beforeAtMs === undefined || cfg.beforeAtMs === null || !Number.isFinite(Number(cfg.beforeAtMs)) ? null : Number(cfg.beforeAtMs)
+    const minAt = cfg.minAtMs === undefined || cfg.minAtMs === null || !Number.isFinite(Number(cfg.minAtMs)) ? null : Number(cfg.minAtMs)
+    const gapMinutesRaw = Number(cfg.gapMinutes)
+    const gapMs = Number.isFinite(gapMinutesRaw) && gapMinutesRaw > 0 ? gapMinutesRaw * 60_000 : 0
+    const excludeLineCounts = new Map()
+    for (const line of String(cfg.excludeBlock ?? '').split(/\r?\n/)) {
+      if (line.startsWith('- ')) excludeLineCounts.set(line, (excludeLineCounts.get(line) || 0) + 1)
+    }
+    const gid = chatId.slice(6)
+    const recent = store.recentGroupTurns(gid, MAX_GROUP_TURNS)
+    const rows = recent.filter(row => {
+      if (!row || row.redacted || !row.userText) return false
+      // 旧版本污染行（无 source，user_text 里以回溯块题头开头）保守跳过：
+      // 重启兜底时绝不再把题头/旧历史当成本轮群聊记忆注入；新写入行由
+      // recordGroupTurn 清洗后落库并带 source，不受误伤。
+      if (!row.source && isPollutedGroupJournalText(row.userText)) return false
+      if (beforeAt !== null && !(Number(row.at) < beforeAt)) return false
+      if (minAt !== null && !(Number(row.at) >= minAt)) return false
+      if (row.messageId && excludeIds.has(clean(row.messageId, 80)) && (!row.source || row.source === 'qq-group-inbound')) return false
+      return true
+    })
+    // 最近 maxTurns 个回合（按 roundKey 归并同一轮；没有 roundKey 的旧干净行按行计一轮）。
+    const selected = []
+    const seenRounds = new Set()
+    let usedRounds = 0
+    let youngerAt = beforeAt
+    for (let i = rows.length - 1; i >= 0; i--) {
+      const row = rows[i]
+      if (gapMs > 0 && youngerAt !== null && youngerAt - Number(row.at) > gapMs) break
+      const roundKey = row.roundKey || ''
+      if (roundKey !== '' && seenRounds.has(roundKey)) {
+        selected.push(row)
+        youngerAt = Number(row.at)
+        continue
+      }
+      if (usedRounds >= maxTurns) break
+      if (roundKey !== '') seenRounds.add(roundKey)
+      usedRounds += 1
+      selected.push(row)
+      youngerAt = Number(row.at)
+    }
+    if (!selected.length) return ''
     const header = '【本群自己的近期聊天记忆（只在本群可见；不包含主人私聊、不是主人的话，其他群不可见）】'
     const lines = []; let used = header.length
-    for (const row of rows) {
+    for (const row of selected) {
       const utc = new Date(row.at).toLocaleString('zh-CN', { timeZone: 'Asia/Shanghai', hour12: false, month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' })
       const line = `- ${utc} 群友：${clean(row.userText, 100)}${row.assistantText ? '；我：' + clean(row.assistantText, 100) : ''}`
-      if (used + line.length + 1 > maxChars) break
+      const skipped = excludeLineCounts.get(line) || 0
+      if (skipped > 0) {
+        excludeLineCounts.set(line, skipped - 1)
+        continue
+      }
+      if (used + line.length + 1 > charLimit) break
       lines.push(line); used += line.length + 1
     }
     return lines.length ? header + '\n' + lines.reverse().join('\n') : ''
   }
-  function getPromptContext({ chatId, turnId } = {}) {
+  function getPromptContext({ chatId, turnId, maxTurns, maxChars, excludeMessageIds, beforeAtMs, minAtMs, gapMinutes, excludeBlock } = {}) {
     if (!enabled() || closed) return ''
-    if (isGroupChat(chatId)) return groupContext(chatId)
+    if (isGroupChat(chatId)) return groupContext(chatId, maxChars, { maxTurns, excludeMessageIds, beforeAtMs, minAtMs, gapMinutes, excludeBlock })
     if (!isOwnerChat(chatId)) return ''
     const key = turnId !== undefined && turnId !== null && String(turnId) ? String(turnId) : legacyTurnKey
     const query = key ? queryByTurn.get(key) || '' : ''
@@ -296,20 +411,31 @@ export function createQQOwnerBridge({ dataDir, getConfig = () => ({}), refreshCo
     try { return await pending }
     finally { if (ownerTurnInflight.get(turnKey) === pending) ownerTurnInflight.delete(turnKey) }
   }
-  async function recordGroupTurn({ chatId, userText = '', assistantText = '', at = now() } = {}) {
+  async function recordGroupTurn({ chatId, userText = '', assistantText = '', at = now(), messageId = '', source = '', turnKey = '', roundKey = '' } = {}) {
     if (!enabled() || closed || !isGroupChat(chatId)) return { ok: false, reason: 'not-qq-group' }
-    const user = cleanQqText(userText), reply = cleanQqText(assistantText)
+    const parsed = parseGroupUserText(userText)
+    const user = parsed.text
+    const reply = cleanQqText(assistantText)
     if (!user) return { ok: false, reason: 'empty-group-message' }
     stats.groupTurns++
+    const turnAt = Number.isFinite(at) ? at : now()
     const gid = chatId.slice(6)
+    const turnSource = clean(source || parsed.source || 'qq-group-inbound', 40)
+    const turnMessageId = clean(messageId || parsed.messageId || '', 80)
+    const turnKeyStable = clean(turnKey || digest('group-turn:' + chatId + ':' + turnSource + ':' + (turnMessageId !== '' ? 'msg:' + turnMessageId : 'fallback:' + turnAt + ':' + digest(user)), 32), 80)
+    const roundKeySafe = clean(roundKey, 120)
     let categories = []
     try { categories = getMemoryGuard?.()?.classify?.(user, reply)?.categories || [] } catch { /* fail closed */ }
     if (categories.length) {
       stats.groupRedacted++
-      store.appendGroupTurn(gid, { at, redacted: true, categories })
+      store.appendGroupTurn(gid, { at: turnAt, source: turnSource, messageId: turnMessageId, turnKey: turnKeyStable, roundKey: roundKeySafe, redacted: true, categories })
       return { ok: true, group: true, journaled: false, redacted: true }
     }
-    store.appendGroupTurn(gid, { at, redacted: false, categories: [], userText: clean(user, 360), assistantText: clean(reply, 360) })
+    const inserted = store.appendGroupTurn(gid, {
+      at: turnAt, source: turnSource, messageId: turnMessageId, turnKey: turnKeyStable, roundKey: roundKeySafe,
+      redacted: false, categories: [], userText: clean(user, 360), assistantText: reply !== '' ? clean(reply, 360) : '',
+    })
+    if (!inserted) return { ok: true, group: true, journaled: false, redacted: false, duplicate: true }
     return { ok: true, group: true, journaled: true, redacted: false }
   }
   async function recordTurn(input = {}) {
@@ -383,4 +509,4 @@ export function createQQOwnerBridge({ dataDir, getConfig = () => ({}), refreshCo
   return { version: 'xiaoman-qq-owner-bridge/3', isOwnerChat, isGroupChat, isSharedChat, lifeContext, groupContext, getPromptContext, getGroupInterestProfile: groupInterestProfile, describeQqImage, getOwnerAgreementTool, applyOwnerAgreement, prepareOwnerTurn, prepareTurn, recordOwnerTurn, recordGroupTurn, recordTurn, analyzeOwnerTurn, queueProactive, notifyLifeReflection, flushProactive, status, close }
 }
 
-export const __test = { cleanQqText, looksLikeStableOwnerFact, MAX_TURNS, MAX_GROUP_TURNS, MAX_CHARS, verifyMemoryEvidence, validateMood, validateEpisodeSummary, buildOwnerVoiceStyleCandidates, validateOwnerVoiceStyleProposals }
+export const __test = { cleanQqText, cleanGroupUserText, parseGroupUserText, isPollutedGroupJournalText, looksLikeStableOwnerFact, MAX_TURNS, MAX_GROUP_TURNS, MAX_CHARS, verifyMemoryEvidence, validateMood, validateEpisodeSummary, buildOwnerVoiceStyleCandidates, validateOwnerVoiceStyleProposals }

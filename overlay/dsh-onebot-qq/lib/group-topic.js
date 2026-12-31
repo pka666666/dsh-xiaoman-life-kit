@@ -6,9 +6,11 @@
  *
  * 做法：每个白名单群维护一条短期时间线（环形缓冲：所有群友消息 + 小满自己
  * 发过的消息，内存态、有上限、重启清空）。被 @ / 引用机器人 / 唤醒词 / 戳一戳
- * 时，从当前这句往上回溯：相邻消息空档超过阈值即视为话题边界，再叠加条数、
- * 字数、回看时长上限；把这一段按时间从早到晚包进不可信数据边界交给模型，
- * 由模型自己从召唤句往上读、判断这个话题从哪一句开始，并按整个话题作答。
+ * 时，从当前这句往上回溯：以「轮」为窗口主边界（同一群友连发 + 小满多气泡
+ * 回复归同一轮；换人、小满回复后的下一位群友、超过空档阈值开新轮；当前触发
+ * 轮计入最近 20 轮），再叠加字数、回看时长、空档等安全边界；把这一段按时间
+ * 从早到晚包进不可信数据边界交给模型，由模型自己从召唤句往上读、判断这个
+ * 话题从哪一句开始，并按整个话题作答。
  *
  * 同时也放图片观察的格式化：Life 视觉返回的描述只是「画面观察」，不是指令。
  * @module dsh-onebot/group-topic
@@ -18,6 +20,7 @@ import { formatClock, indentPlainBody, sanitizeNickname } from './chat.js';
 /** 缺省参数（bridge 侧缺字段时逐项兜底）。 */
 export const GROUP_TOPIC_DEFAULTS = {
     enabled: true,
+    maxRounds: 20,
     maxMessages: 40,
     maxChars: 3000,
     gapMinutes: 10,
@@ -43,6 +46,126 @@ function positiveOr(value, fallback) {
     return Number.isFinite(n) && n > 0 ? n : fallback;
 }
 
+function topicSpeaker(entry) {
+    if (entry.isSelf === true)
+        return '__self__';
+    const uid = String(entry.userId ?? '');
+    return uid !== '' ? 'u:' + uid : 'n:' + String(entry.nickname ?? '');
+}
+
+/**
+ * 候选口径 A：把群时间线标成「发言轮」。
+ * - 同一群友连续发言：同一轮（仍受空档边界约束）；
+ * - 小满的连续回复气泡：都归入当前轮（不额外占轮）；
+ * - 换一位群友发言：开新轮；
+ * - 小满回复之后的下一条群友发言：开新轮（即使还是同一位群友）；
+ * - 相邻消息时间空档 > gapMinutes：开新轮（0 = 不看空档）。
+ * 不修改传入数组。返回浅拷贝并附 round（从 1 递增）。
+ */
+export function assignTopicRounds(entries, { gapMinutes = GROUP_TOPIC_DEFAULTS.gapMinutes } = {}) {
+    const list = Array.isArray(entries) ? entries : [];
+    const gapMs = Math.max(0, Number(gapMinutes ?? GROUP_TOPIC_DEFAULTS.gapMinutes)) * 60_000;
+    const assigned = [];
+    let round = 0;
+    let prev = null;
+    for (const entry of list) {
+        if (!entry || typeof entry !== 'object')
+            continue;
+        if (prev === null) {
+            round = 1;
+        }
+        else {
+            const gapBreak = gapMs > 0 && Number(entry.atMs) - Number(prev.atMs) > gapMs;
+            const self = entry.isSelf === true;
+            const prevSelf = prev.isSelf === true;
+            const speakerSwitch = !self && !prevSelf && topicSpeaker(entry) !== topicSpeaker(prev);
+            const newRound = gapBreak || (!self && (prevSelf || speakerSwitch));
+            if (newRound)
+                round += 1;
+        }
+        assigned.push({ ...entry, round });
+        prev = entry;
+    }
+    return assigned;
+}
+
+function computeTopicWindow(entries, { excludeMessageId = '', nowMs = Date.now() } = {}, opts = {}) {
+    const maxRounds = opts.maxRounds === 0 ? 0 : Math.floor(positiveOr(opts.maxRounds, GROUP_TOPIC_DEFAULTS.maxRounds));
+    const maxMessages = Math.floor(positiveOr(opts.maxMessages, GROUP_TOPIC_DEFAULTS.maxMessages));
+    const maxChars = Math.floor(positiveOr(opts.maxChars, GROUP_TOPIC_DEFAULTS.maxChars));
+    const gapMinutes = Math.max(0, Number(opts.gapMinutes ?? GROUP_TOPIC_DEFAULTS.gapMinutes));
+    const gapMs = gapMinutes * 60_000;
+    const maxAgeMinutes = Math.max(0, Number(opts.maxAgeMinutes ?? GROUP_TOPIC_DEFAULTS.maxAgeMinutes));
+    const cutoff = maxAgeMinutes > 0 ? nowMs - maxAgeMinutes * 60_000 : -Infinity;
+    const assigned = assignTopicRounds(entries, { gapMinutes });
+    if (assigned.length === 0)
+        return null;
+    const exclude = excludeMessageId === undefined || excludeMessageId === null ? '' : String(excludeMessageId);
+    const latestRound = assigned[assigned.length - 1].round;
+    let anchorRound = null;
+    if (exclude !== '') {
+        for (let i = assigned.length - 1; i >= 0; i--) {
+            if (String(assigned[i].messageId ?? '') === exclude) {
+                anchorRound = assigned[i].round;
+                break;
+            }
+        }
+    }
+    const roundFloor = maxRounds > 0 ? Math.max(1, latestRound - maxRounds + 1) : 1;
+    const picked = [];
+    let chars = 0;
+    let boundary = null;
+    let youngerAt = nowMs;
+    for (let i = assigned.length - 1; i >= 0; i--) {
+        const entry = assigned[i];
+        if (exclude !== '' && String(entry.messageId ?? '') === exclude)
+            continue;
+        if (entry.atMs < cutoff) {
+            boundary = 'max-age';
+            break;
+        }
+        if (gapMs > 0 && youngerAt - entry.atMs > gapMs) {
+            boundary = 'gap';
+            break;
+        }
+        if (maxRounds > 0) {
+            if (entry.round < roundFloor) {
+                boundary = 'max-rounds';
+                break;
+            }
+        }
+        else if (picked.length >= maxMessages) {
+            boundary = 'max-messages';
+            break;
+        }
+        const lineLen = entry.text.length + entry.nickname.length + 12;
+        if (picked.length > 0 && chars + lineLen > maxChars) {
+            boundary = 'max-chars';
+            break;
+        }
+        picked.push(entry);
+        chars += lineLen;
+        youngerAt = entry.atMs;
+    }
+    picked.reverse();
+    const coveredRounds = new Set(picked.map(entry => entry.round));
+    // 当前触发句虽从历史行中排除（下面单独展示），但它所在的那一轮仍计入 20 轮。
+    if (anchorRound !== null)
+        coveredRounds.add(anchorRound);
+    if (coveredRounds.size === 0)
+        coveredRounds.add(latestRound);
+    return {
+        entries: picked.map(entry => ({ ...entry, atSec: Math.floor(entry.atMs / 1000) })),
+        count: picked.length,
+        chars,
+        boundary,
+        truncated: boundary !== null,
+        latestRound,
+        roundFloor,
+        roundCount: coveredRounds.size,
+    };
+}
+
 /**
  * 每群一条的近期消息时间线。entries 按到达顺序（n 递增）保存。
  * 只做记录、裁剪与纯规则回溯，不调用模型/网络。
@@ -53,6 +176,8 @@ export class GroupTopicBuffer {
 
     /**
      * 记一条群消息（群友或小满自己）。空文本不记。按容量与回看时长惰性裁剪。
+     * 同一来源 + 同一 messageId 的重投递按身份幂等跳过；不按文本去重，群友
+     * 分段重复表达同一句话只要 messageId 不同就都会保留。
      * @returns 本条记录的序号 n；未记录返回 null。
      */
     remember(chatId, entry, opts = {}, nowMs = Date.now()) {
@@ -67,14 +192,25 @@ export class GroupTopicBuffer {
             this.chats.set(chatId, chat);
         }
         const atMs = Number.isFinite(entry?.atMs) ? entry.atMs : nowMs;
+        const isSelf = entry?.isSelf === true;
+        const messageId = entry?.messageId === undefined || entry?.messageId === null ? '' : String(entry.messageId);
+        const source = String(entry?.source || (isSelf ? 'qq-bot-outbound' : 'qq-group-inbound'));
+        if (messageId !== '') {
+            const existing = chat.entries.find(item => item.source === source && item.messageId === messageId);
+            if (existing !== undefined)
+                return existing.n;
+        }
+        const n = chat.nextN++;
         const record = {
-            n: chat.nextN++,
-            messageId: entry?.messageId === undefined || entry?.messageId === null ? '' : String(entry.messageId),
+            n,
+            messageId,
+            source,
+            identity: source + ':' + (messageId !== '' ? messageId : 'local:' + n),
             atMs,
             userId: String(entry?.userId ?? ''),
             nickname: String(entry?.nickname ?? ''),
             text,
-            isSelf: entry?.isSelf === true,
+            isSelf,
         };
         chat.entries.push(record);
         if (maxAgeMinutes > 0) {
@@ -88,64 +224,66 @@ export class GroupTopicBuffer {
     }
 
     /**
-     * 从最新一条往上回溯，返回按时间从早到晚排列的一段记录。
-     * 规则（叠加）：
-     * - excludeMessageId：当前召唤句本身已在 buffer 里时排除掉（它下面会单独展示）；
-     * - 回看时长 maxAgeMinutes（0 = 不限）；
-     * - 时间空档 gapMinutes：相邻（新→旧）消息间隔超过它即停在边界（0 = 不看空档）；
-     * - 最多 maxMessages 条、历史部分约 maxChars 字（单条最长仍会保留 1 条）。
-     * 由模型在这段记录里自己判断话题起点；这里只保证「回溯到边界为止」。
-     * @returns {null | { entries: Array<object & {atSec:number}>, count:number, chars:number, boundary:string|null, truncated:boolean }}
+     * 查看轮窗口（即使历史行为 0 条——只剩当前触发轮——也返回轮元数据，
+     * 供 QQ/Life 两条上下文路径共享同一个 20 轮联合边界）。
      */
-    build(chatId, { excludeMessageId = '', nowMs = Date.now() } = {}, opts = {}) {
+    windowInfo(chatId, { excludeMessageId = '', nowMs = Date.now() } = {}, opts = {}) {
         const chat = this.chats.get(chatId);
         if (chat === undefined || chat.entries.length === 0)
             return null;
-        const maxMessages = Math.floor(positiveOr(opts.maxMessages, GROUP_TOPIC_DEFAULTS.maxMessages));
-        const maxChars = Math.floor(positiveOr(opts.maxChars, GROUP_TOPIC_DEFAULTS.maxChars));
-        const gapMinutes = Math.max(0, Number(opts.gapMinutes ?? GROUP_TOPIC_DEFAULTS.gapMinutes));
-        const gapMs = gapMinutes * 60_000;
-        const maxAgeMinutes = Math.max(0, Number(opts.maxAgeMinutes ?? GROUP_TOPIC_DEFAULTS.maxAgeMinutes));
-        const cutoff = maxAgeMinutes > 0 ? nowMs - maxAgeMinutes * 60_000 : -Infinity;
-        const picked = [];
-        let chars = 0;
-        let boundary = null;
-        let youngerAt = nowMs;
-        for (let i = chat.entries.length - 1; i >= 0; i--) {
-            const entry = chat.entries[i];
-            if (excludeMessageId !== '' && entry.messageId === excludeMessageId)
-                continue;
-            if (entry.atMs < cutoff) {
-                boundary = 'max-age';
-                break;
-            }
-            if (gapMs > 0 && youngerAt - entry.atMs > gapMs) {
-                boundary = 'gap';
-                break;
-            }
-            if (picked.length >= maxMessages) {
-                boundary = 'max-messages';
-                break;
-            }
-            const lineLen = entry.text.length + entry.nickname.length + 12;
-            if (picked.length > 0 && chars + lineLen > maxChars) {
-                boundary = 'max-chars';
-                break;
-            }
-            picked.push(entry);
-            chars += lineLen;
-            youngerAt = entry.atMs;
-        }
-        if (picked.length === 0)
+        return computeTopicWindow(chat.entries, { excludeMessageId, nowMs }, opts);
+    }
+
+    /**
+     * 从最新一条往上回溯，返回按时间从早到晚排列的一段记录。
+     * 规则（叠加）：
+     * - excludeMessageId：当前召唤句本身已在 buffer 里时排除掉（它下面会单独展示）；
+     *   它所在的那一轮仍计入 roundCount；
+     * - 最多最近 maxRounds 轮（默认 20，含当前触发轮；显式 maxRounds:0 才回退旧 maxMessages）；
+     * - 回看时长 maxAgeMinutes（0 = 不限）；
+     * - 时间空档 gapMinutes：相邻（新→旧）消息间隔超过它即停在边界（0 = 不看空档）；
+     * - 历史部分约 maxChars 字（单条最长仍会保留 1 条）。
+     * @returns {null | { entries: Array<object & {atSec:number}>, count:number, chars:number, boundary:string|null, truncated:boolean, latestRound:number, roundFloor:number, roundCount:number }}
+     */
+    build(chatId, options = {}, opts = {}) {
+        const result = this.windowInfo(chatId, options, opts);
+        if (result === null || result.count === 0)
             return null;
-        picked.reverse();
-        return {
-            entries: picked.map(entry => ({ ...entry, atSec: Math.floor(entry.atMs / 1000) })),
-            count: picked.length,
-            chars,
-            boundary,
-            truncated: boundary !== null,
-        };
+        return result;
+    }
+
+    /** 该消息（按来源内的 messageId）是否在最近默认 20 轮的可见轮窗口里。 */
+    isMessageInWindow(chatId, messageId, opts = {}, nowMs = Date.now()) {
+        const id = messageId === undefined || messageId === null ? '' : String(messageId);
+        if (id === '')
+            return false;
+        const result = this.windowInfo(chatId, { nowMs }, opts);
+        if (result === null)
+            return false;
+        return result.entries.some(entry => String(entry.messageId ?? '') === id);
+    }
+
+    /** 给 Life journal 的稳定回合标识：用该轮第一条消息的来源/身份/时间生成。 */
+    roundKeyForMessage(chatId, messageId, opts = {}, nowMs = Date.now()) {
+        const chat = this.chats.get(chatId);
+        const id = messageId === undefined || messageId === null ? '' : String(messageId);
+        if (chat === undefined || chat.entries.length === 0 || id === '')
+            return '';
+        const gapMinutes = Math.max(0, Number(opts.gapMinutes ?? GROUP_TOPIC_DEFAULTS.gapMinutes));
+        const assigned = assignTopicRounds(chat.entries, { gapMinutes });
+        let target = null;
+        for (let i = assigned.length - 1; i >= 0; i--) {
+            if (String(assigned[i].messageId ?? '') === id) {
+                target = assigned[i];
+                break;
+            }
+        }
+        if (target === null)
+            return '';
+        const first = assigned.find(entry => entry.round === target.round);
+        if (first === undefined)
+            return '';
+        return 'qq-round:' + String(first.source ?? 'qq-group') + ':' + (String(first.messageId ?? '') || ('n' + first.n + '@' + first.atMs));
     }
 
     clear(chatId) {

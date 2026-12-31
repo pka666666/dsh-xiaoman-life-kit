@@ -95,6 +95,7 @@ export const TRACE_REASONS = {
     inboundReplyAuthorUnknown: '引用消息作者缺失，未唤醒机器人',
     inboundReplyOtherAuthor: '引用消息作者不是机器人，已忽略',
     quoteInvalidId: '引用消息 ID 无效，已跳过查询',
+    quoteWindowBlocked: '引用消息在群聊最近 20 轮窗口外，旧内容已省略',
     inboundCommand: '消息已由命令处理',
     // T3-board /silent: 静音窗口内的普通消息（斜杠命令不受影响，已在命令路由器返回）。
     inboundSilenced: '静音窗口内，普通消息已忽略',

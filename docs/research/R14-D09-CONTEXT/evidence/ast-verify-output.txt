@@ -1,0 +1,2 @@
+[ast-audit] Acorn extraction fixtures passed
+[ast-audit] graph integration fixtures passed

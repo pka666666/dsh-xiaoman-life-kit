@@ -34,6 +34,7 @@ export async function loadChatBridge({ libDir = onebotLib } = {}) {
     errorStack: '() => ""',
     TRACE_REASONS: 'new Proxy({}, { get: (_target, key) => String(key) })',
     ASK_USER_TIMEOUT_SECONDS: '300',
+    isSilenceText: 'text => false',
     registerAskUserTool: '() => {}',
     buildPlatformPrompt: '(prefix, extra, memoryText) => [prefix, extra, memoryText].filter(Boolean).join("\\n")',
     createUserMessage: 'input => ({ id: "host-" + (globalThis.__t12HostSeq = (globalThis.__t12HostSeq ?? 0) + 1), role: "user", content: input?.content, source: input?.source })',

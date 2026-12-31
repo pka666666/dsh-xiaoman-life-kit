@@ -1,0 +1,98 @@
+[
+  {
+    "id": 1,
+    "group_id": "91001",
+    "at": 1798686000000,
+    "source": "qq-group-inbound",
+    "message_id": "r14-probe-s5-91001-r1-m1",
+    "turn_key": "97d0a3c828d768660143003c3ca06c2a",
+    "round_key": "qq-round:qq-group-inbound:r14-probe-s5-91001-r1-m1",
+    "user_text": "第1轮普通话题内容 CANARY-DEDUPE-R01-旧线索",
+    "assistant_text": "第1轮回复1",
+    "redacted": 0
+  },
+  {
+    "id": 2,
+    "group_id": "91001",
+    "at": 1798686120000,
+    "source": "qq-group-inbound",
+    "message_id": "r14-probe-s5-91001-r2-m1",
+    "turn_key": "de8a6a03ac010b8e64328c5e22636e89",
+    "round_key": "qq-round:qq-group-inbound:r14-probe-s5-91001-r2-m1",
+    "user_text": "第2轮普通话题内容",
+    "assistant_text": "第2轮回复1",
+    "redacted": 0
+  },
+  {
+    "id": 3,
+    "group_id": "91001",
+    "at": 1798686240000,
+    "source": "qq-group-inbound",
+    "message_id": "r14-probe-s5-91001-r3-m1",
+    "turn_key": "1b56b7d04a63702a7cf71e244818f04d",
+    "round_key": "qq-round:qq-group-inbound:r14-probe-s5-91001-r3-m1",
+    "user_text": "第3轮普通话题内容",
+    "assistant_text": "第3轮回复1",
+    "redacted": 0
+  },
+  {
+    "id": 4,
+    "group_id": "91001",
+    "at": 1798686360000,
+    "source": "qq-group-inbound",
+    "message_id": "r14-probe-s5-91001-r4-m1",
+    "turn_key": "6b6b77b9123bc891b5bab16d3692df75",
+    "round_key": "qq-round:qq-group-inbound:r14-probe-s5-91001-r4-m1",
+    "user_text": "第4轮普通话题内容",
+    "assistant_text": "第4轮回复1",
+    "redacted": 0
+  },
+  {
+    "id": 5,
+    "group_id": "91001",
+    "at": 1798686480000,
+    "source": "qq-group-inbound",
+    "message_id": "r14-probe-s5-91001-r5-m1",
+    "turn_key": "16f5323e1177fc553d4ef414eb8040a4",
+    "round_key": "qq-round:qq-group-inbound:r14-probe-s5-91001-r5-m1",
+    "user_text": "第5轮普通话题内容",
+    "assistant_text": "第5轮回复1",
+    "redacted": 0
+  },
+  {
+    "id": 6,
+    "group_id": "91001",
+    "at": 1798686600000,
+    "source": "qq-group-inbound",
+    "message_id": "r14-probe-s5-91001-r6-m1",
+    "turn_key": "3cf2c942980f3845b0ac6d4521ff4218",
+    "round_key": "qq-round:qq-group-inbound:r14-probe-s5-91001-r6-m1",
+    "user_text": "第6轮普通话题内容",
+    "assistant_text": "第6轮回复1",
+    "redacted": 0
+  },
+  {
+    "id": 7,
+    "group_id": "91001",
+    "at": 1798686720000,
+    "source": "qq-group-inbound",
+    "message_id": "r14-probe-s5-91001-r7-m1",
+    "turn_key": "d33d32edeb7be83dce7be19a09f9f08c",
+    "round_key": "qq-round:qq-group-inbound:r14-probe-s5-91001-r7-m1",
+    "user_text": "第7轮普通话题内容",
+    "assistant_text": "第7轮回复1",
+    "redacted": 0
+  },
+  {
+    "id": 8,
+    "group_id": "91001",
+    "at": 1798686840000,
+    "source": "qq-group-inbound",
+    "message_id": "r14-probe-s5-91001-r8-m1",
+    "turn_key": "67a32b0b39164d846f0c6e013910495a",
+    "round_key": "qq-round:qq-group-inbound:r14-probe-s5-91001-r8-m1",
+    "user_text": "第8轮普通话题内容",
+    "assistant_text": "第8轮回复1",
+    "redacted": 0
+  }
+]

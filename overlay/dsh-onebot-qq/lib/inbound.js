@@ -322,8 +322,25 @@ export class InboundPipeline {
         const body = await this.ctx.buildBody(inbound.text, inbound.media, chatId);
         let quote = '';
         if (inbound.replyId !== undefined) {
-            // Keep the bridge's expansion seam while reusing this message's lookup.
-            quote = await this.ctx.expandQuote(inbound.replyId, verifiedQuote);
+            // 引用不能成为窗口外历史的旁路：群聊里只允许展开本群最近 20 轮
+            // 可见轮窗口内的被引用消息；窗口外只留中性占位说明，不带旧内容。
+            const quoteId = numericReplyId(inbound.replyId);
+            if (kind === 'group' && typeof this.ctx.isGroupQuoteInWindow === 'function') {
+                let inWindow = false;
+                try { inWindow = quoteId !== undefined && this.ctx.isGroupQuoteInWindow(chatId, quoteId) === true; }
+                catch (error) { this.ctx.log('debug', '群聊引用窗口判定失败: ' + describeError(error)); }
+                if (inWindow) {
+                    quote = await this.ctx.expandQuote(inbound.replyId, verifiedQuote);
+                }
+                else {
+                    quote = '[引用了一条窗口外的旧消息，内容已省略]';
+                    currentTrace()?.emit('quote', { ok: false, reason: TRACE_REASONS.quoteWindowBlocked });
+                }
+            }
+            else {
+                // Keep the bridge's expansion seam while reusing this message's lookup.
+                quote = await this.ctx.expandQuote(inbound.replyId, verifiedQuote);
+            }
         }
         let forward = '';
         if (inbound.forwardId !== undefined) {

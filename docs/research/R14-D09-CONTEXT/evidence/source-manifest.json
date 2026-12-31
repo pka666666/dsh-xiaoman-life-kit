@@ -1,0 +1,35 @@
+{
+  "root": "D:/DB/R14-D09-CONTEXT/repo",
+  "files": {
+    "overlay/dsh-onebot-qq/lib/group-topic.js": {
+      "bytes": 15885,
+      "gitBlob": "98ee662ae21b2e69f8fcc6c6a1c9a135ae7045a3",
+      "sha256": "c02d827e0b480396767f2ad4e358120a5886dd972d15e548fc8c90bb199e4117"
+    },
+    "overlay/dsh-onebot-qq/lib/inbound.js": {
+      "bytes": 61770,
+      "gitBlob": "737a671663362d3fb8e35515ccf14eb6bec23054",
+      "sha256": "0de29b47ce7c355dc945adf7067009548ca37dbb67da0c2012bacb2257496206"
+    },
+    "overlay/dsh-onebot-qq/lib/trace.js": {
+      "bytes": 16883,
+      "gitBlob": "1c9b2411fcd894c35e412db41744019fe21fd349",
+      "sha256": "f536df266288ae4c4c98c38dc68898ced4d8c6fa54cd6d9c6c25c08dd3b70bf9"
+    },
+    "overlay/dsh-onebot-qq/lib/bridge.js": {
+      "bytes": 160655,
+      "gitBlob": "a86b6a637cf68d840be3c5f3e4d75908ee4cdc26",
+      "sha256": "7f5c6674ec5982a6e0c6620ad4ffb770e319aa4d661149460c937822dff221f7"
+    },
+    "overlay/dsh-dafeiyu-life/lib/qq-owner-bridge.mjs": {
+      "bytes": 36443,
+      "gitBlob": "bd908e22a1407e4ec4f56aabc7ba6838319de649",
+      "sha256": "b7eb390a2b64d28a29bd4b5648933f45d62dea189cebb6d21325136c12decfd0"
+    },
+    "overlay/dsh-dafeiyu-life/lib/qq-durable-store.mjs": {
+      "bytes": 20750,
+      "gitBlob": "2c02b0586a4d72ac8afd98ebc9535ebce09d3a5c",
+      "sha256": "b92bae607fa403b91bc9c4366c383f79bbaf0dd6d3adce0a8105d38f38470e28"
+    }
+  }
+}
