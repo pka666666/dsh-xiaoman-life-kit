@@ -139,6 +139,91 @@ test('R4-D02 D2：JSON/JSONL 解析错误不回显私密原文到 Error.message 
   assert.equal(proofRun.stderr.includes(shortToken), false)
 })
 
+test('R4-D02-R3 D2b：语义校验错误对不可信 kind/schema/version 一律固定诊断，不回显任何字段值', t => {
+  const asciiToken = 's3cr3t_value'
+  const shortIdToken = 'Ab7-x.9'
+  const longToken = 'tok_' + '0123456789abcdef'.repeat(8) // 132 字符，超过旧 64 字符上限
+  const numericToken = 987654321
+  const privateText = '秘密约会地点在巴黎'
+  const unicodeToken = '令牌_αβγ_🎟️'
+
+  const cases = [
+    // 独立验收 D2b 原 4 个探针
+    [{ kind: asciiToken, schema: 1, rows: [] }, /不支持的计量文档 kind/, [asciiToken]],
+    [{ kind: 'qq-foreground-usage', schema: asciiToken, rows: [] }, /不支持的计量文档版本/, [asciiToken]],
+    [{ schema: asciiToken, rows: [] }, /不支持的计量文档版本/, [asciiToken]],
+    [{ kind: 'life-invocation-journal', version: asciiToken, rows: [] }, /不支持的计量文档版本/, [asciiToken]],
+    // 短标识符形状（旧 safeEcho 会原样回显，不保留例外）
+    [{ kind: shortIdToken, version: 1, rows: [] }, /不支持的计量文档 kind/, [shortIdToken]],
+    [{ kind: 'qq-foreground-usage', version: shortIdToken, rows: [] }, /不支持的计量文档版本/, [shortIdToken]],
+    // 超长 token（>64）、中文私密正文、含换行/引号字符串、Unicode 令牌
+    [{ kind: longToken, schema: 1, rows: [] }, /不支持的计量文档 kind/, [longToken]],
+    [{ kind: privateText, schema: 1, rows: [] }, /不支持的计量文档 kind/, [privateText, '巴黎']],
+    [{ schema: `line1\n"${privateText}"`, rows: [] }, /不支持的计量文档版本/, [privateText, 'line1']],
+    [{ version: unicodeToken, rows: [] }, /不支持的计量文档版本/, [unicodeToken]],
+    // 非字符串不可信值（数字、数组、对象、null、布尔）同样不回显值内容
+    [{ kind: 'qq-foreground-usage', schema: numericToken, rows: [] }, /不支持的计量文档版本/, [String(numericToken)]],
+    [{ version: { token: asciiToken }, rows: [] }, /不支持的计量文档版本/, [asciiToken]],
+    [{ version: [asciiToken], rows: [] }, /不支持的计量文档版本/, [asciiToken]],
+    [{ version: null, rows: [] }, /不支持的计量文档版本/, []],
+    [{ kind: null, rows: [] }, /kind 不是字符串/, []],
+  ]
+
+  for (const [doc, category, forbidden] of cases) {
+    let caught = null
+    try { parseDocument(JSON.stringify(doc), { sourceName: 'd2b-probe.json' }) } catch (error) { caught = error }
+    assert.ok(caught, '非法 kind/schema/version 必须抛错拒绝')
+    const msg = String(caught.message)
+    assert.match(msg, category, '保留原有固定错误类别')
+    assert.match(msg, /d2b-probe\.json/, '保留文档来源定位信息')
+    for (const fragment of forbidden) {
+      assert.equal(msg.includes(fragment), false, `Error.message 不得包含不可信片段 ${fragment}`)
+    }
+  }
+
+  // 诊断格式不依赖字符串长度或字符集：同字段同 JS 类型的任意取值产生完全相同的诊断文本
+  const messageFor = (value, field = 'kind') => {
+    const doc = field === 'kind' ? { kind: value, schema: 1, rows: [] } : { kind: 'qq-foreground-usage', [field]: value, rows: [] }
+    try { parseDocument(JSON.stringify(doc), { sourceName: 'eq.json' }) } catch (error) { return String(error.message) }
+    return null
+  }
+  assert.ok(messageFor('a'))
+  assert.equal(messageFor('a'), messageFor('a'.repeat(500)))
+  assert.equal(messageFor('a'), messageFor(privateText))
+  assert.equal(messageFor('a'), messageFor('abc_123-X.Y'))
+  assert.equal(messageFor('a', 'version'), messageFor('987654321', 'version'))
+
+  // 问题定位保留：固定类别 + 来源名 + 已知白名单 kind + 期望常量版本 + 安全类型名
+  assert.throws(
+    () => parseDocument(JSON.stringify({ kind: 'life-invocation-journal', schema: '2', rows: [] }), { sourceName: 'v.json' }),
+    error => /不支持的计量文档版本/.test(error.message) && /期望 1/.test(error.message) &&
+      /life-invocation-journal/.test(error.message) && /string/.test(error.message) && /v\.json/.test(error.message),
+  )
+
+  // CLI stderr 端到端：D2b 原 4 探针 + 中文/超长变体均退出码 2、stdout 空、stderr 固定类别且不回显令牌
+  const dir = tempDir(t, 'd2b-cli')
+  const goodFile = path.join(dir, 'good.json')
+  fs.writeFileSync(goodFile, JSON.stringify({ kind: 'life-invocation-journal', schema: 1, rows: [validLifeRow()] }))
+  const cliDocs = [
+    { doc: { kind: asciiToken, schema: 1, rows: [] }, category: /不支持的计量文档 kind/, secret: asciiToken },
+    { doc: { kind: 'qq-foreground-usage', schema: asciiToken, rows: [] }, category: /不支持的计量文档版本/, secret: asciiToken },
+    { doc: { schema: asciiToken, rows: [] }, category: /不支持的计量文档版本/, secret: asciiToken },
+    { doc: { kind: 'life-invocation-journal', version: asciiToken, rows: [] }, category: /不支持的计量文档版本/, secret: asciiToken },
+    { doc: { kind: privateText, schema: 1, rows: [] }, category: /不支持的计量文档 kind/, secret: privateText },
+    { doc: { kind: 'qq-foreground-usage', schema: longToken, rows: [] }, category: /不支持的计量文档版本/, secret: longToken },
+  ]
+  for (const [index, item] of cliDocs.entries()) {
+    const file = path.join(dir, `d2b-${index}.json`)
+    fs.writeFileSync(file, JSON.stringify(item.doc))
+    const result = spawnSync(process.execPath, [COMPARE_SCRIPT, file, goodFile], { encoding: 'utf8' })
+    assert.equal(result.status, 2)
+    assert.equal(result.stdout, '')
+    assert.match(result.stderr, item.category)
+    assert.equal(result.stderr.includes(item.secret), false, 'CLI stderr 不得回显不可信字段值')
+    assert.equal(result.stderr.includes(asciiToken), false)
+  }
+})
+
 test('R4-D02 D3：缺少 invocationId 的记录不得产生确定的用量差值', () => {
   const noId = validLifeRow()
   delete noId.invocationId

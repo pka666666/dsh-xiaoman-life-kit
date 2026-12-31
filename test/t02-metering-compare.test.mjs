@@ -633,13 +633,17 @@ test('T02 验收反例3：同键数值冲突 12/22 列出冲突键与值，不�
 test('T02 验收反例4：未知 kind/版本/结构/文件类型明确报错（非零退出/抛错），不静默解析为零记录', () => {
   const run = args => spawnSync(process.execPath, [script, ...args], { cwd: repo, encoding: 'utf8' })
   const unknownKindFile = fixturePath('counterexample-unknown-kind.json')
-  assert.throws(() => parseDocument(readFileSync(unknownKindFile, 'utf8')), /不支持的计量文档 kind: unknown-metering-export/)
+  assert.throws(
+    () => parseDocument(readFileSync(unknownKindFile, 'utf8')),
+    error => /不支持的计量文档 kind/.test(error.message) && !error.message.includes('unknown-metering-export'),
+  )
   assert.throws(() => parseDocument(readFileSync(fixturePath('counterexample-bad-version.json'), 'utf8')), /不支持的计量文档版本/)
   const right = fixturePath('qq-foreground-candidate.json')
   const cliUnknown = run([unknownKindFile, right])
   assert.equal(cliUnknown.status, 2)
   assert.match(cliUnknown.stderr, /计量对照失败/)
   assert.match(cliUnknown.stderr, /不支持的计量文档 kind/)
+  assert.equal(cliUnknown.stderr.includes('unknown-metering-export'), false, 'CLI stderr 不回显未知 kind 原值')
   assert.equal(cliUnknown.stdout.trim(), '', '错误文档不得输出零记录对照表')
   const cliBadVersion = run([fixturePath('counterexample-bad-version.json'), right])
   assert.equal(cliBadVersion.status, 2)
