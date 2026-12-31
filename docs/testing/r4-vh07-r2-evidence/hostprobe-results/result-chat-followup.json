@@ -1,0 +1,35 @@
+{
+  "status": "completed",
+  "toolCalls": 2,
+  "toolResults": 2,
+  "toolErrors": 0,
+  "attempts": 1,
+  "followupCount": 1,
+  "followupReady": true,
+  "followupResponse": {
+    "ok": true,
+    "taskId": "T3",
+    "followupCount": 1
+  },
+  "promptUnchanged": true,
+  "sessionId": "onebot-task-myb4q99p-5006c6896aaa",
+  "chat": {
+    "durationMs": 6,
+    "reply": "普通聊天即时回复：我在。",
+    "taskStatusAfterChat": "running",
+    "replies": [
+      {
+        "marker": "T06LIST-CHAT-1",
+        "count": 1,
+        "text": "普通聊天即时回复：我在。",
+        "taskStatus": [
+          "running"
+        ]
+      }
+    ]
+  },
+  "listText": "﻿时长从短到长：\r\nshort.wav (1000 ms)\r\nmid.wav (2000 ms)\r\nlong.wav (3000 ms)\r\n合计：3 个可读\r\n",
+  "notifications": [
+    "✅ 后台任务 [T3] 已完成（耗时 2.9s）\n\n清单已更新：改为从短到长，并追加合计。"
+  ]
+}

@@ -1,0 +1,10 @@
+
+added 122 packages in 8s
+Unknown command: "install-scripts"
+
+
+Did you mean this?
+  npm install-ci-test # Install a project with a clean slate and run tests
+To see a list of supported npm commands, run:
+  npm help
+rebuilt dependencies successfully

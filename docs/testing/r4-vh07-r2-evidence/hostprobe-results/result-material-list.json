@@ -1,0 +1,80 @@
+{
+  "status": "completed",
+  "toolCalls": 1,
+  "toolResults": [
+    {
+      "sessionId": "onebot-task-myb4q7ng-00412b8291d2",
+      "callId": "call-T06LIST-MAT-1",
+      "isError": false,
+      "text": "(no output)"
+    }
+  ],
+  "toolErrors": 0,
+  "attempts": 1,
+  "receiptText": "已接单 T1，后台处理中。完成后结果会发到这里；/task status T1 可查看进度。",
+  "notifications": [
+    "✅ 后台任务 [T1] 已完成（耗时 938ms）\n\n素材清单已生成，原始素材未修改。"
+  ],
+  "listText": "﻿时长从长到短：\r\nlong.wav (3000 ms)\r\nmid.wav (2000 ms)\r\nshort.wav (1000 ms)\r\n无法读取：\r\nbroken.wav\r\n",
+  "originalsUnchanged": true,
+  "beforeMaterials": [
+    {
+      "rel": "broken.wav",
+      "type": "file",
+      "size": 43,
+      "mtimeMs": 1798695278895.92,
+      "sha256": "63883614e0b9b69988b964364acd34e3127e075bea45f387b07760adc4ab4e69"
+    },
+    {
+      "rel": "long.wav",
+      "type": "file",
+      "size": 24044,
+      "mtimeMs": 1798695278894.9065,
+      "sha256": "86dc95d0163184bed355879ec4c1d6029ed8b1c524adfb2c2482b22982a64c70"
+    },
+    {
+      "rel": "mid.wav",
+      "type": "file",
+      "size": 16044,
+      "mtimeMs": 1798695278895.92,
+      "sha256": "79fe866c2e9da535330801d9b16532addba8cc5f3bdebb186d9461f32e0764d7"
+    },
+    {
+      "rel": "short.wav",
+      "type": "file",
+      "size": 8044,
+      "mtimeMs": 1798695278894.9065,
+      "sha256": "dd9165ab3909873fc83f23fb627ce58f8ad2623d8847dbfcecb8df034ac46131"
+    }
+  ],
+  "afterMaterials": [
+    {
+      "rel": "broken.wav",
+      "type": "file",
+      "size": 43,
+      "mtimeMs": 1798695278895.92,
+      "sha256": "63883614e0b9b69988b964364acd34e3127e075bea45f387b07760adc4ab4e69"
+    },
+    {
+      "rel": "long.wav",
+      "type": "file",
+      "size": 24044,
+      "mtimeMs": 1798695278894.9065,
+      "sha256": "86dc95d0163184bed355879ec4c1d6029ed8b1c524adfb2c2482b22982a64c70"
+    },
+    {
+      "rel": "mid.wav",
+      "type": "file",
+      "size": 16044,
+      "mtimeMs": 1798695278895.92,
+      "sha256": "79fe866c2e9da535330801d9b16532addba8cc5f3bdebb186d9461f32e0764d7"
+    },
+    {
+      "rel": "short.wav",
+      "type": "file",
+      "size": 8044,
+      "mtimeMs": 1798695278894.9065,
+      "sha256": "dd9165ab3909873fc83f23fb627ce58f8ad2623d8847dbfcecb8df034ac46131"
+    }
+  ]
+}

@@ -1,0 +1,149 @@
+TAP version 13
+# Subtest: C01 parallel T06 receipts and T05 retention stay in separate stores and outputs
+not ok 1 - C01 parallel T06 receipts and T05 retention stay in separate stores and outputs
+  ---
+  duration_ms: 13.2639
+  type: 'test'
+  location: 'D:\\AI\\r4-vh07-r2-acceptance-20261231\\evidence\\r4-vh07-r2-combo.test.mjs:181:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    production start() must bind the fs/observed listener
+    
+    0 !== 1
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 1
+  actual: 0
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///D:/AI/r4-vh07-r2-acceptance-20261231/evidence/r4-vh07-r2-combo.test.mjs:187:12)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+# Subtest: C02 partial T06 cancel and T05 retention settle independently and honestly
+not ok 2 - C02 partial T06 cancel and T05 retention settle independently and honestly
+  ---
+  duration_ms: 14.4199
+  type: 'test'
+  location: 'D:\\AI\\r4-vh07-r2-acceptance-20261231\\evidence\\r4-vh07-r2-combo.test.mjs:227:1'
+  failureType: 'testCodeFailure'
+  error: 'h.runner.recordFsObservation is not a function'
+  code: 'ERR_TEST_FAILURE'
+  name: 'TypeError'
+  stack: |-
+    observe (file:///D:/AI/r4-vh07-r2-acceptance-20261231/evidence/r4-vh07-r2-combo.test.mjs:79:19)
+    TestContext.<anonymous> (file:///D:/AI/r4-vh07-r2-acceptance-20261231/evidence/r4-vh07-r2-combo.test.mjs:237:18)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: C03 reload: runner does not replay/resend, receipts persist, sealed T05 result is port-bound
+not ok 3 - C03 reload: runner does not replay/resend, receipts persist, sealed T05 result is port-bound
+  ---
+  duration_ms: 24.925
+  type: 'test'
+  location: 'D:\\AI\\r4-vh07-r2-acceptance-20261231\\evidence\\r4-vh07-r2-combo.test.mjs:274:1'
+  failureType: 'testCodeFailure'
+  error: 'h.runner.recordFsObservation is not a function'
+  code: 'ERR_TEST_FAILURE'
+  name: 'TypeError'
+  stack: |-
+    observe (file:///D:/AI/r4-vh07-r2-acceptance-20261231/evidence/r4-vh07-r2-combo.test.mjs:79:19)
+    TestContext.<anonymous> (file:///D:/AI/r4-vh07-r2-acceptance-20261231/evidence/r4-vh07-r2-combo.test.mjs:283:18)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: C04 account transport rebinding fences the T05 read but not the running T06 task; admin revocation cancels the task
+not ok 4 - C04 account transport rebinding fences the T05 read but not the running T06 task; admin revocation cancels the task
+  ---
+  duration_ms: 15.434
+  type: 'test'
+  location: 'D:\\AI\\r4-vh07-r2-acceptance-20261231\\evidence\\r4-vh07-r2-combo.test.mjs:316:1'
+  failureType: 'testCodeFailure'
+  error: 'h.runner.recordFsObservation is not a function'
+  code: 'ERR_TEST_FAILURE'
+  name: 'TypeError'
+  stack: |-
+    observe (file:///D:/AI/r4-vh07-r2-acceptance-20261231/evidence/r4-vh07-r2-combo.test.mjs:79:19)
+    TestContext.<anonymous> (file:///D:/AI/r4-vh07-r2-acceptance-20261231/evidence/r4-vh07-r2-combo.test.mjs:325:18)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: C05 agreement revision fences only T05; a T06 effect receipt cannot become T05 evidence
+not ok 5 - C05 agreement revision fences only T05; a T06 effect receipt cannot become T05 evidence
+  ---
+  duration_ms: 15.3429
+  type: 'test'
+  location: 'D:\\AI\\r4-vh07-r2-acceptance-20261231\\evidence\\r4-vh07-r2-combo.test.mjs:368:1'
+  failureType: 'testCodeFailure'
+  error: 'h.runner.recordFsObservation is not a function'
+  code: 'ERR_TEST_FAILURE'
+  name: 'TypeError'
+  stack: |-
+    observe (file:///D:/AI/r4-vh07-r2-acceptance-20261231/evidence/r4-vh07-r2-combo.test.mjs:79:19)
+    TestContext.<anonymous> (file:///D:/AI/r4-vh07-r2-acceptance-20261231/evidence/r4-vh07-r2-combo.test.mjs:377:18)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: C06 two-admin task ownership and non-admin rejection are independent of the T05 read
+not ok 6 - C06 two-admin task ownership and non-admin rejection are independent of the T05 read
+  ---
+  duration_ms: 30.4746
+  type: 'test'
+  location: 'D:\\AI\\r4-vh07-r2-acceptance-20261231\\evidence\\r4-vh07-r2-combo.test.mjs:415:1'
+  failureType: 'testCodeFailure'
+  error: 'h.runner.recordFsObservation is not a function'
+  code: 'ERR_TEST_FAILURE'
+  name: 'TypeError'
+  stack: |-
+    observe (file:///D:/AI/r4-vh07-r2-acceptance-20261231/evidence/r4-vh07-r2-combo.test.mjs:79:19)
+    TestContext.<anonymous> (file:///D:/AI/r4-vh07-r2-acceptance-20261231/evidence/r4-vh07-r2-combo.test.mjs:425:18)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: C07 T06 timeout with a receipt settles as failed/unknown; concurrent T05 retention unaffected
+not ok 7 - C07 T06 timeout with a receipt settles as failed/unknown; concurrent T05 retention unaffected
+  ---
+  duration_ms: 15.3503
+  type: 'test'
+  location: 'D:\\AI\\r4-vh07-r2-acceptance-20261231\\evidence\\r4-vh07-r2-combo.test.mjs:463:1'
+  failureType: 'testCodeFailure'
+  error: 'h.runner.recordFsObservation is not a function'
+  code: 'ERR_TEST_FAILURE'
+  name: 'TypeError'
+  stack: |-
+    observe (file:///D:/AI/r4-vh07-r2-acceptance-20261231/evidence/r4-vh07-r2-combo.test.mjs:79:19)
+    TestContext.<anonymous> (file:///D:/AI/r4-vh07-r2-acceptance-20261231/evidence/r4-vh07-r2-combo.test.mjs:472:18)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: C08 restore with the owner removed from adminUsers blocks the pending notification
+not ok 8 - C08 restore with the owner removed from adminUsers blocks the pending notification
+  ---
+  duration_ms: 12.6768
+  type: 'test'
+  location: 'D:\\AI\\r4-vh07-r2-acceptance-20261231\\evidence\\r4-vh07-r2-combo.test.mjs:501:1'
+  failureType: 'testCodeFailure'
+  error: 'runner.recordFsObservation is not a function'
+  code: 'ERR_TEST_FAILURE'
+  name: 'TypeError'
+  stack: |-
+    TestContext.<anonymous> (file:///D:/AI/r4-vh07-r2-acceptance-20261231/evidence/r4-vh07-r2-combo.test.mjs:516:10)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: C09 mid-read agreement revision: only post-revision evidence binds to the new revision
+ok 9 - C09 mid-read agreement revision: only post-revision evidence binds to the new revision
+  ---
+  duration_ms: 15.6273
+  type: 'test'
+  ...
+1..9
+# tests 9
+# suites 0
+# pass 1
+# fail 8
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 251.564

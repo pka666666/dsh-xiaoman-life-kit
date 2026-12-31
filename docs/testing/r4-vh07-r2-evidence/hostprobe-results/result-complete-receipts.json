@@ -1,0 +1,52 @@
+{
+  "status": "completed",
+  "attempts": 1,
+  "toolCalls": 1,
+  "toolResults": 1,
+  "toolErrors": 0,
+  "files": [
+    {
+      "name": "first.txt",
+      "exists": true,
+      "text": "first\n"
+    },
+    {
+      "name": "second.txt",
+      "exists": true,
+      "text": "second\n"
+    },
+    {
+      "name": "third.txt",
+      "exists": true,
+      "text": "third\n"
+    }
+  ],
+  "receipts": [
+    {
+      "callId": "call-T06LIST-COMPLETE-RECEIPTS-1",
+      "path": "D:\\AI\\r4-vh07-r2-acceptance-20261231\\hostprobe-t06-host\\work\\complete-receipts\\first.txt",
+      "kind": "present",
+      "version": "3738979062:844424931225086:6:1798695285102625900:1798695285107859100",
+      "observedAt": 1798695285108
+    },
+    {
+      "callId": "call-T06LIST-COMPLETE-RECEIPTS-1",
+      "path": "D:\\AI\\r4-vh07-r2-acceptance-20261231\\hostprobe-t06-host\\work\\complete-receipts\\second.txt",
+      "kind": "present",
+      "version": "3738979062:1407374884646397:7:1798695285110972000:1798695285116065200",
+      "observedAt": 1798695285116
+    },
+    {
+      "callId": "call-T06LIST-COMPLETE-RECEIPTS-1",
+      "path": "D:\\AI\\r4-vh07-r2-acceptance-20261231\\hostprobe-t06-host\\work\\complete-receipts\\third.txt",
+      "kind": "present",
+      "version": "3738979062:3096224744910330:6:1798695285118322500:1798695285122849400",
+      "observedAt": 1798695285123
+    }
+  ],
+  "receiptCount": 3,
+  "notifications": [
+    "✅ 后台任务 [T6] 已完成（耗时 28ms）\n\n三项文件均已完成。"
+  ],
+  "launchDelta": 1
+}

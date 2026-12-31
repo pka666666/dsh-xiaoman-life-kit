@@ -1,0 +1,25 @@
+{
+  "beforeStop": {
+    "status": "completed",
+    "attempts": 1,
+    "toolCalls": 1,
+    "toolResults": 1,
+    "deliveryState": "pending",
+    "notified": false,
+    "file": "CREATED-ONCE",
+    "launchCount": 4,
+    "notifications": 0
+  },
+  "afterRestart": {
+    "status": "completed",
+    "attempts": 1,
+    "toolCalls": 1,
+    "deliveryState": "sent-confirmed",
+    "notified": true,
+    "file": "CREATED-ONCE",
+    "launchCount": 0,
+    "notificationCountFirst": 1,
+    "notificationCountSecond": 1,
+    "notificationText": "✅ 后台任务 [T4] 已完成（耗时 293ms）\n\n通知恢复测试完成。"
+  }
+}

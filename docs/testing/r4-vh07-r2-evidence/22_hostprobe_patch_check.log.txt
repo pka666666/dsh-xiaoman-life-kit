@@ -1,0 +1,2 @@
+async-task-runner.js identical-to-overlay: True
+bridge.js identical-to-overlay: True

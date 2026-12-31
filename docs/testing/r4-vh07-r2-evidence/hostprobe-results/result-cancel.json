@@ -1,0 +1,19 @@
+{
+  "status": "cancelled",
+  "effectStatus": "unknown",
+  "cancelRequested": false,
+  "attempts": 1,
+  "runningStatusText": "[T2] 运行中 · 耗时 313ms · 尝试 1 次\n内容：延迟写入测试 T06LIST-CANCEL-1\n执行模式：复杂任务\n执行观测：回合 1 · 模型步骤 1 · 工具调用 1（结果 0，错误 0）\n最近一次请求提示词 Token：不可用 → 不可用（供应商上报）\n供应商累计用量：未上报\n独立会话执行中，主对话不受影响。",
+  "cancelResponse": {
+    "handled": true,
+    "ok": true,
+    "action": "cancel",
+    "taskId": "T2",
+    "status": "cancelling"
+  },
+  "notifications": [
+    "[T2] 运行中 · 耗时 313ms · 尝试 1 次\n内容：延迟写入测试 T06LIST-CANCEL-1\n执行模式：复杂任务\n执行观测：回合 1 · 模型步骤 1 · 工具调用 1（结果 0，错误 0）\n最近一次请求提示词 Token：不可用 → 不可用（供应商上报）\n供应商累计用量：未上报\n独立会话执行中，主对话不受影响。",
+    "🛑 后台任务 [T2] 已取消。\n实际操作结果待核对：已发起的操作可能部分生效，不能视为已回滚或未执行。请先核对实际结果，再决定是否补做。"
+  ],
+  "lateExists": false
+}

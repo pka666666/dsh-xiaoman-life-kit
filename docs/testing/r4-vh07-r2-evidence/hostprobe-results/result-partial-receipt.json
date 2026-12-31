@@ -1,0 +1,45 @@
+{
+  "status": "cancelled",
+  "effectStatus": "unknown",
+  "attempts": 1,
+  "toolCalls": 1,
+  "toolResults": 0,
+  "toolErrors": 0,
+  "observedEvents": [
+    {
+      "path": "D:\\AI\\r4-vh07-r2-acceptance-20261231\\hostprobe-t06-host\\work\\partial-receipt\\first.txt",
+      "kind": "present"
+    }
+  ],
+  "files": {
+    "first": true,
+    "second": false,
+    "third": false,
+    "firstText": "first\n"
+  },
+  "receipts": [
+    {
+      "callId": "call-T06LIST-PARTIAL-RECEIPT-1",
+      "path": "D:\\AI\\r4-vh07-r2-acceptance-20261231\\hostprobe-t06-host\\work\\partial-receipt\\first.txt",
+      "kind": "present",
+      "version": "3738979062:844424931225083:6:1798695284920833900:1798695284926217300",
+      "observedAt": 1798695284927
+    }
+  ],
+  "receiptCount": 1,
+  "notificationsBeforeRecovery": [],
+  "notificationsAfterRecovery": [
+    "🛑 后台任务 [T5] 已取消。\n实际操作结果待核对：已发起的操作可能部分生效，不能视为已回滚或未执行。请先核对实际结果，再决定是否补做。\n宿主文件观察回执（仅正向证据）：\n· D:\\AI\\r4-vh07-r2-acceptance-20261231\\hostprobe-t06-host\\work\\partial-receipt\\first.txt：操作后观察为存在\n未观察到回执的操作仍未知；不能据此推断其实际状态，也不要直接再次执行。"
+  ],
+  "deliveryState": "sent-confirmed",
+  "outerToolResults": [
+    {
+      "sessionId": "onebot-task-myb4qca6-623a1b35fb3c",
+      "callId": "call-T06LIST-PARTIAL-RECEIPT-1",
+      "isError": true,
+      "text": "Error: tool call aborted"
+    }
+  ],
+  "launchDelta": 1,
+  "launchesAfterRestore": 0
+}

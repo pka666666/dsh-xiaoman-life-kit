@@ -1,0 +1,154 @@
+TAP version 13
+# Subtest: VH07-01 legitimate path through the REAL upstream TODO chain + ticket retains once under revision 1
+ok 1 - VH07-01 legitimate path through the REAL upstream TODO chain + ticket retains once under revision 1
+  ---
+  duration_ms: 12.6939
+  type: 'test'
+  ...
+# Subtest: VH07-02 beginEvidence is single-shot per read: a second request yields no ticket
+ok 2 - VH07-02 beginEvidence is single-shot per read: a second request yields no ticket
+  ---
+  duration_ms: 2.4023
+  type: 'test'
+  ...
+# Subtest: VH07-03 the ticket closer is single-shot: a second artifact, or the same one again, is refused
+ok 3 - VH07-03 the ticket closer is single-shot: a second artifact, or the same one again, is refused
+  ---
+  duration_ms: 2.4185
+  type: 'test'
+  ...
+# Subtest: VH07-04 evidence mutated AFTER closing the ticket cannot seal (artifact snapshot mismatch)
+ok 4 - VH07-04 evidence mutated AFTER closing the ticket cannot seal (artifact snapshot mismatch)
+  ---
+  duration_ms: 2.5477
+  type: 'test'
+  ...
+# Subtest: VH07-05 a COPY of ticketed evidence (spread / structuredClone / JSON) cannot seal
+ok 5 - VH07-05 a COPY of ticketed evidence (spread / structuredClone / JSON) cannot seal
+  ---
+  duration_ms: 4.2431
+  type: 'test'
+  ...
+# Subtest: VH07-06 a ticket issued to one read cannot seal another read of the same port
+ok 6 - VH07-06 a ticket issued to one read cannot seal another read of the same port
+  ---
+  duration_ms: 2.715
+  type: 'test'
+  ...
+# Subtest: VH07-07 agreement REVISED after sealing (same id, revision bump) cannot settle: observation-agreement-stale
+ok 7 - VH07-07 agreement REVISED after sealing (same id, revision bump) cannot settle: observation-agreement-stale
+  ---
+  duration_ms: 3.5115
+  type: 'test'
+  ...
+# Subtest: VH07-08 agreement REVOKED after sealing (no rebuild) cannot settle and writes nothing
+ok 8 - VH07-08 agreement REVOKED after sealing (no rebuild) cannot settle and writes nothing
+  ---
+  duration_ms: 3.5294
+  type: 'test'
+  ...
+# Subtest: VH07-09 ticket requested during the revoked window kills the read; a retry after rebuild gets nothing
+ok 9 - VH07-09 ticket requested during the revoked window kills the read; a retry after rebuild gets nothing
+  ---
+  duration_ms: 4.0652
+  type: 'test'
+  ...
+# Subtest: VH07-10 [OBSERVATION] same-condition revoke+rebuild mid-read, then a FRESH ticket: actual behaviour
+ok 10 - VH07-10 [OBSERVATION] same-condition revoke+rebuild mid-read, then a FRESH ticket: actual behaviour
+  ---
+  duration_ms: 6.1446
+  type: 'test'
+  ...
+# Subtest: VH07-11 revision changes BETWEEN ticket issue and close: the closer refuses (not only at finish)
+ok 11 - VH07-11 revision changes BETWEEN ticket issue and close: the closer refuses (not only at finish)
+  ---
+  duration_ms: 2.9233
+  type: 'test'
+  ...
+# Subtest: VH07-12 time boundary: observedAt must be a safe integer in (startedAt, now()]
+ok 12 - VH07-12 time boundary: observedAt must be a safe integer in (startedAt, now()]
+  ---
+  duration_ms: 5.5697
+  type: 'test'
+  ...
+# Subtest: VH07-13 [LIVENESS] a clock that does not advance between ticket and close rejects (strict >)
+ok 13 - VH07-13 [LIVENESS] a clock that does not advance between ticket and close rejects (strict >)
+  ---
+  duration_ms: 2.0533
+  type: 'test'
+  ...
+# Subtest: VH07-14 begin() with no active agreement yields no sealer; a later begin() after accept works
+ok 14 - VH07-14 begin() with no active agreement yields no sealer; a later begin() after accept works
+  ---
+  duration_ms: 1.9797
+  type: 'test'
+  ...
+# Subtest: VH07-15 beginEvidence after finish is refused; finish is single-shot
+ok 15 - VH07-15 beginEvidence after finish is refused; finish is single-shot
+  ---
+  duration_ms: 2.036
+  type: 'test'
+  ...
+# Subtest: VH07-16 channel without transport generation, or never bound (generation 0), yields no sealer
+ok 16 - VH07-16 channel without transport generation, or never bound (generation 0), yields no sealer
+  ---
+  duration_ms: 1.8556
+  type: 'test'
+  ...
+# Subtest: VH07-17 real channel rebind A->B after sealing: late result is life-read-scope-changed
+ok 17 - VH07-17 real channel rebind A->B after sealing: late result is life-read-scope-changed
+  ---
+  duration_ms: 2.2172
+  type: 'test'
+  ...
+# Subtest: VH07-18 real channel driven A->B->A on the SAME object BEFORE the ticket: no ticket can be issued
+ok 18 - VH07-18 real channel driven A->B->A on the SAME object BEFORE the ticket: no ticket can be issued
+  ---
+  duration_ms: 1.8162
+  type: 'test'
+  ...
+# Subtest: VH07-18b real channel A->B->A between ticket and close, and between close and finish, both refuse
+ok 19 - VH07-18b real channel A->B->A between ticket and close, and between close and finish, both refuse
+  ---
+  duration_ms: 2.3681
+  type: 'test'
+  ...
+# Subtest: VH07-19 reload: a sealed result cannot settle on a NEW port instance
+ok 20 - VH07-19 reload: a sealed result cannot settle on a NEW port instance
+  ---
+  duration_ms: 2.3985
+  type: 'test'
+  ...
+# Subtest: VH07-20 two interleaved reads on one port seal and settle independently
+ok 21 - VH07-20 two interleaved reads on one port seal and settle independently
+  ---
+  duration_ms: 5.4332
+  type: 'test'
+  ...
+# Subtest: VH07-21 no ticket at all: finish refuses even with well-formed evidence (real chain)
+ok 22 - VH07-21 no ticket at all: finish refuses even with well-formed evidence (real chain)
+  ---
+  duration_ms: 1.7543
+  type: 'test'
+  ...
+# Subtest: VH07-22 A02 retained: re-using an evidenceId with a NEW observedAt in a later read is observation-id-conflict
+ok 23 - VH07-22 A02 retained: re-using an evidenceId with a NEW observedAt in a later read is observation-id-conflict
+  ---
+  duration_ms: 5.7264
+  type: 'test'
+  ...
+# Subtest: VH07-23 host wrapper that copies the RESULT (carryVideoObservationReceipt) cannot settle even with a valid ticket
+ok 24 - VH07-23 host wrapper that copies the RESULT (carryVideoObservationReceipt) cannot settle even with a valid ticket
+  ---
+  duration_ms: 2.3444
+  type: 'test'
+  ...
+1..24
+# tests 24
+# suites 0
+# pass 24
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 170.4312

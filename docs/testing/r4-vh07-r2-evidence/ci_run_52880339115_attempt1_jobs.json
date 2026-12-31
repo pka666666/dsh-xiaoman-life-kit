@@ -1,0 +1,129 @@
+{
+  "total_count": 1,
+  "jobs": [
+    {
+      "id": 163707235438,
+      "run_id": 52880339115,
+      "workflow_name": "CI",
+      "head_branch": "codex/r4-h07-r2-isolated-20261231",
+      "run_url": "https://api.github.com/repos/pka666666/dsh-xiaoman-life-kit/actions/runs/52880339115",
+      "run_attempt": 1,
+      "node_id": "CR_kwDOWjSiIs8AAAAmHbYsbg",
+      "head_sha": "d2ac3fcc1e0787f17e69f515a6130497c3826332",
+      "url": "https://api.github.com/repos/pka666666/dsh-xiaoman-life-kit/actions/jobs/163707235438",
+      "html_url": "https://github.com/pka666666/dsh-xiaoman-life-kit/actions/runs/52880339115/job/163707235438",
+      "status": "completed",
+      "conclusion": "failure",
+      "created_at": "2026-12-31T01:40:06Z",
+      "started_at": "2026-12-31T01:40:08Z",
+      "completed_at": "2026-12-31T01:40:42Z",
+      "name": "check-all (windows-latest)",
+      "steps": [
+        {
+          "name": "Set up job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 1,
+          "started_at": "2026-12-31T01:40:09Z",
+          "completed_at": "2026-12-31T01:40:10Z"
+        },
+        {
+          "name": "Checkout",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 2,
+          "started_at": "2026-12-31T01:40:10Z",
+          "completed_at": "2026-12-31T01:40:17Z"
+        },
+        {
+          "name": "Setup Node.js 24",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 3,
+          "started_at": "2026-12-31T01:40:17Z",
+          "completed_at": "2026-12-31T01:40:21Z"
+        },
+        {
+          "name": "Syntax, patch coverage, privacy scan, offline tests",
+          "status": "completed",
+          "conclusion": "failure",
+          "number": 4,
+          "started_at": "2026-12-31T01:40:21Z",
+          "completed_at": "2026-12-31T01:40:38Z"
+        },
+        {
+          "name": "Apply pinned upstream patches and compare to overlay",
+          "status": "completed",
+          "conclusion": "skipped",
+          "number": 5,
+          "started_at": "2026-12-31T01:40:38Z",
+          "completed_at": "2026-12-31T01:40:38Z"
+        },
+        {
+          "name": "Install isolated AST audit parser",
+          "status": "completed",
+          "conclusion": "skipped",
+          "number": 6,
+          "started_at": "2026-12-31T01:40:38Z",
+          "completed_at": "2026-12-31T01:40:38Z"
+        },
+        {
+          "name": "Verify real AST extraction",
+          "status": "completed",
+          "conclusion": "skipped",
+          "number": 7,
+          "started_at": "2026-12-31T01:40:38Z",
+          "completed_at": "2026-12-31T01:40:38Z"
+        },
+        {
+          "name": "Audit patched release dependency graph with AST",
+          "status": "completed",
+          "conclusion": "skipped",
+          "number": 8,
+          "started_at": "2026-12-31T01:40:38Z",
+          "completed_at": "2026-12-31T01:40:38Z"
+        },
+        {
+          "name": "Preserve dependency inventory evidence",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 9,
+          "started_at": "2026-12-31T01:40:38Z",
+          "completed_at": "2026-12-31T01:40:39Z"
+        },
+        {
+          "name": "Post Setup Node.js 24",
+          "status": "completed",
+          "conclusion": "skipped",
+          "number": 17,
+          "started_at": "2026-12-31T01:40:39Z",
+          "completed_at": "2026-12-31T01:40:39Z"
+        },
+        {
+          "name": "Post Checkout",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 18,
+          "started_at": "2026-12-31T01:40:39Z",
+          "completed_at": "2026-12-31T01:40:41Z"
+        },
+        {
+          "name": "Complete job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 19,
+          "started_at": "2026-12-31T01:40:41Z",
+          "completed_at": "2026-12-31T01:40:41Z"
+        }
+      ],
+      "check_run_url": "https://api.github.com/repos/pka666666/dsh-xiaoman-life-kit/check-runs/163707235438",
+      "labels": [
+        "windows-latest"
+      ],
+      "runner_id": 1000001166,
+      "runner_name": "GitHub Actions 1000001166",
+      "runner_group_id": 0,
+      "runner_group_name": "GitHub Actions"
+    }
+  ]
+}

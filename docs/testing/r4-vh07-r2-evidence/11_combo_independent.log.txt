@@ -1,0 +1,64 @@
+TAP version 13
+# Subtest: C01 parallel T06 receipts and T05 retention stay in separate stores and outputs
+ok 1 - C01 parallel T06 receipts and T05 retention stay in separate stores and outputs
+  ---
+  duration_ms: 42.1251
+  type: 'test'
+  ...
+# Subtest: C02 partial T06 cancel and T05 retention settle independently and honestly
+ok 2 - C02 partial T06 cancel and T05 retention settle independently and honestly
+  ---
+  duration_ms: 28.2271
+  type: 'test'
+  ...
+# Subtest: C03 reload: runner does not replay/resend, receipts persist, sealed T05 result is port-bound
+ok 3 - C03 reload: runner does not replay/resend, receipts persist, sealed T05 result is port-bound
+  ---
+  duration_ms: 28.3649
+  type: 'test'
+  ...
+# Subtest: C04 account transport rebinding fences the T05 read but not the running T06 task; admin revocation cancels the task
+ok 4 - C04 account transport rebinding fences the T05 read but not the running T06 task; admin revocation cancels the task
+  ---
+  duration_ms: 519.8227
+  type: 'test'
+  ...
+# Subtest: C05 agreement revision fences only T05; a T06 effect receipt cannot become T05 evidence
+ok 5 - C05 agreement revision fences only T05; a T06 effect receipt cannot become T05 evidence
+  ---
+  duration_ms: 19.0413
+  type: 'test'
+  ...
+# Subtest: C06 two-admin task ownership and non-admin rejection are independent of the T05 read
+ok 6 - C06 two-admin task ownership and non-admin rejection are independent of the T05 read
+  ---
+  duration_ms: 76.8093
+  type: 'test'
+  ...
+# Subtest: C07 T06 timeout with a receipt settles as failed/unknown; concurrent T05 retention unaffected
+ok 7 - C07 T06 timeout with a receipt settles as failed/unknown; concurrent T05 retention unaffected
+  ---
+  duration_ms: 166.6114
+  type: 'test'
+  ...
+# Subtest: C08 restore with the owner removed from adminUsers blocks the pending notification
+ok 8 - C08 restore with the owner removed from adminUsers blocks the pending notification
+  ---
+  duration_ms: 17.7992
+  type: 'test'
+  ...
+# Subtest: C09 mid-read agreement revision: only post-revision evidence binds to the new revision
+ok 9 - C09 mid-read agreement revision: only post-revision evidence binds to the new revision
+  ---
+  duration_ms: 11.1965
+  type: 'test'
+  ...
+1..9
+# tests 9
+# suites 0
+# pass 9
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 1004.7128

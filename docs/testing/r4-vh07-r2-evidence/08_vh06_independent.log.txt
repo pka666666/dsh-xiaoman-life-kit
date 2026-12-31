@@ -1,0 +1,7 @@
+PASS  start-path-complete-receipts-and-restart 
+PASS  partial-cancel-receipt-recovery-no-replay 
+PASS  wrong-session-tool-and-cross-task-negatives 
+PASS  permission-negatives-group-other-admin-revocation 
+PASS  receipt-cap-truncation-and-absent-rendering 
+PASS  running-crash-restore-preserves-receipts-no-relaunch 
+SUMMARY 6/6 pass
