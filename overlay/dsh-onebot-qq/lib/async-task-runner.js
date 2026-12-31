@@ -9,6 +9,9 @@ import { mkdir, readFile, rename, writeFile } from 'node:fs/promises';
 import { dirname } from 'node:path';
 import { classifyTaskComplexity } from './task-profile.js';
 
+const MAX_EFFECT_RECEIPTS = 64;
+const MAX_EFFECT_RECEIPT_PATH = 1024;
+
 // Keep legacy fields readable by earlier runners. Only pre-dispatch failures
 // and never-attempted notifications may be retried after reconnect.
 const deliveryStates = Object.freeze({
@@ -42,11 +45,26 @@ function interruptedEffect(task) {
     if (task.effectStatus === 'not-started' || task._executionDispatched === false) return 'not-started';
     return 'unknown'; // legacy persisted started task; provenance is unavailable
 }
+function effectReceiptNotice(task) {
+    const receipts = Array.isArray(task?.effectReceipts) ? task.effectReceipts : [];
+    if (receipts.length === 0) return '';
+    const count = Number.isSafeInteger(task.effectReceiptCount) && task.effectReceiptCount >= receipts.length
+        ? task.effectReceiptCount : receipts.length;
+    const shown = receipts.slice(0, 6).map(receipt =>
+        '· ' + oneLine(receipt.path, 160) + '：操作后观察为' + (receipt.kind === 'present' ? '存在' : '不存在'));
+    const omitted = count > shown.length ? '\n另有 ' + (count - shown.length) + ' 项回执未展开。' : '';
+    const truncated = task.effectReceiptsTruncated === true ? '\n回执已达到保存上限，清单不完整。' : '';
+    return '宿主文件观察回执（仅正向证据）：\n' + shown.join('\n') + omitted + truncated +
+        '\n未观察到回执的操作仍未知；不能据此推断其实际状态，也不要直接再次执行。';
+}
 function effectNotice(task) {
+    const receipts = effectReceiptNotice(task);
+    if (completedToolError(task) || task.status === 'running') return receipts;
     if (!['failed', 'cancelled'].includes(task.status)) return '';
-    return interruptedEffect(task) === 'unknown'
+    const base = interruptedEffect(task) === 'unknown'
         ? '实际操作结果待核对：已发起的操作可能部分生效，不能视为已回滚或未执行。请先核对实际结果，再决定是否补做。'
         : '任务内容尚未开始执行。';
+    return receipts ? base + '\n' + receipts : base;
 }
 // A completed turn only proves the agent stopped. A tool that reported an
 // error may still have committed a partial write (DSH can replace an aborted
@@ -58,7 +76,9 @@ function completedToolError(task) {
 }
 function completedCaveat(task) {
     if (!completedToolError(task)) return '';
-    return '执行结束，实际结果待核对（工具调用报错）：本次任务执行期间有工具调用报错，相关操作可能未完成或只部分生效，请先核对实际结果，不要仅凭任务文本认定成功。';
+    const base = '执行结束，实际结果待核对（工具调用报错）：本次任务执行期间有工具调用报错，相关操作可能未完成或只部分生效，请先核对实际结果，不要仅凭任务文本认定成功。';
+    const receipts = effectReceiptNotice(task);
+    return receipts ? base + '\n' + receipts : base;
 }
 function modelOutputNotice(task) {
     if (!completedToolError(task)) return '';
@@ -153,6 +173,59 @@ export class AsyncTaskRunner {
             task.runtimeContext = this.transitionRuntimeContext(task.runtimeContext, nextLifecycle);
         } catch { delete task.runtimeContext; }
     }
+    /**
+     * Record only positive filesystem observations emitted after a committed
+     * apply_patch operation. The actor's Agent Session object is correlated by
+     * identity with an active task handle; no session id, targetKey, file read,
+     * permission escalation, or retry is introduced here.
+     */
+    recordFsObservation(target, observation, actor) {
+        try {
+            if (actor?.name !== 'apply_patch' || typeof actor.callId !== 'string' || actor.callId.trim() === '') return false;
+            const actorSession = actor?.agent?.session;
+            if (!actorSession || typeof actorSession !== 'object') return false;
+            const displayPath = typeof target?.displayPath === 'string' ? target.displayPath : '';
+            if (displayPath === '' || displayPath.length > MAX_EFFECT_RECEIPT_PATH) return false;
+            const kind = observation?.kind;
+            if (kind !== 'present' && kind !== 'absent') return false;
+            let task;
+            for (const [id, live] of this.active) {
+                if (live?.handle?.agent?.session === actorSession) {
+                    task = this.tasks.get(id);
+                    break;
+                }
+            }
+            // Keep accepting observations while a task is cancelling: the
+            // already-authorized tool body may still be finishing a write.
+            if (!task || task.status !== 'running') return false;
+            const version = typeof observation.version === 'string' && observation.version.length <= 512
+                ? observation.version : undefined;
+            const receipts = Array.isArray(task.effectReceipts) ? task.effectReceipts : [];
+            if (receipts.some(item => item.callId === actor.callId && item.path === displayPath &&
+                item.kind === kind && (item.version ?? '') === (version ?? ''))) return true;
+            task.effectReceiptCount = (Number.isSafeInteger(task.effectReceiptCount) && task.effectReceiptCount >= 0
+                ? task.effectReceiptCount : receipts.length) + 1;
+            if (receipts.length < MAX_EFFECT_RECEIPTS) {
+                receipts.push({
+                    callId: actor.callId,
+                    path: displayPath,
+                    kind,
+                    ...(version === undefined ? {} : { version }),
+                    observedAt: this.now(),
+                });
+            } else {
+                task.effectReceiptsTruncated = true;
+            }
+            task.effectReceipts = receipts;
+            task.updatedAt = this.now();
+            // Best-effort persistence must never delay or throw through the
+            // upstream synchronous fs/observed event emitter.
+            try { void this._persistNow().catch(() => {}); } catch {}
+            return true;
+        } catch {
+            return false;
+        }
+    }
     looksLikeCommand(text) { return parseTaskCommand(text) !== null; }
     isAdminPrivate(chatId, userId) {
         const m = /^private:(\d+)$/.exec(typeof chatId === 'string' ? chatId : '');
@@ -234,6 +307,23 @@ export class AsyncTaskRunner {
             if (typeof item.result === 'string') task.result = item.result;
             if (typeof item.error === 'string') task.error = item.error;
             if (['unknown', 'not-started'].includes(item.effectStatus)) task.effectStatus = item.effectStatus;
+            const effectReceipts = Array.isArray(item.effectReceipts) ? item.effectReceipts.filter(receipt =>
+                receipt && typeof receipt === 'object' &&
+                typeof receipt.callId === 'string' && receipt.callId.length > 0 && receipt.callId.length <= 128 &&
+                typeof receipt.path === 'string' && receipt.path.length > 0 && receipt.path.length <= MAX_EFFECT_RECEIPT_PATH &&
+                (receipt.kind === 'present' || receipt.kind === 'absent') &&
+                Number.isFinite(Number(receipt.observedAt)) &&
+                (receipt.version === undefined || (typeof receipt.version === 'string' && receipt.version.length <= 512))
+            ).slice(0, MAX_EFFECT_RECEIPTS).map(receipt => ({
+                callId: receipt.callId, path: receipt.path, kind: receipt.kind,
+                ...(typeof receipt.version === 'string' ? { version: receipt.version } : {}),
+                observedAt: Number(receipt.observedAt),
+            })) : [];
+            if (effectReceipts.length > 0) task.effectReceipts = effectReceipts;
+            if (Number.isSafeInteger(item.effectReceiptCount) && item.effectReceiptCount >= effectReceipts.length)
+                task.effectReceiptCount = item.effectReceiptCount;
+            else if (effectReceipts.length > 0) task.effectReceiptCount = effectReceipts.length;
+            if (item.effectReceiptsTruncated === true) task.effectReceiptsTruncated = true;
             if (typeof item.sessionId === 'string') task.sessionId = item.sessionId;
             if (typeof item.receiptMessageId === 'string') task.receiptMessageId = item.receiptMessageId;
             setDelivery(task, restoredDelivery(item));
@@ -290,6 +380,11 @@ export class AsyncTaskRunner {
             ...(task.result !== undefined ? { result: task.result } : {}),
             ...(task.error !== undefined ? { error: task.error } : {}),
             ...(['failed', 'cancelled'].includes(task.status) ? { effectStatus: interruptedEffect(task) } : {}),
+            ...(Array.isArray(task.effectReceipts) && task.effectReceipts.length > 0
+                ? { effectReceipts: task.effectReceipts.slice(0, MAX_EFFECT_RECEIPTS).map(receipt => ({ ...receipt })) } : {}),
+            ...(Number.isSafeInteger(task.effectReceiptCount) && task.effectReceiptCount > 0
+                ? { effectReceiptCount: task.effectReceiptCount } : {}),
+            ...(task.effectReceiptsTruncated === true ? { effectReceiptsTruncated: true } : {}),
             ...(task.sessionId !== undefined ? { sessionId: task.sessionId } : {}),
             ...(task.receiptMessageId !== undefined ? { receiptMessageId: task.receiptMessageId } : {}),
         };

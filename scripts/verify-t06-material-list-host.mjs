@@ -1,6 +1,7 @@
 #!/usr/bin/env node
-// Isolated real-Windows Host probe for T06 material-list task (scripted LLM,
-// real DSH 0.3.0-rc.5 tools/AgentLoop/ChatBridge/AsyncTaskRunner, real fs).
+// Isolated real-Windows Host probe for T06 material-list + D04/D07 partial
+// filesystem receipts (scripted LLM, pinned DSH 0.3.0-rc.5 tools/AgentLoop/
+// ChatBridge/AsyncTaskRunner, real Windows filesystem).
 // This is NOT a real-model or real-QQ acceptance. Every touched file is under
 // a disposable --run-root tree; the tree is retained locally as evidence.
 import { existsSync, mkdirSync, writeFileSync, readFileSync, readdirSync, statSync, rmSync } from 'node:fs'
@@ -26,6 +27,19 @@ process.chdir(WORK)
 const INSTALLED = join(ROOT, 'profiles', 'desktop', 'node_modules', 'dsh-onebot-qq')
 const SHARED = join(ROOT, 'shared')
 if (!existsSync(INSTALLED) || !existsSync(SHARED)) throw new Error('patched profile package/shared missing under run-root')
+const pinnedModuleVersions = Object.fromEntries(['cordis', 'dsh-tools', 'dsh-tool-fs', 'dsh-agent', 'dsh-agent-loop'].map(name => {
+  const manifest = JSON.parse(readFileSync(join(MODULES, '@deepseek-ai', name, 'package.json'), 'utf8'))
+  return [name, manifest.version]
+}))
+const expectedPinnedModuleVersions = {
+  cordis: '4.2.1',
+  'dsh-tools': '0.3.0-rc.5',
+  'dsh-tool-fs': '0.3.0-rc.5',
+  'dsh-agent': '0.3.0-rc.5',
+  'dsh-agent-loop': '0.3.0-rc.5',
+}
+if (Object.entries(pinnedModuleVersions).some(([name, version]) => version !== expectedPinnedModuleVersions[name]))
+  throw new Error('Host probe requires the pinned DSH/Cordis module set: ' + JSON.stringify(pinnedModuleVersions))
 
 const sha = p => createHash('sha256').update(readFileSync(p)).digest('hex')
 const snapshot = dir => {
@@ -125,6 +139,9 @@ const llm = {
           yield* toolCall('pwsh', plan.args, 'call-' + marker)
           return
         }
+      } else if (count === 1 && plan.mode === 'patch') {
+        yield* toolCall('apply_patch', plan.args, 'call-' + marker)
+        return
       } else if (count === 1 && (plan.mode === 'cancel' || plan.mode === 'ok')) {
         yield* toolCall('pwsh', plan.args, 'call-' + marker)
         return
@@ -162,7 +179,7 @@ await mount('dsh-agent-loop')
 await mount('dsh-tool-jobs', {})
 await mount('dsh-tool-pwsh', {})
 await mount('dsh-tool-fs', {})
-if (!ctx.tools.get('pwsh') || !ctx.tools.get('write')) throw new Error('DSH tool registration incomplete')
+if (!ctx.tools.get('pwsh') || !ctx.tools.get('write') || !ctx.tools.get('apply_patch')) throw new Error('DSH tool registration incomplete')
 
 const attached = new Set()
 const workspace = { attachSession(id) { attached.add(id) }, detachSession(id) { attached.delete(id) } }
@@ -197,6 +214,7 @@ function makeRunner(sink, counter) {
 const launchCounter = { n: 0 }
 runner = makeRunner(sent, launchCounter)
 bridge.asyncTasks = runner
+if (bridge.bindTaskFsObservationEvents(ctx) !== true) throw new Error('project fs/observed listener unavailable')
 mkdirSync(join(ROOT, 'state'), { recursive: true })
 await runner.start()
 
@@ -207,6 +225,9 @@ async function waitTerminal(task, timeout = 30000) {
     if (Date.now() - started > timeout) throw new Error('task timeout ' + task.status)
     await delay(25)
   }
+  // A terminal status is assigned before its notification settles. Await the
+  // task lifecycle promise so the probe observes the final delivery outcome.
+  if (task?._done) await task._done
 }
 
 // Prepare isolated real media directory (originals must remain untouched).
@@ -358,11 +379,14 @@ const beforeStop4 = {
   notifications: sent.filter(item => item.text.includes('[' + task4.id + ']')).length,
 }
 await runner.stop()
+bridge.unbindTaskFsObservationEvents()
 notifyOnline = true
 const sent2 = []
 const counter2 = { n: 0 }
 const runner2 = makeRunner(sent2, counter2)
 runner = runner2
+bridge.asyncTasks = runner2
+if (bridge.bindTaskFsObservationEvents(ctx) !== true) throw new Error('project fs/observed listener unavailable after restore')
 await runner2.start()
 await runner2.notifyPending()
 await delay(150)
@@ -386,13 +410,167 @@ const pass4 = beforeStop4.status === 'completed' && beforeStop4.notifications ==
   task4r?.toolCalls === beforeStop4.toolCalls && counter2.n === 0 && result4.afterRestart.file === 'CREATED-ONCE' &&
   /✅ 后台任务/.test(afterFirst4[0] ?? '') && /通知恢复测试完成/.test(afterFirst4[0] ?? '')
 
+// Scenario 5: real DSH apply_patch commits the first file, then a user cancel
+// is triggered synchronously by the existing fs/observed event. The caller
+// receives only generic ABORTED, while the project keeps the positive receipt.
+const marker5 = 'T06LIST-PARTIAL-RECEIPT-1'
+const partialDir = join(WORK, 'partial-receipt')
+mkdirSync(partialDir, { recursive: true })
+const partialPatch = [
+  '*** Begin Patch',
+  '*** Add File: partial-receipt/first.txt',
+  '+first',
+  '*** Add File: partial-receipt/second.txt',
+  '+second',
+  '*** Add File: partial-receipt/third.txt',
+  '+third',
+  '*** End Patch',
+].join('\n')
+plans.set(marker5, { mode: 'patch', args: { input: partialPatch }, finalText: '补丁调用结束。' })
+const partialEvents = []
+let cancelPromise
+let cancelIssued = false
+const partialOff = ctx.on('fs/observed', (target, observation, actor) => {
+  try {
+    if (actor?.name !== 'apply_patch') return
+    const match = [...runner2.active.entries()].find(([id, live]) =>
+      runner2.tasks.get(id)?.prompt?.includes(marker5) &&
+      live?.handle?.agent?.session === actor?.agent?.session)
+    if (!match) return
+    partialEvents.push({ path: target?.displayPath ?? '', kind: observation?.kind ?? '' })
+    if (!cancelIssued) {
+      cancelIssued = true
+      cancelPromise = runner2.handleCommand({
+        chatId: 'private:10001', userId: '10001', text: '/task cancel ' + match[0],
+      })
+      try { Promise.resolve(match[1].handle?.cancel?.({ kind: 'user' })).catch(() => {}) } catch {}
+    }
+  } catch {}
+})
+notifyOnline = false
+const beforePartialLaunch = counter2.n
+const receipt5 = await runner2.handleCommand({
+  chatId: 'private:10001', userId: '10001',
+  text: '/task 在隔离目录创建三份文件，允许在首项提交后取消 ' + marker5,
+})
+if (!receipt5.ok) throw new Error('partial receipt task rejected ' + JSON.stringify(receipt5))
+const task5 = runner2.tasks.get(receipt5.taskId)
+await waitTerminal(task5)
+if (cancelPromise) await cancelPromise
+partialOff()
+const partialFiles = {
+  first: existsSync(join(partialDir, 'first.txt')),
+  second: existsSync(join(partialDir, 'second.txt')),
+  third: existsSync(join(partialDir, 'third.txt')),
+  firstText: existsSync(join(partialDir, 'first.txt')) ? readFileSync(join(partialDir, 'first.txt'), 'utf8') : null,
+}
+const partialNotificationBeforeRecovery = sent2.filter(item =>
+  item.text.includes('[' + task5.id + ']') && item.text.includes('宿主文件观察回执')).map(item => item.text)
+const partialToolResults = toolResults.filter(item => item.sessionId === task5.sessionId)
+const partialReceiptPaths = (task5.effectReceipts ?? []).map(item => String(item.path).replaceAll('\\', '/'))
+
+// Force the partial-result notification to fail, then restore the runner from
+// disk and retry only delivery. The cancelled task must not be relaunched.
+await runner2.stop()
+bridge.unbindTaskFsObservationEvents()
+notifyOnline = true
+const sent3 = []
+const counter3 = { n: 0 }
+const runner3 = makeRunner(sent3, counter3)
+runner = runner3
+bridge.asyncTasks = runner3
+if (bridge.bindTaskFsObservationEvents(ctx) !== true) throw new Error('project fs/observed listener unavailable after partial restore')
+await runner3.start()
+await runner3.notifyPending()
+await delay(150)
+const task5r = runner3.tasks.get(task5.id)
+const partialNotification = sent3.filter(item =>
+  item.text.includes('[' + task5.id + ']') && item.text.includes('宿主文件观察回执')).map(item => item.text)
+const restoredReceiptPaths = (task5r?.effectReceipts ?? []).map(item => String(item.path).replaceAll('\\', '/'))
+const result5 = {
+  status: task5r?.status, effectStatus: task5r?.effectStatus, attempts: task5r?.attempts,
+  toolCalls: task5r?.toolCalls, toolResults: task5r?.toolResults, toolErrors: task5r?.toolErrors,
+  observedEvents: partialEvents, files: partialFiles, receipts: task5r?.effectReceipts ?? [],
+  receiptCount: task5r?.effectReceiptCount ?? 0, notificationsBeforeRecovery: partialNotificationBeforeRecovery,
+  notificationsAfterRecovery: partialNotification, deliveryState: task5r?.deliveryState,
+  outerToolResults: partialToolResults, launchDelta: counter2.n - beforePartialLaunch,
+  launchesAfterRestore: counter3.n,
+}
+writeFileSync(join(RESULTS, 'result-partial-receipt.json'), JSON.stringify(result5, null, 2))
+const pass5 = task5r?.status === 'cancelled' && task5r?.effectStatus === 'unknown' && task5r?.attempts === 1 &&
+  partialEvents.length === 1 && partialFiles.first && !partialFiles.second && !partialFiles.third &&
+  partialFiles.firstText === 'first\n' && task5r?.effectReceipts?.length === 1 &&
+  restoredReceiptPaths.some(path => path.endsWith('partial-receipt/first.txt')) &&
+  task5r?.effectReceiptCount === 1 && result5.launchDelta === 1 && counter3.n === 0 &&
+  partialToolResults.some(item => item.isError && /tool call aborted/i.test(item.text)) &&
+  partialNotificationBeforeRecovery.length === 0 && partialNotification.length === 1 &&
+  task5r?.deliveryState === 'sent-confirmed' &&
+  /first\.txt/.test(partialNotification[0]) && /未观察到回执的操作仍未知/.test(partialNotification[0]) &&
+  !/second\.txt：操作后观察为/.test(partialNotification[0]) &&
+  !/重新派发|自动重试|已恢复原样/.test(partialNotification[0])
+
+// Scenario 6: the same pinned apply_patch tool completes all operations. The
+// host event observer records each committed path without downgrading success.
+const marker6 = 'T06LIST-COMPLETE-RECEIPTS-1'
+const completeDir = join(WORK, 'complete-receipts')
+mkdirSync(completeDir, { recursive: true })
+const completePatch = [
+  '*** Begin Patch',
+  '*** Add File: complete-receipts/first.txt',
+  '+first',
+  '*** Add File: complete-receipts/second.txt',
+  '+second',
+  '*** Add File: complete-receipts/third.txt',
+  '+third',
+  '*** End Patch',
+].join('\n')
+plans.set(marker6, { mode: 'patch', args: { input: completePatch }, finalText: '三项文件均已完成。' })
+const beforeCompleteLaunch = counter3.n
+const receipt6 = await runner3.handleCommand({
+  chatId: 'private:10001', userId: '10001',
+  text: '/task 在隔离目录完整创建三份文件并核对 ' + marker6,
+})
+if (!receipt6.ok) throw new Error('complete receipt task rejected ' + JSON.stringify(receipt6))
+const task6 = runner3.tasks.get(receipt6.taskId)
+await waitTerminal(task6)
+const completeFiles = ['first.txt', 'second.txt', 'third.txt'].map(name => ({
+  name, exists: existsSync(join(completeDir, name)),
+  text: existsSync(join(completeDir, name)) ? readFileSync(join(completeDir, name), 'utf8') : null,
+}))
+const completePaths = (task6.effectReceipts ?? []).map(item => String(item.path).replaceAll('\\', '/'))
+const completeNotification = sent3.filter(item => item.text.includes('[' + task6.id + ']')).map(item => item.text)
+const result6 = {
+  status: task6.status, effectStatus: task6.effectStatus, attempts: task6.attempts,
+  toolCalls: task6.toolCalls, toolResults: task6.toolResults, toolErrors: task6.toolErrors,
+  files: completeFiles, receipts: task6.effectReceipts ?? [], receiptCount: task6.effectReceiptCount ?? 0,
+  notifications: completeNotification, launchDelta: counter3.n - beforeCompleteLaunch,
+}
+writeFileSync(join(RESULTS, 'result-complete-receipts.json'), JSON.stringify(result6, null, 2))
+const pass6 = task6.status === 'completed' && task6.toolErrors === 0 && task6.attempts === 1 &&
+  task6.toolCalls === 1 && task6.effectReceipts?.length === 3 && task6.effectReceiptCount === 3 &&
+  completeFiles.every(item => item.exists && item.text === item.name.replace('.txt', '') + '\n') &&
+  completePaths.some(path => path.endsWith('complete-receipts/first.txt')) &&
+  completePaths.some(path => path.endsWith('complete-receipts/second.txt')) &&
+  completePaths.some(path => path.endsWith('complete-receipts/third.txt')) &&
+  result6.launchDelta === 1 && completeNotification.length === 1 &&
+  /✅ 后台任务/.test(completeNotification[0]) && /三项文件均已完成/.test(completeNotification[0]) &&
+  !/待核对|不代表实际验收结果/.test(completeNotification[0])
+
 let cleanupOk = false
 try {
-  for (const dispose of disposers.reverse()) await dispose()
   await runner.stop()
+  bridge.unbindTaskFsObservationEvents()
+  for (const dispose of disposers.reverse()) await dispose()
   cleanupOk = true
 } catch (e) { writeFileSync(join(RESULTS, 'cleanup-error.txt'), String(e?.stack ?? e)) }
-const summary = { pass: pass1 && pass2 && pass3 && pass4, passMaterialList: pass1, passCancel: pass2, passConcurrentChatFollowup: pass3, passNotifyRecovery: pass4, cleanupOk, root: ROOT, resultFiles: ['result-material-list.json', 'result-cancel.json', 'result-chat-followup.json', 'result-notify-recovery.json'] }
+const summary = {
+  pass: pass1 && pass2 && pass3 && pass4 && pass5 && pass6,
+  passMaterialList: pass1, passCancel: pass2, passConcurrentChatFollowup: pass3,
+  passNotifyRecovery: pass4, passPartialReceipt: pass5, passCompleteReceipts: pass6,
+  pinnedModuleVersions, cleanupOk, root: ROOT,
+  resultFiles: ['result-material-list.json', 'result-cancel.json', 'result-chat-followup.json',
+    'result-notify-recovery.json', 'result-partial-receipt.json', 'result-complete-receipts.json'],
+}
 writeFileSync(join(RESULTS, 'summary.json'), JSON.stringify(summary, null, 2))
 console.log(JSON.stringify(summary))
 // Deliberately retain the isolated run-root for evidence; caller decides removal.

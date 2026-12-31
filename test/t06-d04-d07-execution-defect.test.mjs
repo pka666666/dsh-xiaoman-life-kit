@@ -137,7 +137,26 @@ test('T06 D04/D07 user cancel during simulated multi-file patch: cancelled task 
         hostRun = simulatedDshApplyPatch([
             { path: a, after: 'line-a1-changed\nline-a2\n' },
             { path: b, after: 'line-b1-changed\nline-b2\n' },
-        ], { signal: rec.abort.signal, pauseUntilAbort: true, onFirstCommit: () => firstCommitted.resolve() })
+        ], { signal: rec.abort.signal, pauseUntilAbort: true, onFirstCommit: () => {
+            const session = h.runner.active.get(task.id)?.handle?.agent?.session
+            assert.ok(session, 'active task Agent Session must be available for receipt correlation')
+            assert.equal(h.runner.recordFsObservation(
+                { displayPath: 'a.txt' },
+                { kind: 'present', version: 'd04-version-a1' },
+                { name: 'apply_patch', callId: 'patch-d04', agent: { session } },
+            ), true)
+            assert.equal(h.runner.recordFsObservation(
+                { displayPath: 'b.txt' },
+                { kind: 'present', version: 'must-ignore' },
+                { name: 'read_file', callId: 'read-d04', agent: { session } },
+            ), false, 'non-mutation tools are not filesystem mutation receipts')
+            assert.equal(h.runner.recordFsObservation(
+                { displayPath: 'foreign.txt' },
+                { kind: 'present', version: 'must-ignore' },
+                { name: 'apply_patch', callId: 'foreign-d04', agent: { session: {} } },
+            ), false, 'another Agent Session cannot be attributed to this task')
+            firstCommitted.resolve()
+        } })
         await firstCommitted.promise
         assert.equal(await readFile(a, 'utf8'), 'line-a1-changed\nline-a2\n')
         assert.equal(await readFile(b, 'utf8'), 'line-b1\nline-b2\n')
@@ -157,6 +176,8 @@ test('T06 D04/D07 user cancel during simulated multi-file patch: cancelled task 
 
         assert.equal(task.status, 'cancelled')
         assert.equal(task.effectStatus, 'unknown', 'a started task with a possibly committed write must not be reported as not-started')
+        assert.deepEqual(task.effectReceipts.map(item => item.path), ['a.txt'])
+        assert.equal(task.effectReceiptCount, 1)
         assert.equal(task.attempts, 1)
         assert.equal(h.records.length, 1, 'cancelled task must not be redispatched')
         // Disk truth remains partial: the runner neither rolls back nor claims it did.
@@ -167,15 +188,22 @@ test('T06 D04/D07 user cancel during simulated multi-file patch: cancelled task 
         assert.match(notes[0].text, /已取消/)
         assert.match(notes[0].text, /可能部分生效/)
         assert.match(notes[0].text, /请先核对实际结果/)
+        assert.match(notes[0].text, /宿主文件观察回执/)
+        assert.match(notes[0].text, /a\.txt/)
+        assert.match(notes[0].text, /未观察到回执的操作仍未知/)
+        assert.doesNotMatch(notes[0].text, /b\.txt：操作后观察为/)
         assert.doesNotMatch(notes[0].text, /尚未开始执行/)
         assert.doesNotMatch(notes[0].text, /重新派发|自动重试|已恢复原样/)
 
         const saved = (await stateOf(file)).tasks.find(item => item.id === task.id)
         assert.equal(saved.status, 'cancelled')
         assert.equal(saved.effectStatus, 'unknown')
+        assert.deepEqual(saved.effectReceipts.map(item => item.path), ['a.txt'])
         const status = await h.command('/task status ' + task.id)
         assert.equal(status.task.effectStatus, 'unknown')
+        assert.deepEqual(status.task.effectReceipts.map(item => item.path), ['a.txt'])
         assert.match(h.sent.at(-1).text, /实际操作结果待核对/)
+        assert.match(h.sent.at(-1).text, /a\.txt/)
         assert.equal(h.sent.filter(item => /^🛑 后台任务 \[/.test(item.text)).length, 1)
 
         // Restarting from the real persisted state must not replay the task or
@@ -194,6 +222,7 @@ test('T06 D04/D07 user cancel during simulated multi-file patch: cancelled task 
             const restored = restarted.tasks.get(task.id)
             assert.equal(restored.status, 'cancelled')
             assert.equal(restored.effectStatus, 'unknown')
+            assert.deepEqual(restored.effectReceipts.map(item => item.path), ['a.txt'])
             assert.equal(restored.deliveryState, 'sent-confirmed')
             assert.equal(relaunches, 0)
             assert.deepEqual(restartedSent, [])
@@ -398,7 +427,16 @@ test('T06 D07 completed turn after a tool error adds a verification caveat witho
         const { outer, inner } = await simulatedDshApplyPatch([
             { path: a, after: 'line-a1-changed\n' },
             { path: b, after: 'line-b1-changed\n' },
-        ], { signal: toolController.signal, onFirstCommit: () => toolController.abort() })
+        ], { signal: toolController.signal, onFirstCommit: () => {
+            const session = h.runner.active.get(task.id)?.handle?.agent?.session
+            assert.ok(session)
+            assert.equal(h.runner.recordFsObservation(
+                { displayPath: 'a.txt' },
+                { kind: 'present', version: 'd07-version-a1' },
+                { name: 'apply_patch', callId: 'patch-complete', agent: { session } },
+            ), true)
+            toolController.abort()
+        } })
         assert.equal(inner.cancelled, true)
         assert.equal(outer.error.info.code, 'ABORTED')
         assert.equal(await readFile(a, 'utf8'), 'line-a1-changed\n')
@@ -426,7 +464,11 @@ test('T06 D07 completed turn after a tool error adds a verification caveat witho
         assert.match(notes[0].text, /工具调用报错/)
         assert.match(notes[0].text, /以下模型输出不代表实际验收结果/)
         assert.match(notes[0].text, /请先核对实际结果/)
-        assert.doesNotMatch(notes[0].text, /✅|已完成|尚未开始执行|已回滚/)
+        assert.match(notes[0].text, /宿主文件观察回执/)
+        assert.match(notes[0].text, /a\.txt/)
+        assert.match(notes[0].text, /未观察到回执的操作仍未知/)
+        assert.doesNotMatch(notes[0].text, /b\.txt：操作后观察为/)
+        assert.doesNotMatch(notes[0].text, /✅|已完成（|任务已完成|尚未开始执行|(?:操作|文件)已回滚/)
 
         const status = await h.command('/task status ' + task.id)
         assert.equal(status.task.status, 'completed')
@@ -447,6 +489,7 @@ test('T06 D07 completed turn after a tool error adds a verification caveat witho
         const saved = (await stateOf(file)).tasks.find(item => item.id === task.id)
         assert.equal(saved.status, 'completed')
         assert.equal(saved.toolErrors, 1)
+        assert.deepEqual(saved.effectReceipts.map(item => item.path), ['a.txt'])
         assert.equal(saved.effectStatus, undefined)
         const sentBefore = h.sent.length
         await h.runner.notifyPending()
@@ -469,7 +512,19 @@ test('T06 D07 normal completed task without toolErrors keeps the original succes
         await waitFor(() => h.records.length === 1 && h.records[0].started, { label: 'task agent started' })
         rec = h.records[0]
         h.emitTaskEvent(rec, { seq: 1, type: 'turn/start', data: { turn: 1 } })
-        h.emitTaskEvent(rec, { seq: 2, type: 'tool/call', data: { callId: 'read-normal', name: 'read_file' } })
+        h.emitTaskEvent(rec, { seq: 2, type: 'tool/call', data: { callId: 'patch-normal', name: 'apply_patch' } })
+        const session = h.runner.active.get(task.id)?.handle?.agent?.session
+        assert.ok(session)
+        assert.equal(h.runner.recordFsObservation(
+            { displayPath: 'normal-a.txt' },
+            { kind: 'present', version: 'normal-version-a' },
+            { name: 'apply_patch', callId: 'patch-normal', agent: { session } },
+        ), true)
+        assert.equal(h.runner.recordFsObservation(
+            { displayPath: 'normal-b.txt' },
+            { kind: 'present', version: 'normal-version-b' },
+            { name: 'apply_patch', callId: 'patch-normal', agent: { session } },
+        ), true)
         h.emitTaskEvent(rec, { seq: 3, type: 'tool/result', data: { message: { source: { kind: 'tool' }, isError: false } } })
         h.emitTaskEvent(rec, { seq: 4, type: 'assistant/message', data: { message: { content: [{ type: 'text', text: '正常完成的结果文本。' }] } } })
         h.emitTaskEvent(rec, { seq: 5, type: 'turn/end', data: { reason: { kind: 'completed' } } })
@@ -478,6 +533,8 @@ test('T06 D07 normal completed task without toolErrors keeps the original succes
 
         assert.equal(task.status, 'completed')
         assert.equal(task.toolErrors, 0)
+        assert.deepEqual(task.effectReceipts.map(item => item.path), ['normal-a.txt', 'normal-b.txt'])
+        assert.equal(task.effectReceiptCount, 2)
         const notes = h.sent.filter(item => item.text.includes('[' + task.id + ']'))
         assert.equal(notes.length, 1)
         assert.match(notes[0].text, /^✅ 后台任务 \[/ )
