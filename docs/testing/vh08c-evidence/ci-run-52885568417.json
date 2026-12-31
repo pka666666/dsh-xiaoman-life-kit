@@ -1,0 +1,52 @@
+{
+  "verified_via": "GitHub REST API (api.github.com), independent read by acceptor",
+  "run": {
+    "id": 52885568417,
+    "name": "CI",
+    "path": ".github/workflows/ci.yml",
+    "event": "pull_request",
+    "status": "completed",
+    "conclusion": "success",
+    "head_sha": "04912042fe1a2b79d5c2881859bbeaef72d54058",
+    "head_branch": "codex/r4-h08-c-t12a-t12b-s11-combo-20261231",
+    "head_tree_id": "3bdeb6e4fe160a4363c64fc21f9b0885d12600a3",
+    "run_attempt": 1,
+    "run_number": 1116,
+    "run_started_at": "2026-12-31T02:20:56Z",
+    "updated_at": "2026-12-31T02:22:05Z",
+    "html_url": "https://github.com/pka666666/dsh-xiaoman-life-kit/actions/runs/52885568417"
+  },
+  "job": {
+    "id": 163724712142,
+    "name": "check-all (windows-latest)",
+    "labels": ["windows-latest"],
+    "status": "completed",
+    "conclusion": "success",
+    "head_sha": "04912042fe1a2b79d5c2881859bbeaef72d54058",
+    "steps_all_success": [
+      "Set up job",
+      "Checkout",
+      "Setup Node.js 24",
+      "Syntax, patch coverage, privacy scan, offline tests",
+      "Apply pinned upstream patches and compare to overlay",
+      "Install isolated AST audit parser",
+      "Verify real AST extraction",
+      "Audit patched release dependency graph with AST",
+      "Preserve dependency inventory evidence",
+      "Post Setup Node.js 24",
+      "Post Checkout",
+      "Complete job"
+    ]
+  },
+  "pull_request": {
+    "number": 54,
+    "state": "open",
+    "draft": true,
+    "mergeable_state": "clean",
+    "head_sha": "04912042fe1a2b79d5c2881859bbeaef72d54058",
+    "head_ref": "codex/r4-h08-c-t12a-t12b-s11-combo-20261231",
+    "base_sha": "cc63507703268756d1e9bd59f92fba08698e53ba",
+    "base_ref": "codex/t08-t12-local-fixes-20261230"
+  },
+  "acceptor_note": "head_sha 与固定被验 SHA 精确一致；CI 无 TZ 强制（ci.yml 核对）；本地 Node v22.23.4 独立复跑 check-all 475/475 与 CI Node 24 结果一致。"
+}

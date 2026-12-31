@@ -1,0 +1,66 @@
+TAP version 13
+# (node:52724) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: VH08-C J1：静默期间撤权解绑，静默结束后 flush 不补发；重绑后按冷却/额度逐条出队
+ok 1 - VH08-C J1：静默期间撤权解绑，静默结束后 flush 不补发；重绑后按冷却/额度逐条出队
+  ---
+  duration_ms: 87.4694
+  type: 'test'
+  ...
+# Subtest: VH08-C J2：模型思考期 B站主人 UID 被撤销且 QQ 同时撤权，两域各自 fail-closed 且恢复独立
+ok 2 - VH08-C J2：模型思考期 B站主人 UID 被撤销且 QQ 同时撤权，两域各自 fail-closed 且恢复独立
+  ---
+  duration_ms: 108.0567
+  type: 'test'
+  ...
+# Subtest: VH08-C J2b：写入已派发后主人 UID 被撤销，已确认写入如实结算但不发送不投影
+ok 3 - VH08-C J2b：写入已派发后主人 UID 被撤销，已确认写入如实结算但不发送不投影
+  ---
+  duration_ms: 12.387
+  type: 'test'
+  ...
+# Subtest: VH08-C J3：首个 burst 思考期切号，第二个 burst 不得以旧绑定处理；新调用按新绑定独立恢复
+ok 4 - VH08-C J3：首个 burst 思考期切号，第二个 burst 不得以旧绑定处理；新调用按新绑定独立恢复
+  ---
+  duration_ms: 24.1772
+  type: 'test'
+  ...
+# Subtest: VH08-C J4：MCP 等待期 B站切号且 QQ 同时撤权，写入 0 派发 notAttempted；两域恢复后新回合正常
+ok 5 - VH08-C J4：MCP 等待期 B站切号且 QQ 同时撤权，写入 0 派发 notAttempted；两域恢复后新回合正常
+  ---
+  duration_ms: 56.4215
+  type: 'test'
+  ...
+# Subtest: VH08-C J4b：写入已 admitted 后切号且回执丢失，如实 uncertain 不标未执行；social lane 等待期切号则 0 派发
+ok 6 - VH08-C J4b：写入已 admitted 后切号且回执丢失，如实 uncertain 不标未执行；social lane 等待期切号则 0 派发
+  ---
+  duration_ms: 6.118
+  type: 'test'
+  ...
+# Subtest: VH08-C J5：回忆决策期代次切换且跨入静默，双闸门 0 发送；新代次次日窗口内单次分享不补推
+ok 7 - VH08-C J5：回忆决策期代次切换且跨入静默，双闸门 0 发送；新代次次日窗口内单次分享不补推
+  ---
+  duration_ms: 32.7817
+  type: 'test'
+  ...
+# Subtest: VH08-C J6：06:59:59.999 发起的分享确认迟到至 07:00 后，在途如实结算；此后 0 新发起、次日不补推旧候选
+ok 8 - VH08-C J6：06:59:59.999 发起的分享确认迟到至 07:00 后，在途如实结算；此后 0 新发起、次日不补推旧候选
+  ---
+  duration_ms: 39.6007
+  type: 'test'
+  ...
+# Subtest: VH08-C J8：主人被移出 adminUsers 后其私聊不再被 Life 跟踪，其他管理员电脑权限保留，群跟踪不受影响
+ok 9 - VH08-C J8：主人被移出 adminUsers 后其私聊不再被 Life 跟踪，其他管理员电脑权限保留，群跟踪不受影响
+  ---
+  duration_ms: 53.1717
+  type: 'test'
+  ...
+1..9
+# tests 9
+# suites 0
+# pass 9
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 489.2477

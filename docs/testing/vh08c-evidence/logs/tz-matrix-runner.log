@@ -1,0 +1,19 @@
+
+===== TZ=UTC0 (UTC) offsetProbeExit=0 =====
+TZ-OFFSET {"tz":"UTC0","actualOffsetMinutes":0,"expectedOffsetMinutes":0,"localNoonSample":"Thu Dec 31 2026 12:00:00 GMT+0000 (GMT+00:00)","utcNoonSample":"Thu, 31 Dec 2026 12:00:00 GMT","node":"v22.23.4","platform":"win32"}
+tests=30 pass=30 fail=0 exit=0
+
+===== TZ=GMT+8 (Asia/Shanghai 等效) offsetProbeExit=0 =====
+TZ-OFFSET {"tz":"GMT+8","actualOffsetMinutes":-480,"expectedOffsetMinutes":-480,"localNoonSample":"Thu Dec 31 2026 12:00:00 GMT+0800 (GMT+08:00)","utcNoonSample":"Thu, 31 Dec 2026 04:00:00 GMT","node":"v22.23.4","platform":"win32"}
+tests=30 pass=30 fail=0 exit=0
+
+===== TZ=EST5EDT (America/New_York 12月 EST 等效) offsetProbeExit=0 =====
+TZ-OFFSET {"tz":"EST5EDT","actualOffsetMinutes":300,"expectedOffsetMinutes":300,"localNoonSample":"Thu Dec 31 2026 12:00:00 GMT-0500 (GMT-05:00)","utcNoonSample":"Thu, 31 Dec 2026 17:00:00 GMT","node":"v22.23.4","platform":"win32"}
+tests=30 pass=30 fail=0 exit=0
+
+===== TZ=GMT+14 (Pacific/Kiritimati 等效) offsetProbeExit=0 =====
+TZ-OFFSET {"tz":"GMT+14","actualOffsetMinutes":-840,"expectedOffsetMinutes":-840,"localNoonSample":"Thu Dec 31 2026 12:00:00 GMT+1400 (GMT+14:00)","utcNoonSample":"Wed, 30 Dec 2026 22:00:00 GMT","node":"v22.23.4","platform":"win32"}
+tests=30 pass=30 fail=0 exit=0
+
+TZ-MATRIX-SUMMARY [{"tz":"UTC0","label":"UTC","offsetOk":true,"actualOffset":0,"tests":30,"pass":30,"fail":0,"exit":0},{"tz":"GMT+8","label":"Asia/Shanghai 等效","offsetOk":true,"actualOffset":-480,"tests":30,"pass":30,"fail":0,"exit":0},{"tz":"EST5EDT","label":"America/New_York 12月 EST 等效","offsetOk":true,"actualOffset":300,"tests":30,"pass":30,"fail":0,"exit":0},{"tz":"GMT+14","label":"Pacific/Kiritimati 等效","offsetOk":true,"actualOffset":-840,"tests":30,"pass":30,"fail":0,"exit":0}]
+TZ MATRIX: ALL PASS

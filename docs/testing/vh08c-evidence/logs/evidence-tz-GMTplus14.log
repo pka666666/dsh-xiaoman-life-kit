@@ -1,0 +1,198 @@
+TAP version 13
+# (node:61592) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: VH08-C J1：静默期间撤权解绑，静默结束后 flush 不补发；重绑后按冷却/额度逐条出队
+ok 1 - VH08-C J1：静默期间撤权解绑，静默结束后 flush 不补发；重绑后按冷却/额度逐条出队
+  ---
+  duration_ms: 94.16
+  type: 'test'
+  ...
+# Subtest: VH08-C J2：模型思考期 B站主人 UID 被撤销且 QQ 同时撤权，两域各自 fail-closed 且恢复独立
+ok 2 - VH08-C J2：模型思考期 B站主人 UID 被撤销且 QQ 同时撤权，两域各自 fail-closed 且恢复独立
+  ---
+  duration_ms: 117.8853
+  type: 'test'
+  ...
+# Subtest: VH08-C J2b：写入已派发后主人 UID 被撤销，已确认写入如实结算但不发送不投影
+ok 3 - VH08-C J2b：写入已派发后主人 UID 被撤销，已确认写入如实结算但不发送不投影
+  ---
+  duration_ms: 12.8996
+  type: 'test'
+  ...
+# Subtest: VH08-C J3：首个 burst 思考期切号，第二个 burst 不得以旧绑定处理；新调用按新绑定独立恢复
+ok 4 - VH08-C J3：首个 burst 思考期切号，第二个 burst 不得以旧绑定处理；新调用按新绑定独立恢复
+  ---
+  duration_ms: 28.5405
+  type: 'test'
+  ...
+# Subtest: VH08-C J4：MCP 等待期 B站切号且 QQ 同时撤权，写入 0 派发 notAttempted；两域恢复后新回合正常
+ok 5 - VH08-C J4：MCP 等待期 B站切号且 QQ 同时撤权，写入 0 派发 notAttempted；两域恢复后新回合正常
+  ---
+  duration_ms: 72.7164
+  type: 'test'
+  ...
+# Subtest: VH08-C J4b：写入已 admitted 后切号且回执丢失，如实 uncertain 不标未执行；social lane 等待期切号则 0 派发
+ok 6 - VH08-C J4b：写入已 admitted 后切号且回执丢失，如实 uncertain 不标未执行；social lane 等待期切号则 0 派发
+  ---
+  duration_ms: 7.5886
+  type: 'test'
+  ...
+# Subtest: VH08-C J5：回忆决策期代次切换且跨入静默，双闸门 0 发送；新代次次日窗口内单次分享不补推
+ok 7 - VH08-C J5：回忆决策期代次切换且跨入静默，双闸门 0 发送；新代次次日窗口内单次分享不补推
+  ---
+  duration_ms: 38.7265
+  type: 'test'
+  ...
+# Subtest: VH08-C J6：06:59:59.999 发起的分享确认迟到至 07:00 后，在途如实结算；此后 0 新发起、次日不补推旧候选
+ok 8 - VH08-C J6：06:59:59.999 发起的分享确认迟到至 07:00 后，在途如实结算；此后 0 新发起、次日不补推旧候选
+  ---
+  duration_ms: 48.1243
+  type: 'test'
+  ...
+# Subtest: VH08-C J8：主人被移出 adminUsers 后其私聊不再被 Life 跟踪，其他管理员电脑权限保留，群跟踪不受影响
+ok 9 - VH08-C J8：主人被移出 adminUsers 后其私聊不再被 Life 跟踪，其他管理员电脑权限保留，群跟踪不受影响
+  ---
+  duration_ms: 58.8964
+  type: 'test'
+  ...
+# (node:50512) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# (node:50512) MaxListenersExceededWarning: Possible EventEmitter memory leak detected. 11 exit listeners added to [process]. MaxListeners is 10. Use emitter.setMaxListeners() to increase limit
+# Subtest: S07 相似两件事：删除其中一条并重新加载存储后，另一条仍可召回且已删事实不复活
+ok 10 - S07 相似两件事：删除其中一条并重新加载存储后，另一条仍可召回且已删事实不复活
+  ---
+  duration_ms: 25.9753
+  type: 'test'
+  ...
+# Subtest: S07 明确原话 / 整理摘要 / 反思猜测：来源标记、证据指针与取代链可区分，不靠私聊全文
+ok 11 - S07 明确原话 / 整理摘要 / 反思猜测：来源标记、证据指针与取代链可区分，不靠私聊全文
+  ---
+  duration_ms: 27.2717
+  type: 'test'
+  ...
+# Subtest: S07 疑问/占位派生句拒绝入库；rememberOwnerDmFact 拒绝过期会话、非自主模式、非原话与越权字段
+ok 12 - S07 疑问/占位派生句拒绝入库；rememberOwnerDmFact 拒绝过期会话、非自主模式、非原话与越权字段
+  ---
+  duration_ms: 11.551
+  type: 'test'
+  ...
+# Subtest: S09 跨进程重开 SQLite：第 21 轮前线索物理消失，含“记住暗号”诱导的群消息也不写长期记忆/反思 episode
+ok 13 - S09 跨进程重开 SQLite：第 21 轮前线索物理消失，含“记住暗号”诱导的群消息也不写长期记忆/反思 episode
+  ---
+  duration_ms: 394.5138
+  type: 'test'
+  ...
+# Subtest: S09 连发与话题回溯边界（真实 GroupTopicBuffer/formatTopicBlock）：排除召唤句、空档截断、防伪造边界
+ok 14 - S09 连发与话题回溯边界（真实 GroupTopicBuffer/formatTopicBlock）：排除召唤句、空档截断、防伪造边界
+  ---
+  duration_ms: 15.4192
+  type: 'test'
+  ...
+# Subtest: S09 旁人闲聊回顾隔离（真实 BystanderTracker）：每群缓冲独立、消费后清空不复读、昵称不能伪造行与标签
+ok 15 - S09 旁人闲聊回顾隔离（真实 BystanderTracker）：每群缓冲独立、消费后清空不复读、昵称不能伪造行与标签
+  ---
+  duration_ms: 16.3259
+  type: 'test'
+  ...
+# Subtest: S11 跨午夜静默窗口：窗口外 0 模型调用 0 发送；模型思考期间跨入静默时段也在发送前拦截
+ok 16 - S11 跨午夜静默窗口：窗口外 0 模型调用 0 发送；模型思考期间跨入静默时段也在发送前拦截
+  ---
+  duration_ms: 309.3552
+  type: 'test'
+  ...
+# Subtest: S11 模型拼接不属于自己的 key 与 memory_id：有合法候选但错配仍被拒绝（dryRun 对照证明非无候选）
+ok 17 - S11 模型拼接不属于自己的 key 与 memory_id：有合法候选但错配仍被拒绝（dryRun 对照证明非无候选）
+  ---
+  duration_ms: 45.5968
+  type: 'test'
+  ...
+# Subtest: S11 用户未回复不纠缠、不改写情绪也不拉黑兴趣：同一 pair 不重推，新相关经历仍可自然分享
+ok 18 - S11 用户未回复不纠缠、不改写情绪也不拉黑兴趣：同一 pair 不重推，新相关经历仍可自然分享
+  ---
+  duration_ms: 37.7666
+  type: 'test'
+  ...
+# Subtest: S10 不外发不等于兴趣消失：无授权渠道或无核验关联时内部 note 只留在本地 lastInsight，绝不外推
+ok 19 - S10 不外发不等于兴趣消失：无授权渠道或无核验关联时内部 note 只留在本地 lastInsight，绝不外推
+  ---
+  duration_ms: 71.1131
+  type: 'test'
+  ...
+# Subtest: S14 B站私信续聊闸（真实 parseDmContinuationReply / normalizeDmContinuation）：拒绝圈人、技术回执与超长失控文本
+ok 20 - S14 B站私信续聊闸（真实 parseDmContinuationReply / normalizeDmContinuation）：拒绝圈人、技术回执与超长失控文本
+  ---
+  duration_ms: 12.9934
+  type: 'test'
+  ...
+# Subtest: S14 等待回答时不连续追问轰炸（真实 ownerDmAwaitsAnswer / ownerDmLimitBackToBackQuestions）
+ok 21 - S14 等待回答时不连续追问轰炸（真实 ownerDmAwaitsAnswer / ownerDmLimitBackToBackQuestions）
+  ---
+  duration_ms: 13.8346
+  type: 'test'
+  ...
+# Subtest: S14 严肃/报错或拒绝过的表达不强塞：无可用表情时零提示；白名单外标记剥离且不改写正文（持久化拒收闭环仍为缺口）
+ok 22 - S14 严肃/报错或拒绝过的表达不强塞：无可用表情时零提示；白名单外标记剥离且不改写正文（持久化拒收闭环仍为缺口）
+  ---
+  duration_ms: 1.2502
+  type: 'test'
+  ...
+# (node:57848) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: H08-C 联合：B站模型思考期间 QQ 撤权，B站原回合照常完成且 QQ 闸门立即关闭
+ok 23 - H08-C 联合：B站模型思考期间 QQ 撤权，B站原回合照常完成且 QQ 闸门立即关闭
+  ---
+  duration_ms: 135.4284
+  type: 'test'
+  ...
+# Subtest: H08-C 联合：B站代次切换不得改动 QQ 主人闸门，QQ 管理员资格不随 B站切号变化
+ok 24 - H08-C 联合：B站代次切换不得改动 QQ 主人闸门，QQ 管理员资格不随 B站切号变化
+  ---
+  duration_ms: 72.349
+  type: 'test'
+  ...
+# Subtest: H08-C 联合：B站写入派发后切号，已确认写入如实结算、旧回合不投影不发送，QQ 闸门不变
+ok 25 - H08-C 联合：B站写入派发后切号，已确认写入如实结算、旧回合不投影不发送，QQ 闸门不变
+  ---
+  duration_ms: 97.2224
+  type: 'test'
+  ...
+# Subtest: H08-C 联合：安静时段内回忆 0 调用 0 发送，同时 B站沉默续聊遇代次切换亦 0 发送
+ok 26 - H08-C 联合：安静时段内回忆 0 调用 0 发送，同时 B站沉默续聊遇代次切换亦 0 发送
+  ---
+  duration_ms: 55.1826
+  type: 'test'
+  ...
+# Subtest: H08-C 联合：静默结束后回忆按额度单次分享不集中补推，B站新代次回合独立可用
+ok 27 - H08-C 联合：静默结束后回忆按额度单次分享不集中补推，B站新代次回合独立可用
+  ---
+  duration_ms: 64.2581
+  type: 'test'
+  ...
+# Subtest: H08-C 联合：回忆决策期间跨入静默且 B站沉默续聊在途切号，两道闸门各自拦截互不豁免
+ok 28 - H08-C 联合：回忆决策期间跨入静默且 B站沉默续聊在途切号，两道闸门各自拦截互不豁免
+  ---
+  duration_ms: 55.4435
+  type: 'test'
+  ...
+# Subtest: H08-C 联合：QQ 其他管理员/普通用户无私密注入，且不能借 QQ 管理员身份派发 B站主人写入
+ok 29 - H08-C 联合：QQ 其他管理员/普通用户无私密注入，且不能借 QQ 管理员身份派发 B站主人写入
+  ---
+  duration_ms: 79.7345
+  type: 'test'
+  ...
+# Subtest: H08-C 联合：QQ 热重载撤权/重绑恢复与 B站代次切换/新回合恢复互不依赖
+ok 30 - H08-C 联合：QQ 热重载撤权/重绑恢复与 B站代次切换/新回合恢复互不依赖
+  ---
+  duration_ms: 78.4807
+  type: 'test'
+  ...
+1..30
+# tests 30
+# suites 0
+# pass 30
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 1070.0634
+

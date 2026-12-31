@@ -1,0 +1,42 @@
+[
+  {
+    "tz": "UTC0",
+    "label": "UTC",
+    "offsetOk": true,
+    "actualOffset": 0,
+    "tests": 30,
+    "pass": 30,
+    "fail": 0,
+    "exit": 0
+  },
+  {
+    "tz": "GMT+8",
+    "label": "Asia/Shanghai 等效",
+    "offsetOk": true,
+    "actualOffset": -480,
+    "tests": 30,
+    "pass": 30,
+    "fail": 0,
+    "exit": 0
+  },
+  {
+    "tz": "EST5EDT",
+    "label": "America/New_York 12月 EST 等效",
+    "offsetOk": true,
+    "actualOffset": 300,
+    "tests": 30,
+    "pass": 30,
+    "fail": 0,
+    "exit": 0
+  },
+  {
+    "tz": "GMT+14",
+    "label": "Pacific/Kiritimati 等效",
+    "offsetOk": true,
+    "actualOffset": -840,
+    "tests": 30,
+    "pass": 30,
+    "fail": 0,
+    "exit": 0
+  }
+]
