@@ -61,7 +61,7 @@ index ce63126..36bb95b 100644
                  sendOptions.expectedAccountId = task.accountId;
              const ids = await this.sendToChat(chatId, this._notificationText(task), sendOptions);
 diff --git a/lib/bridge.js b/lib/bridge.js
-index 67eb2f9..258a5ce 100644
+index 67eb2f9..b31550e 100644
 --- a/lib/bridge.js
 +++ b/lib/bridge.js
 @@ -7,7 +7,7 @@
@@ -73,6 +73,15 @@ index 67eb2f9..258a5ce 100644
  import { registerOwnerAgreementTool } from './tools.js';
  import { registerTaskFollowupTool } from './tools.js';
  import { createUserMessage } from '@deepseek-ai/dsh-llm';
+@@ -50,7 +50,7 @@ import { runInjectRound, currentInjectRound, isWriteAction, INTERCEPTED_MESSAGE_
+ import { healthReport, exportDiagnostics } from './health.js';
+ import { FailureRefRegistry, failureRefSuffix } from './ref.js';
+ import { readQQChannel } from '../../../../../shared/qq-bridge-channel.mjs';
+-import { resolveSessionAuthority, resolveToolTier, resolveMediaRootCandidates, enqueueTurnIdentity, activateTurnIdentity, isConfiguredLifeOwnerChat, createQqToolExecutionGuard, normalizeQqUserId } from './xiaoman-qq-authority.js';
++import { resolveSessionAuthority, resolveToolTier, resolveMediaRootCandidates, enqueueTurnIdentity, activateTurnIdentity, isConfiguredLifeOwnerChat, resolveLifeOwnerId, createQqToolExecutionGuard, normalizeQqUserId } from './xiaoman-qq-authority.js';
+ import { createRuntimeContextV1, validateRuntimeContextV1, transitionRuntimeContextV1 } from '../../../../../shared/runtime-context.mjs';
+ import { applyExplicitCorrectionCancel } from './correction-cancel.js';
+ import { GroupAvailability } from './group-availability.js';
 @@ -59,6 +59,7 @@ import { AsyncTaskRunner } from './async-task-runner.js';
  import { attachTaskToWorkspace, detachTaskFromWorkspace } from './task-workspace.js';
  import { buildTaskExecutionPrompt, createTaskRuntimeGuard, hasTaskSkillTool, hasTaskSkillAuthoringTool, resolveTaskAgentPreset } from './task-profile.js';
@@ -382,7 +391,7 @@ index 67eb2f9..258a5ce 100644
      _maybeCancelByCorrection(event) {
          return applyExplicitCorrectionCancel({
              event,
-@@ -2353,25 +2514,50 @@ export class ChatBridge {
+@@ -2353,32 +2514,61 @@ export class ChatBridge {
              log: (level, message) => this.deps.log(level, message),
          });
      }
@@ -438,6 +447,18 @@ index 67eb2f9..258a5ce 100644
              return channel.applyOwnerAgreement(args, ownerTurn);
          } catch {
              return { ok: false, reason: 'owner-agreement-context-unavailable' };
+         }
+     }
+     _isOwnerLifePrivateChat(chatId) {
+-        return isConfiguredLifeOwnerChat(chatId, String(this.deps.policy?.lifeOwnerQQ ?? '').trim());
++        const configuredOwner = String(this.deps.policy?.lifeOwnerQQ ?? '').trim();
++        // A revoked lifeOwnerQQ (removed from adminUsers) is no longer an owner for
++        // prompt context / private tracking either, matching canCommit and agreement tool.
++        if (!resolveLifeOwnerId(configuredOwner, this.deps.policy?.adminUsers)) return false;
++        return isConfiguredLifeOwnerChat(chatId, configuredOwner);
+     }
+     _isLifeTrackedChat(chatId) {
+         if (this._isOwnerLifePrivateChat(chatId)) return true;
 diff --git a/lib/tools.js b/lib/tools.js
 index a1040f1..0309360 100644
 --- a/lib/tools.js

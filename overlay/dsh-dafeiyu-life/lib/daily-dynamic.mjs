@@ -225,9 +225,9 @@ export function createDailyDynamic({dataDir,getConfig,getPublicVideos,getPublicS
     return {videoPool,socialPool,videoSources,sources,conversations}
   }
   const paused=()=>({ok:true,skipped:'session-integration-paused'})
-  const createDraft=async({auto=false,selectedStyle=null}={})=>{
+  const createDraft=async({auto=false,selectedStyle=null,isCurrent=()=>true}={})=>{
     const generation=automaticSession.capture()
-    const current=()=>automaticSession.current()&&(!auto||automaticSession.isCurrent(generation))
+    const current=()=>isCurrent()===true&&automaticSession.current()&&(!auto||automaticSession.isCurrent(generation))
     if(!current())return paused()
     if(running)return {ok:false,error:'生活动态任务正在执行'}
     if(auto&&!automaticEnabled())return {ok:false,skipped:'disabled'}
@@ -370,8 +370,9 @@ export function createDailyDynamic({dataDir,getConfig,getPublicVideos,getPublicS
     }
     return {ok:true,checked,confirmed}
   }
-  const sendDraft=async(id,{manual=false,lifeProof=null,ownerDraftAdmission=null}={})=>{
+  const sendDraft=async(id,{manual=false,lifeProof=null,ownerDraftAdmission=null,isCurrent=()=>true}={})=>{
     const generation=automaticSession.capture()
+    if(isCurrent()!==true)return {ok:false,status:'not-sent',notAttempted:true,reason:'owner-account-changed'}
     if(!automaticSession.current()||(!manual&&!automaticSession.isCurrent(generation)))return {...paused(),ok:false,status:'not-sent'}
     if(!manual&&chooseLife&&(!verifyLife||verifyLife(lifeProof,'write_dynamic')?.ok!==true))
       return {ok:false,skipped:'life-willingness-expired',error:'Life 意愿已变更，未发布'}
@@ -403,6 +404,7 @@ export function createDailyDynamic({dataDir,getConfig,getPublicVideos,getPublicS
     const factual=verifyLifeOutbound(d.text,{channel:'dynamic',uid:'',events:[],at:now()});
     if(!factual.ok)return {ok:false,skipped:'fact-unverified',error:'生活动态缺少可信经历事实：'+factual.reason};
     // 先占位再发送；网络不确定时不重试，避免重复发帖。
+    if(isCurrent()!==true)return {ok:false,status:'not-sent',notAttempted:true,reason:'owner-account-changed'}
     if(currentAccount!==String(config().accountTag||''))return {ok:false,skipped:'account-changed',error:'草稿核验期间账号已切换，未发布'}
     if(ownerDraftAdmission&&(ownerDraftAdmission.current()!==true||ownerDraftAdmission.consume()!==true))return {ok:false,status:'not-sent',reason:'owner-draft-intent-expired'}
     d.status='publishing';d.attemptedAt=new Date(now()).toISOString()
@@ -417,11 +419,11 @@ export function createDailyDynamic({dataDir,getConfig,getPublicVideos,getPublicS
       Object.assign(row,patch);write(file,fresh);return true
     }
     try{
-      const result=await publish(d.text,limit)
+      const result=await publish(d.text,limit,isCurrent)
       // These statuses mean the publisher rejected the request BEFORE an API
       // send. Restore a draft rather than claiming a mysterious publish result.
       const beforeSend=new Set(['daily_limit','disabled','missing_credentials','invalid_text','unsafe_ledger'])
-      if(beforeSend.has(String(result?.status||''))||(result?.status==='outbound-test-blocked'&&result.notAttempted===true&&result.platformAttempted===false)||(result?.status==='session-integration-paused'&&result.notAttempted===true&&result.ok!==true&&result.accepted!==true&&result.attempted!==true&&result.sent!==true&&result.no_retry!==true&&!result.dynamic_id&&!result.dynamicId&&!result.receiptId)){
+      if((result?.status==='owner-account-changed'&&result.notAttempted===true)||beforeSend.has(String(result?.status||''))||(result?.status==='outbound-test-blocked'&&result.notAttempted===true&&result.platformAttempted===false)||(result?.status==='session-integration-paused'&&result.notAttempted===true&&result.ok!==true&&result.accepted!==true&&result.attempted!==true&&result.sent!==true&&result.no_retry!==true&&!result.dynamic_id&&!result.dynamicId&&!result.receiptId)){
         d.status='draft';d.result=String(result.status)
         if(!settleDraft({status:d.status,result:d.result})){
           if(!manual&&chooseLife)recordLife(lifeProof,{status:'uncertain'})
@@ -439,7 +441,7 @@ export function createDailyDynamic({dataDir,getConfig,getPublicVideos,getPublicS
     if(!manual&&chooseLife)recordLife(lifeProof,{status:saved&&d.status==='published'?'accepted-unverified':'uncertain'})
     if(!saved)return {ok:false,status:'uncertain',result:'reservation-changed',dynamicId:d.dynamicId||null,verified:false}
     // Fail-closed verification: a code=0 alone cannot mark a Life experience.
-    if(d.status==='published')await verifyPending({canRead:automaticSession.current})
+    if(d.status==='published'&&isCurrent()===true)await verifyPending({canRead:()=>automaticSession.current()&&isCurrent()===true})
     const final=safeRead(file).drafts.find(x=>x.id===id)
     // A later read may finish after another process has changed the ledger.
     // Return only the reservation we actually published, never its replacement.
