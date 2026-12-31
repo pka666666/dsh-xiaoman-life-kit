@@ -438,276 +438,17 @@ index 67eb2f9..258a5ce 100644
              return channel.applyOwnerAgreement(args, ownerTurn);
          } catch {
              return { ok: false, reason: 'owner-agreement-context-unavailable' };
-diff --git a/lib/tools.js b/lib/tools.js
-index a1040f1..0309360 100644
---- a/lib/tools.js
-+++ b/lib/tools.js
-@@ -490,14 +490,17 @@ export function registerTools(ctx, bridge, connection, limits, log) {
-     };
- }
- /** T04: register the Life-owned passive-agreement tool only inside the
-- * configured owner's private QQ Agent. Execution delegates to ChatBridge,
-- * which captures the exact claimed Host turn again at invocation time.
-+ * configured owner's private QQ Agent. The schema is read from the current
-+ * Life channel at registration time (single source, never copied) and the
-+ * call is bound to that exact channel/schema snapshot; execution delegates to
-+ * ChatBridge, which re-reads the live channel and captures the exact claimed
-+ * Host turn again at invocation time. Returns the host's exact disposer.
-  */
--export function registerOwnerAgreementTool(ctx, bridge, channel) {
--    const spec = channel?.getOwnerAgreementTool?.();
-+export function registerOwnerAgreementTool(ctx, bridge, channel, spec) {
-+    const current = spec ?? channel?.getOwnerAgreementTool?.();
-     const raw = buildOwnerAgreementTool({
--        spec,
--        invoke: (args, agent) => bridge.invokeOwnerAgreement(args, agent, channel),
-+        spec: current,
-+        invoke: (args, agent) => bridge.invokeOwnerAgreement(args, agent, channel, current),
-     });
-     if (!raw) return null;
-     const tool = defineTool({
-@@ -507,7 +510,8 @@ export function registerOwnerAgreementTool(ctx, bridge, channel) {
-             render: (_args, value) => [{ type: 'text', text: JSON.stringify(value) }],
-         },
-     });
--    return ctx.tools.register(tool);
-+    const dispose = ctx.tools.register(tool);
-+    return typeof dispose === 'function' ? dispose : null;
- }
- /** Register an admin-private continuation tool for the existing task session.
-  * It never creates a task or accepts a caller-selected chat/account identity.
-@@ -515,10 +519,10 @@ export function registerOwnerAgreementTool(ctx, bridge, channel) {
- export function registerTaskFollowupTool(ctx, bridge) {
-     const tool = defineTool({
-         name: 'qq_task_followup',
--        description: '当管理员明确补充、修改或排序当前正在运行的后台任务时使用。只作用于当前私聊中的一个运行任务，不创建新任务、不取消任务、不代替普通聊天。instruction 应忠实表达本轮明确提出的变更，不添加推测；若当前有多个运行任务，必须传入管理员已知的 task_id。',
-+        description: '当管理员明确补充、修改或排序当前正在运行的后台任务时使用。只作用于当前私聊中的一个运行任务，不创建新任务、不取消任务、不代替普通聊天。instruction 逐字复制本轮完整原文，含否定和限制。仅使用原文明确指定的 task_id，多任务未指定时请先询问。',
-         parameters: {
--            instruction: { type: 'string', required: true, description: '当前明确提出的任务补充要求，最多 500 字' },
--            task_id: { type: 'string', description: '可选任务编号；当前私聊只有一个运行任务时可省略' },
-+            instruction: { type: 'string', required: true, description: '本轮完整原文，最多 500 字' },
-+            task_id: { type: 'string', description: '可选，必须是本轮原文唯一指定的任务编号' },
-         },
-         output: {
-             schema: { type: 'json' },
-@@ -529,11 +533,28 @@ export function registerTaskFollowupTool(ctx, bridge) {
-             const sessionId = exec?.agent?.session?.id;
-             const chatId = typeof sessionId === 'string' ? bridge.chatForSession(sessionId) : undefined;
-             const match = /^private:(\d+)$/.exec(typeof chatId === 'string' ? chatId : '');
--            const proof = bridge.captureAgreementOwnerTurn(exec?.agent); if (!match || !proof || proof.ownerId !== match[1] || proof() !== true || typeof args.instruction !== 'string' || !args.instruction.trim() || !proof.request.includes(args.instruction.trim())) return { ok: false, reason: 'trusted-current-admin-request-required' };
-+            const proof = bridge.captureTrustedAdminTurn(exec?.agent);
-+            const request = typeof proof?.request === 'string' ? proof.request.trim() : '';
-+            if (!match || !proof || proof.ownerId !== match[1] || proof() !== true ||
-+                !request || request.length > 500 || typeof args?.instruction !== 'string' ||
-+                request !== args.instruction.trim())
-+                return { ok: false, reason: 'trusted-current-admin-request-required' };
-+            // Never let a model choose a different active task, or omit an
-+            // explicit ID and silently fall back to the only running task.
-+            const ids = new Set([...request.matchAll(/(?<![a-z0-9_])T\d+(?![a-z0-9_])/gi)]
-+                .map(m => m[0].toUpperCase()));
-+            const [taskId = ''] = ids;
-+            if (ids.size > 1 || (args.task_id !== undefined &&
-+                (typeof args.task_id !== 'string' || args.task_id.trim().toUpperCase() !== taskId)))
-+                return { ok: false, reason: 'task-id-mismatch' };
-             if (typeof bridge.asyncTasks?.followup !== 'function')
-                 return { ok: false, reason: 'task-followup-unavailable' };
-+            // Claim synchronously before dispatch. A lost acknowledgement
-+            // must never turn a second tool call into a duplicate instruction.
-+            if (!proof() || proof.claimTaskFollowup?.() !== true)
-+                return { ok: false, reason: 'task-followup-claim-unavailable' };
-             return bridge.asyncTasks.followup({
--                chatId, userId: match[1], taskId: args.task_id, instruction: args.instruction,
-+                chatId, userId: match[1], taskId, instruction: request,
-             });
-         },
-     });
-diff --git a/lib/qq-agreement-owner-turn.js b/lib/qq-agreement-owner-turn.js
-index 4146139..5e85dd0 100644
---- a/lib/qq-agreement-owner-turn.js
-+++ b/lib/qq-agreement-owner-turn.js
-@@ -7,6 +7,7 @@ import { normalizeQqUserId } from './xiaoman-qq-authority.js'
- const transportEvents = new WeakMap()
- const original = new WeakMap()
- const dispatched = new WeakMap()
-+const ingressGuards = new WeakMap()
- const userMessageId = value => {
-   if(typeof value==='number'&&!Number.isSafeInteger(value))return ''
-   if(typeof value!=='string'&&typeof value!=='number')return ''
-@@ -21,12 +22,38 @@ const currentProof = callback => { try { return callback?.()===true } catch { re
- const hostText = msg => Array.isArray(msg?.content)&&msg.content.length===1&&
-   msg.content[0]?.type==='text'&&typeof msg.content[0].text==='string'?msg.content[0].text:null
- 
-+/** Per-bridge private ingress watermarks. Advance before any async queue or
-+ * correction interception, even if the new message has no text capability.
-+ * Weak event identity prevents re-admitting the same transport object.
-+ */
-+export function createQQIngressFence(){
-+  const latest=new Map(),seen=new WeakSet()
-+  return Object.freeze({
-+    advance(event,{ownerId,botId,generation,adminUsers}={}){
-+      const owner=normalizeQqUserId(ownerId),bot=normalizeQqUserId(botId)
-+      if(!owner||!bot||owner===bot||!Number.isSafeInteger(generation)||generation<0||
-+        event?.post_type!=='message'||event.message_type!=='private'||
-+        normalizeQqUserId(event.user_id)!==owner||normalizeQqUserId(event.self_id)!==bot)return null
-+      const admins=new Set(Array.isArray(adminUsers)?adminUsers.map(normalizeQqUserId).filter(Boolean):[])
-+      for(const [uid,record] of latest)if(!admins.has(uid)||record.bot!==bot||record.generation!==generation)latest.delete(uid)
-+      if(!admins.has(owner)||seen.has(event))return null
-+      seen.add(event)
-+      const record={bot,generation}
-+      latest.set(owner,record)
-+      return ()=>latest.get(owner)===record
-+    },
-+    forget(owner){latest.delete(normalizeQqUserId(owner))},
-+    clear(){latest.clear()},
-+  })
-+}
-+export function isDirectSourceCurrent(source){return currentProof(ingressGuards.get(source))}
-+
- /** Mint before the inbound queue. A merged/synthetic event is a different
-  * object and therefore cannot inherit the original platform message ID.
-  */
--export function markOwnerTransportEvent(event,{ownerId,botId,generation}={}){
-+export function markOwnerTransportEvent(event,{ownerId,botId,generation,ingressCurrent}={}){
-   const owner=normalizeQqUserId(ownerId),bot=normalizeQqUserId(botId)
--  if(!Number.isSafeInteger(generation)||generation<0||!owner||!bot||owner===bot||
-+  if(!currentProof(ingressCurrent)||!Number.isSafeInteger(generation)||generation<0||!owner||!bot||owner===bot||
-     event?.post_type!=='message'||event.message_type!=='private'||
-     normalizeQqUserId(event.user_id)!==owner||normalizeQqUserId(event.self_id)!==bot)return false
-   const mid=userMessageId(event.message_id)
-@@ -34,14 +61,16 @@ export function markOwnerTransportEvent(event,{ownerId,botId,generation}={}){
-     event.message.some(s=>s?.type!=='text'||typeof s.data?.text!=='string'))return false
-   const request=event.message.map(s=>s.data.text).join('')
-   if(!request.trim()||request.length>4000)return false
--  transportEvents.set(event,Object.freeze({owner,bot,generation,mid,request}))
-+  const source=Object.freeze({owner,bot,generation,mid,request})
-+  ingressGuards.set(source,ingressCurrent)
-+  transportEvents.set(event,source)
-   return true
- }
- /** Consume only the same, unchanged pre-queue transport event. */
- export function markDirectOwnerInput(inbound,event,{ownerId,botId,generation}={}){
-   const source=transportEvents.get(event)
-   transportEvents.delete(event)
--  if(!source||source.generation!==generation||source.owner!==normalizeQqUserId(ownerId)||
-+  if(!source||!isDirectSourceCurrent(source)||source.generation!==generation||source.owner!==normalizeQqUserId(ownerId)||
-     source.bot!==normalizeQqUserId(botId)||event?.post_type!=='message'||event.message_type!=='private'||
-     normalizeQqUserId(event.user_id)!==source.owner||normalizeQqUserId(event.self_id)!==source.bot||
-     userMessageId(event.message_id)!==source.mid||!Array.isArray(event.message)||
-@@ -59,7 +88,7 @@ export function markDirectOwnerInput(inbound,event,{ownerId,botId,generation}={}
- export function markDirectOwnerDispatch(inbound,message,rendered){
-   const source=original.get(inbound)
-   original.delete(inbound)
--  if(!source||message?.kind!=='private'||message.senderId!==source.owner||
-+  if(!source||!isDirectSourceCurrent(source)||message?.kind!=='private'||message.senderId!==source.owner||
-     message.messageId!==source.mid||typeof rendered!=='string'||!rendered)return false
-   dispatched.set(message,{source,rendered})
-   return true
-@@ -68,7 +97,7 @@ export function takeDirectOwnerDispatch(message,rendered,{chatId,ownerId,botId,g
-   if(!message||typeof message!=='object')return null
-   const ticket=dispatched.get(message)
-   dispatched.delete(message)
--  if(!ticket||ticket.source.generation!==generation||ticket.rendered!==rendered||chatId!=='private:'+ticket.source.owner||
-+  if(!ticket||!isDirectSourceCurrent(ticket.source)||ticket.source.generation!==generation||ticket.rendered!==rendered||chatId!=='private:'+ticket.source.owner||
-     ticket.source.owner!==normalizeQqUserId(ownerId)||ticket.source.bot!==normalizeQqUserId(botId))return null
-   return ticket.source
- }
-@@ -80,12 +109,14 @@ export function takeDirectOwnerDispatch(message,rendered,{chatId,ownerId,botId,g
- export function createQQAgreementTurnTracker(){
-   let pending=null,active=null
-   function clear(){pending=null;active=null}
--  function prepare(source,message,isCurrent){
-+  // lifeCurrent is optional and only gates the passive-agreement proof; the
-+  // generic admin task proof above must stay independent of the Life channel.
-+  function prepare(source,message,isCurrent,{lifeCurrent}={}){
-     clear()
-     const id=hostId(message),text=hostText(message)
-     if(!source||!id||message?.role!=='user'||message.source?.kind!=='plugin:dsh-onebot'||text===null||
-       typeof isCurrent!=='function'||!currentProof(isCurrent))return false
--    pending={source,id,text,isCurrent}
-+    pending={source,id,text,isCurrent,lifeCurrent:typeof lifeCurrent==='function'?lifeCurrent:null}
-     return true
-   }
-   function claim(payload){
-@@ -106,13 +137,21 @@ export function createQQAgreementTurnTracker(){
-       message?.role==='user'&&message.source?.kind==='plugin:dsh-onebot')return
-     clear()
-   }
--  function capture(){
-+  function capture({forTask=false}={}){
-     const record=active
--    const current=()=>active===record&&currentProof(record?.isCurrent)
-+    const base=()=>active===record&&currentProof(record?.isCurrent)
-+    const current=forTask?base:()=>base()&&(typeof record?.lifeCurrent!=='function'||currentProof(record.lifeCurrent))
-     if(!record||!current())return null
-     // It is not a capability by its string fields. The live closure must
-     // still hold at the application transaction boundary.
--    return Object.assign(current,{mode:'life',channel:'qq',messageId:record.source.mid,
-+    // All captures of the same Host claim share one task admission.
-+    // Do not clear Life's independent agreement proof or reset on lost ACK.
-+    if(forTask)current.claimTaskFollowup=()=>{
-+      if(!current()||record.taskClaimed)return false
-+      record.taskClaimed=true
-+      return true
-+    }
-+    return Object.assign(current,{mode:forTask?'task':'life',channel:'qq',messageId:record.source.mid,
-       hostMessageId:record.id,ownerId:record.source.owner,botId:record.source.bot,request:record.source.request})
-   }
-   return Object.freeze({prepare,claim,inserted,clear,capture})
-diff --git a/lib/outbound.js b/lib/outbound.js
-index 28ef9c0..a752277 100644
---- a/lib/outbound.js
-+++ b/lib/outbound.js
-@@ -445,6 +445,8 @@ export class OutboundPipeline {
-     /** Optional origin-account fence for account-bound system notifications.
-      * Only callers that supply expectedAccountId opt in; other sends are unchanged. */
-     assertExpectedAccount(options) {
-+        if (options?.canCommit !== undefined && options.canCommit() !== true)
-+            throw new OneBotActionError('Outbound authority changed; send cancelled');
-         const expected = options?.expectedAccountId;
-         if (expected === undefined || expected === null || expected === '')
-             return;
-@@ -475,7 +477,7 @@ export class OutboundPipeline {
-                 return [];
-             }
-             if (!this.ctx.connected()) {
--                if (options.queuable === true && !options.expectedAccountId) {
-+                if (options.queuable === true && !options.expectedAccountId && options.canCommit === undefined) {
-                     // pipeline-hooks.md #23: the park used to be silent.
-                     this.ctx.log('debug', '连接断开，回复已排队等待重连补发: ' + chatId);
-                     this.ctx.trace?.(chatId, { stage: 'queue', ok: true, reason: TRACE_REASONS.outboundQueued });
-@@ -819,6 +821,7 @@ export class OutboundPipeline {
-         const startedAtMs = this.now();
-         let data;
-         try {
-+            options?.onDispatch?.();
-             data = await this.ctx.call('send_msg', params, chatId);
-         }
-         catch (error) {
-@@ -922,9 +925,11 @@ export class OutboundPipeline {
-         if (!Number.isFinite(target))
-             throw new OneBotActionError('invalid chat target: ' + chatId);
-         if (ref.kind === 'group') {
-+            options?.onDispatch?.();
-             await this.ctx.call('send_forward_msg', { group_id: target, messages }, chatId);
-         }
-         else {
-+            options?.onDispatch?.();
-             await this.ctx.call('send_private_forward_msg', { user_id: target, messages }, chatId);
-         }
-         // 合并转发同样是机器人发言（本机补丁：续期群聊接话活跃期）。
-===================================================================
+diff --git a/lib/client.js b/lib/client.js
+index a0746c1..4a36fc5 100644
 --- a/lib/client.js
 +++ b/lib/client.js
-@@ -85,12 +85,17 @@
-         var HOST_PRIMITIVES_ID = "@deepseek-ai/dsh-client-ui-primitives";
+@@ -86,9 +86,14 @@ window.__ModuleLoader__.load({
          var hostPrimitives = null;
          try {
              var primitiveModule = require(HOST_PRIMITIVES_ID);
 -            hostPrimitives = primitiveModule != null && typeof primitiveModule.Switch === "function"
 -                ? primitiveModule
 -                : primitiveModule != null && primitiveModule.default != null && typeof primitiveModule.default.Switch === "function"
--                    ? primitiveModule.default
--                    : null;
 +            var requiredPrimitiveNames = ["Switch", "Checkbox", "Tag", "Button", "SegmentedControl", "SegmentedTabs", "Input"];
 +            var hasCompletePrimitiveSurface = function (candidate) {
 +                return candidate != null && requiredPrimitiveNames.every(function (name) {
@@ -716,84 +457,9 @@ index 28ef9c0..a752277 100644
 +            };
 +            hostPrimitives = hasCompletePrimitiveSurface(primitiveModule) ? primitiveModule
 +                : hasCompletePrimitiveSurface(primitiveModule != null ? primitiveModule.default : null)
-+                    ? primitiveModule.default
-+                    : null;
+                     ? primitiveModule.default
+                     : null;
          }
-         catch (error) {
-             hostPrimitives = null; // 旧宿主无 seed 表：走回落 shim
-diff --git a/lib/index.js b/lib/index.js
-index bce3247..b4fa13b 100644
---- a/lib/index.js
-+++ b/lib/index.js
-@@ -12,7 +12,7 @@ import { createPokeHandler } from './poke.js';
- import { setFaceStyle } from './cq.js';
- import { homedir } from 'node:os';
- import { join } from 'node:path';
--import { readQQChannel } from '../../../../../shared/qq-bridge-channel.mjs';
-+import { subscribeOwnerTransport } from '../../../../../shared/qq-bridge-channel.mjs';
- import { resolveLifeOwnerId, redactIdentityConfig } from './xiaoman-qq-authority.js';
- // R1 部署加固：peer 依赖解析失败/关键模块缺失时必须显眼报错并 fail-loud，
- // 不能静默不挂载。静态 import 会在本模块任何代码运行之前就以晦涩的
-@@ -810,26 +810,51 @@ export function apply(ctx, config) {
-         // QQ 平台说明与 qq_* 工具现按会话 agent 注入（见 ChatBridge.installChannelScope）
-         // 小满 life 自主分享出口：只允许发往已配置的管理员（主人）QQ 私聊，不接受群聊或任意用户目标。
-         const lifeOwnerQQ = policy.lifeOwnerQQ;
--        const qqSendOwnerPrivate = async ({ text } = {}) => {
-+        let transportGeneration = 0;
-+        const qqSendOwnerPrivate = async ({ text, checkBasis } = {}) => {
-             if (!lifeOwnerQQ) return { ok: false, error: 'life-owner-not-configured' };
-             const body = String(text ?? '').trim();
-             if (!body) return { ok: false, error: 'empty-message' };
-             if (body.length > 1200) return { ok: false, error: 'message-too-long' };
-+            let dispatched = false, blockedBasis = '';
-+            const basisCurrent = () => {
-+                if (typeof checkBasis !== 'function') return true;
-+                if (blockedBasis) return false;
-+                let status;
-+                try { status = checkBasis(); } catch { status = 'unavailable'; }
-+                if (status === 'valid') return true;
-+                blockedBasis = status === 'invalid' ? 'invalid' : 'unavailable';
-+                return false;
-+            };
-+            const basisCancellation = () => !dispatched && blockedBasis ? {ok:false, notDispatched:true, basisStatus:blockedBasis} : null;
-             try {
--                await bridge.sendToChat('private:' + lifeOwnerQQ, body, { proactive: true });
--                return { ok: true };
-+                const expectedAccountId = String(connection.selfId ?? '').trim();
-+                const generation = transportGeneration;
-+                const canCommit = () => generation === transportGeneration && !bridge.stopping && expectedAccountId !== '' &&
-+                    String(connection.selfId ?? '').trim() === expectedAccountId &&
-+                    resolveLifeOwnerId(policy.lifeOwnerQQ, policy.adminUsers) === lifeOwnerQQ;
-+                if (!canCommit()) return { ok: false, error: 'owner-binding-unavailable' };
-+                const ids = await bridge.sendToChat('private:' + lifeOwnerQQ, body, { proactive: true, expectedAccountId,
-+                    canCommit: () => canCommit() && basisCurrent(),
-+                    ...(typeof checkBasis === 'function' ? { onDispatch: () => { dispatched = true; } } : {}) });
-+                const cancelled = basisCancellation();
-+                if (cancelled) return cancelled;
-+                return canCommit() && Array.isArray(ids) && ids.some(id => typeof id === 'string' && id.trim())
-+                    ? { ok: true } : { ok: false, error: 'outcome-unknown', uncertain: true };
-             }
--            catch (error) { return { ok: false, error: describeError(error) }; }
-+            catch { return basisCancellation() || { ok: false, error: 'outcome-unknown', uncertain: true }; }
-         };
-         // 小满 life 自主分享出口：只绑定到已配置的主人文 QQ 私聊；通道是 Symbol 键、非字符串全局。
-         let releaseLifeChannel = null;
-         try {
--            const lifeChannel = readQQChannel();
--            if (lifeChannel && /^[1-9]\d{5,15}$/.test(lifeOwnerQQ)) {
--                releaseLifeChannel = lifeChannel.bindOwnerTransport({ ownerId: lifeOwnerQQ, sendOwnerPrivate: qqSendOwnerPrivate });
--            }
-+            releaseLifeChannel = subscribeOwnerTransport(lifeChannel => {
-+                if (!/^[1-9]\d{5,15}$/.test(lifeOwnerQQ)) return;
-+                const detach = lifeChannel.bindOwnerTransport({ ownerId: lifeOwnerQQ, sendOwnerPrivate: qqSendOwnerPrivate });
-+                return () => { transportGeneration++; detach(); };
-+            });
-         } catch (error) { log('warn', 'life QQ 通道绑定失败: ' + describeError(error)); }
-         return async () => {
-+            transportGeneration++;
-             try { releaseLifeChannel?.(); } catch { /* ignore */ }
-             await injectChannel?.stop();
-             await bridge.stop();
 diff --git a/lib/commands.js b/lib/commands.js
 index d872d44..51672ee 100644
 --- a/lib/commands.js
@@ -945,6 +611,142 @@ index 0000000..a4bc4e2
 +        return {samples:rows.length, observed:observed.length, unknown:rows.length-observed.length, totals, cost:null};
 +    }
 +}
+diff --git a/lib/index.js b/lib/index.js
+index bce3247..ac619e3 100644
+--- a/lib/index.js
++++ b/lib/index.js
+@@ -12,7 +12,7 @@ import { createPokeHandler } from './poke.js';
+ import { setFaceStyle } from './cq.js';
+ import { homedir } from 'node:os';
+ import { join } from 'node:path';
+-import { readQQChannel } from '../../../../../shared/qq-bridge-channel.mjs';
++import { subscribeOwnerTransport } from '../../../../../shared/qq-bridge-channel.mjs';
+ import { resolveLifeOwnerId, redactIdentityConfig } from './xiaoman-qq-authority.js';
+ // R1 部署加固：peer 依赖解析失败/关键模块缺失时必须显眼报错并 fail-loud，
+ // 不能静默不挂载。静态 import 会在本模块任何代码运行之前就以晦涩的
+@@ -810,26 +810,69 @@ export function apply(ctx, config) {
+         // QQ 平台说明与 qq_* 工具现按会话 agent 注入（见 ChatBridge.installChannelScope）
+         // 小满 life 自主分享出口：只允许发往已配置的管理员（主人）QQ 私聊，不接受群聊或任意用户目标。
+         const lifeOwnerQQ = policy.lifeOwnerQQ;
+-        const qqSendOwnerPrivate = async ({ text } = {}) => {
+-            if (!lifeOwnerQQ) return { ok: false, error: 'life-owner-not-configured' };
++        let transportGeneration = 0;
++        const qqSendOwnerPrivate = async ({ text, checkBasis, onDispatched } = {}) => {
++            const notDispatched = error => ({ ok: false, notDispatched: true, error: 'not-dispatched:' + String(error || 'unknown').slice(0, 100) });
++            if (!lifeOwnerQQ) return notDispatched('life-owner-not-configured');
+             const body = String(text ?? '').trim();
+-            if (!body) return { ok: false, error: 'empty-message' };
+-            if (body.length > 1200) return { ok: false, error: 'message-too-long' };
++            if (!body) return notDispatched('empty-message');
++            if (body.length > 1200) return notDispatched('message-too-long');
++            let dispatched = false, blockedBasis = '';
++            const basisCurrent = () => {
++                if (typeof checkBasis !== 'function') return true;
++                if (blockedBasis) return false;
++                let status;
++                try { status = checkBasis(); } catch { status = 'unavailable'; }
++                if (status === 'valid') return true;
++                blockedBasis = status === 'malformed' ? 'malformed' : status === 'invalid' ? 'invalid' : 'unavailable';
++                return false;
++            };
++            const basisCancellation = () => !dispatched && blockedBasis ? {ok:false, notDispatched:true, basisStatus:blockedBasis} : null;
++            const markDispatched = () => {
++                if (dispatched) return;
++                // Persist "RPC started" synchronously before the first wire call. A failed
++                // write must abort before any external write is attempted.
++                if (typeof onDispatched === 'function' && onDispatched() === false) throw new Error('outbox-dispatch-refused');
++                dispatched = true;
++            };
+             try {
+-                await bridge.sendToChat('private:' + lifeOwnerQQ, body, { proactive: true });
+-                return { ok: true };
++                const expectedAccountId = String(connection.selfId ?? '').trim();
++                const generation = transportGeneration;
++                const canCommit = () => generation === transportGeneration && !bridge.stopping && expectedAccountId !== '' &&
++                    String(connection.selfId ?? '').trim() === expectedAccountId &&
++                    resolveLifeOwnerId(policy.lifeOwnerQQ, policy.adminUsers) === lifeOwnerQQ;
++                if (!canCommit()) return notDispatched('owner-binding-unavailable');
++                const ids = await bridge.sendToChat('private:' + lifeOwnerQQ, body, { proactive: true, expectedAccountId,
++                    canCommit: () => canCommit() && basisCurrent(), onDispatch: markDispatched });
++                const cancelled = basisCancellation();
++                if (cancelled) return cancelled;
++                if (!dispatched) return notDispatched('no-rpc');
++                // A confirmed receipt is a delivery fact; an authority change after the
++                // receipt cannot undo it and must not downgrade it to unknown.
++                const confirmed = Array.isArray(ids) && ids.some(id => typeof id === 'string' && id.trim());
++                return confirmed ? { ok: true } : { ok: false, error: 'outcome-unknown', uncertain: true };
++            }
++            catch (error) {
++                const cancelled = basisCancellation();
++                if (cancelled) return cancelled;
++                if (dispatched) return { ok: false, error: 'outcome-unknown', uncertain: true };
++                const reason = error?.name && error.name !== 'Error'
++                    ? error.name + (error?.message ? ': ' + error.message : '')
++                    : (error?.message || error?.name || 'cancelled');
++                return notDispatched(reason);
+             }
+-            catch (error) { return { ok: false, error: describeError(error) }; }
+         };
+         // 小满 life 自主分享出口：只绑定到已配置的主人文 QQ 私聊；通道是 Symbol 键、非字符串全局。
+         let releaseLifeChannel = null;
+         try {
+-            const lifeChannel = readQQChannel();
+-            if (lifeChannel && /^[1-9]\d{5,15}$/.test(lifeOwnerQQ)) {
+-                releaseLifeChannel = lifeChannel.bindOwnerTransport({ ownerId: lifeOwnerQQ, sendOwnerPrivate: qqSendOwnerPrivate });
+-            }
++            releaseLifeChannel = subscribeOwnerTransport(lifeChannel => {
++                if (!/^[1-9]\d{5,15}$/.test(lifeOwnerQQ)) return;
++                const detach = lifeChannel.bindOwnerTransport({ ownerId: lifeOwnerQQ, sendOwnerPrivate: qqSendOwnerPrivate });
++                return () => { transportGeneration++; detach(); };
++            });
+         } catch (error) { log('warn', 'life QQ 通道绑定失败: ' + describeError(error)); }
+         return async () => {
++            transportGeneration++;
+             try { releaseLifeChannel?.(); } catch { /* ignore */ }
+             await injectChannel?.stop();
+             await bridge.stop();
+diff --git a/lib/outbound.js b/lib/outbound.js
+index 28ef9c0..a752277 100644
+--- a/lib/outbound.js
++++ b/lib/outbound.js
+@@ -445,6 +445,8 @@ export class OutboundPipeline {
+     /** Optional origin-account fence for account-bound system notifications.
+      * Only callers that supply expectedAccountId opt in; other sends are unchanged. */
+     assertExpectedAccount(options) {
++        if (options?.canCommit !== undefined && options.canCommit() !== true)
++            throw new OneBotActionError('Outbound authority changed; send cancelled');
+         const expected = options?.expectedAccountId;
+         if (expected === undefined || expected === null || expected === '')
+             return;
+@@ -475,7 +477,7 @@ export class OutboundPipeline {
+                 return [];
+             }
+             if (!this.ctx.connected()) {
+-                if (options.queuable === true && !options.expectedAccountId) {
++                if (options.queuable === true && !options.expectedAccountId && options.canCommit === undefined) {
+                     // pipeline-hooks.md #23: the park used to be silent.
+                     this.ctx.log('debug', '连接断开，回复已排队等待重连补发: ' + chatId);
+                     this.ctx.trace?.(chatId, { stage: 'queue', ok: true, reason: TRACE_REASONS.outboundQueued });
+@@ -819,6 +821,7 @@ export class OutboundPipeline {
+         const startedAtMs = this.now();
+         let data;
+         try {
++            options?.onDispatch?.();
+             data = await this.ctx.call('send_msg', params, chatId);
+         }
+         catch (error) {
+@@ -922,9 +925,11 @@ export class OutboundPipeline {
+         if (!Number.isFinite(target))
+             throw new OneBotActionError('invalid chat target: ' + chatId);
+         if (ref.kind === 'group') {
++            options?.onDispatch?.();
+             await this.ctx.call('send_forward_msg', { group_id: target, messages }, chatId);
+         }
+         else {
++            options?.onDispatch?.();
+             await this.ctx.call('send_private_forward_msg', { user_id: target, messages }, chatId);
+         }
+         // 合并转发同样是机器人发言（本机补丁：续期群聊接话活跃期）。
 diff --git a/lib/prompt-paths.js b/lib/prompt-paths.js
 new file mode 100644
 index 0000000..be98b8c
@@ -1015,3 +817,218 @@ index ab91695..9364456 100644
  import { describeError } from './errors.js';
  /** T4 (PR port 记忆文件)：单个记忆文件的截断上限（字符）。 */
  export const MEMORY_FILE_MAX_CHARS = 8000;
+diff --git a/lib/qq-agreement-owner-turn.js b/lib/qq-agreement-owner-turn.js
+index 4146139..5e85dd0 100644
+--- a/lib/qq-agreement-owner-turn.js
++++ b/lib/qq-agreement-owner-turn.js
+@@ -7,6 +7,7 @@ import { normalizeQqUserId } from './xiaoman-qq-authority.js'
+ const transportEvents = new WeakMap()
+ const original = new WeakMap()
+ const dispatched = new WeakMap()
++const ingressGuards = new WeakMap()
+ const userMessageId = value => {
+   if(typeof value==='number'&&!Number.isSafeInteger(value))return ''
+   if(typeof value!=='string'&&typeof value!=='number')return ''
+@@ -21,12 +22,38 @@ const currentProof = callback => { try { return callback?.()===true } catch { re
+ const hostText = msg => Array.isArray(msg?.content)&&msg.content.length===1&&
+   msg.content[0]?.type==='text'&&typeof msg.content[0].text==='string'?msg.content[0].text:null
+ 
++/** Per-bridge private ingress watermarks. Advance before any async queue or
++ * correction interception, even if the new message has no text capability.
++ * Weak event identity prevents re-admitting the same transport object.
++ */
++export function createQQIngressFence(){
++  const latest=new Map(),seen=new WeakSet()
++  return Object.freeze({
++    advance(event,{ownerId,botId,generation,adminUsers}={}){
++      const owner=normalizeQqUserId(ownerId),bot=normalizeQqUserId(botId)
++      if(!owner||!bot||owner===bot||!Number.isSafeInteger(generation)||generation<0||
++        event?.post_type!=='message'||event.message_type!=='private'||
++        normalizeQqUserId(event.user_id)!==owner||normalizeQqUserId(event.self_id)!==bot)return null
++      const admins=new Set(Array.isArray(adminUsers)?adminUsers.map(normalizeQqUserId).filter(Boolean):[])
++      for(const [uid,record] of latest)if(!admins.has(uid)||record.bot!==bot||record.generation!==generation)latest.delete(uid)
++      if(!admins.has(owner)||seen.has(event))return null
++      seen.add(event)
++      const record={bot,generation}
++      latest.set(owner,record)
++      return ()=>latest.get(owner)===record
++    },
++    forget(owner){latest.delete(normalizeQqUserId(owner))},
++    clear(){latest.clear()},
++  })
++}
++export function isDirectSourceCurrent(source){return currentProof(ingressGuards.get(source))}
++
+ /** Mint before the inbound queue. A merged/synthetic event is a different
+  * object and therefore cannot inherit the original platform message ID.
+  */
+-export function markOwnerTransportEvent(event,{ownerId,botId,generation}={}){
++export function markOwnerTransportEvent(event,{ownerId,botId,generation,ingressCurrent}={}){
+   const owner=normalizeQqUserId(ownerId),bot=normalizeQqUserId(botId)
+-  if(!Number.isSafeInteger(generation)||generation<0||!owner||!bot||owner===bot||
++  if(!currentProof(ingressCurrent)||!Number.isSafeInteger(generation)||generation<0||!owner||!bot||owner===bot||
+     event?.post_type!=='message'||event.message_type!=='private'||
+     normalizeQqUserId(event.user_id)!==owner||normalizeQqUserId(event.self_id)!==bot)return false
+   const mid=userMessageId(event.message_id)
+@@ -34,14 +61,16 @@ export function markOwnerTransportEvent(event,{ownerId,botId,generation}={}){
+     event.message.some(s=>s?.type!=='text'||typeof s.data?.text!=='string'))return false
+   const request=event.message.map(s=>s.data.text).join('')
+   if(!request.trim()||request.length>4000)return false
+-  transportEvents.set(event,Object.freeze({owner,bot,generation,mid,request}))
++  const source=Object.freeze({owner,bot,generation,mid,request})
++  ingressGuards.set(source,ingressCurrent)
++  transportEvents.set(event,source)
+   return true
+ }
+ /** Consume only the same, unchanged pre-queue transport event. */
+ export function markDirectOwnerInput(inbound,event,{ownerId,botId,generation}={}){
+   const source=transportEvents.get(event)
+   transportEvents.delete(event)
+-  if(!source||source.generation!==generation||source.owner!==normalizeQqUserId(ownerId)||
++  if(!source||!isDirectSourceCurrent(source)||source.generation!==generation||source.owner!==normalizeQqUserId(ownerId)||
+     source.bot!==normalizeQqUserId(botId)||event?.post_type!=='message'||event.message_type!=='private'||
+     normalizeQqUserId(event.user_id)!==source.owner||normalizeQqUserId(event.self_id)!==source.bot||
+     userMessageId(event.message_id)!==source.mid||!Array.isArray(event.message)||
+@@ -59,7 +88,7 @@ export function markDirectOwnerInput(inbound,event,{ownerId,botId,generation}={}
+ export function markDirectOwnerDispatch(inbound,message,rendered){
+   const source=original.get(inbound)
+   original.delete(inbound)
+-  if(!source||message?.kind!=='private'||message.senderId!==source.owner||
++  if(!source||!isDirectSourceCurrent(source)||message?.kind!=='private'||message.senderId!==source.owner||
+     message.messageId!==source.mid||typeof rendered!=='string'||!rendered)return false
+   dispatched.set(message,{source,rendered})
+   return true
+@@ -68,7 +97,7 @@ export function takeDirectOwnerDispatch(message,rendered,{chatId,ownerId,botId,g
+   if(!message||typeof message!=='object')return null
+   const ticket=dispatched.get(message)
+   dispatched.delete(message)
+-  if(!ticket||ticket.source.generation!==generation||ticket.rendered!==rendered||chatId!=='private:'+ticket.source.owner||
++  if(!ticket||!isDirectSourceCurrent(ticket.source)||ticket.source.generation!==generation||ticket.rendered!==rendered||chatId!=='private:'+ticket.source.owner||
+     ticket.source.owner!==normalizeQqUserId(ownerId)||ticket.source.bot!==normalizeQqUserId(botId))return null
+   return ticket.source
+ }
+@@ -80,12 +109,14 @@ export function takeDirectOwnerDispatch(message,rendered,{chatId,ownerId,botId,g
+ export function createQQAgreementTurnTracker(){
+   let pending=null,active=null
+   function clear(){pending=null;active=null}
+-  function prepare(source,message,isCurrent){
++  // lifeCurrent is optional and only gates the passive-agreement proof; the
++  // generic admin task proof above must stay independent of the Life channel.
++  function prepare(source,message,isCurrent,{lifeCurrent}={}){
+     clear()
+     const id=hostId(message),text=hostText(message)
+     if(!source||!id||message?.role!=='user'||message.source?.kind!=='plugin:dsh-onebot'||text===null||
+       typeof isCurrent!=='function'||!currentProof(isCurrent))return false
+-    pending={source,id,text,isCurrent}
++    pending={source,id,text,isCurrent,lifeCurrent:typeof lifeCurrent==='function'?lifeCurrent:null}
+     return true
+   }
+   function claim(payload){
+@@ -106,13 +137,21 @@ export function createQQAgreementTurnTracker(){
+       message?.role==='user'&&message.source?.kind==='plugin:dsh-onebot')return
+     clear()
+   }
+-  function capture(){
++  function capture({forTask=false}={}){
+     const record=active
+-    const current=()=>active===record&&currentProof(record?.isCurrent)
++    const base=()=>active===record&&currentProof(record?.isCurrent)
++    const current=forTask?base:()=>base()&&(typeof record?.lifeCurrent!=='function'||currentProof(record.lifeCurrent))
+     if(!record||!current())return null
+     // It is not a capability by its string fields. The live closure must
+     // still hold at the application transaction boundary.
+-    return Object.assign(current,{mode:'life',channel:'qq',messageId:record.source.mid,
++    // All captures of the same Host claim share one task admission.
++    // Do not clear Life's independent agreement proof or reset on lost ACK.
++    if(forTask)current.claimTaskFollowup=()=>{
++      if(!current()||record.taskClaimed)return false
++      record.taskClaimed=true
++      return true
++    }
++    return Object.assign(current,{mode:forTask?'task':'life',channel:'qq',messageId:record.source.mid,
+       hostMessageId:record.id,ownerId:record.source.owner,botId:record.source.bot,request:record.source.request})
+   }
+   return Object.freeze({prepare,claim,inserted,clear,capture})
+diff --git a/lib/tools.js b/lib/tools.js
+index a1040f1..0309360 100644
+--- a/lib/tools.js
++++ b/lib/tools.js
+@@ -490,14 +490,17 @@ export function registerTools(ctx, bridge, connection, limits, log) {
+     };
+ }
+ /** T04: register the Life-owned passive-agreement tool only inside the
+- * configured owner's private QQ Agent. Execution delegates to ChatBridge,
+- * which captures the exact claimed Host turn again at invocation time.
++ * configured owner's private QQ Agent. The schema is read from the current
++ * Life channel at registration time (single source, never copied) and the
++ * call is bound to that exact channel/schema snapshot; execution delegates to
++ * ChatBridge, which re-reads the live channel and captures the exact claimed
++ * Host turn again at invocation time. Returns the host's exact disposer.
+  */
+-export function registerOwnerAgreementTool(ctx, bridge, channel) {
+-    const spec = channel?.getOwnerAgreementTool?.();
++export function registerOwnerAgreementTool(ctx, bridge, channel, spec) {
++    const current = spec ?? channel?.getOwnerAgreementTool?.();
+     const raw = buildOwnerAgreementTool({
+-        spec,
+-        invoke: (args, agent) => bridge.invokeOwnerAgreement(args, agent, channel),
++        spec: current,
++        invoke: (args, agent) => bridge.invokeOwnerAgreement(args, agent, channel, current),
+     });
+     if (!raw) return null;
+     const tool = defineTool({
+@@ -507,7 +510,8 @@ export function registerOwnerAgreementTool(ctx, bridge, channel) {
+             render: (_args, value) => [{ type: 'text', text: JSON.stringify(value) }],
+         },
+     });
+-    return ctx.tools.register(tool);
++    const dispose = ctx.tools.register(tool);
++    return typeof dispose === 'function' ? dispose : null;
+ }
+ /** Register an admin-private continuation tool for the existing task session.
+  * It never creates a task or accepts a caller-selected chat/account identity.
+@@ -515,10 +519,10 @@ export function registerOwnerAgreementTool(ctx, bridge, channel) {
+ export function registerTaskFollowupTool(ctx, bridge) {
+     const tool = defineTool({
+         name: 'qq_task_followup',
+-        description: '当管理员明确补充、修改或排序当前正在运行的后台任务时使用。只作用于当前私聊中的一个运行任务，不创建新任务、不取消任务、不代替普通聊天。instruction 应忠实表达本轮明确提出的变更，不添加推测；若当前有多个运行任务，必须传入管理员已知的 task_id。',
++        description: '当管理员明确补充、修改或排序当前正在运行的后台任务时使用。只作用于当前私聊中的一个运行任务，不创建新任务、不取消任务、不代替普通聊天。instruction 逐字复制本轮完整原文，含否定和限制。仅使用原文明确指定的 task_id，多任务未指定时请先询问。',
+         parameters: {
+-            instruction: { type: 'string', required: true, description: '当前明确提出的任务补充要求，最多 500 字' },
+-            task_id: { type: 'string', description: '可选任务编号；当前私聊只有一个运行任务时可省略' },
++            instruction: { type: 'string', required: true, description: '本轮完整原文，最多 500 字' },
++            task_id: { type: 'string', description: '可选，必须是本轮原文唯一指定的任务编号' },
+         },
+         output: {
+             schema: { type: 'json' },
+@@ -529,11 +533,28 @@ export function registerTaskFollowupTool(ctx, bridge) {
+             const sessionId = exec?.agent?.session?.id;
+             const chatId = typeof sessionId === 'string' ? bridge.chatForSession(sessionId) : undefined;
+             const match = /^private:(\d+)$/.exec(typeof chatId === 'string' ? chatId : '');
+-            const proof = bridge.captureAgreementOwnerTurn(exec?.agent); if (!match || !proof || proof.ownerId !== match[1] || proof() !== true || typeof args.instruction !== 'string' || !args.instruction.trim() || !proof.request.includes(args.instruction.trim())) return { ok: false, reason: 'trusted-current-admin-request-required' };
++            const proof = bridge.captureTrustedAdminTurn(exec?.agent);
++            const request = typeof proof?.request === 'string' ? proof.request.trim() : '';
++            if (!match || !proof || proof.ownerId !== match[1] || proof() !== true ||
++                !request || request.length > 500 || typeof args?.instruction !== 'string' ||
++                request !== args.instruction.trim())
++                return { ok: false, reason: 'trusted-current-admin-request-required' };
++            // Never let a model choose a different active task, or omit an
++            // explicit ID and silently fall back to the only running task.
++            const ids = new Set([...request.matchAll(/(?<![a-z0-9_])T\d+(?![a-z0-9_])/gi)]
++                .map(m => m[0].toUpperCase()));
++            const [taskId = ''] = ids;
++            if (ids.size > 1 || (args.task_id !== undefined &&
++                (typeof args.task_id !== 'string' || args.task_id.trim().toUpperCase() !== taskId)))
++                return { ok: false, reason: 'task-id-mismatch' };
+             if (typeof bridge.asyncTasks?.followup !== 'function')
+                 return { ok: false, reason: 'task-followup-unavailable' };
++            // Claim synchronously before dispatch. A lost acknowledgement
++            // must never turn a second tool call into a duplicate instruction.
++            if (!proof() || proof.claimTaskFollowup?.() !== true)
++                return { ok: false, reason: 'task-followup-claim-unavailable' };
+             return bridge.asyncTasks.followup({
+-                chatId, userId: match[1], taskId: args.task_id, instruction: args.instruction,
++                chatId, userId: match[1], taskId, instruction: request,
+             });
+         },
+     });

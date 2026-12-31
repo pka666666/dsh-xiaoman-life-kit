@@ -77,8 +77,8 @@ export function createProactiveOutbox({
       const reflection = item.reason === 'life-reflection'
       const basisStatus = () => reflection ? checkBasis(item.basis) : 'valid'
       const deferOrRetire = status => {
-        if (status === 'invalid') {
-          store.completeOutbox(item.id, { at: now(), outcome: 'basis-invalid' })
+        if (status === 'invalid' || status === 'malformed') {
+          store.completeOutbox(item.id, { at: now(), outcome: status === 'malformed' ? 'basis-malformed' : 'basis-invalid' })
           return { ok: true, sent: 0, skipped: 'basis-no-longer-valid', pending: store.outboxPendingCount() }
         }
         store.failOutbox(item.id, { at: now(), error: 'basis-unavailable' })
@@ -86,16 +86,34 @@ export function createProactiveOutbox({
       }
       const before = basisStatus()
       if (before !== 'valid') return deferOrRetire(before)
-      const r = await send({ text: item.text, reason: item.reason, ...(reflection ? { checkBasis: basisStatus } : {}) })
+      const r = await send({
+        text: item.text, reason: item.reason,
+        ...(reflection ? { checkBasis: basisStatus } : {}),
+        // Synchronously persist the "RPC is being submitted" fact just before the
+        // wire call. If this write fails the transport must not start any RPC.
+        onDispatched: () => store.markOutboxDispatched(item.id, { at: now() }),
+      })
       // Only the actual transport can certify that no external write was started.
-      if (reflection && r?.ok === false && r.notDispatched === true && ['invalid','unavailable'].includes(r.basisStatus)) return deferOrRetire(r.basisStatus)
+      if (reflection && r?.ok === false && r.notDispatched === true && ['invalid', 'unavailable', 'malformed'].includes(r.basisStatus)) return deferOrRetire(r.basisStatus)
       if (r?.ok === true) {
         const after = basisStatus()
-        const outcome = after === 'valid' ? 'sent' : after === 'invalid' ? 'sent-basis-invalidated' : 'sent-basis-unavailable'
-        store.completeOutbox(item.id, { at: now(), outcome })
+        const outcome = after === 'valid' ? 'sent' : (after === 'invalid' || after === 'malformed') ? 'sent-basis-invalidated' : 'sent-basis-unavailable'
+        // A receipt is a delivery fact only while this attempt still owns the row.
+        // If recovery/late settlement already quarantined it, never rewrite state,
+        // write seen or charge quota from a stale callback.
+        if (!store.completeOutbox(item.id, { at: now(), outcome })) {
+          warn('主动分享已收到回执，但队列项已按其他结果结算；保留原结算，不重复计入额度')
+          return { ok: false, reason: 'outcome-unknown', pending: store.outboxPendingCount() }
+        }
         if (after !== 'valid') warn('Reflection basis changed or unavailable after confirmed delivery; delivery cannot be undone')
-        store.setMeta('outbox.lastSentAt', String(now()))
-        store.setMeta('outbox.day', day); store.setMeta('outbox.dayCount', String(dayCount + 1))
+        try {
+          store.setMeta('outbox.lastSentAt', String(now()))
+          store.setMeta('outbox.day', day); store.setMeta('outbox.dayCount', String(dayCount + 1))
+        } catch {
+          // Delivery is already recorded in seen; a quota/cooldown metadata write
+          // failure must not turn a confirmed delivery into "unknown" or resend it.
+          warn('主动分享已确认送达，但额度/冷却记录写入失败；保持送达事实、不重发')
+        }
         stats.proactiveSent++
         return { ok: true, sent: 1, pending: store.outboxPendingCount(), ...(after !== 'valid' ? { basisAfterSend: after } : {}) }
       }
@@ -104,7 +122,10 @@ export function createProactiveOutbox({
         store.failOutbox(item.id, { at: now(), uncertain: true })
         return { ok: false, reason: 'outcome-unknown', pending: store.outboxPendingCount() }
       }
+      // notDispatched (no RPC was started) is a certain non-delivery: keep the body
+      // and retry with backoff instead of quarantining it as outcome-unknown.
       store.failOutbox(item.id, { at: now(), error: r?.error || 'unknown' })
+      if (r?.notDispatched === true) return { ok: false, reason: 'not-dispatched', error: clean(r?.error || 'not-dispatched', 100), pending: store.outboxPendingCount() }
       return { ok: false, reason: 'send-failed', error: clean(r?.error || 'unknown', 100), pending: store.outboxPendingCount() }
     } catch {
       stats.errors++
