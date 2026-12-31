@@ -1,0 +1,15 @@
+{
+  "kind": "t02-non-overlap-proof",
+  "version": 1,
+  "assertion": "mutually-exclusive-accounting-domains",
+  "sources": [
+    "qq-foreground",
+    "life-journal"
+  ],
+  "granularities": [
+    "per-turn-projection-delta",
+    "per-host-model-call"
+  ],
+  "method": "synthetic counterexample fixture: QQ foreground rows and Life journal rows are separate synthetic datasets with no shared request coverage",
+  "evidenceRef": "test/fixtures/t02-metering/counterexample-mixed-12-12.jsonl"
+}

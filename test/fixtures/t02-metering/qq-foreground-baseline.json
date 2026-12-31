@@ -1,0 +1,203 @@
+{
+  "kind": "qq-foreground-usage",
+  "schema": 1,
+  "evidence": "controlled-simulation",
+  "note": "受控离线模拟夹具：不调用模型、不发网络；不是真实 Host、真实供应商或真实账单数据。",
+  "variant": "baseline",
+  "exportScope": {
+    "source": "qq-foreground",
+    "generation": 1
+  },
+  "rows": [
+    {
+      "sample": 1,
+      "coverage": "qq-foreground-projection-delta",
+      "status": "observed-delta",
+      "outcome": "completed",
+      "durationMs": 1,
+      "usage": {
+        "uncachedInputTokens": 100,
+        "outputTokens": 20,
+        "cacheReadTokens": 30,
+        "cacheWriteTokens": 12,
+        "totalTokens": 162
+      },
+      "cost": null,
+      "costStatus": "price-and-route-unverified",
+      "generation": 1
+    },
+    {
+      "sample": 2,
+      "coverage": "qq-foreground-projection-delta",
+      "status": "usage-not-reported",
+      "outcome": "completed",
+      "durationMs": 1,
+      "usage": null,
+      "cost": null,
+      "costStatus": "price-and-route-unverified",
+      "generation": 1
+    },
+    {
+      "sample": 3,
+      "coverage": "qq-foreground-projection-delta",
+      "status": "projection-unavailable-or-reset",
+      "outcome": "completed",
+      "durationMs": 1,
+      "usage": null,
+      "cost": null,
+      "costStatus": "price-and-route-unverified",
+      "generation": 1
+    },
+    {
+      "sample": 4,
+      "coverage": "qq-foreground-projection-delta",
+      "status": "projection-unavailable-or-reset",
+      "outcome": "completed",
+      "durationMs": 1,
+      "usage": null,
+      "cost": null,
+      "costStatus": "price-and-route-unverified",
+      "generation": 1
+    },
+    {
+      "sample": 5,
+      "coverage": "qq-foreground-projection-delta",
+      "status": "projection-incomplete",
+      "outcome": "completed",
+      "durationMs": 1,
+      "usage": null,
+      "cost": null,
+      "costStatus": "price-and-route-unverified",
+      "generation": 1
+    },
+    {
+      "sample": 6,
+      "coverage": "qq-foreground-projection-delta",
+      "status": "ambiguous-event",
+      "outcome": "completed",
+      "durationMs": 1,
+      "usage": null,
+      "cost": null,
+      "costStatus": "price-and-route-unverified",
+      "generation": 1
+    },
+    {
+      "sample": 7,
+      "coverage": "qq-foreground-projection-delta",
+      "status": "scope-changed",
+      "outcome": "unknown",
+      "durationMs": 1,
+      "usage": null,
+      "cost": null,
+      "costStatus": "price-and-route-unverified",
+      "generation": 1
+    },
+    {
+      "sample": 8,
+      "coverage": "qq-foreground-projection-delta",
+      "status": "interrupted",
+      "outcome": "unknown",
+      "durationMs": 1,
+      "usage": null,
+      "cost": null,
+      "costStatus": "price-and-route-unverified",
+      "generation": 1
+    },
+    {
+      "sample": 9,
+      "coverage": "qq-foreground-projection-delta",
+      "status": "observed-delta",
+      "outcome": "error",
+      "durationMs": 1,
+      "usage": {
+        "uncachedInputTokens": 40,
+        "outputTokens": 6,
+        "cacheReadTokens": 8,
+        "cacheWriteTokens": 2,
+        "totalTokens": 56
+      },
+      "cost": null,
+      "costStatus": "price-and-route-unverified",
+      "generation": 1
+    },
+    {
+      "sample": 10,
+      "coverage": "qq-foreground-projection-delta",
+      "status": "observed-delta",
+      "outcome": "cancelled",
+      "durationMs": 1,
+      "usage": {
+        "uncachedInputTokens": 15,
+        "outputTokens": 4,
+        "cacheReadTokens": 4,
+        "cacheWriteTokens": 1,
+        "totalTokens": 24
+      },
+      "cost": null,
+      "costStatus": "price-and-route-unverified",
+      "generation": 1
+    },
+    {
+      "sample": 11,
+      "coverage": "qq-foreground-projection-delta",
+      "status": "projection-unavailable-or-reset",
+      "outcome": "completed",
+      "durationMs": 1,
+      "usage": null,
+      "cost": null,
+      "costStatus": "price-and-route-unverified",
+      "generation": 1
+    },
+    {
+      "sample": 12,
+      "coverage": "qq-foreground-projection-delta",
+      "status": "observed-delta",
+      "outcome": "completed",
+      "durationMs": 1,
+      "usage": {
+        "uncachedInputTokens": 10,
+        "outputTokens": 4,
+        "cacheReadTokens": 3,
+        "cacheWriteTokens": 1,
+        "totalTokens": 18
+      },
+      "cost": null,
+      "costStatus": "price-and-route-unverified",
+      "generation": 1
+    },
+    {
+      "sample": 13,
+      "coverage": "qq-foreground-projection-delta",
+      "status": "observed-delta",
+      "outcome": "completed",
+      "durationMs": 1,
+      "usage": {
+        "uncachedInputTokens": 12,
+        "outputTokens": 5,
+        "cacheReadTokens": 3,
+        "cacheWriteTokens": 1,
+        "totalTokens": 21
+      },
+      "cost": null,
+      "costStatus": "price-and-route-unverified",
+      "generation": 1
+    },
+    {
+      "sample": 14,
+      "coverage": "qq-foreground-projection-delta",
+      "status": "observed-delta",
+      "outcome": "completed",
+      "durationMs": 1,
+      "usage": {
+        "uncachedInputTokens": 7,
+        "outputTokens": 3,
+        "cacheReadTokens": 0,
+        "cacheWriteTokens": 0,
+        "totalTokens": 10
+      },
+      "cost": null,
+      "costStatus": "price-and-route-unverified",
+      "generation": 1
+    }
+  ]
+}

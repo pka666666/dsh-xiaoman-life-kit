@@ -1,0 +1,1264 @@
+{
+  "schemaVersion": 1,
+  "purpose": "Persistent state writer/reader inventory. Paths are relative to the resolved Life data home, QQ mediaDir, or user-selected backup directory. Module ids refer to patched release graph nodes; external:* entries are non-JS writers outside AST scanning.",
+  "statuses": [
+    "single-owner",
+    "partitioned-owners",
+    "locked-multi-module",
+    "multi-writer-unproven",
+    "offline-override",
+    "coordinated-cutover",
+    "derived-rebuildable",
+    "append-only-log",
+    "user-artifact"
+  ],
+  "unresolvedMultiWriterIds": [
+    "life.account-binding",
+    "life.account-social-overlays",
+    "life.autonomous-planner",
+    "life.backup-restore",
+    "life.bili-credential",
+    "life.character-identity",
+    "life.cold-snapshot",
+    "life.config",
+    "life.episodic-memory",
+    "life.first-start",
+    "life.portable-disaster",
+    "life.storage-layout",
+    "life.storage-pointer"
+  ],
+  "states": [
+    {
+      "id": "life.config",
+      "domain": "configuration",
+      "paths": [
+        "config.json"
+      ],
+      "writerModules": [
+        "dsh-dafeiyu-life/index.js",
+        "dsh-dafeiyu-life/lib/legacy-video-report-retirement.mjs",
+        "dsh-dafeiyu-life/lib/cold-state-snapshot.mjs"
+      ],
+      "readerModules": [
+        "dsh-dafeiyu-life/index.js",
+        "dsh-dafeiyu-life/lib/state.mjs",
+        "dsh-dafeiyu-life/lib/cold-state-snapshot.mjs",
+        "dsh-dafeiyu-life/lib/episodic-startup.mjs",
+        "dsh-dafeiyu-life/lib/storage-migration-queue.mjs",
+        "dsh-dafeiyu-life/lib/storage-model-runtime-check.mjs",
+        "dsh-dafeiyu-life/lib/video-dependencies.mjs",
+        "dsh-dafeiyu-life/lib/whisper-model-cache.mjs",
+        "dsh-dafeiyu-life/lib/legacy-video-report-retirement.mjs",
+        "dsh-dafeiyu-life/lib/vision-environment-maintenance.mjs"
+      ],
+      "mechanism": "state.writeLocalConfig (temp+wx+rename, no cross-process lock) for bootstrap/owner-poll/panel saves; legacy-video-report-retirement writes its own temp+rename; cold-state-snapshot rewrites during stopped offline restore",
+      "status": "multi-writer-unproven",
+      "evidence": "index.js DEFAULTS/bootstrap/saveCfg/persistCfg; state.mjs writeLocalConfig; legacy-video-report-retirement.mjs retireVideoReportConfig; cold-state-snapshot.mjs restore config write"
+    },
+    {
+      "id": "life.local-override",
+      "domain": "configuration",
+      "paths": [
+        "local-override.json"
+      ],
+      "writerModules": [
+        "dsh-dafeiyu-life/index.js"
+      ],
+      "readerModules": [
+        "dsh-dafeiyu-life/index.js"
+      ],
+      "mechanism": "markOverride temp+rename; keys become touched in loadCfg",
+      "status": "single-owner",
+      "evidence": "index.js markOverride/loadCfg"
+    },
+    {
+      "id": "life.character-identity",
+      "domain": "identity",
+      "paths": [
+        "character-identity.json"
+      ],
+      "writerModules": [
+        "dsh-dafeiyu-life/lib/account-binding.mjs",
+        "dsh-dafeiyu-life/lib/cold-state-snapshot.mjs"
+      ],
+      "readerModules": [
+        "dsh-dafeiyu-life/lib/account-binding.mjs",
+        "dsh-dafeiyu-life/lib/data-backup.mjs",
+        "dsh-dafeiyu-life/lib/backup-rotation.mjs",
+        "dsh-dafeiyu-life/lib/memory-files-backup.mjs",
+        "dsh-dafeiyu-life/lib/portable-disaster-queue.mjs",
+        "dsh-dafeiyu-life/index.js"
+      ],
+      "mechanism": "runtime create-only atomic wx+rename in account-binding; offline restore writes file directly",
+      "status": "offline-override",
+      "evidence": "account-binding.mjs character file creation; cold-state-snapshot.mjs portable restore"
+    },
+    {
+      "id": "life.account-binding",
+      "domain": "identity",
+      "paths": [
+        "account-binding.json",
+        "account-login-pending.json"
+      ],
+      "writerModules": [
+        "dsh-dafeiyu-life/lib/account-binding.mjs",
+        "dsh-dafeiyu-life/lib/cold-state-snapshot.mjs"
+      ],
+      "readerModules": [
+        "dsh-dafeiyu-life/lib/account-binding.mjs",
+        "dsh-dafeiyu-life/lib/account-social-grants.mjs",
+        "dsh-dafeiyu-life/lib/data-backup.mjs",
+        "dsh-dafeiyu-life/lib/cold-state-snapshot.mjs",
+        "dsh-dafeiyu-life/index.js"
+      ],
+      "mechanism": "runtime account-binding atomic temp+rename; vaulted credentials under accounts/<uid>/credential.json; offline restore writes review-required ledger directly",
+      "status": "offline-override",
+      "evidence": "account-binding.mjs stage/activate/logout/save; cold-state-snapshot.mjs restore"
+    },
+    {
+      "id": "life.bili-credential",
+      "domain": "identity",
+      "paths": [
+        "bili_credential.json",
+        "accounts/<uid>/credential.json"
+      ],
+      "writerModules": [
+        "dsh-dafeiyu-life/lib/account-binding.mjs",
+        "dsh-dafeiyu-life/lib/cold-state-snapshot.mjs",
+        "external:vendor/bilibili-mcp/mcp_server.py"
+      ],
+      "readerModules": [
+        "dsh-dafeiyu-life/lib/account-binding.mjs",
+        "dsh-dafeiyu-life/lib/dm.mjs",
+        "dsh-dafeiyu-life/lib/uid.mjs",
+        "dsh-dafeiyu-life/lib/verify.mjs",
+        "dsh-dafeiyu-life/lib/first-start.mjs",
+        "dsh-dafeiyu-life/lib/cold-state-snapshot.mjs"
+      ],
+      "mechanism": "JS controlled path via account-binding atomic write; offline restore; Python MCP bili_login_check os.replace bypasses pending/restart state machine; login.mjs saveCredential is dead static export",
+      "status": "multi-writer-unproven",
+      "evidence": "account-binding.mjs activate/logout; mcp_server.py bili_login_check; cold-state-snapshot.mjs restore"
+    },
+    {
+      "id": "life.first-start",
+      "domain": "configuration",
+      "paths": [
+        "first-start-v1.json",
+        "host-model-verified-v1.json"
+      ],
+      "writerModules": [
+        "dsh-dafeiyu-life/lib/first-start.mjs",
+        "dsh-dafeiyu-life/lib/host-model-verification.mjs",
+        "dsh-dafeiyu-life/lib/cold-state-snapshot.mjs"
+      ],
+      "readerModules": [
+        "dsh-dafeiyu-life/lib/first-start.mjs",
+        "dsh-dafeiyu-life/lib/host-model-verification.mjs",
+        "dsh-dafeiyu-life/lib/cold-state-snapshot.mjs",
+        "dsh-dafeiyu-life/index.js"
+      ],
+      "mechanism": "runtime single owner; cold snapshot includes/restores",
+      "status": "offline-override",
+      "evidence": "first-start.mjs; host-model-verification.mjs; cold-state-snapshot.mjs"
+    },
+    {
+      "id": "life.identity-memory",
+      "domain": "memory",
+      "paths": [
+        "long-term-memory/dafeiyu.json",
+        "long-term-memory/fish-memory/*.json (legacy import only)"
+      ],
+      "writerModules": [
+        "dsh-dafeiyu-life/lib/identity-memory-store.mjs"
+      ],
+      "readerModules": [
+        "dsh-dafeiyu-life/lib/identity-memory-store.mjs",
+        "dsh-dafeiyu-life/lib/long-term-memory.mjs",
+        "dsh-dafeiyu-life/lib/data-backup.mjs",
+        "dsh-dafeiyu-life/lib/cold-state-snapshot.mjs"
+      ],
+      "mechanism": "identity-memory-store save: temp 0o600 + rename",
+      "status": "single-owner",
+      "evidence": "identity-memory-store.mjs; long-term-memory.mjs delegates"
+    },
+    {
+      "id": "life.episodic-memory",
+      "domain": "memory",
+      "paths": [
+        "life-memory/episodic.json",
+        "life-memory/episodic-v1.sqlite3",
+        "life-memory/episodic-cutover-v1.json"
+      ],
+      "writerModules": [
+        "dsh-dafeiyu-life/lib/life-memory-gateway.mjs",
+        "dsh-dafeiyu-life/lib/episodic-cutover.mjs",
+        "dsh-dafeiyu-life/lib/episodic-sqlite-migration.mjs"
+      ],
+      "readerModules": [
+        "dsh-dafeiyu-life/lib/episodic-authority.mjs",
+        "dsh-dafeiyu-life/lib/life-memory-gateway.mjs",
+        "dsh-dafeiyu-life/lib/episodic-startup.mjs",
+        "dsh-dafeiyu-life/lib/episodic-snapshot.mjs",
+        "dsh-dafeiyu-life/lib/cold-state-snapshot.mjs",
+        "dsh-dafeiyu-life/lib/data-backup.mjs"
+      ],
+      "mechanism": "gateway writes through authoritative storage under episodic lock; cutover/migration build candidate and atomically swap authority; cold snapshots copy tree while stopped",
+      "status": "coordinated-cutover",
+      "evidence": "life-memory-gateway.mjs createAuthoritativeEpisodicStorage/save; episodic-authority.mjs; episodic-cutover.mjs; episodic-sqlite-migration.mjs"
+    },
+    {
+      "id": "life.emotional-state",
+      "domain": "memory",
+      "paths": [
+        "life-memory/emotional-state.json"
+      ],
+      "writerModules": [
+        "dsh-dafeiyu-life/lib/emotional-state.mjs"
+      ],
+      "readerModules": [
+        "dsh-dafeiyu-life/lib/emotional-state.mjs",
+        "dsh-dafeiyu-life/lib/data-backup.mjs",
+        "dsh-dafeiyu-life/index.js"
+      ],
+      "mechanism": "bounded 512KB/100 history temp+rename",
+      "status": "single-owner",
+      "evidence": "emotional-state.mjs"
+    },
+    {
+      "id": "life.interests",
+      "domain": "memory",
+      "paths": [
+        "life-memory/interests.json",
+        "interests.json"
+      ],
+      "writerModules": [
+        "dsh-dafeiyu-life/lib/life-interests.mjs"
+      ],
+      "readerModules": [
+        "dsh-dafeiyu-life/lib/life-interests.mjs",
+        "dsh-dafeiyu-life/lib/persona-growth.mjs",
+        "dsh-dafeiyu-life/lib/data-backup.mjs",
+        "dsh-dafeiyu-life/index.js"
+      ],
+      "mechanism": "temp+rename; shared by interest/growth projections",
+      "status": "single-owner",
+      "evidence": "life-interests.mjs"
+    },
+    {
+      "id": "life.candidate-queues",
+      "domain": "memory",
+      "paths": [
+        "life-memory/candidates.json",
+        "life-memory/emotion-recall.json"
+      ],
+      "writerModules": [
+        "dsh-dafeiyu-life/lib/life-reflection.mjs",
+        "dsh-dafeiyu-life/lib/emotion-recall.mjs"
+      ],
+      "readerModules": [
+        "dsh-dafeiyu-life/lib/life-reflection.mjs",
+        "dsh-dafeiyu-life/lib/emotion-recall.mjs",
+        "dsh-dafeiyu-life/lib/data-backup.mjs",
+        "dsh-dafeiyu-life/lib/backup-rotation.mjs"
+      ],
+      "mechanism": "bounded candidate JSON writes (8MB cap on candidates)",
+      "status": "partitioned-owners",
+      "evidence": "life-reflection.mjs; emotion-recall.mjs"
+    },
+    {
+      "id": "life.event-outbox",
+      "domain": "memory",
+      "paths": [
+        "life-memory/event-outbox.json"
+      ],
+      "writerModules": [
+        "dsh-dafeiyu-life/lib/life-memory-coordinator.mjs"
+      ],
+      "readerModules": [
+        "dsh-dafeiyu-life/lib/life-memory-coordinator.mjs",
+        "dsh-dafeiyu-life/lib/data-backup.mjs",
+        "dsh-dafeiyu-life/lib/cold-state-snapshot.mjs"
+      ],
+      "mechanism": "atomic temp+rename",
+      "status": "single-owner",
+      "evidence": "life-memory-coordinator.mjs"
+    },
+    {
+      "id": "life.private-conversation-buffer",
+      "domain": "memory",
+      "paths": [
+        "life-memory/private-conversation-buffer.json"
+      ],
+      "writerModules": [
+        "dsh-dafeiyu-life/lib/private-conversation-experiences.mjs"
+      ],
+      "readerModules": [
+        "dsh-dafeiyu-life/lib/private-conversation-experiences.mjs",
+        "dsh-dafeiyu-life/lib/data-backup.mjs"
+      ],
+      "mechanism": "bounded private fragment buffer; not long-term memory",
+      "status": "single-owner",
+      "evidence": "private-conversation-experiences.mjs"
+    },
+    {
+      "id": "life.private-insights",
+      "domain": "memory",
+      "paths": [
+        "life-memory/private-insights.json"
+      ],
+      "writerModules": [
+        "dsh-dafeiyu-life/lib/life-memory-gateway.mjs"
+      ],
+      "readerModules": [
+        "dsh-dafeiyu-life/lib/life-memory-gateway.mjs",
+        "dsh-dafeiyu-life/lib/memory-retriever.mjs",
+        "dsh-dafeiyu-life/lib/data-backup.mjs"
+      ],
+      "mechanism": "bounded row JSON atomic write",
+      "status": "single-owner",
+      "evidence": "life-memory-gateway.mjs private-insights helpers"
+    },
+    {
+      "id": "life.deep-details",
+      "domain": "memory",
+      "paths": [
+        "life-memory/details/v1/<accountTag>/e-<id>.json",
+        "detail-protection/revocations-v1.json"
+      ],
+      "writerModules": [
+        "dsh-dafeiyu-life/lib/life-memory-details.mjs"
+      ],
+      "readerModules": [
+        "dsh-dafeiyu-life/lib/life-memory-details.mjs",
+        "dsh-dafeiyu-life/lib/life-memory-gateway.mjs",
+        "dsh-dafeiyu-life/lib/data-backup.mjs",
+        "dsh-dafeiyu-life/lib/storage-life-runtime-check.mjs"
+      ],
+      "mechanism": "atomic wx temp+rename; revocation ledger survives memory backups",
+      "status": "single-owner",
+      "evidence": "life-memory-details.mjs"
+    },
+    {
+      "id": "life.personality-evolution",
+      "domain": "personality",
+      "paths": [
+        "personality-evolution/v1.json",
+        "persona-growth/v1.json",
+        "persona-growth/previous.json"
+      ],
+      "writerModules": [
+        "dsh-dafeiyu-life/lib/personality-evolution.mjs",
+        "dsh-dafeiyu-life/lib/persona-growth.mjs"
+      ],
+      "readerModules": [
+        "dsh-dafeiyu-life/lib/personality-evolution.mjs",
+        "dsh-dafeiyu-life/lib/persona-growth.mjs",
+        "dsh-dafeiyu-life/lib/shared-persona.mjs",
+        "dsh-dafeiyu-life/lib/data-backup.mjs",
+        "dsh-dafeiyu-life/lib/memory-files-backup.mjs",
+        "dsh-dafeiyu-life/index.js"
+      ],
+      "mechanism": "temp+rename and previous snapshot before replace",
+      "status": "partitioned-owners",
+      "evidence": "personality-evolution.mjs; persona-growth.mjs"
+    },
+    {
+      "id": "life.derived-indexes",
+      "domain": "memory",
+      "paths": [
+        "memory/ (neural projection/embedding manifests)",
+        "life-memory-details derived associations"
+      ],
+      "writerModules": [
+        "dsh-dafeiyu-life/lib/memory-neural-projection.mjs",
+        "dsh-dafeiyu-life/lib/embedding-memory-index.mjs",
+        "dsh-dafeiyu-life/lib/embedding-runtime-manager.mjs"
+      ],
+      "readerModules": [
+        "dsh-dafeiyu-life/lib/memory-neural-projection.mjs",
+        "dsh-dafeiyu-life/lib/embedding-memory-index.mjs",
+        "dsh-dafeiyu-life/lib/hybrid-memory-search.mjs",
+        "dsh-dafeiyu-life/lib/data-backup.mjs"
+      ],
+      "mechanism": "rebuildable projections/cache manifests from live memory",
+      "status": "derived-rebuildable",
+      "evidence": "memory-neural-projection.mjs; embedding-memory-index.mjs; embedding-runtime-manager.mjs"
+    },
+    {
+      "id": "life.agreements",
+      "domain": "behavior",
+      "paths": [
+        "owner-agreements.json",
+        "owner-agreements.simulation.json"
+      ],
+      "writerModules": [
+        "dsh-dafeiyu-life/lib/life-agreement-kernel.mjs"
+      ],
+      "readerModules": [
+        "dsh-dafeiyu-life/lib/life-agreement-kernel.mjs",
+        "dsh-dafeiyu-life/lib/life-agreement-application.mjs",
+        "dsh-dafeiyu-life/lib/qq-owner-agreement-gate.mjs",
+        "dsh-dafeiyu-life/lib/long-term-memory.mjs",
+        "dsh-dafeiyu-life/lib/data-backup.mjs"
+      ],
+      "mechanism": "kernel private save under transaction lock; temp wx 0o600 + rename",
+      "status": "single-owner",
+      "evidence": "life-agreement-kernel.mjs; life-agreement-application.mjs orchestrates only"
+    },
+    {
+      "id": "life.willingness-admission",
+      "domain": "behavior",
+      "paths": [
+        "life-willingness-admission.json"
+      ],
+      "writerModules": [
+        "dsh-dafeiyu-life/lib/life-willingness-admission.mjs"
+      ],
+      "readerModules": [
+        "dsh-dafeiyu-life/lib/life-willingness-admission.mjs",
+        "dsh-dafeiyu-life/lib/life-willingness.mjs",
+        "dsh-dafeiyu-life/lib/autonomous-planner.mjs",
+        "dsh-dafeiyu-life/lib/data-backup.mjs"
+      ],
+      "mechanism": "withLifeWillingnessLedgerLock + wx temp + rename",
+      "status": "single-owner",
+      "evidence": "life-willingness-admission.mjs"
+    },
+    {
+      "id": "life.owner-todos",
+      "domain": "behavior",
+      "paths": [
+        "owner-todos.json",
+        "owner-todo-followups.json"
+      ],
+      "writerModules": [
+        "dsh-dafeiyu-life/lib/life-plan-store.mjs"
+      ],
+      "readerModules": [
+        "dsh-dafeiyu-life/lib/life-plan-store.mjs",
+        "dsh-dafeiyu-life/lib/owner-todos.mjs",
+        "dsh-dafeiyu-life/lib/owner-todo-followup.mjs",
+        "dsh-dafeiyu-life/lib/long-term-memory.mjs",
+        "dsh-dafeiyu-life/lib/data-backup.mjs"
+      ],
+      "mechanism": ".owner-todos-write.lock + size cap + temp rename",
+      "status": "single-owner",
+      "evidence": "life-plan-store.mjs"
+    },
+    {
+      "id": "life.autonomous-planner",
+      "domain": "behavior",
+      "paths": [
+        "autonomous-planner.json"
+      ],
+      "writerModules": [
+        "dsh-dafeiyu-life/lib/autonomous-planner.mjs",
+        "dsh-dafeiyu-life/lib/life-willingness.mjs"
+      ],
+      "readerModules": [
+        "dsh-dafeiyu-life/lib/autonomous-planner.mjs",
+        "dsh-dafeiyu-life/lib/life-willingness.mjs",
+        "dsh-dafeiyu-life/lib/memory-files-backup.mjs",
+        "dsh-dafeiyu-life/index.js"
+      ],
+      "mechanism": "shared directory lock autonomous-planner-ledger.lock; each module independently duplicates row validation/migration and temp rename",
+      "status": "locked-multi-module",
+      "evidence": "autonomous-planner.mjs save/reserveCalls; life-willingness.mjs reserveCall; life-planner-atomic.mjs withPlannerLedgerLock"
+    },
+    {
+      "id": "life.social-state",
+      "domain": "social",
+      "paths": [
+        "social-intentions.json",
+        "video-recommendations.json",
+        "social-cognition.json",
+        "social-rhythm.json",
+        "confirmed-comment-recipients.json",
+        "dm-life-inbox.json",
+        "dm-poll-cursor.json",
+        "dm-detail-queue.json",
+        "interaction-network-backoff.json"
+      ],
+      "writerModules": [
+        "dsh-dafeiyu-life/lib/social-intentions.mjs",
+        "dsh-dafeiyu-life/lib/video-recommendations.mjs",
+        "dsh-dafeiyu-life/lib/social-cognition.mjs",
+        "dsh-dafeiyu-life/lib/social-interaction-rhythm.mjs",
+        "dsh-dafeiyu-life/lib/confirmed-comment-recipients.mjs",
+        "dsh-dafeiyu-life/lib/dm-life-inbox.mjs",
+        "dsh-dafeiyu-life/lib/dm-poll-cursor.mjs",
+        "dsh-dafeiyu-life/lib/dm-detail-queue.mjs",
+        "dsh-dafeiyu-life/lib/network-poll-backoff.mjs"
+      ],
+      "readerModules": [
+        "dsh-dafeiyu-life/lib/confirmed-video-share.mjs",
+        "dsh-dafeiyu-life/lib/video-recommendations.mjs",
+        "dsh-dafeiyu-life/lib/social-context-assembler.mjs",
+        "dsh-dafeiyu-life/lib/dm-autoreply.mjs",
+        "dsh-dafeiyu-life/lib/data-backup.mjs",
+        "dsh-dafeiyu-life/index.js"
+      ],
+      "mechanism": "each file has one owning module; temp+rename or durable-file-lock on backoff",
+      "status": "partitioned-owners",
+      "evidence": "per-file owner module constants and write helpers"
+    },
+    {
+      "id": "life.account-social-overlays",
+      "domain": "identity",
+      "paths": [
+        "accounts/<uid>/social-grants.json",
+        "accounts/<uid>/life-account-scope.json",
+        "accounts/<uid>/runtime/*.json"
+      ],
+      "writerModules": [
+        "dsh-dafeiyu-life/lib/account-social-grants.mjs",
+        "dsh-dafeiyu-life/lib/account-life-scope.mjs",
+        "dsh-dafeiyu-life/lib/account-binding.mjs",
+        "dsh-dafeiyu-life/lib/cold-state-snapshot.mjs"
+      ],
+      "readerModules": [
+        "dsh-dafeiyu-life/lib/account-social-grants.mjs",
+        "dsh-dafeiyu-life/lib/account-life-scope.mjs",
+        "dsh-dafeiyu-life/lib/owner-dm-agent.mjs",
+        "dsh-dafeiyu-life/lib/owner-dm-actions.mjs",
+        "dsh-dafeiyu-life/lib/dm-autoreply.mjs",
+        "dsh-dafeiyu-life/lib/owner-comment-agent.mjs",
+        "dsh-dafeiyu-life/lib/comment-interact.mjs",
+        "dsh-dafeiyu-life/lib/life-plan-store.mjs",
+        "dsh-dafeiyu-life/index.js"
+      ],
+      "mechanism": "single owner per file; account-binding migrates legacy root transport files once on generation=1; cold restore writes account dirs directly",
+      "status": "offline-override",
+      "evidence": "account-binding.mjs TRANSPORT_FILES migration; account-social-grants.mjs; account-life-scope.mjs; cold-state-snapshot.mjs"
+    },
+    {
+      "id": "life.owner-dm-transport",
+      "domain": "channel",
+      "paths": [
+        "accounts/<uid>/runtime/owner-dm-agent.json",
+        "accounts/<uid>/runtime/owner-dm-actions.json",
+        "accounts/<uid>/runtime/dm-autoreply-state.json",
+        "accounts/<uid>/runtime/owner-comment-agent.json",
+        "accounts/<uid>/runtime/comment-interact-state.json",
+        "accounts/<uid>/runtime/owner-todo-followups.json"
+      ],
+      "writerModules": [
+        "dsh-dafeiyu-life/lib/owner-dm-agent.mjs",
+        "dsh-dafeiyu-life/lib/owner-dm-actions.mjs",
+        "dsh-dafeiyu-life/lib/dm-autoreply.mjs",
+        "dsh-dafeiyu-life/lib/owner-comment-agent.mjs",
+        "dsh-dafeiyu-life/lib/comment-interact.mjs",
+        "dsh-dafeiyu-life/lib/life-plan-store.mjs"
+      ],
+      "readerModules": [
+        "dsh-dafeiyu-life/lib/owner-dm-agent.mjs",
+        "dsh-dafeiyu-life/lib/owner-dm-actions.mjs",
+        "dsh-dafeiyu-life/lib/dm-autoreply.mjs",
+        "dsh-dafeiyu-life/lib/owner-comment-agent.mjs",
+        "dsh-dafeiyu-life/lib/comment-interact.mjs",
+        "dsh-dafeiyu-life/lib/life-plan-store.mjs",
+        "dsh-dafeiyu-life/lib/account-binding.mjs",
+        "dsh-dafeiyu-life/lib/manual-dm-contact.mjs",
+        "dsh-dafeiyu-life/index.js"
+      ],
+      "mechanism": "one owner module per file (temp+rename, owner-todo-followups via plan store lock); account-binding only migrates legacy root files once on generation=1; no cross-file transaction",
+      "status": "partitioned-owners",
+      "evidence": "owner-dm-agent.mjs; owner-dm-actions.mjs; dm-autoreply.mjs; owner-comment-agent.mjs; comment-interact.mjs; life-plan-store.mjs; account-binding.mjs TRANSPORT_FILES"
+    },
+    {
+      "id": "life.session-integration",
+      "domain": "behavior",
+      "paths": [
+        "session-integration-v1.json",
+        "life-action-records.json",
+        "unified-life-dm-owner-cutover.json"
+      ],
+      "writerModules": [
+        "dsh-dafeiyu-life/lib/session-integration-policy.mjs",
+        "dsh-dafeiyu-life/lib/life-action-records.mjs",
+        "dsh-dafeiyu-life/lib/unified-dm-cutover.mjs"
+      ],
+      "readerModules": [
+        "dsh-dafeiyu-life/lib/session-integration-policy.mjs",
+        "dsh-dafeiyu-life/lib/life-action-records.mjs",
+        "dsh-dafeiyu-life/lib/unified-dm-cutover.mjs",
+        "dsh-dafeiyu-life/index.js",
+        "dsh-dafeiyu-life/lib/memory-files-backup.mjs"
+      ],
+      "mechanism": "projection/records/cutover marker temp+rename; one-shot marker",
+      "status": "partitioned-owners",
+      "evidence": "session-integration-policy.mjs; life-action-records.mjs; unified-dm-cutover.mjs"
+    },
+    {
+      "id": "life.social-send-transactions",
+      "domain": "channel",
+      "paths": [
+        "social-send-transactions/.../state.json",
+        "social-send-transactions/.../outbox.json"
+      ],
+      "writerModules": [
+        "dsh-dafeiyu-life/lib/social-send-transaction.mjs",
+        "dsh-dafeiyu-life/lib/social-interaction-coordinator.mjs"
+      ],
+      "readerModules": [
+        "dsh-dafeiyu-life/lib/social-send-transaction.mjs",
+        "dsh-dafeiyu-life/lib/social-interaction-coordinator.mjs",
+        "dsh-dafeiyu-life/index.js"
+      ],
+      "mechanism": "transaction directory safe checks + rename reservation; uncertain retains reservation for review, no auto retry",
+      "status": "partitioned-owners",
+      "evidence": "social-send-transaction.mjs; social-interaction-coordinator.mjs"
+    },
+    {
+      "id": "life.friend-observations",
+      "domain": "social",
+      "paths": [
+        "friend-interest-observations.json",
+        "friend-relationship-observations.json"
+      ],
+      "writerModules": [
+        "dsh-dafeiyu-life/lib/friend-learning.mjs",
+        "dsh-dafeiyu-life/lib/friend-relationships.mjs"
+      ],
+      "readerModules": [
+        "dsh-dafeiyu-life/lib/friend-learning.mjs",
+        "dsh-dafeiyu-life/lib/friend-relationships.mjs",
+        "dsh-dafeiyu-life/lib/owner-dm-preferences.mjs",
+        "dsh-dafeiyu-life/lib/data-backup.mjs"
+      ],
+      "mechanism": "owner module direct file write; relationship ledger capped 1MB/1800 events",
+      "status": "partitioned-owners",
+      "evidence": "friend-learning.mjs; friend-relationships.mjs"
+    },
+    {
+      "id": "life.qq-durable-store",
+      "domain": "channel",
+      "paths": [
+        "qq-bridge.sqlite (owner_journal/group_journal/outbox/meta)"
+      ],
+      "writerModules": [
+        "dsh-dafeiyu-life/lib/qq-durable-store.mjs"
+      ],
+      "readerModules": [
+        "dsh-dafeiyu-life/lib/qq-durable-store.mjs",
+        "dsh-dafeiyu-life/lib/qq-owner-bridge.mjs",
+        "dsh-dafeiyu-life/lib/qq-proactive-outbox.mjs",
+        "dsh-dafeiyu-life/index.js"
+      ],
+      "mechanism": "node:sqlite DatabaseSync single store; retention trim",
+      "status": "single-owner",
+      "evidence": "qq-durable-store.mjs"
+    },
+    {
+      "id": "life.social-relationship-index",
+      "domain": "social",
+      "paths": [
+        "social-relationship/relationships.sqlite3",
+        "social-relationship/evidence.sqlite3",
+        "social-relationship/evidence-v1.json"
+      ],
+      "writerModules": [
+        "dsh-dafeiyu-life/lib/social-relationship-index.mjs",
+        "dsh-dafeiyu-life/lib/social-relationship-channels.mjs",
+        "dsh-dafeiyu-life/lib/social-portrait-gateway.mjs"
+      ],
+      "readerModules": [
+        "dsh-dafeiyu-life/lib/social-relationship-index.mjs",
+        "dsh-dafeiyu-life/lib/social-relationship-channels.mjs",
+        "dsh-dafeiyu-life/lib/social-portrait-gateway.mjs",
+        "dsh-dafeiyu-life/lib/social-context-assembler.mjs",
+        "dsh-dafeiyu-life/index.js"
+      ],
+      "mechanism": "sqlite/file writes; legacy global index read-only for new outreach authority",
+      "status": "partitioned-owners",
+      "evidence": "social-relationship-index.mjs; social-relationship-channels.mjs; social-portrait-gateway.mjs"
+    },
+    {
+      "id": "life.comment-cache",
+      "domain": "channel",
+      "paths": [
+        "recent-comments/seen.md and cursors",
+        "comment-ledger-import-v1.json",
+        "comment-meme-rules*.json"
+      ],
+      "writerModules": [
+        "dsh-dafeiyu-life/lib/recent-comments.mjs",
+        "dsh-dafeiyu-life/lib/comment-meme-rules.mjs",
+        "dsh-dafeiyu-life/lib/comment-meme-ai-rules.mjs",
+        "dsh-dafeiyu-life/index.js"
+      ],
+      "readerModules": [
+        "dsh-dafeiyu-life/lib/recent-comments.mjs",
+        "dsh-dafeiyu-life/lib/comment-meme-rules.mjs",
+        "dsh-dafeiyu-life/lib/comment-meme-ai-rules.mjs",
+        "dsh-dafeiyu-life/lib/comment-inbox.mjs",
+        "dsh-dafeiyu-life/index.js"
+      ],
+      "mechanism": "channel cursor/cache writes; owner-editable meme rules with AI index/previous backup",
+      "status": "partitioned-owners",
+      "evidence": "recent-comments.mjs; comment-meme-rules.mjs; comment-meme-ai-rules.mjs"
+    },
+    {
+      "id": "life.video-history",
+      "domain": "channel",
+      "paths": [
+        "video-actions.sqlite3",
+        "session-watch-history.json",
+        "session-watch-receipts-v1.json",
+        "video-gallery manifest.json",
+        "video-*.sqlite3 caches"
+      ],
+      "writerModules": [
+        "dsh-dafeiyu-life/lib/portable-history.mjs",
+        "dsh-dafeiyu-life/lib/life-video-gallery.mjs",
+        "dsh-dafeiyu-life/lib/video-owned-ledger.mjs"
+      ],
+      "readerModules": [
+        "dsh-dafeiyu-life/lib/portable-history.mjs",
+        "dsh-dafeiyu-life/lib/life-video-gallery.mjs",
+        "dsh-dafeiyu-life/lib/video-owned-ledger.mjs",
+        "dsh-dafeiyu-life/lib/life-video-read-admission.mjs",
+        "dsh-dafeiyu-life/lib/data-backup.mjs",
+        "dsh-dafeiyu-life/index.js"
+      ],
+      "mechanism": "sqlite/file writes; cold restore activates database",
+      "status": "partitioned-owners",
+      "evidence": "portable-history.mjs; life-video-gallery.mjs; video-owned-ledger.mjs"
+    },
+    {
+      "id": "life.storage-pointer",
+      "domain": "storage",
+      "paths": [
+        ".bili-duty-location-v1.json",
+        ".bili-duty-migration-v1.json"
+      ],
+      "writerModules": [
+        "dsh-dafeiyu-life/lib/storage-location.mjs",
+        "dsh-dafeiyu-life/lib/cold-state-snapshot.mjs"
+      ],
+      "readerModules": [
+        "dsh-dafeiyu-life/lib/storage-location.mjs",
+        "dsh-dafeiyu-life/lib/cold-restore-fence.mjs",
+        "dsh-dafeiyu-life/lib/cold-state-snapshot.mjs",
+        "dsh-dafeiyu-life/lib/state.mjs",
+        "dsh-dafeiyu-life/index.js"
+      ],
+      "mechanism": "offline migrate temp+rename; cold restore tree swap may restore pointer",
+      "status": "offline-override",
+      "evidence": "storage-location.mjs migrateStorageOffline; cold-state-snapshot.mjs"
+    },
+    {
+      "id": "life.storage-layout",
+      "domain": "storage",
+      "paths": [
+        "storage-layout-v1.json",
+        ".dafeiyu-storage-domain-v1.json",
+        "storage-large-data-v2.json",
+        "trusted-upstream.json"
+      ],
+      "writerModules": [
+        "dsh-dafeiyu-life/lib/storage-layout.mjs",
+        "dsh-dafeiyu-life/lib/storage-maintenance.mjs",
+        "dsh-dafeiyu-life/lib/storage-life-retained.mjs",
+        "dsh-dafeiyu-life/lib/storage-large-data-v2.mjs",
+        "dsh-dafeiyu-life/lib/storage-location.mjs",
+        "dsh-dafeiyu-life/lib/cold-state-snapshot.mjs"
+      ],
+      "readerModules": [
+        "dsh-dafeiyu-life/lib/storage-layout.mjs",
+        "dsh-dafeiyu-life/lib/storage-location.mjs",
+        "dsh-dafeiyu-life/lib/storage-large-data-v2.mjs",
+        "dsh-dafeiyu-life/lib/storage-maintenance.mjs",
+        "dsh-dafeiyu-life/lib/embedding-runtime-manager.mjs",
+        "dsh-dafeiyu-life/index.js"
+      ],
+      "mechanism": "layout domain JSON writes across maintenance modules; storage-layout resolves paths; offline restore may replace",
+      "status": "offline-override",
+      "evidence": "storage-layout.mjs; storage-large-data-v2.mjs; storage-maintenance.mjs; storage-life-retained.mjs"
+    },
+    {
+      "id": "life.migration-job",
+      "domain": "storage",
+      "paths": [
+        ".dafeiyu-domain-migration-job-v1.json",
+        ".dafeiyu-domain-migration-cancel-v1.json"
+      ],
+      "writerModules": [
+        "dsh-dafeiyu-life/lib/storage-migration-queue.mjs"
+      ],
+      "readerModules": [
+        "dsh-dafeiyu-life/lib/storage-migration-queue.mjs",
+        "dsh-dafeiyu-life/lib/portable-disaster-queue.mjs",
+        "dsh-dafeiyu-life/lib/cold-state-snapshot.mjs",
+        "dsh-dafeiyu-life/lib/episodic-startup.mjs",
+        "dsh-dafeiyu-life/lib/storage-external-life-retired.mjs",
+        "dsh-dafeiyu-life/lib/storage-life-cleanup-queue.mjs",
+        "dsh-dafeiyu-life/lib/storage-migration-maintenance.mjs",
+        "dsh-dafeiyu-life/lib/vision-environment-maintenance.mjs"
+      ],
+      "mechanism": "atomic wx temp+rename; cancellation separate atomic file",
+      "status": "single-owner",
+      "evidence": "storage-migration-queue.mjs read/write/cancel"
+    },
+    {
+      "id": "life.cleanup-jobs",
+      "domain": "storage",
+      "paths": [
+        ".dafeiyu-model-cleanup-job-v1.json",
+        ".dafeiyu-life-cleanup-job-v1.json",
+        ".dafeiyu-model-cleanup-v1.json",
+        ".dafeiyu-life-cleanup-v1.json"
+      ],
+      "writerModules": [
+        "dsh-dafeiyu-life/lib/storage-cleanup-queue.mjs",
+        "dsh-dafeiyu-life/lib/storage-life-cleanup-queue.mjs",
+        "dsh-dafeiyu-life/lib/storage-maintenance.mjs",
+        "dsh-dafeiyu-life/lib/storage-life-retained.mjs"
+      ],
+      "readerModules": [
+        "dsh-dafeiyu-life/lib/storage-cleanup-queue.mjs",
+        "dsh-dafeiyu-life/lib/storage-life-cleanup-queue.mjs",
+        "dsh-dafeiyu-life/lib/storage-migration-queue.mjs",
+        "dsh-dafeiyu-life/index.js"
+      ],
+      "mechanism": "queue-owned job file per cleanup domain; migration refuses when waiting/running",
+      "status": "partitioned-owners",
+      "evidence": "storage-cleanup-queue.mjs; storage-life-cleanup-queue.mjs"
+    },
+    {
+      "id": "life.portable-disaster",
+      "domain": "storage",
+      "paths": [
+        ".portable-disaster-*.json",
+        "offline-reservation.lock",
+        "portable-disaster job lock"
+      ],
+      "writerModules": [
+        "dsh-dafeiyu-life/lib/portable-disaster-queue.mjs",
+        "dsh-dafeiyu-life/lib/cold-state-snapshot.mjs"
+      ],
+      "readerModules": [
+        "dsh-dafeiyu-life/lib/portable-disaster-queue.mjs",
+        "dsh-dafeiyu-life/lib/storage-migration-queue.mjs",
+        "dsh-dafeiyu-life/lib/episodic-startup.mjs",
+        "dsh-dafeiyu-life/lib/cold-state-snapshot.mjs",
+        "dsh-dafeiyu-life/lib/cold-maintenance.mjs",
+        "dsh-dafeiyu-life/lib/storage-migration-maintenance.mjs"
+      ],
+      "mechanism": "offline reservation lock then job lock; robust status/receipt files; body owned by portable-disaster-queue",
+      "status": "offline-override",
+      "evidence": "portable-disaster-queue.mjs; cold-state-snapshot.mjs restore implementation"
+    },
+    {
+      "id": "life.migration-maintenance",
+      "domain": "storage",
+      "paths": [
+        ".dafeiyu-migration-maintenance-v1.json",
+        ".dafeiyu-life-return-evidence-v1.json",
+        ".dafeiyu-main-deps-receipt-v1.json"
+      ],
+      "writerModules": [
+        "dsh-dafeiyu-life/lib/storage-migration-maintenance-state.mjs",
+        "dsh-dafeiyu-life/lib/storage-life-return-evidence.mjs",
+        "dsh-dafeiyu-life/lib/main-dependency-update.mjs"
+      ],
+      "readerModules": [
+        "dsh-dafeiyu-life/lib/storage-migration-queue.mjs",
+        "dsh-dafeiyu-life/lib/storage-migration-maintenance.mjs",
+        "dsh-dafeiyu-life/lib/storage-life-cleanup-queue.mjs",
+        "dsh-dafeiyu-life/lib/storage-life-runtime-check.mjs"
+      ],
+      "mechanism": "small receipt/lease files, owner module each",
+      "status": "partitioned-owners",
+      "evidence": "storage-migration-maintenance-state.mjs; storage-life-return-evidence.mjs; main-dependency-update.mjs"
+    },
+    {
+      "id": "life.compaction-backup",
+      "domain": "storage",
+      "paths": [
+        "<user backup directory>/*.gz.json",
+        "memory-files-backup-state.json",
+        "memory-files-backup records"
+      ],
+      "writerModules": [
+        "dsh-dafeiyu-life/lib/backup-directory.mjs",
+        "dsh-dafeiyu-life/lib/data-backup.mjs",
+        "dsh-dafeiyu-life/lib/backup-rotation.mjs",
+        "dsh-dafeiyu-life/lib/memory-files-backup.mjs"
+      ],
+      "readerModules": [
+        "dsh-dafeiyu-life/lib/data-backup.mjs",
+        "dsh-dafeiyu-life/lib/backup-rotation.mjs",
+        "dsh-dafeiyu-life/lib/memory-files-backup.mjs",
+        "dsh-dafeiyu-life/index.js"
+      ],
+      "mechanism": "user-selected absolute dir; gzip JSON; rotation keeps good backups",
+      "status": "user-artifact",
+      "evidence": "backup-directory.mjs; data-backup.mjs; backup-rotation.mjs; memory-files-backup.mjs"
+    },
+    {
+      "id": "life.cold-snapshot",
+      "domain": "storage",
+      "paths": [
+        ".cold-checkpoint-v1.json",
+        ".cold-restore-pending-v1.json",
+        "restore-freeze.json",
+        "offline-rescue-only.json",
+        "full snapshot tree"
+      ],
+      "writerModules": [
+        "dsh-dafeiyu-life/lib/cold-state-snapshot.mjs",
+        "dsh-dafeiyu-life/lib/account-binding.mjs"
+      ],
+      "readerModules": [
+        "dsh-dafeiyu-life/lib/cold-restore-fence.mjs",
+        "dsh-dafeiyu-life/lib/cold-state-snapshot.mjs",
+        "dsh-dafeiyu-life/lib/state.mjs",
+        "dsh-dafeiyu-life/lib/portable-disaster-queue.mjs",
+        "dsh-dafeiyu-life/index.js"
+      ],
+      "mechanism": "offline only with stopped confirmation + cold fence; directory-level rename; restore writes multiple owner files",
+      "status": "offline-override",
+      "evidence": "cold-state-snapshot.mjs; cold-restore-fence.mjs"
+    },
+    {
+      "id": "life.runtime-logs",
+      "domain": "observability",
+      "paths": [
+        "duty.log",
+        "install.log",
+        "asr-install.log",
+        "model-raw-debug.jsonl",
+        "model-raw-debug.previous.jsonl"
+      ],
+      "writerModules": [
+        "dsh-dafeiyu-life/index.js",
+        "dsh-dafeiyu-life/lib/runtime-log-retention.mjs",
+        "dsh-dafeiyu-life/lib/model-raw-debug.mjs"
+      ],
+      "readerModules": [
+        "dsh-dafeiyu-life/lib/runtime-log-view.mjs",
+        "dsh-dafeiyu-life/lib/runtime-log-archive.mjs",
+        "dsh-dafeiyu-life/lib/runtime-log-retention.mjs",
+        "dsh-dafeiyu-life/lib/model-raw-debug.mjs",
+        "dsh-dafeiyu-life/index.js"
+      ],
+      "mechanism": "append/rotate bounded logs; diagnostic archive reads only",
+      "status": "append-only-log",
+      "evidence": "index.js logging; runtime-log-retention.mjs; model-raw-debug.mjs"
+    },
+    {
+      "id": "life.diagnostics",
+      "domain": "observability",
+      "paths": [
+        "runtime-scheduler-snapshot.json",
+        "live-snapshot.json",
+        "vision-production-last.json",
+        "video-*-last-run.json",
+        "video-focus-last-diagnostic.json"
+      ],
+      "writerModules": [
+        "dsh-dafeiyu-life/lib/runtime-scheduler-snapshot.mjs",
+        "dsh-dafeiyu-life/lib/management-diagnostics.mjs",
+        "dsh-dafeiyu-life/lib/video-debug-receipt.mjs"
+      ],
+      "readerModules": [
+        "dsh-dafeiyu-life/lib/runtime-scheduler-snapshot.mjs",
+        "dsh-dafeiyu-life/lib/management-diagnostics.mjs",
+        "dsh-dafeiyu-life/lib/vision-production-status.mjs",
+        "dsh-dafeiyu-life/index.js"
+      ],
+      "mechanism": "bounded diagnostic receipts; no private body in diagnostics",
+      "status": "partitioned-owners",
+      "evidence": "runtime-scheduler-snapshot.mjs; management-diagnostics.mjs; video-debug-receipt.mjs"
+    },
+    {
+      "id": "life.bili-read-budget",
+      "domain": "observability",
+      "paths": [
+        "bili-read-budget.json"
+      ],
+      "writerModules": [
+        "dsh-dafeiyu-life/lib/bili-read-budget.mjs"
+      ],
+      "readerModules": [
+        "dsh-dafeiyu-life/lib/bili-read-budget.mjs",
+        "dsh-dafeiyu-life/index.js"
+      ],
+      "mechanism": "bounded budget counter file",
+      "status": "single-owner",
+      "evidence": "bili-read-budget.mjs"
+    },
+    {
+      "id": "life.other-singletons",
+      "domain": "social",
+      "paths": [
+        "claim.json",
+        "cooldown.json",
+        "dual-context-agency.json",
+        "drafts.json",
+        "feed.json",
+        "comment-meme-rules-ai-index.json",
+        "comment-meme-rules.ai-previous.json",
+        "comment_meme_rules_default.json"
+      ],
+      "writerModules": [
+        "dsh-dafeiyu-life/lib/social-handoff-fence.mjs",
+        "dsh-dafeiyu-life/lib/natural-expression-opportunity.mjs",
+        "dsh-dafeiyu-life/lib/dual-context-agency.mjs",
+        "dsh-dafeiyu-life/lib/daily-dynamic.mjs",
+        "dsh-dafeiyu-life/lib/activity-feed.mjs",
+        "dsh-dafeiyu-life/lib/comment-meme-ai-rules.mjs",
+        "dsh-dafeiyu-life/lib/state.mjs",
+        "dsh-dafeiyu-life/index.js"
+      ],
+      "readerModules": [
+        "dsh-dafeiyu-life/lib/social-handoff-fence.mjs",
+        "dsh-dafeiyu-life/lib/natural-expression-opportunity.mjs",
+        "dsh-dafeiyu-life/lib/dual-context-agency.mjs",
+        "dsh-dafeiyu-life/lib/own-published-dynamics.mjs",
+        "dsh-dafeiyu-life/lib/activity-feed.mjs",
+        "dsh-dafeiyu-life/lib/management-console.js"
+      ],
+      "mechanism": "independent small JSON state files, one owner each; templates vendored by state.mjs",
+      "status": "partitioned-owners",
+      "evidence": "owner module names and file constants"
+    },
+    {
+      "id": "onebot.async-tasks",
+      "domain": "onebot",
+      "paths": [
+        "onebot-async-tasks.json"
+      ],
+      "writerModules": [
+        "dsh-onebot-qq/lib/async-task-runner.js"
+      ],
+      "readerModules": [
+        "dsh-onebot-qq/lib/async-task-runner.js",
+        "dsh-onebot-qq/lib/bridge.js",
+        "dsh-onebot-qq/lib/tools.js"
+      ],
+      "mechanism": "AsyncTaskRunner owns stateFile injected by bridge; temp+rename; guarded transitions",
+      "status": "single-owner",
+      "evidence": "async-task-runner.js; bridge.js stateFile injection"
+    },
+    {
+      "id": "onebot.session-registry",
+      "domain": "onebot",
+      "paths": [
+        "chat-sessions.json",
+        "retired-sessions.json",
+        "switchable-sessions.json",
+        "session.jsonl"
+      ],
+      "writerModules": [
+        "dsh-onebot-qq/lib/registry.js"
+      ],
+      "readerModules": [
+        "dsh-onebot-qq/lib/registry.js",
+        "dsh-onebot-qq/lib/bridge.js",
+        "dsh-onebot-qq/lib/commands.js"
+      ],
+      "mechanism": "ChatRegistry atomic temp+rename per unique temp file",
+      "status": "single-owner",
+      "evidence": "registry.js"
+    },
+    {
+      "id": "onebot.inbox-record",
+      "domain": "onebot",
+      "paths": [
+        "qq-inbox.jsonl",
+        "qq-inbox.<gen>.jsonl"
+      ],
+      "writerModules": [
+        "dsh-onebot-qq/lib/record.js"
+      ],
+      "readerModules": [
+        "dsh-onebot-qq/lib/record.js",
+        "dsh-onebot-qq/lib/health.js"
+      ],
+      "mechanism": "serial async writer; 2MB rotation keep 2; redacted inbound",
+      "status": "single-owner",
+      "evidence": "record.js"
+    },
+    {
+      "id": "onebot.trace",
+      "domain": "onebot",
+      "paths": [
+        "qq-trace.jsonl",
+        "qq-trace.<gen>.jsonl"
+      ],
+      "writerModules": [
+        "dsh-onebot-qq/lib/trace.js",
+        "dsh-onebot-qq/lib/replay.js"
+      ],
+      "readerModules": [
+        "dsh-onebot-qq/lib/trace.js",
+        "dsh-onebot-qq/lib/replay.js",
+        "dsh-onebot-qq/lib/health.js"
+      ],
+      "mechanism": "single async writer in runtime; offline replay writes trace under explicit tooling entry",
+      "status": "partitioned-owners",
+      "evidence": "trace.js; replay.js"
+    },
+    {
+      "id": "onebot.deferred",
+      "domain": "onebot",
+      "paths": [
+        "deferred-delivery.jsonl"
+      ],
+      "writerModules": [
+        "dsh-onebot-qq/lib/deferred.js"
+      ],
+      "readerModules": [
+        "dsh-onebot-qq/lib/deferred.js",
+        "dsh-onebot-qq/lib/bridge.js"
+      ],
+      "mechanism": "append JSONL; 200 rows/24h cap; retry max 3 with backoff",
+      "status": "single-owner",
+      "evidence": "deferred.js"
+    },
+    {
+      "id": "onebot.chat-tails",
+      "domain": "onebot",
+      "paths": [
+        "chat-tails.json"
+      ],
+      "writerModules": [
+        "dsh-onebot-qq/lib/chat-tails.js"
+      ],
+      "readerModules": [
+        "dsh-onebot-qq/lib/chat-tails.js",
+        "dsh-onebot-qq/lib/bridge.js"
+      ],
+      "mechanism": "debounced write + stop flush",
+      "status": "single-owner",
+      "evidence": "chat-tails.js"
+    },
+    {
+      "id": "onebot.logs",
+      "domain": "onebot",
+      "paths": [
+        "qq-actions.log",
+        "reload-doctor.log",
+        "qq-inject.jsonl"
+      ],
+      "writerModules": [
+        "dsh-onebot-qq/lib/outbound.js",
+        "dsh-onebot-qq/lib/reload-doctor.js",
+        "dsh-onebot-qq/lib/inject.js"
+      ],
+      "readerModules": [
+        "dsh-onebot-qq/lib/outbound.js",
+        "dsh-onebot-qq/lib/reload-doctor.js",
+        "dsh-onebot-qq/lib/inject.js",
+        "dsh-onebot-qq/lib/health.js"
+      ],
+      "mechanism": "append audit/diagnostic logs; inject is disabled debug channel",
+      "status": "append-only-log",
+      "evidence": "outbound.js; reload-doctor.js; inject.js"
+    },
+    {
+      "id": "onebot.media-temp",
+      "domain": "onebot",
+      "paths": [
+        "mediaDir temp/download files",
+        "audio.wav",
+        "*-sheet.png",
+        "resized images"
+      ],
+      "writerModules": [
+        "dsh-onebot-qq/lib/media.js",
+        "dsh-onebot-qq/lib/gif-sheet.js",
+        "dsh-onebot-qq/lib/image-shrink.js",
+        "dsh-onebot-qq/lib/stt.js"
+      ],
+      "readerModules": [
+        "dsh-onebot-qq/lib/media.js",
+        "dsh-onebot-qq/lib/gif-sheet.js",
+        "dsh-onebot-qq/lib/image-shrink.js",
+        "dsh-onebot-qq/lib/stt.js",
+        "dsh-onebot-qq/lib/bridge.js"
+      ],
+      "mechanism": "new files only, never overwrite originals; TTL cleanup",
+      "status": "derived-rebuildable",
+      "evidence": "media.js; gif-sheet.js; image-shrink.js; stt.js"
+    },
+    {
+      "id": "onebot.profile-settings",
+      "domain": "onebot",
+      "paths": [
+        "host profile patch dsh-onebot entry config"
+      ],
+      "writerModules": [
+        "dsh-onebot-qq/lib/settings-remote.js"
+      ],
+      "readerModules": [
+        "dsh-onebot-qq/lib/settings-remote.js",
+        "dsh-onebot-qq/lib/index.js",
+        "dsh-onebot-qq/lib/client.js"
+      ],
+      "mechanism": "host configEditor.edit owns locking/atomic write/rollback; plugin never writes profile directly",
+      "status": "single-owner",
+      "evidence": "settings-remote.js updateSettings; index.js reads Config"
+    },
+    {
+      "id": "life.backup-restore",
+      "domain": "storage",
+      "paths": [
+        "full snapshot/portable restore targets across all domains"
+      ],
+      "writerModules": [
+        "dsh-dafeiyu-life/lib/cold-state-snapshot.mjs",
+        "dsh-dafeiyu-life/lib/portable-disaster-queue.mjs",
+        "dsh-dafeiyu-life/lib/data-backup.mjs",
+        "dsh-dafeiyu-life/lib/portable-backup-rescue.mjs"
+      ],
+      "readerModules": [
+        "dsh-dafeiyu-life/lib/cold-state-snapshot.mjs",
+        "dsh-dafeiyu-life/lib/portable-disaster-queue.mjs",
+        "dsh-dafeiyu-life/lib/data-backup.mjs",
+        "dsh-dafeiyu-life/lib/portable-backup-rescue.mjs",
+        "dsh-dafeiyu-life/lib/cold-maintenance.mjs"
+      ],
+      "mechanism": "stopped-instance reservation/locks and cold restore fence; restore writes owner files directly instead of owner ports",
+      "status": "offline-override",
+      "evidence": "cold-state-snapshot.mjs; portable-disaster-queue.mjs; data-backup.mjs"
+    }
+  ],
+  "multiWriterStateIds": [
+    "life.account-binding",
+    "life.account-social-overlays",
+    "life.autonomous-planner",
+    "life.backup-restore",
+    "life.bili-credential",
+    "life.candidate-queues",
+    "life.character-identity",
+    "life.cleanup-jobs",
+    "life.cold-snapshot",
+    "life.comment-cache",
+    "life.compaction-backup",
+    "life.config",
+    "life.derived-indexes",
+    "life.diagnostics",
+    "life.episodic-memory",
+    "life.first-start",
+    "life.friend-observations",
+    "life.migration-maintenance",
+    "life.other-singletons",
+    "life.owner-dm-transport",
+    "life.personality-evolution",
+    "life.portable-disaster",
+    "life.runtime-logs",
+    "life.session-integration",
+    "life.social-relationship-index",
+    "life.social-send-transactions",
+    "life.social-state",
+    "life.storage-layout",
+    "life.storage-pointer",
+    "life.video-history",
+    "onebot.logs",
+    "onebot.media-temp",
+    "onebot.trace"
+  ]
+}
