@@ -1,0 +1,5894 @@
+{
+  "schema": "h05-r5-r2.independent-recompute.v1",
+  "researchOnly": true,
+  "simulationOnly": false,
+  "methodology": {
+    "language": "python3 standard library (does not import/execute the Node evaluator)",
+    "thresholdRule": "quality.ok only; calibration precision >= 0.90 and tp > 0; max recall; same recall -> lowest qualifying threshold; positives<3 or negatives<6 -> null; tie-group AP",
+    "qualityFilter": "quality.ok rows only for calibration and test metrics; quality-rejected rows reported separately",
+    "validation": "manifest row whitelist + audio SHA-256 of 126 local files; 126 rows per file; unique/exact IDs; metadata; sampleCount vs manifest durationMs; exact window plan/coverage; 527 finite [0,1] scores per window; max(full) group mapping; cached class coverage flags; per-window RTF from actual window duration",
+    "sanitization": "no local paths and no raw audio in this output"
+  },
+  "inputHashes": {
+    "truthSha256": "bea730c50b1b4b5054a6b75918c0a9b020967de9507e1fd96fcdc833ad453d15",
+    "manifestSha256": "ded8bbbbcf973708cc3a04dc23efb626ae65bfe841c07f41df5a47d35672a903",
+    "labelsSha256": "cdd1049833c4b86127c2773ac0d14a2754b6a6d0d1798002ed5c66e699708429",
+    "aggregateSha256": "801d5ec107adde8470c181d1c88d106f020712767550f3a85cb858f168c8a40b"
+  },
+  "strictValidation": {
+    "manifest": {
+      "manifestRows": 126,
+      "uniqueManifestIds": 126,
+      "audioSha256Verified": 126,
+      "audioMismatches": 0
+    },
+    "truthRows": 126,
+    "truthCalibrationRows": 39,
+    "truthTestRows": 87,
+    "scoreFiles": 12,
+    "scoreRowsTotal": 1512,
+    "duplicateIdsTotal": 0,
+    "missingRowsTotal": 0,
+    "extraRowsTotal": 0,
+    "metadataMismatchesTotal": 0,
+    "sampleCountMaxDeviationMs": 0.5,
+    "windowsPlannedTotal": 6860,
+    "windowsScoredTotal": 6860,
+    "skippedWindowsTotal": 0,
+    "partialWindowsTotal": 44,
+    "fullScoreVectorsCheckedTotal": 6860,
+    "fullScoreEntriesCheckedTotal": 3615220,
+    "groupMappingMaxAbsError": 0.0,
+    "rtfMaxAbsError": 1.0000000000001327e-06,
+    "qualityConsistentAcrossFiles": true
+  },
+  "perFileValidation": [
+    {
+      "tag": "zipformer-small-int8-t1-w10",
+      "scoreFileSha256": "129d8a0ea481d34fa7d1e5ccfae90a79cf3c5fe5bc77314c39e7800a0726c5fd",
+      "rows": 126,
+      "duplicates": 0,
+      "missingRows": 0,
+      "extraRows": 0,
+      "metadataRowsChecked": 126,
+      "metadataMismatches": 0,
+      "sampleCountRowsChecked": 126,
+      "sampleCountMaxDeviationMs": 0.5,
+      "windowsPlanned": 143,
+      "windowsScored": 143,
+      "skippedWindows": 0,
+      "partialWindows": 8,
+      "fullScoreVectorsChecked": 143,
+      "fullScoreEntriesChecked": 75361,
+      "groupMappingWindowsChecked": 143,
+      "groupMappingMaxAbsError": 0.0,
+      "rtfWindowsChecked": 143,
+      "rtfMaxAbsError": 5.999999999999062e-07,
+      "qualityRowsChecked": 126,
+      "qualityConsistent": true
+    },
+    {
+      "tag": "ced-tiny-int8-t1-w10",
+      "scoreFileSha256": "394a3c075addb952e86d55bd8f46be95a8a77eb809466ba7e0ffd009bf7abb98",
+      "rows": 126,
+      "duplicates": 0,
+      "missingRows": 0,
+      "extraRows": 0,
+      "metadataRowsChecked": 126,
+      "metadataMismatches": 0,
+      "sampleCountRowsChecked": 126,
+      "sampleCountMaxDeviationMs": 0.5,
+      "windowsPlanned": 143,
+      "windowsScored": 143,
+      "skippedWindows": 0,
+      "partialWindows": 8,
+      "fullScoreVectorsChecked": 143,
+      "fullScoreEntriesChecked": 75361,
+      "groupMappingWindowsChecked": 143,
+      "groupMappingMaxAbsError": 0.0,
+      "rtfWindowsChecked": 143,
+      "rtfMaxAbsError": 2.0000000000054696e-07,
+      "qualityRowsChecked": 126,
+      "qualityConsistent": true
+    },
+    {
+      "tag": "ced-mini-int8-t1-w10",
+      "scoreFileSha256": "adc2bc4bd62ff8467f8061081fec156f65e3aaab975c46156f3c1c6ec482ed9b",
+      "rows": 126,
+      "duplicates": 0,
+      "missingRows": 0,
+      "extraRows": 0,
+      "metadataRowsChecked": 126,
+      "metadataMismatches": 0,
+      "sampleCountRowsChecked": 126,
+      "sampleCountMaxDeviationMs": 0.5,
+      "windowsPlanned": 143,
+      "windowsScored": 143,
+      "skippedWindows": 0,
+      "partialWindows": 8,
+      "fullScoreVectorsChecked": 143,
+      "fullScoreEntriesChecked": 75361,
+      "groupMappingWindowsChecked": 143,
+      "groupMappingMaxAbsError": 0.0,
+      "rtfWindowsChecked": 143,
+      "rtfMaxAbsError": 7.999999999995858e-07,
+      "qualityRowsChecked": 126,
+      "qualityConsistent": true
+    },
+    {
+      "tag": "ced-small-int8-t1-w10",
+      "scoreFileSha256": "f0d33531ed5bd45a32c84765df43eeeacdca9faf240f331ba8f1c4e8ff60c6aa",
+      "rows": 126,
+      "duplicates": 0,
+      "missingRows": 0,
+      "extraRows": 0,
+      "metadataRowsChecked": 126,
+      "metadataMismatches": 0,
+      "sampleCountRowsChecked": 126,
+      "sampleCountMaxDeviationMs": 0.5,
+      "windowsPlanned": 143,
+      "windowsScored": 143,
+      "skippedWindows": 0,
+      "partialWindows": 8,
+      "fullScoreVectorsChecked": 143,
+      "fullScoreEntriesChecked": 75361,
+      "groupMappingWindowsChecked": 143,
+      "groupMappingMaxAbsError": 0.0,
+      "rtfWindowsChecked": 143,
+      "rtfMaxAbsError": 9.999999999992654e-07,
+      "qualityRowsChecked": 126,
+      "qualityConsistent": true
+    },
+    {
+      "tag": "zipformer-small-int8-t1-w5",
+      "scoreFileSha256": "e6ddc9003bf55819e0ed16e4513ea60d6b7c6a9c8a9928166738acab534a1a34",
+      "rows": 126,
+      "duplicates": 0,
+      "missingRows": 0,
+      "extraRows": 0,
+      "metadataRowsChecked": 126,
+      "metadataMismatches": 0,
+      "sampleCountRowsChecked": 126,
+      "sampleCountMaxDeviationMs": 0.5,
+      "windowsPlanned": 400,
+      "windowsScored": 400,
+      "skippedWindows": 0,
+      "partialWindows": 2,
+      "fullScoreVectorsChecked": 400,
+      "fullScoreEntriesChecked": 210800,
+      "groupMappingWindowsChecked": 400,
+      "groupMappingMaxAbsError": 0.0,
+      "rtfWindowsChecked": 400,
+      "rtfMaxAbsError": 1.9999999999881224e-07,
+      "qualityRowsChecked": 126,
+      "qualityConsistent": true
+    },
+    {
+      "tag": "ced-tiny-int8-t1-w5",
+      "scoreFileSha256": "53900493017813d7501ebe695c293bc23fffa08251f0f760d25b8a3e0305044d",
+      "rows": 126,
+      "duplicates": 0,
+      "missingRows": 0,
+      "extraRows": 0,
+      "metadataRowsChecked": 126,
+      "metadataMismatches": 0,
+      "sampleCountRowsChecked": 126,
+      "sampleCountMaxDeviationMs": 0.5,
+      "windowsPlanned": 400,
+      "windowsScored": 400,
+      "skippedWindows": 0,
+      "partialWindows": 2,
+      "fullScoreVectorsChecked": 400,
+      "fullScoreEntriesChecked": 210800,
+      "groupMappingWindowsChecked": 400,
+      "groupMappingMaxAbsError": 0.0,
+      "rtfWindowsChecked": 400,
+      "rtfMaxAbsError": 1.0000000000001327e-06,
+      "qualityRowsChecked": 126,
+      "qualityConsistent": true
+    },
+    {
+      "tag": "ced-mini-int8-t1-w5",
+      "scoreFileSha256": "2fc87cb25d69eaf41196715faeb779a20c625f5f1288a203da26d54cc6c281d0",
+      "rows": 126,
+      "duplicates": 0,
+      "missingRows": 0,
+      "extraRows": 0,
+      "metadataRowsChecked": 126,
+      "metadataMismatches": 0,
+      "sampleCountRowsChecked": 126,
+      "sampleCountMaxDeviationMs": 0.5,
+      "windowsPlanned": 400,
+      "windowsScored": 400,
+      "skippedWindows": 0,
+      "partialWindows": 2,
+      "fullScoreVectorsChecked": 400,
+      "fullScoreEntriesChecked": 210800,
+      "groupMappingWindowsChecked": 400,
+      "groupMappingMaxAbsError": 0.0,
+      "rtfWindowsChecked": 400,
+      "rtfMaxAbsError": 5.999999999999062e-07,
+      "qualityRowsChecked": 126,
+      "qualityConsistent": true
+    },
+    {
+      "tag": "ced-small-int8-t1-w5",
+      "scoreFileSha256": "5997d1a7df6be5a9ceb855f81272bd2580a65da856aefbbe699cfa7b41186b26",
+      "rows": 126,
+      "duplicates": 0,
+      "missingRows": 0,
+      "extraRows": 0,
+      "metadataRowsChecked": 126,
+      "metadataMismatches": 0,
+      "sampleCountRowsChecked": 126,
+      "sampleCountMaxDeviationMs": 0.5,
+      "windowsPlanned": 400,
+      "windowsScored": 400,
+      "skippedWindows": 0,
+      "partialWindows": 2,
+      "fullScoreVectorsChecked": 400,
+      "fullScoreEntriesChecked": 210800,
+      "groupMappingWindowsChecked": 400,
+      "groupMappingMaxAbsError": 0.0,
+      "rtfWindowsChecked": 400,
+      "rtfMaxAbsError": 8.000000000004531e-07,
+      "qualityRowsChecked": 126,
+      "qualityConsistent": true
+    },
+    {
+      "tag": "zipformer-small-int8-t1-w2",
+      "scoreFileSha256": "499da178f5005aec461f7e40a41eb5bd5d7711c3b1484b73076986c7fadcfc02",
+      "rows": 126,
+      "duplicates": 0,
+      "missingRows": 0,
+      "extraRows": 0,
+      "metadataRowsChecked": 126,
+      "metadataMismatches": 0,
+      "sampleCountRowsChecked": 126,
+      "sampleCountMaxDeviationMs": 0.5,
+      "windowsPlanned": 1172,
+      "windowsScored": 1172,
+      "skippedWindows": 0,
+      "partialWindows": 1,
+      "fullScoreVectorsChecked": 1172,
+      "fullScoreEntriesChecked": 617644,
+      "groupMappingWindowsChecked": 1172,
+      "groupMappingMaxAbsError": 0.0,
+      "rtfWindowsChecked": 1172,
+      "rtfMaxAbsError": 2.0000000000575113e-07,
+      "qualityRowsChecked": 126,
+      "qualityConsistent": true
+    },
+    {
+      "tag": "ced-tiny-int8-t1-w2",
+      "scoreFileSha256": "9aead68ddbbe26cdd71d2b3f5ae40dda6e31bb3f1bcf6674cfbd528ca50d4773",
+      "rows": 126,
+      "duplicates": 0,
+      "missingRows": 0,
+      "extraRows": 0,
+      "metadataRowsChecked": 126,
+      "metadataMismatches": 0,
+      "sampleCountRowsChecked": 126,
+      "sampleCountMaxDeviationMs": 0.5,
+      "windowsPlanned": 1172,
+      "windowsScored": 1172,
+      "skippedWindows": 0,
+      "partialWindows": 1,
+      "fullScoreVectorsChecked": 1172,
+      "fullScoreEntriesChecked": 617644,
+      "groupMappingWindowsChecked": 1172,
+      "groupMappingMaxAbsError": 0.0,
+      "rtfWindowsChecked": 1172,
+      "rtfMaxAbsError": 2.0000000000054696e-07,
+      "qualityRowsChecked": 126,
+      "qualityConsistent": true
+    },
+    {
+      "tag": "ced-mini-int8-t1-w2",
+      "scoreFileSha256": "6b86157ac8ae2cf154762e1f1ff6a050cff7fd9d97f3b7191de326a0f148ec88",
+      "rows": 126,
+      "duplicates": 0,
+      "missingRows": 0,
+      "extraRows": 0,
+      "metadataRowsChecked": 126,
+      "metadataMismatches": 0,
+      "sampleCountRowsChecked": 126,
+      "sampleCountMaxDeviationMs": 0.5,
+      "windowsPlanned": 1172,
+      "windowsScored": 1172,
+      "skippedWindows": 0,
+      "partialWindows": 1,
+      "fullScoreVectorsChecked": 1172,
+      "fullScoreEntriesChecked": 617644,
+      "groupMappingWindowsChecked": 1172,
+      "groupMappingMaxAbsError": 0.0,
+      "rtfWindowsChecked": 1172,
+      "rtfMaxAbsError": 8.000000000004531e-07,
+      "qualityRowsChecked": 126,
+      "qualityConsistent": true
+    },
+    {
+      "tag": "ced-small-int8-t1-w2",
+      "scoreFileSha256": "f4c1c873bb0678a2dc28474abf27c8fb69ef465b4e454c6099df0d31c29bb9b0",
+      "rows": 126,
+      "duplicates": 0,
+      "missingRows": 0,
+      "extraRows": 0,
+      "metadataRowsChecked": 126,
+      "metadataMismatches": 0,
+      "sampleCountRowsChecked": 126,
+      "sampleCountMaxDeviationMs": 0.5,
+      "windowsPlanned": 1172,
+      "windowsScored": 1172,
+      "skippedWindows": 0,
+      "partialWindows": 1,
+      "fullScoreVectorsChecked": 1172,
+      "fullScoreEntriesChecked": 617644,
+      "groupMappingWindowsChecked": 1172,
+      "groupMappingMaxAbsError": 0.0,
+      "rtfWindowsChecked": 1172,
+      "rtfMaxAbsError": 2.0000000000054696e-07,
+      "qualityRowsChecked": 126,
+      "qualityConsistent": true
+    }
+  ],
+  "evaluations": [
+    {
+      "tag": "zipformer-small-int8-t1-w10",
+      "candidate": "zipformer-small-int8",
+      "threads": 1,
+      "windowSeconds": 10,
+      "scoreFileSha256": "129d8a0ea481d34fa7d1e5ccfae90a79cf3c5fe5bc77314c39e7800a0726c5fd",
+      "rows": {
+        "total": 126,
+        "cal": 39,
+        "test": 87,
+        "calQualityOk": 37,
+        "testQualityOk": 81,
+        "calQualityRejected": 2,
+        "testQualityRejected": 6,
+        "testQualityRejectedScenarios": [
+          "clipped-low-quality",
+          "digital-silence",
+          "duration-coverage",
+          "very-low-level-quality"
+        ]
+      },
+      "computeMs": {
+        "n": 143,
+        "p50": 130.245,
+        "p95": 137.824
+      },
+      "rtf": {
+        "n": 143,
+        "p50": 0.013,
+        "p95": 0.014,
+        "min": 0.01238,
+        "max": 0.021182,
+        "nominalWindowSeconds": 10,
+        "partialWindowCount": 8
+      },
+      "rssMiB": {
+        "first": 218.4,
+        "last": 389.4,
+        "min": 218.4,
+        "max": 389.4,
+        "slopeKiBPerRow": 1400.5,
+        "gcFirst": 218.5,
+        "gcLast": 389.4,
+        "gcSlopeKiBPerRow": 1399.6,
+        "gcAvailable": true,
+        "gcRows": 126
+      },
+      "groups": {
+        "wind": {
+          "apTest": 0.245786,
+          "apCal": 0.372568,
+          "testSupport": 20,
+          "calibrationSupport": 10,
+          "thresholdCal": null,
+          "calibration": {
+            "threshold": null,
+            "reason": "no-threshold-meets-exploratory-calibration-precision-floor",
+            "positives": 10,
+            "negatives": 27,
+            "observedScoreRows": 37,
+            "unknownScoreRows": 0
+          },
+          "test": {
+            "threshold": null,
+            "predictedPositive": 0,
+            "tp": 0,
+            "fp": 0,
+            "fn": 20,
+            "tn": 61,
+            "unknown": 0,
+            "precision": null,
+            "recall": 0.0,
+            "f1": 0
+          },
+          "positiveScoreDist": {
+            "n": 20,
+            "min": 0.001389,
+            "p50": 0.002,
+            "p90": 0.008,
+            "max": 0.012738
+          },
+          "negativeScoreDist": {
+            "n": 61,
+            "min": 1e-05,
+            "p50": 0.004,
+            "p90": 0.011,
+            "max": 0.038106
+          }
+        },
+        "rain": {
+          "apTest": 0.597815,
+          "apCal": 0.481232,
+          "testSupport": 34,
+          "calibrationSupport": 10,
+          "thresholdCal": null,
+          "calibration": {
+            "threshold": null,
+            "reason": "no-threshold-meets-exploratory-calibration-precision-floor",
+            "positives": 10,
+            "negatives": 27,
+            "observedScoreRows": 37,
+            "unknownScoreRows": 0
+          },
+          "test": {
+            "threshold": null,
+            "predictedPositive": 0,
+            "tp": 0,
+            "fp": 0,
+            "fn": 34,
+            "tn": 47,
+            "unknown": 0,
+            "precision": null,
+            "recall": 0.0,
+            "f1": 0
+          },
+          "positiveScoreDist": {
+            "n": 34,
+            "min": 0.000348,
+            "p50": 0.002,
+            "p90": 0.005,
+            "max": 0.005741
+          },
+          "negativeScoreDist": {
+            "n": 47,
+            "min": 1e-06,
+            "p50": 0.001,
+            "p90": 0.014,
+            "max": 0.026737
+          }
+        },
+        "water": {
+          "apTest": 1.0,
+          "apCal": 1.0,
+          "testSupport": 6,
+          "calibrationSupport": 4,
+          "thresholdCal": 0.12311965,
+          "calibration": {
+            "threshold": 0.12311965,
+            "calibrationPrecision": 1.0,
+            "calibrationRecall": 1.0,
+            "calibrationTp": 4,
+            "calibrationFp": 0,
+            "calibrationFn": 0,
+            "rule": "h48-aligned: quality.ok rows; precision>=0.90 & tp>0; max recall; same recall -> lowest qualifying threshold",
+            "positives": 4,
+            "negatives": 33,
+            "observedScoreRows": 37,
+            "unknownScoreRows": 0
+          },
+          "test": {
+            "threshold": 0.12311965,
+            "predictedPositive": 6,
+            "tp": 6,
+            "fp": 0,
+            "fn": 0,
+            "tn": 75,
+            "unknown": 0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0
+          },
+          "positiveScoreDist": {
+            "n": 6,
+            "min": 0.163842,
+            "p50": 0.218,
+            "p90": 0.394,
+            "max": 0.394174
+          },
+          "negativeScoreDist": {
+            "n": 75,
+            "min": 1.1e-05,
+            "p50": 0.009,
+            "p90": 0.028,
+            "max": 0.050593
+          }
+        },
+        "speech": {
+          "apTest": 1.0,
+          "apCal": 1.0,
+          "testSupport": 10,
+          "calibrationSupport": 7,
+          "thresholdCal": 0.91589057,
+          "calibration": {
+            "threshold": 0.91589057,
+            "calibrationPrecision": 1.0,
+            "calibrationRecall": 1.0,
+            "calibrationTp": 7,
+            "calibrationFp": 0,
+            "calibrationFn": 0,
+            "rule": "h48-aligned: quality.ok rows; precision>=0.90 & tp>0; max recall; same recall -> lowest qualifying threshold",
+            "positives": 7,
+            "negatives": 30,
+            "observedScoreRows": 37,
+            "unknownScoreRows": 0
+          },
+          "test": {
+            "threshold": 0.91589057,
+            "predictedPositive": 8,
+            "tp": 8,
+            "fp": 0,
+            "fn": 2,
+            "tn": 71,
+            "unknown": 0,
+            "precision": 1.0,
+            "recall": 0.8,
+            "f1": 0.8889
+          },
+          "positiveScoreDist": {
+            "n": 10,
+            "min": 0.902426,
+            "p50": 0.963,
+            "p90": 0.973,
+            "max": 0.972582
+          },
+          "negativeScoreDist": {
+            "n": 71,
+            "min": 0.001375,
+            "p50": 0.01,
+            "p90": 0.032,
+            "max": 0.073411
+          }
+        },
+        "music": {
+          "apTest": 0.735776,
+          "apCal": 0.93254,
+          "testSupport": 32,
+          "calibrationSupport": 7,
+          "thresholdCal": 0.35380375,
+          "calibration": {
+            "threshold": 0.35380375,
+            "calibrationPrecision": 1.0,
+            "calibrationRecall": 0.7143,
+            "calibrationTp": 5,
+            "calibrationFp": 0,
+            "calibrationFn": 2,
+            "rule": "h48-aligned: quality.ok rows; precision>=0.90 & tp>0; max recall; same recall -> lowest qualifying threshold",
+            "positives": 7,
+            "negatives": 30,
+            "observedScoreRows": 37,
+            "unknownScoreRows": 0
+          },
+          "test": {
+            "threshold": 0.35380375,
+            "predictedPositive": 10,
+            "tp": 9,
+            "fp": 1,
+            "fn": 23,
+            "tn": 48,
+            "unknown": 0,
+            "precision": 0.9,
+            "recall": 0.2813,
+            "f1": 0.4286
+          },
+          "positiveScoreDist": {
+            "n": 32,
+            "min": 0.002461,
+            "p50": 0.018,
+            "p90": 0.808,
+            "max": 0.826531
+          },
+          "negativeScoreDist": {
+            "n": 49,
+            "min": 0.00014,
+            "p50": 0.002,
+            "p90": 0.221,
+            "max": 0.366458
+          }
+        },
+        "other": {
+          "apTest": 0.930556,
+          "apCal": 0.840909,
+          "testSupport": 6,
+          "calibrationSupport": 4,
+          "thresholdCal": 0.0047237,
+          "calibration": {
+            "threshold": 0.0047237,
+            "calibrationPrecision": 1.0,
+            "calibrationRecall": 0.75,
+            "calibrationTp": 3,
+            "calibrationFp": 0,
+            "calibrationFn": 1,
+            "rule": "h48-aligned: quality.ok rows; precision>=0.90 & tp>0; max recall; same recall -> lowest qualifying threshold",
+            "positives": 4,
+            "negatives": 33,
+            "observedScoreRows": 37,
+            "unknownScoreRows": 0
+          },
+          "test": {
+            "threshold": 0.0047237,
+            "predictedPositive": 9,
+            "tp": 6,
+            "fp": 3,
+            "fn": 0,
+            "tn": 72,
+            "unknown": 0,
+            "precision": 0.6667,
+            "recall": 1.0,
+            "f1": 0.8
+          },
+          "positiveScoreDist": {
+            "n": 6,
+            "min": 0.006573,
+            "p50": 0.01,
+            "p90": 0.012,
+            "max": 0.011522
+          },
+          "negativeScoreDist": {
+            "n": 75,
+            "min": 7e-06,
+            "p50": 0.001,
+            "p90": 0.004,
+            "max": 0.00912
+          }
+        }
+      },
+      "weakBackgroundMusic": {
+        "musicThreshold": 0.35380375,
+        "cleanBackgroundN": 12,
+        "cleanBackgroundMax": 0.00341,
+        "allTestMusicNegativeN": 55,
+        "allTestMusicNegativeMax": 0.366458,
+        "qualityOkTestMusicNegativeN": 49,
+        "qualityOkTestMusicNegativeMax": 0.366458,
+        "byDb": {
+          "-12": {
+            "n": 4,
+            "qualityOk": 4,
+            "qualityRejected": 0,
+            "unknownScore": 0,
+            "thresholdUnavailable": 0,
+            "detectedAtCalThreshold": 0,
+            "missed": 4,
+            "belowThreshold": 4,
+            "musicScoreMin": 0.0182,
+            "musicScoreMedian": 0.045,
+            "musicScoreMax": 0.053847,
+            "aboveCleanBackgroundMax": "4/4",
+            "aboveAllTestMusicNegativeMax": "0/4",
+            "aboveQualityOkTestMusicNegativeMax": "0/4"
+          },
+          "-18": {
+            "n": 4,
+            "qualityOk": 4,
+            "qualityRejected": 0,
+            "unknownScore": 0,
+            "thresholdUnavailable": 0,
+            "detectedAtCalThreshold": 0,
+            "missed": 4,
+            "belowThreshold": 4,
+            "musicScoreMin": 0.00389,
+            "musicScoreMedian": 0.005,
+            "musicScoreMax": 0.010669,
+            "aboveCleanBackgroundMax": "4/4",
+            "aboveAllTestMusicNegativeMax": "0/4",
+            "aboveQualityOkTestMusicNegativeMax": "0/4"
+          },
+          "-24": {
+            "n": 4,
+            "qualityOk": 4,
+            "qualityRejected": 0,
+            "unknownScore": 0,
+            "thresholdUnavailable": 0,
+            "detectedAtCalThreshold": 0,
+            "missed": 4,
+            "belowThreshold": 4,
+            "musicScoreMin": 0.002668,
+            "musicScoreMedian": 0.004,
+            "musicScoreMax": 0.003893,
+            "aboveCleanBackgroundMax": "2/4",
+            "aboveAllTestMusicNegativeMax": "0/4",
+            "aboveQualityOkTestMusicNegativeMax": "0/4"
+          },
+          "-30": {
+            "n": 4,
+            "qualityOk": 4,
+            "qualityRejected": 0,
+            "unknownScore": 0,
+            "thresholdUnavailable": 0,
+            "detectedAtCalThreshold": 0,
+            "missed": 4,
+            "belowThreshold": 4,
+            "musicScoreMin": 0.002464,
+            "musicScoreMedian": 0.003,
+            "musicScoreMax": 0.004324,
+            "aboveCleanBackgroundMax": "1/4",
+            "aboveAllTestMusicNegativeMax": "0/4",
+            "aboveQualityOkTestMusicNegativeMax": "0/4"
+          },
+          "-36": {
+            "n": 4,
+            "qualityOk": 4,
+            "qualityRejected": 0,
+            "unknownScore": 0,
+            "thresholdUnavailable": 0,
+            "detectedAtCalThreshold": 0,
+            "missed": 4,
+            "belowThreshold": 4,
+            "musicScoreMin": 0.002461,
+            "musicScoreMedian": 0.003,
+            "musicScoreMax": 0.004413,
+            "aboveCleanBackgroundMax": "1/4",
+            "aboveAllTestMusicNegativeMax": "0/4",
+            "aboveQualityOkTestMusicNegativeMax": "0/4"
+          }
+        },
+        "totals": {
+          "n": 20,
+          "qualityOk": 20,
+          "detectedAtCalThreshold": 0,
+          "missed": 20
+        }
+      },
+      "mixed": {
+        "mixed-wind-rain": {
+          "n": 4,
+          "qualityOk": 4,
+          "labels": [
+            "rain",
+            "wind"
+          ],
+          "bothDetected": 0,
+          "structurallyUndetectable": true,
+          "missingThresholdGroups": [
+            "rain",
+            "wind"
+          ],
+          "note": "0/4 is structural: no calibration threshold exists for rain, wind"
+        },
+        "mixed-rain-speech": {
+          "n": 4,
+          "qualityOk": 4,
+          "labels": [
+            "rain",
+            "speech"
+          ],
+          "bothDetected": 0,
+          "structurallyUndetectable": true,
+          "missingThresholdGroups": [
+            "rain"
+          ],
+          "note": "0/4 is structural: no calibration threshold exists for rain"
+        },
+        "mixed-wind-music": {
+          "n": 4,
+          "qualityOk": 4,
+          "labels": [
+            "music",
+            "wind"
+          ],
+          "bothDetected": 0,
+          "structurallyUndetectable": true,
+          "missingThresholdGroups": [
+            "wind"
+          ],
+          "note": "0/4 is structural: no calibration threshold exists for wind"
+        }
+      }
+    },
+    {
+      "tag": "ced-tiny-int8-t1-w10",
+      "candidate": "ced-tiny-int8",
+      "threads": 1,
+      "windowSeconds": 10,
+      "scoreFileSha256": "394a3c075addb952e86d55bd8f46be95a8a77eb809466ba7e0ffd009bf7abb98",
+      "rows": {
+        "total": 126,
+        "cal": 39,
+        "test": 87,
+        "calQualityOk": 37,
+        "testQualityOk": 81,
+        "calQualityRejected": 2,
+        "testQualityRejected": 6,
+        "testQualityRejectedScenarios": [
+          "clipped-low-quality",
+          "digital-silence",
+          "duration-coverage",
+          "very-low-level-quality"
+        ]
+      },
+      "computeMs": {
+        "n": 143,
+        "p50": 24.494,
+        "p95": 25.627
+      },
+      "rtf": {
+        "n": 143,
+        "p50": 0.002,
+        "p95": 0.003,
+        "min": 0.002399,
+        "max": 0.005024,
+        "nominalWindowSeconds": 10,
+        "partialWindowCount": 8
+      },
+      "rssMiB": {
+        "first": 88.2,
+        "last": 219.1,
+        "min": 88.2,
+        "max": 219.1,
+        "slopeKiBPerRow": 1072.4,
+        "gcFirst": 88.3,
+        "gcLast": 219.1,
+        "gcSlopeKiBPerRow": 1071.6,
+        "gcAvailable": true,
+        "gcRows": 126
+      },
+      "groups": {
+        "wind": {
+          "apTest": 0.610422,
+          "apCal": 0.473999,
+          "testSupport": 20,
+          "calibrationSupport": 10,
+          "thresholdCal": null,
+          "calibration": {
+            "threshold": null,
+            "reason": "no-threshold-meets-exploratory-calibration-precision-floor",
+            "positives": 10,
+            "negatives": 27,
+            "observedScoreRows": 37,
+            "unknownScoreRows": 0
+          },
+          "test": {
+            "threshold": null,
+            "predictedPositive": 0,
+            "tp": 0,
+            "fp": 0,
+            "fn": 20,
+            "tn": 61,
+            "unknown": 0,
+            "precision": null,
+            "recall": 0.0,
+            "f1": 0
+          },
+          "positiveScoreDist": {
+            "n": 20,
+            "min": 0.002148,
+            "p50": 0.005,
+            "p90": 0.013,
+            "max": 0.016647
+          },
+          "negativeScoreDist": {
+            "n": 61,
+            "min": 0.0,
+            "p50": 0.0,
+            "p90": 0.004,
+            "max": 0.015894
+          }
+        },
+        "rain": {
+          "apTest": 0.994204,
+          "apCal": 1.0,
+          "testSupport": 34,
+          "calibrationSupport": 10,
+          "thresholdCal": 0.00054353,
+          "calibration": {
+            "threshold": 0.00054353,
+            "calibrationPrecision": 0.9091,
+            "calibrationRecall": 1.0,
+            "calibrationTp": 10,
+            "calibrationFp": 1,
+            "calibrationFn": 0,
+            "rule": "h48-aligned: quality.ok rows; precision>=0.90 & tp>0; max recall; same recall -> lowest qualifying threshold",
+            "positives": 10,
+            "negatives": 27,
+            "observedScoreRows": 37,
+            "unknownScoreRows": 0
+          },
+          "test": {
+            "threshold": 0.00054353,
+            "predictedPositive": 37,
+            "tp": 34,
+            "fp": 3,
+            "fn": 0,
+            "tn": 44,
+            "unknown": 0,
+            "precision": 0.9189,
+            "recall": 1.0,
+            "f1": 0.9577
+          },
+          "positiveScoreDist": {
+            "n": 34,
+            "min": 0.000579,
+            "p50": 0.001,
+            "p90": 0.005,
+            "max": 0.005889
+          },
+          "negativeScoreDist": {
+            "n": 47,
+            "min": 0.0,
+            "p50": 0.0,
+            "p90": 0.001,
+            "max": 0.000886
+          }
+        },
+        "water": {
+          "apTest": 0.396513,
+          "apCal": 0.304915,
+          "testSupport": 6,
+          "calibrationSupport": 4,
+          "thresholdCal": null,
+          "calibration": {
+            "threshold": null,
+            "reason": "no-threshold-meets-exploratory-calibration-precision-floor",
+            "positives": 4,
+            "negatives": 33,
+            "observedScoreRows": 37,
+            "unknownScoreRows": 0
+          },
+          "test": {
+            "threshold": null,
+            "predictedPositive": 0,
+            "tp": 0,
+            "fp": 0,
+            "fn": 6,
+            "tn": 75,
+            "unknown": 0,
+            "precision": null,
+            "recall": 0.0,
+            "f1": 0
+          },
+          "positiveScoreDist": {
+            "n": 6,
+            "min": 0.063094,
+            "p50": 0.101,
+            "p90": 0.129,
+            "max": 0.128819
+          },
+          "negativeScoreDist": {
+            "n": 75,
+            "min": 1e-06,
+            "p50": 0.022,
+            "p90": 0.094,
+            "max": 0.137631
+          }
+        },
+        "speech": {
+          "apTest": 1.0,
+          "apCal": 1.0,
+          "testSupport": 10,
+          "calibrationSupport": 7,
+          "thresholdCal": 0.53180373,
+          "calibration": {
+            "threshold": 0.53180373,
+            "calibrationPrecision": 1.0,
+            "calibrationRecall": 1.0,
+            "calibrationTp": 7,
+            "calibrationFp": 0,
+            "calibrationFn": 0,
+            "rule": "h48-aligned: quality.ok rows; precision>=0.90 & tp>0; max recall; same recall -> lowest qualifying threshold",
+            "positives": 7,
+            "negatives": 30,
+            "observedScoreRows": 37,
+            "unknownScoreRows": 0
+          },
+          "test": {
+            "threshold": 0.53180373,
+            "predictedPositive": 9,
+            "tp": 9,
+            "fp": 0,
+            "fn": 1,
+            "tn": 71,
+            "unknown": 0,
+            "precision": 1.0,
+            "recall": 0.9,
+            "f1": 0.9474
+          },
+          "positiveScoreDist": {
+            "n": 10,
+            "min": 0.511215,
+            "p50": 0.624,
+            "p90": 0.662,
+            "max": 0.662192
+          },
+          "negativeScoreDist": {
+            "n": 71,
+            "min": 0.003513,
+            "p50": 0.013,
+            "p90": 0.023,
+            "max": 0.06374
+          }
+        },
+        "music": {
+          "apTest": 0.742314,
+          "apCal": 1.0,
+          "testSupport": 32,
+          "calibrationSupport": 7,
+          "thresholdCal": 0.41748339,
+          "calibration": {
+            "threshold": 0.41748339,
+            "calibrationPrecision": 1.0,
+            "calibrationRecall": 1.0,
+            "calibrationTp": 7,
+            "calibrationFp": 0,
+            "calibrationFn": 0,
+            "rule": "h48-aligned: quality.ok rows; precision>=0.90 & tp>0; max recall; same recall -> lowest qualifying threshold",
+            "positives": 7,
+            "negatives": 30,
+            "observedScoreRows": 37,
+            "unknownScoreRows": 0
+          },
+          "test": {
+            "threshold": 0.41748339,
+            "predictedPositive": 12,
+            "tp": 12,
+            "fp": 0,
+            "fn": 20,
+            "tn": 49,
+            "unknown": 0,
+            "precision": 1.0,
+            "recall": 0.375,
+            "f1": 0.5455
+          },
+          "positiveScoreDist": {
+            "n": 32,
+            "min": 0.022064,
+            "p50": 0.125,
+            "p90": 0.679,
+            "max": 0.703073
+          },
+          "negativeScoreDist": {
+            "n": 49,
+            "min": 0.000963,
+            "p50": 0.022,
+            "p90": 0.201,
+            "max": 0.403969
+          }
+        },
+        "other": {
+          "apTest": 1.0,
+          "apCal": 1.0,
+          "testSupport": 6,
+          "calibrationSupport": 4,
+          "thresholdCal": 0.04769272,
+          "calibration": {
+            "threshold": 0.04769272,
+            "calibrationPrecision": 1.0,
+            "calibrationRecall": 1.0,
+            "calibrationTp": 4,
+            "calibrationFp": 0,
+            "calibrationFn": 0,
+            "rule": "h48-aligned: quality.ok rows; precision>=0.90 & tp>0; max recall; same recall -> lowest qualifying threshold",
+            "positives": 4,
+            "negatives": 33,
+            "observedScoreRows": 37,
+            "unknownScoreRows": 0
+          },
+          "test": {
+            "threshold": 0.04769272,
+            "predictedPositive": 4,
+            "tp": 4,
+            "fp": 0,
+            "fn": 2,
+            "tn": 75,
+            "unknown": 0,
+            "precision": 1.0,
+            "recall": 0.6667,
+            "f1": 0.8
+          },
+          "positiveScoreDist": {
+            "n": 6,
+            "min": 0.037892,
+            "p50": 0.05,
+            "p90": 0.086,
+            "max": 0.0857
+          },
+          "negativeScoreDist": {
+            "n": 75,
+            "min": 2e-06,
+            "p50": 0.0,
+            "p90": 0.0,
+            "max": 0.000735
+          }
+        }
+      },
+      "weakBackgroundMusic": {
+        "musicThreshold": 0.41748339,
+        "cleanBackgroundN": 12,
+        "cleanBackgroundMax": 0.044626,
+        "allTestMusicNegativeN": 55,
+        "allTestMusicNegativeMax": 0.403969,
+        "qualityOkTestMusicNegativeN": 49,
+        "qualityOkTestMusicNegativeMax": 0.403969,
+        "byDb": {
+          "-12": {
+            "n": 4,
+            "qualityOk": 4,
+            "qualityRejected": 0,
+            "unknownScore": 0,
+            "thresholdUnavailable": 0,
+            "detectedAtCalThreshold": 0,
+            "missed": 4,
+            "belowThreshold": 4,
+            "musicScoreMin": 0.125117,
+            "musicScoreMedian": 0.191,
+            "musicScoreMax": 0.21185,
+            "aboveCleanBackgroundMax": "4/4",
+            "aboveAllTestMusicNegativeMax": "0/4",
+            "aboveQualityOkTestMusicNegativeMax": "0/4"
+          },
+          "-18": {
+            "n": 4,
+            "qualityOk": 4,
+            "qualityRejected": 0,
+            "unknownScore": 0,
+            "thresholdUnavailable": 0,
+            "detectedAtCalThreshold": 0,
+            "missed": 4,
+            "belowThreshold": 4,
+            "musicScoreMin": 0.036652,
+            "musicScoreMedian": 0.082,
+            "musicScoreMax": 0.092687,
+            "aboveCleanBackgroundMax": "3/4",
+            "aboveAllTestMusicNegativeMax": "0/4",
+            "aboveQualityOkTestMusicNegativeMax": "0/4"
+          },
+          "-24": {
+            "n": 4,
+            "qualityOk": 4,
+            "qualityRejected": 0,
+            "unknownScore": 0,
+            "thresholdUnavailable": 0,
+            "detectedAtCalThreshold": 0,
+            "missed": 4,
+            "belowThreshold": 4,
+            "musicScoreMin": 0.02343,
+            "musicScoreMedian": 0.032,
+            "musicScoreMax": 0.03952,
+            "aboveCleanBackgroundMax": "0/4",
+            "aboveAllTestMusicNegativeMax": "0/4",
+            "aboveQualityOkTestMusicNegativeMax": "0/4"
+          },
+          "-30": {
+            "n": 4,
+            "qualityOk": 4,
+            "qualityRejected": 0,
+            "unknownScore": 0,
+            "thresholdUnavailable": 0,
+            "detectedAtCalThreshold": 0,
+            "missed": 4,
+            "belowThreshold": 4,
+            "musicScoreMin": 0.022064,
+            "musicScoreMedian": 0.029,
+            "musicScoreMax": 0.040253,
+            "aboveCleanBackgroundMax": "0/4",
+            "aboveAllTestMusicNegativeMax": "0/4",
+            "aboveQualityOkTestMusicNegativeMax": "0/4"
+          },
+          "-36": {
+            "n": 4,
+            "qualityOk": 4,
+            "qualityRejected": 0,
+            "unknownScore": 0,
+            "thresholdUnavailable": 0,
+            "detectedAtCalThreshold": 0,
+            "missed": 4,
+            "belowThreshold": 4,
+            "musicScoreMin": 0.022146,
+            "musicScoreMedian": 0.03,
+            "musicScoreMax": 0.038073,
+            "aboveCleanBackgroundMax": "0/4",
+            "aboveAllTestMusicNegativeMax": "0/4",
+            "aboveQualityOkTestMusicNegativeMax": "0/4"
+          }
+        },
+        "totals": {
+          "n": 20,
+          "qualityOk": 20,
+          "detectedAtCalThreshold": 0,
+          "missed": 20
+        }
+      },
+      "mixed": {
+        "mixed-wind-rain": {
+          "n": 4,
+          "qualityOk": 4,
+          "labels": [
+            "rain",
+            "wind"
+          ],
+          "bothDetected": 0,
+          "structurallyUndetectable": true,
+          "missingThresholdGroups": [
+            "wind"
+          ],
+          "note": "0/4 is structural: no calibration threshold exists for wind"
+        },
+        "mixed-rain-speech": {
+          "n": 4,
+          "qualityOk": 4,
+          "labels": [
+            "rain",
+            "speech"
+          ],
+          "bothDetected": 3,
+          "structurallyUndetectable": false,
+          "missingThresholdGroups": [],
+          "note": "both expected groups have calibration thresholds"
+        },
+        "mixed-wind-music": {
+          "n": 4,
+          "qualityOk": 4,
+          "labels": [
+            "music",
+            "wind"
+          ],
+          "bothDetected": 0,
+          "structurallyUndetectable": true,
+          "missingThresholdGroups": [
+            "wind"
+          ],
+          "note": "0/4 is structural: no calibration threshold exists for wind"
+        }
+      }
+    },
+    {
+      "tag": "ced-mini-int8-t1-w10",
+      "candidate": "ced-mini-int8",
+      "threads": 1,
+      "windowSeconds": 10,
+      "scoreFileSha256": "adc2bc4bd62ff8467f8061081fec156f65e3aaab975c46156f3c1c6ec482ed9b",
+      "rows": {
+        "total": 126,
+        "cal": 39,
+        "test": 87,
+        "calQualityOk": 37,
+        "testQualityOk": 81,
+        "calQualityRejected": 2,
+        "testQualityRejected": 6,
+        "testQualityRejectedScenarios": [
+          "clipped-low-quality",
+          "digital-silence",
+          "duration-coverage",
+          "very-low-level-quality"
+        ]
+      },
+      "computeMs": {
+        "n": 143,
+        "p50": 33.075,
+        "p95": 35.232
+      },
+      "rtf": {
+        "n": 143,
+        "p50": 0.003,
+        "p95": 0.004,
+        "min": 0.0031558,
+        "max": 0.006496,
+        "nominalWindowSeconds": 10,
+        "partialWindowCount": 8
+      },
+      "rssMiB": {
+        "first": 92.2,
+        "last": 225.3,
+        "min": 92.2,
+        "max": 225.3,
+        "slopeKiBPerRow": 1089.8,
+        "gcFirst": 92.4,
+        "gcLast": 225.3,
+        "gcSlopeKiBPerRow": 1088.7,
+        "gcAvailable": true,
+        "gcRows": 126
+      },
+      "groups": {
+        "wind": {
+          "apTest": 0.57844,
+          "apCal": 0.53177,
+          "testSupport": 20,
+          "calibrationSupport": 10,
+          "thresholdCal": null,
+          "calibration": {
+            "threshold": null,
+            "reason": "no-threshold-meets-exploratory-calibration-precision-floor",
+            "positives": 10,
+            "negatives": 27,
+            "observedScoreRows": 37,
+            "unknownScoreRows": 0
+          },
+          "test": {
+            "threshold": null,
+            "predictedPositive": 0,
+            "tp": 0,
+            "fp": 0,
+            "fn": 20,
+            "tn": 61,
+            "unknown": 0,
+            "precision": null,
+            "recall": 0.0,
+            "f1": 0
+          },
+          "positiveScoreDist": {
+            "n": 20,
+            "min": 0.00432,
+            "p50": 0.011,
+            "p90": 0.02,
+            "max": 0.021827
+          },
+          "negativeScoreDist": {
+            "n": 61,
+            "min": 0.0,
+            "p50": 0.001,
+            "p90": 0.005,
+            "max": 0.043503
+          }
+        },
+        "rain": {
+          "apTest": 0.887857,
+          "apCal": 1.0,
+          "testSupport": 34,
+          "calibrationSupport": 10,
+          "thresholdCal": 0.00070938,
+          "calibration": {
+            "threshold": 0.00070938,
+            "calibrationPrecision": 0.9091,
+            "calibrationRecall": 1.0,
+            "calibrationTp": 10,
+            "calibrationFp": 1,
+            "calibrationFn": 0,
+            "rule": "h48-aligned: quality.ok rows; precision>=0.90 & tp>0; max recall; same recall -> lowest qualifying threshold",
+            "positives": 10,
+            "negatives": 27,
+            "observedScoreRows": 37,
+            "unknownScoreRows": 0
+          },
+          "test": {
+            "threshold": 0.00070938,
+            "predictedPositive": 38,
+            "tp": 30,
+            "fp": 8,
+            "fn": 4,
+            "tn": 39,
+            "unknown": 0,
+            "precision": 0.7895,
+            "recall": 0.8824,
+            "f1": 0.8334
+          },
+          "positiveScoreDist": {
+            "n": 34,
+            "min": 9.3e-05,
+            "p50": 0.001,
+            "p90": 0.005,
+            "max": 0.009717
+          },
+          "negativeScoreDist": {
+            "n": 47,
+            "min": 0.0,
+            "p50": 0.0,
+            "p90": 0.001,
+            "max": 0.001596
+          }
+        },
+        "water": {
+          "apTest": 0.129797,
+          "apCal": 0.17549,
+          "testSupport": 6,
+          "calibrationSupport": 4,
+          "thresholdCal": null,
+          "calibration": {
+            "threshold": null,
+            "reason": "no-threshold-meets-exploratory-calibration-precision-floor",
+            "positives": 4,
+            "negatives": 33,
+            "observedScoreRows": 37,
+            "unknownScoreRows": 0
+          },
+          "test": {
+            "threshold": null,
+            "predictedPositive": 0,
+            "tp": 0,
+            "fp": 0,
+            "fn": 6,
+            "tn": 75,
+            "unknown": 0,
+            "precision": null,
+            "recall": 0.0,
+            "f1": 0
+          },
+          "positiveScoreDist": {
+            "n": 6,
+            "min": 0.029501,
+            "p50": 0.058,
+            "p90": 0.066,
+            "max": 0.066255
+          },
+          "negativeScoreDist": {
+            "n": 75,
+            "min": 0.0,
+            "p50": 0.021,
+            "p90": 0.076,
+            "max": 0.124176
+          }
+        },
+        "speech": {
+          "apTest": 1.0,
+          "apCal": 1.0,
+          "testSupport": 10,
+          "calibrationSupport": 7,
+          "thresholdCal": 0.44381908,
+          "calibration": {
+            "threshold": 0.44381908,
+            "calibrationPrecision": 1.0,
+            "calibrationRecall": 1.0,
+            "calibrationTp": 7,
+            "calibrationFp": 0,
+            "calibrationFn": 0,
+            "rule": "h48-aligned: quality.ok rows; precision>=0.90 & tp>0; max recall; same recall -> lowest qualifying threshold",
+            "positives": 7,
+            "negatives": 30,
+            "observedScoreRows": 37,
+            "unknownScoreRows": 0
+          },
+          "test": {
+            "threshold": 0.44381908,
+            "predictedPositive": 9,
+            "tp": 9,
+            "fp": 0,
+            "fn": 1,
+            "tn": 71,
+            "unknown": 0,
+            "precision": 1.0,
+            "recall": 0.9,
+            "f1": 0.9474
+          },
+          "positiveScoreDist": {
+            "n": 10,
+            "min": 0.405496,
+            "p50": 0.61,
+            "p90": 0.636,
+            "max": 0.635894
+          },
+          "negativeScoreDist": {
+            "n": 71,
+            "min": 0.002822,
+            "p50": 0.011,
+            "p90": 0.018,
+            "max": 0.038372
+          }
+        },
+        "music": {
+          "apTest": 0.716597,
+          "apCal": 1.0,
+          "testSupport": 32,
+          "calibrationSupport": 7,
+          "thresholdCal": 0.54207098,
+          "calibration": {
+            "threshold": 0.54207098,
+            "calibrationPrecision": 1.0,
+            "calibrationRecall": 1.0,
+            "calibrationTp": 7,
+            "calibrationFp": 0,
+            "calibrationFn": 0,
+            "rule": "h48-aligned: quality.ok rows; precision>=0.90 & tp>0; max recall; same recall -> lowest qualifying threshold",
+            "positives": 7,
+            "negatives": 30,
+            "observedScoreRows": 37,
+            "unknownScoreRows": 0
+          },
+          "test": {
+            "threshold": 0.54207098,
+            "predictedPositive": 11,
+            "tp": 11,
+            "fp": 0,
+            "fn": 21,
+            "tn": 49,
+            "unknown": 0,
+            "precision": 1.0,
+            "recall": 0.3438,
+            "f1": 0.5117
+          },
+          "positiveScoreDist": {
+            "n": 32,
+            "min": 0.016634,
+            "p50": 0.115,
+            "p90": 0.721,
+            "max": 0.730179
+          },
+          "negativeScoreDist": {
+            "n": 49,
+            "min": 0.001435,
+            "p50": 0.016,
+            "p90": 0.282,
+            "max": 0.446104
+          }
+        },
+        "other": {
+          "apTest": 1.0,
+          "apCal": 1.0,
+          "testSupport": 6,
+          "calibrationSupport": 4,
+          "thresholdCal": 0.08986485,
+          "calibration": {
+            "threshold": 0.08986485,
+            "calibrationPrecision": 1.0,
+            "calibrationRecall": 1.0,
+            "calibrationTp": 4,
+            "calibrationFp": 0,
+            "calibrationFn": 0,
+            "rule": "h48-aligned: quality.ok rows; precision>=0.90 & tp>0; max recall; same recall -> lowest qualifying threshold",
+            "positives": 4,
+            "negatives": 33,
+            "observedScoreRows": 37,
+            "unknownScoreRows": 0
+          },
+          "test": {
+            "threshold": 0.08986485,
+            "predictedPositive": 3,
+            "tp": 3,
+            "fp": 0,
+            "fn": 3,
+            "tn": 75,
+            "unknown": 0,
+            "precision": 1.0,
+            "recall": 0.5,
+            "f1": 0.6667
+          },
+          "positiveScoreDist": {
+            "n": 6,
+            "min": 0.07104,
+            "p50": 0.104,
+            "p90": 0.122,
+            "max": 0.121955
+          },
+          "negativeScoreDist": {
+            "n": 75,
+            "min": 1e-06,
+            "p50": 0.0,
+            "p90": 0.0,
+            "max": 0.001004
+          }
+        }
+      },
+      "weakBackgroundMusic": {
+        "musicThreshold": 0.54207098,
+        "cleanBackgroundN": 12,
+        "cleanBackgroundMax": 0.024797,
+        "allTestMusicNegativeN": 55,
+        "allTestMusicNegativeMax": 0.446104,
+        "qualityOkTestMusicNegativeN": 49,
+        "qualityOkTestMusicNegativeMax": 0.446104,
+        "byDb": {
+          "-12": {
+            "n": 4,
+            "qualityOk": 4,
+            "qualityRejected": 0,
+            "unknownScore": 0,
+            "thresholdUnavailable": 0,
+            "detectedAtCalThreshold": 0,
+            "missed": 4,
+            "belowThreshold": 4,
+            "musicScoreMin": 0.114816,
+            "musicScoreMedian": 0.15,
+            "musicScoreMax": 0.154286,
+            "aboveCleanBackgroundMax": "4/4",
+            "aboveAllTestMusicNegativeMax": "0/4",
+            "aboveQualityOkTestMusicNegativeMax": "0/4"
+          },
+          "-18": {
+            "n": 4,
+            "qualityOk": 4,
+            "qualityRejected": 0,
+            "unknownScore": 0,
+            "thresholdUnavailable": 0,
+            "detectedAtCalThreshold": 0,
+            "missed": 4,
+            "belowThreshold": 4,
+            "musicScoreMin": 0.022638,
+            "musicScoreMedian": 0.029,
+            "musicScoreMax": 0.061295,
+            "aboveCleanBackgroundMax": "3/4",
+            "aboveAllTestMusicNegativeMax": "0/4",
+            "aboveQualityOkTestMusicNegativeMax": "0/4"
+          },
+          "-24": {
+            "n": 4,
+            "qualityOk": 4,
+            "qualityRejected": 0,
+            "unknownScore": 0,
+            "thresholdUnavailable": 0,
+            "detectedAtCalThreshold": 0,
+            "missed": 4,
+            "belowThreshold": 4,
+            "musicScoreMin": 0.016634,
+            "musicScoreMedian": 0.019,
+            "musicScoreMax": 0.022423,
+            "aboveCleanBackgroundMax": "0/4",
+            "aboveAllTestMusicNegativeMax": "0/4",
+            "aboveQualityOkTestMusicNegativeMax": "0/4"
+          },
+          "-30": {
+            "n": 4,
+            "qualityOk": 4,
+            "qualityRejected": 0,
+            "unknownScore": 0,
+            "thresholdUnavailable": 0,
+            "detectedAtCalThreshold": 0,
+            "missed": 4,
+            "belowThreshold": 4,
+            "musicScoreMin": 0.016955,
+            "musicScoreMedian": 0.019,
+            "musicScoreMax": 0.019905,
+            "aboveCleanBackgroundMax": "0/4",
+            "aboveAllTestMusicNegativeMax": "0/4",
+            "aboveQualityOkTestMusicNegativeMax": "0/4"
+          },
+          "-36": {
+            "n": 4,
+            "qualityOk": 4,
+            "qualityRejected": 0,
+            "unknownScore": 0,
+            "thresholdUnavailable": 0,
+            "detectedAtCalThreshold": 0,
+            "missed": 4,
+            "belowThreshold": 4,
+            "musicScoreMin": 0.016701,
+            "musicScoreMedian": 0.018,
+            "musicScoreMax": 0.020645,
+            "aboveCleanBackgroundMax": "0/4",
+            "aboveAllTestMusicNegativeMax": "0/4",
+            "aboveQualityOkTestMusicNegativeMax": "0/4"
+          }
+        },
+        "totals": {
+          "n": 20,
+          "qualityOk": 20,
+          "detectedAtCalThreshold": 0,
+          "missed": 20
+        }
+      },
+      "mixed": {
+        "mixed-wind-rain": {
+          "n": 4,
+          "qualityOk": 4,
+          "labels": [
+            "rain",
+            "wind"
+          ],
+          "bothDetected": 0,
+          "structurallyUndetectable": true,
+          "missingThresholdGroups": [
+            "wind"
+          ],
+          "note": "0/4 is structural: no calibration threshold exists for wind"
+        },
+        "mixed-rain-speech": {
+          "n": 4,
+          "qualityOk": 4,
+          "labels": [
+            "rain",
+            "speech"
+          ],
+          "bothDetected": 3,
+          "structurallyUndetectable": false,
+          "missingThresholdGroups": [],
+          "note": "both expected groups have calibration thresholds"
+        },
+        "mixed-wind-music": {
+          "n": 4,
+          "qualityOk": 4,
+          "labels": [
+            "music",
+            "wind"
+          ],
+          "bothDetected": 0,
+          "structurallyUndetectable": true,
+          "missingThresholdGroups": [
+            "wind"
+          ],
+          "note": "0/4 is structural: no calibration threshold exists for wind"
+        }
+      }
+    },
+    {
+      "tag": "ced-small-int8-t1-w10",
+      "candidate": "ced-small-int8",
+      "threads": 1,
+      "windowSeconds": 10,
+      "scoreFileSha256": "f0d33531ed5bd45a32c84765df43eeeacdca9faf240f331ba8f1c4e8ff60c6aa",
+      "rows": {
+        "total": 126,
+        "cal": 39,
+        "test": 87,
+        "calQualityOk": 37,
+        "testQualityOk": 81,
+        "calQualityRejected": 2,
+        "testQualityRejected": 6,
+        "testQualityRejectedScenarios": [
+          "clipped-low-quality",
+          "digital-silence",
+          "duration-coverage",
+          "very-low-level-quality"
+        ]
+      },
+      "computeMs": {
+        "n": 143,
+        "p50": 52.37,
+        "p95": 54.722
+      },
+      "rtf": {
+        "n": 143,
+        "p50": 0.005,
+        "p95": 0.005,
+        "min": 0.0049292,
+        "max": 0.00828,
+        "nominalWindowSeconds": 10,
+        "partialWindowCount": 8
+      },
+      "rssMiB": {
+        "first": 106.1,
+        "last": 239.7,
+        "min": 106.1,
+        "max": 239.7,
+        "slopeKiBPerRow": 1094.7,
+        "gcFirst": 106.2,
+        "gcLast": 239.7,
+        "gcSlopeKiBPerRow": 1093.8,
+        "gcAvailable": true,
+        "gcRows": 126
+      },
+      "groups": {
+        "wind": {
+          "apTest": 0.578674,
+          "apCal": 0.532708,
+          "testSupport": 20,
+          "calibrationSupport": 10,
+          "thresholdCal": null,
+          "calibration": {
+            "threshold": null,
+            "reason": "no-threshold-meets-exploratory-calibration-precision-floor",
+            "positives": 10,
+            "negatives": 27,
+            "observedScoreRows": 37,
+            "unknownScoreRows": 0
+          },
+          "test": {
+            "threshold": null,
+            "predictedPositive": 0,
+            "tp": 0,
+            "fp": 0,
+            "fn": 20,
+            "tn": 61,
+            "unknown": 0,
+            "precision": null,
+            "recall": 0.0,
+            "f1": 0
+          },
+          "positiveScoreDist": {
+            "n": 20,
+            "min": 0.003133,
+            "p50": 0.005,
+            "p90": 0.011,
+            "max": 0.011931
+          },
+          "negativeScoreDist": {
+            "n": 61,
+            "min": 3e-06,
+            "p50": 0.0,
+            "p90": 0.002,
+            "max": 0.030116
+          }
+        },
+        "rain": {
+          "apTest": 0.854432,
+          "apCal": 0.966667,
+          "testSupport": 34,
+          "calibrationSupport": 10,
+          "thresholdCal": 0.0004378,
+          "calibration": {
+            "threshold": 0.0004378,
+            "calibrationPrecision": 0.9,
+            "calibrationRecall": 0.9,
+            "calibrationTp": 9,
+            "calibrationFp": 1,
+            "calibrationFn": 1,
+            "rule": "h48-aligned: quality.ok rows; precision>=0.90 & tp>0; max recall; same recall -> lowest qualifying threshold",
+            "positives": 10,
+            "negatives": 27,
+            "observedScoreRows": 37,
+            "unknownScoreRows": 0
+          },
+          "test": {
+            "threshold": 0.0004378,
+            "predictedPositive": 25,
+            "tp": 21,
+            "fp": 4,
+            "fn": 13,
+            "tn": 43,
+            "unknown": 0,
+            "precision": 0.84,
+            "recall": 0.6176,
+            "f1": 0.7118
+          },
+          "positiveScoreDist": {
+            "n": 34,
+            "min": 4.7e-05,
+            "p50": 0.001,
+            "p90": 0.003,
+            "max": 0.004438
+          },
+          "negativeScoreDist": {
+            "n": 47,
+            "min": 3e-06,
+            "p50": 0.0,
+            "p90": 0.0,
+            "max": 0.001267
+          }
+        },
+        "water": {
+          "apTest": 0.677183,
+          "apCal": 0.47619,
+          "testSupport": 6,
+          "calibrationSupport": 4,
+          "thresholdCal": null,
+          "calibration": {
+            "threshold": null,
+            "reason": "no-threshold-meets-exploratory-calibration-precision-floor",
+            "positives": 4,
+            "negatives": 33,
+            "observedScoreRows": 37,
+            "unknownScoreRows": 0
+          },
+          "test": {
+            "threshold": null,
+            "predictedPositive": 0,
+            "tp": 0,
+            "fp": 0,
+            "fn": 6,
+            "tn": 75,
+            "unknown": 0,
+            "precision": null,
+            "recall": 0.0,
+            "f1": 0
+          },
+          "positiveScoreDist": {
+            "n": 6,
+            "min": 0.045281,
+            "p50": 0.06,
+            "p90": 0.073,
+            "max": 0.072847
+          },
+          "negativeScoreDist": {
+            "n": 75,
+            "min": 1.5e-05,
+            "p50": 0.009,
+            "p90": 0.042,
+            "max": 0.06973
+          }
+        },
+        "speech": {
+          "apTest": 1.0,
+          "apCal": 1.0,
+          "testSupport": 10,
+          "calibrationSupport": 7,
+          "thresholdCal": 0.44971728,
+          "calibration": {
+            "threshold": 0.44971728,
+            "calibrationPrecision": 1.0,
+            "calibrationRecall": 1.0,
+            "calibrationTp": 7,
+            "calibrationFp": 0,
+            "calibrationFn": 0,
+            "rule": "h48-aligned: quality.ok rows; precision>=0.90 & tp>0; max recall; same recall -> lowest qualifying threshold",
+            "positives": 7,
+            "negatives": 30,
+            "observedScoreRows": 37,
+            "unknownScoreRows": 0
+          },
+          "test": {
+            "threshold": 0.44971728,
+            "predictedPositive": 10,
+            "tp": 10,
+            "fp": 0,
+            "fn": 0,
+            "tn": 71,
+            "unknown": 0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0
+          },
+          "positiveScoreDist": {
+            "n": 10,
+            "min": 0.459281,
+            "p50": 0.591,
+            "p90": 0.64,
+            "max": 0.640204
+          },
+          "negativeScoreDist": {
+            "n": 71,
+            "min": 0.001355,
+            "p50": 0.01,
+            "p90": 0.021,
+            "max": 0.027506
+          }
+        },
+        "music": {
+          "apTest": 0.670011,
+          "apCal": 0.868707,
+          "testSupport": 32,
+          "calibrationSupport": 7,
+          "thresholdCal": 0.68673491,
+          "calibration": {
+            "threshold": 0.68673491,
+            "calibrationPrecision": 1.0,
+            "calibrationRecall": 0.5714,
+            "calibrationTp": 4,
+            "calibrationFp": 0,
+            "calibrationFn": 3,
+            "rule": "h48-aligned: quality.ok rows; precision>=0.90 & tp>0; max recall; same recall -> lowest qualifying threshold",
+            "positives": 7,
+            "negatives": 30,
+            "observedScoreRows": 37,
+            "unknownScoreRows": 0
+          },
+          "test": {
+            "threshold": 0.68673491,
+            "predictedPositive": 8,
+            "tp": 8,
+            "fp": 0,
+            "fn": 24,
+            "tn": 49,
+            "unknown": 0,
+            "precision": 1.0,
+            "recall": 0.25,
+            "f1": 0.4
+          },
+          "positiveScoreDist": {
+            "n": 32,
+            "min": 0.011628,
+            "p50": 0.157,
+            "p90": 0.702,
+            "max": 0.711607
+          },
+          "negativeScoreDist": {
+            "n": 49,
+            "min": 0.001423,
+            "p50": 0.014,
+            "p90": 0.318,
+            "max": 0.500389
+          }
+        },
+        "other": {
+          "apTest": 1.0,
+          "apCal": 1.0,
+          "testSupport": 6,
+          "calibrationSupport": 4,
+          "thresholdCal": 0.05952993,
+          "calibration": {
+            "threshold": 0.05952993,
+            "calibrationPrecision": 1.0,
+            "calibrationRecall": 1.0,
+            "calibrationTp": 4,
+            "calibrationFp": 0,
+            "calibrationFn": 0,
+            "rule": "h48-aligned: quality.ok rows; precision>=0.90 & tp>0; max recall; same recall -> lowest qualifying threshold",
+            "positives": 4,
+            "negatives": 33,
+            "observedScoreRows": 37,
+            "unknownScoreRows": 0
+          },
+          "test": {
+            "threshold": 0.05952993,
+            "predictedPositive": 4,
+            "tp": 4,
+            "fp": 0,
+            "fn": 2,
+            "tn": 75,
+            "unknown": 0,
+            "precision": 1.0,
+            "recall": 0.6667,
+            "f1": 0.8
+          },
+          "positiveScoreDist": {
+            "n": 6,
+            "min": 0.021315,
+            "p50": 0.081,
+            "p90": 0.092,
+            "max": 0.092238
+          },
+          "negativeScoreDist": {
+            "n": 75,
+            "min": 4e-06,
+            "p50": 0.0,
+            "p90": 0.0,
+            "max": 0.000261
+          }
+        }
+      },
+      "weakBackgroundMusic": {
+        "musicThreshold": 0.68673491,
+        "cleanBackgroundN": 12,
+        "cleanBackgroundMax": 0.018712,
+        "allTestMusicNegativeN": 55,
+        "allTestMusicNegativeMax": 0.500389,
+        "qualityOkTestMusicNegativeN": 49,
+        "qualityOkTestMusicNegativeMax": 0.500389,
+        "byDb": {
+          "-12": {
+            "n": 4,
+            "qualityOk": 4,
+            "qualityRejected": 0,
+            "unknownScore": 0,
+            "thresholdUnavailable": 0,
+            "detectedAtCalThreshold": 0,
+            "missed": 4,
+            "belowThreshold": 4,
+            "musicScoreMin": 0.157114,
+            "musicScoreMedian": 0.175,
+            "musicScoreMax": 0.190563,
+            "aboveCleanBackgroundMax": "4/4",
+            "aboveAllTestMusicNegativeMax": "0/4",
+            "aboveQualityOkTestMusicNegativeMax": "0/4"
+          },
+          "-18": {
+            "n": 4,
+            "qualityOk": 4,
+            "qualityRejected": 0,
+            "unknownScore": 0,
+            "thresholdUnavailable": 0,
+            "detectedAtCalThreshold": 0,
+            "missed": 4,
+            "belowThreshold": 4,
+            "musicScoreMin": 0.021179,
+            "musicScoreMedian": 0.037,
+            "musicScoreMax": 0.047781,
+            "aboveCleanBackgroundMax": "4/4",
+            "aboveAllTestMusicNegativeMax": "0/4",
+            "aboveQualityOkTestMusicNegativeMax": "0/4"
+          },
+          "-24": {
+            "n": 4,
+            "qualityOk": 4,
+            "qualityRejected": 0,
+            "unknownScore": 0,
+            "thresholdUnavailable": 0,
+            "detectedAtCalThreshold": 0,
+            "missed": 4,
+            "belowThreshold": 4,
+            "musicScoreMin": 0.012817,
+            "musicScoreMedian": 0.014,
+            "musicScoreMax": 0.017964,
+            "aboveCleanBackgroundMax": "0/4",
+            "aboveAllTestMusicNegativeMax": "0/4",
+            "aboveQualityOkTestMusicNegativeMax": "0/4"
+          },
+          "-30": {
+            "n": 4,
+            "qualityOk": 4,
+            "qualityRejected": 0,
+            "unknownScore": 0,
+            "thresholdUnavailable": 0,
+            "detectedAtCalThreshold": 0,
+            "missed": 4,
+            "belowThreshold": 4,
+            "musicScoreMin": 0.012483,
+            "musicScoreMedian": 0.014,
+            "musicScoreMax": 0.017364,
+            "aboveCleanBackgroundMax": "0/4",
+            "aboveAllTestMusicNegativeMax": "0/4",
+            "aboveQualityOkTestMusicNegativeMax": "0/4"
+          },
+          "-36": {
+            "n": 4,
+            "qualityOk": 4,
+            "qualityRejected": 0,
+            "unknownScore": 0,
+            "thresholdUnavailable": 0,
+            "detectedAtCalThreshold": 0,
+            "missed": 4,
+            "belowThreshold": 4,
+            "musicScoreMin": 0.011628,
+            "musicScoreMedian": 0.014,
+            "musicScoreMax": 0.016117,
+            "aboveCleanBackgroundMax": "0/4",
+            "aboveAllTestMusicNegativeMax": "0/4",
+            "aboveQualityOkTestMusicNegativeMax": "0/4"
+          }
+        },
+        "totals": {
+          "n": 20,
+          "qualityOk": 20,
+          "detectedAtCalThreshold": 0,
+          "missed": 20
+        }
+      },
+      "mixed": {
+        "mixed-wind-rain": {
+          "n": 4,
+          "qualityOk": 4,
+          "labels": [
+            "rain",
+            "wind"
+          ],
+          "bothDetected": 0,
+          "structurallyUndetectable": true,
+          "missingThresholdGroups": [
+            "wind"
+          ],
+          "note": "0/4 is structural: no calibration threshold exists for wind"
+        },
+        "mixed-rain-speech": {
+          "n": 4,
+          "qualityOk": 4,
+          "labels": [
+            "rain",
+            "speech"
+          ],
+          "bothDetected": 4,
+          "structurallyUndetectable": false,
+          "missingThresholdGroups": [],
+          "note": "both expected groups have calibration thresholds"
+        },
+        "mixed-wind-music": {
+          "n": 4,
+          "qualityOk": 4,
+          "labels": [
+            "music",
+            "wind"
+          ],
+          "bothDetected": 0,
+          "structurallyUndetectable": true,
+          "missingThresholdGroups": [
+            "wind"
+          ],
+          "note": "0/4 is structural: no calibration threshold exists for wind"
+        }
+      }
+    },
+    {
+      "tag": "zipformer-small-int8-t1-w5",
+      "candidate": "zipformer-small-int8",
+      "threads": 1,
+      "windowSeconds": 5,
+      "scoreFileSha256": "e6ddc9003bf55819e0ed16e4513ea60d6b7c6a9c8a9928166738acab534a1a34",
+      "rows": {
+        "total": 126,
+        "cal": 39,
+        "test": 87,
+        "calQualityOk": 37,
+        "testQualityOk": 81,
+        "calQualityRejected": 2,
+        "testQualityRejected": 6,
+        "testQualityRejectedScenarios": [
+          "clipped-low-quality",
+          "digital-silence",
+          "duration-coverage",
+          "very-low-level-quality"
+        ]
+      },
+      "computeMs": {
+        "n": 400,
+        "p50": 60.561,
+        "p95": 63.903
+      },
+      "rtf": {
+        "n": 400,
+        "p50": 0.012,
+        "p95": 0.013,
+        "min": 0.0116678,
+        "max": 0.021186,
+        "nominalWindowSeconds": 5,
+        "partialWindowCount": 2
+      },
+      "rssMiB": {
+        "first": 191.6,
+        "last": 354.0,
+        "min": 191.6,
+        "max": 354.0,
+        "slopeKiBPerRow": 1329.9,
+        "gcFirst": 191.8,
+        "gcLast": 354.0,
+        "gcSlopeKiBPerRow": 1328.7,
+        "gcAvailable": true,
+        "gcRows": 126
+      },
+      "groups": {
+        "wind": {
+          "apTest": 0.253309,
+          "apCal": 0.415722,
+          "testSupport": 20,
+          "calibrationSupport": 10,
+          "thresholdCal": null,
+          "calibration": {
+            "threshold": null,
+            "reason": "no-threshold-meets-exploratory-calibration-precision-floor",
+            "positives": 10,
+            "negatives": 27,
+            "observedScoreRows": 37,
+            "unknownScoreRows": 0
+          },
+          "test": {
+            "threshold": null,
+            "predictedPositive": 0,
+            "tp": 0,
+            "fp": 0,
+            "fn": 20,
+            "tn": 61,
+            "unknown": 0,
+            "precision": null,
+            "recall": 0.0,
+            "f1": 0
+          },
+          "positiveScoreDist": {
+            "n": 20,
+            "min": 0.003101,
+            "p50": 0.011,
+            "p90": 0.018,
+            "max": 0.027893
+          },
+          "negativeScoreDist": {
+            "n": 61,
+            "min": 2.2e-05,
+            "p50": 0.01,
+            "p90": 0.045,
+            "max": 0.41275
+          }
+        },
+        "rain": {
+          "apTest": 0.566067,
+          "apCal": 0.417201,
+          "testSupport": 34,
+          "calibrationSupport": 10,
+          "thresholdCal": null,
+          "calibration": {
+            "threshold": null,
+            "reason": "no-threshold-meets-exploratory-calibration-precision-floor",
+            "positives": 10,
+            "negatives": 27,
+            "observedScoreRows": 37,
+            "unknownScoreRows": 0
+          },
+          "test": {
+            "threshold": null,
+            "predictedPositive": 0,
+            "tp": 0,
+            "fp": 0,
+            "fn": 34,
+            "tn": 47,
+            "unknown": 0,
+            "precision": null,
+            "recall": 0.0,
+            "f1": 0
+          },
+          "positiveScoreDist": {
+            "n": 34,
+            "min": 0.002679,
+            "p50": 0.005,
+            "p90": 0.011,
+            "max": 0.01457
+          },
+          "negativeScoreDist": {
+            "n": 47,
+            "min": 1e-06,
+            "p50": 0.002,
+            "p90": 0.038,
+            "max": 0.050633
+          }
+        },
+        "water": {
+          "apTest": 0.97619,
+          "apCal": 1.0,
+          "testSupport": 6,
+          "calibrationSupport": 4,
+          "thresholdCal": 0.08669913,
+          "calibration": {
+            "threshold": 0.08669913,
+            "calibrationPrecision": 1.0,
+            "calibrationRecall": 1.0,
+            "calibrationTp": 4,
+            "calibrationFp": 0,
+            "calibrationFn": 0,
+            "rule": "h48-aligned: quality.ok rows; precision>=0.90 & tp>0; max recall; same recall -> lowest qualifying threshold",
+            "positives": 4,
+            "negatives": 33,
+            "observedScoreRows": 37,
+            "unknownScoreRows": 0
+          },
+          "test": {
+            "threshold": 0.08669913,
+            "predictedPositive": 7,
+            "tp": 6,
+            "fp": 1,
+            "fn": 0,
+            "tn": 74,
+            "unknown": 0,
+            "precision": 0.8571,
+            "recall": 1.0,
+            "f1": 0.9231
+          },
+          "positiveScoreDist": {
+            "n": 6,
+            "min": 0.118847,
+            "p50": 0.248,
+            "p90": 0.264,
+            "max": 0.264116
+          },
+          "negativeScoreDist": {
+            "n": 75,
+            "min": 1.5e-05,
+            "p50": 0.024,
+            "p90": 0.046,
+            "max": 0.125684
+          }
+        },
+        "speech": {
+          "apTest": 1.0,
+          "apCal": 1.0,
+          "testSupport": 10,
+          "calibrationSupport": 7,
+          "thresholdCal": 0.93053544,
+          "calibration": {
+            "threshold": 0.93053544,
+            "calibrationPrecision": 1.0,
+            "calibrationRecall": 1.0,
+            "calibrationTp": 7,
+            "calibrationFp": 0,
+            "calibrationFn": 0,
+            "rule": "h48-aligned: quality.ok rows; precision>=0.90 & tp>0; max recall; same recall -> lowest qualifying threshold",
+            "positives": 7,
+            "negatives": 30,
+            "observedScoreRows": 37,
+            "unknownScoreRows": 0
+          },
+          "test": {
+            "threshold": 0.93053544,
+            "predictedPositive": 8,
+            "tp": 8,
+            "fp": 0,
+            "fn": 2,
+            "tn": 71,
+            "unknown": 0,
+            "precision": 1.0,
+            "recall": 0.8,
+            "f1": 0.8889
+          },
+          "positiveScoreDist": {
+            "n": 10,
+            "min": 0.913514,
+            "p50": 0.979,
+            "p90": 0.991,
+            "max": 0.991224
+          },
+          "negativeScoreDist": {
+            "n": 71,
+            "min": 0.001581,
+            "p50": 0.012,
+            "p90": 0.034,
+            "max": 0.091783
+          }
+        },
+        "music": {
+          "apTest": 0.735919,
+          "apCal": 0.961735,
+          "testSupport": 32,
+          "calibrationSupport": 7,
+          "thresholdCal": 0.38106391,
+          "calibration": {
+            "threshold": 0.38106391,
+            "calibrationPrecision": 1.0,
+            "calibrationRecall": 0.7143,
+            "calibrationTp": 5,
+            "calibrationFp": 0,
+            "calibrationFn": 2,
+            "rule": "h48-aligned: quality.ok rows; precision>=0.90 & tp>0; max recall; same recall -> lowest qualifying threshold",
+            "positives": 7,
+            "negatives": 30,
+            "observedScoreRows": 37,
+            "unknownScoreRows": 0
+          },
+          "test": {
+            "threshold": 0.38106391,
+            "predictedPositive": 9,
+            "tp": 9,
+            "fp": 0,
+            "fn": 23,
+            "tn": 49,
+            "unknown": 0,
+            "precision": 1.0,
+            "recall": 0.2813,
+            "f1": 0.4391
+          },
+          "positiveScoreDist": {
+            "n": 32,
+            "min": 0.002406,
+            "p50": 0.021,
+            "p90": 0.838,
+            "max": 0.854288
+          },
+          "negativeScoreDist": {
+            "n": 49,
+            "min": 0.00016,
+            "p50": 0.002,
+            "p90": 0.191,
+            "max": 0.340229
+          }
+        },
+        "other": {
+          "apTest": 0.948413,
+          "apCal": 1.0,
+          "testSupport": 6,
+          "calibrationSupport": 4,
+          "thresholdCal": 0.02932188,
+          "calibration": {
+            "threshold": 0.02932188,
+            "calibrationPrecision": 1.0,
+            "calibrationRecall": 1.0,
+            "calibrationTp": 4,
+            "calibrationFp": 0,
+            "calibrationFn": 0,
+            "rule": "h48-aligned: quality.ok rows; precision>=0.90 & tp>0; max recall; same recall -> lowest qualifying threshold",
+            "positives": 4,
+            "negatives": 33,
+            "observedScoreRows": 37,
+            "unknownScoreRows": 0
+          },
+          "test": {
+            "threshold": 0.02932188,
+            "predictedPositive": 6,
+            "tp": 5,
+            "fp": 1,
+            "fn": 1,
+            "tn": 74,
+            "unknown": 0,
+            "precision": 0.8333,
+            "recall": 0.8333,
+            "f1": 0.8333
+          },
+          "positiveScoreDist": {
+            "n": 6,
+            "min": 0.024669,
+            "p50": 0.128,
+            "p90": 0.168,
+            "max": 0.167839
+          },
+          "negativeScoreDist": {
+            "n": 75,
+            "min": 1.4e-05,
+            "p50": 0.002,
+            "p90": 0.006,
+            "max": 0.035531
+          }
+        }
+      },
+      "weakBackgroundMusic": {
+        "musicThreshold": 0.38106391,
+        "cleanBackgroundN": 12,
+        "cleanBackgroundMax": 0.003875,
+        "allTestMusicNegativeN": 55,
+        "allTestMusicNegativeMax": 0.340229,
+        "qualityOkTestMusicNegativeN": 49,
+        "qualityOkTestMusicNegativeMax": 0.340229,
+        "byDb": {
+          "-12": {
+            "n": 4,
+            "qualityOk": 4,
+            "qualityRejected": 0,
+            "unknownScore": 0,
+            "thresholdUnavailable": 0,
+            "detectedAtCalThreshold": 0,
+            "missed": 4,
+            "belowThreshold": 4,
+            "musicScoreMin": 0.02138,
+            "musicScoreMedian": 0.132,
+            "musicScoreMax": 0.291016,
+            "aboveCleanBackgroundMax": "4/4",
+            "aboveAllTestMusicNegativeMax": "0/4",
+            "aboveQualityOkTestMusicNegativeMax": "0/4"
+          },
+          "-18": {
+            "n": 4,
+            "qualityOk": 4,
+            "qualityRejected": 0,
+            "unknownScore": 0,
+            "thresholdUnavailable": 0,
+            "detectedAtCalThreshold": 0,
+            "missed": 4,
+            "belowThreshold": 4,
+            "musicScoreMin": 0.004413,
+            "musicScoreMedian": 0.009,
+            "musicScoreMax": 0.018823,
+            "aboveCleanBackgroundMax": "4/4",
+            "aboveAllTestMusicNegativeMax": "0/4",
+            "aboveQualityOkTestMusicNegativeMax": "0/4"
+          },
+          "-24": {
+            "n": 4,
+            "qualityOk": 4,
+            "qualityRejected": 0,
+            "unknownScore": 0,
+            "thresholdUnavailable": 0,
+            "detectedAtCalThreshold": 0,
+            "missed": 4,
+            "belowThreshold": 4,
+            "musicScoreMin": 0.002406,
+            "musicScoreMedian": 0.004,
+            "musicScoreMax": 0.004678,
+            "aboveCleanBackgroundMax": "1/4",
+            "aboveAllTestMusicNegativeMax": "0/4",
+            "aboveQualityOkTestMusicNegativeMax": "0/4"
+          },
+          "-30": {
+            "n": 4,
+            "qualityOk": 4,
+            "qualityRejected": 0,
+            "unknownScore": 0,
+            "thresholdUnavailable": 0,
+            "detectedAtCalThreshold": 0,
+            "missed": 4,
+            "belowThreshold": 4,
+            "musicScoreMin": 0.002657,
+            "musicScoreMedian": 0.004,
+            "musicScoreMax": 0.003936,
+            "aboveCleanBackgroundMax": "2/4",
+            "aboveAllTestMusicNegativeMax": "0/4",
+            "aboveQualityOkTestMusicNegativeMax": "0/4"
+          },
+          "-36": {
+            "n": 4,
+            "qualityOk": 4,
+            "qualityRejected": 0,
+            "unknownScore": 0,
+            "thresholdUnavailable": 0,
+            "detectedAtCalThreshold": 0,
+            "missed": 4,
+            "belowThreshold": 4,
+            "musicScoreMin": 0.002491,
+            "musicScoreMedian": 0.004,
+            "musicScoreMax": 0.003996,
+            "aboveCleanBackgroundMax": "2/4",
+            "aboveAllTestMusicNegativeMax": "0/4",
+            "aboveQualityOkTestMusicNegativeMax": "0/4"
+          }
+        },
+        "totals": {
+          "n": 20,
+          "qualityOk": 20,
+          "detectedAtCalThreshold": 0,
+          "missed": 20
+        }
+      },
+      "mixed": {
+        "mixed-wind-rain": {
+          "n": 4,
+          "qualityOk": 4,
+          "labels": [
+            "rain",
+            "wind"
+          ],
+          "bothDetected": 0,
+          "structurallyUndetectable": true,
+          "missingThresholdGroups": [
+            "rain",
+            "wind"
+          ],
+          "note": "0/4 is structural: no calibration threshold exists for rain, wind"
+        },
+        "mixed-rain-speech": {
+          "n": 4,
+          "qualityOk": 4,
+          "labels": [
+            "rain",
+            "speech"
+          ],
+          "bothDetected": 0,
+          "structurallyUndetectable": true,
+          "missingThresholdGroups": [
+            "rain"
+          ],
+          "note": "0/4 is structural: no calibration threshold exists for rain"
+        },
+        "mixed-wind-music": {
+          "n": 4,
+          "qualityOk": 4,
+          "labels": [
+            "music",
+            "wind"
+          ],
+          "bothDetected": 0,
+          "structurallyUndetectable": true,
+          "missingThresholdGroups": [
+            "wind"
+          ],
+          "note": "0/4 is structural: no calibration threshold exists for wind"
+        }
+      }
+    },
+    {
+      "tag": "ced-tiny-int8-t1-w5",
+      "candidate": "ced-tiny-int8",
+      "threads": 1,
+      "windowSeconds": 5,
+      "scoreFileSha256": "53900493017813d7501ebe695c293bc23fffa08251f0f760d25b8a3e0305044d",
+      "rows": {
+        "total": 126,
+        "cal": 39,
+        "test": 87,
+        "calQualityOk": 37,
+        "testQualityOk": 81,
+        "calQualityRejected": 2,
+        "testQualityRejected": 6,
+        "testQualityRejectedScenarios": [
+          "clipped-low-quality",
+          "digital-silence",
+          "duration-coverage",
+          "very-low-level-quality"
+        ]
+      },
+      "computeMs": {
+        "n": 400,
+        "p50": 12.231,
+        "p95": 13.28
+      },
+      "rtf": {
+        "n": 400,
+        "p50": 0.002,
+        "p95": 0.003,
+        "min": 0.0023316,
+        "max": 0.005864,
+        "nominalWindowSeconds": 5,
+        "partialWindowCount": 2
+      },
+      "rssMiB": {
+        "first": 88.2,
+        "last": 240.7,
+        "min": 88.2,
+        "max": 240.7,
+        "slopeKiBPerRow": 1249.9,
+        "gcFirst": 88.3,
+        "gcLast": 240.8,
+        "gcSlopeKiBPerRow": 1249.2,
+        "gcAvailable": true,
+        "gcRows": 126
+      },
+      "groups": {
+        "wind": {
+          "apTest": 0.538387,
+          "apCal": 0.460857,
+          "testSupport": 20,
+          "calibrationSupport": 10,
+          "thresholdCal": null,
+          "calibration": {
+            "threshold": null,
+            "reason": "no-threshold-meets-exploratory-calibration-precision-floor",
+            "positives": 10,
+            "negatives": 27,
+            "observedScoreRows": 37,
+            "unknownScoreRows": 0
+          },
+          "test": {
+            "threshold": null,
+            "predictedPositive": 0,
+            "tp": 0,
+            "fp": 0,
+            "fn": 20,
+            "tn": 61,
+            "unknown": 0,
+            "precision": null,
+            "recall": 0.0,
+            "f1": 0
+          },
+          "positiveScoreDist": {
+            "n": 20,
+            "min": 0.002131,
+            "p50": 0.006,
+            "p90": 0.019,
+            "max": 0.019064
+          },
+          "negativeScoreDist": {
+            "n": 61,
+            "min": 0.0,
+            "p50": 0.001,
+            "p90": 0.01,
+            "max": 0.028441
+          }
+        },
+        "rain": {
+          "apTest": 0.995935,
+          "apCal": 0.990909,
+          "testSupport": 34,
+          "calibrationSupport": 10,
+          "thresholdCal": 0.00160167,
+          "calibration": {
+            "threshold": 0.00160167,
+            "calibrationPrecision": 0.9091,
+            "calibrationRecall": 1.0,
+            "calibrationTp": 10,
+            "calibrationFp": 1,
+            "calibrationFn": 0,
+            "rule": "h48-aligned: quality.ok rows; precision>=0.90 & tp>0; max recall; same recall -> lowest qualifying threshold",
+            "positives": 10,
+            "negatives": 27,
+            "observedScoreRows": 37,
+            "unknownScoreRows": 0
+          },
+          "test": {
+            "threshold": 0.00160167,
+            "predictedPositive": 29,
+            "tp": 29,
+            "fp": 0,
+            "fn": 5,
+            "tn": 47,
+            "unknown": 0,
+            "precision": 1.0,
+            "recall": 0.8529,
+            "f1": 0.9206
+          },
+          "positiveScoreDist": {
+            "n": 34,
+            "min": 0.001172,
+            "p50": 0.003,
+            "p90": 0.006,
+            "max": 0.010587
+          },
+          "negativeScoreDist": {
+            "n": 47,
+            "min": 0.0,
+            "p50": 0.0,
+            "p90": 0.001,
+            "max": 0.001391
+          }
+        },
+        "water": {
+          "apTest": 0.343939,
+          "apCal": 0.426515,
+          "testSupport": 6,
+          "calibrationSupport": 4,
+          "thresholdCal": null,
+          "calibration": {
+            "threshold": null,
+            "reason": "no-threshold-meets-exploratory-calibration-precision-floor",
+            "positives": 4,
+            "negatives": 33,
+            "observedScoreRows": 37,
+            "unknownScoreRows": 0
+          },
+          "test": {
+            "threshold": null,
+            "predictedPositive": 0,
+            "tp": 0,
+            "fp": 0,
+            "fn": 6,
+            "tn": 75,
+            "unknown": 0,
+            "precision": null,
+            "recall": 0.0,
+            "f1": 0
+          },
+          "positiveScoreDist": {
+            "n": 6,
+            "min": 0.126678,
+            "p50": 0.187,
+            "p90": 0.274,
+            "max": 0.273658
+          },
+          "negativeScoreDist": {
+            "n": 75,
+            "min": 1e-06,
+            "p50": 0.05,
+            "p90": 0.169,
+            "max": 0.288434
+          }
+        },
+        "speech": {
+          "apTest": 1.0,
+          "apCal": 1.0,
+          "testSupport": 10,
+          "calibrationSupport": 7,
+          "thresholdCal": 0.55148596,
+          "calibration": {
+            "threshold": 0.55148596,
+            "calibrationPrecision": 1.0,
+            "calibrationRecall": 1.0,
+            "calibrationTp": 7,
+            "calibrationFp": 0,
+            "calibrationFn": 0,
+            "rule": "h48-aligned: quality.ok rows; precision>=0.90 & tp>0; max recall; same recall -> lowest qualifying threshold",
+            "positives": 7,
+            "negatives": 30,
+            "observedScoreRows": 37,
+            "unknownScoreRows": 0
+          },
+          "test": {
+            "threshold": 0.55148596,
+            "predictedPositive": 8,
+            "tp": 8,
+            "fp": 0,
+            "fn": 2,
+            "tn": 71,
+            "unknown": 0,
+            "precision": 1.0,
+            "recall": 0.8,
+            "f1": 0.8889
+          },
+          "positiveScoreDist": {
+            "n": 10,
+            "min": 0.513488,
+            "p50": 0.627,
+            "p90": 0.719,
+            "max": 0.719427
+          },
+          "negativeScoreDist": {
+            "n": 71,
+            "min": 0.004706,
+            "p50": 0.016,
+            "p90": 0.041,
+            "max": 0.096368
+          }
+        },
+        "music": {
+          "apTest": 0.758941,
+          "apCal": 1.0,
+          "testSupport": 32,
+          "calibrationSupport": 7,
+          "thresholdCal": 0.52161008,
+          "calibration": {
+            "threshold": 0.52161008,
+            "calibrationPrecision": 1.0,
+            "calibrationRecall": 1.0,
+            "calibrationTp": 7,
+            "calibrationFp": 0,
+            "calibrationFn": 0,
+            "rule": "h48-aligned: quality.ok rows; precision>=0.90 & tp>0; max recall; same recall -> lowest qualifying threshold",
+            "positives": 7,
+            "negatives": 30,
+            "observedScoreRows": 37,
+            "unknownScoreRows": 0
+          },
+          "test": {
+            "threshold": 0.52161008,
+            "predictedPositive": 11,
+            "tp": 11,
+            "fp": 0,
+            "fn": 21,
+            "tn": 49,
+            "unknown": 0,
+            "precision": 1.0,
+            "recall": 0.3438,
+            "f1": 0.5117
+          },
+          "positiveScoreDist": {
+            "n": 32,
+            "min": 0.040054,
+            "p50": 0.208,
+            "p90": 0.735,
+            "max": 0.746816
+          },
+          "negativeScoreDist": {
+            "n": 49,
+            "min": 0.00122,
+            "p50": 0.035,
+            "p90": 0.287,
+            "max": 0.462087
+          }
+        },
+        "other": {
+          "apTest": 1.0,
+          "apCal": 1.0,
+          "testSupport": 6,
+          "calibrationSupport": 4,
+          "thresholdCal": 0.11574772,
+          "calibration": {
+            "threshold": 0.11574772,
+            "calibrationPrecision": 1.0,
+            "calibrationRecall": 1.0,
+            "calibrationTp": 4,
+            "calibrationFp": 0,
+            "calibrationFn": 0,
+            "rule": "h48-aligned: quality.ok rows; precision>=0.90 & tp>0; max recall; same recall -> lowest qualifying threshold",
+            "positives": 4,
+            "negatives": 33,
+            "observedScoreRows": 37,
+            "unknownScoreRows": 0
+          },
+          "test": {
+            "threshold": 0.11574772,
+            "predictedPositive": 2,
+            "tp": 2,
+            "fp": 0,
+            "fn": 4,
+            "tn": 75,
+            "unknown": 0,
+            "precision": 1.0,
+            "recall": 0.3333,
+            "f1": 0.5
+          },
+          "positiveScoreDist": {
+            "n": 6,
+            "min": 0.037038,
+            "p50": 0.091,
+            "p90": 0.238,
+            "max": 0.237523
+          },
+          "negativeScoreDist": {
+            "n": 75,
+            "min": 4e-06,
+            "p50": 0.0,
+            "p90": 0.001,
+            "max": 0.001974
+          }
+        }
+      },
+      "weakBackgroundMusic": {
+        "musicThreshold": 0.52161008,
+        "cleanBackgroundN": 12,
+        "cleanBackgroundMax": 0.055606,
+        "allTestMusicNegativeN": 55,
+        "allTestMusicNegativeMax": 0.462087,
+        "qualityOkTestMusicNegativeN": 49,
+        "qualityOkTestMusicNegativeMax": 0.462087,
+        "byDb": {
+          "-12": {
+            "n": 4,
+            "qualityOk": 4,
+            "qualityRejected": 0,
+            "unknownScore": 0,
+            "thresholdUnavailable": 0,
+            "detectedAtCalThreshold": 0,
+            "missed": 4,
+            "belowThreshold": 4,
+            "musicScoreMin": 0.208295,
+            "musicScoreMedian": 0.23,
+            "musicScoreMax": 0.246347,
+            "aboveCleanBackgroundMax": "4/4",
+            "aboveAllTestMusicNegativeMax": "0/4",
+            "aboveQualityOkTestMusicNegativeMax": "0/4"
+          },
+          "-18": {
+            "n": 4,
+            "qualityOk": 4,
+            "qualityRejected": 0,
+            "unknownScore": 0,
+            "thresholdUnavailable": 0,
+            "detectedAtCalThreshold": 0,
+            "missed": 4,
+            "belowThreshold": 4,
+            "musicScoreMin": 0.069166,
+            "musicScoreMedian": 0.134,
+            "musicScoreMax": 0.163943,
+            "aboveCleanBackgroundMax": "4/4",
+            "aboveAllTestMusicNegativeMax": "0/4",
+            "aboveQualityOkTestMusicNegativeMax": "0/4"
+          },
+          "-24": {
+            "n": 4,
+            "qualityOk": 4,
+            "qualityRejected": 0,
+            "unknownScore": 0,
+            "thresholdUnavailable": 0,
+            "detectedAtCalThreshold": 0,
+            "missed": 4,
+            "belowThreshold": 4,
+            "musicScoreMin": 0.04429,
+            "musicScoreMedian": 0.053,
+            "musicScoreMax": 0.055261,
+            "aboveCleanBackgroundMax": "0/4",
+            "aboveAllTestMusicNegativeMax": "0/4",
+            "aboveQualityOkTestMusicNegativeMax": "0/4"
+          },
+          "-30": {
+            "n": 4,
+            "qualityOk": 4,
+            "qualityRejected": 0,
+            "unknownScore": 0,
+            "thresholdUnavailable": 0,
+            "detectedAtCalThreshold": 0,
+            "missed": 4,
+            "belowThreshold": 4,
+            "musicScoreMin": 0.04043,
+            "musicScoreMedian": 0.054,
+            "musicScoreMax": 0.05478,
+            "aboveCleanBackgroundMax": "0/4",
+            "aboveAllTestMusicNegativeMax": "0/4",
+            "aboveQualityOkTestMusicNegativeMax": "0/4"
+          },
+          "-36": {
+            "n": 4,
+            "qualityOk": 4,
+            "qualityRejected": 0,
+            "unknownScore": 0,
+            "thresholdUnavailable": 0,
+            "detectedAtCalThreshold": 0,
+            "missed": 4,
+            "belowThreshold": 4,
+            "musicScoreMin": 0.040054,
+            "musicScoreMedian": 0.05,
+            "musicScoreMax": 0.052998,
+            "aboveCleanBackgroundMax": "0/4",
+            "aboveAllTestMusicNegativeMax": "0/4",
+            "aboveQualityOkTestMusicNegativeMax": "0/4"
+          }
+        },
+        "totals": {
+          "n": 20,
+          "qualityOk": 20,
+          "detectedAtCalThreshold": 0,
+          "missed": 20
+        }
+      },
+      "mixed": {
+        "mixed-wind-rain": {
+          "n": 4,
+          "qualityOk": 4,
+          "labels": [
+            "rain",
+            "wind"
+          ],
+          "bothDetected": 0,
+          "structurallyUndetectable": true,
+          "missingThresholdGroups": [
+            "wind"
+          ],
+          "note": "0/4 is structural: no calibration threshold exists for wind"
+        },
+        "mixed-rain-speech": {
+          "n": 4,
+          "qualityOk": 4,
+          "labels": [
+            "rain",
+            "speech"
+          ],
+          "bothDetected": 2,
+          "structurallyUndetectable": false,
+          "missingThresholdGroups": [],
+          "note": "both expected groups have calibration thresholds"
+        },
+        "mixed-wind-music": {
+          "n": 4,
+          "qualityOk": 4,
+          "labels": [
+            "music",
+            "wind"
+          ],
+          "bothDetected": 0,
+          "structurallyUndetectable": true,
+          "missingThresholdGroups": [
+            "wind"
+          ],
+          "note": "0/4 is structural: no calibration threshold exists for wind"
+        }
+      }
+    },
+    {
+      "tag": "ced-mini-int8-t1-w5",
+      "candidate": "ced-mini-int8",
+      "threads": 1,
+      "windowSeconds": 5,
+      "scoreFileSha256": "2fc87cb25d69eaf41196715faeb779a20c625f5f1288a203da26d54cc6c281d0",
+      "rows": {
+        "total": 126,
+        "cal": 39,
+        "test": 87,
+        "calQualityOk": 37,
+        "testQualityOk": 81,
+        "calQualityRejected": 2,
+        "testQualityRejected": 6,
+        "testQualityRejectedScenarios": [
+          "clipped-low-quality",
+          "digital-silence",
+          "duration-coverage",
+          "very-low-level-quality"
+        ]
+      },
+      "computeMs": {
+        "n": 400,
+        "p50": 16.443,
+        "p95": 18.477
+      },
+      "rtf": {
+        "n": 400,
+        "p50": 0.003,
+        "p95": 0.004,
+        "min": 0.0031384,
+        "max": 0.005868,
+        "nominalWindowSeconds": 5,
+        "partialWindowCount": 2
+      },
+      "rssMiB": {
+        "first": 92.8,
+        "last": 242.9,
+        "min": 92.8,
+        "max": 242.9,
+        "slopeKiBPerRow": 1229.8,
+        "gcFirst": 92.9,
+        "gcLast": 243.0,
+        "gcSlopeKiBPerRow": 1229.4,
+        "gcAvailable": true,
+        "gcRows": 126
+      },
+      "groups": {
+        "wind": {
+          "apTest": 0.563676,
+          "apCal": 0.532708,
+          "testSupport": 20,
+          "calibrationSupport": 10,
+          "thresholdCal": null,
+          "calibration": {
+            "threshold": null,
+            "reason": "no-threshold-meets-exploratory-calibration-precision-floor",
+            "positives": 10,
+            "negatives": 27,
+            "observedScoreRows": 37,
+            "unknownScoreRows": 0
+          },
+          "test": {
+            "threshold": null,
+            "predictedPositive": 0,
+            "tp": 0,
+            "fp": 0,
+            "fn": 20,
+            "tn": 61,
+            "unknown": 0,
+            "precision": null,
+            "recall": 0.0,
+            "f1": 0
+          },
+          "positiveScoreDist": {
+            "n": 20,
+            "min": 0.003139,
+            "p50": 0.014,
+            "p90": 0.024,
+            "max": 0.028069
+          },
+          "negativeScoreDist": {
+            "n": 61,
+            "min": 0.0,
+            "p50": 0.001,
+            "p90": 0.008,
+            "max": 0.053101
+          }
+        },
+        "rain": {
+          "apTest": 0.841611,
+          "apCal": 0.915074,
+          "testSupport": 34,
+          "calibrationSupport": 10,
+          "thresholdCal": 0.00222239,
+          "calibration": {
+            "threshold": 0.00222239,
+            "calibrationPrecision": 1.0,
+            "calibrationRecall": 0.8,
+            "calibrationTp": 8,
+            "calibrationFp": 0,
+            "calibrationFn": 2,
+            "rule": "h48-aligned: quality.ok rows; precision>=0.90 & tp>0; max recall; same recall -> lowest qualifying threshold",
+            "positives": 10,
+            "negatives": 27,
+            "observedScoreRows": 37,
+            "unknownScoreRows": 0
+          },
+          "test": {
+            "threshold": 0.00222239,
+            "predictedPositive": 22,
+            "tp": 20,
+            "fp": 2,
+            "fn": 14,
+            "tn": 45,
+            "unknown": 0,
+            "precision": 0.9091,
+            "recall": 0.5882,
+            "f1": 0.7143
+          },
+          "positiveScoreDist": {
+            "n": 34,
+            "min": 0.000162,
+            "p50": 0.002,
+            "p90": 0.005,
+            "max": 0.01287
+          },
+          "negativeScoreDist": {
+            "n": 47,
+            "min": 0.0,
+            "p50": 0.0,
+            "p90": 0.001,
+            "max": 0.004756
+          }
+        },
+        "water": {
+          "apTest": 0.190062,
+          "apCal": 0.241667,
+          "testSupport": 6,
+          "calibrationSupport": 4,
+          "thresholdCal": null,
+          "calibration": {
+            "threshold": null,
+            "reason": "no-threshold-meets-exploratory-calibration-precision-floor",
+            "positives": 4,
+            "negatives": 33,
+            "observedScoreRows": 37,
+            "unknownScoreRows": 0
+          },
+          "test": {
+            "threshold": null,
+            "predictedPositive": 0,
+            "tp": 0,
+            "fp": 0,
+            "fn": 6,
+            "tn": 75,
+            "unknown": 0,
+            "precision": null,
+            "recall": 0.0,
+            "f1": 0
+          },
+          "positiveScoreDist": {
+            "n": 6,
+            "min": 0.060715,
+            "p50": 0.069,
+            "p90": 0.075,
+            "max": 0.07537
+          },
+          "negativeScoreDist": {
+            "n": 75,
+            "min": 0.0,
+            "p50": 0.033,
+            "p90": 0.104,
+            "max": 0.158552
+          }
+        },
+        "speech": {
+          "apTest": 1.0,
+          "apCal": 1.0,
+          "testSupport": 10,
+          "calibrationSupport": 7,
+          "thresholdCal": 0.46896878,
+          "calibration": {
+            "threshold": 0.46896878,
+            "calibrationPrecision": 1.0,
+            "calibrationRecall": 1.0,
+            "calibrationTp": 7,
+            "calibrationFp": 0,
+            "calibrationFn": 0,
+            "rule": "h48-aligned: quality.ok rows; precision>=0.90 & tp>0; max recall; same recall -> lowest qualifying threshold",
+            "positives": 7,
+            "negatives": 30,
+            "observedScoreRows": 37,
+            "unknownScoreRows": 0
+          },
+          "test": {
+            "threshold": 0.46896878,
+            "predictedPositive": 9,
+            "tp": 9,
+            "fp": 0,
+            "fn": 1,
+            "tn": 71,
+            "unknown": 0,
+            "precision": 1.0,
+            "recall": 0.9,
+            "f1": 0.9474
+          },
+          "positiveScoreDist": {
+            "n": 10,
+            "min": 0.468537,
+            "p50": 0.65,
+            "p90": 0.694,
+            "max": 0.694398
+          },
+          "negativeScoreDist": {
+            "n": 71,
+            "min": 0.003638,
+            "p50": 0.012,
+            "p90": 0.024,
+            "max": 0.060791
+          }
+        },
+        "music": {
+          "apTest": 0.720396,
+          "apCal": 1.0,
+          "testSupport": 32,
+          "calibrationSupport": 7,
+          "thresholdCal": 0.61350399,
+          "calibration": {
+            "threshold": 0.61350399,
+            "calibrationPrecision": 1.0,
+            "calibrationRecall": 1.0,
+            "calibrationTp": 7,
+            "calibrationFp": 0,
+            "calibrationFn": 0,
+            "rule": "h48-aligned: quality.ok rows; precision>=0.90 & tp>0; max recall; same recall -> lowest qualifying threshold",
+            "positives": 7,
+            "negatives": 30,
+            "observedScoreRows": 37,
+            "unknownScoreRows": 0
+          },
+          "test": {
+            "threshold": 0.61350399,
+            "predictedPositive": 10,
+            "tp": 10,
+            "fp": 0,
+            "fn": 22,
+            "tn": 49,
+            "unknown": 0,
+            "precision": 1.0,
+            "recall": 0.3125,
+            "f1": 0.4762
+          },
+          "positiveScoreDist": {
+            "n": 32,
+            "min": 0.01873,
+            "p50": 0.166,
+            "p90": 0.844,
+            "max": 0.849963
+          },
+          "negativeScoreDist": {
+            "n": 49,
+            "min": 0.001573,
+            "p50": 0.021,
+            "p90": 0.326,
+            "max": 0.473522
+          }
+        },
+        "other": {
+          "apTest": 1.0,
+          "apCal": 1.0,
+          "testSupport": 6,
+          "calibrationSupport": 4,
+          "thresholdCal": 0.20300505,
+          "calibration": {
+            "threshold": 0.20300505,
+            "calibrationPrecision": 1.0,
+            "calibrationRecall": 1.0,
+            "calibrationTp": 4,
+            "calibrationFp": 0,
+            "calibrationFn": 0,
+            "rule": "h48-aligned: quality.ok rows; precision>=0.90 & tp>0; max recall; same recall -> lowest qualifying threshold",
+            "positives": 4,
+            "negatives": 33,
+            "observedScoreRows": 37,
+            "unknownScoreRows": 0
+          },
+          "test": {
+            "threshold": 0.20300505,
+            "predictedPositive": 3,
+            "tp": 3,
+            "fp": 0,
+            "fn": 3,
+            "tn": 75,
+            "unknown": 0,
+            "precision": 1.0,
+            "recall": 0.5,
+            "f1": 0.6667
+          },
+          "positiveScoreDist": {
+            "n": 6,
+            "min": 0.137367,
+            "p50": 0.232,
+            "p90": 0.269,
+            "max": 0.269197
+          },
+          "negativeScoreDist": {
+            "n": 75,
+            "min": 1e-06,
+            "p50": 0.0,
+            "p90": 0.001,
+            "max": 0.002708
+          }
+        }
+      },
+      "weakBackgroundMusic": {
+        "musicThreshold": 0.61350399,
+        "cleanBackgroundN": 12,
+        "cleanBackgroundMax": 0.030719,
+        "allTestMusicNegativeN": 55,
+        "allTestMusicNegativeMax": 0.473522,
+        "qualityOkTestMusicNegativeN": 49,
+        "qualityOkTestMusicNegativeMax": 0.473522,
+        "byDb": {
+          "-12": {
+            "n": 4,
+            "qualityOk": 4,
+            "qualityRejected": 0,
+            "unknownScore": 0,
+            "thresholdUnavailable": 0,
+            "detectedAtCalThreshold": 0,
+            "missed": 4,
+            "belowThreshold": 4,
+            "musicScoreMin": 0.165723,
+            "musicScoreMedian": 0.211,
+            "musicScoreMax": 0.228446,
+            "aboveCleanBackgroundMax": "4/4",
+            "aboveAllTestMusicNegativeMax": "0/4",
+            "aboveQualityOkTestMusicNegativeMax": "0/4"
+          },
+          "-18": {
+            "n": 4,
+            "qualityOk": 4,
+            "qualityRejected": 0,
+            "unknownScore": 0,
+            "thresholdUnavailable": 0,
+            "detectedAtCalThreshold": 0,
+            "missed": 4,
+            "belowThreshold": 4,
+            "musicScoreMin": 0.030502,
+            "musicScoreMedian": 0.042,
+            "musicScoreMax": 0.13919,
+            "aboveCleanBackgroundMax": "3/4",
+            "aboveAllTestMusicNegativeMax": "0/4",
+            "aboveQualityOkTestMusicNegativeMax": "0/4"
+          },
+          "-24": {
+            "n": 4,
+            "qualityOk": 4,
+            "qualityRejected": 0,
+            "unknownScore": 0,
+            "thresholdUnavailable": 0,
+            "detectedAtCalThreshold": 0,
+            "missed": 4,
+            "belowThreshold": 4,
+            "musicScoreMin": 0.019755,
+            "musicScoreMedian": 0.025,
+            "musicScoreMax": 0.025949,
+            "aboveCleanBackgroundMax": "0/4",
+            "aboveAllTestMusicNegativeMax": "0/4",
+            "aboveQualityOkTestMusicNegativeMax": "0/4"
+          },
+          "-30": {
+            "n": 4,
+            "qualityOk": 4,
+            "qualityRejected": 0,
+            "unknownScore": 0,
+            "thresholdUnavailable": 0,
+            "detectedAtCalThreshold": 0,
+            "missed": 4,
+            "belowThreshold": 4,
+            "musicScoreMin": 0.019885,
+            "musicScoreMedian": 0.023,
+            "musicScoreMax": 0.024277,
+            "aboveCleanBackgroundMax": "0/4",
+            "aboveAllTestMusicNegativeMax": "0/4",
+            "aboveQualityOkTestMusicNegativeMax": "0/4"
+          },
+          "-36": {
+            "n": 4,
+            "qualityOk": 4,
+            "qualityRejected": 0,
+            "unknownScore": 0,
+            "thresholdUnavailable": 0,
+            "detectedAtCalThreshold": 0,
+            "missed": 4,
+            "belowThreshold": 4,
+            "musicScoreMin": 0.01873,
+            "musicScoreMedian": 0.024,
+            "musicScoreMax": 0.025597,
+            "aboveCleanBackgroundMax": "0/4",
+            "aboveAllTestMusicNegativeMax": "0/4",
+            "aboveQualityOkTestMusicNegativeMax": "0/4"
+          }
+        },
+        "totals": {
+          "n": 20,
+          "qualityOk": 20,
+          "detectedAtCalThreshold": 0,
+          "missed": 20
+        }
+      },
+      "mixed": {
+        "mixed-wind-rain": {
+          "n": 4,
+          "qualityOk": 4,
+          "labels": [
+            "rain",
+            "wind"
+          ],
+          "bothDetected": 0,
+          "structurallyUndetectable": true,
+          "missingThresholdGroups": [
+            "wind"
+          ],
+          "note": "0/4 is structural: no calibration threshold exists for wind"
+        },
+        "mixed-rain-speech": {
+          "n": 4,
+          "qualityOk": 4,
+          "labels": [
+            "rain",
+            "speech"
+          ],
+          "bothDetected": 3,
+          "structurallyUndetectable": false,
+          "missingThresholdGroups": [],
+          "note": "both expected groups have calibration thresholds"
+        },
+        "mixed-wind-music": {
+          "n": 4,
+          "qualityOk": 4,
+          "labels": [
+            "music",
+            "wind"
+          ],
+          "bothDetected": 0,
+          "structurallyUndetectable": true,
+          "missingThresholdGroups": [
+            "wind"
+          ],
+          "note": "0/4 is structural: no calibration threshold exists for wind"
+        }
+      }
+    },
+    {
+      "tag": "ced-small-int8-t1-w5",
+      "candidate": "ced-small-int8",
+      "threads": 1,
+      "windowSeconds": 5,
+      "scoreFileSha256": "5997d1a7df6be5a9ceb855f81272bd2580a65da856aefbbe699cfa7b41186b26",
+      "rows": {
+        "total": 126,
+        "cal": 39,
+        "test": 87,
+        "calQualityOk": 37,
+        "testQualityOk": 81,
+        "calQualityRejected": 2,
+        "testQualityRejected": 6,
+        "testQualityRejectedScenarios": [
+          "clipped-low-quality",
+          "digital-silence",
+          "duration-coverage",
+          "very-low-level-quality"
+        ]
+      },
+      "computeMs": {
+        "n": 400,
+        "p50": 25.92,
+        "p95": 40.564
+      },
+      "rtf": {
+        "n": 400,
+        "p50": 0.005,
+        "p95": 0.009,
+        "min": 0.0048714,
+        "max": 0.0182458,
+        "nominalWindowSeconds": 5,
+        "partialWindowCount": 2
+      },
+      "rssMiB": {
+        "first": 106.6,
+        "last": 258.8,
+        "min": 106.6,
+        "max": 258.8,
+        "slopeKiBPerRow": 1246.9,
+        "gcFirst": 106.7,
+        "gcLast": 258.8,
+        "gcSlopeKiBPerRow": 1246.0,
+        "gcAvailable": true,
+        "gcRows": 126
+      },
+      "groups": {
+        "wind": {
+          "apTest": 0.557486,
+          "apCal": 0.54128,
+          "testSupport": 20,
+          "calibrationSupport": 10,
+          "thresholdCal": null,
+          "calibration": {
+            "threshold": null,
+            "reason": "no-threshold-meets-exploratory-calibration-precision-floor",
+            "positives": 10,
+            "negatives": 27,
+            "observedScoreRows": 37,
+            "unknownScoreRows": 0
+          },
+          "test": {
+            "threshold": null,
+            "predictedPositive": 0,
+            "tp": 0,
+            "fp": 0,
+            "fn": 20,
+            "tn": 61,
+            "unknown": 0,
+            "precision": null,
+            "recall": 0.0,
+            "f1": 0
+          },
+          "positiveScoreDist": {
+            "n": 20,
+            "min": 0.003302,
+            "p50": 0.006,
+            "p90": 0.018,
+            "max": 0.019149
+          },
+          "negativeScoreDist": {
+            "n": 61,
+            "min": 3e-06,
+            "p50": 0.001,
+            "p90": 0.005,
+            "max": 0.033401
+          }
+        },
+        "rain": {
+          "apTest": 0.837481,
+          "apCal": 0.91652,
+          "testSupport": 34,
+          "calibrationSupport": 10,
+          "thresholdCal": 0.00193587,
+          "calibration": {
+            "threshold": 0.00193587,
+            "calibrationPrecision": 1.0,
+            "calibrationRecall": 0.7,
+            "calibrationTp": 7,
+            "calibrationFp": 0,
+            "calibrationFn": 3,
+            "rule": "h48-aligned: quality.ok rows; precision>=0.90 & tp>0; max recall; same recall -> lowest qualifying threshold",
+            "positives": 10,
+            "negatives": 27,
+            "observedScoreRows": 37,
+            "unknownScoreRows": 0
+          },
+          "test": {
+            "threshold": 0.00193587,
+            "predictedPositive": 10,
+            "tp": 9,
+            "fp": 1,
+            "fn": 25,
+            "tn": 46,
+            "unknown": 0,
+            "precision": 0.9,
+            "recall": 0.2647,
+            "f1": 0.4091
+          },
+          "positiveScoreDist": {
+            "n": 34,
+            "min": 6.4e-05,
+            "p50": 0.001,
+            "p90": 0.003,
+            "max": 0.008829
+          },
+          "negativeScoreDist": {
+            "n": 47,
+            "min": 3e-06,
+            "p50": 0.0,
+            "p90": 0.001,
+            "max": 0.002245
+          }
+        },
+        "water": {
+          "apTest": 0.588258,
+          "apCal": 0.371528,
+          "testSupport": 6,
+          "calibrationSupport": 4,
+          "thresholdCal": null,
+          "calibration": {
+            "threshold": null,
+            "reason": "no-threshold-meets-exploratory-calibration-precision-floor",
+            "positives": 4,
+            "negatives": 33,
+            "observedScoreRows": 37,
+            "unknownScoreRows": 0
+          },
+          "test": {
+            "threshold": null,
+            "predictedPositive": 0,
+            "tp": 0,
+            "fp": 0,
+            "fn": 6,
+            "tn": 75,
+            "unknown": 0,
+            "precision": null,
+            "recall": 0.0,
+            "f1": 0
+          },
+          "positiveScoreDist": {
+            "n": 6,
+            "min": 0.058861,
+            "p50": 0.103,
+            "p90": 0.182,
+            "max": 0.182005
+          },
+          "negativeScoreDist": {
+            "n": 75,
+            "min": 1.4e-05,
+            "p50": 0.018,
+            "p90": 0.081,
+            "max": 0.151189
+          }
+        },
+        "speech": {
+          "apTest": 1.0,
+          "apCal": 1.0,
+          "testSupport": 10,
+          "calibrationSupport": 7,
+          "thresholdCal": 0.50470543,
+          "calibration": {
+            "threshold": 0.50470543,
+            "calibrationPrecision": 1.0,
+            "calibrationRecall": 1.0,
+            "calibrationTp": 7,
+            "calibrationFp": 0,
+            "calibrationFn": 0,
+            "rule": "h48-aligned: quality.ok rows; precision>=0.90 & tp>0; max recall; same recall -> lowest qualifying threshold",
+            "positives": 7,
+            "negatives": 30,
+            "observedScoreRows": 37,
+            "unknownScoreRows": 0
+          },
+          "test": {
+            "threshold": 0.50470543,
+            "predictedPositive": 10,
+            "tp": 10,
+            "fp": 0,
+            "fn": 0,
+            "tn": 71,
+            "unknown": 0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0
+          },
+          "positiveScoreDist": {
+            "n": 10,
+            "min": 0.512843,
+            "p50": 0.624,
+            "p90": 0.651,
+            "max": 0.650796
+          },
+          "negativeScoreDist": {
+            "n": 71,
+            "min": 0.001462,
+            "p50": 0.01,
+            "p90": 0.025,
+            "max": 0.049232
+          }
+        },
+        "music": {
+          "apTest": 0.669967,
+          "apCal": 0.846861,
+          "testSupport": 32,
+          "calibrationSupport": 7,
+          "thresholdCal": 0.71519959,
+          "calibration": {
+            "threshold": 0.71519959,
+            "calibrationPrecision": 1.0,
+            "calibrationRecall": 0.5714,
+            "calibrationTp": 4,
+            "calibrationFp": 0,
+            "calibrationFn": 3,
+            "rule": "h48-aligned: quality.ok rows; precision>=0.90 & tp>0; max recall; same recall -> lowest qualifying threshold",
+            "positives": 7,
+            "negatives": 30,
+            "observedScoreRows": 37,
+            "unknownScoreRows": 0
+          },
+          "test": {
+            "threshold": 0.71519959,
+            "predictedPositive": 8,
+            "tp": 8,
+            "fp": 0,
+            "fn": 24,
+            "tn": 49,
+            "unknown": 0,
+            "precision": 1.0,
+            "recall": 0.25,
+            "f1": 0.4
+          },
+          "positiveScoreDist": {
+            "n": 32,
+            "min": 0.015277,
+            "p50": 0.176,
+            "p90": 0.731,
+            "max": 0.738329
+          },
+          "negativeScoreDist": {
+            "n": 49,
+            "min": 0.001506,
+            "p50": 0.017,
+            "p90": 0.398,
+            "max": 0.547711
+          }
+        },
+        "other": {
+          "apTest": 1.0,
+          "apCal": 1.0,
+          "testSupport": 6,
+          "calibrationSupport": 4,
+          "thresholdCal": 0.12075377,
+          "calibration": {
+            "threshold": 0.12075377,
+            "calibrationPrecision": 1.0,
+            "calibrationRecall": 1.0,
+            "calibrationTp": 4,
+            "calibrationFp": 0,
+            "calibrationFn": 0,
+            "rule": "h48-aligned: quality.ok rows; precision>=0.90 & tp>0; max recall; same recall -> lowest qualifying threshold",
+            "positives": 4,
+            "negatives": 33,
+            "observedScoreRows": 37,
+            "unknownScoreRows": 0
+          },
+          "test": {
+            "threshold": 0.12075377,
+            "predictedPositive": 0,
+            "tp": 0,
+            "fp": 0,
+            "fn": 6,
+            "tn": 75,
+            "unknown": 0,
+            "precision": null,
+            "recall": 0.0,
+            "f1": 0
+          },
+          "positiveScoreDist": {
+            "n": 6,
+            "min": 0.07148,
+            "p50": 0.104,
+            "p90": 0.118,
+            "max": 0.117961
+          },
+          "negativeScoreDist": {
+            "n": 75,
+            "min": 3e-06,
+            "p50": 0.0,
+            "p90": 0.0,
+            "max": 0.001538
+          }
+        }
+      },
+      "weakBackgroundMusic": {
+        "musicThreshold": 0.71519959,
+        "cleanBackgroundN": 12,
+        "cleanBackgroundMax": 0.026476,
+        "allTestMusicNegativeN": 55,
+        "allTestMusicNegativeMax": 0.547711,
+        "qualityOkTestMusicNegativeN": 49,
+        "qualityOkTestMusicNegativeMax": 0.547711,
+        "byDb": {
+          "-12": {
+            "n": 4,
+            "qualityOk": 4,
+            "qualityRejected": 0,
+            "unknownScore": 0,
+            "thresholdUnavailable": 0,
+            "detectedAtCalThreshold": 0,
+            "missed": 4,
+            "belowThreshold": 4,
+            "musicScoreMin": 0.17567,
+            "musicScoreMedian": 0.197,
+            "musicScoreMax": 0.199851,
+            "aboveCleanBackgroundMax": "4/4",
+            "aboveAllTestMusicNegativeMax": "0/4",
+            "aboveQualityOkTestMusicNegativeMax": "0/4"
+          },
+          "-18": {
+            "n": 4,
+            "qualityOk": 4,
+            "qualityRejected": 0,
+            "unknownScore": 0,
+            "thresholdUnavailable": 0,
+            "detectedAtCalThreshold": 0,
+            "missed": 4,
+            "belowThreshold": 4,
+            "musicScoreMin": 0.031463,
+            "musicScoreMedian": 0.056,
+            "musicScoreMax": 0.081737,
+            "aboveCleanBackgroundMax": "4/4",
+            "aboveAllTestMusicNegativeMax": "0/4",
+            "aboveQualityOkTestMusicNegativeMax": "0/4"
+          },
+          "-24": {
+            "n": 4,
+            "qualityOk": 4,
+            "qualityRejected": 0,
+            "unknownScore": 0,
+            "thresholdUnavailable": 0,
+            "detectedAtCalThreshold": 0,
+            "missed": 4,
+            "belowThreshold": 4,
+            "musicScoreMin": 0.018641,
+            "musicScoreMedian": 0.02,
+            "musicScoreMax": 0.023084,
+            "aboveCleanBackgroundMax": "0/4",
+            "aboveAllTestMusicNegativeMax": "0/4",
+            "aboveQualityOkTestMusicNegativeMax": "0/4"
+          },
+          "-30": {
+            "n": 4,
+            "qualityOk": 4,
+            "qualityRejected": 0,
+            "unknownScore": 0,
+            "thresholdUnavailable": 0,
+            "detectedAtCalThreshold": 0,
+            "missed": 4,
+            "belowThreshold": 4,
+            "musicScoreMin": 0.015925,
+            "musicScoreMedian": 0.019,
+            "musicScoreMax": 0.023415,
+            "aboveCleanBackgroundMax": "0/4",
+            "aboveAllTestMusicNegativeMax": "0/4",
+            "aboveQualityOkTestMusicNegativeMax": "0/4"
+          },
+          "-36": {
+            "n": 4,
+            "qualityOk": 4,
+            "qualityRejected": 0,
+            "unknownScore": 0,
+            "thresholdUnavailable": 0,
+            "detectedAtCalThreshold": 0,
+            "missed": 4,
+            "belowThreshold": 4,
+            "musicScoreMin": 0.015277,
+            "musicScoreMedian": 0.018,
+            "musicScoreMax": 0.023954,
+            "aboveCleanBackgroundMax": "0/4",
+            "aboveAllTestMusicNegativeMax": "0/4",
+            "aboveQualityOkTestMusicNegativeMax": "0/4"
+          }
+        },
+        "totals": {
+          "n": 20,
+          "qualityOk": 20,
+          "detectedAtCalThreshold": 0,
+          "missed": 20
+        }
+      },
+      "mixed": {
+        "mixed-wind-rain": {
+          "n": 4,
+          "qualityOk": 4,
+          "labels": [
+            "rain",
+            "wind"
+          ],
+          "bothDetected": 0,
+          "structurallyUndetectable": true,
+          "missingThresholdGroups": [
+            "wind"
+          ],
+          "note": "0/4 is structural: no calibration threshold exists for wind"
+        },
+        "mixed-rain-speech": {
+          "n": 4,
+          "qualityOk": 4,
+          "labels": [
+            "rain",
+            "speech"
+          ],
+          "bothDetected": 3,
+          "structurallyUndetectable": false,
+          "missingThresholdGroups": [],
+          "note": "both expected groups have calibration thresholds"
+        },
+        "mixed-wind-music": {
+          "n": 4,
+          "qualityOk": 4,
+          "labels": [
+            "music",
+            "wind"
+          ],
+          "bothDetected": 0,
+          "structurallyUndetectable": true,
+          "missingThresholdGroups": [
+            "wind"
+          ],
+          "note": "0/4 is structural: no calibration threshold exists for wind"
+        }
+      }
+    },
+    {
+      "tag": "zipformer-small-int8-t1-w2",
+      "candidate": "zipformer-small-int8",
+      "threads": 1,
+      "windowSeconds": 2,
+      "scoreFileSha256": "499da178f5005aec461f7e40a41eb5bd5d7711c3b1484b73076986c7fadcfc02",
+      "rows": {
+        "total": 126,
+        "cal": 39,
+        "test": 87,
+        "calQualityOk": 37,
+        "testQualityOk": 81,
+        "calQualityRejected": 2,
+        "testQualityRejected": 6,
+        "testQualityRejectedScenarios": [
+          "clipped-low-quality",
+          "digital-silence",
+          "duration-coverage",
+          "very-low-level-quality"
+        ]
+      },
+      "computeMs": {
+        "n": 1172,
+        "p50": 25.463,
+        "p95": 28.974
+      },
+      "rtf": {
+        "n": 1172,
+        "p50": 0.013,
+        "p95": 0.014,
+        "min": 0.012025,
+        "max": 0.037229,
+        "nominalWindowSeconds": 2,
+        "partialWindowCount": 1
+      },
+      "rssMiB": {
+        "first": 156.5,
+        "last": 351.4,
+        "min": 156.5,
+        "max": 351.4,
+        "slopeKiBPerRow": 1596.4,
+        "gcFirst": 156.6,
+        "gcLast": 351.4,
+        "gcSlopeKiBPerRow": 1595.6,
+        "gcAvailable": true,
+        "gcRows": 126
+      },
+      "groups": {
+        "wind": {
+          "apTest": 0.292581,
+          "apCal": 0.405312,
+          "testSupport": 20,
+          "calibrationSupport": 10,
+          "thresholdCal": null,
+          "calibration": {
+            "threshold": null,
+            "reason": "no-threshold-meets-exploratory-calibration-precision-floor",
+            "positives": 10,
+            "negatives": 27,
+            "observedScoreRows": 37,
+            "unknownScoreRows": 0
+          },
+          "test": {
+            "threshold": null,
+            "predictedPositive": 0,
+            "tp": 0,
+            "fp": 0,
+            "fn": 20,
+            "tn": 61,
+            "unknown": 0,
+            "precision": null,
+            "recall": 0.0,
+            "f1": 0
+          },
+          "positiveScoreDist": {
+            "n": 20,
+            "min": 0.012738,
+            "p50": 0.056,
+            "p90": 0.104,
+            "max": 0.110453
+          },
+          "negativeScoreDist": {
+            "n": 61,
+            "min": 2.7e-05,
+            "p50": 0.041,
+            "p90": 0.132,
+            "max": 0.822607
+          }
+        },
+        "rain": {
+          "apTest": 0.680671,
+          "apCal": 0.447544,
+          "testSupport": 34,
+          "calibrationSupport": 10,
+          "thresholdCal": null,
+          "calibration": {
+            "threshold": null,
+            "reason": "no-threshold-meets-exploratory-calibration-precision-floor",
+            "positives": 10,
+            "negatives": 27,
+            "observedScoreRows": 37,
+            "unknownScoreRows": 0
+          },
+          "test": {
+            "threshold": null,
+            "predictedPositive": 0,
+            "tp": 0,
+            "fp": 0,
+            "fn": 34,
+            "tn": 47,
+            "unknown": 0,
+            "precision": null,
+            "recall": 0.0,
+            "f1": 0
+          },
+          "positiveScoreDist": {
+            "n": 34,
+            "min": 0.009659,
+            "p50": 0.029,
+            "p90": 0.041,
+            "max": 0.044957
+          },
+          "negativeScoreDist": {
+            "n": 47,
+            "min": 3e-06,
+            "p50": 0.007,
+            "p90": 0.037,
+            "max": 0.070257
+          }
+        },
+        "water": {
+          "apTest": 0.805013,
+          "apCal": 0.733333,
+          "testSupport": 6,
+          "calibrationSupport": 4,
+          "thresholdCal": 0.50519168,
+          "calibration": {
+            "threshold": 0.50519168,
+            "calibrationPrecision": 1.0,
+            "calibrationRecall": 0.25,
+            "calibrationTp": 1,
+            "calibrationFp": 0,
+            "calibrationFn": 3,
+            "rule": "h48-aligned: quality.ok rows; precision>=0.90 & tp>0; max recall; same recall -> lowest qualifying threshold",
+            "positives": 4,
+            "negatives": 33,
+            "observedScoreRows": 37,
+            "unknownScoreRows": 0
+          },
+          "test": {
+            "threshold": 0.50519168,
+            "predictedPositive": 3,
+            "tp": 3,
+            "fp": 0,
+            "fn": 3,
+            "tn": 75,
+            "unknown": 0,
+            "precision": 1.0,
+            "recall": 0.5,
+            "f1": 0.6667
+          },
+          "positiveScoreDist": {
+            "n": 6,
+            "min": 0.196854,
+            "p50": 0.516,
+            "p90": 0.637,
+            "max": 0.63678
+          },
+          "negativeScoreDist": {
+            "n": 75,
+            "min": 2.2e-05,
+            "p50": 0.113,
+            "p90": 0.223,
+            "max": 0.470692
+          }
+        },
+        "speech": {
+          "apTest": 1.0,
+          "apCal": 1.0,
+          "testSupport": 10,
+          "calibrationSupport": 7,
+          "thresholdCal": 0.93030024,
+          "calibration": {
+            "threshold": 0.93030024,
+            "calibrationPrecision": 1.0,
+            "calibrationRecall": 1.0,
+            "calibrationTp": 7,
+            "calibrationFp": 0,
+            "calibrationFn": 0,
+            "rule": "h48-aligned: quality.ok rows; precision>=0.90 & tp>0; max recall; same recall -> lowest qualifying threshold",
+            "positives": 7,
+            "negatives": 30,
+            "observedScoreRows": 37,
+            "unknownScoreRows": 0
+          },
+          "test": {
+            "threshold": 0.93030024,
+            "predictedPositive": 9,
+            "tp": 9,
+            "fp": 0,
+            "fn": 1,
+            "tn": 71,
+            "unknown": 0,
+            "precision": 1.0,
+            "recall": 0.9,
+            "f1": 0.9474
+          },
+          "positiveScoreDist": {
+            "n": 10,
+            "min": 0.923895,
+            "p50": 0.981,
+            "p90": 0.996,
+            "max": 0.995963
+          },
+          "negativeScoreDist": {
+            "n": 71,
+            "min": 0.00368,
+            "p50": 0.022,
+            "p90": 0.162,
+            "max": 0.539904
+          }
+        },
+        "music": {
+          "apTest": 0.644001,
+          "apCal": 0.892857,
+          "testSupport": 32,
+          "calibrationSupport": 7,
+          "thresholdCal": 0.6495769,
+          "calibration": {
+            "threshold": 0.6495769,
+            "calibrationPrecision": 1.0,
+            "calibrationRecall": 0.7143,
+            "calibrationTp": 5,
+            "calibrationFp": 0,
+            "calibrationFn": 2,
+            "rule": "h48-aligned: quality.ok rows; precision>=0.90 & tp>0; max recall; same recall -> lowest qualifying threshold",
+            "positives": 7,
+            "negatives": 30,
+            "observedScoreRows": 37,
+            "unknownScoreRows": 0
+          },
+          "test": {
+            "threshold": 0.6495769,
+            "predictedPositive": 14,
+            "tp": 11,
+            "fp": 3,
+            "fn": 21,
+            "tn": 46,
+            "unknown": 0,
+            "precision": 0.7857,
+            "recall": 0.3438,
+            "f1": 0.4783
+          },
+          "positiveScoreDist": {
+            "n": 32,
+            "min": 0.006687,
+            "p50": 0.076,
+            "p90": 0.837,
+            "max": 0.850074
+          },
+          "negativeScoreDist": {
+            "n": 49,
+            "min": 0.000545,
+            "p50": 0.006,
+            "p90": 0.595,
+            "max": 0.856073
+          }
+        },
+        "other": {
+          "apTest": 0.532708,
+          "apCal": 1.0,
+          "testSupport": 6,
+          "calibrationSupport": 4,
+          "thresholdCal": 0.01680872,
+          "calibration": {
+            "threshold": 0.01680872,
+            "calibrationPrecision": 1.0,
+            "calibrationRecall": 1.0,
+            "calibrationTp": 4,
+            "calibrationFp": 0,
+            "calibrationFn": 0,
+            "rule": "h48-aligned: quality.ok rows; precision>=0.90 & tp>0; max recall; same recall -> lowest qualifying threshold",
+            "positives": 4,
+            "negatives": 33,
+            "observedScoreRows": 37,
+            "unknownScoreRows": 0
+          },
+          "test": {
+            "threshold": 0.01680872,
+            "predictedPositive": 7,
+            "tp": 3,
+            "fp": 4,
+            "fn": 3,
+            "tn": 71,
+            "unknown": 0,
+            "precision": 0.4286,
+            "recall": 0.5,
+            "f1": 0.4616
+          },
+          "positiveScoreDist": {
+            "n": 6,
+            "min": 0.01094,
+            "p50": 0.017,
+            "p90": 0.092,
+            "max": 0.091683
+          },
+          "negativeScoreDist": {
+            "n": 75,
+            "min": 2.2e-05,
+            "p50": 0.003,
+            "p90": 0.008,
+            "max": 0.125622
+          }
+        }
+      },
+      "weakBackgroundMusic": {
+        "musicThreshold": 0.6495769,
+        "cleanBackgroundN": 12,
+        "cleanBackgroundMax": 0.009029,
+        "allTestMusicNegativeN": 55,
+        "allTestMusicNegativeMax": 0.856073,
+        "qualityOkTestMusicNegativeN": 49,
+        "qualityOkTestMusicNegativeMax": 0.856073,
+        "byDb": {
+          "-12": {
+            "n": 4,
+            "qualityOk": 4,
+            "qualityRejected": 0,
+            "unknownScore": 0,
+            "thresholdUnavailable": 0,
+            "detectedAtCalThreshold": 1,
+            "missed": 3,
+            "belowThreshold": 3,
+            "musicScoreMin": 0.064901,
+            "musicScoreMedian": 0.194,
+            "musicScoreMax": 0.674539,
+            "aboveCleanBackgroundMax": "4/4",
+            "aboveAllTestMusicNegativeMax": "0/4",
+            "aboveQualityOkTestMusicNegativeMax": "0/4"
+          },
+          "-18": {
+            "n": 4,
+            "qualityOk": 4,
+            "qualityRejected": 0,
+            "unknownScore": 0,
+            "thresholdUnavailable": 0,
+            "detectedAtCalThreshold": 0,
+            "missed": 4,
+            "belowThreshold": 4,
+            "musicScoreMin": 0.009364,
+            "musicScoreMedian": 0.055,
+            "musicScoreMax": 0.076274,
+            "aboveCleanBackgroundMax": "4/4",
+            "aboveAllTestMusicNegativeMax": "0/4",
+            "aboveQualityOkTestMusicNegativeMax": "0/4"
+          },
+          "-24": {
+            "n": 4,
+            "qualityOk": 4,
+            "qualityRejected": 0,
+            "unknownScore": 0,
+            "thresholdUnavailable": 0,
+            "detectedAtCalThreshold": 0,
+            "missed": 4,
+            "belowThreshold": 4,
+            "musicScoreMin": 0.00825,
+            "musicScoreMedian": 0.01,
+            "musicScoreMax": 0.010192,
+            "aboveCleanBackgroundMax": "3/4",
+            "aboveAllTestMusicNegativeMax": "0/4",
+            "aboveQualityOkTestMusicNegativeMax": "0/4"
+          },
+          "-30": {
+            "n": 4,
+            "qualityOk": 4,
+            "qualityRejected": 0,
+            "unknownScore": 0,
+            "thresholdUnavailable": 0,
+            "detectedAtCalThreshold": 0,
+            "missed": 4,
+            "belowThreshold": 4,
+            "musicScoreMin": 0.006687,
+            "musicScoreMedian": 0.009,
+            "musicScoreMax": 0.009921,
+            "aboveCleanBackgroundMax": "1/4",
+            "aboveAllTestMusicNegativeMax": "0/4",
+            "aboveQualityOkTestMusicNegativeMax": "0/4"
+          },
+          "-36": {
+            "n": 4,
+            "qualityOk": 4,
+            "qualityRejected": 0,
+            "unknownScore": 0,
+            "thresholdUnavailable": 0,
+            "detectedAtCalThreshold": 0,
+            "missed": 4,
+            "belowThreshold": 4,
+            "musicScoreMin": 0.006733,
+            "musicScoreMedian": 0.009,
+            "musicScoreMax": 0.009697,
+            "aboveCleanBackgroundMax": "1/4",
+            "aboveAllTestMusicNegativeMax": "0/4",
+            "aboveQualityOkTestMusicNegativeMax": "0/4"
+          }
+        },
+        "totals": {
+          "n": 20,
+          "qualityOk": 20,
+          "detectedAtCalThreshold": 1,
+          "missed": 19
+        }
+      },
+      "mixed": {
+        "mixed-wind-rain": {
+          "n": 4,
+          "qualityOk": 4,
+          "labels": [
+            "rain",
+            "wind"
+          ],
+          "bothDetected": 0,
+          "structurallyUndetectable": true,
+          "missingThresholdGroups": [
+            "rain",
+            "wind"
+          ],
+          "note": "0/4 is structural: no calibration threshold exists for rain, wind"
+        },
+        "mixed-rain-speech": {
+          "n": 4,
+          "qualityOk": 4,
+          "labels": [
+            "rain",
+            "speech"
+          ],
+          "bothDetected": 0,
+          "structurallyUndetectable": true,
+          "missingThresholdGroups": [
+            "rain"
+          ],
+          "note": "0/4 is structural: no calibration threshold exists for rain"
+        },
+        "mixed-wind-music": {
+          "n": 4,
+          "qualityOk": 4,
+          "labels": [
+            "music",
+            "wind"
+          ],
+          "bothDetected": 0,
+          "structurallyUndetectable": true,
+          "missingThresholdGroups": [
+            "wind"
+          ],
+          "note": "0/4 is structural: no calibration threshold exists for wind"
+        }
+      }
+    },
+    {
+      "tag": "ced-tiny-int8-t1-w2",
+      "candidate": "ced-tiny-int8",
+      "threads": 1,
+      "windowSeconds": 2,
+      "scoreFileSha256": "9aead68ddbbe26cdd71d2b3f5ae40dda6e31bb3f1bcf6674cfbd528ca50d4773",
+      "rows": {
+        "total": 126,
+        "cal": 39,
+        "test": 87,
+        "calQualityOk": 37,
+        "testQualityOk": 81,
+        "calQualityRejected": 2,
+        "testQualityRejected": 6,
+        "testQualityRejectedScenarios": [
+          "clipped-low-quality",
+          "digital-silence",
+          "duration-coverage",
+          "very-low-level-quality"
+        ]
+      },
+      "computeMs": {
+        "n": 1172,
+        "p50": 5.152,
+        "p95": 5.847
+      },
+      "rtf": {
+        "n": 1172,
+        "p50": 0.003,
+        "p95": 0.003,
+        "min": 0.0024215,
+        "max": 0.00571,
+        "nominalWindowSeconds": 2,
+        "partialWindowCount": 1
+      },
+      "rssMiB": {
+        "first": 86.6,
+        "last": 262.2,
+        "min": 86.6,
+        "max": 262.2,
+        "slopeKiBPerRow": 1438.4,
+        "gcFirst": 86.7,
+        "gcLast": 262.2,
+        "gcSlopeKiBPerRow": 1438.0,
+        "gcAvailable": true,
+        "gcRows": 126
+      },
+      "groups": {
+        "wind": {
+          "apTest": 0.557466,
+          "apCal": 0.435966,
+          "testSupport": 20,
+          "calibrationSupport": 10,
+          "thresholdCal": null,
+          "calibration": {
+            "threshold": null,
+            "reason": "no-threshold-meets-exploratory-calibration-precision-floor",
+            "positives": 10,
+            "negatives": 27,
+            "observedScoreRows": 37,
+            "unknownScoreRows": 0
+          },
+          "test": {
+            "threshold": null,
+            "predictedPositive": 0,
+            "tp": 0,
+            "fp": 0,
+            "fn": 20,
+            "tn": 61,
+            "unknown": 0,
+            "precision": null,
+            "recall": 0.0,
+            "f1": 0
+          },
+          "positiveScoreDist": {
+            "n": 20,
+            "min": 0.001621,
+            "p50": 0.013,
+            "p90": 0.028,
+            "max": 0.029758
+          },
+          "negativeScoreDist": {
+            "n": 61,
+            "min": 0.0,
+            "p50": 0.001,
+            "p90": 0.012,
+            "max": 0.052566
+          }
+        },
+        "rain": {
+          "apTest": 0.760653,
+          "apCal": 0.89118,
+          "testSupport": 34,
+          "calibrationSupport": 10,
+          "thresholdCal": 0.00480628,
+          "calibration": {
+            "threshold": 0.00480628,
+            "calibrationPrecision": 1.0,
+            "calibrationRecall": 0.6,
+            "calibrationTp": 6,
+            "calibrationFp": 0,
+            "calibrationFn": 4,
+            "rule": "h48-aligned: quality.ok rows; precision>=0.90 & tp>0; max recall; same recall -> lowest qualifying threshold",
+            "positives": 10,
+            "negatives": 27,
+            "observedScoreRows": 37,
+            "unknownScoreRows": 0
+          },
+          "test": {
+            "threshold": 0.00480628,
+            "predictedPositive": 13,
+            "tp": 11,
+            "fp": 2,
+            "fn": 23,
+            "tn": 45,
+            "unknown": 0,
+            "precision": 0.8462,
+            "recall": 0.3235,
+            "f1": 0.4681
+          },
+          "positiveScoreDist": {
+            "n": 34,
+            "min": 0.000934,
+            "p50": 0.004,
+            "p90": 0.006,
+            "max": 0.009899
+          },
+          "negativeScoreDist": {
+            "n": 47,
+            "min": 0.0,
+            "p50": 0.001,
+            "p90": 0.005,
+            "max": 0.006325
+          }
+        },
+        "water": {
+          "apTest": 0.554544,
+          "apCal": 0.501515,
+          "testSupport": 6,
+          "calibrationSupport": 4,
+          "thresholdCal": 0.36477029,
+          "calibration": {
+            "threshold": 0.36477029,
+            "calibrationPrecision": 1.0,
+            "calibrationRecall": 0.25,
+            "calibrationTp": 1,
+            "calibrationFp": 0,
+            "calibrationFn": 3,
+            "rule": "h48-aligned: quality.ok rows; precision>=0.90 & tp>0; max recall; same recall -> lowest qualifying threshold",
+            "positives": 4,
+            "negatives": 33,
+            "observedScoreRows": 37,
+            "unknownScoreRows": 0
+          },
+          "test": {
+            "threshold": 0.36477029,
+            "predictedPositive": 1,
+            "tp": 1,
+            "fp": 0,
+            "fn": 5,
+            "tn": 75,
+            "unknown": 0,
+            "precision": 1.0,
+            "recall": 0.1667,
+            "f1": 0.2858
+          },
+          "positiveScoreDist": {
+            "n": 6,
+            "min": 0.144733,
+            "p50": 0.243,
+            "p90": 0.418,
+            "max": 0.41799
+          },
+          "negativeScoreDist": {
+            "n": 75,
+            "min": 1e-06,
+            "p50": 0.091,
+            "p90": 0.208,
+            "max": 0.298958
+          }
+        },
+        "speech": {
+          "apTest": 1.0,
+          "apCal": 1.0,
+          "testSupport": 10,
+          "calibrationSupport": 7,
+          "thresholdCal": 0.58527213,
+          "calibration": {
+            "threshold": 0.58527213,
+            "calibrationPrecision": 1.0,
+            "calibrationRecall": 1.0,
+            "calibrationTp": 7,
+            "calibrationFp": 0,
+            "calibrationFn": 0,
+            "rule": "h48-aligned: quality.ok rows; precision>=0.90 & tp>0; max recall; same recall -> lowest qualifying threshold",
+            "positives": 7,
+            "negatives": 30,
+            "observedScoreRows": 37,
+            "unknownScoreRows": 0
+          },
+          "test": {
+            "threshold": 0.58527213,
+            "predictedPositive": 8,
+            "tp": 8,
+            "fp": 0,
+            "fn": 2,
+            "tn": 71,
+            "unknown": 0,
+            "precision": 1.0,
+            "recall": 0.8,
+            "f1": 0.8889
+          },
+          "positiveScoreDist": {
+            "n": 10,
+            "min": 0.577436,
+            "p50": 0.681,
+            "p90": 0.811,
+            "max": 0.811481
+          },
+          "negativeScoreDist": {
+            "n": 71,
+            "min": 0.004838,
+            "p50": 0.019,
+            "p90": 0.055,
+            "max": 0.316455
+          }
+        },
+        "music": {
+          "apTest": 0.755374,
+          "apCal": 1.0,
+          "testSupport": 32,
+          "calibrationSupport": 7,
+          "thresholdCal": 0.61837131,
+          "calibration": {
+            "threshold": 0.61837131,
+            "calibrationPrecision": 1.0,
+            "calibrationRecall": 1.0,
+            "calibrationTp": 7,
+            "calibrationFp": 0,
+            "calibrationFn": 0,
+            "rule": "h48-aligned: quality.ok rows; precision>=0.90 & tp>0; max recall; same recall -> lowest qualifying threshold",
+            "positives": 7,
+            "negatives": 30,
+            "observedScoreRows": 37,
+            "unknownScoreRows": 0
+          },
+          "test": {
+            "threshold": 0.61837131,
+            "predictedPositive": 12,
+            "tp": 12,
+            "fp": 0,
+            "fn": 20,
+            "tn": 49,
+            "unknown": 0,
+            "precision": 1.0,
+            "recall": 0.375,
+            "f1": 0.5455
+          },
+          "positiveScoreDist": {
+            "n": 32,
+            "min": 0.068162,
+            "p50": 0.268,
+            "p90": 0.842,
+            "max": 0.849808
+          },
+          "negativeScoreDist": {
+            "n": 49,
+            "min": 0.003545,
+            "p50": 0.068,
+            "p90": 0.437,
+            "max": 0.525022
+          }
+        },
+        "other": {
+          "apTest": 1.0,
+          "apCal": 1.0,
+          "testSupport": 6,
+          "calibrationSupport": 4,
+          "thresholdCal": 0.09210309,
+          "calibration": {
+            "threshold": 0.09210309,
+            "calibrationPrecision": 1.0,
+            "calibrationRecall": 1.0,
+            "calibrationTp": 4,
+            "calibrationFp": 0,
+            "calibrationFn": 0,
+            "rule": "h48-aligned: quality.ok rows; precision>=0.90 & tp>0; max recall; same recall -> lowest qualifying threshold",
+            "positives": 4,
+            "negatives": 33,
+            "observedScoreRows": 37,
+            "unknownScoreRows": 0
+          },
+          "test": {
+            "threshold": 0.09210309,
+            "predictedPositive": 6,
+            "tp": 6,
+            "fp": 0,
+            "fn": 0,
+            "tn": 75,
+            "unknown": 0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0
+          },
+          "positiveScoreDist": {
+            "n": 6,
+            "min": 0.122319,
+            "p50": 0.232,
+            "p90": 0.457,
+            "max": 0.457183
+          },
+          "negativeScoreDist": {
+            "n": 75,
+            "min": 1.6e-05,
+            "p50": 0.003,
+            "p90": 0.009,
+            "max": 0.024071
+          }
+        }
+      },
+      "weakBackgroundMusic": {
+        "musicThreshold": 0.61837131,
+        "cleanBackgroundN": 12,
+        "cleanBackgroundMax": 0.113126,
+        "allTestMusicNegativeN": 55,
+        "allTestMusicNegativeMax": 0.525022,
+        "qualityOkTestMusicNegativeN": 49,
+        "qualityOkTestMusicNegativeMax": 0.525022,
+        "byDb": {
+          "-12": {
+            "n": 4,
+            "qualityOk": 4,
+            "qualityRejected": 0,
+            "unknownScore": 0,
+            "thresholdUnavailable": 0,
+            "detectedAtCalThreshold": 0,
+            "missed": 4,
+            "belowThreshold": 4,
+            "musicScoreMin": 0.25777,
+            "musicScoreMedian": 0.288,
+            "musicScoreMax": 0.318884,
+            "aboveCleanBackgroundMax": "4/4",
+            "aboveAllTestMusicNegativeMax": "0/4",
+            "aboveQualityOkTestMusicNegativeMax": "0/4"
+          },
+          "-18": {
+            "n": 4,
+            "qualityOk": 4,
+            "qualityRejected": 0,
+            "unknownScore": 0,
+            "thresholdUnavailable": 0,
+            "detectedAtCalThreshold": 0,
+            "missed": 4,
+            "belowThreshold": 4,
+            "musicScoreMin": 0.089213,
+            "musicScoreMedian": 0.267,
+            "musicScoreMax": 0.314444,
+            "aboveCleanBackgroundMax": "3/4",
+            "aboveAllTestMusicNegativeMax": "0/4",
+            "aboveQualityOkTestMusicNegativeMax": "0/4"
+          },
+          "-24": {
+            "n": 4,
+            "qualityOk": 4,
+            "qualityRejected": 0,
+            "unknownScore": 0,
+            "thresholdUnavailable": 0,
+            "detectedAtCalThreshold": 0,
+            "missed": 4,
+            "belowThreshold": 4,
+            "musicScoreMin": 0.077565,
+            "musicScoreMedian": 0.111,
+            "musicScoreMax": 0.119507,
+            "aboveCleanBackgroundMax": "1/4",
+            "aboveAllTestMusicNegativeMax": "0/4",
+            "aboveQualityOkTestMusicNegativeMax": "0/4"
+          },
+          "-30": {
+            "n": 4,
+            "qualityOk": 4,
+            "qualityRejected": 0,
+            "unknownScore": 0,
+            "thresholdUnavailable": 0,
+            "detectedAtCalThreshold": 0,
+            "missed": 4,
+            "belowThreshold": 4,
+            "musicScoreMin": 0.068162,
+            "musicScoreMedian": 0.089,
+            "musicScoreMax": 0.102036,
+            "aboveCleanBackgroundMax": "0/4",
+            "aboveAllTestMusicNegativeMax": "0/4",
+            "aboveQualityOkTestMusicNegativeMax": "0/4"
+          },
+          "-36": {
+            "n": 4,
+            "qualityOk": 4,
+            "qualityRejected": 0,
+            "unknownScore": 0,
+            "thresholdUnavailable": 0,
+            "detectedAtCalThreshold": 0,
+            "missed": 4,
+            "belowThreshold": 4,
+            "musicScoreMin": 0.071262,
+            "musicScoreMedian": 0.091,
+            "musicScoreMax": 0.096301,
+            "aboveCleanBackgroundMax": "0/4",
+            "aboveAllTestMusicNegativeMax": "0/4",
+            "aboveQualityOkTestMusicNegativeMax": "0/4"
+          }
+        },
+        "totals": {
+          "n": 20,
+          "qualityOk": 20,
+          "detectedAtCalThreshold": 0,
+          "missed": 20
+        }
+      },
+      "mixed": {
+        "mixed-wind-rain": {
+          "n": 4,
+          "qualityOk": 4,
+          "labels": [
+            "rain",
+            "wind"
+          ],
+          "bothDetected": 0,
+          "structurallyUndetectable": true,
+          "missingThresholdGroups": [
+            "wind"
+          ],
+          "note": "0/4 is structural: no calibration threshold exists for wind"
+        },
+        "mixed-rain-speech": {
+          "n": 4,
+          "qualityOk": 4,
+          "labels": [
+            "rain",
+            "speech"
+          ],
+          "bothDetected": 1,
+          "structurallyUndetectable": false,
+          "missingThresholdGroups": [],
+          "note": "both expected groups have calibration thresholds"
+        },
+        "mixed-wind-music": {
+          "n": 4,
+          "qualityOk": 4,
+          "labels": [
+            "music",
+            "wind"
+          ],
+          "bothDetected": 0,
+          "structurallyUndetectable": true,
+          "missingThresholdGroups": [
+            "wind"
+          ],
+          "note": "0/4 is structural: no calibration threshold exists for wind"
+        }
+      }
+    },
+    {
+      "tag": "ced-mini-int8-t1-w2",
+      "candidate": "ced-mini-int8",
+      "threads": 1,
+      "windowSeconds": 2,
+      "scoreFileSha256": "6b86157ac8ae2cf154762e1f1ff6a050cff7fd9d97f3b7191de326a0f148ec88",
+      "rows": {
+        "total": 126,
+        "cal": 39,
+        "test": 87,
+        "calQualityOk": 37,
+        "testQualityOk": 81,
+        "calQualityRejected": 2,
+        "testQualityRejected": 6,
+        "testQualityRejectedScenarios": [
+          "clipped-low-quality",
+          "digital-silence",
+          "duration-coverage",
+          "very-low-level-quality"
+        ]
+      },
+      "computeMs": {
+        "n": 1172,
+        "p50": 6.52,
+        "p95": 7.023
+      },
+      "rtf": {
+        "n": 1172,
+        "p50": 0.003,
+        "p95": 0.004,
+        "min": 0.003114,
+        "max": 0.005572,
+        "nominalWindowSeconds": 2,
+        "partialWindowCount": 1
+      },
+      "rssMiB": {
+        "first": 91.0,
+        "last": 270.1,
+        "min": 91.0,
+        "max": 270.1,
+        "slopeKiBPerRow": 1467.0,
+        "gcFirst": 91.1,
+        "gcLast": 270.1,
+        "gcSlopeKiBPerRow": 1466.4,
+        "gcAvailable": true,
+        "gcRows": 126
+      },
+      "groups": {
+        "wind": {
+          "apTest": 0.479845,
+          "apCal": 0.492946,
+          "testSupport": 20,
+          "calibrationSupport": 10,
+          "thresholdCal": null,
+          "calibration": {
+            "threshold": null,
+            "reason": "no-threshold-meets-exploratory-calibration-precision-floor",
+            "positives": 10,
+            "negatives": 27,
+            "observedScoreRows": 37,
+            "unknownScoreRows": 0
+          },
+          "test": {
+            "threshold": null,
+            "predictedPositive": 0,
+            "tp": 0,
+            "fp": 0,
+            "fn": 20,
+            "tn": 61,
+            "unknown": 0,
+            "precision": null,
+            "recall": 0.0,
+            "f1": 0
+          },
+          "positiveScoreDist": {
+            "n": 20,
+            "min": 0.004049,
+            "p50": 0.009,
+            "p90": 0.028,
+            "max": 0.028145
+          },
+          "negativeScoreDist": {
+            "n": 61,
+            "min": 0.0,
+            "p50": 0.002,
+            "p90": 0.011,
+            "max": 0.064791
+          }
+        },
+        "rain": {
+          "apTest": 0.746653,
+          "apCal": 0.693317,
+          "testSupport": 34,
+          "calibrationSupport": 10,
+          "thresholdCal": 0.00801691,
+          "calibration": {
+            "threshold": 0.00801691,
+            "calibrationPrecision": 1.0,
+            "calibrationRecall": 0.2,
+            "calibrationTp": 2,
+            "calibrationFp": 0,
+            "calibrationFn": 8,
+            "rule": "h48-aligned: quality.ok rows; precision>=0.90 & tp>0; max recall; same recall -> lowest qualifying threshold",
+            "positives": 10,
+            "negatives": 27,
+            "observedScoreRows": 37,
+            "unknownScoreRows": 0
+          },
+          "test": {
+            "threshold": 0.00801691,
+            "predictedPositive": 2,
+            "tp": 1,
+            "fp": 1,
+            "fn": 33,
+            "tn": 46,
+            "unknown": 0,
+            "precision": 0.5,
+            "recall": 0.0294,
+            "f1": 0.0555
+          },
+          "positiveScoreDist": {
+            "n": 34,
+            "min": 0.000474,
+            "p50": 0.002,
+            "p90": 0.006,
+            "max": 0.00819
+          },
+          "negativeScoreDist": {
+            "n": 47,
+            "min": 0.0,
+            "p50": 0.0,
+            "p90": 0.003,
+            "max": 0.009866
+          }
+        },
+        "water": {
+          "apTest": 0.261255,
+          "apCal": 0.317399,
+          "testSupport": 6,
+          "calibrationSupport": 4,
+          "thresholdCal": null,
+          "calibration": {
+            "threshold": null,
+            "reason": "no-threshold-meets-exploratory-calibration-precision-floor",
+            "positives": 4,
+            "negatives": 33,
+            "observedScoreRows": 37,
+            "unknownScoreRows": 0
+          },
+          "test": {
+            "threshold": null,
+            "predictedPositive": 0,
+            "tp": 0,
+            "fp": 0,
+            "fn": 6,
+            "tn": 75,
+            "unknown": 0,
+            "precision": null,
+            "recall": 0.0,
+            "f1": 0
+          },
+          "positiveScoreDist": {
+            "n": 6,
+            "min": 0.036838,
+            "p50": 0.07,
+            "p90": 0.149,
+            "max": 0.148839
+          },
+          "negativeScoreDist": {
+            "n": 75,
+            "min": 1e-06,
+            "p50": 0.028,
+            "p90": 0.104,
+            "max": 0.162321
+          }
+        },
+        "speech": {
+          "apTest": 1.0,
+          "apCal": 1.0,
+          "testSupport": 10,
+          "calibrationSupport": 7,
+          "thresholdCal": 0.4673906,
+          "calibration": {
+            "threshold": 0.4673906,
+            "calibrationPrecision": 1.0,
+            "calibrationRecall": 1.0,
+            "calibrationTp": 7,
+            "calibrationFp": 0,
+            "calibrationFn": 0,
+            "rule": "h48-aligned: quality.ok rows; precision>=0.90 & tp>0; max recall; same recall -> lowest qualifying threshold",
+            "positives": 7,
+            "negatives": 30,
+            "observedScoreRows": 37,
+            "unknownScoreRows": 0
+          },
+          "test": {
+            "threshold": 0.4673906,
+            "predictedPositive": 9,
+            "tp": 9,
+            "fp": 0,
+            "fn": 1,
+            "tn": 71,
+            "unknown": 0,
+            "precision": 1.0,
+            "recall": 0.9,
+            "f1": 0.9474
+          },
+          "positiveScoreDist": {
+            "n": 10,
+            "min": 0.454128,
+            "p50": 0.708,
+            "p90": 0.783,
+            "max": 0.783026
+          },
+          "negativeScoreDist": {
+            "n": 71,
+            "min": 0.002761,
+            "p50": 0.017,
+            "p90": 0.033,
+            "max": 0.155204
+          }
+        },
+        "music": {
+          "apTest": 0.725181,
+          "apCal": 1.0,
+          "testSupport": 32,
+          "calibrationSupport": 7,
+          "thresholdCal": 0.76686764,
+          "calibration": {
+            "threshold": 0.76686764,
+            "calibrationPrecision": 1.0,
+            "calibrationRecall": 1.0,
+            "calibrationTp": 7,
+            "calibrationFp": 0,
+            "calibrationFn": 0,
+            "rule": "h48-aligned: quality.ok rows; precision>=0.90 & tp>0; max recall; same recall -> lowest qualifying threshold",
+            "positives": 7,
+            "negatives": 30,
+            "observedScoreRows": 37,
+            "unknownScoreRows": 0
+          },
+          "test": {
+            "threshold": 0.76686764,
+            "predictedPositive": 11,
+            "tp": 11,
+            "fp": 0,
+            "fn": 21,
+            "tn": 49,
+            "unknown": 0,
+            "precision": 1.0,
+            "recall": 0.3438,
+            "f1": 0.5117
+          },
+          "positiveScoreDist": {
+            "n": 32,
+            "min": 0.024122,
+            "p50": 0.196,
+            "p90": 0.885,
+            "max": 0.894326
+          },
+          "negativeScoreDist": {
+            "n": 49,
+            "min": 0.00442,
+            "p50": 0.028,
+            "p90": 0.429,
+            "max": 0.529224
+          }
+        },
+        "other": {
+          "apTest": 1.0,
+          "apCal": 1.0,
+          "testSupport": 6,
+          "calibrationSupport": 4,
+          "thresholdCal": 0.18395039,
+          "calibration": {
+            "threshold": 0.18395039,
+            "calibrationPrecision": 1.0,
+            "calibrationRecall": 1.0,
+            "calibrationTp": 4,
+            "calibrationFp": 0,
+            "calibrationFn": 0,
+            "rule": "h48-aligned: quality.ok rows; precision>=0.90 & tp>0; max recall; same recall -> lowest qualifying threshold",
+            "positives": 4,
+            "negatives": 33,
+            "observedScoreRows": 37,
+            "unknownScoreRows": 0
+          },
+          "test": {
+            "threshold": 0.18395039,
+            "predictedPositive": 6,
+            "tp": 6,
+            "fp": 0,
+            "fn": 0,
+            "tn": 75,
+            "unknown": 0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0
+          },
+          "positiveScoreDist": {
+            "n": 6,
+            "min": 0.24545,
+            "p50": 0.295,
+            "p90": 0.377,
+            "max": 0.377344
+          },
+          "negativeScoreDist": {
+            "n": 75,
+            "min": 4e-06,
+            "p50": 0.001,
+            "p90": 0.005,
+            "max": 0.014641
+          }
+        }
+      },
+      "weakBackgroundMusic": {
+        "musicThreshold": 0.76686764,
+        "cleanBackgroundN": 12,
+        "cleanBackgroundMax": 0.070465,
+        "allTestMusicNegativeN": 55,
+        "allTestMusicNegativeMax": 0.529224,
+        "qualityOkTestMusicNegativeN": 49,
+        "qualityOkTestMusicNegativeMax": 0.529224,
+        "byDb": {
+          "-12": {
+            "n": 4,
+            "qualityOk": 4,
+            "qualityRejected": 0,
+            "unknownScore": 0,
+            "thresholdUnavailable": 0,
+            "detectedAtCalThreshold": 0,
+            "missed": 4,
+            "belowThreshold": 4,
+            "musicScoreMin": 0.19625,
+            "musicScoreMedian": 0.245,
+            "musicScoreMax": 0.304405,
+            "aboveCleanBackgroundMax": "4/4",
+            "aboveAllTestMusicNegativeMax": "0/4",
+            "aboveQualityOkTestMusicNegativeMax": "0/4"
+          },
+          "-18": {
+            "n": 4,
+            "qualityOk": 4,
+            "qualityRejected": 0,
+            "unknownScore": 0,
+            "thresholdUnavailable": 0,
+            "detectedAtCalThreshold": 0,
+            "missed": 4,
+            "belowThreshold": 4,
+            "musicScoreMin": 0.032712,
+            "musicScoreMedian": 0.076,
+            "musicScoreMax": 0.105107,
+            "aboveCleanBackgroundMax": "3/4",
+            "aboveAllTestMusicNegativeMax": "0/4",
+            "aboveQualityOkTestMusicNegativeMax": "0/4"
+          },
+          "-24": {
+            "n": 4,
+            "qualityOk": 4,
+            "qualityRejected": 0,
+            "unknownScore": 0,
+            "thresholdUnavailable": 0,
+            "detectedAtCalThreshold": 0,
+            "missed": 4,
+            "belowThreshold": 4,
+            "musicScoreMin": 0.025412,
+            "musicScoreMedian": 0.045,
+            "musicScoreMax": 0.065173,
+            "aboveCleanBackgroundMax": "0/4",
+            "aboveAllTestMusicNegativeMax": "0/4",
+            "aboveQualityOkTestMusicNegativeMax": "0/4"
+          },
+          "-30": {
+            "n": 4,
+            "qualityOk": 4,
+            "qualityRejected": 0,
+            "unknownScore": 0,
+            "thresholdUnavailable": 0,
+            "detectedAtCalThreshold": 0,
+            "missed": 4,
+            "belowThreshold": 4,
+            "musicScoreMin": 0.024122,
+            "musicScoreMedian": 0.034,
+            "musicScoreMax": 0.065266,
+            "aboveCleanBackgroundMax": "0/4",
+            "aboveAllTestMusicNegativeMax": "0/4",
+            "aboveQualityOkTestMusicNegativeMax": "0/4"
+          },
+          "-36": {
+            "n": 4,
+            "qualityOk": 4,
+            "qualityRejected": 0,
+            "unknownScore": 0,
+            "thresholdUnavailable": 0,
+            "detectedAtCalThreshold": 0,
+            "missed": 4,
+            "belowThreshold": 4,
+            "musicScoreMin": 0.024442,
+            "musicScoreMedian": 0.034,
+            "musicScoreMax": 0.062619,
+            "aboveCleanBackgroundMax": "0/4",
+            "aboveAllTestMusicNegativeMax": "0/4",
+            "aboveQualityOkTestMusicNegativeMax": "0/4"
+          }
+        },
+        "totals": {
+          "n": 20,
+          "qualityOk": 20,
+          "detectedAtCalThreshold": 0,
+          "missed": 20
+        }
+      },
+      "mixed": {
+        "mixed-wind-rain": {
+          "n": 4,
+          "qualityOk": 4,
+          "labels": [
+            "rain",
+            "wind"
+          ],
+          "bothDetected": 0,
+          "structurallyUndetectable": true,
+          "missingThresholdGroups": [
+            "wind"
+          ],
+          "note": "0/4 is structural: no calibration threshold exists for wind"
+        },
+        "mixed-rain-speech": {
+          "n": 4,
+          "qualityOk": 4,
+          "labels": [
+            "rain",
+            "speech"
+          ],
+          "bothDetected": 1,
+          "structurallyUndetectable": false,
+          "missingThresholdGroups": [],
+          "note": "both expected groups have calibration thresholds"
+        },
+        "mixed-wind-music": {
+          "n": 4,
+          "qualityOk": 4,
+          "labels": [
+            "music",
+            "wind"
+          ],
+          "bothDetected": 0,
+          "structurallyUndetectable": true,
+          "missingThresholdGroups": [
+            "wind"
+          ],
+          "note": "0/4 is structural: no calibration threshold exists for wind"
+        }
+      }
+    },
+    {
+      "tag": "ced-small-int8-t1-w2",
+      "candidate": "ced-small-int8",
+      "threads": 1,
+      "windowSeconds": 2,
+      "scoreFileSha256": "f4c1c873bb0678a2dc28474abf27c8fb69ef465b4e454c6099df0d31c29bb9b0",
+      "rows": {
+        "total": 126,
+        "cal": 39,
+        "test": 87,
+        "calQualityOk": 37,
+        "testQualityOk": 81,
+        "calQualityRejected": 2,
+        "testQualityRejected": 6,
+        "testQualityRejectedScenarios": [
+          "clipped-low-quality",
+          "digital-silence",
+          "duration-coverage",
+          "very-low-level-quality"
+        ]
+      },
+      "computeMs": {
+        "n": 1172,
+        "p50": 10.139,
+        "p95": 11.806
+      },
+      "rtf": {
+        "n": 1172,
+        "p50": 0.005,
+        "p95": 0.006,
+        "min": 0.004852,
+        "max": 0.009108,
+        "nominalWindowSeconds": 2,
+        "partialWindowCount": 1
+      },
+      "rssMiB": {
+        "first": 103.2,
+        "last": 279.4,
+        "min": 103.2,
+        "max": 279.4,
+        "slopeKiBPerRow": 1442.8,
+        "gcFirst": 103.3,
+        "gcLast": 279.4,
+        "gcSlopeKiBPerRow": 1441.9,
+        "gcAvailable": true,
+        "gcRows": 126
+      },
+      "groups": {
+        "wind": {
+          "apTest": 0.508942,
+          "apCal": 0.488098,
+          "testSupport": 20,
+          "calibrationSupport": 10,
+          "thresholdCal": null,
+          "calibration": {
+            "threshold": null,
+            "reason": "no-threshold-meets-exploratory-calibration-precision-floor",
+            "positives": 10,
+            "negatives": 27,
+            "observedScoreRows": 37,
+            "unknownScoreRows": 0
+          },
+          "test": {
+            "threshold": null,
+            "predictedPositive": 0,
+            "tp": 0,
+            "fp": 0,
+            "fn": 20,
+            "tn": 61,
+            "unknown": 0,
+            "precision": null,
+            "recall": 0.0,
+            "f1": 0
+          },
+          "positiveScoreDist": {
+            "n": 20,
+            "min": 0.00088,
+            "p50": 0.009,
+            "p90": 0.016,
+            "max": 0.023765
+          },
+          "negativeScoreDist": {
+            "n": 61,
+            "min": 3e-06,
+            "p50": 0.001,
+            "p90": 0.01,
+            "max": 0.039611
+          }
+        },
+        "rain": {
+          "apTest": 0.622218,
+          "apCal": 0.621883,
+          "testSupport": 34,
+          "calibrationSupport": 10,
+          "thresholdCal": null,
+          "calibration": {
+            "threshold": null,
+            "reason": "no-threshold-meets-exploratory-calibration-precision-floor",
+            "positives": 10,
+            "negatives": 27,
+            "observedScoreRows": 37,
+            "unknownScoreRows": 0
+          },
+          "test": {
+            "threshold": null,
+            "predictedPositive": 0,
+            "tp": 0,
+            "fp": 0,
+            "fn": 34,
+            "tn": 47,
+            "unknown": 0,
+            "precision": null,
+            "recall": 0.0,
+            "f1": 0
+          },
+          "positiveScoreDist": {
+            "n": 34,
+            "min": 0.000149,
+            "p50": 0.001,
+            "p90": 0.004,
+            "max": 0.007179
+          },
+          "negativeScoreDist": {
+            "n": 47,
+            "min": 5e-06,
+            "p50": 0.001,
+            "p90": 0.003,
+            "max": 0.006285
+          }
+        },
+        "water": {
+          "apTest": 0.756944,
+          "apCal": 0.6,
+          "testSupport": 6,
+          "calibrationSupport": 4,
+          "thresholdCal": 0.25821275,
+          "calibration": {
+            "threshold": 0.25821275,
+            "calibrationPrecision": 1.0,
+            "calibrationRecall": 0.25,
+            "calibrationTp": 1,
+            "calibrationFp": 0,
+            "calibrationFn": 3,
+            "rule": "h48-aligned: quality.ok rows; precision>=0.90 & tp>0; max recall; same recall -> lowest qualifying threshold",
+            "positives": 4,
+            "negatives": 33,
+            "observedScoreRows": 37,
+            "unknownScoreRows": 0
+          },
+          "test": {
+            "threshold": 0.25821275,
+            "predictedPositive": 0,
+            "tp": 0,
+            "fp": 0,
+            "fn": 6,
+            "tn": 75,
+            "unknown": 0,
+            "precision": null,
+            "recall": 0.0,
+            "f1": 0
+          },
+          "positiveScoreDist": {
+            "n": 6,
+            "min": 0.12167,
+            "p50": 0.143,
+            "p90": 0.213,
+            "max": 0.212952
+          },
+          "negativeScoreDist": {
+            "n": 75,
+            "min": 1.6e-05,
+            "p50": 0.034,
+            "p90": 0.104,
+            "max": 0.142741
+          }
+        },
+        "speech": {
+          "apTest": 1.0,
+          "apCal": 1.0,
+          "testSupport": 10,
+          "calibrationSupport": 7,
+          "thresholdCal": 0.5185023,
+          "calibration": {
+            "threshold": 0.5185023,
+            "calibrationPrecision": 1.0,
+            "calibrationRecall": 1.0,
+            "calibrationTp": 7,
+            "calibrationFp": 0,
+            "calibrationFn": 0,
+            "rule": "h48-aligned: quality.ok rows; precision>=0.90 & tp>0; max recall; same recall -> lowest qualifying threshold",
+            "positives": 7,
+            "negatives": 30,
+            "observedScoreRows": 37,
+            "unknownScoreRows": 0
+          },
+          "test": {
+            "threshold": 0.5185023,
+            "predictedPositive": 8,
+            "tp": 8,
+            "fp": 0,
+            "fn": 2,
+            "tn": 71,
+            "unknown": 0,
+            "precision": 1.0,
+            "recall": 0.8,
+            "f1": 0.8889
+          },
+          "positiveScoreDist": {
+            "n": 10,
+            "min": 0.505315,
+            "p50": 0.663,
+            "p90": 0.748,
+            "max": 0.748371
+          },
+          "negativeScoreDist": {
+            "n": 71,
+            "min": 0.001611,
+            "p50": 0.014,
+            "p90": 0.037,
+            "max": 0.273441
+          }
+        },
+        "music": {
+          "apTest": 0.657208,
+          "apCal": 0.912925,
+          "testSupport": 32,
+          "calibrationSupport": 7,
+          "thresholdCal": 0.83789009,
+          "calibration": {
+            "threshold": 0.83789009,
+            "calibrationPrecision": 1.0,
+            "calibrationRecall": 0.5714,
+            "calibrationTp": 4,
+            "calibrationFp": 0,
+            "calibrationFn": 3,
+            "rule": "h48-aligned: quality.ok rows; precision>=0.90 & tp>0; max recall; same recall -> lowest qualifying threshold",
+            "positives": 7,
+            "negatives": 30,
+            "observedScoreRows": 37,
+            "unknownScoreRows": 0
+          },
+          "test": {
+            "threshold": 0.83789009,
+            "predictedPositive": 7,
+            "tp": 7,
+            "fp": 0,
+            "fn": 25,
+            "tn": 49,
+            "unknown": 0,
+            "precision": 1.0,
+            "recall": 0.2188,
+            "f1": 0.359
+          },
+          "positiveScoreDist": {
+            "n": 32,
+            "min": 0.021802,
+            "p50": 0.165,
+            "p90": 0.844,
+            "max": 0.84725
+          },
+          "negativeScoreDist": {
+            "n": 49,
+            "min": 0.002595,
+            "p50": 0.035,
+            "p90": 0.505,
+            "max": 0.595736
+          }
+        },
+        "other": {
+          "apTest": 1.0,
+          "apCal": 1.0,
+          "testSupport": 6,
+          "calibrationSupport": 4,
+          "thresholdCal": 0.17080995,
+          "calibration": {
+            "threshold": 0.17080995,
+            "calibrationPrecision": 1.0,
+            "calibrationRecall": 1.0,
+            "calibrationTp": 4,
+            "calibrationFp": 0,
+            "calibrationFn": 0,
+            "rule": "h48-aligned: quality.ok rows; precision>=0.90 & tp>0; max recall; same recall -> lowest qualifying threshold",
+            "positives": 4,
+            "negatives": 33,
+            "observedScoreRows": 37,
+            "unknownScoreRows": 0
+          },
+          "test": {
+            "threshold": 0.17080995,
+            "predictedPositive": 4,
+            "tp": 4,
+            "fp": 0,
+            "fn": 2,
+            "tn": 75,
+            "unknown": 0,
+            "precision": 1.0,
+            "recall": 0.6667,
+            "f1": 0.8
+          },
+          "positiveScoreDist": {
+            "n": 6,
+            "min": 0.136167,
+            "p50": 0.236,
+            "p90": 0.302,
+            "max": 0.302317
+          },
+          "negativeScoreDist": {
+            "n": 75,
+            "min": 7e-06,
+            "p50": 0.001,
+            "p90": 0.003,
+            "max": 0.010724
+          }
+        }
+      },
+      "weakBackgroundMusic": {
+        "musicThreshold": 0.83789009,
+        "cleanBackgroundN": 12,
+        "cleanBackgroundMax": 0.074702,
+        "allTestMusicNegativeN": 55,
+        "allTestMusicNegativeMax": 0.595736,
+        "qualityOkTestMusicNegativeN": 49,
+        "qualityOkTestMusicNegativeMax": 0.595736,
+        "byDb": {
+          "-12": {
+            "n": 4,
+            "qualityOk": 4,
+            "qualityRejected": 0,
+            "unknownScore": 0,
+            "thresholdUnavailable": 0,
+            "detectedAtCalThreshold": 0,
+            "missed": 4,
+            "belowThreshold": 4,
+            "musicScoreMin": 0.165368,
+            "musicScoreMedian": 0.204,
+            "musicScoreMax": 0.21636,
+            "aboveCleanBackgroundMax": "4/4",
+            "aboveAllTestMusicNegativeMax": "0/4",
+            "aboveQualityOkTestMusicNegativeMax": "0/4"
+          },
+          "-18": {
+            "n": 4,
+            "qualityOk": 4,
+            "qualityRejected": 0,
+            "unknownScore": 0,
+            "thresholdUnavailable": 0,
+            "detectedAtCalThreshold": 0,
+            "missed": 4,
+            "belowThreshold": 4,
+            "musicScoreMin": 0.03992,
+            "musicScoreMedian": 0.07,
+            "musicScoreMax": 0.099411,
+            "aboveCleanBackgroundMax": "1/4",
+            "aboveAllTestMusicNegativeMax": "0/4",
+            "aboveQualityOkTestMusicNegativeMax": "0/4"
+          },
+          "-24": {
+            "n": 4,
+            "qualityOk": 4,
+            "qualityRejected": 0,
+            "unknownScore": 0,
+            "thresholdUnavailable": 0,
+            "detectedAtCalThreshold": 0,
+            "missed": 4,
+            "belowThreshold": 4,
+            "musicScoreMin": 0.022896,
+            "musicScoreMedian": 0.041,
+            "musicScoreMax": 0.04226,
+            "aboveCleanBackgroundMax": "0/4",
+            "aboveAllTestMusicNegativeMax": "0/4",
+            "aboveQualityOkTestMusicNegativeMax": "0/4"
+          },
+          "-30": {
+            "n": 4,
+            "qualityOk": 4,
+            "qualityRejected": 0,
+            "unknownScore": 0,
+            "thresholdUnavailable": 0,
+            "detectedAtCalThreshold": 0,
+            "missed": 4,
+            "belowThreshold": 4,
+            "musicScoreMin": 0.021802,
+            "musicScoreMedian": 0.034,
+            "musicScoreMax": 0.042368,
+            "aboveCleanBackgroundMax": "0/4",
+            "aboveAllTestMusicNegativeMax": "0/4",
+            "aboveQualityOkTestMusicNegativeMax": "0/4"
+          },
+          "-36": {
+            "n": 4,
+            "qualityOk": 4,
+            "qualityRejected": 0,
+            "unknownScore": 0,
+            "thresholdUnavailable": 0,
+            "detectedAtCalThreshold": 0,
+            "missed": 4,
+            "belowThreshold": 4,
+            "musicScoreMin": 0.022438,
+            "musicScoreMedian": 0.035,
+            "musicScoreMax": 0.045854,
+            "aboveCleanBackgroundMax": "0/4",
+            "aboveAllTestMusicNegativeMax": "0/4",
+            "aboveQualityOkTestMusicNegativeMax": "0/4"
+          }
+        },
+        "totals": {
+          "n": 20,
+          "qualityOk": 20,
+          "detectedAtCalThreshold": 0,
+          "missed": 20
+        }
+      },
+      "mixed": {
+        "mixed-wind-rain": {
+          "n": 4,
+          "qualityOk": 4,
+          "labels": [
+            "rain",
+            "wind"
+          ],
+          "bothDetected": 0,
+          "structurallyUndetectable": true,
+          "missingThresholdGroups": [
+            "rain",
+            "wind"
+          ],
+          "note": "0/4 is structural: no calibration threshold exists for rain, wind"
+        },
+        "mixed-rain-speech": {
+          "n": 4,
+          "qualityOk": 4,
+          "labels": [
+            "rain",
+            "speech"
+          ],
+          "bothDetected": 0,
+          "structurallyUndetectable": true,
+          "missingThresholdGroups": [
+            "rain"
+          ],
+          "note": "0/4 is structural: no calibration threshold exists for rain"
+        },
+        "mixed-wind-music": {
+          "n": 4,
+          "qualityOk": 4,
+          "labels": [
+            "music",
+            "wind"
+          ],
+          "bothDetected": 0,
+          "structurallyUndetectable": true,
+          "missingThresholdGroups": [
+            "wind"
+          ],
+          "note": "0/4 is structural: no calibration threshold exists for wind"
+        }
+      }
+    }
+  ],
+  "aggregateComparison": {
+    "aggregateSchema": "h05-r5.evidence.v2",
+    "tagsCompared": 12,
+    "matchedTags": 12,
+    "mismatchCount": 0,
+    "mismatches": [],
+    "perTag": [
+      {
+        "tag": "zipformer-small-int8-t1-w10",
+        "matched": true,
+        "mismatches": []
+      },
+      {
+        "tag": "ced-tiny-int8-t1-w10",
+        "matched": true,
+        "mismatches": []
+      },
+      {
+        "tag": "ced-mini-int8-t1-w10",
+        "matched": true,
+        "mismatches": []
+      },
+      {
+        "tag": "ced-small-int8-t1-w10",
+        "matched": true,
+        "mismatches": []
+      },
+      {
+        "tag": "zipformer-small-int8-t1-w5",
+        "matched": true,
+        "mismatches": []
+      },
+      {
+        "tag": "ced-tiny-int8-t1-w5",
+        "matched": true,
+        "mismatches": []
+      },
+      {
+        "tag": "ced-mini-int8-t1-w5",
+        "matched": true,
+        "mismatches": []
+      },
+      {
+        "tag": "ced-small-int8-t1-w5",
+        "matched": true,
+        "mismatches": []
+      },
+      {
+        "tag": "zipformer-small-int8-t1-w2",
+        "matched": true,
+        "mismatches": []
+      },
+      {
+        "tag": "ced-tiny-int8-t1-w2",
+        "matched": true,
+        "mismatches": []
+      },
+      {
+        "tag": "ced-mini-int8-t1-w2",
+        "matched": true,
+        "mismatches": []
+      },
+      {
+        "tag": "ced-small-int8-t1-w2",
+        "matched": true,
+        "mismatches": []
+      }
+    ],
+    "note": "independent Python recomputation matched every compared aggregate metric (rows, AP, thresholds, confusion, score distributions, RTF, RSS, weak-music and mixed-scene counts)"
+  },
+  "negativeControls": {
+    "oldC5dca84W2IncompleteCoverage": {
+      "skippedWindows": 688,
+      "rowsWithSkippedWindows": 72,
+      "rowsWithZeroScoredWindows": 68,
+      "filesChecked": 4,
+      "acceptedByStrictRules": false,
+      "reason": "strict window-plan/coverage validation fails closed on skipped windows (incomplete-window-coverage)"
+    }
+  }
+}

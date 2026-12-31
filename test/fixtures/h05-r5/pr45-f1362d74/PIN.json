@@ -1,0 +1,24 @@
+{
+  "sourceCommit": "f1362d746851f9726c258e7598504b3d868f2cfb",
+  "sourceRepo": "pka666666/dsh-xiaoman-life-kit",
+  "files": {
+    "life-passive-observation-source.mjs": {
+      "sourcePath": "overlay/dsh-dafeiyu-life/lib/life-passive-observation-source.mjs",
+      "bytes": 9613,
+      "sha256": "829bd502b78b4ef39e20bcaa091759076745c2c37d5c1d72bab3dcdd41810af8",
+      "gitBlobSha1": "942c1b14778eb7e1303b342334217fb03bf6467b"
+    },
+    "life-agreement-kernel.mjs": {
+      "sourcePath": "overlay/dsh-dafeiyu-life/lib/life-agreement-kernel.mjs",
+      "bytes": 12694,
+      "sha256": "d0d011beec767160205f2b63789f01f24dfed508be9538aab87e1e5c801d5dd8",
+      "gitBlobSha1": "e7849fca835ab2bd5dede7db1c246870905490a4"
+    },
+    "life-private-policy.mjs": {
+      "sourcePath": "overlay/dsh-dafeiyu-life/lib/life-private-policy.mjs",
+      "bytes": 5561,
+      "sha256": "0d22bcaef8bc7e08e21e0cb1d577beb263bb833885483f81b09a7d9e3780a111",
+      "gitBlobSha1": "9a8abbb6b6de42a59d9257814f99161b611067da"
+    }
+  }
+}

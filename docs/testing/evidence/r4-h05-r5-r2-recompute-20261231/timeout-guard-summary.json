@@ -1,0 +1,46 @@
+{
+  "schema": "h05-r5-r2.timeout-guard.v1",
+  "researchOnly": true,
+  "simulationOnly": false,
+  "note": "Real hard-timeout guard run with revised runner: coordinator kills worker at TTL, verifies PID reclamation, discards partial stdout and writes no scores file.",
+  "host": {
+    "platform": "win32",
+    "node": "v22.23.2",
+    "cpus": 20,
+    "totalMemGiB": 31.8
+  },
+  "manifestSha256": "ded8bbbbcf973708cc3a04dc23efb626ae65bfe841c07f41df5a47d35672a903",
+  "plannedWindowCalls": 143,
+  "options": {
+    "candidates": [
+      "zipformer-small-int8"
+    ],
+    "threads": [
+      1
+    ],
+    "windowSeconds": 10,
+    "maxCallsPerWorker": 5000,
+    "workerTtlSeconds": 1
+  },
+  "run": {
+    "candidate": "zipformer-small-int8",
+    "threads": 1,
+    "windowSeconds": 10,
+    "tag": "zipformer-small-int8-t1-w10",
+    "exitCode": null,
+    "signal": "SIGTERM",
+    "killedByTimeout": true,
+    "pidGone": true,
+    "rowsScored": 3,
+    "rowsRequested": 126,
+    "coverageComplete": false,
+    "complete": false,
+    "partialOutputDiscarded": true,
+    "outputErrors": [
+      "missing-rows:123"
+    ],
+    "elapsedMs": 1358,
+    "parentRssGrowthMiB": 0.84
+  },
+  "scoresFilePresent": false
+}
