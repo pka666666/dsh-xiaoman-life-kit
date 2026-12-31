@@ -91,6 +91,8 @@ return files
 4. 既有入口不对称观察沿用：公开 facade `restoreBackup` 不检查停写 fence/检查点（V-09 观测），普通恢复使 main-session recovery 账本失效而 facade 不失效（V-10 观测），均为既有行为，非本候选新增。
 5. 候选报告 §5 描述“未改导出侧 `buildLifeMemoryBackup` 占位注入行为”与实际代码存在细微出入：PR #65 起 `buildLifeMemoryBackup` 已调用 `identityBackupFiles` 适配 legacy-only 导出；本候选未回退该行为，真实上游 2.8.7 导出格式仍按 U-01 复现成功。此为描述核对，不构成阻断。
 
+6. 远端已存在同任务另一份验收报告 [PR #72](https://github.com/pka666666/dsh-xiaoman-life-kit/pull/72)（非本会话产出，结论为通过）；其歧义格式断言仅覆盖“含旧源”场景。本报告基于同一固定候选独立复现了“无旧源”分支差异，供主控对照裁定。
+
 ## 5. 证据与复现
 
 - 复现说明：`docs/current/testing/r4-v06-r6-evidence/REPRODUCE.md`
