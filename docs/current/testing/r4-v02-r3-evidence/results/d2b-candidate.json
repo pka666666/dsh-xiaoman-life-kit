@@ -1,0 +1,342 @@
+{
+  "target": "<local-path>",
+  "node": "v24.22.3",
+  "platform": "win32",
+  "total": 8,
+  "passed": 8,
+  "failed": [],
+  "directLeaks": 0,
+  "cliLeaks": 0,
+  "results": [
+    {
+      "group": "direct",
+      "name": "no untrusted kind/schema/version value echoed in Error.message across all sites/value types",
+      "pass": true,
+      "detail": {
+        "cases": 90,
+        "leakCases": 0,
+        "leaking": []
+      }
+    },
+    {
+      "group": "direct",
+      "name": "fixed error categories, source location and safe type diagnostics retained",
+      "pass": true,
+      "detail": {
+        "missingOrUncategorized": 0,
+        "nonErrorOrWrongCategory": 0
+      }
+    },
+    {
+      "group": "direct",
+      "name": "diagnostic text depends only on field+JS type, not value length/charset/content",
+      "pass": true,
+      "detail": {
+        "keys": 30
+      }
+    },
+    {
+      "group": "direct",
+      "name": "equivalence: values of same JS type at same field produce identical diagnostics",
+      "pass": true,
+      "detail": {
+        "equivalence": [
+          {
+            "a": "s3cr3t_value_R3",
+            "b": "Ab7-x.9",
+            "equal": true
+          },
+          {
+            "a": "s3cr3t_value_R3",
+            "b": "tok_0123456789abcdef",
+            "equal": true
+          },
+          {
+            "a": "s3cr3t_value_R3",
+            "b": "秘密约会地点在巴黎",
+            "equal": true
+          },
+          {
+            "a": "s3cr3t_value_R3",
+            "b": "a",
+            "equal": true
+          },
+          {
+            "a": "BBBBBBBBBBBBBBBBBBBB",
+            "b": "AAAAAAAAAAAAAAAAAAAA",
+            "equal": true
+          },
+          {
+            "a": "s3cr3t_value_R3",
+            "b": "__proto__",
+            "equal": true
+          },
+          {
+            "a": "number-1234567890123",
+            "b": "number-1234567890124",
+            "equal": true
+          },
+          {
+            "a": "boolean-true",
+            "b": "boolean-false",
+            "equal": true
+          }
+        ]
+      }
+    },
+    {
+      "group": "direct",
+      "name": "missing schema/version retains known kind, expected version and fixed category",
+      "pass": true,
+      "detail": {
+        "message": "不支持的计量文档版本（missing.json）: 缺少 schema/version（期望 1）"
+      }
+    },
+    {
+      "group": "direct",
+      "name": "non-string kind retains fixed category without echoing value",
+      "pass": true,
+      "detail": {
+        "details": [
+          {
+            "type": "number",
+            "category": true,
+            "noEcho": true,
+            "message": "不支持的计量文档 kind（nonstring.json）：kind 不是字符串"
+          },
+          {
+            "type": "boolean",
+            "category": true,
+            "noEcho": true,
+            "message": "不支持的计量文档 kind（nonstring.json）：kind 不是字符串"
+          },
+          {
+            "type": "null",
+            "category": true,
+            "noEcho": true,
+            "message": "不支持的计量文档 kind（nonstring.json）：kind 不是字符串"
+          },
+          {
+            "type": "object",
+            "category": true,
+            "noEcho": true,
+            "message": "不支持的计量文档 kind（nonstring.json）：kind 不是字符串"
+          },
+          {
+            "type": "array",
+            "category": true,
+            "noEcho": true,
+            "message": "不支持的计量文档 kind（nonstring.json）：kind 不是字符串"
+          },
+          {
+            "type": "number",
+            "category": true,
+            "noEcho": true,
+            "message": "不支持的计量文档 kind（nonstring.json）：kind 不是字符串"
+          }
+        ]
+      }
+    },
+    {
+      "group": "valid",
+      "name": "legal metering documents still parse (JSON/JSONL/version variants)",
+      "pass": true,
+      "detail": {
+        "details": [
+          {
+            "name": "life-json",
+            "ok": true,
+            "rows": 1,
+            "expectedRows": 1
+          },
+          {
+            "name": "qq-json",
+            "ok": true,
+            "rows": 0,
+            "expectedRows": 0
+          },
+          {
+            "name": "life-version-field",
+            "ok": true,
+            "rows": 1,
+            "expectedRows": 1
+          },
+          {
+            "name": "no-kind-schema-1",
+            "ok": true,
+            "rows": 1,
+            "expectedRows": 1
+          },
+          {
+            "name": "no-kind-version-1",
+            "ok": true,
+            "rows": 1,
+            "expectedRows": 1
+          },
+          {
+            "name": "json-array",
+            "ok": true,
+            "rows": 1,
+            "expectedRows": 1
+          },
+          {
+            "name": "jsonl",
+            "ok": true,
+            "rows": 2,
+            "expectedRows": 2
+          },
+          {
+            "name": "samples-array",
+            "ok": true,
+            "rows": 1,
+            "expectedRows": 1
+          },
+          {
+            "name": "coverage-single",
+            "ok": true,
+            "rows": 1,
+            "expectedRows": 1
+          },
+          {
+            "name": "bom-json",
+            "ok": true,
+            "rows": 1,
+            "expectedRows": 1
+          }
+        ]
+      }
+    },
+    {
+      "group": "cli",
+      "name": "CLI stderr/stdout never echo untrusted values; exit 2, empty stdout, category+source retained",
+      "pass": true,
+      "detail": {
+        "cases": 90,
+        "cliLeaks": 0,
+        "cliBadStatus": 0,
+        "sampledDetails": [
+          {
+            "site": "unknown-kind",
+            "valueName": "ascii-token",
+            "status": 2,
+            "stdoutEmpty": true,
+            "categoryOk": true,
+            "includesBasename": true,
+            "leakedCount": 0,
+            "stderr": "计量对照失败: 不支持的计量文档 kind（cli-unknown-kind.json）: 未知或不支持的 kind（字段值不回显，类型 string）"
+          },
+          {
+            "site": "unknown-kind",
+            "valueName": "short-identifier",
+            "status": 2,
+            "stdoutEmpty": true,
+            "categoryOk": true,
+            "includesBasename": true,
+            "leakedCount": 0,
+            "stderr": "计量对照失败: 不支持的计量文档 kind（cli-unknown-kind.json）: 未知或不支持的 kind（字段值不回显，类型 string）"
+          },
+          {
+            "site": "unknown-kind",
+            "valueName": "long-text-196",
+            "status": 2,
+            "stdoutEmpty": true,
+            "categoryOk": true,
+            "includesBasename": true,
+            "leakedCount": 0,
+            "stderr": "计量对照失败: 不支持的计量文档 kind（cli-unknown-kind.json）: 未知或不支持的 kind（字段值不回显，类型 string）"
+          },
+          {
+            "site": "unknown-kind",
+            "valueName": "identifier-64-boundary",
+            "status": 2,
+            "stdoutEmpty": true,
+            "categoryOk": true,
+            "includesBasename": true,
+            "leakedCount": 0,
+            "stderr": "计量对照失败: 不支持的计量文档 kind（cli-unknown-kind.json）: 未知或不支持的 kind（字段值不回显，类型 string）"
+          },
+          {
+            "site": "unknown-kind",
+            "valueName": "identifier-65-over",
+            "status": 2,
+            "stdoutEmpty": true,
+            "categoryOk": true,
+            "includesBasename": true,
+            "leakedCount": 0,
+            "stderr": "计量对照失败: 不支持的计量文档 kind（cli-unknown-kind.json）: 未知或不支持的 kind（字段值不回显，类型 string）"
+          },
+          {
+            "site": "unknown-kind",
+            "valueName": "chinese-private",
+            "status": 2,
+            "stdoutEmpty": true,
+            "categoryOk": true,
+            "includesBasename": true,
+            "leakedCount": 0,
+            "stderr": "计量对照失败: 不支持的计量文档 kind（cli-unknown-kind.json）: 未知或不支持的 kind（字段值不回显，类型 string）"
+          },
+          {
+            "site": "unknown-kind",
+            "valueName": "unicode-emoji",
+            "status": 2,
+            "stdoutEmpty": true,
+            "categoryOk": true,
+            "includesBasename": true,
+            "leakedCount": 0,
+            "stderr": "计量对照失败: 不支持的计量文档 kind（cli-unknown-kind.json）: 未知或不支持的 kind（字段值不回显，类型 string）"
+          },
+          {
+            "site": "unknown-kind",
+            "valueName": "number",
+            "status": 2,
+            "stdoutEmpty": true,
+            "categoryOk": true,
+            "includesBasename": true,
+            "leakedCount": 0,
+            "stderr": "计量对照失败: 不支持的计量文档 kind（cli-unknown-kind.json）：kind 不是字符串"
+          },
+          {
+            "site": "unknown-kind",
+            "valueName": "object-with-secret",
+            "status": 2,
+            "stdoutEmpty": true,
+            "categoryOk": true,
+            "includesBasename": true,
+            "leakedCount": 0,
+            "stderr": "计量对照失败: 不支持的计量文档 kind（cli-unknown-kind.json）：kind 不是字符串"
+          },
+          {
+            "site": "unknown-kind",
+            "valueName": "array-with-secret",
+            "status": 2,
+            "stdoutEmpty": true,
+            "categoryOk": true,
+            "includesBasename": true,
+            "leakedCount": 0,
+            "stderr": "计量对照失败: 不支持的计量文档 kind（cli-unknown-kind.json）：kind 不是字符串"
+          },
+          {
+            "site": "unknown-kind",
+            "valueName": "boolean-true",
+            "status": 2,
+            "stdoutEmpty": true,
+            "categoryOk": true,
+            "includesBasename": true,
+            "leakedCount": 0,
+            "stderr": "计量对照失败: 不支持的计量文档 kind（cli-unknown-kind.json）：kind 不是字符串"
+          },
+          {
+            "site": "unknown-kind",
+            "valueName": "null",
+            "status": 2,
+            "stdoutEmpty": true,
+            "categoryOk": true,
+            "includesBasename": true,
+            "leakedCount": 0,
+            "stderr": "计量对照失败: 不支持的计量文档 kind（cli-unknown-kind.json）：kind 不是字符串"
+          }
+        ]
+      }
+    }
+  ]
+}

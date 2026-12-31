@@ -1,0 +1,541 @@
+{
+  "target": "<local-path>",
+  "node": "v24.22.3",
+  "total": 18,
+  "passed": 17,
+  "failed": [
+    "D2b"
+  ],
+  "results": [
+    {
+      "id": "D1a",
+      "title": "Life export rejects totalTokens != component sum",
+      "pass": true,
+      "detail": {
+        "threw": true,
+        "message": "Life 调用日志第 1 行 tokenUsage 与总量不一致",
+        "exportedTotal": null
+      }
+    },
+    {
+      "id": "D1b",
+      "title": "Life inconsistent total does not yield deterministic/complete totals or diff",
+      "pass": true,
+      "detail": {
+        "groupDeterministic": false,
+        "groupTotals": {
+          "uncachedInputTokens": null,
+          "outputTokens": null,
+          "cacheReadTokens": null,
+          "cacheWriteTokens": null,
+          "totalTokens": null
+        },
+        "target": {
+          "complete": false,
+          "value": null,
+          "reasons": [
+            "dedup-or-conflict-indeterminate",
+            "total-usage-inconsistent"
+          ]
+        },
+        "diff": {
+          "status": "inconclusive",
+          "deterministic": false,
+          "totals": {
+            "uncachedInputTokens": null,
+            "outputTokens": null,
+            "cacheReadTokens": null,
+            "cacheWriteTokens": null,
+            "totalTokens": null
+          }
+        }
+      }
+    },
+    {
+      "id": "D1b-cache",
+      "title": "Life cache-inclusive consistent total accepted; cache-excluded total flagged",
+      "pass": true,
+      "detail": {
+        "okTotals": {
+          "uncachedInputTokens": 10,
+          "outputTokens": 4,
+          "cacheReadTokens": 3,
+          "cacheWriteTokens": 2,
+          "totalTokens": 19
+        },
+        "okComplete": true,
+        "badMismatch": 1,
+        "badDeterministic": false
+      }
+    },
+    {
+      "id": "D2",
+      "title": "Parse errors (JSONL/JSON array/object fallback/proof/exporters) do not echo private text",
+      "pass": true,
+      "detail": [
+        {
+          "i": 0,
+          "threw": true,
+          "safe": true,
+          "message": "计量文档 JSONL 第 1 行解析失败（bad.jsonl）：内容不是合法 JSON"
+        },
+        {
+          "i": 1,
+          "threw": true,
+          "safe": true,
+          "message": "计量文档 JSON 数组解析失败（bad.jsonl）：内容不是合法 JSON"
+        },
+        {
+          "i": 2,
+          "threw": true,
+          "safe": true,
+          "message": "计量文档 JSONL 第 1 行解析失败（bad.jsonl）：内容不是合法 JSON"
+        },
+        {
+          "i": 3,
+          "threw": true,
+          "safe": true,
+          "message": "计量文档 JSONL 第 1 行解析失败（bad.jsonl）：内容不是合法 JSON"
+        },
+        {
+          "cliStatus": 2,
+          "stderr": "计量对照失败: 计量文档 JSONL 第 1 行解析失败（bad.jsonl）：内容不是合法 JSON"
+        },
+        {
+          "arrayCliStatus": 2,
+          "arrayStderr": "计量对照失败: 计量文档 JSON 数组解析失败（bad-array.json）：内容不是合法 JSON"
+        },
+        {
+          "proofCliStatus": 2,
+          "proofStderr": "计量对照失败: 不重叠证明文件解析失败（proof.json）：内容不是合法 JSON"
+        },
+        {
+          "lifeCliStatus": 2,
+          "lifeStderr": "导出失败: Life 调用日志第 1 行解析失败"
+        },
+        {
+          "qqCliStatus": 2,
+          "qqStderr": "导出失败: QQ 账本第 1 行解析失败"
+        }
+      ]
+    },
+    {
+      "id": "D2b",
+      "title": "Semantic unknown-kind/version diagnostics with ASCII canary field (residual privacy probe)",
+      "pass": false,
+      "detail": {
+        "echoedCount": 4,
+        "probes": [
+          {
+            "threw": true,
+            "echoed": true,
+            "message": "不支持的计量文档 kind（probe.json）: s3cr3t_value"
+          },
+          {
+            "threw": true,
+            "echoed": true,
+            "message": "不支持的计量文档版本（probe.json）: kind=qq-foreground-usage version=s3cr3t_value（期望 1）"
+          },
+          {
+            "threw": true,
+            "echoed": true,
+            "message": "不支持的计量文档版本（probe.json）: s3cr3t_value（期望 1）"
+          },
+          {
+            "threw": true,
+            "echoed": true,
+            "message": "不支持的计量文档版本（probe.json）: kind=life-invocation-journal version=s3cr3t_value（期望 1）"
+          }
+        ]
+      }
+    },
+    {
+      "id": "D3",
+      "title": "Missing invocationId duplicate rows yield no deterministic usage delta",
+      "pass": true,
+      "detail": {
+        "leftIdentityMissing": 1,
+        "rightIdentityMissing": 2,
+        "leftDeterministic": false,
+        "rightDeterministic": false,
+        "diff": {
+          "status": "inconclusive",
+          "deterministic": false,
+          "totals": {
+            "uncachedInputTokens": null,
+            "outputTokens": null,
+            "cacheReadTokens": null,
+            "cacheWriteTokens": null,
+            "totalTokens": null
+          },
+          "reasons": [
+            "record-identity-missing"
+          ]
+        }
+      }
+    },
+    {
+      "id": "D4",
+      "title": "Unknown Life schemaVersion rejects; known v2/v3 and exact legacy accepted",
+      "pass": true,
+      "detail": {
+        "unknownError": "unsupported-schema-version",
+        "aggInvalid": 1,
+        "aggReasons": {
+          "unsupported-schema-version": 1
+        },
+        "exportThrew": true,
+        "exportMsg": "Life 调用日志第 1 行 schemaVersion 不受支持",
+        "versions": [
+          {
+            "v": 1,
+            "error": "unsupported-schema-version"
+          },
+          {
+            "v": 0,
+            "error": "unsupported-schema-version"
+          },
+          {
+            "v": 4,
+            "error": "unsupported-schema-version"
+          },
+          {
+            "v": -1,
+            "error": "unsupported-schema-version"
+          },
+          {
+            "v": "3",
+            "error": "unsupported-schema-version"
+          },
+          {
+            "v": null,
+            "error": "unsupported-schema-version"
+          }
+        ],
+        "v2Status": "observed-delta",
+        "v3Status": "observed-delta",
+        "legacyStatus": "usage-not-reported",
+        "legacyFlag": true
+      }
+    },
+    {
+      "id": "F1",
+      "title": "QQ malformed/wrong-account/mismatched rows are not silently discarded",
+      "pass": true,
+      "detail": {
+        "thrown": [
+          true,
+          true,
+          true
+        ],
+        "emptyThrew": true
+      }
+    },
+    {
+      "id": "F2",
+      "title": "Nested canary/extra keys cannot pass through QQ or Life export or compare output",
+      "pass": true,
+      "detail": {
+        "qqKeys": [
+          "uncachedInputTokens",
+          "outputTokens",
+          "cacheReadTokens",
+          "cacheWriteTokens",
+          "totalTokens"
+        ],
+        "lifeKeys": [
+          "inputTokens",
+          "outputTokens",
+          "cacheReadTokens",
+          "cacheWriteTokens",
+          "totalTokens"
+        ],
+        "compareLeaks": false
+      }
+    },
+    {
+      "id": "F3",
+      "title": "Bounded exports and legacy retained metadata never claim complete target",
+      "pass": true,
+      "detail": [
+        {
+          "source": "qq-foreground",
+          "observed": 11,
+          "target": {
+            "status": "unknown",
+            "completeCoverage": false,
+            "value": {
+              "uncachedInputTokens": null,
+              "outputTokens": null,
+              "cacheReadTokens": null,
+              "cacheWriteTokens": null,
+              "totalTokens": null
+            },
+            "fieldCompleteness": {
+              "uncachedInputTokens": false,
+              "outputTokens": false,
+              "cacheReadTokens": false,
+              "cacheWriteTokens": false,
+              "totalTokens": false
+            },
+            "reasons": [
+              "retained-window-not-complete-target"
+            ],
+            "note": "完整目标总消耗仅在所有样本均有完整回执且无缺口/冲突时可得；否则保持未知，不得用已观测样本量代替。"
+          }
+        },
+        {
+          "source": "life-journal",
+          "observed": 7,
+          "target": {
+            "status": "unknown",
+            "completeCoverage": false,
+            "value": {
+              "uncachedInputTokens": null,
+              "outputTokens": null,
+              "cacheReadTokens": null,
+              "cacheWriteTokens": null,
+              "totalTokens": null
+            },
+            "fieldCompleteness": {
+              "uncachedInputTokens": false,
+              "outputTokens": false,
+              "cacheReadTokens": false,
+              "cacheWriteTokens": false,
+              "totalTokens": false
+            },
+            "reasons": [
+              "retained-window-not-complete-target"
+            ],
+            "note": "完整目标总消耗仅在所有样本均有完整回执且无缺口/冲突时可得；否则保持未知，不得用已观测样本量代替。"
+          }
+        },
+        {
+          "legacyTarget": {
+            "status": "unknown",
+            "completeCoverage": false,
+            "value": {
+              "uncachedInputTokens": null,
+              "outputTokens": null,
+              "cacheReadTokens": null,
+              "cacheWriteTokens": null,
+              "totalTokens": null
+            },
+            "fieldCompleteness": {
+              "uncachedInputTokens": false,
+              "outputTokens": false,
+              "cacheReadTokens": false,
+              "cacheWriteTokens": false,
+              "totalTokens": false
+            },
+            "reasons": [
+              "retained-window-not-complete-target"
+            ],
+            "note": "完整目标总消耗仅在所有样本均有完整回执且无缺口/冲突时可得；否则保持未知，不得用已观测样本量代替。"
+          }
+        }
+      ]
+    },
+    {
+      "id": "F4",
+      "title": "QQ dedup separates accounts and mixed tagged/legacy; Life account scope separates same id",
+      "pass": true,
+      "detail": {
+        "qqBoth": {
+          "unique": 2,
+          "total": 22
+        },
+        "qqDup": {
+          "unique": 1,
+          "dup": 1
+        },
+        "qqMixed": {
+          "det": false,
+          "reasons": [
+            "mixed-tagged-and-legacy-qq-scope"
+          ]
+        },
+        "lifeBoth": {
+          "unique": 2,
+          "total": 14
+        }
+      }
+    },
+    {
+      "id": "P1",
+      "title": "Real Life writer emits schemaVersion 3 disjoint counters; rotation retains only bounded window",
+      "pass": true,
+      "detail": {
+        "wrote": 4000,
+        "files": [
+          "<tag>.jsonl",
+          "<tag>.jsonl.old"
+        ],
+        "exportedRows": 1087,
+        "evicted": 2913,
+        "targetStatus": "unknown",
+        "reasons": [
+          "retained-window-not-complete-target"
+        ],
+        "cost": {
+          "value": null,
+          "status": "unknown-not-estimated",
+          "note": "未核对模型路由与价格，不输出或估算金额"
+        }
+      }
+    },
+    {
+      "id": "P2",
+      "title": "Cache counters stay separate/disjoint; missing cache remains null and blocks complete target",
+      "pass": true,
+      "detail": {
+        "fullTotals": {
+          "uncachedInputTokens": 10,
+          "outputTokens": 4,
+          "cacheReadTokens": 3,
+          "cacheWriteTokens": 2,
+          "totalTokens": 19
+        },
+        "missingCacheTotals": {
+          "uncachedInputTokens": 10,
+          "outputTokens": 4,
+          "cacheReadTokens": null,
+          "cacheWriteTokens": null,
+          "totalTokens": null
+        },
+        "missingReasons": [
+          "field-usage-incomplete"
+        ],
+        "missingCompleteness": {
+          "uncachedInputTokens": {
+            "knownSamples": 1,
+            "totalSamples": 1,
+            "complete": true
+          },
+          "outputTokens": {
+            "knownSamples": 1,
+            "totalSamples": 1,
+            "complete": true
+          },
+          "cacheReadTokens": {
+            "knownSamples": 0,
+            "totalSamples": 1,
+            "complete": false
+          },
+          "cacheWriteTokens": {
+            "knownSamples": 0,
+            "totalSamples": 1,
+            "complete": false
+          },
+          "totalTokens": {
+            "knownSamples": 0,
+            "totalSamples": 1,
+            "complete": false
+          }
+        }
+      }
+    },
+    {
+      "id": "P3",
+      "title": "Real writer authoritative total differing from components is preserved on disk and flagged by consumer (policy check)",
+      "pass": true,
+      "detail": {
+        "writerStoredTotal": 9,
+        "writerComponentsSum": 4,
+        "usageInconsistent": true,
+        "exportRejects": true
+      }
+    },
+    {
+      "id": "N1",
+      "title": "Read-time rotation/change during snapshot is rejected (readRetainedSnapshot)",
+      "pass": true,
+      "detail": {
+        "threw": true,
+        "changed": true,
+        "message": "账本在读取期间变化，请重新导出"
+      }
+    },
+    {
+      "id": "N2",
+      "title": "Incomplete coverage/retained/invalid/unparsed never claim complete target",
+      "pass": true,
+      "detail": {
+        "coverageReasons": [
+          "coverage-gaps-unknown"
+        ],
+        "invalidReasons": [
+          "invalid-records-present"
+        ],
+        "unparsedReasons": [
+          "unparsed-lines-present"
+        ],
+        "zeroReasons": [
+          "invalid-records-present",
+          "no-samples"
+        ],
+        "retainedReasons": [
+          "retained-window-not-complete-target"
+        ],
+        "invalidObservedNumericWhileTargetBlocked": 7,
+        "invalidDiffDeterministic": true
+      }
+    },
+    {
+      "id": "N3",
+      "title": "Dedup: identical retry, conflicting same key, scope isolation, uppercase UUID",
+      "pass": true,
+      "detail": {
+        "dup": {
+          "dup": 1,
+          "det": true,
+          "total": 7
+        },
+        "conflict": {
+          "conflicts": 1,
+          "det": false
+        },
+        "upper": {
+          "dup": 1,
+          "unique": 1
+        },
+        "noScope": {
+          "unknown": 1,
+          "det": false
+        },
+        "missingId": {
+          "missing": 1,
+          "det": false
+        }
+      }
+    },
+    {
+      "id": "N4",
+      "title": "No deterministic numeric delta for missing identity/mismatch/conflict; invalid-only yields null totals",
+      "pass": true,
+      "detail": {
+        "noId": {
+          "det": false,
+          "status": "inconclusive",
+          "total": null
+        },
+        "mismatch": {
+          "det": false,
+          "status": "inconclusive",
+          "total": null
+        },
+        "conflict": {
+          "det": false,
+          "status": "inconclusive",
+          "total": null
+        },
+        "invalidOnly": {
+          "det": true,
+          "status": "comparable",
+          "total": null,
+          "target": false
+        }
+      }
+    }
+  ]
+}

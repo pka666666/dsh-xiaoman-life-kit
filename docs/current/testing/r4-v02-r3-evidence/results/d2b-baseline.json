@@ -1,0 +1,683 @@
+{
+  "target": "<local-path>",
+  "node": "v24.22.3",
+  "platform": "win32",
+  "total": 8,
+  "passed": 3,
+  "failed": [
+    "direct:no untrusted kind/schema/version value echoed in Error.message across all sites/value types",
+    "direct:fixed error categories, source location and safe type diagnostics retained",
+    "direct:diagnostic text depends only on field+JS type, not value length/charset/content",
+    "direct:equivalence: values of same JS type at same field produce identical diagnostics",
+    "cli:CLI stderr/stdout never echo untrusted values; exit 2, empty stdout, category+source retained"
+  ],
+  "directLeaks": 34,
+  "cliLeaks": 34,
+  "results": [
+    {
+      "group": "direct",
+      "name": "no untrusted kind/schema/version value echoed in Error.message across all sites/value types",
+      "pass": false,
+      "detail": {
+        "cases": 90,
+        "leakCases": 34,
+        "leaking": [
+          {
+            "site": "unknown-kind",
+            "valueName": "ascii-token",
+            "leakedCount": 1,
+            "message": "不支持的计量文档 kind（probe-unknown-kind.json）: s3cr3t_value_R3"
+          },
+          {
+            "site": "unknown-kind",
+            "valueName": "short-identifier",
+            "leakedCount": 1,
+            "message": "不支持的计量文档 kind（probe-unknown-kind.json）: Ab7-x.9"
+          },
+          {
+            "site": "unknown-kind",
+            "valueName": "identifier-64-boundary",
+            "leakedCount": 1,
+            "message": "不支持的计量文档 kind（probe-unknown-kind.json）: BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB"
+          },
+          {
+            "site": "unknown-kind",
+            "valueName": "prototype-key-proto",
+            "leakedCount": 1,
+            "message": "不支持的计量文档 kind（probe-unknown-kind.json）: __proto__"
+          },
+          {
+            "site": "unknown-kind",
+            "valueName": "prototype-key-constructor",
+            "leakedCount": 1,
+            "message": "不支持的计量文档 kind（probe-unknown-kind.json）: constructor"
+          },
+          {
+            "site": "unknown-kind",
+            "valueName": "prototype-key-tostring",
+            "leakedCount": 1,
+            "message": "不支持的计量文档 kind（probe-unknown-kind.json）: toString"
+          },
+          {
+            "site": "known-kind-bad-schema",
+            "valueName": "ascii-token",
+            "leakedCount": 1,
+            "message": "不支持的计量文档版本（probe-known-kind-bad-schema.json）: kind=qq-foreground-usage version=s3cr3t_value_R3（期望 1）"
+          },
+          {
+            "site": "known-kind-bad-schema",
+            "valueName": "short-identifier",
+            "leakedCount": 1,
+            "message": "不支持的计量文档版本（probe-known-kind-bad-schema.json）: kind=qq-foreground-usage version=Ab7-x.9（期望 1）"
+          },
+          {
+            "site": "known-kind-bad-schema",
+            "valueName": "identifier-64-boundary",
+            "leakedCount": 1,
+            "message": "不支持的计量文档版本（probe-known-kind-bad-schema.json）: kind=qq-foreground-usage version=BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB（期望 1）"
+          },
+          {
+            "site": "known-kind-bad-schema",
+            "valueName": "number",
+            "leakedCount": 1,
+            "message": "不支持的计量文档版本（probe-known-kind-bad-schema.json）: kind=qq-foreground-usage version=1234567890123（期望 1）"
+          },
+          {
+            "site": "known-kind-bad-schema",
+            "valueName": "prototype-key-proto",
+            "leakedCount": 1,
+            "message": "不支持的计量文档版本（probe-known-kind-bad-schema.json）: kind=qq-foreground-usage version=__proto__（期望 1）"
+          },
+          {
+            "site": "known-kind-bad-schema",
+            "valueName": "prototype-key-constructor",
+            "leakedCount": 1,
+            "message": "不支持的计量文档版本（probe-known-kind-bad-schema.json）: kind=qq-foreground-usage version=constructor（期望 1）"
+          },
+          {
+            "site": "known-kind-bad-schema",
+            "valueName": "prototype-key-tostring",
+            "leakedCount": 1,
+            "message": "不支持的计量文档版本（probe-known-kind-bad-schema.json）: kind=qq-foreground-usage version=toString（期望 1）"
+          },
+          {
+            "site": "known-kind-bad-version",
+            "valueName": "ascii-token",
+            "leakedCount": 1,
+            "message": "不支持的计量文档版本（probe-known-kind-bad-version.json）: kind=life-invocation-journal version=s3cr3t_value_R3（期望 1）"
+          },
+          {
+            "site": "known-kind-bad-version",
+            "valueName": "short-identifier",
+            "leakedCount": 1,
+            "message": "不支持的计量文档版本（probe-known-kind-bad-version.json）: kind=life-invocation-journal version=Ab7-x.9（期望 1）"
+          },
+          {
+            "site": "known-kind-bad-version",
+            "valueName": "identifier-64-boundary",
+            "leakedCount": 1,
+            "message": "不支持的计量文档版本（probe-known-kind-bad-version.json）: kind=life-invocation-journal version=BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB（期望 1）"
+          },
+          {
+            "site": "known-kind-bad-version",
+            "valueName": "number",
+            "leakedCount": 1,
+            "message": "不支持的计量文档版本（probe-known-kind-bad-version.json）: kind=life-invocation-journal version=1234567890123（期望 1）"
+          },
+          {
+            "site": "known-kind-bad-version",
+            "valueName": "prototype-key-proto",
+            "leakedCount": 1,
+            "message": "不支持的计量文档版本（probe-known-kind-bad-version.json）: kind=life-invocation-journal version=__proto__（期望 1）"
+          },
+          {
+            "site": "known-kind-bad-version",
+            "valueName": "prototype-key-constructor",
+            "leakedCount": 1,
+            "message": "不支持的计量文档版本（probe-known-kind-bad-version.json）: kind=life-invocation-journal version=constructor（期望 1）"
+          },
+          {
+            "site": "known-kind-bad-version",
+            "valueName": "prototype-key-tostring",
+            "leakedCount": 1,
+            "message": "不支持的计量文档版本（probe-known-kind-bad-version.json）: kind=life-invocation-journal version=toString（期望 1）"
+          },
+          {
+            "site": "no-kind-bad-schema",
+            "valueName": "ascii-token",
+            "leakedCount": 1,
+            "message": "不支持的计量文档版本（probe-no-kind-bad-schema.json）: s3cr3t_value_R3（期望 1）"
+          },
+          {
+            "site": "no-kind-bad-schema",
+            "valueName": "short-identifier",
+            "leakedCount": 1,
+            "message": "不支持的计量文档版本（probe-no-kind-bad-schema.json）: Ab7-x.9（期望 1）"
+          },
+          {
+            "site": "no-kind-bad-schema",
+            "valueName": "identifier-64-boundary",
+            "leakedCount": 1,
+            "message": "不支持的计量文档版本（probe-no-kind-bad-schema.json）: BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB（期望 1）"
+          },
+          {
+            "site": "no-kind-bad-schema",
+            "valueName": "number",
+            "leakedCount": 1,
+            "message": "不支持的计量文档版本（probe-no-kind-bad-schema.json）: 1234567890123（期望 1）"
+          },
+          {
+            "site": "no-kind-bad-schema",
+            "valueName": "prototype-key-proto",
+            "leakedCount": 1,
+            "message": "不支持的计量文档版本（probe-no-kind-bad-schema.json）: __proto__（期望 1）"
+          },
+          {
+            "site": "no-kind-bad-schema",
+            "valueName": "prototype-key-constructor",
+            "leakedCount": 1,
+            "message": "不支持的计量文档版本（probe-no-kind-bad-schema.json）: constructor（期望 1）"
+          },
+          {
+            "site": "no-kind-bad-schema",
+            "valueName": "prototype-key-tostring",
+            "leakedCount": 1,
+            "message": "不支持的计量文档版本（probe-no-kind-bad-schema.json）: toString（期望 1）"
+          },
+          {
+            "site": "no-kind-bad-version",
+            "valueName": "ascii-token",
+            "leakedCount": 1,
+            "message": "不支持的计量文档版本（probe-no-kind-bad-version.json）: s3cr3t_value_R3（期望 1）"
+          },
+          {
+            "site": "no-kind-bad-version",
+            "valueName": "short-identifier",
+            "leakedCount": 1,
+            "message": "不支持的计量文档版本（probe-no-kind-bad-version.json）: Ab7-x.9（期望 1）"
+          },
+          {
+            "site": "no-kind-bad-version",
+            "valueName": "identifier-64-boundary",
+            "leakedCount": 1,
+            "message": "不支持的计量文档版本（probe-no-kind-bad-version.json）: BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB（期望 1）"
+          },
+          {
+            "site": "no-kind-bad-version",
+            "valueName": "number",
+            "leakedCount": 1,
+            "message": "不支持的计量文档版本（probe-no-kind-bad-version.json）: 1234567890123（期望 1）"
+          },
+          {
+            "site": "no-kind-bad-version",
+            "valueName": "prototype-key-proto",
+            "leakedCount": 1,
+            "message": "不支持的计量文档版本（probe-no-kind-bad-version.json）: __proto__（期望 1）"
+          },
+          {
+            "site": "no-kind-bad-version",
+            "valueName": "prototype-key-constructor",
+            "leakedCount": 1,
+            "message": "不支持的计量文档版本（probe-no-kind-bad-version.json）: constructor（期望 1）"
+          },
+          {
+            "site": "no-kind-bad-version",
+            "valueName": "prototype-key-tostring",
+            "leakedCount": 1,
+            "message": "不支持的计量文档版本（probe-no-kind-bad-version.json）: toString（期望 1）"
+          }
+        ]
+      }
+    },
+    {
+      "group": "direct",
+      "name": "fixed error categories, source location and safe type diagnostics retained",
+      "pass": false,
+      "detail": {
+        "missingOrUncategorized": 85,
+        "nonErrorOrWrongCategory": 0
+      }
+    },
+    {
+      "group": "direct",
+      "name": "diagnostic text depends only on field+JS type, not value length/charset/content",
+      "pass": false,
+      "detail": {
+        "keys": 30
+      }
+    },
+    {
+      "group": "direct",
+      "name": "equivalence: values of same JS type at same field produce identical diagnostics",
+      "pass": false,
+      "detail": {
+        "equivalence": [
+          {
+            "a": "s3cr3t_value_R3",
+            "b": "Ab7-x.9",
+            "equal": false
+          },
+          {
+            "a": "s3cr3t_value_R3",
+            "b": "tok_0123456789abcdef",
+            "equal": false
+          },
+          {
+            "a": "s3cr3t_value_R3",
+            "b": "秘密约会地点在巴黎",
+            "equal": false
+          },
+          {
+            "a": "s3cr3t_value_R3",
+            "b": "a",
+            "equal": false
+          },
+          {
+            "a": "BBBBBBBBBBBBBBBBBBBB",
+            "b": "AAAAAAAAAAAAAAAAAAAA",
+            "equal": false
+          },
+          {
+            "a": "s3cr3t_value_R3",
+            "b": "__proto__",
+            "equal": false
+          },
+          {
+            "a": "number-1234567890123",
+            "b": "number-1234567890124",
+            "equal": false
+          },
+          {
+            "a": "boolean-true",
+            "b": "boolean-false",
+            "equal": true
+          }
+        ]
+      }
+    },
+    {
+      "group": "direct",
+      "name": "missing schema/version retains known kind, expected version and fixed category",
+      "pass": true,
+      "detail": {
+        "message": "不支持的计量文档版本（missing.json）: 缺少 schema/version（期望 1）"
+      }
+    },
+    {
+      "group": "direct",
+      "name": "non-string kind retains fixed category without echoing value",
+      "pass": true,
+      "detail": {
+        "details": [
+          {
+            "type": "number",
+            "category": true,
+            "noEcho": true,
+            "message": "不支持的计量文档 kind（nonstring.json）：kind 不是字符串"
+          },
+          {
+            "type": "boolean",
+            "category": true,
+            "noEcho": true,
+            "message": "不支持的计量文档 kind（nonstring.json）：kind 不是字符串"
+          },
+          {
+            "type": "null",
+            "category": true,
+            "noEcho": true,
+            "message": "不支持的计量文档 kind（nonstring.json）：kind 不是字符串"
+          },
+          {
+            "type": "object",
+            "category": true,
+            "noEcho": true,
+            "message": "不支持的计量文档 kind（nonstring.json）：kind 不是字符串"
+          },
+          {
+            "type": "array",
+            "category": true,
+            "noEcho": true,
+            "message": "不支持的计量文档 kind（nonstring.json）：kind 不是字符串"
+          },
+          {
+            "type": "number",
+            "category": true,
+            "noEcho": true,
+            "message": "不支持的计量文档 kind（nonstring.json）：kind 不是字符串"
+          }
+        ]
+      }
+    },
+    {
+      "group": "valid",
+      "name": "legal metering documents still parse (JSON/JSONL/version variants)",
+      "pass": true,
+      "detail": {
+        "details": [
+          {
+            "name": "life-json",
+            "ok": true,
+            "rows": 1,
+            "expectedRows": 1
+          },
+          {
+            "name": "qq-json",
+            "ok": true,
+            "rows": 0,
+            "expectedRows": 0
+          },
+          {
+            "name": "life-version-field",
+            "ok": true,
+            "rows": 1,
+            "expectedRows": 1
+          },
+          {
+            "name": "no-kind-schema-1",
+            "ok": true,
+            "rows": 1,
+            "expectedRows": 1
+          },
+          {
+            "name": "no-kind-version-1",
+            "ok": true,
+            "rows": 1,
+            "expectedRows": 1
+          },
+          {
+            "name": "json-array",
+            "ok": true,
+            "rows": 1,
+            "expectedRows": 1
+          },
+          {
+            "name": "jsonl",
+            "ok": true,
+            "rows": 2,
+            "expectedRows": 2
+          },
+          {
+            "name": "samples-array",
+            "ok": true,
+            "rows": 1,
+            "expectedRows": 1
+          },
+          {
+            "name": "coverage-single",
+            "ok": true,
+            "rows": 1,
+            "expectedRows": 1
+          },
+          {
+            "name": "bom-json",
+            "ok": true,
+            "rows": 1,
+            "expectedRows": 1
+          }
+        ]
+      }
+    },
+    {
+      "group": "cli",
+      "name": "CLI stderr/stdout never echo untrusted values; exit 2, empty stdout, category+source retained",
+      "pass": false,
+      "detail": {
+        "cases": 90,
+        "cliLeaks": 34,
+        "cliBadStatus": 0,
+        "sampledDetails": [
+          {
+            "site": "unknown-kind",
+            "valueName": "ascii-token",
+            "status": 2,
+            "stdoutEmpty": true,
+            "categoryOk": true,
+            "includesBasename": true,
+            "leakedCount": 1,
+            "stderr": "计量对照失败: 不支持的计量文档 kind（cli-unknown-kind.json）: s3cr3t_value_R3"
+          },
+          {
+            "site": "unknown-kind",
+            "valueName": "short-identifier",
+            "status": 2,
+            "stdoutEmpty": true,
+            "categoryOk": true,
+            "includesBasename": true,
+            "leakedCount": 1,
+            "stderr": "计量对照失败: 不支持的计量文档 kind（cli-unknown-kind.json）: Ab7-x.9"
+          },
+          {
+            "site": "unknown-kind",
+            "valueName": "long-text-196",
+            "status": 2,
+            "stdoutEmpty": true,
+            "categoryOk": true,
+            "includesBasename": true,
+            "leakedCount": 0,
+            "stderr": "计量对照失败: 不支持的计量文档 kind（cli-unknown-kind.json）: (非标识符)"
+          },
+          {
+            "site": "unknown-kind",
+            "valueName": "identifier-64-boundary",
+            "status": 2,
+            "stdoutEmpty": true,
+            "categoryOk": true,
+            "includesBasename": true,
+            "leakedCount": 1,
+            "stderr": "计量对照失败: 不支持的计量文档 kind（cli-unknown-kind.json）: BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB"
+          },
+          {
+            "site": "unknown-kind",
+            "valueName": "identifier-65-over",
+            "status": 2,
+            "stdoutEmpty": true,
+            "categoryOk": true,
+            "includesBasename": true,
+            "leakedCount": 0,
+            "stderr": "计量对照失败: 不支持的计量文档 kind（cli-unknown-kind.json）: (非标识符)"
+          },
+          {
+            "site": "unknown-kind",
+            "valueName": "chinese-private",
+            "status": 2,
+            "stdoutEmpty": true,
+            "categoryOk": true,
+            "includesBasename": true,
+            "leakedCount": 0,
+            "stderr": "计量对照失败: 不支持的计量文档 kind（cli-unknown-kind.json）: (非标识符)"
+          },
+          {
+            "site": "unknown-kind",
+            "valueName": "unicode-emoji",
+            "status": 2,
+            "stdoutEmpty": true,
+            "categoryOk": true,
+            "includesBasename": true,
+            "leakedCount": 0,
+            "stderr": "计量对照失败: 不支持的计量文档 kind（cli-unknown-kind.json）: (非标识符)"
+          },
+          {
+            "site": "unknown-kind",
+            "valueName": "number",
+            "status": 2,
+            "stdoutEmpty": true,
+            "categoryOk": true,
+            "includesBasename": true,
+            "leakedCount": 0,
+            "stderr": "计量对照失败: 不支持的计量文档 kind（cli-unknown-kind.json）：kind 不是字符串"
+          },
+          {
+            "site": "unknown-kind",
+            "valueName": "object-with-secret",
+            "status": 2,
+            "stdoutEmpty": true,
+            "categoryOk": true,
+            "includesBasename": true,
+            "leakedCount": 0,
+            "stderr": "计量对照失败: 不支持的计量文档 kind（cli-unknown-kind.json）：kind 不是字符串"
+          },
+          {
+            "site": "unknown-kind",
+            "valueName": "array-with-secret",
+            "status": 2,
+            "stdoutEmpty": true,
+            "categoryOk": true,
+            "includesBasename": true,
+            "leakedCount": 0,
+            "stderr": "计量对照失败: 不支持的计量文档 kind（cli-unknown-kind.json）：kind 不是字符串"
+          },
+          {
+            "site": "unknown-kind",
+            "valueName": "boolean-true",
+            "status": 2,
+            "stdoutEmpty": true,
+            "categoryOk": true,
+            "includesBasename": true,
+            "leakedCount": 0,
+            "stderr": "计量对照失败: 不支持的计量文档 kind（cli-unknown-kind.json）：kind 不是字符串"
+          },
+          {
+            "site": "unknown-kind",
+            "valueName": "null",
+            "status": 2,
+            "stdoutEmpty": true,
+            "categoryOk": true,
+            "includesBasename": true,
+            "leakedCount": 0,
+            "stderr": "计量对照失败: 不支持的计量文档 kind（cli-unknown-kind.json）：kind 不是字符串"
+          },
+          {
+            "site": "unknown-kind",
+            "valueName": "prototype-key-proto",
+            "status": 2,
+            "stdoutEmpty": true,
+            "categoryOk": true,
+            "includesBasename": true,
+            "leakedCount": 1,
+            "stderr": "计量对照失败: 不支持的计量文档 kind（cli-unknown-kind.json）: __proto__"
+          },
+          {
+            "site": "unknown-kind",
+            "valueName": "prototype-key-constructor",
+            "status": 2,
+            "stdoutEmpty": true,
+            "categoryOk": true,
+            "includesBasename": true,
+            "leakedCount": 1,
+            "stderr": "计量对照失败: 不支持的计量文档 kind（cli-unknown-kind.json）: constructor"
+          },
+          {
+            "site": "unknown-kind",
+            "valueName": "prototype-key-tostring",
+            "status": 2,
+            "stdoutEmpty": true,
+            "categoryOk": true,
+            "includesBasename": true,
+            "leakedCount": 1,
+            "stderr": "计量对照失败: 不支持的计量文档 kind（cli-unknown-kind.json）: toString"
+          },
+          {
+            "site": "known-kind-bad-schema",
+            "valueName": "ascii-token",
+            "status": 2,
+            "stdoutEmpty": true,
+            "categoryOk": true,
+            "includesBasename": true,
+            "leakedCount": 1,
+            "stderr": "计量对照失败: 不支持的计量文档版本（cli-known-kind-bad-schema.json）: kind=qq-foreground-usage version=s3cr3t_value_R3（期望 1）"
+          },
+          {
+            "site": "known-kind-bad-schema",
+            "valueName": "short-identifier",
+            "status": 2,
+            "stdoutEmpty": true,
+            "categoryOk": true,
+            "includesBasename": true,
+            "leakedCount": 1,
+            "stderr": "计量对照失败: 不支持的计量文档版本（cli-known-kind-bad-schema.json）: kind=qq-foreground-usage version=Ab7-x.9（期望 1）"
+          },
+          {
+            "site": "known-kind-bad-schema",
+            "valueName": "identifier-64-boundary",
+            "status": 2,
+            "stdoutEmpty": true,
+            "categoryOk": true,
+            "includesBasename": true,
+            "leakedCount": 1,
+            "stderr": "计量对照失败: 不支持的计量文档版本（cli-known-kind-bad-schema.json）: kind=qq-foreground-usage version=BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB（期望 1）"
+          },
+          {
+            "site": "known-kind-bad-schema",
+            "valueName": "number",
+            "status": 2,
+            "stdoutEmpty": true,
+            "categoryOk": true,
+            "includesBasename": true,
+            "leakedCount": 1,
+            "stderr": "计量对照失败: 不支持的计量文档版本（cli-known-kind-bad-schema.json）: kind=qq-foreground-usage version=1234567890123（期望 1）"
+          },
+          {
+            "site": "known-kind-bad-schema",
+            "valueName": "prototype-key-proto",
+            "status": 2,
+            "stdoutEmpty": true,
+            "categoryOk": true,
+            "includesBasename": true,
+            "leakedCount": 1,
+            "stderr": "计量对照失败: 不支持的计量文档版本（cli-known-kind-bad-schema.json）: kind=qq-foreground-usage version=__proto__（期望 1）"
+          },
+          {
+            "site": "known-kind-bad-schema",
+            "valueName": "prototype-key-constructor",
+            "status": 2,
+            "stdoutEmpty": true,
+            "categoryOk": true,
+            "includesBasename": true,
+            "leakedCount": 1,
+            "stderr": "计量对照失败: 不支持的计量文档版本（cli-known-kind-bad-schema.json）: kind=qq-foreground-usage version=constructor（期望 1）"
+          },
+          {
+            "site": "known-kind-bad-schema",
+            "valueName": "prototype-key-tostring",
+            "status": 2,
+            "stdoutEmpty": true,
+            "categoryOk": true,
+            "includesBasename": true,
+            "leakedCount": 1,
+            "stderr": "计量对照失败: 不支持的计量文档版本（cli-known-kind-bad-schema.json）: kind=qq-foreground-usage version=toString（期望 1）"
+          },
+          {
+            "site": "known-kind-bad-version",
+            "valueName": "ascii-token",
+            "status": 2,
+            "stdoutEmpty": true,
+            "categoryOk": true,
+            "includesBasename": true,
+            "leakedCount": 1,
+            "stderr": "计量对照失败: 不支持的计量文档版本（cli-known-kind-bad-version.json）: kind=life-invocation-journal version=s3cr3t_value_R3（期望 1）"
+          },
+          {
+            "site": "known-kind-bad-version",
+            "valueName": "short-identifier",
+            "status": 2,
+            "stdoutEmpty": true,
+            "categoryOk": true,
+            "includesBasename": true,
+            "leakedCount": 1,
+            "stderr": "计量对照失败: 不支持的计量文档版本（cli-known-kind-bad-version.json）: kind=life-invocation-journal version=Ab7-x.9（期望 1）"
+          },
+          {
+            "site": "known-kind-bad-version",
+            "valueName": "identifier-64-boundary",
+            "status": 2,
+            "stdoutEmpty": true,
+            "categoryOk": true,
+            "includesBasename": true,
+            "leakedCount": 1,
+            "stderr": "计量对照失败: 不支持的计量文档版本（cli-known-kind-bad-version.json）: kind=life-invocation-journal version=BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB（期望 1）"
+          }
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,32 @@
+{
+  "label": "candidate",
+  "cases": [
+    {
+      "name": "QQ corrupted row rejected instead of silently dropped",
+      "fixed": true
+    },
+    {
+      "name": "Nested canary absent from exported JSON",
+      "fixed": true
+    },
+    {
+      "name": "Retained export targetTotal.completeCoverage is false",
+      "fixed": true,
+      "observed": {
+        "completeCoverage": false,
+        "targetTotal": null,
+        "reasons": [
+          "retained-window-not-complete-target"
+        ]
+      }
+    },
+    {
+      "name": "QQ dedup scope includes accountTag",
+      "fixed": true,
+      "observed": {
+        "uniqueSamples": 2,
+        "observedTotal": 14
+      }
+    }
+  ]
+}

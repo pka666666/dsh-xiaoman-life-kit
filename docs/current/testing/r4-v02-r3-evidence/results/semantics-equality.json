@@ -1,0 +1,6 @@
+{
+  "equal": true,
+  "candidate_target": "<local-path>",
+  "baseline_target": "<local-path>",
+  "node": "v24.22.3"
+}

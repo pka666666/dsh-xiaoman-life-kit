@@ -1,0 +1,1821 @@
+{
+  "target": "<local-path>",
+  "runtime": "v24.22.3",
+  "snapshot": {
+    "adapters": {
+      "lifeValid": {
+        "sample": {
+          "source": "life-journal",
+          "kind": "life-host-model-call",
+          "granularity": "per-host-model-call",
+          "status": "observed-delta",
+          "outcome": "completed",
+          "usage": {
+            "uncachedInputTokens": 5,
+            "outputTokens": 2,
+            "cacheReadTokens": 0,
+            "cacheWriteTokens": 0,
+            "totalTokens": 7
+          },
+          "eventKey": "life-journal|accountTag=aaaaaaaaaaaaaaaa|invocationId=00000000-0000-4000-8000-0000000000a1",
+          "recordKey": "invocationId=00000000-0000-4000-8000-0000000000a1",
+          "dedupScopeStatus": "valid",
+          "dedupScopeKey": "life-journal|accountTag=aaaaaaaaaaaaaaaa",
+          "legacyFormat": false,
+          "usageInconsistent": false
+        }
+      },
+      "lifeV2": {
+        "sample": {
+          "source": "life-journal",
+          "kind": "life-host-model-call",
+          "granularity": "per-host-model-call",
+          "status": "observed-delta",
+          "outcome": "completed",
+          "usage": {
+            "uncachedInputTokens": 5,
+            "outputTokens": 2,
+            "cacheReadTokens": 0,
+            "cacheWriteTokens": 0,
+            "totalTokens": 7
+          },
+          "eventKey": "life-journal|accountTag=aaaaaaaaaaaaaaaa|invocationId=00000000-0000-4000-8000-0000000000a1",
+          "recordKey": "invocationId=00000000-0000-4000-8000-0000000000a1",
+          "dedupScopeStatus": "valid",
+          "dedupScopeKey": "life-journal|accountTag=aaaaaaaaaaaaaaaa",
+          "legacyFormat": false,
+          "usageInconsistent": false
+        }
+      },
+      "lifeLegacy": {
+        "sample": {
+          "source": "life-journal",
+          "kind": "life-host-model-call",
+          "granularity": "per-host-model-call",
+          "status": "usage-not-reported",
+          "outcome": "completed",
+          "usage": null,
+          "eventKey": null,
+          "recordKey": null,
+          "dedupScopeStatus": "valid",
+          "dedupScopeKey": "life-journal|accountTag=aaaaaaaaaaaaaaaa",
+          "legacyFormat": true,
+          "usageInconsistent": false
+        }
+      },
+      "lifeUnknownVersion": {
+        "error": "unsupported-schema-version"
+      },
+      "lifeUnknownVersions": [
+        {
+          "error": "unsupported-schema-version"
+        },
+        {
+          "error": "unsupported-schema-version"
+        },
+        {
+          "error": "unsupported-schema-version"
+        },
+        {
+          "error": "unsupported-schema-version"
+        },
+        {
+          "error": "unsupported-schema-version"
+        },
+        {
+          "error": "unsupported-schema-version"
+        }
+      ],
+      "lifeMissingUsage": {
+        "error": "usage-status-inconsistent"
+      },
+      "lifeMalformedUsage": {
+        "error": "malformed-usage"
+      },
+      "lifeNonIntegerUsage": {
+        "error": "malformed-usage"
+      },
+      "lifeInconsistentTotal": {
+        "sample": {
+          "source": "life-journal",
+          "kind": "life-host-model-call",
+          "granularity": "per-host-model-call",
+          "status": "observed-delta",
+          "outcome": "completed",
+          "usage": {
+            "uncachedInputTokens": 5,
+            "outputTokens": 2,
+            "cacheReadTokens": 0,
+            "cacheWriteTokens": 0,
+            "totalTokens": 500
+          },
+          "eventKey": "life-journal|accountTag=aaaaaaaaaaaaaaaa|invocationId=00000000-0000-4000-8000-0000000000a1",
+          "recordKey": "invocationId=00000000-0000-4000-8000-0000000000a1",
+          "dedupScopeStatus": "valid",
+          "dedupScopeKey": "life-journal|accountTag=aaaaaaaaaaaaaaaa",
+          "legacyFormat": false,
+          "usageInconsistent": true
+        }
+      },
+      "lifeCostNonEmpty": {
+        "error": "non-null-cost"
+      },
+      "qqValid": {
+        "sample": {
+          "source": "qq-foreground",
+          "kind": "qq-foreground-turn-sample",
+          "granularity": "per-turn-projection-delta",
+          "status": "observed-delta",
+          "outcome": "completed",
+          "usage": {
+            "uncachedInputTokens": 5,
+            "outputTokens": 2,
+            "cacheReadTokens": 3,
+            "cacheWriteTokens": 1,
+            "totalTokens": 11
+          },
+          "eventKey": "qq-foreground|generation=1|writer=aaaa1111|accountTag=aaaaaaaaaaaaaaaa|sample=1",
+          "recordKey": "sample=1",
+          "dedupScopeStatus": "valid",
+          "dedupScopeKey": "qq-foreground|generation=1|writer=aaaa1111|accountTag=aaaaaaaaaaaaaaaa"
+        }
+      },
+      "qqMissingCache": {
+        "error": "malformed-usage"
+      },
+      "qqInconsistentTotal": {
+        "error": "usage-inconsistent"
+      },
+      "qqCostNonEmpty": {
+        "error": "non-null-cost"
+      }
+    },
+    "groups": {
+      "full": {
+        "groupKey": "life-journal::life-host-model-call::per-host-model-call",
+        "source": "life-journal",
+        "kind": "life-host-model-call",
+        "granularity": "per-host-model-call",
+        "dedupScope": "source+accountTag",
+        "inputRecords": 1,
+        "invalidRecords": 0,
+        "invalidReasons": {},
+        "duplicateRecords": 0,
+        "duplicateConflicts": 0,
+        "conflictKeys": [],
+        "conflicts": [],
+        "dedupScopeUnknownRecords": 0,
+        "dedupScopeUnknownReasons": {},
+        "identityMissingRecords": 0,
+        "legacyFormatRecords": 0,
+        "deterministic": true,
+        "conclusive": true,
+        "inconclusiveReasons": [],
+        "uniqueSamples": 1,
+        "observedSamples": [
+          {
+            "source": "life-journal",
+            "kind": "life-host-model-call",
+            "granularity": "per-host-model-call",
+            "status": "observed-delta",
+            "outcome": "completed",
+            "usage": {
+              "uncachedInputTokens": 5,
+              "outputTokens": 2,
+              "cacheReadTokens": 0,
+              "cacheWriteTokens": 0,
+              "totalTokens": 7
+            },
+            "eventKey": "life-journal|accountTag=aaaaaaaaaaaaaaaa|invocationId=00000000-0000-4000-8000-0000000000a1",
+            "recordKey": "invocationId=00000000-0000-4000-8000-0000000000a1",
+            "dedupScopeStatus": "valid",
+            "dedupScopeKey": "life-journal|accountTag=aaaaaaaaaaaaaaaa",
+            "legacyFormat": false,
+            "usageInconsistent": false
+          }
+        ],
+        "statusCounts": {
+          "observed-delta": 1,
+          "usage-not-reported": 0,
+          "projection-unavailable-or-reset": 0,
+          "projection-incomplete": 0,
+          "ambiguous-event": 0,
+          "scope-changed": 0,
+          "interrupted": 0,
+          "unavailable-before-finish": 0
+        },
+        "outcomes": {
+          "completed": 1,
+          "cancelled": 0,
+          "error": 0,
+          "failed": 0,
+          "unknown": 0
+        },
+        "failures": 0,
+        "cancellations": 0,
+        "coverage": {
+          "observed": 1,
+          "unknown": 0,
+          "rate": 1
+        },
+        "cache": {
+          "read": {
+            "knownSamples": 1,
+            "unknownSamples": 0,
+            "total": 0
+          },
+          "write": {
+            "knownSamples": 1,
+            "unknownSamples": 0,
+            "total": 0
+          },
+          "bothKnownSamples": 1
+        },
+        "observedUsage": {
+          "basis": "observed-only-samples-with-receipt",
+          "samples": 1,
+          "totals": {
+            "uncachedInputTokens": 5,
+            "outputTokens": 2,
+            "cacheReadTokens": 0,
+            "cacheWriteTokens": 0,
+            "totalTokens": 7
+          },
+          "totalsCompleteness": {
+            "uncachedInputTokens": {
+              "knownSamples": 1,
+              "totalSamples": 1,
+              "complete": true
+            },
+            "outputTokens": {
+              "knownSamples": 1,
+              "totalSamples": 1,
+              "complete": true
+            },
+            "cacheReadTokens": {
+              "knownSamples": 1,
+              "totalSamples": 1,
+              "complete": true
+            },
+            "cacheWriteTokens": {
+              "knownSamples": 1,
+              "totalSamples": 1,
+              "complete": true
+            },
+            "totalTokens": {
+              "knownSamples": 1,
+              "totalSamples": 1,
+              "complete": true
+            }
+          }
+        },
+        "totalMismatchSamples": 0,
+        "targetTotal": {
+          "status": "complete-coverage",
+          "completeCoverage": true,
+          "value": {
+            "uncachedInputTokens": 5,
+            "outputTokens": 2,
+            "cacheReadTokens": 0,
+            "cacheWriteTokens": 0,
+            "totalTokens": 7
+          },
+          "fieldCompleteness": {
+            "uncachedInputTokens": true,
+            "outputTokens": true,
+            "cacheReadTokens": true,
+            "cacheWriteTokens": true,
+            "totalTokens": true
+          },
+          "reasons": [],
+          "note": "完整目标总消耗仅在所有样本均有完整回执且无缺口/冲突时可得；否则保持未知，不得用已观测样本量代替。"
+        },
+        "cost": {
+          "value": null,
+          "status": "unknown-not-estimated",
+          "note": "未核对模型路由与价格，不输出或估算金额"
+        }
+      },
+      "fullCache": {
+        "groupKey": "life-journal::life-host-model-call::per-host-model-call",
+        "source": "life-journal",
+        "kind": "life-host-model-call",
+        "granularity": "per-host-model-call",
+        "dedupScope": "source+accountTag",
+        "inputRecords": 1,
+        "invalidRecords": 0,
+        "invalidReasons": {},
+        "duplicateRecords": 0,
+        "duplicateConflicts": 0,
+        "conflictKeys": [],
+        "conflicts": [],
+        "dedupScopeUnknownRecords": 0,
+        "dedupScopeUnknownReasons": {},
+        "identityMissingRecords": 0,
+        "legacyFormatRecords": 0,
+        "deterministic": true,
+        "conclusive": true,
+        "inconclusiveReasons": [],
+        "uniqueSamples": 1,
+        "observedSamples": [
+          {
+            "source": "life-journal",
+            "kind": "life-host-model-call",
+            "granularity": "per-host-model-call",
+            "status": "observed-delta",
+            "outcome": "completed",
+            "usage": {
+              "uncachedInputTokens": 10,
+              "outputTokens": 4,
+              "cacheReadTokens": 3,
+              "cacheWriteTokens": 2,
+              "totalTokens": 19
+            },
+            "eventKey": "life-journal|accountTag=aaaaaaaaaaaaaaaa|invocationId=00000000-0000-4000-8000-0000000000a1",
+            "recordKey": "invocationId=00000000-0000-4000-8000-0000000000a1",
+            "dedupScopeStatus": "valid",
+            "dedupScopeKey": "life-journal|accountTag=aaaaaaaaaaaaaaaa",
+            "legacyFormat": false,
+            "usageInconsistent": false
+          }
+        ],
+        "statusCounts": {
+          "observed-delta": 1,
+          "usage-not-reported": 0,
+          "projection-unavailable-or-reset": 0,
+          "projection-incomplete": 0,
+          "ambiguous-event": 0,
+          "scope-changed": 0,
+          "interrupted": 0,
+          "unavailable-before-finish": 0
+        },
+        "outcomes": {
+          "completed": 1,
+          "cancelled": 0,
+          "error": 0,
+          "failed": 0,
+          "unknown": 0
+        },
+        "failures": 0,
+        "cancellations": 0,
+        "coverage": {
+          "observed": 1,
+          "unknown": 0,
+          "rate": 1
+        },
+        "cache": {
+          "read": {
+            "knownSamples": 1,
+            "unknownSamples": 0,
+            "total": 3
+          },
+          "write": {
+            "knownSamples": 1,
+            "unknownSamples": 0,
+            "total": 2
+          },
+          "bothKnownSamples": 1
+        },
+        "observedUsage": {
+          "basis": "observed-only-samples-with-receipt",
+          "samples": 1,
+          "totals": {
+            "uncachedInputTokens": 10,
+            "outputTokens": 4,
+            "cacheReadTokens": 3,
+            "cacheWriteTokens": 2,
+            "totalTokens": 19
+          },
+          "totalsCompleteness": {
+            "uncachedInputTokens": {
+              "knownSamples": 1,
+              "totalSamples": 1,
+              "complete": true
+            },
+            "outputTokens": {
+              "knownSamples": 1,
+              "totalSamples": 1,
+              "complete": true
+            },
+            "cacheReadTokens": {
+              "knownSamples": 1,
+              "totalSamples": 1,
+              "complete": true
+            },
+            "cacheWriteTokens": {
+              "knownSamples": 1,
+              "totalSamples": 1,
+              "complete": true
+            },
+            "totalTokens": {
+              "knownSamples": 1,
+              "totalSamples": 1,
+              "complete": true
+            }
+          }
+        },
+        "totalMismatchSamples": 0,
+        "targetTotal": {
+          "status": "complete-coverage",
+          "completeCoverage": true,
+          "value": {
+            "uncachedInputTokens": 10,
+            "outputTokens": 4,
+            "cacheReadTokens": 3,
+            "cacheWriteTokens": 2,
+            "totalTokens": 19
+          },
+          "fieldCompleteness": {
+            "uncachedInputTokens": true,
+            "outputTokens": true,
+            "cacheReadTokens": true,
+            "cacheWriteTokens": true,
+            "totalTokens": true
+          },
+          "reasons": [],
+          "note": "完整目标总消耗仅在所有样本均有完整回执且无缺口/冲突时可得；否则保持未知，不得用已观测样本量代替。"
+        },
+        "cost": {
+          "value": null,
+          "status": "unknown-not-estimated",
+          "note": "未核对模型路由与价格，不输出或估算金额"
+        }
+      },
+      "missingCache": {
+        "groupKey": "life-journal::life-host-model-call::per-host-model-call",
+        "source": "life-journal",
+        "kind": "life-host-model-call",
+        "granularity": "per-host-model-call",
+        "dedupScope": "source+accountTag",
+        "inputRecords": 1,
+        "invalidRecords": 0,
+        "invalidReasons": {},
+        "duplicateRecords": 0,
+        "duplicateConflicts": 0,
+        "conflictKeys": [],
+        "conflicts": [],
+        "dedupScopeUnknownRecords": 0,
+        "dedupScopeUnknownReasons": {},
+        "identityMissingRecords": 0,
+        "legacyFormatRecords": 0,
+        "deterministic": true,
+        "conclusive": true,
+        "inconclusiveReasons": [],
+        "uniqueSamples": 1,
+        "observedSamples": [
+          {
+            "source": "life-journal",
+            "kind": "life-host-model-call",
+            "granularity": "per-host-model-call",
+            "status": "observed-delta",
+            "outcome": "completed",
+            "usage": {
+              "uncachedInputTokens": 10,
+              "outputTokens": 4,
+              "cacheReadTokens": null,
+              "cacheWriteTokens": null,
+              "totalTokens": null
+            },
+            "eventKey": "life-journal|accountTag=aaaaaaaaaaaaaaaa|invocationId=00000000-0000-4000-8000-0000000000a1",
+            "recordKey": "invocationId=00000000-0000-4000-8000-0000000000a1",
+            "dedupScopeStatus": "valid",
+            "dedupScopeKey": "life-journal|accountTag=aaaaaaaaaaaaaaaa",
+            "legacyFormat": false,
+            "usageInconsistent": false
+          }
+        ],
+        "statusCounts": {
+          "observed-delta": 1,
+          "usage-not-reported": 0,
+          "projection-unavailable-or-reset": 0,
+          "projection-incomplete": 0,
+          "ambiguous-event": 0,
+          "scope-changed": 0,
+          "interrupted": 0,
+          "unavailable-before-finish": 0
+        },
+        "outcomes": {
+          "completed": 1,
+          "cancelled": 0,
+          "error": 0,
+          "failed": 0,
+          "unknown": 0
+        },
+        "failures": 0,
+        "cancellations": 0,
+        "coverage": {
+          "observed": 1,
+          "unknown": 0,
+          "rate": 1
+        },
+        "cache": {
+          "read": {
+            "knownSamples": 0,
+            "unknownSamples": 1,
+            "total": null
+          },
+          "write": {
+            "knownSamples": 0,
+            "unknownSamples": 1,
+            "total": null
+          },
+          "bothKnownSamples": 0
+        },
+        "observedUsage": {
+          "basis": "observed-only-samples-with-receipt",
+          "samples": 1,
+          "totals": {
+            "uncachedInputTokens": 10,
+            "outputTokens": 4,
+            "cacheReadTokens": null,
+            "cacheWriteTokens": null,
+            "totalTokens": null
+          },
+          "totalsCompleteness": {
+            "uncachedInputTokens": {
+              "knownSamples": 1,
+              "totalSamples": 1,
+              "complete": true
+            },
+            "outputTokens": {
+              "knownSamples": 1,
+              "totalSamples": 1,
+              "complete": true
+            },
+            "cacheReadTokens": {
+              "knownSamples": 0,
+              "totalSamples": 1,
+              "complete": false
+            },
+            "cacheWriteTokens": {
+              "knownSamples": 0,
+              "totalSamples": 1,
+              "complete": false
+            },
+            "totalTokens": {
+              "knownSamples": 0,
+              "totalSamples": 1,
+              "complete": false
+            }
+          }
+        },
+        "totalMismatchSamples": 0,
+        "targetTotal": {
+          "status": "unknown",
+          "completeCoverage": false,
+          "value": {
+            "uncachedInputTokens": 10,
+            "outputTokens": 4,
+            "cacheReadTokens": null,
+            "cacheWriteTokens": null,
+            "totalTokens": null
+          },
+          "fieldCompleteness": {
+            "uncachedInputTokens": true,
+            "outputTokens": true,
+            "cacheReadTokens": false,
+            "cacheWriteTokens": false,
+            "totalTokens": false
+          },
+          "reasons": [
+            "field-usage-incomplete"
+          ],
+          "note": "完整目标总消耗仅在所有样本均有完整回执且无缺口/冲突时可得；否则保持未知，不得用已观测样本量代替。"
+        },
+        "cost": {
+          "value": null,
+          "status": "unknown-not-estimated",
+          "note": "未核对模型路由与价格，不输出或估算金额"
+        }
+      },
+      "inconsistent": {
+        "groupKey": "life-journal::life-host-model-call::per-host-model-call",
+        "source": "life-journal",
+        "kind": "life-host-model-call",
+        "granularity": "per-host-model-call",
+        "dedupScope": "source+accountTag",
+        "inputRecords": 1,
+        "invalidRecords": 0,
+        "invalidReasons": {},
+        "duplicateRecords": 0,
+        "duplicateConflicts": 0,
+        "conflictKeys": [],
+        "conflicts": [],
+        "dedupScopeUnknownRecords": 0,
+        "dedupScopeUnknownReasons": {},
+        "identityMissingRecords": 0,
+        "legacyFormatRecords": 0,
+        "deterministic": false,
+        "conclusive": false,
+        "inconclusiveReasons": [
+          "usage-total-inconsistent"
+        ],
+        "uniqueSamples": 1,
+        "observedSamples": [
+          {
+            "source": "life-journal",
+            "kind": "life-host-model-call",
+            "granularity": "per-host-model-call",
+            "status": "observed-delta",
+            "outcome": "completed",
+            "usage": {
+              "uncachedInputTokens": 5,
+              "outputTokens": 2,
+              "cacheReadTokens": 0,
+              "cacheWriteTokens": 0,
+              "totalTokens": 500
+            },
+            "eventKey": "life-journal|accountTag=aaaaaaaaaaaaaaaa|invocationId=00000000-0000-4000-8000-0000000000a1",
+            "recordKey": "invocationId=00000000-0000-4000-8000-0000000000a1",
+            "dedupScopeStatus": "valid",
+            "dedupScopeKey": "life-journal|accountTag=aaaaaaaaaaaaaaaa",
+            "legacyFormat": false,
+            "usageInconsistent": true
+          }
+        ],
+        "statusCounts": {
+          "observed-delta": 1,
+          "usage-not-reported": 0,
+          "projection-unavailable-or-reset": 0,
+          "projection-incomplete": 0,
+          "ambiguous-event": 0,
+          "scope-changed": 0,
+          "interrupted": 0,
+          "unavailable-before-finish": 0
+        },
+        "outcomes": {
+          "completed": 1,
+          "cancelled": 0,
+          "error": 0,
+          "failed": 0,
+          "unknown": 0
+        },
+        "failures": 0,
+        "cancellations": 0,
+        "coverage": {
+          "observed": 1,
+          "unknown": 0,
+          "rate": 1
+        },
+        "cache": {
+          "read": {
+            "knownSamples": 1,
+            "unknownSamples": 0,
+            "total": null
+          },
+          "write": {
+            "knownSamples": 1,
+            "unknownSamples": 0,
+            "total": null
+          },
+          "bothKnownSamples": 1
+        },
+        "observedUsage": {
+          "basis": "observed-only-samples-with-receipt",
+          "samples": 1,
+          "totals": {
+            "uncachedInputTokens": null,
+            "outputTokens": null,
+            "cacheReadTokens": null,
+            "cacheWriteTokens": null,
+            "totalTokens": null
+          },
+          "totalsCompleteness": {
+            "uncachedInputTokens": {
+              "knownSamples": 1,
+              "totalSamples": 1,
+              "complete": false
+            },
+            "outputTokens": {
+              "knownSamples": 1,
+              "totalSamples": 1,
+              "complete": false
+            },
+            "cacheReadTokens": {
+              "knownSamples": 1,
+              "totalSamples": 1,
+              "complete": false
+            },
+            "cacheWriteTokens": {
+              "knownSamples": 1,
+              "totalSamples": 1,
+              "complete": false
+            },
+            "totalTokens": {
+              "knownSamples": 1,
+              "totalSamples": 1,
+              "complete": false
+            }
+          }
+        },
+        "totalMismatchSamples": 1,
+        "targetTotal": {
+          "status": "unknown",
+          "completeCoverage": false,
+          "value": {
+            "uncachedInputTokens": null,
+            "outputTokens": null,
+            "cacheReadTokens": null,
+            "cacheWriteTokens": null,
+            "totalTokens": null
+          },
+          "fieldCompleteness": {
+            "uncachedInputTokens": false,
+            "outputTokens": false,
+            "cacheReadTokens": false,
+            "cacheWriteTokens": false,
+            "totalTokens": false
+          },
+          "reasons": [
+            "dedup-or-conflict-indeterminate",
+            "total-usage-inconsistent"
+          ],
+          "note": "完整目标总消耗仅在所有样本均有完整回执且无缺口/冲突时可得；否则保持未知，不得用已观测样本量代替。"
+        },
+        "cost": {
+          "value": null,
+          "status": "unknown-not-estimated",
+          "note": "未核对模型路由与价格，不输出或估算金额"
+        }
+      },
+      "largePrecision": {
+        "groupKey": "life-journal::life-host-model-call::per-host-model-call",
+        "source": "life-journal",
+        "kind": "life-host-model-call",
+        "granularity": "per-host-model-call",
+        "dedupScope": "source+accountTag",
+        "inputRecords": 1,
+        "invalidRecords": 0,
+        "invalidReasons": {},
+        "duplicateRecords": 0,
+        "duplicateConflicts": 0,
+        "conflictKeys": [],
+        "conflicts": [],
+        "dedupScopeUnknownRecords": 0,
+        "dedupScopeUnknownReasons": {},
+        "identityMissingRecords": 0,
+        "legacyFormatRecords": 0,
+        "deterministic": true,
+        "conclusive": true,
+        "inconclusiveReasons": [],
+        "uniqueSamples": 1,
+        "observedSamples": [
+          {
+            "source": "life-journal",
+            "kind": "life-host-model-call",
+            "granularity": "per-host-model-call",
+            "status": "observed-delta",
+            "outcome": "completed",
+            "usage": {
+              "uncachedInputTokens": 9007199254740000,
+              "outputTokens": 900,
+              "cacheReadTokens": 0,
+              "cacheWriteTokens": 0,
+              "totalTokens": 9007199254740900
+            },
+            "eventKey": "life-journal|accountTag=aaaaaaaaaaaaaaaa|invocationId=00000000-0000-4000-8000-0000000000a1",
+            "recordKey": "invocationId=00000000-0000-4000-8000-0000000000a1",
+            "dedupScopeStatus": "valid",
+            "dedupScopeKey": "life-journal|accountTag=aaaaaaaaaaaaaaaa",
+            "legacyFormat": false,
+            "usageInconsistent": false
+          }
+        ],
+        "statusCounts": {
+          "observed-delta": 1,
+          "usage-not-reported": 0,
+          "projection-unavailable-or-reset": 0,
+          "projection-incomplete": 0,
+          "ambiguous-event": 0,
+          "scope-changed": 0,
+          "interrupted": 0,
+          "unavailable-before-finish": 0
+        },
+        "outcomes": {
+          "completed": 1,
+          "cancelled": 0,
+          "error": 0,
+          "failed": 0,
+          "unknown": 0
+        },
+        "failures": 0,
+        "cancellations": 0,
+        "coverage": {
+          "observed": 1,
+          "unknown": 0,
+          "rate": 1
+        },
+        "cache": {
+          "read": {
+            "knownSamples": 1,
+            "unknownSamples": 0,
+            "total": 0
+          },
+          "write": {
+            "knownSamples": 1,
+            "unknownSamples": 0,
+            "total": 0
+          },
+          "bothKnownSamples": 1
+        },
+        "observedUsage": {
+          "basis": "observed-only-samples-with-receipt",
+          "samples": 1,
+          "totals": {
+            "uncachedInputTokens": 9007199254740000,
+            "outputTokens": 900,
+            "cacheReadTokens": 0,
+            "cacheWriteTokens": 0,
+            "totalTokens": 9007199254740900
+          },
+          "totalsCompleteness": {
+            "uncachedInputTokens": {
+              "knownSamples": 1,
+              "totalSamples": 1,
+              "complete": true
+            },
+            "outputTokens": {
+              "knownSamples": 1,
+              "totalSamples": 1,
+              "complete": true
+            },
+            "cacheReadTokens": {
+              "knownSamples": 1,
+              "totalSamples": 1,
+              "complete": true
+            },
+            "cacheWriteTokens": {
+              "knownSamples": 1,
+              "totalSamples": 1,
+              "complete": true
+            },
+            "totalTokens": {
+              "knownSamples": 1,
+              "totalSamples": 1,
+              "complete": true
+            }
+          }
+        },
+        "totalMismatchSamples": 0,
+        "targetTotal": {
+          "status": "complete-coverage",
+          "completeCoverage": true,
+          "value": {
+            "uncachedInputTokens": 9007199254740000,
+            "outputTokens": 900,
+            "cacheReadTokens": 0,
+            "cacheWriteTokens": 0,
+            "totalTokens": 9007199254740900
+          },
+          "fieldCompleteness": {
+            "uncachedInputTokens": true,
+            "outputTokens": true,
+            "cacheReadTokens": true,
+            "cacheWriteTokens": true,
+            "totalTokens": true
+          },
+          "reasons": [],
+          "note": "完整目标总消耗仅在所有样本均有完整回执且无缺口/冲突时可得；否则保持未知，不得用已观测样本量代替。"
+        },
+        "cost": {
+          "value": null,
+          "status": "unknown-not-estimated",
+          "note": "未核对模型路由与价格，不输出或估算金额"
+        }
+      },
+      "largeOverflow": {
+        "groupKey": "life-journal::life-host-model-call::per-host-model-call",
+        "source": "life-journal",
+        "kind": "life-host-model-call",
+        "granularity": "per-host-model-call",
+        "dedupScope": "source+accountTag",
+        "inputRecords": 2,
+        "invalidRecords": 0,
+        "invalidReasons": {},
+        "duplicateRecords": 0,
+        "duplicateConflicts": 0,
+        "conflictKeys": [],
+        "conflicts": [],
+        "dedupScopeUnknownRecords": 0,
+        "dedupScopeUnknownReasons": {},
+        "identityMissingRecords": 0,
+        "legacyFormatRecords": 0,
+        "deterministic": true,
+        "conclusive": true,
+        "inconclusiveReasons": [],
+        "uniqueSamples": 2,
+        "observedSamples": [
+          {
+            "source": "life-journal",
+            "kind": "life-host-model-call",
+            "granularity": "per-host-model-call",
+            "status": "observed-delta",
+            "outcome": "completed",
+            "usage": {
+              "uncachedInputTokens": 9007199254740000,
+              "outputTokens": 0,
+              "cacheReadTokens": 0,
+              "cacheWriteTokens": 0,
+              "totalTokens": 9007199254740000
+            },
+            "eventKey": "life-journal|accountTag=aaaaaaaaaaaaaaaa|invocationId=00000000-0000-4000-8000-0000000000a1",
+            "recordKey": "invocationId=00000000-0000-4000-8000-0000000000a1",
+            "dedupScopeStatus": "valid",
+            "dedupScopeKey": "life-journal|accountTag=aaaaaaaaaaaaaaaa",
+            "legacyFormat": false,
+            "usageInconsistent": false
+          },
+          {
+            "source": "life-journal",
+            "kind": "life-host-model-call",
+            "granularity": "per-host-model-call",
+            "status": "observed-delta",
+            "outcome": "completed",
+            "usage": {
+              "uncachedInputTokens": 9007199254740000,
+              "outputTokens": 0,
+              "cacheReadTokens": 0,
+              "cacheWriteTokens": 0,
+              "totalTokens": 9007199254740000
+            },
+            "eventKey": "life-journal|accountTag=aaaaaaaaaaaaaaaa|invocationId=00000000-0000-4000-8000-0000000000a2",
+            "recordKey": "invocationId=00000000-0000-4000-8000-0000000000a2",
+            "dedupScopeStatus": "valid",
+            "dedupScopeKey": "life-journal|accountTag=aaaaaaaaaaaaaaaa",
+            "legacyFormat": false,
+            "usageInconsistent": false
+          }
+        ],
+        "statusCounts": {
+          "observed-delta": 2,
+          "usage-not-reported": 0,
+          "projection-unavailable-or-reset": 0,
+          "projection-incomplete": 0,
+          "ambiguous-event": 0,
+          "scope-changed": 0,
+          "interrupted": 0,
+          "unavailable-before-finish": 0
+        },
+        "outcomes": {
+          "completed": 2,
+          "cancelled": 0,
+          "error": 0,
+          "failed": 0,
+          "unknown": 0
+        },
+        "failures": 0,
+        "cancellations": 0,
+        "coverage": {
+          "observed": 2,
+          "unknown": 0,
+          "rate": 1
+        },
+        "cache": {
+          "read": {
+            "knownSamples": 2,
+            "unknownSamples": 0,
+            "total": 0
+          },
+          "write": {
+            "knownSamples": 2,
+            "unknownSamples": 0,
+            "total": 0
+          },
+          "bothKnownSamples": 2
+        },
+        "observedUsage": {
+          "basis": "observed-only-samples-with-receipt",
+          "samples": 2,
+          "totals": {
+            "uncachedInputTokens": null,
+            "outputTokens": 0,
+            "cacheReadTokens": 0,
+            "cacheWriteTokens": 0,
+            "totalTokens": null
+          },
+          "totalsCompleteness": {
+            "uncachedInputTokens": {
+              "knownSamples": 2,
+              "totalSamples": 2,
+              "complete": false
+            },
+            "outputTokens": {
+              "knownSamples": 2,
+              "totalSamples": 2,
+              "complete": true
+            },
+            "cacheReadTokens": {
+              "knownSamples": 2,
+              "totalSamples": 2,
+              "complete": true
+            },
+            "cacheWriteTokens": {
+              "knownSamples": 2,
+              "totalSamples": 2,
+              "complete": true
+            },
+            "totalTokens": {
+              "knownSamples": 2,
+              "totalSamples": 2,
+              "complete": false
+            }
+          }
+        },
+        "totalMismatchSamples": 0,
+        "targetTotal": {
+          "status": "unknown",
+          "completeCoverage": false,
+          "value": {
+            "uncachedInputTokens": null,
+            "outputTokens": 0,
+            "cacheReadTokens": 0,
+            "cacheWriteTokens": 0,
+            "totalTokens": null
+          },
+          "fieldCompleteness": {
+            "uncachedInputTokens": false,
+            "outputTokens": true,
+            "cacheReadTokens": true,
+            "cacheWriteTokens": true,
+            "totalTokens": false
+          },
+          "reasons": [],
+          "note": "完整目标总消耗仅在所有样本均有完整回执且无缺口/冲突时可得；否则保持未知，不得用已观测样本量代替。"
+        },
+        "cost": {
+          "value": null,
+          "status": "unknown-not-estimated",
+          "note": "未核对模型路由与价格，不输出或估算金额"
+        }
+      },
+      "coverageGap": {
+        "groupKey": "life-journal::life-host-model-call::per-host-model-call",
+        "source": "life-journal",
+        "kind": "life-host-model-call",
+        "granularity": "per-host-model-call",
+        "dedupScope": "source+accountTag",
+        "inputRecords": 2,
+        "invalidRecords": 0,
+        "invalidReasons": {},
+        "duplicateRecords": 0,
+        "duplicateConflicts": 0,
+        "conflictKeys": [],
+        "conflicts": [],
+        "dedupScopeUnknownRecords": 0,
+        "dedupScopeUnknownReasons": {},
+        "identityMissingRecords": 0,
+        "legacyFormatRecords": 0,
+        "deterministic": true,
+        "conclusive": true,
+        "inconclusiveReasons": [],
+        "uniqueSamples": 2,
+        "observedSamples": [
+          {
+            "source": "life-journal",
+            "kind": "life-host-model-call",
+            "granularity": "per-host-model-call",
+            "status": "observed-delta",
+            "outcome": "completed",
+            "usage": {
+              "uncachedInputTokens": 5,
+              "outputTokens": 2,
+              "cacheReadTokens": 0,
+              "cacheWriteTokens": 0,
+              "totalTokens": 7
+            },
+            "eventKey": "life-journal|accountTag=aaaaaaaaaaaaaaaa|invocationId=00000000-0000-4000-8000-0000000000a1",
+            "recordKey": "invocationId=00000000-0000-4000-8000-0000000000a1",
+            "dedupScopeStatus": "valid",
+            "dedupScopeKey": "life-journal|accountTag=aaaaaaaaaaaaaaaa",
+            "legacyFormat": false,
+            "usageInconsistent": false
+          }
+        ],
+        "statusCounts": {
+          "observed-delta": 1,
+          "usage-not-reported": 1,
+          "projection-unavailable-or-reset": 0,
+          "projection-incomplete": 0,
+          "ambiguous-event": 0,
+          "scope-changed": 0,
+          "interrupted": 0,
+          "unavailable-before-finish": 0
+        },
+        "outcomes": {
+          "completed": 2,
+          "cancelled": 0,
+          "error": 0,
+          "failed": 0,
+          "unknown": 0
+        },
+        "failures": 0,
+        "cancellations": 0,
+        "coverage": {
+          "observed": 1,
+          "unknown": 1,
+          "rate": 0.5
+        },
+        "cache": {
+          "read": {
+            "knownSamples": 1,
+            "unknownSamples": 0,
+            "total": 0
+          },
+          "write": {
+            "knownSamples": 1,
+            "unknownSamples": 0,
+            "total": 0
+          },
+          "bothKnownSamples": 1
+        },
+        "observedUsage": {
+          "basis": "observed-only-samples-with-receipt",
+          "samples": 1,
+          "totals": {
+            "uncachedInputTokens": 5,
+            "outputTokens": 2,
+            "cacheReadTokens": 0,
+            "cacheWriteTokens": 0,
+            "totalTokens": 7
+          },
+          "totalsCompleteness": {
+            "uncachedInputTokens": {
+              "knownSamples": 1,
+              "totalSamples": 1,
+              "complete": true
+            },
+            "outputTokens": {
+              "knownSamples": 1,
+              "totalSamples": 1,
+              "complete": true
+            },
+            "cacheReadTokens": {
+              "knownSamples": 1,
+              "totalSamples": 1,
+              "complete": true
+            },
+            "cacheWriteTokens": {
+              "knownSamples": 1,
+              "totalSamples": 1,
+              "complete": true
+            },
+            "totalTokens": {
+              "knownSamples": 1,
+              "totalSamples": 1,
+              "complete": true
+            }
+          }
+        },
+        "totalMismatchSamples": 0,
+        "targetTotal": {
+          "status": "unknown",
+          "completeCoverage": false,
+          "value": {
+            "uncachedInputTokens": null,
+            "outputTokens": null,
+            "cacheReadTokens": null,
+            "cacheWriteTokens": null,
+            "totalTokens": null
+          },
+          "fieldCompleteness": {
+            "uncachedInputTokens": false,
+            "outputTokens": false,
+            "cacheReadTokens": false,
+            "cacheWriteTokens": false,
+            "totalTokens": false
+          },
+          "reasons": [
+            "coverage-gaps-unknown"
+          ],
+          "note": "完整目标总消耗仅在所有样本均有完整回执且无缺口/冲突时可得；否则保持未知，不得用已观测样本量代替。"
+        },
+        "cost": {
+          "value": null,
+          "status": "unknown-not-estimated",
+          "note": "未核对模型路由与价格，不输出或估算金额"
+        }
+      },
+      "legacyOnly": {
+        "groupKey": "life-journal::life-host-model-call::per-host-model-call",
+        "source": "life-journal",
+        "kind": "life-host-model-call",
+        "granularity": "per-host-model-call",
+        "dedupScope": "source+accountTag",
+        "inputRecords": 1,
+        "invalidRecords": 0,
+        "invalidReasons": {},
+        "duplicateRecords": 0,
+        "duplicateConflicts": 0,
+        "conflictKeys": [],
+        "conflicts": [],
+        "dedupScopeUnknownRecords": 0,
+        "dedupScopeUnknownReasons": {},
+        "identityMissingRecords": 1,
+        "legacyFormatRecords": 1,
+        "deterministic": false,
+        "conclusive": false,
+        "inconclusiveReasons": [
+          "record-identity-missing"
+        ],
+        "uniqueSamples": 1,
+        "observedSamples": [],
+        "statusCounts": {
+          "observed-delta": 0,
+          "usage-not-reported": 1,
+          "projection-unavailable-or-reset": 0,
+          "projection-incomplete": 0,
+          "ambiguous-event": 0,
+          "scope-changed": 0,
+          "interrupted": 0,
+          "unavailable-before-finish": 0
+        },
+        "outcomes": {
+          "completed": 1,
+          "cancelled": 0,
+          "error": 0,
+          "failed": 0,
+          "unknown": 0
+        },
+        "failures": 0,
+        "cancellations": 0,
+        "coverage": {
+          "observed": 0,
+          "unknown": 1,
+          "rate": 0
+        },
+        "cache": {
+          "read": {
+            "knownSamples": 0,
+            "unknownSamples": 0,
+            "total": null
+          },
+          "write": {
+            "knownSamples": 0,
+            "unknownSamples": 0,
+            "total": null
+          },
+          "bothKnownSamples": 0
+        },
+        "observedUsage": {
+          "basis": "observed-only-samples-with-receipt",
+          "samples": 0,
+          "totals": {
+            "uncachedInputTokens": null,
+            "outputTokens": null,
+            "cacheReadTokens": null,
+            "cacheWriteTokens": null,
+            "totalTokens": null
+          },
+          "totalsCompleteness": {
+            "uncachedInputTokens": {
+              "knownSamples": 0,
+              "totalSamples": 0,
+              "complete": false
+            },
+            "outputTokens": {
+              "knownSamples": 0,
+              "totalSamples": 0,
+              "complete": false
+            },
+            "cacheReadTokens": {
+              "knownSamples": 0,
+              "totalSamples": 0,
+              "complete": false
+            },
+            "cacheWriteTokens": {
+              "knownSamples": 0,
+              "totalSamples": 0,
+              "complete": false
+            },
+            "totalTokens": {
+              "knownSamples": 0,
+              "totalSamples": 0,
+              "complete": false
+            }
+          }
+        },
+        "totalMismatchSamples": 0,
+        "targetTotal": {
+          "status": "unknown",
+          "completeCoverage": false,
+          "value": {
+            "uncachedInputTokens": null,
+            "outputTokens": null,
+            "cacheReadTokens": null,
+            "cacheWriteTokens": null,
+            "totalTokens": null
+          },
+          "fieldCompleteness": {
+            "uncachedInputTokens": false,
+            "outputTokens": false,
+            "cacheReadTokens": false,
+            "cacheWriteTokens": false,
+            "totalTokens": false
+          },
+          "reasons": [
+            "record-identity-missing",
+            "dedup-or-conflict-indeterminate",
+            "coverage-gaps-unknown"
+          ],
+          "note": "完整目标总消耗仅在所有样本均有完整回执且无缺口/冲突时可得；否则保持未知，不得用已观测样本量代替。"
+        },
+        "cost": {
+          "value": null,
+          "status": "unknown-not-estimated",
+          "note": "未核对模型路由与价格，不输出或估算金额"
+        }
+      },
+      "missingIdentity": {
+        "groupKey": "life-journal::life-host-model-call::per-host-model-call",
+        "source": "life-journal",
+        "kind": "life-host-model-call",
+        "granularity": "per-host-model-call",
+        "dedupScope": "source+accountTag",
+        "inputRecords": 1,
+        "invalidRecords": 0,
+        "invalidReasons": {},
+        "duplicateRecords": 0,
+        "duplicateConflicts": 0,
+        "conflictKeys": [],
+        "conflicts": [],
+        "dedupScopeUnknownRecords": 0,
+        "dedupScopeUnknownReasons": {},
+        "identityMissingRecords": 1,
+        "legacyFormatRecords": 0,
+        "deterministic": false,
+        "conclusive": false,
+        "inconclusiveReasons": [
+          "record-identity-missing"
+        ],
+        "uniqueSamples": 1,
+        "observedSamples": [
+          {
+            "source": "life-journal",
+            "kind": "life-host-model-call",
+            "granularity": "per-host-model-call",
+            "status": "observed-delta",
+            "outcome": "completed",
+            "usage": {
+              "uncachedInputTokens": 5,
+              "outputTokens": 2,
+              "cacheReadTokens": 0,
+              "cacheWriteTokens": 0,
+              "totalTokens": 7
+            },
+            "eventKey": null,
+            "recordKey": null,
+            "dedupScopeStatus": "valid",
+            "dedupScopeKey": "life-journal|accountTag=aaaaaaaaaaaaaaaa",
+            "legacyFormat": false,
+            "usageInconsistent": false
+          }
+        ],
+        "statusCounts": {
+          "observed-delta": 1,
+          "usage-not-reported": 0,
+          "projection-unavailable-or-reset": 0,
+          "projection-incomplete": 0,
+          "ambiguous-event": 0,
+          "scope-changed": 0,
+          "interrupted": 0,
+          "unavailable-before-finish": 0
+        },
+        "outcomes": {
+          "completed": 1,
+          "cancelled": 0,
+          "error": 0,
+          "failed": 0,
+          "unknown": 0
+        },
+        "failures": 0,
+        "cancellations": 0,
+        "coverage": {
+          "observed": 1,
+          "unknown": 0,
+          "rate": 1
+        },
+        "cache": {
+          "read": {
+            "knownSamples": 1,
+            "unknownSamples": 0,
+            "total": null
+          },
+          "write": {
+            "knownSamples": 1,
+            "unknownSamples": 0,
+            "total": null
+          },
+          "bothKnownSamples": 1
+        },
+        "observedUsage": {
+          "basis": "observed-only-samples-with-receipt",
+          "samples": 1,
+          "totals": {
+            "uncachedInputTokens": null,
+            "outputTokens": null,
+            "cacheReadTokens": null,
+            "cacheWriteTokens": null,
+            "totalTokens": null
+          },
+          "totalsCompleteness": {
+            "uncachedInputTokens": {
+              "knownSamples": 1,
+              "totalSamples": 1,
+              "complete": false
+            },
+            "outputTokens": {
+              "knownSamples": 1,
+              "totalSamples": 1,
+              "complete": false
+            },
+            "cacheReadTokens": {
+              "knownSamples": 1,
+              "totalSamples": 1,
+              "complete": false
+            },
+            "cacheWriteTokens": {
+              "knownSamples": 1,
+              "totalSamples": 1,
+              "complete": false
+            },
+            "totalTokens": {
+              "knownSamples": 1,
+              "totalSamples": 1,
+              "complete": false
+            }
+          }
+        },
+        "totalMismatchSamples": 0,
+        "targetTotal": {
+          "status": "unknown",
+          "completeCoverage": false,
+          "value": {
+            "uncachedInputTokens": null,
+            "outputTokens": null,
+            "cacheReadTokens": null,
+            "cacheWriteTokens": null,
+            "totalTokens": null
+          },
+          "fieldCompleteness": {
+            "uncachedInputTokens": false,
+            "outputTokens": false,
+            "cacheReadTokens": false,
+            "cacheWriteTokens": false,
+            "totalTokens": false
+          },
+          "reasons": [
+            "record-identity-missing",
+            "dedup-or-conflict-indeterminate"
+          ],
+          "note": "完整目标总消耗仅在所有样本均有完整回执且无缺口/冲突时可得；否则保持未知，不得用已观测样本量代替。"
+        },
+        "cost": {
+          "value": null,
+          "status": "unknown-not-estimated",
+          "note": "未核对模型路由与价格，不输出或估算金额"
+        }
+      }
+    },
+    "compare": {
+      "cost": {
+        "value": null,
+        "status": "unknown-not-estimated",
+        "note": "未核对模型路由与价格，不输出或估算金额"
+      },
+      "leftCost": {
+        "value": null,
+        "status": "unknown-not-estimated",
+        "note": "未核对模型路由与价格，不输出或估算金额"
+      },
+      "rightCost": {
+        "value": null,
+        "status": "unknown-not-estimated",
+        "note": "未核对模型路由与价格，不输出或估算金额"
+      },
+      "diffCost": null,
+      "savings": {
+        "value": null,
+        "status": "unknown-no-billing-evidence",
+        "note": "无真实供应商账单/价格证据，不估算也不宣称节省金额或完整节省量。"
+      },
+      "leftTotals": {
+        "uncachedInputTokens": 10,
+        "outputTokens": 4,
+        "cacheReadTokens": 0,
+        "cacheWriteTokens": 0,
+        "totalTokens": 14
+      },
+      "rightTotals": {
+        "uncachedInputTokens": 13,
+        "outputTokens": 5,
+        "cacheReadTokens": 1,
+        "cacheWriteTokens": 1,
+        "totalTokens": 20
+      },
+      "diffTotals": {
+        "uncachedInputTokens": 3,
+        "outputTokens": 1,
+        "cacheReadTokens": 1,
+        "cacheWriteTokens": 1,
+        "totalTokens": 6
+      },
+      "diffStatus": "comparable",
+      "diffDeterministic": true,
+      "crossSource": {
+        "allowed": false,
+        "status": "不适用（单一来源，按来源分组对照）",
+        "reason": "左右均为单一来源；不跨来源合并，按分组 diff 查看",
+        "diff": null
+      },
+      "tableCostLine": [
+        "T02 计量对照表（按来源/kind/粒度分组；脱敏聚合；离线固定夹具；受控模拟，非真实 Host/账单）",
+        "不同来源/粒度不得直接相加；已观测样本用量仅覆盖有回执样本；完整目标总消耗在未完整覆盖时未知；费用未知不估算。",
+        "差异 = 右 - 左；任一侧未知显示“未知”；冲突/缺失代际不进入确定对比结论。",
+        " — 未知合计（覆盖缺口/缺失，非 0）           | 0                 | 0                 | 0               ",
+        "去重作用域未知(缺失/无效代际或 scope)        | 0                 | 0                 | 0               ",
+        "完整目标总消耗 totalTokens(未完整覆盖则未知) | 14                | 20                | +6              ",
+        "节省/净变化(不估算，无账单证据)              | 未知              | 未知              | 未知(无账单证据)",
+        "费用(不估算)                                 | 未知              | 未知              | 不适用          "
+      ]
+    },
+    "exports": {
+      "lifeDoc": {
+        "kind": "life-invocation-journal",
+        "schema": 1,
+        "evidence": "local-journal-export",
+        "coverageBoundary": "retained-window-not-complete-target",
+        "note": "来自 Life 脱敏调用日志的只读导出；账号作用域取自文件名 tag，仅含字段白名单；不构成完整账单，费用未知。",
+        "rows": [
+          {
+            "accountTag": "aaaaaaaaaaaaaaaa",
+            "coverageBoundary": "retained-window-not-complete-target",
+            "at": "2026-12-30T01:00:00.000Z",
+            "invocationId": "00000000-0000-4000-8000-0000000000a1",
+            "scene": "interaction",
+            "trigger": "host",
+            "provider": "synthetic-provider",
+            "model": "synthetic-model",
+            "durationMs": 100,
+            "result": "completed",
+            "errorKind": "",
+            "schemaVersion": 3,
+            "tokenUsage": {
+              "inputTokens": 5,
+              "outputTokens": 2,
+              "cacheReadTokens": 0,
+              "cacheWriteTokens": 0,
+              "totalTokens": 7
+            },
+            "usageStatus": "reported",
+            "usageSource": "provider",
+            "coverage": "host-model-call"
+          },
+          {
+            "accountTag": "aaaaaaaaaaaaaaaa",
+            "coverageBoundary": "retained-window-not-complete-target",
+            "at": "2026-12-30T01:00:00.000Z",
+            "invocationId": "00000000-0000-4000-8000-0000000000a2",
+            "scene": "interaction",
+            "trigger": "host",
+            "provider": "synthetic-provider",
+            "model": "synthetic-model",
+            "durationMs": 100,
+            "result": "completed",
+            "errorKind": "",
+            "schemaVersion": 2,
+            "tokenUsage": {
+              "inputTokens": 5,
+              "outputTokens": 2,
+              "cacheReadTokens": 0,
+              "cacheWriteTokens": 0,
+              "totalTokens": 7
+            },
+            "usageStatus": "reported",
+            "usageSource": "provider",
+            "coverage": "host-model-call"
+          },
+          {
+            "accountTag": "aaaaaaaaaaaaaaaa",
+            "coverageBoundary": "retained-window-not-complete-target",
+            "at": "2026-12-26T10:00:00.000Z",
+            "scene": "behaviorDecision",
+            "trigger": "host",
+            "provider": "synthetic-provider",
+            "model": "synthetic-model",
+            "durationMs": 300,
+            "result": "completed",
+            "errorKind": "",
+            "tokenUsage": "not-reported",
+            "coverage": "host-model-call",
+            "admitted": true,
+            "reasoningEffort": null
+          }
+        ]
+      },
+      "qqDoc": {
+        "kind": "qq-foreground-usage",
+        "schema": 1,
+        "evidence": "local-retained-ledger",
+        "coverageBoundary": "retained-window-not-complete-target",
+        "note": "来自 QQ 前台有界保留账本的脱敏导出；仅含投影差值样本，不是完整账单，费用未知。",
+        "rows": [
+          {
+            "accountTag": "aaaaaaaaaaaaaaaa",
+            "coverageBoundary": "retained-window-not-complete-target",
+            "at": "2026-12-30T01:00:00.000Z",
+            "generation": 1,
+            "writer": "aaaa1111",
+            "sample": 1,
+            "coverage": "qq-foreground-projection-delta",
+            "status": "observed-delta",
+            "outcome": "completed",
+            "durationMs": 2,
+            "usage": {
+              "uncachedInputTokens": 5,
+              "outputTokens": 2,
+              "cacheReadTokens": 3,
+              "cacheWriteTokens": 1,
+              "totalTokens": 11
+            },
+            "cost": null,
+            "costStatus": "price-and-route-unverified"
+          }
+        ]
+      },
+      "compareCost": {
+        "value": null,
+        "status": "unknown-not-estimated",
+        "note": "未核对模型路由与价格，不输出或估算金额"
+      },
+      "leftCost": {
+        "value": null,
+        "status": "unknown-not-estimated",
+        "note": "未核对模型路由与价格，不输出或估算金额"
+      },
+      "rightCost": {
+        "value": null,
+        "status": "unknown-not-estimated",
+        "note": "未核对模型路由与价格，不输出或估算金额"
+      },
+      "leftTarget": {
+        "status": "unknown",
+        "completeCoverage": false,
+        "value": {
+          "uncachedInputTokens": null,
+          "outputTokens": null,
+          "cacheReadTokens": null,
+          "cacheWriteTokens": null,
+          "totalTokens": null
+        },
+        "fieldCompleteness": {
+          "uncachedInputTokens": false,
+          "outputTokens": false,
+          "cacheReadTokens": false,
+          "cacheWriteTokens": false,
+          "totalTokens": false
+        },
+        "reasons": [
+          "retained-window-not-complete-target",
+          "record-identity-missing",
+          "dedup-or-conflict-indeterminate",
+          "coverage-gaps-unknown"
+        ],
+        "note": "完整目标总消耗仅在所有样本均有完整回执且无缺口/冲突时可得；否则保持未知，不得用已观测样本量代替。"
+      },
+      "rightTarget": {
+        "status": "unknown",
+        "completeCoverage": false,
+        "value": {
+          "uncachedInputTokens": null,
+          "outputTokens": null,
+          "cacheReadTokens": null,
+          "cacheWriteTokens": null,
+          "totalTokens": null
+        },
+        "fieldCompleteness": {
+          "uncachedInputTokens": false,
+          "outputTokens": false,
+          "cacheReadTokens": false,
+          "cacheWriteTokens": false,
+          "totalTokens": false
+        },
+        "reasons": [
+          "retained-window-not-complete-target"
+        ],
+        "note": "完整目标总消耗仅在所有样本均有完整回执且无缺口/冲突时可得；否则保持未知，不得用已观测样本量代替。"
+      },
+      "leftObserved": {
+        "uncachedInputTokens": null,
+        "outputTokens": null,
+        "cacheReadTokens": null,
+        "cacheWriteTokens": null,
+        "totalTokens": null
+      },
+      "rightObserved": {
+        "uncachedInputTokens": 5,
+        "outputTokens": 2,
+        "cacheReadTokens": 3,
+        "cacheWriteTokens": 1,
+        "totalTokens": 11
+      },
+      "leftStatusCounts": {
+        "observed-delta": 2,
+        "usage-not-reported": 1,
+        "projection-unavailable-or-reset": 0,
+        "projection-incomplete": 0,
+        "ambiguous-event": 0,
+        "scope-changed": 0,
+        "interrupted": 0,
+        "unavailable-before-finish": 0
+      },
+      "leftLegacyCount": 1
+    },
+    "parseValid": {
+      "life": {
+        "rows": [
+          {
+            "at": "2026-12-30T01:00:00.000Z",
+            "invocationId": "00000000-0000-4000-8000-0000000000a1",
+            "scene": "interaction",
+            "trigger": "host",
+            "provider": "synthetic-provider",
+            "model": "synthetic-model",
+            "durationMs": 100,
+            "result": "completed",
+            "errorKind": "",
+            "schemaVersion": 3,
+            "tokenUsage": {
+              "inputTokens": 5,
+              "outputTokens": 2,
+              "cacheReadTokens": 0,
+              "cacheWriteTokens": 0,
+              "totalTokens": 7
+            },
+            "usageStatus": "reported",
+            "usageSource": "provider",
+            "coverage": "host-model-call",
+            "accountTag": "aaaaaaaaaaaaaaaa"
+          }
+        ],
+        "unparsedLines": 0
+      },
+      "qq": {
+        "rows": [
+          {
+            "accountTag": "aaaaaaaaaaaaaaaa",
+            "at": "2026-12-30T01:00:00.000Z",
+            "generation": 1,
+            "writer": "aaaa1111",
+            "sample": 1,
+            "coverage": "qq-foreground-projection-delta",
+            "status": "observed-delta",
+            "outcome": "completed",
+            "durationMs": 2,
+            "usage": {
+              "uncachedInputTokens": 5,
+              "outputTokens": 2,
+              "cacheReadTokens": 3,
+              "cacheWriteTokens": 1,
+              "totalTokens": 11
+            },
+            "cost": null,
+            "costStatus": "price-and-route-unverified"
+          }
+        ],
+        "unparsedLines": 0
+      },
+      "legacyMeta": {
+        "rows": [
+          {
+            "accountTag": "aaaaaaaaaaaaaaaa",
+            "at": "2026-12-30T01:00:00.000Z",
+            "generation": 1,
+            "writer": "aaaa1111",
+            "sample": 1,
+            "coverage": "qq-foreground-projection-delta",
+            "status": "observed-delta",
+            "outcome": "completed",
+            "durationMs": 2,
+            "usage": {
+              "uncachedInputTokens": 5,
+              "outputTokens": 2,
+              "cacheReadTokens": 3,
+              "cacheWriteTokens": 1,
+              "totalTokens": 11
+            },
+            "cost": null,
+            "costStatus": "price-and-route-unverified",
+            "coverageBoundary": "retained-window-not-complete-target"
+          }
+        ],
+        "unparsedLines": 0,
+        "retainedWindow": true
+      }
+    },
+    "parseErrorFlags": {
+      "unknownKind": "rejected-fixed-category",
+      "badSchema": "rejected-fixed-category",
+      "badVersion": "rejected-fixed-category"
+    }
+  }
+}

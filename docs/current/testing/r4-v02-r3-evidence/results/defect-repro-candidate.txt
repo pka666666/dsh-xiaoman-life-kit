@@ -1,0 +1,10 @@
+✔ D1a Life exporter rejects totalTokens inconsistent with components (like QQ exporter) (6.648ms)
+✔ D1b totalTokens/component mismatch must block complete target totals (02 §4.3.1) (0.7487ms)
+✔ D2 missing record identity cannot yield deterministic duplicate count or observed diff (0.5681ms)
+✔ D3 corrupted JSONL parse errors must not echo raw private text to stderr or Error.message (52.0603ms)
+✔ D4 Life exporter rejects unsupported future schemaVersion instead of treating as known semantics (4.3368ms)
+ℹ tests 5
+ℹ pass 5
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0

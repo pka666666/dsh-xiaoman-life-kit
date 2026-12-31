@@ -1,0 +1,61 @@
+{
+  "runtime": "v24.22.3",
+  "candidate": "2b6a1e2629e01cd1bb6526c5f731065ba949ea44",
+  "total": 5,
+  "pass": 5,
+  "fail": 0,
+  "results": [
+    {
+      "name": "C1 real ForegroundUsageMeter -> real rotation -> CLI export -> CLI compare",
+      "status": "PASS",
+      "detail": {
+        "retainedFiles": [
+          "<tag>.jsonl",
+          "<tag>.jsonl.old"
+        ],
+        "exportedRows": 2,
+        "targetReasons": [
+          "retained-window-not-complete-target"
+        ]
+      }
+    },
+    {
+      "name": "C2 QQ cross-account same writer/sample dedup separation and wrong-tag rejection",
+      "status": "PASS",
+      "detail": {
+        "uniqueAcrossAccounts": 2
+      }
+    },
+    {
+      "name": "C3 corrupt/unknown records not silently dropped (QQ & Life exporters + comparator)",
+      "status": "PASS",
+      "detail": {
+        "ok": true
+      }
+    },
+    {
+      "name": "C4 rotation via real NTFS rename during read is rejected (no mixed-generation concatenation)",
+      "status": "PASS",
+      "detail": {
+        "rejected": true
+      }
+    },
+    {
+      "name": "C5 real pinned Life journal writer -> >512KB rotation -> eviction boundary & account isolation & CLI export",
+      "status": "PASS",
+      "detail": {
+        "rowsAWritten": 4000,
+        "rowsAExportedFromTwoRetainedFiles": 1938,
+        "rowsAEvicted": 2062,
+        "latestSampleRetained": true,
+        "rowsBWritten": 3,
+        "crossAccountRowsLeaked": 0,
+        "chronologicalOrder": true,
+        "targetTotal": "unknown",
+        "targetReasons": [
+          "retained-window-not-complete-target"
+        ]
+      }
+    }
+  ]
+}
