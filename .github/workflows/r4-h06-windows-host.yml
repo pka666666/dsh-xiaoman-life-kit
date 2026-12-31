@@ -1,0 +1,170 @@
+name: R4-H07-R2 isolated Windows host and joint verification
+
+on:
+  push:
+    branches:
+      - codex/r4-h07-r2-isolated-20261231
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  windows-host:
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout candidate and base evidence
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up pinned Node runtime
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24.22.3
+
+      - name: Run targeted offline regression tests
+        shell: pwsh
+        run: |
+          node --test test/t06-d04-d07-execution-defect.test.mjs
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Run fixed S01-S06 isolated joint replay
+        shell: pwsh
+        run: |
+          node scripts/t07-joint-replay.mjs --cleanup
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Install FFmpeg for the existing host probe
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          choco install ffmpeg --yes --no-progress
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          ffmpeg -version
+
+      - name: Install isolated pinned DSH and OneBot packages
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $runRoot = Join-Path $env:RUNNER_TEMP 'r4-h06-t06-host'
+          $profile = Join-Path $runRoot 'profiles\desktop'
+          New-Item -ItemType Directory -Force $profile | Out-Null
+          '{"name":"r4-h06-isolated-host","private":true,"type":"module"}' |
+            Set-Content -Encoding utf8 (Join-Path $profile 'package.json')
+          $packages = @(
+            'dsh-onebot-qq@0.12.1',
+            'dsh-dafeiyu-life@2.8.7',
+            '@deepseek-ai/cordis@4.2.1',
+            '@deepseek-ai/dsh-llm@0.3.0-rc.5',
+            '@deepseek-ai/dsh-session-data-persisted@0.3.0-rc.5',
+            '@deepseek-ai/dsh-session-store@0.3.0-rc.5',
+            '@deepseek-ai/dsh-session-projection@0.3.0-rc.5',
+            '@deepseek-ai/dsh-system-prompt@0.3.0-rc.5',
+            '@deepseek-ai/dsh-tools@0.3.0-rc.5',
+            '@deepseek-ai/dsh-tool-registry-native@0.3.0-rc.5',
+            '@deepseek-ai/dsh-subprocess-local@0.3.0-rc.5',
+            '@deepseek-ai/dsh-jobs-local@0.3.0-rc.5',
+            '@deepseek-ai/dsh-shell-env@0.3.0-rc.5',
+            '@deepseek-ai/dsh-pwsh-local@0.3.0-rc.5',
+            '@deepseek-ai/dsh-fs-local@0.3.0-rc.5',
+            '@deepseek-ai/dsh-working-directory@0.3.0-rc.5',
+            '@deepseek-ai/dsh-agent@0.3.0-rc.5',
+            '@deepseek-ai/dsh-agent-loop@0.3.0-rc.5',
+            '@deepseek-ai/dsh-tool-jobs@0.3.0-rc.5',
+            '@deepseek-ai/dsh-tool-pwsh@0.3.0-rc.5',
+            '@deepseek-ai/dsh-tool-fs@0.3.0-rc.5'
+          )
+          & npm install --prefix $profile --no-audit --no-fund --no-progress @packages
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          npm install-scripts approve --prefix $profile @deepseek-ai/dsh-subprocess-local koffi node-pty
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          npm rebuild --prefix $profile @deepseek-ai/dsh-subprocess-local koffi node-pty
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $modules = Join-Path $profile 'node_modules'
+          $expectedScoped = @{
+            'cordis' = '4.2.1'
+            'dsh-tools' = '0.3.0-rc.5'
+            'dsh-tool-fs' = '0.3.0-rc.5'
+            'dsh-agent' = '0.3.0-rc.5'
+            'dsh-agent-loop' = '0.3.0-rc.5'
+          }
+          foreach ($name in $expectedScoped.Keys) {
+            $manifest = Join-Path $modules ('@deepseek-ai\' + $name + '\package.json')
+            $pkg = Get-Content $manifest -Raw | ConvertFrom-Json
+            if ($pkg.version -ne $expectedScoped[$name]) {
+              throw ('Pinned module version mismatch for ' + $name + ': ' + $pkg.version)
+            }
+          }
+          $expectedPlain = @{
+            'dsh-onebot-qq' = '0.12.1'
+            'dsh-dafeiyu-life' = '2.8.7'
+          }
+          foreach ($name in $expectedPlain.Keys) {
+            $manifest = Join-Path $modules ($name + '\package.json')
+            $pkg = Get-Content $manifest -Raw | ConvertFrom-Json
+            if ($pkg.name -ne $name -or $pkg.version -ne $expectedPlain[$name]) {
+              throw ('Pinned package mismatch for ' + $name + ': ' + $pkg.version)
+            }
+          }
+
+      - name: Prepare overlay profile, verify candidate patch, and run real Windows probe
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $runRoot = Join-Path $env:RUNNER_TEMP 'r4-h06-t06-host'
+          $modules = Join-Path $runRoot 'profiles\desktop\node_modules'
+          $installed = Join-Path $modules 'dsh-onebot-qq'
+          $life = Join-Path $modules 'dsh-dafeiyu-life'
+          $shared = Join-Path $runRoot 'shared'
+          New-Item -ItemType Directory -Force $shared | Out-Null
+          Copy-Item -Path 'overlay\dsh-onebot-qq\*' -Destination $installed -Recurse -Force
+          Copy-Item -Path 'overlay\dsh-dafeiyu-life\*' -Destination $life -Recurse -Force
+          Copy-Item -Path 'shared\*' -Destination $shared -Recurse -Force
+          node scripts/verify-runtime-overlay.mjs $modules
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+          $patchRoot = Join-Path $env:RUNNER_TEMP 'r4-h06-patch-check'
+          $patchLib = Join-Path $patchRoot 'lib'
+          New-Item -ItemType Directory -Force $patchLib | Out-Null
+          $baseRunner = 'f1362d746851f9726c258e7598504b3d868f2cfb:overlay/dsh-onebot-qq/lib/async-task-runner.js'
+          $baseBridge = 'f1362d746851f9726c258e7598504b3d868f2cfb:overlay/dsh-onebot-qq/lib/bridge.js'
+          cmd /c ('git show ' + $baseRunner + ' > "' + (Join-Path $patchLib 'async-task-runner.js') + '"')
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          cmd /c ('git show ' + $baseBridge + ' > "' + (Join-Path $patchLib 'bridge.js') + '"')
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          git -C $patchRoot init --quiet
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $candidatePatch = Join-Path $env:GITHUB_WORKSPACE 'docs\testing\r4-h07-r2-evidence\h06-delta.patch'
+          git -C $patchRoot apply --check $candidatePatch
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          git -C $patchRoot apply $candidatePatch
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $crlf = ([char]13).ToString() + [char]10
+          foreach ($name in @('async-task-runner.js', 'bridge.js')) {
+            $patchedPath = Join-Path $patchLib $name
+            $overlayPath = Join-Path $env:GITHUB_WORKSPACE ('overlay\dsh-onebot-qq\lib\' + $name)
+            $patchedText = [System.IO.File]::ReadAllText($patchedPath).Replace($crlf, [string][char]10)
+            $expectedText = [System.IO.File]::ReadAllText($overlayPath).Replace($crlf, [string][char]10)
+            if ($patchedText -cne $expectedText) { throw ('Candidate delta patch mismatch: ' + $name) }
+          }
+
+          node scripts/verify-t06-material-list-host.mjs --run-root $runRoot --modules $modules --ffmpeg ffmpeg
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $summary = Get-Content (Join-Path $runRoot 'results\summary.json') -Raw | ConvertFrom-Json
+          if (-not $summary.pass -or -not $summary.cleanupOk) {
+            throw "R4-H06 Windows host probe failed: $($summary | ConvertTo-Json -Compress)"
+          }
+
+      - name: Upload isolated filesystem and receipt evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: r4-h06-windows-host-evidence
+          path: |
+            ${{ runner.temp }}\r4-h06-t06-host\results\**
+            ${{ runner.temp }}\r4-h06-t06-host\work\**
+            ${{ runner.temp }}\r4-h06-t06-host\state\**
+          if-no-files-found: warn
+          retention-days: 14
