@@ -1,0 +1,367 @@
+{
+ "freshE2E": {
+  "nodeVersion": "v22.23.2",
+  "rowsInPermutationManifest": 8,
+  "comparisons": {
+   "ced-mini-int8": {
+    "rows": 8,
+    "windowsCompared": 9,
+    "scoreDiffs": 0,
+    "run": {
+     "tag": "ced-mini-int8-t1-w10",
+     "candidate": "ced-mini-int8",
+     "threads": 1,
+     "windowSeconds": 10,
+     "exitCode": 0,
+     "signal": null,
+     "killedByTimeout": false,
+     "pidGone": true,
+     "rowsScored": 8,
+     "rowsRequested": 8,
+     "elapsedMs": 841.5,
+     "parentRssGrowthMiB": 0.88,
+     "worker": {
+      "calls": 9,
+      "coldMs": 72.9,
+      "rssAfterLoad": 89509888,
+      "rssEnd": 108994560
+     }
+    }
+   },
+   "ced-tiny-int8": {
+    "rows": 8,
+    "windowsCompared": 9,
+    "scoreDiffs": 0,
+    "run": {
+     "tag": "ced-tiny-int8-t1-w10",
+     "candidate": "ced-tiny-int8",
+     "threads": 1,
+     "windowSeconds": 10,
+     "exitCode": 0,
+     "signal": null,
+     "killedByTimeout": false,
+     "pidGone": true,
+     "rowsScored": 8,
+     "rowsRequested": 8,
+     "elapsedMs": 799.9,
+     "parentRssGrowthMiB": 0.07,
+     "worker": {
+      "calls": 9,
+      "coldMs": 71,
+      "rssAfterLoad": 84787200,
+      "rssEnd": 103170048
+     }
+    }
+   }
+  }
+ },
+ "freshRotationRounds": [
+  {
+   "round": 0,
+   "exitCode": 0,
+   "signal": null,
+   "killedByTimeout": false,
+   "pidGone": true,
+   "rowsScored": 36,
+   "rowsRequested": 36,
+   "elapsedMs": 1661.6,
+   "workerCalls": 32,
+   "scoredWindows": 32,
+   "skippedWindows": 7,
+   "distinctCandidateRowsWithSkippedWindows": 6
+  },
+  {
+   "round": 1,
+   "exitCode": 0,
+   "signal": null,
+   "killedByTimeout": false,
+   "pidGone": true,
+   "rowsScored": 36,
+   "rowsRequested": 36,
+   "elapsedMs": 1670.8,
+   "workerCalls": 32,
+   "scoredWindows": 32,
+   "skippedWindows": 7,
+   "distinctCandidateRowsWithSkippedWindows": 6
+  }
+ ],
+ "developerLocalRotationValidation": {
+  "files": 16,
+  "allCalls32": true,
+  "allDiffsZero": true,
+  "miniRssEndMiBRange": [
+   190.0,
+   191.8
+  ],
+  "zipformerRssEndMiBRange": [
+   347.9,
+   348.9
+  ],
+  "summary": [
+   {
+    "workerIndex": "ced-mini-int8-0",
+    "calls": 32,
+    "scoredWindows": 32,
+    "skippedWindows": 111,
+    "rssEndMiB": 190.7,
+    "scoreDiffsVsMain": 0
+   },
+   {
+    "workerIndex": "ced-mini-int8-1",
+    "calls": 32,
+    "scoredWindows": 32,
+    "skippedWindows": 111,
+    "rssEndMiB": 191.8,
+    "scoreDiffsVsMain": 0
+   },
+   {
+    "workerIndex": "ced-mini-int8-2",
+    "calls": 32,
+    "scoredWindows": 32,
+    "skippedWindows": 111,
+    "rssEndMiB": 190.0,
+    "scoreDiffsVsMain": 0
+   },
+   {
+    "workerIndex": "ced-mini-int8-3",
+    "calls": 32,
+    "scoredWindows": 32,
+    "skippedWindows": 111,
+    "rssEndMiB": 191.0,
+    "scoreDiffsVsMain": 0
+   },
+   {
+    "workerIndex": "ced-mini-int8-4",
+    "calls": 32,
+    "scoredWindows": 32,
+    "skippedWindows": 111,
+    "rssEndMiB": 190.9,
+    "scoreDiffsVsMain": 0
+   },
+   {
+    "workerIndex": "ced-mini-int8-5",
+    "calls": 32,
+    "scoredWindows": 32,
+    "skippedWindows": 111,
+    "rssEndMiB": 190.3,
+    "scoreDiffsVsMain": 0
+   },
+   {
+    "workerIndex": "ced-mini-int8-6",
+    "calls": 32,
+    "scoredWindows": 32,
+    "skippedWindows": 111,
+    "rssEndMiB": 190.8,
+    "scoreDiffsVsMain": 0
+   },
+   {
+    "workerIndex": "ced-mini-int8-7",
+    "calls": 32,
+    "scoredWindows": 32,
+    "skippedWindows": 111,
+    "rssEndMiB": 190.5,
+    "scoreDiffsVsMain": 0
+   },
+   {
+    "workerIndex": "zipformer-small-int8-0",
+    "calls": 32,
+    "scoredWindows": 32,
+    "skippedWindows": 111,
+    "rssEndMiB": 348.6,
+    "scoreDiffsVsMain": 0
+   },
+   {
+    "workerIndex": "zipformer-small-int8-1",
+    "calls": 32,
+    "scoredWindows": 32,
+    "skippedWindows": 111,
+    "rssEndMiB": 348.5,
+    "scoreDiffsVsMain": 0
+   },
+   {
+    "workerIndex": "zipformer-small-int8-2",
+    "calls": 32,
+    "scoredWindows": 32,
+    "skippedWindows": 111,
+    "rssEndMiB": 348.2,
+    "scoreDiffsVsMain": 0
+   },
+   {
+    "workerIndex": "zipformer-small-int8-3",
+    "calls": 32,
+    "scoredWindows": 32,
+    "skippedWindows": 111,
+    "rssEndMiB": 348.0,
+    "scoreDiffsVsMain": 0
+   },
+   {
+    "workerIndex": "zipformer-small-int8-4",
+    "calls": 32,
+    "scoredWindows": 32,
+    "skippedWindows": 111,
+    "rssEndMiB": 348.9,
+    "scoreDiffsVsMain": 0
+   },
+   {
+    "workerIndex": "zipformer-small-int8-5",
+    "calls": 32,
+    "scoredWindows": 32,
+    "skippedWindows": 111,
+    "rssEndMiB": 347.9,
+    "scoreDiffsVsMain": 0
+   },
+   {
+    "workerIndex": "zipformer-small-int8-6",
+    "calls": 32,
+    "scoredWindows": 32,
+    "skippedWindows": 111,
+    "rssEndMiB": 348.6,
+    "scoreDiffsVsMain": 0
+   },
+   {
+    "workerIndex": "zipformer-small-int8-7",
+    "calls": 32,
+    "scoredWindows": 32,
+    "skippedWindows": 111,
+    "rssEndMiB": 347.9,
+    "scoreDiffsVsMain": 0
+   }
+  ]
+ },
+ "hardTimeoutKill": {
+  "howTriggered": "--worker-ttl-seconds -130 (parseArgs accepts negative; timer = ttl*1000+120000 = -10s -> fires immediately; demonstrates kill path only, default positive TTL yields 180s timer)",
+  "tag": "ced-mini-int8-t1-w10",
+  "candidate": "ced-mini-int8",
+  "threads": 1,
+  "windowSeconds": 10,
+  "exitCode": null,
+  "signal": "SIGTERM",
+  "killedByTimeout": true,
+  "pidGone": true,
+  "rowsScored": 0,
+  "rowsRequested": 8,
+  "elapsedMs": 335.9,
+  "parentRssGrowthMiB": 0.92,
+  "worker": null,
+  "coordinatorProcessExit": 1
+ },
+ "abnormalInputRuns": {
+  "wrongRuntimeDir": {
+   "tag": "ced-mini-int8-t1-w10",
+   "candidate": "ced-mini-int8",
+   "threads": 1,
+   "windowSeconds": 10,
+   "exitCode": 2,
+   "signal": null,
+   "killedByTimeout": false,
+   "pidGone": true,
+   "rowsScored": 0,
+   "rowsRequested": 8,
+   "elapsedMs": 396.8,
+   "parentRssGrowthMiB": 0.35,
+   "worker": null,
+   "coordinatorExit": 1,
+   "scoresFileLinesWritten": 0
+  },
+  "missingWavMidRun": {
+   "tag": "ced-mini-int8-t1-w10",
+   "candidate": "ced-mini-int8",
+   "threads": 1,
+   "windowSeconds": 10,
+   "exitCode": 2,
+   "signal": null,
+   "killedByTimeout": false,
+   "pidGone": true,
+   "rowsScored": 1,
+   "rowsRequested": 2,
+   "elapsedMs": 530.1,
+   "parentRssGrowthMiB": 0.41,
+   "worker": null,
+   "coordinatorExit": 1,
+   "scoresFileLinesWritten": 1
+  },
+  "tamperedModelByte": {
+   "tag": "ced-mini-int8-t1-w10",
+   "candidate": "ced-mini-int8",
+   "threads": 1,
+   "windowSeconds": 10,
+   "exitCode": 2,
+   "signal": null,
+   "killedByTimeout": false,
+   "pidGone": true,
+   "rowsScored": 0,
+   "rowsRequested": 8,
+   "elapsedMs": 403.4,
+   "parentRssGrowthMiB": 0.9,
+   "worker": null,
+   "coordinatorExit": 1,
+   "scoresFileLinesWritten": 0
+  },
+  "tamperedLabelsCsv": {
+   "tag": "ced-mini-int8-t1-w10",
+   "candidate": "ced-mini-int8",
+   "threads": 1,
+   "windowSeconds": 10,
+   "exitCode": 2,
+   "signal": null,
+   "killedByTimeout": false,
+   "pidGone": true,
+   "rowsScored": 0,
+   "rowsRequested": 8,
+   "elapsedMs": 420.8,
+   "parentRssGrowthMiB": 0.87,
+   "worker": null,
+   "coordinatorExit": 1,
+   "scoresFileLinesWritten": 0
+  },
+  "emptyManifest": {
+   "tag": "ced-mini-int8-t1-w10",
+   "candidate": "ced-mini-int8",
+   "threads": 1,
+   "windowSeconds": 10,
+   "exitCode": 0,
+   "signal": null,
+   "killedByTimeout": false,
+   "pidGone": true,
+   "rowsScored": 0,
+   "rowsRequested": 0,
+   "elapsedMs": 494.8,
+   "parentRssGrowthMiB": 0.35,
+   "worker": {
+    "calls": 0,
+    "coldMs": 74.3,
+    "rssAfterLoad": 89632768,
+    "rssEnd": 89636864
+   },
+   "coordinatorExit": 0,
+   "scoresFileLinesWritten": 0
+  },
+  "manifestWithSplitAndDbFieldsAccepted": {
+   "tag": "ced-mini-int8-t1-w10",
+   "candidate": "ced-mini-int8",
+   "threads": 1,
+   "windowSeconds": 10,
+   "exitCode": 0,
+   "signal": null,
+   "killedByTimeout": false,
+   "pidGone": true,
+   "rowsScored": 2,
+   "rowsRequested": 2,
+   "elapsedMs": 580.2,
+   "parentRssGrowthMiB": 0.41,
+   "worker": {
+    "calls": 2,
+    "coldMs": 72.8,
+    "rssAfterLoad": 89427968,
+    "rssEnd": 101883904
+   },
+   "coordinatorExit": 0,
+   "scoresFileLinesWritten": 2
+  },
+  "manifestWithExpectedLabelsRejectedBeforeSpawn": {
+   "coordinatorExit": 2,
+   "reason": "blind row leaks truth/scenario field",
+   "scoresFileCreated": false
+  }
+ }
+}

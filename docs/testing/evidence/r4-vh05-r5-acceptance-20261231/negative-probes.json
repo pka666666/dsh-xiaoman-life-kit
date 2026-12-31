@@ -1,0 +1,175 @@
+{
+  "manifestFieldFilter": {
+    "expectedLabels": "REJECTED: blind row leaks truth/scenario field: B1",
+    "scenario": "REJECTED: blind row leaks truth/scenario field: B1",
+    "truth": "REJECTED: blind row leaks truth/scenario field: B1",
+    "split": "ACCEPTED",
+    "musicToBackgroundDb": "ACCEPTED",
+    "db": "ACCEPTED",
+    "label": "ACCEPTED"
+  },
+  "manifestWeakValidation": {
+    "bad-sha-format-x": "ACCEPTED",
+    "missing-durationMs": "ACCEPTED",
+    "sha-valid-never-verified-in-worker": "ACCEPTED"
+  },
+  "argValidation": {
+    "window-3": "REJECTED: window-seconds must be 2, 5 or 10",
+    "max-calls-0": "REJECTED: max-calls-per-worker out of range",
+    "max-calls-10001": "REJECTED: max-calls-per-worker out of range",
+    "threads-abc": "ACCEPTED -> threads=abc ttl=60 manifest=null",
+    "threads-0": "ACCEPTED -> threads=0 ttl=60 manifest=null",
+    "ttl-abc": "ACCEPTED -> threads=1 ttl=NaN manifest=null",
+    "ttl-negative-130": "ACCEPTED -> threads=1 ttl=-130 manifest=null",
+    "unknown-option": "REJECTED: unknown option: --nope",
+    "manifest-no-value": "ACCEPTED -> threads=1 ttl=60 manifest=undefined"
+  },
+  "pr45": {
+    "scopeLength": 64,
+    "scopeIs64hex": true,
+    "beginEvidenceType": "function",
+    "candidateWithRealSeal": {
+      "thrown": "TicketRejected",
+      "message": "acoustic-ticket-rejected: seal-rejected-by-observation-source",
+      "reason": "seal-rejected-by-observation-source"
+    },
+    "flatEvidenceToRealSeal": false,
+    "wrappedEvidenceToRealSeal": true,
+    "buildLivePassiveObservationFlat": {
+      "ok": false,
+      "reason": "passive-evidence-invalid"
+    },
+    "buildLivePassiveObservationWrapped": {
+      "ok": true,
+      "observation": {
+        "id": "passive-2c1d3868acc20359a94d53d9542f1030",
+        "scope": "0aa0c8fc1d44737cab5016ade89d64f0ad8c7c9f6155e4a17e01a6b5674b8e30",
+        "origin": "live",
+        "simulationOnly": false,
+        "source": "passive-encounter",
+        "observedAt": 1798718261383,
+        "visual": {
+          "basis": "verified-frame",
+          "evidenceId": "frame-decoded-public-video-0-1000-1",
+          "subjects": [
+            "cat"
+          ]
+        },
+        "audio": {
+          "basis": "verified-acoustic",
+          "evidenceId": "ev_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "sounds": [
+            "rain"
+          ],
+          "musicPresent": null
+        }
+      }
+    }
+  },
+  "adapterFabrication": {
+    "accepted": true,
+    "simulationOnly": true,
+    "evidenceKeys": [
+      "basis",
+      "evidenceId",
+      "bvid",
+      "analyzer",
+      "sounds",
+      "musicPresent",
+      "observedAt"
+    ],
+    "evidenceId": "ev_4289acfd6b218d09b0a90619aa864d33",
+    "note": "adapter only checks caller-supplied fields; scores do not enter evidenceId; requestId is readable from producer.requestId"
+  },
+  "missingRowsSilentlyAccepted": {
+    "truthRows": 126,
+    "scoreLinesGiven": 100,
+    "evaluatedRows": {
+      "cal": 33,
+      "test": 67
+    },
+    "rainTest": {
+      "threshold": 0.00075158,
+      "tp": 20,
+      "fp": 8,
+      "fn": 2,
+      "tn": 37,
+      "unknown": 0,
+      "precision": 0.714,
+      "recall": 0.909
+    },
+    "note": "evaluate() never reconciles score lines with manifest/truth rows; missing 26 rows silently drop from metrics"
+  },
+  "duplicateRowsSilentlyAccepted": {
+    "evaluatedRows": {
+      "cal": 39,
+      "test": 88
+    },
+    "testSupportRain": 34,
+    "note": "duplicate blindId lines counted twice; no unique-id check"
+  },
+  "evaluateIncludesQualityRejected": {
+    "rows": {
+      "cal": 39,
+      "test": 87
+    },
+    "weakKeys": [
+      "-12",
+      "-18",
+      "-24",
+      "-30",
+      "-36"
+    ],
+    "weakNegativesAllTestMax": null
+  },
+  "rtfHardcoded10s": {
+    "tag": "ced-mini-int8-t1-w5",
+    "computeMsP50": 15.521,
+    "reportedRtfP50": 0.00155,
+    "trueRtfP50If5sWindow": 0.0031,
+    "w2": {
+      "computeMsP50": 6.478,
+      "reportedRtfP50": 0.00065,
+      "trueRtfP50If2sWindow": 0.00324,
+      "unknownRowsReported": 13
+    }
+  },
+  "fitThresholdTieBreak": {
+    "picked": 0.0009,
+    "note": "both 0.0012 (tp=3,prec=1.0) and 0.0005 (tp=3,prec=3/4=0.75 no) - see real-data deltas below"
+  },
+  "thresholdRuleDeltas": {
+    "zipformer-small-int8-t1-w10": {
+      "music": {
+        "r5Threshold": 0.80002528,
+        "pr48Threshold": 0.35380375,
+        "pr48CalTp": 5,
+        "pr48CalFp": 0
+      }
+    },
+    "ced-tiny-int8-t1-w10": {
+      "rain": {
+        "r5Threshold": 0.00120914,
+        "pr48Threshold": 0.00054353,
+        "pr48CalTp": 10,
+        "pr48CalFp": 1
+      }
+    },
+    "ced-mini-int8-t1-w10": {
+      "rain": {
+        "r5Threshold": 0.00075158,
+        "pr48Threshold": 0.00070938,
+        "pr48CalTp": 10,
+        "pr48CalFp": 1
+      }
+    },
+    "ced-small-int8-t1-w10": {
+      "rain": {
+        "r5Threshold": 0.00046051,
+        "pr48Threshold": 0.0004378,
+        "pr48CalTp": 9,
+        "pr48CalFp": 1
+      }
+    }
+  }
+}

@@ -1,0 +1,145 @@
+{
+ "candidates": {
+  "zipformer-small-int8": {
+   "modelBytesActual": 27038066,
+   "modelSha256Actual": "69304b8a1b96bbe6b7d16c24079f0732c65faf3568a14cb82a8238c709afe76c",
+   "modelShaMatchesPin": true,
+   "modelBytesMatchPin": true,
+   "labelsSha256Actual": "cdd1049833c4b86127c2773ac0d14a2754b6a6d0d1798002ed5c66e699708429",
+   "labelsShaMatchSharedPin": true,
+   "tarSha256Pin": null,
+   "tarPresentLocally": false,
+   "tarBytesActual": null,
+   "tarSha256Actual": null,
+   "tarShaMatchesPin": null
+  },
+  "ced-tiny-int8": {
+   "modelBytesActual": 6133417,
+   "modelSha256Actual": "73aa22e783115f6a4ae169b36089907e07d0fd44795595eddea9c1bfc74cc945",
+   "modelShaMatchesPin": true,
+   "modelBytesMatchPin": true,
+   "labelsSha256Actual": "cdd1049833c4b86127c2773ac0d14a2754b6a6d0d1798002ed5c66e699708429",
+   "labelsShaMatchSharedPin": true,
+   "tarSha256Pin": "84baf315b57d61aa69480c4fee878dab54cbc7be3e877db334e65d8b087e23c3",
+   "tarPresentLocally": true,
+   "tarBytesActual": 28531989,
+   "tarSha256Actual": "84baf315b57d61aa69480c4fee878dab54cbc7be3e877db334e65d8b087e23c3",
+   "tarShaMatchesPin": true,
+   "officialRelease": {
+    "tarSha256": "84baf315b57d61aa69480c4fee878dab54cbc7be3e877db334e65d8b087e23c3",
+    "size": 28531989
+   },
+   "tarMatchesOfficialChecksum": true
+  },
+  "ced-mini-int8": {
+   "modelBytesActual": 10451715,
+   "modelSha256Actual": "ff29f39f9fbe637f72535160e9d006d61d872fdab0fce838672265b9b38cf946",
+   "modelShaMatchesPin": true,
+   "modelBytesMatchPin": true,
+   "labelsSha256Actual": "cdd1049833c4b86127c2773ac0d14a2754b6a6d0d1798002ed5c66e699708429",
+   "labelsShaMatchSharedPin": true,
+   "tarSha256Pin": "bec8bfa0af2c20ec3a9e7c6dd6c92d0fb6e96d6b25370ebe7a48e7283a60a02c",
+   "tarPresentLocally": true,
+   "tarBytesActual": 47658399,
+   "tarSha256Actual": "bec8bfa0af2c20ec3a9e7c6dd6c92d0fb6e96d6b25370ebe7a48e7283a60a02c",
+   "tarShaMatchesPin": true,
+   "officialRelease": {
+    "tarSha256": "bec8bfa0af2c20ec3a9e7c6dd6c92d0fb6e96d6b25370ebe7a48e7283a60a02c",
+    "size": 47658399
+   },
+   "tarMatchesOfficialChecksum": true
+  },
+  "ced-small-int8": {
+   "modelBytesActual": 22626947,
+   "modelSha256Actual": "ccb9f661014c047e5878a140eda1d816b5579a9ac32a196f062240872e32f489",
+   "modelShaMatchesPin": true,
+   "modelBytesMatchPin": true,
+   "labelsSha256Actual": "cdd1049833c4b86127c2773ac0d14a2754b6a6d0d1798002ed5c66e699708429",
+   "labelsShaMatchSharedPin": true,
+   "tarSha256Pin": "a3c9ef3e7f8dcf2720b148bb3c32a882a896a4abb00450a6c091772c54d11ef5",
+   "tarPresentLocally": true,
+   "tarBytesActual": 101186923,
+   "tarSha256Actual": "a3c9ef3e7f8dcf2720b148bb3c32a882a896a4abb00450a6c091772c54d11ef5",
+   "tarShaMatchesPin": true,
+   "officialRelease": {
+    "tarSha256": "a3c9ef3e7f8dcf2720b148bb3c32a882a896a4abb00450a6c091772c54d11ef5",
+    "size": 101186923
+   },
+   "tarMatchesOfficialChecksum": true
+  },
+  "ced-base-int8": {
+   "officialRelease": {
+    "tarSha256": "8d961778eff7ac71bde8ef99a27c979ec86d16bc226b20c138f583a2b66735ff",
+    "size": 387378435
+   },
+   "tarPresentLocally": true,
+   "tarBytesActual": 36485143,
+   "modelFilePresent": false,
+   "note": "partial archive (36,485,143 of 387,378,435 bytes), modelSha256 null in descriptor, resolveCandidate refuses / file absent"
+  }
+ },
+ "labelsSharedSha256Pin": "cdd1049833c4b86127c2773ac0d14a2754b6a6d0d1798002ed5c66e699708429",
+ "labelsRows": 527,
+ "labelsFirstIndexLastIndex": [
+  0,
+  526
+ ],
+ "groupLabelMissingInAudioSetCsv": {
+  "other": [
+   "Footsteps"
+  ]
+ },
+ "runtimeLock": {
+  "runtime_a_reused_readonly": {
+   "sherpa-onnx-node": {
+    "version": "1.13.8",
+    "integrity": "sha512-MsDMBdhLFTZ1GwvcGSSQhnS7g/EA8OMH6IYysCVUOM7j8Icty9KRc0E6YT1A5fWBsZwRfKOeh88QC95aRvS8ag=="
+   },
+   "sherpa-onnx-win-x64": {
+    "version": "1.13.8",
+    "integrity": "sha512-oZF1c9VPOKtMwn83Bboc5XSWL+76BRoyB3eUuVnCknBKxwSULZU2Foia9VHWzU+n4I12rPsP6z6H9Rp1hD9o8g=="
+   }
+  },
+  "runtime_b_dev_machine": {
+   "sherpa-onnx-node": {
+    "version": "1.13.8",
+    "integrity": "sha512-MsDMBdhLFTZ1GwvcGSSQhnS7g/EA8OMH6IYysCVUOM7j8Icty9KRc0E6YT1A5fWBsZwRfKOeh88QC95aRvS8ag=="
+   },
+   "sherpa-onnx-win-x64": {
+    "version": "1.13.8",
+    "integrity": "sha512-oZF1c9VPOKtMwn83Bboc5XSWL+76BRoyB3eUuVnCknBKxwSULZU2Foia9VHWzU+n4I12rPsP6z6H9Rp1hD9o8g=="
+   }
+  }
+ },
+ "runtimeIntegrationConstants": {
+  "EXPECTED_RUNTIME_INTEGRITY": "sha512-MsDMBdhLFTZ1GwvcGSSQhnS7g/EA8OMH6IYysCVUOM7j8Icty9KRc0E6YT1A5fWBsZwRfKOeh88QC95aRvS8ag==",
+  "EXPECTED_WINDOWS_NATIVE_INTEGRITY": "sha512-oZF1c9VPOKtMwn83Bboc5XSWL+76BRoyB3eUuVnCknBKxwSULZU2Foia9VHWzU+n4I12rPsP6z6H9Rp1hD9o8g=="
+ },
+ "runtimeTypesCedProperty": "string (sherpa-onnx-node types.js AudioTaggingModelConfig: @property {string} [ced])",
+ "buildModelConfigVerifiedByE2E": {
+  "ced-mini-int8": {
+   "kind": "ced",
+   "configKeys": [
+    "ced",
+    "numThreads",
+    "debug"
+   ]
+  },
+  "ced-tiny-int8": {
+   "kind": "ced",
+   "configKeys": [
+    "ced",
+    "numThreads",
+    "debug"
+   ]
+  },
+  "zipformer-small-int8": {
+   "kind": "zipformer",
+   "configKeys": [
+    "zipformer",
+    "numThreads",
+    "debug"
+   ]
+  }
+ }
+}

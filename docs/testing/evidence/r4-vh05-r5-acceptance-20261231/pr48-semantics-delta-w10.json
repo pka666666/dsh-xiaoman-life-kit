@@ -1,0 +1,493 @@
+{
+ "note": "pr48Rule = calibration on quality.ok rows only + precision>=0.90 + max recall ties lowest threshold (run-benchmark.mjs accepted rule). r5 = candidate evaluate-blind.mjs (all rows incl quality-rejected; max tp ties highest threshold).",
+ "delta": {
+  "zipformer-small-int8-t1-w10": {
+   "wind": {
+    "r5Threshold": null,
+    "r5ApTest": 0.264229,
+    "r5TestPR": [
+     null,
+     null
+    ],
+    "pr48RuleThreshold": null,
+    "pr48RuleApTest": 0.245786,
+    "pr48RuleTestPR": [
+     null,
+     null
+    ],
+    "pr48RuleTestCounts": {
+     "tp": null,
+     "fp": null,
+     "fn": null,
+     "tn": null
+    }
+   },
+   "rain": {
+    "r5Threshold": null,
+    "r5ApTest": 0.573052,
+    "r5TestPR": [
+     null,
+     null
+    ],
+    "pr48RuleThreshold": null,
+    "pr48RuleApTest": 0.597815,
+    "pr48RuleTestPR": [
+     null,
+     null
+    ],
+    "pr48RuleTestCounts": {
+     "tp": null,
+     "fp": null,
+     "fn": null,
+     "tn": null
+    }
+   },
+   "water": {
+    "r5Threshold": 0.12311965,
+    "r5ApTest": 1.0,
+    "r5TestPR": [
+     1.0,
+     1.0
+    ],
+    "pr48RuleThreshold": 0.12311965,
+    "pr48RuleApTest": 1.0,
+    "pr48RuleTestPR": [
+     1.0,
+     1.0
+    ],
+    "pr48RuleTestCounts": {
+     "tp": 6,
+     "fp": 0,
+     "fn": 0,
+     "tn": 75
+    }
+   },
+   "speech": {
+    "r5Threshold": 0.91589057,
+    "r5ApTest": 1.0,
+    "r5TestPR": [
+     1.0,
+     0.8
+    ],
+    "pr48RuleThreshold": 0.91589057,
+    "pr48RuleApTest": 1.0,
+    "pr48RuleTestPR": [
+     1.0,
+     0.8
+    ],
+    "pr48RuleTestCounts": {
+     "tp": 8,
+     "fp": 0,
+     "fn": 2,
+     "tn": 71
+    }
+   },
+   "music": {
+    "r5Threshold": 0.80002528,
+    "r5ApTest": 0.684667,
+    "r5TestPR": [
+     1.0,
+     0.219
+    ],
+    "pr48RuleThreshold": 0.35380375,
+    "pr48RuleApTest": 0.735776,
+    "pr48RuleTestPR": [
+     0.9,
+     0.281
+    ],
+    "pr48RuleTestCounts": {
+     "tp": 9,
+     "fp": 1,
+     "fn": 23,
+     "tn": 48
+    }
+   },
+   "other": {
+    "r5Threshold": 0.0047237,
+    "r5ApTest": 0.682937,
+    "r5TestPR": [
+     0.6,
+     1.0
+    ],
+    "pr48RuleThreshold": 0.0047237,
+    "pr48RuleApTest": 0.930556,
+    "pr48RuleTestPR": [
+     0.667,
+     1.0
+    ],
+    "pr48RuleTestCounts": {
+     "tp": 6,
+     "fp": 3,
+     "fn": 0,
+     "tn": 72
+    }
+   }
+  },
+  "ced-tiny-int8-t1-w10": {
+   "wind": {
+    "r5Threshold": null,
+    "r5ApTest": 0.556671,
+    "r5TestPR": [
+     null,
+     null
+    ],
+    "pr48RuleThreshold": null,
+    "pr48RuleApTest": 0.610422,
+    "pr48RuleTestPR": [
+     null,
+     null
+    ],
+    "pr48RuleTestCounts": {
+     "tp": null,
+     "fp": null,
+     "fn": null,
+     "tn": null
+    }
+   },
+   "rain": {
+    "r5Threshold": 0.00120914,
+    "r5ApTest": 0.993493,
+    "r5TestPR": [
+     1.0,
+     0.676
+    ],
+    "pr48RuleThreshold": 0.00054353,
+    "pr48RuleApTest": 0.994204,
+    "pr48RuleTestPR": [
+     0.919,
+     1.0
+    ],
+    "pr48RuleTestCounts": {
+     "tp": 34,
+     "fp": 3,
+     "fn": 0,
+     "tn": 44
+    }
+   },
+   "water": {
+    "r5Threshold": null,
+    "r5ApTest": 0.396513,
+    "r5TestPR": [
+     null,
+     null
+    ],
+    "pr48RuleThreshold": null,
+    "pr48RuleApTest": 0.396513,
+    "pr48RuleTestPR": [
+     null,
+     null
+    ],
+    "pr48RuleTestCounts": {
+     "tp": null,
+     "fp": null,
+     "fn": null,
+     "tn": null
+    }
+   },
+   "speech": {
+    "r5Threshold": 0.53180373,
+    "r5ApTest": 1.0,
+    "r5TestPR": [
+     1.0,
+     0.9
+    ],
+    "pr48RuleThreshold": 0.53180373,
+    "pr48RuleApTest": 1.0,
+    "pr48RuleTestPR": [
+     1.0,
+     0.9
+    ],
+    "pr48RuleTestCounts": {
+     "tp": 9,
+     "fp": 0,
+     "fn": 1,
+     "tn": 71
+    }
+   },
+   "music": {
+    "r5Threshold": 0.41748339,
+    "r5ApTest": 0.709794,
+    "r5TestPR": [
+     1.0,
+     0.375
+    ],
+    "pr48RuleThreshold": 0.41748339,
+    "pr48RuleApTest": 0.742314,
+    "pr48RuleTestPR": [
+     1.0,
+     0.375
+    ],
+    "pr48RuleTestCounts": {
+     "tp": 12,
+     "fp": 0,
+     "fn": 20,
+     "tn": 49
+    }
+   },
+   "other": {
+    "r5Threshold": 0.04769272,
+    "r5ApTest": 1.0,
+    "r5TestPR": [
+     1.0,
+     0.667
+    ],
+    "pr48RuleThreshold": 0.04769272,
+    "pr48RuleApTest": 1.0,
+    "pr48RuleTestPR": [
+     1.0,
+     0.667
+    ],
+    "pr48RuleTestCounts": {
+     "tp": 4,
+     "fp": 0,
+     "fn": 2,
+     "tn": 75
+    }
+   }
+  },
+  "ced-mini-int8-t1-w10": {
+   "wind": {
+    "r5Threshold": null,
+    "r5ApTest": 0.537973,
+    "r5TestPR": [
+     null,
+     null
+    ],
+    "pr48RuleThreshold": null,
+    "pr48RuleApTest": 0.57844,
+    "pr48RuleTestPR": [
+     null,
+     null
+    ],
+    "pr48RuleTestCounts": {
+     "tp": null,
+     "fp": null,
+     "fn": null,
+     "tn": null
+    }
+   },
+   "rain": {
+    "r5Threshold": 0.00075158,
+    "r5ApTest": 0.885679,
+    "r5TestPR": [
+     0.789,
+     0.882
+    ],
+    "pr48RuleThreshold": 0.00070938,
+    "pr48RuleApTest": 0.887857,
+    "pr48RuleTestPR": [
+     0.789,
+     0.882
+    ],
+    "pr48RuleTestCounts": {
+     "tp": 30,
+     "fp": 8,
+     "fn": 4,
+     "tn": 39
+    }
+   },
+   "water": {
+    "r5Threshold": null,
+    "r5ApTest": 0.129797,
+    "r5TestPR": [
+     null,
+     null
+    ],
+    "pr48RuleThreshold": null,
+    "pr48RuleApTest": 0.129797,
+    "pr48RuleTestPR": [
+     null,
+     null
+    ],
+    "pr48RuleTestCounts": {
+     "tp": null,
+     "fp": null,
+     "fn": null,
+     "tn": null
+    }
+   },
+   "speech": {
+    "r5Threshold": 0.44381908,
+    "r5ApTest": 1.0,
+    "r5TestPR": [
+     1.0,
+     0.9
+    ],
+    "pr48RuleThreshold": 0.44381908,
+    "pr48RuleApTest": 1.0,
+    "pr48RuleTestPR": [
+     1.0,
+     0.9
+    ],
+    "pr48RuleTestCounts": {
+     "tp": 9,
+     "fp": 0,
+     "fn": 1,
+     "tn": 71
+    }
+   },
+   "music": {
+    "r5Threshold": 0.54207098,
+    "r5ApTest": 0.682308,
+    "r5TestPR": [
+     1.0,
+     0.344
+    ],
+    "pr48RuleThreshold": 0.54207098,
+    "pr48RuleApTest": 0.716597,
+    "pr48RuleTestPR": [
+     1.0,
+     0.344
+    ],
+    "pr48RuleTestCounts": {
+     "tp": 11,
+     "fp": 0,
+     "fn": 21,
+     "tn": 49
+    }
+   },
+   "other": {
+    "r5Threshold": 0.08986485,
+    "r5ApTest": 1.0,
+    "r5TestPR": [
+     1.0,
+     0.5
+    ],
+    "pr48RuleThreshold": 0.08986485,
+    "pr48RuleApTest": 1.0,
+    "pr48RuleTestPR": [
+     1.0,
+     0.5
+    ],
+    "pr48RuleTestCounts": {
+     "tp": 3,
+     "fp": 0,
+     "fn": 3,
+     "tn": 75
+    }
+   }
+  },
+  "ced-small-int8-t1-w10": {
+   "wind": {
+    "r5Threshold": null,
+    "r5ApTest": 0.536181,
+    "r5TestPR": [
+     null,
+     null
+    ],
+    "pr48RuleThreshold": null,
+    "pr48RuleApTest": 0.578674,
+    "pr48RuleTestPR": [
+     null,
+     null
+    ],
+    "pr48RuleTestCounts": {
+     "tp": null,
+     "fp": null,
+     "fn": null,
+     "tn": null
+    }
+   },
+   "rain": {
+    "r5Threshold": 0.00046051,
+    "r5ApTest": 0.853138,
+    "r5TestPR": [
+     0.826,
+     0.559
+    ],
+    "pr48RuleThreshold": 0.0004378,
+    "pr48RuleApTest": 0.854432,
+    "pr48RuleTestPR": [
+     0.84,
+     0.618
+    ],
+    "pr48RuleTestCounts": {
+     "tp": 21,
+     "fp": 4,
+     "fn": 13,
+     "tn": 43
+    }
+   },
+   "water": {
+    "r5Threshold": null,
+    "r5ApTest": 0.677183,
+    "r5TestPR": [
+     null,
+     null
+    ],
+    "pr48RuleThreshold": null,
+    "pr48RuleApTest": 0.677183,
+    "pr48RuleTestPR": [
+     null,
+     null
+    ],
+    "pr48RuleTestCounts": {
+     "tp": null,
+     "fp": null,
+     "fn": null,
+     "tn": null
+    }
+   },
+   "speech": {
+    "r5Threshold": 0.44971728,
+    "r5ApTest": 1.0,
+    "r5TestPR": [
+     1.0,
+     1.0
+    ],
+    "pr48RuleThreshold": 0.44971728,
+    "pr48RuleApTest": 1.0,
+    "pr48RuleTestPR": [
+     1.0,
+     1.0
+    ],
+    "pr48RuleTestCounts": {
+     "tp": 10,
+     "fp": 0,
+     "fn": 0,
+     "tn": 71
+    }
+   },
+   "music": {
+    "r5Threshold": 0.68673491,
+    "r5ApTest": 0.638637,
+    "r5TestPR": [
+     1.0,
+     0.25
+    ],
+    "pr48RuleThreshold": 0.68673491,
+    "pr48RuleApTest": 0.670011,
+    "pr48RuleTestPR": [
+     1.0,
+     0.25
+    ],
+    "pr48RuleTestCounts": {
+     "tp": 8,
+     "fp": 0,
+     "fn": 24,
+     "tn": 49
+    }
+   },
+   "other": {
+    "r5Threshold": 0.05952993,
+    "r5ApTest": 1.0,
+    "r5TestPR": [
+     1.0,
+     0.667
+    ],
+    "pr48RuleThreshold": 0.05952993,
+    "pr48RuleApTest": 1.0,
+    "pr48RuleTestPR": [
+     1.0,
+     0.667
+    ],
+    "pr48RuleTestCounts": {
+     "tp": 4,
+     "fp": 0,
+     "fn": 2,
+     "tn": 75
+    }
+   }
+  }
+ }
+}

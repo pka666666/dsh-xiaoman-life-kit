@@ -1,0 +1,76 @@
+TAP version 13
+# Subtest: descriptors: every candidate pins a full model SHA and reuses the shared AudioSet label index
+ok 1 - descriptors: every candidate pins a full model SHA and reuses the shared AudioSet label index
+  ---
+  duration_ms: 1.2055
+  type: 'test'
+  ...
+# Subtest: descriptors: zipformer uses object config, ced uses string path; both stay on runtime 1.13.8
+ok 2 - descriptors: zipformer uses object config, ced uses string path; both stay on runtime 1.13.8
+  ---
+  duration_ms: 0.31
+  type: 'test'
+  ...
+# Subtest: descriptors: resolveCandidate refuses a model whose bytes do not match the pin
+ok 3 - descriptors: resolveCandidate refuses a model whose bytes do not match the pin
+  ---
+  duration_ms: 2.4821
+  type: 'test'
+  ...
+# Subtest: run-compare: blind manifest rejects truth-bearing fields and duplicate ids
+ok 4 - run-compare: blind manifest rejects truth-bearing fields and duplicate ids
+  ---
+  duration_ms: 1.7107
+  type: 'test'
+  ...
+# Subtest: run-compare: window planning keeps 50% hop, flags short final window, never fabricates audio
+ok 5 - run-compare: window planning keeps 50% hop, flags short final window, never fabricates audio
+  ---
+  duration_ms: 0.3495
+  type: 'test'
+  ...
+# Subtest: evaluate-blind: AP is ranking-only; threshold fit honours precision floor; unknown positives count as FN
+ok 6 - evaluate-blind: AP is ranking-only; threshold fit honours precision floor; unknown positives count as FN
+  ---
+  duration_ms: 0.3263
+  type: 'test'
+  ...
+# Subtest: ticket: B01 happy path builds \#45-shaped evidence once, marks simulationOnly
+ok 7 - ticket: B01 happy path builds \#45-shaped evidence once, marks simulationOnly
+  ---
+  duration_ms: 0.6692
+  type: 'test'
+  ...
+# Subtest: ticket: B03/B04 revision change, withdrawal or new agreement id after computation is rejected
+ok 8 - ticket: B03/B04 revision change, withdrawal or new agreement id after computation is rejected
+  ---
+  duration_ms: 0.3573
+  type: 'test'
+  ...
+# Subtest: ticket: B06/B08 forged request id, copied result, missing pin, reserved worker fields are rejected
+ok 9 - ticket: B06/B08 forged request id, copied result, missing pin, reserved worker fields are rejected
+  ---
+  duration_ms: 0.867
+  type: 'test'
+  ...
+# Subtest: ticket: B07 same-millisecond, clock rollback or monotonic non-order cannot be proven -> rejected, never repaired
+ok 10 - ticket: B07 same-millisecond, clock rollback or monotonic non-order cannot be proven -> rejected, never repaired
+  ---
+  duration_ms: 0.4409
+  type: 'test'
+  ...
+# Subtest: ticket: machine output never yields musicPresent=false; a rejecting seal is surfaced, not bypassed
+ok 11 - ticket: machine output never yields musicPresent=false; a rejecting seal is surfaced, not bypassed
+  ---
+  duration_ms: 0.2509
+  type: 'test'
+  ...
+1..11
+# tests 11
+# suites 0
+# pass 11
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 85.6397

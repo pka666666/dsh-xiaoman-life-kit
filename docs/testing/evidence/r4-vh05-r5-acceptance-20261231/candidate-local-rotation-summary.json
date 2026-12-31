@@ -1,0 +1,167 @@
+{
+ "schema": "h05-r5.rotation.v1",
+ "rounds": 16,
+ "coordinatorRssGrowthMiB": 2.33,
+ "runs": [
+  {
+   "cand": "ced-mini-int8",
+   "round": 0,
+   "exit": 0,
+   "pidGone": true,
+   "calls": 32,
+   "parentGrowthMiB": 0.88,
+   "workerRssEndMiB": 191,
+   "elapsedMs": 1866.8
+  },
+  {
+   "cand": "ced-mini-int8",
+   "round": 1,
+   "exit": 0,
+   "pidGone": true,
+   "calls": 32,
+   "parentGrowthMiB": 0.91,
+   "workerRssEndMiB": 192,
+   "elapsedMs": 1853
+  },
+  {
+   "cand": "ced-mini-int8",
+   "round": 2,
+   "exit": 0,
+   "pidGone": true,
+   "calls": 32,
+   "parentGrowthMiB": 0.79,
+   "workerRssEndMiB": 190,
+   "elapsedMs": 1866.9
+  },
+  {
+   "cand": "ced-mini-int8",
+   "round": 3,
+   "exit": 0,
+   "pidGone": true,
+   "calls": 32,
+   "parentGrowthMiB": 0.91,
+   "workerRssEndMiB": 191,
+   "elapsedMs": 1865.8
+  },
+  {
+   "cand": "ced-mini-int8",
+   "round": 4,
+   "exit": 0,
+   "pidGone": true,
+   "calls": 32,
+   "parentGrowthMiB": 0.91,
+   "workerRssEndMiB": 191,
+   "elapsedMs": 1870.8
+  },
+  {
+   "cand": "ced-mini-int8",
+   "round": 5,
+   "exit": 0,
+   "pidGone": true,
+   "calls": 32,
+   "parentGrowthMiB": 0.89,
+   "workerRssEndMiB": 190,
+   "elapsedMs": 1867.4
+  },
+  {
+   "cand": "ced-mini-int8",
+   "round": 6,
+   "exit": 0,
+   "pidGone": true,
+   "calls": 32,
+   "parentGrowthMiB": 0.87,
+   "workerRssEndMiB": 191,
+   "elapsedMs": 1860.5
+  },
+  {
+   "cand": "ced-mini-int8",
+   "round": 7,
+   "exit": 0,
+   "pidGone": true,
+   "calls": 32,
+   "parentGrowthMiB": 0.93,
+   "workerRssEndMiB": 190,
+   "elapsedMs": 1864.4
+  },
+  {
+   "cand": "zipformer-small-int8",
+   "round": 0,
+   "exit": 0,
+   "pidGone": true,
+   "calls": 32,
+   "parentGrowthMiB": 1.05,
+   "workerRssEndMiB": 349,
+   "elapsedMs": 5318.3
+  },
+  {
+   "cand": "zipformer-small-int8",
+   "round": 1,
+   "exit": 0,
+   "pidGone": true,
+   "calls": 32,
+   "parentGrowthMiB": 0.92,
+   "workerRssEndMiB": 348,
+   "elapsedMs": 5352.4
+  },
+  {
+   "cand": "zipformer-small-int8",
+   "round": 2,
+   "exit": 0,
+   "pidGone": true,
+   "calls": 32,
+   "parentGrowthMiB": 0.74,
+   "workerRssEndMiB": 348,
+   "elapsedMs": 5378.6
+  },
+  {
+   "cand": "zipformer-small-int8",
+   "round": 3,
+   "exit": 0,
+   "pidGone": true,
+   "calls": 32,
+   "parentGrowthMiB": 0.99,
+   "workerRssEndMiB": 348,
+   "elapsedMs": 5374.7
+  },
+  {
+   "cand": "zipformer-small-int8",
+   "round": 4,
+   "exit": 0,
+   "pidGone": true,
+   "calls": 32,
+   "parentGrowthMiB": 0.87,
+   "workerRssEndMiB": 349,
+   "elapsedMs": 5412.3
+  },
+  {
+   "cand": "zipformer-small-int8",
+   "round": 5,
+   "exit": 0,
+   "pidGone": true,
+   "calls": 32,
+   "parentGrowthMiB": 0.8,
+   "workerRssEndMiB": 348,
+   "elapsedMs": 5348
+  },
+  {
+   "cand": "zipformer-small-int8",
+   "round": 6,
+   "exit": 0,
+   "pidGone": true,
+   "calls": 32,
+   "parentGrowthMiB": 0.86,
+   "workerRssEndMiB": 349,
+   "elapsedMs": 5457.4
+  },
+  {
+   "cand": "zipformer-small-int8",
+   "round": 7,
+   "exit": 0,
+   "pidGone": true,
+   "calls": 32,
+   "parentGrowthMiB": 0.93,
+   "workerRssEndMiB": 348,
+   "elapsedMs": 5463.4
+  }
+ ]
+}

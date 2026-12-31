@@ -1,0 +1,5023 @@
+{
+ "labelCheck": {
+  "labelCount": 527,
+  "missingGroupLabels": {
+   "wind": [],
+   "rain": [],
+   "water": [],
+   "speech": [],
+   "music": [],
+   "other": [
+    "Footsteps"
+   ]
+  }
+ },
+ "tags": {
+  "zipformer-small-int8-t1-w10": {
+   "validation": {
+    "lines": 126,
+    "scoredWindows": 143,
+    "issues": [
+     "prob-sum 1.01037001",
+     "prob-sum 1.01040086",
+     "prob-sum 1.01046848",
+     "prob-sum 1.01063867",
+     "prob-sum 1.01872742",
+     "prob-sum 1.02091654",
+     "prob-sum 1.02125489",
+     "prob-sum 1.02462791",
+     "prob-sum 1.02635081",
+     "prob-sum 1.02674358",
+     "prob-sum 1.0279545700000001",
+     "prob-sum 1.02816255",
+     "prob-sum 1.02983425",
+     "prob-sum 1.03193949",
+     "prob-sum 1.03824932",
+     "prob-sum 1.04167685",
+     "prob-sum 1.04458717",
+     "prob-sum 1.06984662",
+     "prob-sum 1.0712718399999999",
+     "prob-sum 1.1138274"
+    ],
+    "issueCount": 127
+   },
+   "r5": {
+    "rows": {
+     "cal": 39,
+     "test": 87
+    },
+    "perGroup": {
+     "wind": {
+      "apTest": 0.264229,
+      "apCal": 0.372568,
+      "testSupport": 21,
+      "thresholdCal": null,
+      "test": {
+       "threshold": null,
+       "predictedPositive": 0,
+       "note": "no calibration threshold meets precision floor"
+      }
+     },
+     "rain": {
+      "apTest": 0.573052,
+      "apCal": 0.481232,
+      "testSupport": 34,
+      "thresholdCal": null,
+      "test": {
+       "threshold": null,
+       "predictedPositive": 0,
+       "note": "no calibration threshold meets precision floor"
+      }
+     },
+     "water": {
+      "apTest": 1.0,
+      "apCal": 1.0,
+      "testSupport": 6,
+      "thresholdCal": 0.12311965,
+      "test": {
+       "threshold": 0.12311965,
+       "tp": 6,
+       "fp": 0,
+       "fn": 0,
+       "tn": 81,
+       "unknown": 0,
+       "precision": 1.0,
+       "recall": 1.0
+      }
+     },
+     "speech": {
+      "apTest": 1.0,
+      "apCal": 1.0,
+      "testSupport": 10,
+      "thresholdCal": 0.91589057,
+      "test": {
+       "threshold": 0.91589057,
+       "tp": 8,
+       "fp": 0,
+       "fn": 2,
+       "tn": 77,
+       "unknown": 0,
+       "precision": 1.0,
+       "recall": 0.8
+      }
+     },
+     "music": {
+      "apTest": 0.684667,
+      "apCal": 0.885714,
+      "testSupport": 32,
+      "thresholdCal": 0.80002528,
+      "test": {
+       "threshold": 0.80002528,
+       "tp": 7,
+       "fp": 0,
+       "fn": 25,
+       "tn": 55,
+       "unknown": 0,
+       "precision": 1.0,
+       "recall": 0.219
+      }
+     },
+     "other": {
+      "apTest": 0.682937,
+      "apCal": 0.840909,
+      "testSupport": 6,
+      "thresholdCal": 0.0047237,
+      "test": {
+       "threshold": 0.0047237,
+       "tp": 6,
+       "fp": 4,
+       "fn": 0,
+       "tn": 77,
+       "unknown": 0,
+       "precision": 0.6,
+       "recall": 1.0
+      }
+     }
+    },
+    "weakBackgroundMusic": {
+     "-12": {
+      "n": 4,
+      "musicScoreMin": 0.01819998,
+      "musicScoreMedian": 0.045,
+      "musicScoreMax": 0.05384743,
+      "cleanBackgroundMusicScoreP50": 0.002,
+      "cleanBackgroundMusicScoreMax": 0.00341016,
+      "aboveCleanBackgroundMax": "4/4",
+      "aboveAllMusicNegMax": "0/4",
+      "musicThreshold": 0.80002528,
+      "detectedAtCalThreshold": 0
+     },
+     "-18": {
+      "n": 4,
+      "musicScoreMin": 0.00389016,
+      "musicScoreMedian": 0.005,
+      "musicScoreMax": 0.01066917,
+      "cleanBackgroundMusicScoreP50": 0.002,
+      "cleanBackgroundMusicScoreMax": 0.00341016,
+      "aboveCleanBackgroundMax": "4/4",
+      "aboveAllMusicNegMax": "0/4",
+      "musicThreshold": 0.80002528,
+      "detectedAtCalThreshold": 0
+     },
+     "-24": {
+      "n": 4,
+      "musicScoreMin": 0.00266802,
+      "musicScoreMedian": 0.004,
+      "musicScoreMax": 0.00389293,
+      "cleanBackgroundMusicScoreP50": 0.002,
+      "cleanBackgroundMusicScoreMax": 0.00341016,
+      "aboveCleanBackgroundMax": "2/4",
+      "aboveAllMusicNegMax": "0/4",
+      "musicThreshold": 0.80002528,
+      "detectedAtCalThreshold": 0
+     },
+     "-30": {
+      "n": 4,
+      "musicScoreMin": 0.00246382,
+      "musicScoreMedian": 0.003,
+      "musicScoreMax": 0.00432438,
+      "cleanBackgroundMusicScoreP50": 0.002,
+      "cleanBackgroundMusicScoreMax": 0.00341016,
+      "aboveCleanBackgroundMax": "1/4",
+      "aboveAllMusicNegMax": "0/4",
+      "musicThreshold": 0.80002528,
+      "detectedAtCalThreshold": 0
+     },
+     "-36": {
+      "n": 4,
+      "musicScoreMin": 0.00246108,
+      "musicScoreMedian": 0.003,
+      "musicScoreMax": 0.00441265,
+      "cleanBackgroundMusicScoreP50": 0.002,
+      "cleanBackgroundMusicScoreMax": 0.00341016,
+      "aboveCleanBackgroundMax": "1/4",
+      "aboveAllMusicNegMax": "0/4",
+      "musicThreshold": 0.80002528,
+      "detectedAtCalThreshold": 0
+     }
+    },
+    "mixed": {
+     "mixed-wind-rain": {
+      "n": 4,
+      "labels": [
+       "rain",
+       "wind"
+      ],
+      "bothDetected": 0
+     },
+     "mixed-rain-speech": {
+      "n": 4,
+      "labels": [
+       "rain",
+       "speech"
+      ],
+      "bothDetected": 0
+     },
+     "mixed-wind-music": {
+      "n": 4,
+      "labels": [
+       "music",
+       "wind"
+      ],
+      "bothDetected": 0
+     }
+    },
+    "qualityRejected": {
+     "cal": 2,
+     "test": 6,
+     "testScenarios": [
+      "clipped-low-quality",
+      "digital-silence",
+      "duration-coverage",
+      "very-low-level-quality"
+     ]
+    }
+   },
+   "h48Style": {
+    "rows": {
+     "cal": 37,
+     "test": 81
+    },
+    "perGroup": {
+     "wind": {
+      "apTest": 0.245786,
+      "apCal": 0.372568,
+      "testSupport": 20,
+      "thresholdCal": null,
+      "test": {
+       "threshold": null,
+       "predictedPositive": 0,
+       "note": "no calibration threshold meets precision floor"
+      }
+     },
+     "rain": {
+      "apTest": 0.597815,
+      "apCal": 0.481232,
+      "testSupport": 34,
+      "thresholdCal": null,
+      "test": {
+       "threshold": null,
+       "predictedPositive": 0,
+       "note": "no calibration threshold meets precision floor"
+      }
+     },
+     "water": {
+      "apTest": 1.0,
+      "apCal": 1.0,
+      "testSupport": 6,
+      "thresholdCal": 0.12311965,
+      "test": {
+       "threshold": 0.12311965,
+       "tp": 6,
+       "fp": 0,
+       "fn": 0,
+       "tn": 75,
+       "unknown": 0,
+       "precision": 1.0,
+       "recall": 1.0
+      }
+     },
+     "speech": {
+      "apTest": 1.0,
+      "apCal": 1.0,
+      "testSupport": 10,
+      "thresholdCal": 0.91589057,
+      "test": {
+       "threshold": 0.91589057,
+       "tp": 8,
+       "fp": 0,
+       "fn": 2,
+       "tn": 71,
+       "unknown": 0,
+       "precision": 1.0,
+       "recall": 0.8
+      }
+     },
+     "music": {
+      "apTest": 0.735776,
+      "apCal": 0.93254,
+      "testSupport": 32,
+      "thresholdCal": 0.35380375,
+      "test": {
+       "threshold": 0.35380375,
+       "tp": 9,
+       "fp": 1,
+       "fn": 23,
+       "tn": 48,
+       "unknown": 0,
+       "precision": 0.9,
+       "recall": 0.281
+      }
+     },
+     "other": {
+      "apTest": 0.930556,
+      "apCal": 0.840909,
+      "testSupport": 6,
+      "thresholdCal": 0.0047237,
+      "test": {
+       "threshold": 0.0047237,
+       "tp": 6,
+       "fp": 3,
+       "fn": 0,
+       "tn": 72,
+       "unknown": 0,
+       "precision": 0.667,
+       "recall": 1.0
+      }
+     }
+    },
+    "weakBackgroundMusic": {
+     "-12": {
+      "n": 4,
+      "musicScoreMin": 0.01819998,
+      "musicScoreMedian": 0.045,
+      "musicScoreMax": 0.05384743,
+      "cleanBackgroundMusicScoreP50": 0.002,
+      "cleanBackgroundMusicScoreMax": 0.00341016,
+      "aboveCleanBackgroundMax": "4/4",
+      "aboveAllMusicNegMax": "0/4",
+      "musicThreshold": 0.35380375,
+      "detectedAtCalThreshold": 0
+     },
+     "-18": {
+      "n": 4,
+      "musicScoreMin": 0.00389016,
+      "musicScoreMedian": 0.005,
+      "musicScoreMax": 0.01066917,
+      "cleanBackgroundMusicScoreP50": 0.002,
+      "cleanBackgroundMusicScoreMax": 0.00341016,
+      "aboveCleanBackgroundMax": "4/4",
+      "aboveAllMusicNegMax": "0/4",
+      "musicThreshold": 0.35380375,
+      "detectedAtCalThreshold": 0
+     },
+     "-24": {
+      "n": 4,
+      "musicScoreMin": 0.00266802,
+      "musicScoreMedian": 0.004,
+      "musicScoreMax": 0.00389293,
+      "cleanBackgroundMusicScoreP50": 0.002,
+      "cleanBackgroundMusicScoreMax": 0.00341016,
+      "aboveCleanBackgroundMax": "2/4",
+      "aboveAllMusicNegMax": "0/4",
+      "musicThreshold": 0.35380375,
+      "detectedAtCalThreshold": 0
+     },
+     "-30": {
+      "n": 4,
+      "musicScoreMin": 0.00246382,
+      "musicScoreMedian": 0.003,
+      "musicScoreMax": 0.00432438,
+      "cleanBackgroundMusicScoreP50": 0.002,
+      "cleanBackgroundMusicScoreMax": 0.00341016,
+      "aboveCleanBackgroundMax": "1/4",
+      "aboveAllMusicNegMax": "0/4",
+      "musicThreshold": 0.35380375,
+      "detectedAtCalThreshold": 0
+     },
+     "-36": {
+      "n": 4,
+      "musicScoreMin": 0.00246108,
+      "musicScoreMedian": 0.003,
+      "musicScoreMax": 0.00441265,
+      "cleanBackgroundMusicScoreP50": 0.002,
+      "cleanBackgroundMusicScoreMax": 0.00341016,
+      "aboveCleanBackgroundMax": "1/4",
+      "aboveAllMusicNegMax": "0/4",
+      "musicThreshold": 0.35380375,
+      "detectedAtCalThreshold": 0
+     }
+    },
+    "mixed": {
+     "mixed-wind-rain": {
+      "n": 4,
+      "labels": [
+       "rain",
+       "wind"
+      ],
+      "bothDetected": 0
+     },
+     "mixed-rain-speech": {
+      "n": 4,
+      "labels": [
+       "rain",
+       "speech"
+      ],
+      "bothDetected": 0
+     },
+     "mixed-wind-music": {
+      "n": 4,
+      "labels": [
+       "music",
+       "wind"
+      ],
+      "bothDetected": 0
+     }
+    },
+    "qualityRejected": {
+     "cal": 2,
+     "test": 6,
+     "testScenarios": [
+      "clipped-low-quality",
+      "digital-silence",
+      "duration-coverage",
+      "very-low-level-quality"
+     ]
+    }
+   }
+  },
+  "ced-tiny-int8-t1-w10": {
+   "validation": {
+    "lines": 126,
+    "scoredWindows": 143,
+    "issues": [
+     "prob-sum 1.01066416",
+     "prob-sum 1.12514325",
+     "prob-sum 1.14197245",
+     "prob-sum 1.21141286",
+     "prob-sum 1.22183072",
+     "prob-sum 1.22735401",
+     "prob-sum 1.23738816",
+     "prob-sum 1.2412239",
+     "prob-sum 1.25276793",
+     "prob-sum 1.26596643",
+     "prob-sum 1.27712011",
+     "prob-sum 1.28025503",
+     "prob-sum 1.29575648",
+     "prob-sum 1.29989648",
+     "prob-sum 1.31158139",
+     "prob-sum 1.31168591",
+     "prob-sum 1.31315373",
+     "prob-sum 1.31816425",
+     "prob-sum 1.32040852",
+     "prob-sum 1.33186096"
+    ],
+    "issueCount": 133
+   },
+   "r5": {
+    "rows": {
+     "cal": 39,
+     "test": 87
+    },
+    "perGroup": {
+     "wind": {
+      "apTest": 0.556671,
+      "apCal": 0.473999,
+      "testSupport": 21,
+      "thresholdCal": null,
+      "test": {
+       "threshold": null,
+       "predictedPositive": 0,
+       "note": "no calibration threshold meets precision floor"
+      }
+     },
+     "rain": {
+      "apTest": 0.993493,
+      "apCal": 1.0,
+      "testSupport": 34,
+      "thresholdCal": 0.00120914,
+      "test": {
+       "threshold": 0.00120914,
+       "tp": 23,
+       "fp": 0,
+       "fn": 11,
+       "tn": 53,
+       "unknown": 0,
+       "precision": 1.0,
+       "recall": 0.676
+      }
+     },
+     "water": {
+      "apTest": 0.396513,
+      "apCal": 0.304915,
+      "testSupport": 6,
+      "thresholdCal": null,
+      "test": {
+       "threshold": null,
+       "predictedPositive": 0,
+       "note": "no calibration threshold meets precision floor"
+      }
+     },
+     "speech": {
+      "apTest": 1.0,
+      "apCal": 1.0,
+      "testSupport": 10,
+      "thresholdCal": 0.53180373,
+      "test": {
+       "threshold": 0.53180373,
+       "tp": 9,
+       "fp": 0,
+       "fn": 1,
+       "tn": 77,
+       "unknown": 0,
+       "precision": 1.0,
+       "recall": 0.9
+      }
+     },
+     "music": {
+      "apTest": 0.709794,
+      "apCal": 1.0,
+      "testSupport": 32,
+      "thresholdCal": 0.41748339,
+      "test": {
+       "threshold": 0.41748339,
+       "tp": 12,
+       "fp": 0,
+       "fn": 20,
+       "tn": 55,
+       "unknown": 0,
+       "precision": 1.0,
+       "recall": 0.375
+      }
+     },
+     "other": {
+      "apTest": 1.0,
+      "apCal": 1.0,
+      "testSupport": 6,
+      "thresholdCal": 0.04769272,
+      "test": {
+       "threshold": 0.04769272,
+       "tp": 4,
+       "fp": 0,
+       "fn": 2,
+       "tn": 81,
+       "unknown": 0,
+       "precision": 1.0,
+       "recall": 0.667
+      }
+     }
+    },
+    "weakBackgroundMusic": {
+     "-12": {
+      "n": 4,
+      "musicScoreMin": 0.12511677,
+      "musicScoreMedian": 0.191,
+      "musicScoreMax": 0.21184978,
+      "cleanBackgroundMusicScoreP50": 0.026,
+      "cleanBackgroundMusicScoreMax": 0.04462594,
+      "aboveCleanBackgroundMax": "4/4",
+      "aboveAllMusicNegMax": "0/4",
+      "musicThreshold": 0.41748339,
+      "detectedAtCalThreshold": 0
+     },
+     "-18": {
+      "n": 4,
+      "musicScoreMin": 0.03665173,
+      "musicScoreMedian": 0.082,
+      "musicScoreMax": 0.09268737,
+      "cleanBackgroundMusicScoreP50": 0.026,
+      "cleanBackgroundMusicScoreMax": 0.04462594,
+      "aboveCleanBackgroundMax": "3/4",
+      "aboveAllMusicNegMax": "0/4",
+      "musicThreshold": 0.41748339,
+      "detectedAtCalThreshold": 0
+     },
+     "-24": {
+      "n": 4,
+      "musicScoreMin": 0.02342999,
+      "musicScoreMedian": 0.032,
+      "musicScoreMax": 0.03952035,
+      "cleanBackgroundMusicScoreP50": 0.026,
+      "cleanBackgroundMusicScoreMax": 0.04462594,
+      "aboveCleanBackgroundMax": "0/4",
+      "aboveAllMusicNegMax": "0/4",
+      "musicThreshold": 0.41748339,
+      "detectedAtCalThreshold": 0
+     },
+     "-30": {
+      "n": 4,
+      "musicScoreMin": 0.02206397,
+      "musicScoreMedian": 0.029,
+      "musicScoreMax": 0.04025277,
+      "cleanBackgroundMusicScoreP50": 0.026,
+      "cleanBackgroundMusicScoreMax": 0.04462594,
+      "aboveCleanBackgroundMax": "0/4",
+      "aboveAllMusicNegMax": "0/4",
+      "musicThreshold": 0.41748339,
+      "detectedAtCalThreshold": 0
+     },
+     "-36": {
+      "n": 4,
+      "musicScoreMin": 0.02214587,
+      "musicScoreMedian": 0.03,
+      "musicScoreMax": 0.03807262,
+      "cleanBackgroundMusicScoreP50": 0.026,
+      "cleanBackgroundMusicScoreMax": 0.04462594,
+      "aboveCleanBackgroundMax": "0/4",
+      "aboveAllMusicNegMax": "0/4",
+      "musicThreshold": 0.41748339,
+      "detectedAtCalThreshold": 0
+     }
+    },
+    "mixed": {
+     "mixed-wind-rain": {
+      "n": 4,
+      "labels": [
+       "rain",
+       "wind"
+      ],
+      "bothDetected": 0
+     },
+     "mixed-rain-speech": {
+      "n": 4,
+      "labels": [
+       "rain",
+       "speech"
+      ],
+      "bothDetected": 3
+     },
+     "mixed-wind-music": {
+      "n": 4,
+      "labels": [
+       "music",
+       "wind"
+      ],
+      "bothDetected": 0
+     }
+    },
+    "qualityRejected": {
+     "cal": 2,
+     "test": 6,
+     "testScenarios": [
+      "clipped-low-quality",
+      "digital-silence",
+      "duration-coverage",
+      "very-low-level-quality"
+     ]
+    }
+   },
+   "h48Style": {
+    "rows": {
+     "cal": 37,
+     "test": 81
+    },
+    "perGroup": {
+     "wind": {
+      "apTest": 0.610422,
+      "apCal": 0.473999,
+      "testSupport": 20,
+      "thresholdCal": null,
+      "test": {
+       "threshold": null,
+       "predictedPositive": 0,
+       "note": "no calibration threshold meets precision floor"
+      }
+     },
+     "rain": {
+      "apTest": 0.994204,
+      "apCal": 1.0,
+      "testSupport": 34,
+      "thresholdCal": 0.00054353,
+      "test": {
+       "threshold": 0.00054353,
+       "tp": 34,
+       "fp": 3,
+       "fn": 0,
+       "tn": 44,
+       "unknown": 0,
+       "precision": 0.919,
+       "recall": 1.0
+      }
+     },
+     "water": {
+      "apTest": 0.396513,
+      "apCal": 0.304915,
+      "testSupport": 6,
+      "thresholdCal": null,
+      "test": {
+       "threshold": null,
+       "predictedPositive": 0,
+       "note": "no calibration threshold meets precision floor"
+      }
+     },
+     "speech": {
+      "apTest": 1.0,
+      "apCal": 1.0,
+      "testSupport": 10,
+      "thresholdCal": 0.53180373,
+      "test": {
+       "threshold": 0.53180373,
+       "tp": 9,
+       "fp": 0,
+       "fn": 1,
+       "tn": 71,
+       "unknown": 0,
+       "precision": 1.0,
+       "recall": 0.9
+      }
+     },
+     "music": {
+      "apTest": 0.742314,
+      "apCal": 1.0,
+      "testSupport": 32,
+      "thresholdCal": 0.41748339,
+      "test": {
+       "threshold": 0.41748339,
+       "tp": 12,
+       "fp": 0,
+       "fn": 20,
+       "tn": 49,
+       "unknown": 0,
+       "precision": 1.0,
+       "recall": 0.375
+      }
+     },
+     "other": {
+      "apTest": 1.0,
+      "apCal": 1.0,
+      "testSupport": 6,
+      "thresholdCal": 0.04769272,
+      "test": {
+       "threshold": 0.04769272,
+       "tp": 4,
+       "fp": 0,
+       "fn": 2,
+       "tn": 75,
+       "unknown": 0,
+       "precision": 1.0,
+       "recall": 0.667
+      }
+     }
+    },
+    "weakBackgroundMusic": {
+     "-12": {
+      "n": 4,
+      "musicScoreMin": 0.12511677,
+      "musicScoreMedian": 0.191,
+      "musicScoreMax": 0.21184978,
+      "cleanBackgroundMusicScoreP50": 0.026,
+      "cleanBackgroundMusicScoreMax": 0.04462594,
+      "aboveCleanBackgroundMax": "4/4",
+      "aboveAllMusicNegMax": "0/4",
+      "musicThreshold": 0.41748339,
+      "detectedAtCalThreshold": 0
+     },
+     "-18": {
+      "n": 4,
+      "musicScoreMin": 0.03665173,
+      "musicScoreMedian": 0.082,
+      "musicScoreMax": 0.09268737,
+      "cleanBackgroundMusicScoreP50": 0.026,
+      "cleanBackgroundMusicScoreMax": 0.04462594,
+      "aboveCleanBackgroundMax": "3/4",
+      "aboveAllMusicNegMax": "0/4",
+      "musicThreshold": 0.41748339,
+      "detectedAtCalThreshold": 0
+     },
+     "-24": {
+      "n": 4,
+      "musicScoreMin": 0.02342999,
+      "musicScoreMedian": 0.032,
+      "musicScoreMax": 0.03952035,
+      "cleanBackgroundMusicScoreP50": 0.026,
+      "cleanBackgroundMusicScoreMax": 0.04462594,
+      "aboveCleanBackgroundMax": "0/4",
+      "aboveAllMusicNegMax": "0/4",
+      "musicThreshold": 0.41748339,
+      "detectedAtCalThreshold": 0
+     },
+     "-30": {
+      "n": 4,
+      "musicScoreMin": 0.02206397,
+      "musicScoreMedian": 0.029,
+      "musicScoreMax": 0.04025277,
+      "cleanBackgroundMusicScoreP50": 0.026,
+      "cleanBackgroundMusicScoreMax": 0.04462594,
+      "aboveCleanBackgroundMax": "0/4",
+      "aboveAllMusicNegMax": "0/4",
+      "musicThreshold": 0.41748339,
+      "detectedAtCalThreshold": 0
+     },
+     "-36": {
+      "n": 4,
+      "musicScoreMin": 0.02214587,
+      "musicScoreMedian": 0.03,
+      "musicScoreMax": 0.03807262,
+      "cleanBackgroundMusicScoreP50": 0.026,
+      "cleanBackgroundMusicScoreMax": 0.04462594,
+      "aboveCleanBackgroundMax": "0/4",
+      "aboveAllMusicNegMax": "0/4",
+      "musicThreshold": 0.41748339,
+      "detectedAtCalThreshold": 0
+     }
+    },
+    "mixed": {
+     "mixed-wind-rain": {
+      "n": 4,
+      "labels": [
+       "rain",
+       "wind"
+      ],
+      "bothDetected": 0
+     },
+     "mixed-rain-speech": {
+      "n": 4,
+      "labels": [
+       "rain",
+       "speech"
+      ],
+      "bothDetected": 3
+     },
+     "mixed-wind-music": {
+      "n": 4,
+      "labels": [
+       "music",
+       "wind"
+      ],
+      "bothDetected": 0
+     }
+    },
+    "qualityRejected": {
+     "cal": 2,
+     "test": 6,
+     "testScenarios": [
+      "clipped-low-quality",
+      "digital-silence",
+      "duration-coverage",
+      "very-low-level-quality"
+     ]
+    }
+   }
+  },
+  "ced-mini-int8-t1-w10": {
+   "validation": {
+    "lines": 126,
+    "scoredWindows": 143,
+    "issues": [
+     "prob-sum 1.02517182",
+     "prob-sum 1.04987804",
+     "prob-sum 1.0540063",
+     "prob-sum 1.06243964",
+     "prob-sum 1.06279473",
+     "prob-sum 1.07376271",
+     "prob-sum 1.0761103",
+     "prob-sum 1.07887122",
+     "prob-sum 1.1086535100000001",
+     "prob-sum 1.1166967",
+     "prob-sum 1.12215597",
+     "prob-sum 1.1277829",
+     "prob-sum 1.13149298",
+     "prob-sum 1.13643455",
+     "prob-sum 1.1454004",
+     "prob-sum 1.18721697",
+     "prob-sum 1.18894015",
+     "prob-sum 1.19013248",
+     "prob-sum 1.19750391",
+     "prob-sum 1.20154003"
+    ],
+    "issueCount": 132
+   },
+   "r5": {
+    "rows": {
+     "cal": 39,
+     "test": 87
+    },
+    "perGroup": {
+     "wind": {
+      "apTest": 0.537973,
+      "apCal": 0.53177,
+      "testSupport": 21,
+      "thresholdCal": null,
+      "test": {
+       "threshold": null,
+       "predictedPositive": 0,
+       "note": "no calibration threshold meets precision floor"
+      }
+     },
+     "rain": {
+      "apTest": 0.885679,
+      "apCal": 1.0,
+      "testSupport": 34,
+      "thresholdCal": 0.00075158,
+      "test": {
+       "threshold": 0.00075158,
+       "tp": 30,
+       "fp": 8,
+       "fn": 4,
+       "tn": 45,
+       "unknown": 0,
+       "precision": 0.789,
+       "recall": 0.882
+      }
+     },
+     "water": {
+      "apTest": 0.129797,
+      "apCal": 0.17549,
+      "testSupport": 6,
+      "thresholdCal": null,
+      "test": {
+       "threshold": null,
+       "predictedPositive": 0,
+       "note": "no calibration threshold meets precision floor"
+      }
+     },
+     "speech": {
+      "apTest": 1.0,
+      "apCal": 1.0,
+      "testSupport": 10,
+      "thresholdCal": 0.44381908,
+      "test": {
+       "threshold": 0.44381908,
+       "tp": 9,
+       "fp": 0,
+       "fn": 1,
+       "tn": 77,
+       "unknown": 0,
+       "precision": 1.0,
+       "recall": 0.9
+      }
+     },
+     "music": {
+      "apTest": 0.682308,
+      "apCal": 1.0,
+      "testSupport": 32,
+      "thresholdCal": 0.54207098,
+      "test": {
+       "threshold": 0.54207098,
+       "tp": 11,
+       "fp": 0,
+       "fn": 21,
+       "tn": 55,
+       "unknown": 0,
+       "precision": 1.0,
+       "recall": 0.344
+      }
+     },
+     "other": {
+      "apTest": 1.0,
+      "apCal": 1.0,
+      "testSupport": 6,
+      "thresholdCal": 0.08986485,
+      "test": {
+       "threshold": 0.08986485,
+       "tp": 3,
+       "fp": 0,
+       "fn": 3,
+       "tn": 81,
+       "unknown": 0,
+       "precision": 1.0,
+       "recall": 0.5
+      }
+     }
+    },
+    "weakBackgroundMusic": {
+     "-12": {
+      "n": 4,
+      "musicScoreMin": 0.11481607,
+      "musicScoreMedian": 0.15,
+      "musicScoreMax": 0.15428552,
+      "cleanBackgroundMusicScoreP50": 0.021,
+      "cleanBackgroundMusicScoreMax": 0.02479693,
+      "aboveCleanBackgroundMax": "4/4",
+      "aboveAllMusicNegMax": "0/4",
+      "musicThreshold": 0.54207098,
+      "detectedAtCalThreshold": 0
+     },
+     "-18": {
+      "n": 4,
+      "musicScoreMin": 0.0226385,
+      "musicScoreMedian": 0.029,
+      "musicScoreMax": 0.06129494,
+      "cleanBackgroundMusicScoreP50": 0.021,
+      "cleanBackgroundMusicScoreMax": 0.02479693,
+      "aboveCleanBackgroundMax": "3/4",
+      "aboveAllMusicNegMax": "0/4",
+      "musicThreshold": 0.54207098,
+      "detectedAtCalThreshold": 0
+     },
+     "-24": {
+      "n": 4,
+      "musicScoreMin": 0.01663443,
+      "musicScoreMedian": 0.019,
+      "musicScoreMax": 0.02242282,
+      "cleanBackgroundMusicScoreP50": 0.021,
+      "cleanBackgroundMusicScoreMax": 0.02479693,
+      "aboveCleanBackgroundMax": "0/4",
+      "aboveAllMusicNegMax": "0/4",
+      "musicThreshold": 0.54207098,
+      "detectedAtCalThreshold": 0
+     },
+     "-30": {
+      "n": 4,
+      "musicScoreMin": 0.01695469,
+      "musicScoreMedian": 0.019,
+      "musicScoreMax": 0.0199053,
+      "cleanBackgroundMusicScoreP50": 0.021,
+      "cleanBackgroundMusicScoreMax": 0.02479693,
+      "aboveCleanBackgroundMax": "0/4",
+      "aboveAllMusicNegMax": "0/4",
+      "musicThreshold": 0.54207098,
+      "detectedAtCalThreshold": 0
+     },
+     "-36": {
+      "n": 4,
+      "musicScoreMin": 0.01670095,
+      "musicScoreMedian": 0.018,
+      "musicScoreMax": 0.02064461,
+      "cleanBackgroundMusicScoreP50": 0.021,
+      "cleanBackgroundMusicScoreMax": 0.02479693,
+      "aboveCleanBackgroundMax": "0/4",
+      "aboveAllMusicNegMax": "0/4",
+      "musicThreshold": 0.54207098,
+      "detectedAtCalThreshold": 0
+     }
+    },
+    "mixed": {
+     "mixed-wind-rain": {
+      "n": 4,
+      "labels": [
+       "rain",
+       "wind"
+      ],
+      "bothDetected": 0
+     },
+     "mixed-rain-speech": {
+      "n": 4,
+      "labels": [
+       "rain",
+       "speech"
+      ],
+      "bothDetected": 3
+     },
+     "mixed-wind-music": {
+      "n": 4,
+      "labels": [
+       "music",
+       "wind"
+      ],
+      "bothDetected": 0
+     }
+    },
+    "qualityRejected": {
+     "cal": 2,
+     "test": 6,
+     "testScenarios": [
+      "clipped-low-quality",
+      "digital-silence",
+      "duration-coverage",
+      "very-low-level-quality"
+     ]
+    }
+   },
+   "h48Style": {
+    "rows": {
+     "cal": 37,
+     "test": 81
+    },
+    "perGroup": {
+     "wind": {
+      "apTest": 0.57844,
+      "apCal": 0.53177,
+      "testSupport": 20,
+      "thresholdCal": null,
+      "test": {
+       "threshold": null,
+       "predictedPositive": 0,
+       "note": "no calibration threshold meets precision floor"
+      }
+     },
+     "rain": {
+      "apTest": 0.887857,
+      "apCal": 1.0,
+      "testSupport": 34,
+      "thresholdCal": 0.00070938,
+      "test": {
+       "threshold": 0.00070938,
+       "tp": 30,
+       "fp": 8,
+       "fn": 4,
+       "tn": 39,
+       "unknown": 0,
+       "precision": 0.789,
+       "recall": 0.882
+      }
+     },
+     "water": {
+      "apTest": 0.129797,
+      "apCal": 0.17549,
+      "testSupport": 6,
+      "thresholdCal": null,
+      "test": {
+       "threshold": null,
+       "predictedPositive": 0,
+       "note": "no calibration threshold meets precision floor"
+      }
+     },
+     "speech": {
+      "apTest": 1.0,
+      "apCal": 1.0,
+      "testSupport": 10,
+      "thresholdCal": 0.44381908,
+      "test": {
+       "threshold": 0.44381908,
+       "tp": 9,
+       "fp": 0,
+       "fn": 1,
+       "tn": 71,
+       "unknown": 0,
+       "precision": 1.0,
+       "recall": 0.9
+      }
+     },
+     "music": {
+      "apTest": 0.716597,
+      "apCal": 1.0,
+      "testSupport": 32,
+      "thresholdCal": 0.54207098,
+      "test": {
+       "threshold": 0.54207098,
+       "tp": 11,
+       "fp": 0,
+       "fn": 21,
+       "tn": 49,
+       "unknown": 0,
+       "precision": 1.0,
+       "recall": 0.344
+      }
+     },
+     "other": {
+      "apTest": 1.0,
+      "apCal": 1.0,
+      "testSupport": 6,
+      "thresholdCal": 0.08986485,
+      "test": {
+       "threshold": 0.08986485,
+       "tp": 3,
+       "fp": 0,
+       "fn": 3,
+       "tn": 75,
+       "unknown": 0,
+       "precision": 1.0,
+       "recall": 0.5
+      }
+     }
+    },
+    "weakBackgroundMusic": {
+     "-12": {
+      "n": 4,
+      "musicScoreMin": 0.11481607,
+      "musicScoreMedian": 0.15,
+      "musicScoreMax": 0.15428552,
+      "cleanBackgroundMusicScoreP50": 0.021,
+      "cleanBackgroundMusicScoreMax": 0.02479693,
+      "aboveCleanBackgroundMax": "4/4",
+      "aboveAllMusicNegMax": "0/4",
+      "musicThreshold": 0.54207098,
+      "detectedAtCalThreshold": 0
+     },
+     "-18": {
+      "n": 4,
+      "musicScoreMin": 0.0226385,
+      "musicScoreMedian": 0.029,
+      "musicScoreMax": 0.06129494,
+      "cleanBackgroundMusicScoreP50": 0.021,
+      "cleanBackgroundMusicScoreMax": 0.02479693,
+      "aboveCleanBackgroundMax": "3/4",
+      "aboveAllMusicNegMax": "0/4",
+      "musicThreshold": 0.54207098,
+      "detectedAtCalThreshold": 0
+     },
+     "-24": {
+      "n": 4,
+      "musicScoreMin": 0.01663443,
+      "musicScoreMedian": 0.019,
+      "musicScoreMax": 0.02242282,
+      "cleanBackgroundMusicScoreP50": 0.021,
+      "cleanBackgroundMusicScoreMax": 0.02479693,
+      "aboveCleanBackgroundMax": "0/4",
+      "aboveAllMusicNegMax": "0/4",
+      "musicThreshold": 0.54207098,
+      "detectedAtCalThreshold": 0
+     },
+     "-30": {
+      "n": 4,
+      "musicScoreMin": 0.01695469,
+      "musicScoreMedian": 0.019,
+      "musicScoreMax": 0.0199053,
+      "cleanBackgroundMusicScoreP50": 0.021,
+      "cleanBackgroundMusicScoreMax": 0.02479693,
+      "aboveCleanBackgroundMax": "0/4",
+      "aboveAllMusicNegMax": "0/4",
+      "musicThreshold": 0.54207098,
+      "detectedAtCalThreshold": 0
+     },
+     "-36": {
+      "n": 4,
+      "musicScoreMin": 0.01670095,
+      "musicScoreMedian": 0.018,
+      "musicScoreMax": 0.02064461,
+      "cleanBackgroundMusicScoreP50": 0.021,
+      "cleanBackgroundMusicScoreMax": 0.02479693,
+      "aboveCleanBackgroundMax": "0/4",
+      "aboveAllMusicNegMax": "0/4",
+      "musicThreshold": 0.54207098,
+      "detectedAtCalThreshold": 0
+     }
+    },
+    "mixed": {
+     "mixed-wind-rain": {
+      "n": 4,
+      "labels": [
+       "rain",
+       "wind"
+      ],
+      "bothDetected": 0
+     },
+     "mixed-rain-speech": {
+      "n": 4,
+      "labels": [
+       "rain",
+       "speech"
+      ],
+      "bothDetected": 3
+     },
+     "mixed-wind-music": {
+      "n": 4,
+      "labels": [
+       "music",
+       "wind"
+      ],
+      "bothDetected": 0
+     }
+    },
+    "qualityRejected": {
+     "cal": 2,
+     "test": 6,
+     "testScenarios": [
+      "clipped-low-quality",
+      "digital-silence",
+      "duration-coverage",
+      "very-low-level-quality"
+     ]
+    }
+   }
+  },
+  "ced-small-int8-t1-w10": {
+   "validation": {
+    "lines": 126,
+    "scoredWindows": 143,
+    "issues": [
+     "prob-sum 1.02247662",
+     "prob-sum 1.08243245",
+     "prob-sum 1.11798635",
+     "prob-sum 1.12417136",
+     "prob-sum 1.12941971",
+     "prob-sum 1.13484331",
+     "prob-sum 1.14117919",
+     "prob-sum 1.16946637",
+     "prob-sum 1.17300832",
+     "prob-sum 1.18266179",
+     "prob-sum 1.1942825",
+     "prob-sum 1.19909137",
+     "prob-sum 1.19912254",
+     "prob-sum 1.20149328",
+     "prob-sum 1.20844289",
+     "prob-sum 1.20995941",
+     "prob-sum 1.2257144",
+     "prob-sum 1.22661927",
+     "prob-sum 1.2303631",
+     "prob-sum 1.23229697"
+    ],
+    "issueCount": 133
+   },
+   "r5": {
+    "rows": {
+     "cal": 39,
+     "test": 87
+    },
+    "perGroup": {
+     "wind": {
+      "apTest": 0.536181,
+      "apCal": 0.532708,
+      "testSupport": 21,
+      "thresholdCal": null,
+      "test": {
+       "threshold": null,
+       "predictedPositive": 0,
+       "note": "no calibration threshold meets precision floor"
+      }
+     },
+     "rain": {
+      "apTest": 0.853138,
+      "apCal": 0.966667,
+      "testSupport": 34,
+      "thresholdCal": 0.00046051,
+      "test": {
+       "threshold": 0.00046051,
+       "tp": 19,
+       "fp": 4,
+       "fn": 15,
+       "tn": 49,
+       "unknown": 0,
+       "precision": 0.826,
+       "recall": 0.559
+      }
+     },
+     "water": {
+      "apTest": 0.677183,
+      "apCal": 0.47619,
+      "testSupport": 6,
+      "thresholdCal": null,
+      "test": {
+       "threshold": null,
+       "predictedPositive": 0,
+       "note": "no calibration threshold meets precision floor"
+      }
+     },
+     "speech": {
+      "apTest": 1.0,
+      "apCal": 1.0,
+      "testSupport": 10,
+      "thresholdCal": 0.44971728,
+      "test": {
+       "threshold": 0.44971728,
+       "tp": 10,
+       "fp": 0,
+       "fn": 0,
+       "tn": 77,
+       "unknown": 0,
+       "precision": 1.0,
+       "recall": 1.0
+      }
+     },
+     "music": {
+      "apTest": 0.638637,
+      "apCal": 0.868707,
+      "testSupport": 32,
+      "thresholdCal": 0.68673491,
+      "test": {
+       "threshold": 0.68673491,
+       "tp": 8,
+       "fp": 0,
+       "fn": 24,
+       "tn": 55,
+       "unknown": 0,
+       "precision": 1.0,
+       "recall": 0.25
+      }
+     },
+     "other": {
+      "apTest": 1.0,
+      "apCal": 1.0,
+      "testSupport": 6,
+      "thresholdCal": 0.05952993,
+      "test": {
+       "threshold": 0.05952993,
+       "tp": 4,
+       "fp": 0,
+       "fn": 2,
+       "tn": 81,
+       "unknown": 0,
+       "precision": 1.0,
+       "recall": 0.667
+      }
+     }
+    },
+    "weakBackgroundMusic": {
+     "-12": {
+      "n": 4,
+      "musicScoreMin": 0.15711394,
+      "musicScoreMedian": 0.175,
+      "musicScoreMax": 0.19056287,
+      "cleanBackgroundMusicScoreP50": 0.014,
+      "cleanBackgroundMusicScoreMax": 0.01871198,
+      "aboveCleanBackgroundMax": "4/4",
+      "aboveAllMusicNegMax": "0/4",
+      "musicThreshold": 0.68673491,
+      "detectedAtCalThreshold": 0
+     },
+     "-18": {
+      "n": 4,
+      "musicScoreMin": 0.02117863,
+      "musicScoreMedian": 0.037,
+      "musicScoreMax": 0.04778129,
+      "cleanBackgroundMusicScoreP50": 0.014,
+      "cleanBackgroundMusicScoreMax": 0.01871198,
+      "aboveCleanBackgroundMax": "4/4",
+      "aboveAllMusicNegMax": "0/4",
+      "musicThreshold": 0.68673491,
+      "detectedAtCalThreshold": 0
+     },
+     "-24": {
+      "n": 4,
+      "musicScoreMin": 0.01281679,
+      "musicScoreMedian": 0.014,
+      "musicScoreMax": 0.01796389,
+      "cleanBackgroundMusicScoreP50": 0.014,
+      "cleanBackgroundMusicScoreMax": 0.01871198,
+      "aboveCleanBackgroundMax": "0/4",
+      "aboveAllMusicNegMax": "0/4",
+      "musicThreshold": 0.68673491,
+      "detectedAtCalThreshold": 0
+     },
+     "-30": {
+      "n": 4,
+      "musicScoreMin": 0.01248267,
+      "musicScoreMedian": 0.014,
+      "musicScoreMax": 0.0173642,
+      "cleanBackgroundMusicScoreP50": 0.014,
+      "cleanBackgroundMusicScoreMax": 0.01871198,
+      "aboveCleanBackgroundMax": "0/4",
+      "aboveAllMusicNegMax": "0/4",
+      "musicThreshold": 0.68673491,
+      "detectedAtCalThreshold": 0
+     },
+     "-36": {
+      "n": 4,
+      "musicScoreMin": 0.01162815,
+      "musicScoreMedian": 0.014,
+      "musicScoreMax": 0.01611662,
+      "cleanBackgroundMusicScoreP50": 0.014,
+      "cleanBackgroundMusicScoreMax": 0.01871198,
+      "aboveCleanBackgroundMax": "0/4",
+      "aboveAllMusicNegMax": "0/4",
+      "musicThreshold": 0.68673491,
+      "detectedAtCalThreshold": 0
+     }
+    },
+    "mixed": {
+     "mixed-wind-rain": {
+      "n": 4,
+      "labels": [
+       "rain",
+       "wind"
+      ],
+      "bothDetected": 0
+     },
+     "mixed-rain-speech": {
+      "n": 4,
+      "labels": [
+       "rain",
+       "speech"
+      ],
+      "bothDetected": 4
+     },
+     "mixed-wind-music": {
+      "n": 4,
+      "labels": [
+       "music",
+       "wind"
+      ],
+      "bothDetected": 0
+     }
+    },
+    "qualityRejected": {
+     "cal": 2,
+     "test": 6,
+     "testScenarios": [
+      "clipped-low-quality",
+      "digital-silence",
+      "duration-coverage",
+      "very-low-level-quality"
+     ]
+    }
+   },
+   "h48Style": {
+    "rows": {
+     "cal": 37,
+     "test": 81
+    },
+    "perGroup": {
+     "wind": {
+      "apTest": 0.578674,
+      "apCal": 0.532708,
+      "testSupport": 20,
+      "thresholdCal": null,
+      "test": {
+       "threshold": null,
+       "predictedPositive": 0,
+       "note": "no calibration threshold meets precision floor"
+      }
+     },
+     "rain": {
+      "apTest": 0.854432,
+      "apCal": 0.966667,
+      "testSupport": 34,
+      "thresholdCal": 0.0004378,
+      "test": {
+       "threshold": 0.0004378,
+       "tp": 21,
+       "fp": 4,
+       "fn": 13,
+       "tn": 43,
+       "unknown": 0,
+       "precision": 0.84,
+       "recall": 0.618
+      }
+     },
+     "water": {
+      "apTest": 0.677183,
+      "apCal": 0.47619,
+      "testSupport": 6,
+      "thresholdCal": null,
+      "test": {
+       "threshold": null,
+       "predictedPositive": 0,
+       "note": "no calibration threshold meets precision floor"
+      }
+     },
+     "speech": {
+      "apTest": 1.0,
+      "apCal": 1.0,
+      "testSupport": 10,
+      "thresholdCal": 0.44971728,
+      "test": {
+       "threshold": 0.44971728,
+       "tp": 10,
+       "fp": 0,
+       "fn": 0,
+       "tn": 71,
+       "unknown": 0,
+       "precision": 1.0,
+       "recall": 1.0
+      }
+     },
+     "music": {
+      "apTest": 0.670011,
+      "apCal": 0.868707,
+      "testSupport": 32,
+      "thresholdCal": 0.68673491,
+      "test": {
+       "threshold": 0.68673491,
+       "tp": 8,
+       "fp": 0,
+       "fn": 24,
+       "tn": 49,
+       "unknown": 0,
+       "precision": 1.0,
+       "recall": 0.25
+      }
+     },
+     "other": {
+      "apTest": 1.0,
+      "apCal": 1.0,
+      "testSupport": 6,
+      "thresholdCal": 0.05952993,
+      "test": {
+       "threshold": 0.05952993,
+       "tp": 4,
+       "fp": 0,
+       "fn": 2,
+       "tn": 75,
+       "unknown": 0,
+       "precision": 1.0,
+       "recall": 0.667
+      }
+     }
+    },
+    "weakBackgroundMusic": {
+     "-12": {
+      "n": 4,
+      "musicScoreMin": 0.15711394,
+      "musicScoreMedian": 0.175,
+      "musicScoreMax": 0.19056287,
+      "cleanBackgroundMusicScoreP50": 0.014,
+      "cleanBackgroundMusicScoreMax": 0.01871198,
+      "aboveCleanBackgroundMax": "4/4",
+      "aboveAllMusicNegMax": "0/4",
+      "musicThreshold": 0.68673491,
+      "detectedAtCalThreshold": 0
+     },
+     "-18": {
+      "n": 4,
+      "musicScoreMin": 0.02117863,
+      "musicScoreMedian": 0.037,
+      "musicScoreMax": 0.04778129,
+      "cleanBackgroundMusicScoreP50": 0.014,
+      "cleanBackgroundMusicScoreMax": 0.01871198,
+      "aboveCleanBackgroundMax": "4/4",
+      "aboveAllMusicNegMax": "0/4",
+      "musicThreshold": 0.68673491,
+      "detectedAtCalThreshold": 0
+     },
+     "-24": {
+      "n": 4,
+      "musicScoreMin": 0.01281679,
+      "musicScoreMedian": 0.014,
+      "musicScoreMax": 0.01796389,
+      "cleanBackgroundMusicScoreP50": 0.014,
+      "cleanBackgroundMusicScoreMax": 0.01871198,
+      "aboveCleanBackgroundMax": "0/4",
+      "aboveAllMusicNegMax": "0/4",
+      "musicThreshold": 0.68673491,
+      "detectedAtCalThreshold": 0
+     },
+     "-30": {
+      "n": 4,
+      "musicScoreMin": 0.01248267,
+      "musicScoreMedian": 0.014,
+      "musicScoreMax": 0.0173642,
+      "cleanBackgroundMusicScoreP50": 0.014,
+      "cleanBackgroundMusicScoreMax": 0.01871198,
+      "aboveCleanBackgroundMax": "0/4",
+      "aboveAllMusicNegMax": "0/4",
+      "musicThreshold": 0.68673491,
+      "detectedAtCalThreshold": 0
+     },
+     "-36": {
+      "n": 4,
+      "musicScoreMin": 0.01162815,
+      "musicScoreMedian": 0.014,
+      "musicScoreMax": 0.01611662,
+      "cleanBackgroundMusicScoreP50": 0.014,
+      "cleanBackgroundMusicScoreMax": 0.01871198,
+      "aboveCleanBackgroundMax": "0/4",
+      "aboveAllMusicNegMax": "0/4",
+      "musicThreshold": 0.68673491,
+      "detectedAtCalThreshold": 0
+     }
+    },
+    "mixed": {
+     "mixed-wind-rain": {
+      "n": 4,
+      "labels": [
+       "rain",
+       "wind"
+      ],
+      "bothDetected": 0
+     },
+     "mixed-rain-speech": {
+      "n": 4,
+      "labels": [
+       "rain",
+       "speech"
+      ],
+      "bothDetected": 4
+     },
+     "mixed-wind-music": {
+      "n": 4,
+      "labels": [
+       "music",
+       "wind"
+      ],
+      "bothDetected": 0
+     }
+    },
+    "qualityRejected": {
+     "cal": 2,
+     "test": 6,
+     "testScenarios": [
+      "clipped-low-quality",
+      "digital-silence",
+      "duration-coverage",
+      "very-low-level-quality"
+     ]
+    }
+   }
+  },
+  "zipformer-small-int8-t1-w5": {
+   "validation": {
+    "lines": 126,
+    "scoredWindows": 400,
+    "issues": [
+     "prob-sum 1.00031572",
+     "prob-sum 1.00151623",
+     "prob-sum 1.00269816",
+     "prob-sum 1.00300582",
+     "prob-sum 1.00386648",
+     "prob-sum 1.00504819",
+     "prob-sum 1.00552177",
+     "prob-sum 1.0062722100000001",
+     "prob-sum 1.00641706",
+     "prob-sum 1.00774769",
+     "prob-sum 1.00859451",
+     "prob-sum 1.0086509",
+     "prob-sum 1.00916568",
+     "prob-sum 1.00959517",
+     "prob-sum 1.00984044",
+     "prob-sum 1.0098495299999999",
+     "prob-sum 1.01156044",
+     "prob-sum 1.01366261",
+     "prob-sum 1.01369449",
+     "prob-sum 1.01615226"
+    ],
+    "issueCount": 370
+   },
+   "r5": {
+    "rows": {
+     "cal": 39,
+     "test": 87
+    },
+    "perGroup": {
+     "wind": {
+      "apTest": 0.258815,
+      "apCal": 0.415722,
+      "testSupport": 21,
+      "thresholdCal": null,
+      "test": {
+       "threshold": null,
+       "predictedPositive": 0,
+       "note": "no calibration threshold meets precision floor"
+      }
+     },
+     "rain": {
+      "apTest": 0.546991,
+      "apCal": 0.417201,
+      "testSupport": 34,
+      "thresholdCal": null,
+      "test": {
+       "threshold": null,
+       "predictedPositive": 0,
+       "note": "no calibration threshold meets precision floor"
+      }
+     },
+     "water": {
+      "apTest": 0.97619,
+      "apCal": 1.0,
+      "testSupport": 6,
+      "thresholdCal": 0.08669913,
+      "test": {
+       "threshold": 0.08669913,
+       "tp": 6,
+       "fp": 1,
+       "fn": 0,
+       "tn": 80,
+       "unknown": 0,
+       "precision": 0.857,
+       "recall": 1.0
+      }
+     },
+     "speech": {
+      "apTest": 1.0,
+      "apCal": 1.0,
+      "testSupport": 10,
+      "thresholdCal": 0.93053544,
+      "test": {
+       "threshold": 0.93053544,
+       "tp": 8,
+       "fp": 0,
+       "fn": 2,
+       "tn": 77,
+       "unknown": 0,
+       "precision": 1.0,
+       "recall": 0.8
+      }
+     },
+     "music": {
+      "apTest": 0.703733,
+      "apCal": 0.961735,
+      "testSupport": 32,
+      "thresholdCal": 0.38106391,
+      "test": {
+       "threshold": 0.38106391,
+       "tp": 9,
+       "fp": 0,
+       "fn": 23,
+       "tn": 55,
+       "unknown": 0,
+       "precision": 1.0,
+       "recall": 0.281
+      }
+     },
+     "other": {
+      "apTest": 0.910714,
+      "apCal": 1.0,
+      "testSupport": 6,
+      "thresholdCal": 0.02932188,
+      "test": {
+       "threshold": 0.02932188,
+       "tp": 5,
+       "fp": 2,
+       "fn": 1,
+       "tn": 79,
+       "unknown": 0,
+       "precision": 0.714,
+       "recall": 0.833
+      }
+     }
+    },
+    "weakBackgroundMusic": {
+     "-12": {
+      "n": 4,
+      "musicScoreMin": 0.02138022,
+      "musicScoreMedian": 0.132,
+      "musicScoreMax": 0.29101604,
+      "cleanBackgroundMusicScoreP50": 0.002,
+      "cleanBackgroundMusicScoreMax": 0.00387532,
+      "aboveCleanBackgroundMax": "4/4",
+      "aboveAllMusicNegMax": "0/4",
+      "musicThreshold": 0.38106391,
+      "detectedAtCalThreshold": 0
+     },
+     "-18": {
+      "n": 4,
+      "musicScoreMin": 0.00441265,
+      "musicScoreMedian": 0.009,
+      "musicScoreMax": 0.01882324,
+      "cleanBackgroundMusicScoreP50": 0.002,
+      "cleanBackgroundMusicScoreMax": 0.00387532,
+      "aboveCleanBackgroundMax": "4/4",
+      "aboveAllMusicNegMax": "0/4",
+      "musicThreshold": 0.38106391,
+      "detectedAtCalThreshold": 0
+     },
+     "-24": {
+      "n": 4,
+      "musicScoreMin": 0.00240645,
+      "musicScoreMedian": 0.004,
+      "musicScoreMax": 0.0046781,
+      "cleanBackgroundMusicScoreP50": 0.002,
+      "cleanBackgroundMusicScoreMax": 0.00387532,
+      "aboveCleanBackgroundMax": "1/4",
+      "aboveAllMusicNegMax": "0/4",
+      "musicThreshold": 0.38106391,
+      "detectedAtCalThreshold": 0
+     },
+     "-30": {
+      "n": 4,
+      "musicScoreMin": 0.0026567,
+      "musicScoreMedian": 0.004,
+      "musicScoreMax": 0.00393593,
+      "cleanBackgroundMusicScoreP50": 0.002,
+      "cleanBackgroundMusicScoreMax": 0.00387532,
+      "aboveCleanBackgroundMax": "2/4",
+      "aboveAllMusicNegMax": "0/4",
+      "musicThreshold": 0.38106391,
+      "detectedAtCalThreshold": 0
+     },
+     "-36": {
+      "n": 4,
+      "musicScoreMin": 0.00249144,
+      "musicScoreMedian": 0.004,
+      "musicScoreMax": 0.00399607,
+      "cleanBackgroundMusicScoreP50": 0.002,
+      "cleanBackgroundMusicScoreMax": 0.00387532,
+      "aboveCleanBackgroundMax": "2/4",
+      "aboveAllMusicNegMax": "0/4",
+      "musicThreshold": 0.38106391,
+      "detectedAtCalThreshold": 0
+     }
+    },
+    "mixed": {
+     "mixed-wind-rain": {
+      "n": 4,
+      "labels": [
+       "rain",
+       "wind"
+      ],
+      "bothDetected": 0
+     },
+     "mixed-rain-speech": {
+      "n": 4,
+      "labels": [
+       "rain",
+       "speech"
+      ],
+      "bothDetected": 0
+     },
+     "mixed-wind-music": {
+      "n": 4,
+      "labels": [
+       "music",
+       "wind"
+      ],
+      "bothDetected": 0
+     }
+    },
+    "qualityRejected": {
+     "cal": 2,
+     "test": 6,
+     "testScenarios": [
+      "clipped-low-quality",
+      "digital-silence",
+      "duration-coverage",
+      "very-low-level-quality"
+     ]
+    }
+   },
+   "h48Style": {
+    "rows": {
+     "cal": 37,
+     "test": 81
+    },
+    "perGroup": {
+     "wind": {
+      "apTest": 0.253309,
+      "apCal": 0.415722,
+      "testSupport": 20,
+      "thresholdCal": null,
+      "test": {
+       "threshold": null,
+       "predictedPositive": 0,
+       "note": "no calibration threshold meets precision floor"
+      }
+     },
+     "rain": {
+      "apTest": 0.566067,
+      "apCal": 0.417201,
+      "testSupport": 34,
+      "thresholdCal": null,
+      "test": {
+       "threshold": null,
+       "predictedPositive": 0,
+       "note": "no calibration threshold meets precision floor"
+      }
+     },
+     "water": {
+      "apTest": 0.97619,
+      "apCal": 1.0,
+      "testSupport": 6,
+      "thresholdCal": 0.08669913,
+      "test": {
+       "threshold": 0.08669913,
+       "tp": 6,
+       "fp": 1,
+       "fn": 0,
+       "tn": 74,
+       "unknown": 0,
+       "precision": 0.857,
+       "recall": 1.0
+      }
+     },
+     "speech": {
+      "apTest": 1.0,
+      "apCal": 1.0,
+      "testSupport": 10,
+      "thresholdCal": 0.93053544,
+      "test": {
+       "threshold": 0.93053544,
+       "tp": 8,
+       "fp": 0,
+       "fn": 2,
+       "tn": 71,
+       "unknown": 0,
+       "precision": 1.0,
+       "recall": 0.8
+      }
+     },
+     "music": {
+      "apTest": 0.735919,
+      "apCal": 0.961735,
+      "testSupport": 32,
+      "thresholdCal": 0.38106391,
+      "test": {
+       "threshold": 0.38106391,
+       "tp": 9,
+       "fp": 0,
+       "fn": 23,
+       "tn": 49,
+       "unknown": 0,
+       "precision": 1.0,
+       "recall": 0.281
+      }
+     },
+     "other": {
+      "apTest": 0.948413,
+      "apCal": 1.0,
+      "testSupport": 6,
+      "thresholdCal": 0.02932188,
+      "test": {
+       "threshold": 0.02932188,
+       "tp": 5,
+       "fp": 1,
+       "fn": 1,
+       "tn": 74,
+       "unknown": 0,
+       "precision": 0.833,
+       "recall": 0.833
+      }
+     }
+    },
+    "weakBackgroundMusic": {
+     "-12": {
+      "n": 4,
+      "musicScoreMin": 0.02138022,
+      "musicScoreMedian": 0.132,
+      "musicScoreMax": 0.29101604,
+      "cleanBackgroundMusicScoreP50": 0.002,
+      "cleanBackgroundMusicScoreMax": 0.00387532,
+      "aboveCleanBackgroundMax": "4/4",
+      "aboveAllMusicNegMax": "0/4",
+      "musicThreshold": 0.38106391,
+      "detectedAtCalThreshold": 0
+     },
+     "-18": {
+      "n": 4,
+      "musicScoreMin": 0.00441265,
+      "musicScoreMedian": 0.009,
+      "musicScoreMax": 0.01882324,
+      "cleanBackgroundMusicScoreP50": 0.002,
+      "cleanBackgroundMusicScoreMax": 0.00387532,
+      "aboveCleanBackgroundMax": "4/4",
+      "aboveAllMusicNegMax": "0/4",
+      "musicThreshold": 0.38106391,
+      "detectedAtCalThreshold": 0
+     },
+     "-24": {
+      "n": 4,
+      "musicScoreMin": 0.00240645,
+      "musicScoreMedian": 0.004,
+      "musicScoreMax": 0.0046781,
+      "cleanBackgroundMusicScoreP50": 0.002,
+      "cleanBackgroundMusicScoreMax": 0.00387532,
+      "aboveCleanBackgroundMax": "1/4",
+      "aboveAllMusicNegMax": "0/4",
+      "musicThreshold": 0.38106391,
+      "detectedAtCalThreshold": 0
+     },
+     "-30": {
+      "n": 4,
+      "musicScoreMin": 0.0026567,
+      "musicScoreMedian": 0.004,
+      "musicScoreMax": 0.00393593,
+      "cleanBackgroundMusicScoreP50": 0.002,
+      "cleanBackgroundMusicScoreMax": 0.00387532,
+      "aboveCleanBackgroundMax": "2/4",
+      "aboveAllMusicNegMax": "0/4",
+      "musicThreshold": 0.38106391,
+      "detectedAtCalThreshold": 0
+     },
+     "-36": {
+      "n": 4,
+      "musicScoreMin": 0.00249144,
+      "musicScoreMedian": 0.004,
+      "musicScoreMax": 0.00399607,
+      "cleanBackgroundMusicScoreP50": 0.002,
+      "cleanBackgroundMusicScoreMax": 0.00387532,
+      "aboveCleanBackgroundMax": "2/4",
+      "aboveAllMusicNegMax": "0/4",
+      "musicThreshold": 0.38106391,
+      "detectedAtCalThreshold": 0
+     }
+    },
+    "mixed": {
+     "mixed-wind-rain": {
+      "n": 4,
+      "labels": [
+       "rain",
+       "wind"
+      ],
+      "bothDetected": 0
+     },
+     "mixed-rain-speech": {
+      "n": 4,
+      "labels": [
+       "rain",
+       "speech"
+      ],
+      "bothDetected": 0
+     },
+     "mixed-wind-music": {
+      "n": 4,
+      "labels": [
+       "music",
+       "wind"
+      ],
+      "bothDetected": 0
+     }
+    },
+    "qualityRejected": {
+     "cal": 2,
+     "test": 6,
+     "testScenarios": [
+      "clipped-low-quality",
+      "digital-silence",
+      "duration-coverage",
+      "very-low-level-quality"
+     ]
+    }
+   }
+  },
+  "ced-tiny-int8-t1-w5": {
+   "validation": {
+    "lines": 126,
+    "scoredWindows": 400,
+    "issues": [
+     "prob-sum 1.00688267",
+     "prob-sum 1.01350409",
+     "prob-sum 1.01935174",
+     "prob-sum 1.02053468",
+     "prob-sum 1.02284008",
+     "prob-sum 1.02784627",
+     "prob-sum 1.02812241",
+     "prob-sum 1.02918318",
+     "prob-sum 1.03395255",
+     "prob-sum 1.03611093",
+     "prob-sum 1.03941225",
+     "prob-sum 1.04004441",
+     "prob-sum 1.04342967",
+     "prob-sum 1.04760471",
+     "prob-sum 1.04811479",
+     "prob-sum 1.0481615",
+     "prob-sum 1.05163423",
+     "prob-sum 1.05674491",
+     "prob-sum 1.06116493",
+     "prob-sum 1.0652722700000001"
+    ],
+    "issueCount": 369
+   },
+   "r5": {
+    "rows": {
+     "cal": 39,
+     "test": 87
+    },
+    "perGroup": {
+     "wind": {
+      "apTest": 0.510794,
+      "apCal": 0.460857,
+      "testSupport": 21,
+      "thresholdCal": null,
+      "test": {
+       "threshold": null,
+       "predictedPositive": 0,
+       "note": "no calibration threshold meets precision floor"
+      }
+     },
+     "rain": {
+      "apTest": 0.995935,
+      "apCal": 0.990909,
+      "testSupport": 34,
+      "thresholdCal": 0.00160167,
+      "test": {
+       "threshold": 0.00160167,
+       "tp": 29,
+       "fp": 0,
+       "fn": 5,
+       "tn": 53,
+       "unknown": 0,
+       "precision": 1.0,
+       "recall": 0.853
+      }
+     },
+     "water": {
+      "apTest": 0.343939,
+      "apCal": 0.426515,
+      "testSupport": 6,
+      "thresholdCal": null,
+      "test": {
+       "threshold": null,
+       "predictedPositive": 0,
+       "note": "no calibration threshold meets precision floor"
+      }
+     },
+     "speech": {
+      "apTest": 1.0,
+      "apCal": 1.0,
+      "testSupport": 10,
+      "thresholdCal": 0.55148596,
+      "test": {
+       "threshold": 0.55148596,
+       "tp": 8,
+       "fp": 0,
+       "fn": 2,
+       "tn": 77,
+       "unknown": 0,
+       "precision": 1.0,
+       "recall": 0.8
+      }
+     },
+     "music": {
+      "apTest": 0.728558,
+      "apCal": 1.0,
+      "testSupport": 32,
+      "thresholdCal": 0.52161008,
+      "test": {
+       "threshold": 0.52161008,
+       "tp": 11,
+       "fp": 0,
+       "fn": 21,
+       "tn": 55,
+       "unknown": 0,
+       "precision": 1.0,
+       "recall": 0.344
+      }
+     },
+     "other": {
+      "apTest": 0.873413,
+      "apCal": 1.0,
+      "testSupport": 6,
+      "thresholdCal": 0.11574772,
+      "test": {
+       "threshold": 0.11574772,
+       "tp": 2,
+       "fp": 0,
+       "fn": 4,
+       "tn": 81,
+       "unknown": 0,
+       "precision": 1.0,
+       "recall": 0.333
+      }
+     }
+    },
+    "weakBackgroundMusic": {
+     "-12": {
+      "n": 4,
+      "musicScoreMin": 0.20829457,
+      "musicScoreMedian": 0.23,
+      "musicScoreMax": 0.24634695,
+      "cleanBackgroundMusicScoreP50": 0.037,
+      "cleanBackgroundMusicScoreMax": 0.05560592,
+      "aboveCleanBackgroundMax": "4/4",
+      "aboveAllMusicNegMax": "0/4",
+      "musicThreshold": 0.52161008,
+      "detectedAtCalThreshold": 0
+     },
+     "-18": {
+      "n": 4,
+      "musicScoreMin": 0.06916597,
+      "musicScoreMedian": 0.134,
+      "musicScoreMax": 0.16394347,
+      "cleanBackgroundMusicScoreP50": 0.037,
+      "cleanBackgroundMusicScoreMax": 0.05560592,
+      "aboveCleanBackgroundMax": "4/4",
+      "aboveAllMusicNegMax": "0/4",
+      "musicThreshold": 0.52161008,
+      "detectedAtCalThreshold": 0
+     },
+     "-24": {
+      "n": 4,
+      "musicScoreMin": 0.04429045,
+      "musicScoreMedian": 0.053,
+      "musicScoreMax": 0.05526146,
+      "cleanBackgroundMusicScoreP50": 0.037,
+      "cleanBackgroundMusicScoreMax": 0.05560592,
+      "aboveCleanBackgroundMax": "0/4",
+      "aboveAllMusicNegMax": "0/4",
+      "musicThreshold": 0.52161008,
+      "detectedAtCalThreshold": 0
+     },
+     "-30": {
+      "n": 4,
+      "musicScoreMin": 0.04042953,
+      "musicScoreMedian": 0.054,
+      "musicScoreMax": 0.05478027,
+      "cleanBackgroundMusicScoreP50": 0.037,
+      "cleanBackgroundMusicScoreMax": 0.05560592,
+      "aboveCleanBackgroundMax": "0/4",
+      "aboveAllMusicNegMax": "0/4",
+      "musicThreshold": 0.52161008,
+      "detectedAtCalThreshold": 0
+     },
+     "-36": {
+      "n": 4,
+      "musicScoreMin": 0.04005384,
+      "musicScoreMedian": 0.05,
+      "musicScoreMax": 0.05299848,
+      "cleanBackgroundMusicScoreP50": 0.037,
+      "cleanBackgroundMusicScoreMax": 0.05560592,
+      "aboveCleanBackgroundMax": "0/4",
+      "aboveAllMusicNegMax": "0/4",
+      "musicThreshold": 0.52161008,
+      "detectedAtCalThreshold": 0
+     }
+    },
+    "mixed": {
+     "mixed-wind-rain": {
+      "n": 4,
+      "labels": [
+       "rain",
+       "wind"
+      ],
+      "bothDetected": 0
+     },
+     "mixed-rain-speech": {
+      "n": 4,
+      "labels": [
+       "rain",
+       "speech"
+      ],
+      "bothDetected": 2
+     },
+     "mixed-wind-music": {
+      "n": 4,
+      "labels": [
+       "music",
+       "wind"
+      ],
+      "bothDetected": 0
+     }
+    },
+    "qualityRejected": {
+     "cal": 2,
+     "test": 6,
+     "testScenarios": [
+      "clipped-low-quality",
+      "digital-silence",
+      "duration-coverage",
+      "very-low-level-quality"
+     ]
+    }
+   },
+   "h48Style": {
+    "rows": {
+     "cal": 37,
+     "test": 81
+    },
+    "perGroup": {
+     "wind": {
+      "apTest": 0.538387,
+      "apCal": 0.460857,
+      "testSupport": 20,
+      "thresholdCal": null,
+      "test": {
+       "threshold": null,
+       "predictedPositive": 0,
+       "note": "no calibration threshold meets precision floor"
+      }
+     },
+     "rain": {
+      "apTest": 0.995935,
+      "apCal": 0.990909,
+      "testSupport": 34,
+      "thresholdCal": 0.00160167,
+      "test": {
+       "threshold": 0.00160167,
+       "tp": 29,
+       "fp": 0,
+       "fn": 5,
+       "tn": 47,
+       "unknown": 0,
+       "precision": 1.0,
+       "recall": 0.853
+      }
+     },
+     "water": {
+      "apTest": 0.343939,
+      "apCal": 0.426515,
+      "testSupport": 6,
+      "thresholdCal": null,
+      "test": {
+       "threshold": null,
+       "predictedPositive": 0,
+       "note": "no calibration threshold meets precision floor"
+      }
+     },
+     "speech": {
+      "apTest": 1.0,
+      "apCal": 1.0,
+      "testSupport": 10,
+      "thresholdCal": 0.55148596,
+      "test": {
+       "threshold": 0.55148596,
+       "tp": 8,
+       "fp": 0,
+       "fn": 2,
+       "tn": 71,
+       "unknown": 0,
+       "precision": 1.0,
+       "recall": 0.8
+      }
+     },
+     "music": {
+      "apTest": 0.758941,
+      "apCal": 1.0,
+      "testSupport": 32,
+      "thresholdCal": 0.52161008,
+      "test": {
+       "threshold": 0.52161008,
+       "tp": 11,
+       "fp": 0,
+       "fn": 21,
+       "tn": 49,
+       "unknown": 0,
+       "precision": 1.0,
+       "recall": 0.344
+      }
+     },
+     "other": {
+      "apTest": 1.0,
+      "apCal": 1.0,
+      "testSupport": 6,
+      "thresholdCal": 0.11574772,
+      "test": {
+       "threshold": 0.11574772,
+       "tp": 2,
+       "fp": 0,
+       "fn": 4,
+       "tn": 75,
+       "unknown": 0,
+       "precision": 1.0,
+       "recall": 0.333
+      }
+     }
+    },
+    "weakBackgroundMusic": {
+     "-12": {
+      "n": 4,
+      "musicScoreMin": 0.20829457,
+      "musicScoreMedian": 0.23,
+      "musicScoreMax": 0.24634695,
+      "cleanBackgroundMusicScoreP50": 0.037,
+      "cleanBackgroundMusicScoreMax": 0.05560592,
+      "aboveCleanBackgroundMax": "4/4",
+      "aboveAllMusicNegMax": "0/4",
+      "musicThreshold": 0.52161008,
+      "detectedAtCalThreshold": 0
+     },
+     "-18": {
+      "n": 4,
+      "musicScoreMin": 0.06916597,
+      "musicScoreMedian": 0.134,
+      "musicScoreMax": 0.16394347,
+      "cleanBackgroundMusicScoreP50": 0.037,
+      "cleanBackgroundMusicScoreMax": 0.05560592,
+      "aboveCleanBackgroundMax": "4/4",
+      "aboveAllMusicNegMax": "0/4",
+      "musicThreshold": 0.52161008,
+      "detectedAtCalThreshold": 0
+     },
+     "-24": {
+      "n": 4,
+      "musicScoreMin": 0.04429045,
+      "musicScoreMedian": 0.053,
+      "musicScoreMax": 0.05526146,
+      "cleanBackgroundMusicScoreP50": 0.037,
+      "cleanBackgroundMusicScoreMax": 0.05560592,
+      "aboveCleanBackgroundMax": "0/4",
+      "aboveAllMusicNegMax": "0/4",
+      "musicThreshold": 0.52161008,
+      "detectedAtCalThreshold": 0
+     },
+     "-30": {
+      "n": 4,
+      "musicScoreMin": 0.04042953,
+      "musicScoreMedian": 0.054,
+      "musicScoreMax": 0.05478027,
+      "cleanBackgroundMusicScoreP50": 0.037,
+      "cleanBackgroundMusicScoreMax": 0.05560592,
+      "aboveCleanBackgroundMax": "0/4",
+      "aboveAllMusicNegMax": "0/4",
+      "musicThreshold": 0.52161008,
+      "detectedAtCalThreshold": 0
+     },
+     "-36": {
+      "n": 4,
+      "musicScoreMin": 0.04005384,
+      "musicScoreMedian": 0.05,
+      "musicScoreMax": 0.05299848,
+      "cleanBackgroundMusicScoreP50": 0.037,
+      "cleanBackgroundMusicScoreMax": 0.05560592,
+      "aboveCleanBackgroundMax": "0/4",
+      "aboveAllMusicNegMax": "0/4",
+      "musicThreshold": 0.52161008,
+      "detectedAtCalThreshold": 0
+     }
+    },
+    "mixed": {
+     "mixed-wind-rain": {
+      "n": 4,
+      "labels": [
+       "rain",
+       "wind"
+      ],
+      "bothDetected": 0
+     },
+     "mixed-rain-speech": {
+      "n": 4,
+      "labels": [
+       "rain",
+       "speech"
+      ],
+      "bothDetected": 2
+     },
+     "mixed-wind-music": {
+      "n": 4,
+      "labels": [
+       "music",
+       "wind"
+      ],
+      "bothDetected": 0
+     }
+    },
+    "qualityRejected": {
+     "cal": 2,
+     "test": 6,
+     "testScenarios": [
+      "clipped-low-quality",
+      "digital-silence",
+      "duration-coverage",
+      "very-low-level-quality"
+     ]
+    }
+   }
+  },
+  "ced-mini-int8-t1-w5": {
+   "validation": {
+    "lines": 126,
+    "scoredWindows": 400,
+    "issues": [
+     "prob-sum 1.00044691",
+     "prob-sum 1.00183393",
+     "prob-sum 1.00454175",
+     "prob-sum 1.00517704",
+     "prob-sum 1.01280315",
+     "prob-sum 1.01865273",
+     "prob-sum 1.0216555299999999",
+     "prob-sum 1.02524802",
+     "prob-sum 1.02960802",
+     "prob-sum 1.0299858800000001",
+     "prob-sum 1.0406756799999999",
+     "prob-sum 1.04362489",
+     "prob-sum 1.04405224",
+     "prob-sum 1.04854977",
+     "prob-sum 1.05059485",
+     "prob-sum 1.05107919",
+     "prob-sum 1.0552998",
+     "prob-sum 1.0562673",
+     "prob-sum 1.06206983",
+     "prob-sum 1.06366612"
+    ],
+    "issueCount": 355
+   },
+   "r5": {
+    "rows": {
+     "cal": 39,
+     "test": 87
+    },
+    "perGroup": {
+     "wind": {
+      "apTest": 0.524695,
+      "apCal": 0.532708,
+      "testSupport": 21,
+      "thresholdCal": null,
+      "test": {
+       "threshold": null,
+       "predictedPositive": 0,
+       "note": "no calibration threshold meets precision floor"
+      }
+     },
+     "rain": {
+      "apTest": 0.832159,
+      "apCal": 0.915074,
+      "testSupport": 34,
+      "thresholdCal": 0.00222239,
+      "test": {
+       "threshold": 0.00222239,
+       "tp": 20,
+       "fp": 3,
+       "fn": 14,
+       "tn": 50,
+       "unknown": 0,
+       "precision": 0.87,
+       "recall": 0.588
+      }
+     },
+     "water": {
+      "apTest": 0.190062,
+      "apCal": 0.241667,
+      "testSupport": 6,
+      "thresholdCal": null,
+      "test": {
+       "threshold": null,
+       "predictedPositive": 0,
+       "note": "no calibration threshold meets precision floor"
+      }
+     },
+     "speech": {
+      "apTest": 1.0,
+      "apCal": 1.0,
+      "testSupport": 10,
+      "thresholdCal": 0.46896878,
+      "test": {
+       "threshold": 0.46896878,
+       "tp": 9,
+       "fp": 0,
+       "fn": 1,
+       "tn": 77,
+       "unknown": 0,
+       "precision": 1.0,
+       "recall": 0.9
+      }
+     },
+     "music": {
+      "apTest": 0.692391,
+      "apCal": 1.0,
+      "testSupport": 32,
+      "thresholdCal": 0.61350399,
+      "test": {
+       "threshold": 0.61350399,
+       "tp": 10,
+       "fp": 0,
+       "fn": 22,
+       "tn": 55,
+       "unknown": 0,
+       "precision": 1.0,
+       "recall": 0.312
+      }
+     },
+     "other": {
+      "apTest": 1.0,
+      "apCal": 1.0,
+      "testSupport": 6,
+      "thresholdCal": 0.20300505,
+      "test": {
+       "threshold": 0.20300505,
+       "tp": 3,
+       "fp": 0,
+       "fn": 3,
+       "tn": 81,
+       "unknown": 0,
+       "precision": 1.0,
+       "recall": 0.5
+      }
+     }
+    },
+    "weakBackgroundMusic": {
+     "-12": {
+      "n": 4,
+      "musicScoreMin": 0.16572252,
+      "musicScoreMedian": 0.211,
+      "musicScoreMax": 0.22844625,
+      "cleanBackgroundMusicScoreP50": 0.022,
+      "cleanBackgroundMusicScoreMax": 0.03071946,
+      "aboveCleanBackgroundMax": "4/4",
+      "aboveAllMusicNegMax": "0/4",
+      "musicThreshold": 0.61350399,
+      "detectedAtCalThreshold": 0
+     },
+     "-18": {
+      "n": 4,
+      "musicScoreMin": 0.03050211,
+      "musicScoreMedian": 0.042,
+      "musicScoreMax": 0.13918966,
+      "cleanBackgroundMusicScoreP50": 0.022,
+      "cleanBackgroundMusicScoreMax": 0.03071946,
+      "aboveCleanBackgroundMax": "3/4",
+      "aboveAllMusicNegMax": "0/4",
+      "musicThreshold": 0.61350399,
+      "detectedAtCalThreshold": 0
+     },
+     "-24": {
+      "n": 4,
+      "musicScoreMin": 0.01975513,
+      "musicScoreMedian": 0.025,
+      "musicScoreMax": 0.02594897,
+      "cleanBackgroundMusicScoreP50": 0.022,
+      "cleanBackgroundMusicScoreMax": 0.03071946,
+      "aboveCleanBackgroundMax": "0/4",
+      "aboveAllMusicNegMax": "0/4",
+      "musicThreshold": 0.61350399,
+      "detectedAtCalThreshold": 0
+     },
+     "-30": {
+      "n": 4,
+      "musicScoreMin": 0.01988509,
+      "musicScoreMedian": 0.023,
+      "musicScoreMax": 0.02427703,
+      "cleanBackgroundMusicScoreP50": 0.022,
+      "cleanBackgroundMusicScoreMax": 0.03071946,
+      "aboveCleanBackgroundMax": "0/4",
+      "aboveAllMusicNegMax": "0/4",
+      "musicThreshold": 0.61350399,
+      "detectedAtCalThreshold": 0
+     },
+     "-36": {
+      "n": 4,
+      "musicScoreMin": 0.01873025,
+      "musicScoreMedian": 0.024,
+      "musicScoreMax": 0.02559724,
+      "cleanBackgroundMusicScoreP50": 0.022,
+      "cleanBackgroundMusicScoreMax": 0.03071946,
+      "aboveCleanBackgroundMax": "0/4",
+      "aboveAllMusicNegMax": "0/4",
+      "musicThreshold": 0.61350399,
+      "detectedAtCalThreshold": 0
+     }
+    },
+    "mixed": {
+     "mixed-wind-rain": {
+      "n": 4,
+      "labels": [
+       "rain",
+       "wind"
+      ],
+      "bothDetected": 0
+     },
+     "mixed-rain-speech": {
+      "n": 4,
+      "labels": [
+       "rain",
+       "speech"
+      ],
+      "bothDetected": 3
+     },
+     "mixed-wind-music": {
+      "n": 4,
+      "labels": [
+       "music",
+       "wind"
+      ],
+      "bothDetected": 0
+     }
+    },
+    "qualityRejected": {
+     "cal": 2,
+     "test": 6,
+     "testScenarios": [
+      "clipped-low-quality",
+      "digital-silence",
+      "duration-coverage",
+      "very-low-level-quality"
+     ]
+    }
+   },
+   "h48Style": {
+    "rows": {
+     "cal": 37,
+     "test": 81
+    },
+    "perGroup": {
+     "wind": {
+      "apTest": 0.563676,
+      "apCal": 0.532708,
+      "testSupport": 20,
+      "thresholdCal": null,
+      "test": {
+       "threshold": null,
+       "predictedPositive": 0,
+       "note": "no calibration threshold meets precision floor"
+      }
+     },
+     "rain": {
+      "apTest": 0.841611,
+      "apCal": 0.915074,
+      "testSupport": 34,
+      "thresholdCal": 0.00222239,
+      "test": {
+       "threshold": 0.00222239,
+       "tp": 20,
+       "fp": 2,
+       "fn": 14,
+       "tn": 45,
+       "unknown": 0,
+       "precision": 0.909,
+       "recall": 0.588
+      }
+     },
+     "water": {
+      "apTest": 0.190062,
+      "apCal": 0.241667,
+      "testSupport": 6,
+      "thresholdCal": null,
+      "test": {
+       "threshold": null,
+       "predictedPositive": 0,
+       "note": "no calibration threshold meets precision floor"
+      }
+     },
+     "speech": {
+      "apTest": 1.0,
+      "apCal": 1.0,
+      "testSupport": 10,
+      "thresholdCal": 0.46896878,
+      "test": {
+       "threshold": 0.46896878,
+       "tp": 9,
+       "fp": 0,
+       "fn": 1,
+       "tn": 71,
+       "unknown": 0,
+       "precision": 1.0,
+       "recall": 0.9
+      }
+     },
+     "music": {
+      "apTest": 0.720396,
+      "apCal": 1.0,
+      "testSupport": 32,
+      "thresholdCal": 0.61350399,
+      "test": {
+       "threshold": 0.61350399,
+       "tp": 10,
+       "fp": 0,
+       "fn": 22,
+       "tn": 49,
+       "unknown": 0,
+       "precision": 1.0,
+       "recall": 0.312
+      }
+     },
+     "other": {
+      "apTest": 1.0,
+      "apCal": 1.0,
+      "testSupport": 6,
+      "thresholdCal": 0.20300505,
+      "test": {
+       "threshold": 0.20300505,
+       "tp": 3,
+       "fp": 0,
+       "fn": 3,
+       "tn": 75,
+       "unknown": 0,
+       "precision": 1.0,
+       "recall": 0.5
+      }
+     }
+    },
+    "weakBackgroundMusic": {
+     "-12": {
+      "n": 4,
+      "musicScoreMin": 0.16572252,
+      "musicScoreMedian": 0.211,
+      "musicScoreMax": 0.22844625,
+      "cleanBackgroundMusicScoreP50": 0.022,
+      "cleanBackgroundMusicScoreMax": 0.03071946,
+      "aboveCleanBackgroundMax": "4/4",
+      "aboveAllMusicNegMax": "0/4",
+      "musicThreshold": 0.61350399,
+      "detectedAtCalThreshold": 0
+     },
+     "-18": {
+      "n": 4,
+      "musicScoreMin": 0.03050211,
+      "musicScoreMedian": 0.042,
+      "musicScoreMax": 0.13918966,
+      "cleanBackgroundMusicScoreP50": 0.022,
+      "cleanBackgroundMusicScoreMax": 0.03071946,
+      "aboveCleanBackgroundMax": "3/4",
+      "aboveAllMusicNegMax": "0/4",
+      "musicThreshold": 0.61350399,
+      "detectedAtCalThreshold": 0
+     },
+     "-24": {
+      "n": 4,
+      "musicScoreMin": 0.01975513,
+      "musicScoreMedian": 0.025,
+      "musicScoreMax": 0.02594897,
+      "cleanBackgroundMusicScoreP50": 0.022,
+      "cleanBackgroundMusicScoreMax": 0.03071946,
+      "aboveCleanBackgroundMax": "0/4",
+      "aboveAllMusicNegMax": "0/4",
+      "musicThreshold": 0.61350399,
+      "detectedAtCalThreshold": 0
+     },
+     "-30": {
+      "n": 4,
+      "musicScoreMin": 0.01988509,
+      "musicScoreMedian": 0.023,
+      "musicScoreMax": 0.02427703,
+      "cleanBackgroundMusicScoreP50": 0.022,
+      "cleanBackgroundMusicScoreMax": 0.03071946,
+      "aboveCleanBackgroundMax": "0/4",
+      "aboveAllMusicNegMax": "0/4",
+      "musicThreshold": 0.61350399,
+      "detectedAtCalThreshold": 0
+     },
+     "-36": {
+      "n": 4,
+      "musicScoreMin": 0.01873025,
+      "musicScoreMedian": 0.024,
+      "musicScoreMax": 0.02559724,
+      "cleanBackgroundMusicScoreP50": 0.022,
+      "cleanBackgroundMusicScoreMax": 0.03071946,
+      "aboveCleanBackgroundMax": "0/4",
+      "aboveAllMusicNegMax": "0/4",
+      "musicThreshold": 0.61350399,
+      "detectedAtCalThreshold": 0
+     }
+    },
+    "mixed": {
+     "mixed-wind-rain": {
+      "n": 4,
+      "labels": [
+       "rain",
+       "wind"
+      ],
+      "bothDetected": 0
+     },
+     "mixed-rain-speech": {
+      "n": 4,
+      "labels": [
+       "rain",
+       "speech"
+      ],
+      "bothDetected": 3
+     },
+     "mixed-wind-music": {
+      "n": 4,
+      "labels": [
+       "music",
+       "wind"
+      ],
+      "bothDetected": 0
+     }
+    },
+    "qualityRejected": {
+     "cal": 2,
+     "test": 6,
+     "testScenarios": [
+      "clipped-low-quality",
+      "digital-silence",
+      "duration-coverage",
+      "very-low-level-quality"
+     ]
+    }
+   }
+  },
+  "ced-small-int8-t1-w5": {
+   "validation": {
+    "lines": 126,
+    "scoredWindows": 400,
+    "issues": [
+     "prob-sum 1.01469874",
+     "prob-sum 1.0214221399999999",
+     "prob-sum 1.03199676",
+     "prob-sum 1.04708148",
+     "prob-sum 1.05307217",
+     "prob-sum 1.05319118",
+     "prob-sum 1.05799194",
+     "prob-sum 1.06886477",
+     "prob-sum 1.07012461",
+     "prob-sum 1.07473894",
+     "prob-sum 1.07872802",
+     "prob-sum 1.08147827",
+     "prob-sum 1.08507023",
+     "prob-sum 1.08951821",
+     "prob-sum 1.0940621",
+     "prob-sum 1.09459879",
+     "prob-sum 1.09602116",
+     "prob-sum 1.09958214",
+     "prob-sum 1.10628569",
+     "prob-sum 1.10900506"
+    ],
+    "issueCount": 375
+   },
+   "r5": {
+    "rows": {
+     "cal": 39,
+     "test": 87
+    },
+    "perGroup": {
+     "wind": {
+      "apTest": 0.517108,
+      "apCal": 0.54128,
+      "testSupport": 21,
+      "thresholdCal": null,
+      "test": {
+       "threshold": null,
+       "predictedPositive": 0,
+       "note": "no calibration threshold meets precision floor"
+      }
+     },
+     "rain": {
+      "apTest": 0.835873,
+      "apCal": 0.91652,
+      "testSupport": 34,
+      "thresholdCal": 0.00193587,
+      "test": {
+       "threshold": 0.00193587,
+       "tp": 9,
+       "fp": 1,
+       "fn": 25,
+       "tn": 52,
+       "unknown": 0,
+       "precision": 0.9,
+       "recall": 0.265
+      }
+     },
+     "water": {
+      "apTest": 0.588258,
+      "apCal": 0.371528,
+      "testSupport": 6,
+      "thresholdCal": null,
+      "test": {
+       "threshold": null,
+       "predictedPositive": 0,
+       "note": "no calibration threshold meets precision floor"
+      }
+     },
+     "speech": {
+      "apTest": 1.0,
+      "apCal": 1.0,
+      "testSupport": 10,
+      "thresholdCal": 0.50470543,
+      "test": {
+       "threshold": 0.50470543,
+       "tp": 10,
+       "fp": 0,
+       "fn": 0,
+       "tn": 77,
+       "unknown": 0,
+       "precision": 1.0,
+       "recall": 1.0
+      }
+     },
+     "music": {
+      "apTest": 0.637074,
+      "apCal": 0.846861,
+      "testSupport": 32,
+      "thresholdCal": 0.71519959,
+      "test": {
+       "threshold": 0.71519959,
+       "tp": 8,
+       "fp": 0,
+       "fn": 24,
+       "tn": 55,
+       "unknown": 0,
+       "precision": 1.0,
+       "recall": 0.25
+      }
+     },
+     "other": {
+      "apTest": 0.948413,
+      "apCal": 1.0,
+      "testSupport": 6,
+      "thresholdCal": 0.12075377,
+      "test": {
+       "threshold": 0.12075377,
+       "tp": 0,
+       "fp": 0,
+       "fn": 6,
+       "tn": 81,
+       "unknown": 0,
+       "precision": null,
+       "recall": 0.0
+      }
+     }
+    },
+    "weakBackgroundMusic": {
+     "-12": {
+      "n": 4,
+      "musicScoreMin": 0.17566982,
+      "musicScoreMedian": 0.197,
+      "musicScoreMax": 0.19985136,
+      "cleanBackgroundMusicScoreP50": 0.017,
+      "cleanBackgroundMusicScoreMax": 0.02647597,
+      "aboveCleanBackgroundMax": "4/4",
+      "aboveAllMusicNegMax": "0/4",
+      "musicThreshold": 0.71519959,
+      "detectedAtCalThreshold": 0
+     },
+     "-18": {
+      "n": 4,
+      "musicScoreMin": 0.03146276,
+      "musicScoreMedian": 0.056,
+      "musicScoreMax": 0.08173719,
+      "cleanBackgroundMusicScoreP50": 0.017,
+      "cleanBackgroundMusicScoreMax": 0.02647597,
+      "aboveCleanBackgroundMax": "4/4",
+      "aboveAllMusicNegMax": "0/4",
+      "musicThreshold": 0.71519959,
+      "detectedAtCalThreshold": 0
+     },
+     "-24": {
+      "n": 4,
+      "musicScoreMin": 0.01864094,
+      "musicScoreMedian": 0.02,
+      "musicScoreMax": 0.02308398,
+      "cleanBackgroundMusicScoreP50": 0.017,
+      "cleanBackgroundMusicScoreMax": 0.02647597,
+      "aboveCleanBackgroundMax": "0/4",
+      "aboveAllMusicNegMax": "0/4",
+      "musicThreshold": 0.71519959,
+      "detectedAtCalThreshold": 0
+     },
+     "-30": {
+      "n": 4,
+      "musicScoreMin": 0.01592496,
+      "musicScoreMedian": 0.019,
+      "musicScoreMax": 0.02341482,
+      "cleanBackgroundMusicScoreP50": 0.017,
+      "cleanBackgroundMusicScoreMax": 0.02647597,
+      "aboveCleanBackgroundMax": "0/4",
+      "aboveAllMusicNegMax": "0/4",
+      "musicThreshold": 0.71519959,
+      "detectedAtCalThreshold": 0
+     },
+     "-36": {
+      "n": 4,
+      "musicScoreMin": 0.01527682,
+      "musicScoreMedian": 0.018,
+      "musicScoreMax": 0.02395433,
+      "cleanBackgroundMusicScoreP50": 0.017,
+      "cleanBackgroundMusicScoreMax": 0.02647597,
+      "aboveCleanBackgroundMax": "0/4",
+      "aboveAllMusicNegMax": "0/4",
+      "musicThreshold": 0.71519959,
+      "detectedAtCalThreshold": 0
+     }
+    },
+    "mixed": {
+     "mixed-wind-rain": {
+      "n": 4,
+      "labels": [
+       "rain",
+       "wind"
+      ],
+      "bothDetected": 0
+     },
+     "mixed-rain-speech": {
+      "n": 4,
+      "labels": [
+       "rain",
+       "speech"
+      ],
+      "bothDetected": 3
+     },
+     "mixed-wind-music": {
+      "n": 4,
+      "labels": [
+       "music",
+       "wind"
+      ],
+      "bothDetected": 0
+     }
+    },
+    "qualityRejected": {
+     "cal": 2,
+     "test": 6,
+     "testScenarios": [
+      "clipped-low-quality",
+      "digital-silence",
+      "duration-coverage",
+      "very-low-level-quality"
+     ]
+    }
+   },
+   "h48Style": {
+    "rows": {
+     "cal": 37,
+     "test": 81
+    },
+    "perGroup": {
+     "wind": {
+      "apTest": 0.557486,
+      "apCal": 0.54128,
+      "testSupport": 20,
+      "thresholdCal": null,
+      "test": {
+       "threshold": null,
+       "predictedPositive": 0,
+       "note": "no calibration threshold meets precision floor"
+      }
+     },
+     "rain": {
+      "apTest": 0.837481,
+      "apCal": 0.91652,
+      "testSupport": 34,
+      "thresholdCal": 0.00193587,
+      "test": {
+       "threshold": 0.00193587,
+       "tp": 9,
+       "fp": 1,
+       "fn": 25,
+       "tn": 46,
+       "unknown": 0,
+       "precision": 0.9,
+       "recall": 0.265
+      }
+     },
+     "water": {
+      "apTest": 0.588258,
+      "apCal": 0.371528,
+      "testSupport": 6,
+      "thresholdCal": null,
+      "test": {
+       "threshold": null,
+       "predictedPositive": 0,
+       "note": "no calibration threshold meets precision floor"
+      }
+     },
+     "speech": {
+      "apTest": 1.0,
+      "apCal": 1.0,
+      "testSupport": 10,
+      "thresholdCal": 0.50470543,
+      "test": {
+       "threshold": 0.50470543,
+       "tp": 10,
+       "fp": 0,
+       "fn": 0,
+       "tn": 71,
+       "unknown": 0,
+       "precision": 1.0,
+       "recall": 1.0
+      }
+     },
+     "music": {
+      "apTest": 0.669967,
+      "apCal": 0.846861,
+      "testSupport": 32,
+      "thresholdCal": 0.71519959,
+      "test": {
+       "threshold": 0.71519959,
+       "tp": 8,
+       "fp": 0,
+       "fn": 24,
+       "tn": 49,
+       "unknown": 0,
+       "precision": 1.0,
+       "recall": 0.25
+      }
+     },
+     "other": {
+      "apTest": 1.0,
+      "apCal": 1.0,
+      "testSupport": 6,
+      "thresholdCal": 0.12075377,
+      "test": {
+       "threshold": 0.12075377,
+       "tp": 0,
+       "fp": 0,
+       "fn": 6,
+       "tn": 75,
+       "unknown": 0,
+       "precision": null,
+       "recall": 0.0
+      }
+     }
+    },
+    "weakBackgroundMusic": {
+     "-12": {
+      "n": 4,
+      "musicScoreMin": 0.17566982,
+      "musicScoreMedian": 0.197,
+      "musicScoreMax": 0.19985136,
+      "cleanBackgroundMusicScoreP50": 0.017,
+      "cleanBackgroundMusicScoreMax": 0.02647597,
+      "aboveCleanBackgroundMax": "4/4",
+      "aboveAllMusicNegMax": "0/4",
+      "musicThreshold": 0.71519959,
+      "detectedAtCalThreshold": 0
+     },
+     "-18": {
+      "n": 4,
+      "musicScoreMin": 0.03146276,
+      "musicScoreMedian": 0.056,
+      "musicScoreMax": 0.08173719,
+      "cleanBackgroundMusicScoreP50": 0.017,
+      "cleanBackgroundMusicScoreMax": 0.02647597,
+      "aboveCleanBackgroundMax": "4/4",
+      "aboveAllMusicNegMax": "0/4",
+      "musicThreshold": 0.71519959,
+      "detectedAtCalThreshold": 0
+     },
+     "-24": {
+      "n": 4,
+      "musicScoreMin": 0.01864094,
+      "musicScoreMedian": 0.02,
+      "musicScoreMax": 0.02308398,
+      "cleanBackgroundMusicScoreP50": 0.017,
+      "cleanBackgroundMusicScoreMax": 0.02647597,
+      "aboveCleanBackgroundMax": "0/4",
+      "aboveAllMusicNegMax": "0/4",
+      "musicThreshold": 0.71519959,
+      "detectedAtCalThreshold": 0
+     },
+     "-30": {
+      "n": 4,
+      "musicScoreMin": 0.01592496,
+      "musicScoreMedian": 0.019,
+      "musicScoreMax": 0.02341482,
+      "cleanBackgroundMusicScoreP50": 0.017,
+      "cleanBackgroundMusicScoreMax": 0.02647597,
+      "aboveCleanBackgroundMax": "0/4",
+      "aboveAllMusicNegMax": "0/4",
+      "musicThreshold": 0.71519959,
+      "detectedAtCalThreshold": 0
+     },
+     "-36": {
+      "n": 4,
+      "musicScoreMin": 0.01527682,
+      "musicScoreMedian": 0.018,
+      "musicScoreMax": 0.02395433,
+      "cleanBackgroundMusicScoreP50": 0.017,
+      "cleanBackgroundMusicScoreMax": 0.02647597,
+      "aboveCleanBackgroundMax": "0/4",
+      "aboveAllMusicNegMax": "0/4",
+      "musicThreshold": 0.71519959,
+      "detectedAtCalThreshold": 0
+     }
+    },
+    "mixed": {
+     "mixed-wind-rain": {
+      "n": 4,
+      "labels": [
+       "rain",
+       "wind"
+      ],
+      "bothDetected": 0
+     },
+     "mixed-rain-speech": {
+      "n": 4,
+      "labels": [
+       "rain",
+       "speech"
+      ],
+      "bothDetected": 3
+     },
+     "mixed-wind-music": {
+      "n": 4,
+      "labels": [
+       "music",
+       "wind"
+      ],
+      "bothDetected": 0
+     }
+    },
+    "qualityRejected": {
+     "cal": 2,
+     "test": 6,
+     "testScenarios": [
+      "clipped-low-quality",
+      "digital-silence",
+      "duration-coverage",
+      "very-low-level-quality"
+     ]
+    }
+   }
+  },
+  "zipformer-small-int8-t1-w2": {
+   "validation": {
+    "lines": 126,
+    "scoredWindows": 1000,
+    "issues": [
+     "prob-sum 1.00291936",
+     "prob-sum 1.00391659",
+     "prob-sum 1.00412653",
+     "prob-sum 1.00589526",
+     "prob-sum 1.00790735",
+     "prob-sum 1.00888144",
+     "prob-sum 1.0095469",
+     "prob-sum 1.00970172",
+     "prob-sum 1.01090755",
+     "prob-sum 1.01219823",
+     "prob-sum 1.01254423",
+     "prob-sum 1.0141981",
+     "prob-sum 1.0144491900000001",
+     "prob-sum 1.01475159",
+     "prob-sum 1.01534131",
+     "prob-sum 1.01630591",
+     "prob-sum 1.01663931",
+     "prob-sum 1.01693704",
+     "prob-sum 1.01726257",
+     "prob-sum 1.01727283"
+    ],
+    "issueCount": 928
+   },
+   "r5": {
+    "rows": {
+     "cal": 39,
+     "test": 87
+    },
+    "perGroup": {
+     "wind": {
+      "apTest": 0.26952,
+      "apCal": 0.370508,
+      "testSupport": 21,
+      "thresholdCal": null,
+      "test": {
+       "threshold": null,
+       "predictedPositive": 0,
+       "note": "no calibration threshold meets precision floor"
+      }
+     },
+     "rain": {
+      "apTest": 0.617327,
+      "apCal": 0.380956,
+      "testSupport": 34,
+      "thresholdCal": null,
+      "test": {
+       "threshold": null,
+       "predictedPositive": 0,
+       "note": "no calibration threshold meets precision floor"
+      }
+     },
+     "water": {
+      "apTest": 0.868056,
+      "apCal": 0.733333,
+      "testSupport": 6,
+      "thresholdCal": 0.50519168,
+      "test": {
+       "threshold": 0.50519168,
+       "tp": 3,
+       "fp": 0,
+       "fn": 3,
+       "tn": 68,
+       "unknown": 13,
+       "precision": 1.0,
+       "recall": 0.5
+      }
+     },
+     "speech": {
+      "apTest": 1.0,
+      "apCal": 1.0,
+      "testSupport": 10,
+      "thresholdCal": 0.93030024,
+      "test": {
+       "threshold": 0.93030024,
+       "tp": 7,
+       "fp": 0,
+       "fn": 3,
+       "tn": 66,
+       "unknown": 13,
+       "precision": 1.0,
+       "recall": 0.7
+      }
+     },
+     "music": {
+      "apTest": 0.624593,
+      "apCal": 0.898352,
+      "testSupport": 32,
+      "thresholdCal": 0.6495769,
+      "test": {
+       "threshold": 0.6495769,
+       "tp": 10,
+       "fp": 3,
+       "fn": 22,
+       "tn": 45,
+       "unknown": 13,
+       "precision": 0.769,
+       "recall": 0.312
+      }
+     },
+     "other": {
+      "apTest": 0.505261,
+      "apCal": 1.0,
+      "testSupport": 6,
+      "thresholdCal": 0.01680872,
+      "test": {
+       "threshold": 0.01680872,
+       "tp": 3,
+       "fp": 5,
+       "fn": 3,
+       "tn": 63,
+       "unknown": 13,
+       "precision": 0.375,
+       "recall": 0.5
+      }
+     }
+    },
+    "weakBackgroundMusic": {
+     "-12": {
+      "n": 3,
+      "musicScoreMin": 0.06490096,
+      "musicScoreMedian": 0.14,
+      "musicScoreMax": 0.19379446,
+      "cleanBackgroundMusicScoreP50": 0.005,
+      "cleanBackgroundMusicScoreMax": 0.00902888,
+      "aboveCleanBackgroundMax": "3/3",
+      "aboveAllMusicNegMax": "0/3",
+      "musicThreshold": 0.6495769,
+      "detectedAtCalThreshold": 0
+     },
+     "-18": {
+      "n": 4,
+      "musicScoreMin": 0.00936398,
+      "musicScoreMedian": 0.055,
+      "musicScoreMax": 0.07627445,
+      "cleanBackgroundMusicScoreP50": 0.005,
+      "cleanBackgroundMusicScoreMax": 0.00902888,
+      "aboveCleanBackgroundMax": "4/4",
+      "aboveAllMusicNegMax": "0/4",
+      "musicThreshold": 0.6495769,
+      "detectedAtCalThreshold": 0
+     },
+     "-24": {
+      "n": 3,
+      "musicScoreMin": 0.00825021,
+      "musicScoreMedian": 0.01,
+      "musicScoreMax": 0.01019201,
+      "cleanBackgroundMusicScoreP50": 0.005,
+      "cleanBackgroundMusicScoreMax": 0.00902888,
+      "aboveCleanBackgroundMax": "2/3",
+      "aboveAllMusicNegMax": "0/3",
+      "musicThreshold": 0.6495769,
+      "detectedAtCalThreshold": 0
+     },
+     "-30": {
+      "n": 1,
+      "musicScoreMin": 0.00992137,
+      "musicScoreMedian": 0.01,
+      "musicScoreMax": 0.00992137,
+      "cleanBackgroundMusicScoreP50": 0.005,
+      "cleanBackgroundMusicScoreMax": 0.00902888,
+      "aboveCleanBackgroundMax": "1/1",
+      "aboveAllMusicNegMax": "0/1",
+      "musicThreshold": 0.6495769,
+      "detectedAtCalThreshold": 0
+     },
+     "-36": {
+      "n": 3,
+      "musicScoreMin": 0.00673306,
+      "musicScoreMedian": 0.007,
+      "musicScoreMax": 0.0096972,
+      "cleanBackgroundMusicScoreP50": 0.005,
+      "cleanBackgroundMusicScoreMax": 0.00902888,
+      "aboveCleanBackgroundMax": "1/3",
+      "aboveAllMusicNegMax": "0/3",
+      "musicThreshold": 0.6495769,
+      "detectedAtCalThreshold": 0
+     }
+    },
+    "mixed": {
+     "mixed-wind-rain": {
+      "n": 4,
+      "labels": [
+       "rain",
+       "wind"
+      ],
+      "bothDetected": 0
+     },
+     "mixed-rain-speech": {
+      "n": 4,
+      "labels": [
+       "rain",
+       "speech"
+      ],
+      "bothDetected": 0
+     },
+     "mixed-wind-music": {
+      "n": 4,
+      "labels": [
+       "music",
+       "wind"
+      ],
+      "bothDetected": 0
+     }
+    },
+    "qualityRejected": {
+     "cal": 2,
+     "test": 6,
+     "testScenarios": [
+      "clipped-low-quality",
+      "digital-silence",
+      "duration-coverage",
+      "very-low-level-quality"
+     ]
+    }
+   },
+   "h48Style": {
+    "rows": {
+     "cal": 37,
+     "test": 81
+    },
+    "perGroup": {
+     "wind": {
+      "apTest": 0.265859,
+      "apCal": 0.370508,
+      "testSupport": 20,
+      "thresholdCal": null,
+      "test": {
+       "threshold": null,
+       "predictedPositive": 0,
+       "note": "no calibration threshold meets precision floor"
+      }
+     },
+     "rain": {
+      "apTest": 0.619819,
+      "apCal": 0.380956,
+      "testSupport": 34,
+      "thresholdCal": null,
+      "test": {
+       "threshold": null,
+       "predictedPositive": 0,
+       "note": "no calibration threshold meets precision floor"
+      }
+     },
+     "water": {
+      "apTest": 0.868056,
+      "apCal": 0.733333,
+      "testSupport": 6,
+      "thresholdCal": 0.50519168,
+      "test": {
+       "threshold": 0.50519168,
+       "tp": 3,
+       "fp": 0,
+       "fn": 3,
+       "tn": 63,
+       "unknown": 12,
+       "precision": 1.0,
+       "recall": 0.5
+      }
+     },
+     "speech": {
+      "apTest": 1.0,
+      "apCal": 1.0,
+      "testSupport": 10,
+      "thresholdCal": 0.93030024,
+      "test": {
+       "threshold": 0.93030024,
+       "tp": 7,
+       "fp": 0,
+       "fn": 3,
+       "tn": 61,
+       "unknown": 12,
+       "precision": 1.0,
+       "recall": 0.7
+      }
+     },
+     "music": {
+      "apTest": 0.653872,
+      "apCal": 0.898352,
+      "testSupport": 32,
+      "thresholdCal": 0.6495769,
+      "test": {
+       "threshold": 0.6495769,
+       "tp": 10,
+       "fp": 3,
+       "fn": 22,
+       "tn": 40,
+       "unknown": 12,
+       "precision": 0.769,
+       "recall": 0.312
+      }
+     },
+     "other": {
+      "apTest": 0.541799,
+      "apCal": 1.0,
+      "testSupport": 6,
+      "thresholdCal": 0.01680872,
+      "test": {
+       "threshold": 0.01680872,
+       "tp": 3,
+       "fp": 4,
+       "fn": 3,
+       "tn": 59,
+       "unknown": 12,
+       "precision": 0.429,
+       "recall": 0.5
+      }
+     }
+    },
+    "weakBackgroundMusic": {
+     "-12": {
+      "n": 3,
+      "musicScoreMin": 0.06490096,
+      "musicScoreMedian": 0.14,
+      "musicScoreMax": 0.19379446,
+      "cleanBackgroundMusicScoreP50": 0.005,
+      "cleanBackgroundMusicScoreMax": 0.00902888,
+      "aboveCleanBackgroundMax": "3/3",
+      "aboveAllMusicNegMax": "0/3",
+      "musicThreshold": 0.6495769,
+      "detectedAtCalThreshold": 0
+     },
+     "-18": {
+      "n": 4,
+      "musicScoreMin": 0.00936398,
+      "musicScoreMedian": 0.055,
+      "musicScoreMax": 0.07627445,
+      "cleanBackgroundMusicScoreP50": 0.005,
+      "cleanBackgroundMusicScoreMax": 0.00902888,
+      "aboveCleanBackgroundMax": "4/4",
+      "aboveAllMusicNegMax": "0/4",
+      "musicThreshold": 0.6495769,
+      "detectedAtCalThreshold": 0
+     },
+     "-24": {
+      "n": 3,
+      "musicScoreMin": 0.00825021,
+      "musicScoreMedian": 0.01,
+      "musicScoreMax": 0.01019201,
+      "cleanBackgroundMusicScoreP50": 0.005,
+      "cleanBackgroundMusicScoreMax": 0.00902888,
+      "aboveCleanBackgroundMax": "2/3",
+      "aboveAllMusicNegMax": "0/3",
+      "musicThreshold": 0.6495769,
+      "detectedAtCalThreshold": 0
+     },
+     "-30": {
+      "n": 1,
+      "musicScoreMin": 0.00992137,
+      "musicScoreMedian": 0.01,
+      "musicScoreMax": 0.00992137,
+      "cleanBackgroundMusicScoreP50": 0.005,
+      "cleanBackgroundMusicScoreMax": 0.00902888,
+      "aboveCleanBackgroundMax": "1/1",
+      "aboveAllMusicNegMax": "0/1",
+      "musicThreshold": 0.6495769,
+      "detectedAtCalThreshold": 0
+     },
+     "-36": {
+      "n": 3,
+      "musicScoreMin": 0.00673306,
+      "musicScoreMedian": 0.007,
+      "musicScoreMax": 0.0096972,
+      "cleanBackgroundMusicScoreP50": 0.005,
+      "cleanBackgroundMusicScoreMax": 0.00902888,
+      "aboveCleanBackgroundMax": "1/3",
+      "aboveAllMusicNegMax": "0/3",
+      "musicThreshold": 0.6495769,
+      "detectedAtCalThreshold": 0
+     }
+    },
+    "mixed": {
+     "mixed-wind-rain": {
+      "n": 4,
+      "labels": [
+       "rain",
+       "wind"
+      ],
+      "bothDetected": 0
+     },
+     "mixed-rain-speech": {
+      "n": 4,
+      "labels": [
+       "rain",
+       "speech"
+      ],
+      "bothDetected": 0
+     },
+     "mixed-wind-music": {
+      "n": 4,
+      "labels": [
+       "music",
+       "wind"
+      ],
+      "bothDetected": 0
+     }
+    },
+    "qualityRejected": {
+     "cal": 2,
+     "test": 6,
+     "testScenarios": [
+      "clipped-low-quality",
+      "digital-silence",
+      "duration-coverage",
+      "very-low-level-quality"
+     ]
+    }
+   }
+  },
+  "ced-tiny-int8-t1-w2": {
+   "validation": {
+    "lines": 126,
+    "scoredWindows": 1000,
+    "issues": [
+     "prob-sum 1.00203867",
+     "prob-sum 1.00204233",
+     "prob-sum 1.00268101",
+     "prob-sum 1.00274641",
+     "prob-sum 1.00310774",
+     "prob-sum 1.00346494",
+     "prob-sum 1.0035966",
+     "prob-sum 1.00491137",
+     "prob-sum 1.00554019",
+     "prob-sum 1.00582273",
+     "prob-sum 1.00728838",
+     "prob-sum 1.0081986",
+     "prob-sum 1.0102397",
+     "prob-sum 1.01094519",
+     "prob-sum 1.01129972",
+     "prob-sum 1.01197595",
+     "prob-sum 1.01241455",
+     "prob-sum 1.01341847",
+     "prob-sum 1.01345445",
+     "prob-sum 1.01485604"
+    ],
+    "issueCount": 794
+   },
+   "r5": {
+    "rows": {
+     "cal": 39,
+     "test": 87
+    },
+    "perGroup": {
+     "wind": {
+      "apTest": 0.524706,
+      "apCal": 0.419958,
+      "testSupport": 21,
+      "thresholdCal": null,
+      "test": {
+       "threshold": null,
+       "predictedPositive": 0,
+       "note": "no calibration threshold meets precision floor"
+      }
+     },
+     "rain": {
+      "apTest": 0.747707,
+      "apCal": 0.896566,
+      "testSupport": 34,
+      "thresholdCal": 0.00480628,
+      "test": {
+       "threshold": 0.00480628,
+       "tp": 8,
+       "fp": 2,
+       "fn": 26,
+       "tn": 47,
+       "unknown": 13,
+       "precision": 0.8,
+       "recall": 0.235
+      }
+     },
+     "water": {
+      "apTest": 0.560847,
+      "apCal": 0.501515,
+      "testSupport": 6,
+      "thresholdCal": 0.36477029,
+      "test": {
+       "threshold": 0.36477029,
+       "tp": 1,
+       "fp": 0,
+       "fn": 5,
+       "tn": 68,
+       "unknown": 13,
+       "precision": 1.0,
+       "recall": 0.167
+      }
+     },
+     "speech": {
+      "apTest": 1.0,
+      "apCal": 1.0,
+      "testSupport": 10,
+      "thresholdCal": 0.58527213,
+      "test": {
+       "threshold": 0.58527213,
+       "tp": 7,
+       "fp": 0,
+       "fn": 3,
+       "tn": 66,
+       "unknown": 13,
+       "precision": 1.0,
+       "recall": 0.7
+      }
+     },
+     "music": {
+      "apTest": 0.771329,
+      "apCal": 1.0,
+      "testSupport": 32,
+      "thresholdCal": 0.61837131,
+      "test": {
+       "threshold": 0.61837131,
+       "tp": 12,
+       "fp": 0,
+       "fn": 20,
+       "tn": 48,
+       "unknown": 13,
+       "precision": 1.0,
+       "recall": 0.375
+      }
+     },
+     "other": {
+      "apTest": 0.817857,
+      "apCal": 1.0,
+      "testSupport": 6,
+      "thresholdCal": 0.20320415,
+      "test": {
+       "threshold": 0.20320415,
+       "tp": 4,
+       "fp": 1,
+       "fn": 2,
+       "tn": 67,
+       "unknown": 13,
+       "precision": 0.8,
+       "recall": 0.667
+      }
+     }
+    },
+    "weakBackgroundMusic": {
+     "-12": {
+      "n": 3,
+      "musicScoreMin": 0.25777042,
+      "musicScoreMedian": 0.268,
+      "musicScoreMax": 0.31888354,
+      "cleanBackgroundMusicScoreP50": 0.078,
+      "cleanBackgroundMusicScoreMax": 0.11312619,
+      "aboveCleanBackgroundMax": "3/3",
+      "aboveAllMusicNegMax": "0/3",
+      "musicThreshold": 0.61837131,
+      "detectedAtCalThreshold": 0
+     },
+     "-18": {
+      "n": 4,
+      "musicScoreMin": 0.08921263,
+      "musicScoreMedian": 0.267,
+      "musicScoreMax": 0.31444395,
+      "cleanBackgroundMusicScoreP50": 0.078,
+      "cleanBackgroundMusicScoreMax": 0.11312619,
+      "aboveCleanBackgroundMax": "3/4",
+      "aboveAllMusicNegMax": "0/4",
+      "musicThreshold": 0.61837131,
+      "detectedAtCalThreshold": 0
+     },
+     "-24": {
+      "n": 3,
+      "musicScoreMin": 0.07756528,
+      "musicScoreMedian": 0.111,
+      "musicScoreMax": 0.11950722,
+      "cleanBackgroundMusicScoreP50": 0.078,
+      "cleanBackgroundMusicScoreMax": 0.11312619,
+      "aboveCleanBackgroundMax": "1/3",
+      "aboveAllMusicNegMax": "0/3",
+      "musicThreshold": 0.61837131,
+      "detectedAtCalThreshold": 0
+     },
+     "-30": {
+      "n": 1,
+      "musicScoreMin": 0.08867565,
+      "musicScoreMedian": 0.089,
+      "musicScoreMax": 0.08867565,
+      "cleanBackgroundMusicScoreP50": 0.078,
+      "cleanBackgroundMusicScoreMax": 0.11312619,
+      "aboveCleanBackgroundMax": "0/1",
+      "aboveAllMusicNegMax": "0/1",
+      "musicThreshold": 0.61837131,
+      "detectedAtCalThreshold": 0
+     },
+     "-36": {
+      "n": 3,
+      "musicScoreMin": 0.08254969,
+      "musicScoreMedian": 0.091,
+      "musicScoreMax": 0.09630123,
+      "cleanBackgroundMusicScoreP50": 0.078,
+      "cleanBackgroundMusicScoreMax": 0.11312619,
+      "aboveCleanBackgroundMax": "0/3",
+      "aboveAllMusicNegMax": "0/3",
+      "musicThreshold": 0.61837131,
+      "detectedAtCalThreshold": 0
+     }
+    },
+    "mixed": {
+     "mixed-wind-rain": {
+      "n": 4,
+      "labels": [
+       "rain",
+       "wind"
+      ],
+      "bothDetected": 0
+     },
+     "mixed-rain-speech": {
+      "n": 4,
+      "labels": [
+       "rain",
+       "speech"
+      ],
+      "bothDetected": 1
+     },
+     "mixed-wind-music": {
+      "n": 4,
+      "labels": [
+       "music",
+       "wind"
+      ],
+      "bothDetected": 0
+     }
+    },
+    "qualityRejected": {
+     "cal": 2,
+     "test": 6,
+     "testScenarios": [
+      "clipped-low-quality",
+      "digital-silence",
+      "duration-coverage",
+      "very-low-level-quality"
+     ]
+    }
+   },
+   "h48Style": {
+    "rows": {
+     "cal": 37,
+     "test": 81
+    },
+    "perGroup": {
+     "wind": {
+      "apTest": 0.544722,
+      "apCal": 0.419958,
+      "testSupport": 20,
+      "thresholdCal": null,
+      "test": {
+       "threshold": null,
+       "predictedPositive": 0,
+       "note": "no calibration threshold meets precision floor"
+      }
+     },
+     "rain": {
+      "apTest": 0.750786,
+      "apCal": 0.896566,
+      "testSupport": 34,
+      "thresholdCal": 0.00480628,
+      "test": {
+       "threshold": 0.00480628,
+       "tp": 8,
+       "fp": 2,
+       "fn": 26,
+       "tn": 42,
+       "unknown": 12,
+       "precision": 0.8,
+       "recall": 0.235
+      }
+     },
+     "water": {
+      "apTest": 0.560847,
+      "apCal": 0.501515,
+      "testSupport": 6,
+      "thresholdCal": 0.36477029,
+      "test": {
+       "threshold": 0.36477029,
+       "tp": 1,
+       "fp": 0,
+       "fn": 5,
+       "tn": 63,
+       "unknown": 12,
+       "precision": 1.0,
+       "recall": 0.167
+      }
+     },
+     "speech": {
+      "apTest": 1.0,
+      "apCal": 1.0,
+      "testSupport": 10,
+      "thresholdCal": 0.58527213,
+      "test": {
+       "threshold": 0.58527213,
+       "tp": 7,
+       "fp": 0,
+       "fn": 3,
+       "tn": 61,
+       "unknown": 12,
+       "precision": 1.0,
+       "recall": 0.7
+      }
+     },
+     "music": {
+      "apTest": 0.786774,
+      "apCal": 1.0,
+      "testSupport": 32,
+      "thresholdCal": 0.61837131,
+      "test": {
+       "threshold": 0.61837131,
+       "tp": 12,
+       "fp": 0,
+       "fn": 20,
+       "tn": 43,
+       "unknown": 12,
+       "precision": 1.0,
+       "recall": 0.375
+      }
+     },
+     "other": {
+      "apTest": 1.0,
+      "apCal": 1.0,
+      "testSupport": 6,
+      "thresholdCal": 0.20320415,
+      "test": {
+       "threshold": 0.20320415,
+       "tp": 4,
+       "fp": 0,
+       "fn": 2,
+       "tn": 63,
+       "unknown": 12,
+       "precision": 1.0,
+       "recall": 0.667
+      }
+     }
+    },
+    "weakBackgroundMusic": {
+     "-12": {
+      "n": 3,
+      "musicScoreMin": 0.25777042,
+      "musicScoreMedian": 0.268,
+      "musicScoreMax": 0.31888354,
+      "cleanBackgroundMusicScoreP50": 0.078,
+      "cleanBackgroundMusicScoreMax": 0.11312619,
+      "aboveCleanBackgroundMax": "3/3",
+      "aboveAllMusicNegMax": "0/3",
+      "musicThreshold": 0.61837131,
+      "detectedAtCalThreshold": 0
+     },
+     "-18": {
+      "n": 4,
+      "musicScoreMin": 0.08921263,
+      "musicScoreMedian": 0.267,
+      "musicScoreMax": 0.31444395,
+      "cleanBackgroundMusicScoreP50": 0.078,
+      "cleanBackgroundMusicScoreMax": 0.11312619,
+      "aboveCleanBackgroundMax": "3/4",
+      "aboveAllMusicNegMax": "0/4",
+      "musicThreshold": 0.61837131,
+      "detectedAtCalThreshold": 0
+     },
+     "-24": {
+      "n": 3,
+      "musicScoreMin": 0.07756528,
+      "musicScoreMedian": 0.111,
+      "musicScoreMax": 0.11950722,
+      "cleanBackgroundMusicScoreP50": 0.078,
+      "cleanBackgroundMusicScoreMax": 0.11312619,
+      "aboveCleanBackgroundMax": "1/3",
+      "aboveAllMusicNegMax": "0/3",
+      "musicThreshold": 0.61837131,
+      "detectedAtCalThreshold": 0
+     },
+     "-30": {
+      "n": 1,
+      "musicScoreMin": 0.08867565,
+      "musicScoreMedian": 0.089,
+      "musicScoreMax": 0.08867565,
+      "cleanBackgroundMusicScoreP50": 0.078,
+      "cleanBackgroundMusicScoreMax": 0.11312619,
+      "aboveCleanBackgroundMax": "0/1",
+      "aboveAllMusicNegMax": "0/1",
+      "musicThreshold": 0.61837131,
+      "detectedAtCalThreshold": 0
+     },
+     "-36": {
+      "n": 3,
+      "musicScoreMin": 0.08254969,
+      "musicScoreMedian": 0.091,
+      "musicScoreMax": 0.09630123,
+      "cleanBackgroundMusicScoreP50": 0.078,
+      "cleanBackgroundMusicScoreMax": 0.11312619,
+      "aboveCleanBackgroundMax": "0/3",
+      "aboveAllMusicNegMax": "0/3",
+      "musicThreshold": 0.61837131,
+      "detectedAtCalThreshold": 0
+     }
+    },
+    "mixed": {
+     "mixed-wind-rain": {
+      "n": 4,
+      "labels": [
+       "rain",
+       "wind"
+      ],
+      "bothDetected": 0
+     },
+     "mixed-rain-speech": {
+      "n": 4,
+      "labels": [
+       "rain",
+       "speech"
+      ],
+      "bothDetected": 1
+     },
+     "mixed-wind-music": {
+      "n": 4,
+      "labels": [
+       "music",
+       "wind"
+      ],
+      "bothDetected": 0
+     }
+    },
+    "qualityRejected": {
+     "cal": 2,
+     "test": 6,
+     "testScenarios": [
+      "clipped-low-quality",
+      "digital-silence",
+      "duration-coverage",
+      "very-low-level-quality"
+     ]
+    }
+   }
+  },
+  "ced-mini-int8-t1-w2": {
+   "validation": {
+    "lines": 126,
+    "scoredWindows": 1000,
+    "issues": [
+     "prob-sum 1.00056174",
+     "prob-sum 1.00065954",
+     "prob-sum 1.0056016700000001",
+     "prob-sum 1.00747419",
+     "prob-sum 1.0084131299999999",
+     "prob-sum 1.00901258",
+     "prob-sum 1.01008887",
+     "prob-sum 1.0116374399999999",
+     "prob-sum 1.01250681",
+     "prob-sum 1.01255647",
+     "prob-sum 1.0132991",
+     "prob-sum 1.01340007",
+     "prob-sum 1.01414775",
+     "prob-sum 1.01644566",
+     "prob-sum 1.01700715",
+     "prob-sum 1.01825163",
+     "prob-sum 1.01967173",
+     "prob-sum 1.01987042",
+     "prob-sum 1.02171324",
+     "prob-sum 1.02257808"
+    ],
+    "issueCount": 834
+   },
+   "r5": {
+    "rows": {
+     "cal": 39,
+     "test": 87
+    },
+    "perGroup": {
+     "wind": {
+      "apTest": 0.445996,
+      "apCal": 0.472996,
+      "testSupport": 21,
+      "thresholdCal": null,
+      "test": {
+       "threshold": null,
+       "predictedPositive": 0,
+       "note": "no calibration threshold meets precision floor"
+      }
+     },
+     "rain": {
+      "apTest": 0.681505,
+      "apCal": 0.714516,
+      "testSupport": 34,
+      "thresholdCal": 0.00801691,
+      "test": {
+       "threshold": 0.00801691,
+       "tp": 1,
+       "fp": 1,
+       "fn": 33,
+       "tn": 48,
+       "unknown": 13,
+       "precision": 0.5,
+       "recall": 0.029
+      }
+     },
+     "water": {
+      "apTest": 0.37138,
+      "apCal": 0.317399,
+      "testSupport": 6,
+      "thresholdCal": null,
+      "test": {
+       "threshold": null,
+       "predictedPositive": 0,
+       "note": "no calibration threshold meets precision floor"
+      }
+     },
+     "speech": {
+      "apTest": 1.0,
+      "apCal": 1.0,
+      "testSupport": 10,
+      "thresholdCal": 0.4673906,
+      "test": {
+       "threshold": 0.4673906,
+       "tp": 7,
+       "fp": 0,
+       "fn": 3,
+       "tn": 66,
+       "unknown": 13,
+       "precision": 1.0,
+       "recall": 0.7
+      }
+     },
+     "music": {
+      "apTest": 0.740244,
+      "apCal": 1.0,
+      "testSupport": 32,
+      "thresholdCal": 0.76686764,
+      "test": {
+       "threshold": 0.76686764,
+       "tp": 11,
+       "fp": 0,
+       "fn": 21,
+       "tn": 48,
+       "unknown": 13,
+       "precision": 1.0,
+       "recall": 0.344
+      }
+     },
+     "other": {
+      "apTest": 0.817857,
+      "apCal": 1.0,
+      "testSupport": 6,
+      "thresholdCal": 0.18395039,
+      "test": {
+       "threshold": 0.18395039,
+       "tp": 6,
+       "fp": 1,
+       "fn": 0,
+       "tn": 67,
+       "unknown": 13,
+       "precision": 0.857,
+       "recall": 1.0
+      }
+     }
+    },
+    "weakBackgroundMusic": {
+     "-12": {
+      "n": 3,
+      "musicScoreMin": 0.1962496,
+      "musicScoreMedian": 0.228,
+      "musicScoreMax": 0.2450543,
+      "cleanBackgroundMusicScoreP50": 0.027,
+      "cleanBackgroundMusicScoreMax": 0.07046524,
+      "aboveCleanBackgroundMax": "3/3",
+      "aboveAllMusicNegMax": "0/3",
+      "musicThreshold": 0.76686764,
+      "detectedAtCalThreshold": 0
+     },
+     "-18": {
+      "n": 4,
+      "musicScoreMin": 0.03271198,
+      "musicScoreMedian": 0.076,
+      "musicScoreMax": 0.10510656,
+      "cleanBackgroundMusicScoreP50": 0.027,
+      "cleanBackgroundMusicScoreMax": 0.07046524,
+      "aboveCleanBackgroundMax": "3/4",
+      "aboveAllMusicNegMax": "0/4",
+      "musicThreshold": 0.76686764,
+      "detectedAtCalThreshold": 0
+     },
+     "-24": {
+      "n": 3,
+      "musicScoreMin": 0.03161231,
+      "musicScoreMedian": 0.045,
+      "musicScoreMax": 0.06517315,
+      "cleanBackgroundMusicScoreP50": 0.027,
+      "cleanBackgroundMusicScoreMax": 0.07046524,
+      "aboveCleanBackgroundMax": "0/3",
+      "aboveAllMusicNegMax": "0/3",
+      "musicThreshold": 0.76686764,
+      "detectedAtCalThreshold": 0
+     },
+     "-30": {
+      "n": 1,
+      "musicScoreMin": 0.06526592,
+      "musicScoreMedian": 0.065,
+      "musicScoreMax": 0.06526592,
+      "cleanBackgroundMusicScoreP50": 0.027,
+      "cleanBackgroundMusicScoreMax": 0.07046524,
+      "aboveCleanBackgroundMax": "0/1",
+      "aboveAllMusicNegMax": "0/1",
+      "musicThreshold": 0.76686764,
+      "detectedAtCalThreshold": 0
+     },
+     "-36": {
+      "n": 3,
+      "musicScoreMin": 0.02444163,
+      "musicScoreMedian": 0.029,
+      "musicScoreMax": 0.062619,
+      "cleanBackgroundMusicScoreP50": 0.027,
+      "cleanBackgroundMusicScoreMax": 0.07046524,
+      "aboveCleanBackgroundMax": "0/3",
+      "aboveAllMusicNegMax": "0/3",
+      "musicThreshold": 0.76686764,
+      "detectedAtCalThreshold": 0
+     }
+    },
+    "mixed": {
+     "mixed-wind-rain": {
+      "n": 4,
+      "labels": [
+       "rain",
+       "wind"
+      ],
+      "bothDetected": 0
+     },
+     "mixed-rain-speech": {
+      "n": 4,
+      "labels": [
+       "rain",
+       "speech"
+      ],
+      "bothDetected": 1
+     },
+     "mixed-wind-music": {
+      "n": 4,
+      "labels": [
+       "music",
+       "wind"
+      ],
+      "bothDetected": 0
+     }
+    },
+    "qualityRejected": {
+     "cal": 2,
+     "test": 6,
+     "testScenarios": [
+      "clipped-low-quality",
+      "digital-silence",
+      "duration-coverage",
+      "very-low-level-quality"
+     ]
+    }
+   },
+   "h48Style": {
+    "rows": {
+     "cal": 37,
+     "test": 81
+    },
+    "perGroup": {
+     "wind": {
+      "apTest": 0.476214,
+      "apCal": 0.472996,
+      "testSupport": 20,
+      "thresholdCal": null,
+      "test": {
+       "threshold": null,
+       "predictedPositive": 0,
+       "note": "no calibration threshold meets precision floor"
+      }
+     },
+     "rain": {
+      "apTest": 0.689204,
+      "apCal": 0.714516,
+      "testSupport": 34,
+      "thresholdCal": 0.00801691,
+      "test": {
+       "threshold": 0.00801691,
+       "tp": 1,
+       "fp": 1,
+       "fn": 33,
+       "tn": 43,
+       "unknown": 12,
+       "precision": 0.5,
+       "recall": 0.029
+      }
+     },
+     "water": {
+      "apTest": 0.37138,
+      "apCal": 0.317399,
+      "testSupport": 6,
+      "thresholdCal": null,
+      "test": {
+       "threshold": null,
+       "predictedPositive": 0,
+       "note": "no calibration threshold meets precision floor"
+      }
+     },
+     "speech": {
+      "apTest": 1.0,
+      "apCal": 1.0,
+      "testSupport": 10,
+      "thresholdCal": 0.4673906,
+      "test": {
+       "threshold": 0.4673906,
+       "tp": 7,
+       "fp": 0,
+       "fn": 3,
+       "tn": 61,
+       "unknown": 12,
+       "precision": 1.0,
+       "recall": 0.7
+      }
+     },
+     "music": {
+      "apTest": 0.759871,
+      "apCal": 1.0,
+      "testSupport": 32,
+      "thresholdCal": 0.76686764,
+      "test": {
+       "threshold": 0.76686764,
+       "tp": 11,
+       "fp": 0,
+       "fn": 21,
+       "tn": 43,
+       "unknown": 12,
+       "precision": 1.0,
+       "recall": 0.344
+      }
+     },
+     "other": {
+      "apTest": 1.0,
+      "apCal": 1.0,
+      "testSupport": 6,
+      "thresholdCal": 0.18395039,
+      "test": {
+       "threshold": 0.18395039,
+       "tp": 6,
+       "fp": 0,
+       "fn": 0,
+       "tn": 63,
+       "unknown": 12,
+       "precision": 1.0,
+       "recall": 1.0
+      }
+     }
+    },
+    "weakBackgroundMusic": {
+     "-12": {
+      "n": 3,
+      "musicScoreMin": 0.1962496,
+      "musicScoreMedian": 0.228,
+      "musicScoreMax": 0.2450543,
+      "cleanBackgroundMusicScoreP50": 0.027,
+      "cleanBackgroundMusicScoreMax": 0.07046524,
+      "aboveCleanBackgroundMax": "3/3",
+      "aboveAllMusicNegMax": "0/3",
+      "musicThreshold": 0.76686764,
+      "detectedAtCalThreshold": 0
+     },
+     "-18": {
+      "n": 4,
+      "musicScoreMin": 0.03271198,
+      "musicScoreMedian": 0.076,
+      "musicScoreMax": 0.10510656,
+      "cleanBackgroundMusicScoreP50": 0.027,
+      "cleanBackgroundMusicScoreMax": 0.07046524,
+      "aboveCleanBackgroundMax": "3/4",
+      "aboveAllMusicNegMax": "0/4",
+      "musicThreshold": 0.76686764,
+      "detectedAtCalThreshold": 0
+     },
+     "-24": {
+      "n": 3,
+      "musicScoreMin": 0.03161231,
+      "musicScoreMedian": 0.045,
+      "musicScoreMax": 0.06517315,
+      "cleanBackgroundMusicScoreP50": 0.027,
+      "cleanBackgroundMusicScoreMax": 0.07046524,
+      "aboveCleanBackgroundMax": "0/3",
+      "aboveAllMusicNegMax": "0/3",
+      "musicThreshold": 0.76686764,
+      "detectedAtCalThreshold": 0
+     },
+     "-30": {
+      "n": 1,
+      "musicScoreMin": 0.06526592,
+      "musicScoreMedian": 0.065,
+      "musicScoreMax": 0.06526592,
+      "cleanBackgroundMusicScoreP50": 0.027,
+      "cleanBackgroundMusicScoreMax": 0.07046524,
+      "aboveCleanBackgroundMax": "0/1",
+      "aboveAllMusicNegMax": "0/1",
+      "musicThreshold": 0.76686764,
+      "detectedAtCalThreshold": 0
+     },
+     "-36": {
+      "n": 3,
+      "musicScoreMin": 0.02444163,
+      "musicScoreMedian": 0.029,
+      "musicScoreMax": 0.062619,
+      "cleanBackgroundMusicScoreP50": 0.027,
+      "cleanBackgroundMusicScoreMax": 0.07046524,
+      "aboveCleanBackgroundMax": "0/3",
+      "aboveAllMusicNegMax": "0/3",
+      "musicThreshold": 0.76686764,
+      "detectedAtCalThreshold": 0
+     }
+    },
+    "mixed": {
+     "mixed-wind-rain": {
+      "n": 4,
+      "labels": [
+       "rain",
+       "wind"
+      ],
+      "bothDetected": 0
+     },
+     "mixed-rain-speech": {
+      "n": 4,
+      "labels": [
+       "rain",
+       "speech"
+      ],
+      "bothDetected": 1
+     },
+     "mixed-wind-music": {
+      "n": 4,
+      "labels": [
+       "music",
+       "wind"
+      ],
+      "bothDetected": 0
+     }
+    },
+    "qualityRejected": {
+     "cal": 2,
+     "test": 6,
+     "testScenarios": [
+      "clipped-low-quality",
+      "digital-silence",
+      "duration-coverage",
+      "very-low-level-quality"
+     ]
+    }
+   }
+  },
+  "ced-small-int8-t1-w2": {
+   "validation": {
+    "lines": 126,
+    "scoredWindows": 1000,
+    "issues": [
+     "prob-sum 1.00017345",
+     "prob-sum 1.00143888",
+     "prob-sum 1.00168668",
+     "prob-sum 1.00251045",
+     "prob-sum 1.00330277",
+     "prob-sum 1.00398779",
+     "prob-sum 1.00411565",
+     "prob-sum 1.00672295",
+     "prob-sum 1.00832265",
+     "prob-sum 1.00894586",
+     "prob-sum 1.01119473",
+     "prob-sum 1.01227713",
+     "prob-sum 1.01440114",
+     "prob-sum 1.01453042",
+     "prob-sum 1.01659561",
+     "prob-sum 1.01752474",
+     "prob-sum 1.01807889",
+     "prob-sum 1.01841337",
+     "prob-sum 1.02455219",
+     "prob-sum 1.02479163"
+    ],
+    "issueCount": 853
+   },
+   "r5": {
+    "rows": {
+     "cal": 39,
+     "test": 87
+    },
+    "perGroup": {
+     "wind": {
+      "apTest": 0.46136,
+      "apCal": 0.478157,
+      "testSupport": 21,
+      "thresholdCal": null,
+      "test": {
+       "threshold": null,
+       "predictedPositive": 0,
+       "note": "no calibration threshold meets precision floor"
+      }
+     },
+     "rain": {
+      "apTest": 0.59135,
+      "apCal": 0.645536,
+      "testSupport": 34,
+      "thresholdCal": null,
+      "test": {
+       "threshold": null,
+       "predictedPositive": 0,
+       "note": "no calibration threshold meets precision floor"
+      }
+     },
+     "water": {
+      "apTest": 0.84329,
+      "apCal": 0.6,
+      "testSupport": 6,
+      "thresholdCal": 0.25821275,
+      "test": {
+       "threshold": 0.25821275,
+       "tp": 0,
+       "fp": 0,
+       "fn": 6,
+       "tn": 68,
+       "unknown": 13,
+       "precision": null,
+       "recall": 0.0
+      }
+     },
+     "speech": {
+      "apTest": 1.0,
+      "apCal": 1.0,
+      "testSupport": 10,
+      "thresholdCal": 0.5185023,
+      "test": {
+       "threshold": 0.5185023,
+       "tp": 7,
+       "fp": 0,
+       "fn": 3,
+       "tn": 66,
+       "unknown": 13,
+       "precision": 1.0,
+       "recall": 0.7
+      }
+     },
+     "music": {
+      "apTest": 0.666579,
+      "apCal": 0.912925,
+      "testSupport": 32,
+      "thresholdCal": 0.83789009,
+      "test": {
+       "threshold": 0.83789009,
+       "tp": 7,
+       "fp": 0,
+       "fn": 25,
+       "tn": 48,
+       "unknown": 13,
+       "precision": 1.0,
+       "recall": 0.219
+      }
+     },
+     "other": {
+      "apTest": 0.948413,
+      "apCal": 1.0,
+      "testSupport": 6,
+      "thresholdCal": 0.17432964,
+      "test": {
+       "threshold": 0.17432964,
+       "tp": 4,
+       "fp": 0,
+       "fn": 2,
+       "tn": 68,
+       "unknown": 13,
+       "precision": 1.0,
+       "recall": 0.667
+      }
+     }
+    },
+    "weakBackgroundMusic": {
+     "-12": {
+      "n": 3,
+      "musicScoreMin": 0.1653676,
+      "musicScoreMedian": 0.202,
+      "musicScoreMax": 0.20378867,
+      "cleanBackgroundMusicScoreP50": 0.039,
+      "cleanBackgroundMusicScoreMax": 0.07470211,
+      "aboveCleanBackgroundMax": "3/3",
+      "aboveAllMusicNegMax": "0/3",
+      "musicThreshold": 0.83789009,
+      "detectedAtCalThreshold": 0
+     },
+     "-18": {
+      "n": 4,
+      "musicScoreMin": 0.03992021,
+      "musicScoreMedian": 0.07,
+      "musicScoreMax": 0.09941089,
+      "cleanBackgroundMusicScoreP50": 0.039,
+      "cleanBackgroundMusicScoreMax": 0.07470211,
+      "aboveCleanBackgroundMax": "1/4",
+      "aboveAllMusicNegMax": "0/4",
+      "musicThreshold": 0.83789009,
+      "detectedAtCalThreshold": 0
+     },
+     "-24": {
+      "n": 3,
+      "musicScoreMin": 0.03055975,
+      "musicScoreMedian": 0.041,
+      "musicScoreMax": 0.0422599,
+      "cleanBackgroundMusicScoreP50": 0.039,
+      "cleanBackgroundMusicScoreMax": 0.07470211,
+      "aboveCleanBackgroundMax": "0/3",
+      "aboveAllMusicNegMax": "0/3",
+      "musicThreshold": 0.83789009,
+      "detectedAtCalThreshold": 0
+     },
+     "-30": {
+      "n": 1,
+      "musicScoreMin": 0.04236761,
+      "musicScoreMedian": 0.042,
+      "musicScoreMax": 0.04236761,
+      "cleanBackgroundMusicScoreP50": 0.039,
+      "cleanBackgroundMusicScoreMax": 0.07470211,
+      "aboveCleanBackgroundMax": "0/1",
+      "aboveAllMusicNegMax": "0/1",
+      "musicThreshold": 0.83789009,
+      "detectedAtCalThreshold": 0
+     },
+     "-36": {
+      "n": 3,
+      "musicScoreMin": 0.02243838,
+      "musicScoreMedian": 0.035,
+      "musicScoreMax": 0.04585367,
+      "cleanBackgroundMusicScoreP50": 0.039,
+      "cleanBackgroundMusicScoreMax": 0.07470211,
+      "aboveCleanBackgroundMax": "0/3",
+      "aboveAllMusicNegMax": "0/3",
+      "musicThreshold": 0.83789009,
+      "detectedAtCalThreshold": 0
+     }
+    },
+    "mixed": {
+     "mixed-wind-rain": {
+      "n": 4,
+      "labels": [
+       "rain",
+       "wind"
+      ],
+      "bothDetected": 0
+     },
+     "mixed-rain-speech": {
+      "n": 4,
+      "labels": [
+       "rain",
+       "speech"
+      ],
+      "bothDetected": 0
+     },
+     "mixed-wind-music": {
+      "n": 4,
+      "labels": [
+       "music",
+       "wind"
+      ],
+      "bothDetected": 0
+     }
+    },
+    "qualityRejected": {
+     "cal": 2,
+     "test": 6,
+     "testScenarios": [
+      "clipped-low-quality",
+      "digital-silence",
+      "duration-coverage",
+      "very-low-level-quality"
+     ]
+    }
+   },
+   "h48Style": {
+    "rows": {
+     "cal": 37,
+     "test": 81
+    },
+    "perGroup": {
+     "wind": {
+      "apTest": 0.493538,
+      "apCal": 0.478157,
+      "testSupport": 20,
+      "thresholdCal": null,
+      "test": {
+       "threshold": null,
+       "predictedPositive": 0,
+       "note": "no calibration threshold meets precision floor"
+      }
+     },
+     "rain": {
+      "apTest": 0.60129,
+      "apCal": 0.645536,
+      "testSupport": 34,
+      "thresholdCal": null,
+      "test": {
+       "threshold": null,
+       "predictedPositive": 0,
+       "note": "no calibration threshold meets precision floor"
+      }
+     },
+     "water": {
+      "apTest": 0.84329,
+      "apCal": 0.6,
+      "testSupport": 6,
+      "thresholdCal": 0.25821275,
+      "test": {
+       "threshold": 0.25821275,
+       "tp": 0,
+       "fp": 0,
+       "fn": 6,
+       "tn": 63,
+       "unknown": 12,
+       "precision": null,
+       "recall": 0.0
+      }
+     },
+     "speech": {
+      "apTest": 1.0,
+      "apCal": 1.0,
+      "testSupport": 10,
+      "thresholdCal": 0.5185023,
+      "test": {
+       "threshold": 0.5185023,
+       "tp": 7,
+       "fp": 0,
+       "fn": 3,
+       "tn": 61,
+       "unknown": 12,
+       "precision": 1.0,
+       "recall": 0.7
+      }
+     },
+     "music": {
+      "apTest": 0.687539,
+      "apCal": 0.912925,
+      "testSupport": 32,
+      "thresholdCal": 0.83789009,
+      "test": {
+       "threshold": 0.83789009,
+       "tp": 7,
+       "fp": 0,
+       "fn": 25,
+       "tn": 43,
+       "unknown": 12,
+       "precision": 1.0,
+       "recall": 0.219
+      }
+     },
+     "other": {
+      "apTest": 1.0,
+      "apCal": 1.0,
+      "testSupport": 6,
+      "thresholdCal": 0.17432964,
+      "test": {
+       "threshold": 0.17432964,
+       "tp": 4,
+       "fp": 0,
+       "fn": 2,
+       "tn": 63,
+       "unknown": 12,
+       "precision": 1.0,
+       "recall": 0.667
+      }
+     }
+    },
+    "weakBackgroundMusic": {
+     "-12": {
+      "n": 3,
+      "musicScoreMin": 0.1653676,
+      "musicScoreMedian": 0.202,
+      "musicScoreMax": 0.20378867,
+      "cleanBackgroundMusicScoreP50": 0.039,
+      "cleanBackgroundMusicScoreMax": 0.07470211,
+      "aboveCleanBackgroundMax": "3/3",
+      "aboveAllMusicNegMax": "0/3",
+      "musicThreshold": 0.83789009,
+      "detectedAtCalThreshold": 0
+     },
+     "-18": {
+      "n": 4,
+      "musicScoreMin": 0.03992021,
+      "musicScoreMedian": 0.07,
+      "musicScoreMax": 0.09941089,
+      "cleanBackgroundMusicScoreP50": 0.039,
+      "cleanBackgroundMusicScoreMax": 0.07470211,
+      "aboveCleanBackgroundMax": "1/4",
+      "aboveAllMusicNegMax": "0/4",
+      "musicThreshold": 0.83789009,
+      "detectedAtCalThreshold": 0
+     },
+     "-24": {
+      "n": 3,
+      "musicScoreMin": 0.03055975,
+      "musicScoreMedian": 0.041,
+      "musicScoreMax": 0.0422599,
+      "cleanBackgroundMusicScoreP50": 0.039,
+      "cleanBackgroundMusicScoreMax": 0.07470211,
+      "aboveCleanBackgroundMax": "0/3",
+      "aboveAllMusicNegMax": "0/3",
+      "musicThreshold": 0.83789009,
+      "detectedAtCalThreshold": 0
+     },
+     "-30": {
+      "n": 1,
+      "musicScoreMin": 0.04236761,
+      "musicScoreMedian": 0.042,
+      "musicScoreMax": 0.04236761,
+      "cleanBackgroundMusicScoreP50": 0.039,
+      "cleanBackgroundMusicScoreMax": 0.07470211,
+      "aboveCleanBackgroundMax": "0/1",
+      "aboveAllMusicNegMax": "0/1",
+      "musicThreshold": 0.83789009,
+      "detectedAtCalThreshold": 0
+     },
+     "-36": {
+      "n": 3,
+      "musicScoreMin": 0.02243838,
+      "musicScoreMedian": 0.035,
+      "musicScoreMax": 0.04585367,
+      "cleanBackgroundMusicScoreP50": 0.039,
+      "cleanBackgroundMusicScoreMax": 0.07470211,
+      "aboveCleanBackgroundMax": "0/3",
+      "aboveAllMusicNegMax": "0/3",
+      "musicThreshold": 0.83789009,
+      "detectedAtCalThreshold": 0
+     }
+    },
+    "mixed": {
+     "mixed-wind-rain": {
+      "n": 4,
+      "labels": [
+       "rain",
+       "wind"
+      ],
+      "bothDetected": 0
+     },
+     "mixed-rain-speech": {
+      "n": 4,
+      "labels": [
+       "rain",
+       "speech"
+      ],
+      "bothDetected": 0
+     },
+     "mixed-wind-music": {
+      "n": 4,
+      "labels": [
+       "music",
+       "wind"
+      ],
+      "bothDetected": 0
+     }
+    },
+    "qualityRejected": {
+     "cal": 2,
+     "test": 6,
+     "testScenarios": [
+      "clipped-low-quality",
+      "digital-silence",
+      "duration-coverage",
+      "very-low-level-quality"
+     ]
+    }
+   }
+  }
+ },
+ "comparisons": {
+  "zipformer-small-int8-t1-w10": [],
+  "ced-tiny-int8-t1-w10": [],
+  "ced-mini-int8-t1-w10": [],
+  "ced-small-int8-t1-w10": [],
+  "zipformer-small-int8-t1-w5": [],
+  "ced-tiny-int8-t1-w5": [],
+  "ced-mini-int8-t1-w5": [
+   "music.test.recall: agg=0.313 mine=0.312"
+  ],
+  "ced-small-int8-t1-w5": [],
+  "zipformer-small-int8-t1-w2": [
+   "music.test.recall: agg=0.313 mine=0.312"
+  ],
+  "ced-tiny-int8-t1-w2": [],
+  "ced-mini-int8-t1-w2": [],
+  "ced-small-int8-t1-w2": []
+ },
+ "waterNoAlias": {
+  "zipformer-small-int8-t1-w10": {
+   "waterPosWithAlias": 6,
+   "apWithAlias": 1.0,
+   "apWithoutAlias": null
+  },
+  "ced-tiny-int8-t1-w10": {
+   "waterPosWithAlias": 6,
+   "apWithAlias": 0.396513,
+   "apWithoutAlias": null
+  },
+  "ced-mini-int8-t1-w10": {
+   "waterPosWithAlias": 6,
+   "apWithAlias": 0.129797,
+   "apWithoutAlias": null
+  },
+  "ced-small-int8-t1-w10": {
+   "waterPosWithAlias": 6,
+   "apWithAlias": 0.677183,
+   "apWithoutAlias": null
+  }
+ }
+}
