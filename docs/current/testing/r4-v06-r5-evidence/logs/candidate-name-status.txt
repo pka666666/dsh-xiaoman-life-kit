@@ -1,0 +1,12 @@
+A	docs/current/testing/R4_D06_R5_LEGACY_IDENTITY_ORDER_REPAIR_REPORT_20261231.md
+A	docs/current/testing/r4-d06-r5-evidence/REPRODUCE.md
+A	docs/current/testing/r4-d06-r5-evidence/probes/r5-diag-divergence.mjs
+A	docs/current/testing/r4-d06-r5-evidence/probes/r5-mini-legacy-backup.mjs
+A	docs/current/testing/r4-d06-r5-evidence/tools/build_stage.py
+A	docs/current/testing/r4-d06-r5-evidence/tools/regen_final_sync.py
+M	overlay/dsh-dafeiyu-life/lib/data-backup.mjs
+M	overlay/dsh-dafeiyu-life/lib/identity-memory-store.mjs
+M	overlay/dsh-dafeiyu-life/lib/long-term-memory.mjs
+M	patches/dsh-dafeiyu-life-final-sync.patch
+M	scripts/verify-identity-recovery-consistency.mjs
+M	test/s06-restore-consistency.test.mjs
