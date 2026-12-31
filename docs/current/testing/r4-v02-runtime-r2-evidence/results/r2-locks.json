@@ -1,0 +1,895 @@
+{
+  "meta": {
+    "node": "v22.23.4",
+    "platform": "win32",
+    "osRelease": "10.0.26100"
+  },
+  "cases": {
+    "emptyLockFile": {
+      "firstTurnMs": 1043,
+      "secondFreshMeterTurnMs": 1040,
+      "persistenceFirst": {
+        "attempted": 1,
+        "persisted": 0,
+        "skipped": 1,
+        "reasons": {
+          "lock-busy": 1
+        }
+      },
+      "persistenceSecond": {
+        "attempted": 1,
+        "persisted": 0,
+        "skipped": 1,
+        "reasons": {
+          "lock-busy": 1
+        }
+      },
+      "memoryRowsFirst": 1,
+      "ledgerExists": false,
+      "lockExists": true,
+      "lockBytes": 0,
+      "summaryRestart": {
+        "state": "missing",
+        "reason": null,
+        "samples": 0,
+        "observed": 0,
+        "unknown": 0,
+        "totals": {
+          "uncachedInputTokens": null,
+          "outputTokens": null,
+          "cacheReadTokens": null,
+          "cacheWriteTokens": null,
+          "totalTokens": null
+        },
+        "gaps": {
+          "evictedOrMissingSamples": 0,
+          "duplicateSamples": 0,
+          "windowComplete": false
+        },
+        "damaged": 0,
+        "integrity": {
+          "readableFiles": 0,
+          "damagedFiles": 0,
+          "damagedLines": 0,
+          "invalidRows": 0,
+          "tornTail": false,
+          "unsafeFiles": 0,
+          "quarantinedFiles": 0,
+          "quarantinedBytes": 0,
+          "quarantineLimitFiles": 2,
+          "quarantineLimitBytes": 4194304,
+          "pathState": "ok",
+          "lockState": "ok"
+        }
+      },
+      "exportRestart": {
+        "ok": false,
+        "error": "该账号没有可导出的保留计量记录"
+      },
+      "lockDirEntries": [
+        "590ae4a8a2d7fc8c.lock"
+      ]
+    },
+    "malformedLock": {
+      "turnMs": 1037,
+      "persistence": {
+        "attempted": 1,
+        "persisted": 0,
+        "skipped": 1,
+        "reasons": {
+          "lock-busy": 1
+        }
+      },
+      "lockStillExists": true,
+      "lockContentPreserved": "{\"pid\":1234,\"token\":\"ab",
+      "ledgerExists": false,
+      "summary": {
+        "state": "missing",
+        "reason": null,
+        "samples": 0,
+        "observed": 0,
+        "unknown": 0,
+        "totals": {
+          "uncachedInputTokens": null,
+          "outputTokens": null,
+          "cacheReadTokens": null,
+          "cacheWriteTokens": null,
+          "totalTokens": null
+        },
+        "gaps": {
+          "evictedOrMissingSamples": 0,
+          "duplicateSamples": 0,
+          "windowComplete": false
+        },
+        "damaged": 0,
+        "integrity": {
+          "readableFiles": 0,
+          "damagedFiles": 0,
+          "damagedLines": 0,
+          "invalidRows": 0,
+          "tornTail": false,
+          "unsafeFiles": 0,
+          "quarantinedFiles": 0,
+          "quarantinedBytes": 0,
+          "quarantineLimitFiles": 2,
+          "quarantineLimitBytes": 4194304,
+          "pathState": "ok",
+          "lockState": "ok"
+        }
+      },
+      "export": {
+        "ok": false,
+        "error": "该账号没有可导出的保留计量记录"
+      }
+    },
+    "staleGuardResidue": {
+      "before": {
+        "state": "ok",
+        "reason": null,
+        "samples": 1,
+        "observed": 1,
+        "unknown": 0,
+        "totals": {
+          "uncachedInputTokens": 5,
+          "outputTokens": 8,
+          "cacheReadTokens": 3,
+          "cacheWriteTokens": 1,
+          "totalTokens": 17
+        },
+        "gaps": {
+          "evictedOrMissingSamples": 0,
+          "duplicateSamples": 0,
+          "windowComplete": false
+        },
+        "damaged": 0,
+        "integrity": {
+          "readableFiles": 1,
+          "damagedFiles": 0,
+          "damagedLines": 0,
+          "invalidRows": 0,
+          "tornTail": false,
+          "unsafeFiles": 0,
+          "quarantinedFiles": 0,
+          "quarantinedBytes": 0,
+          "quarantineLimitFiles": 2,
+          "quarantineLimitBytes": 4194304,
+          "pathState": "ok",
+          "lockState": "ok"
+        }
+      },
+      "turnMs": [
+        1118,
+        803,
+        1124
+      ],
+      "persistence": {
+        "attempted": 2,
+        "persisted": 0,
+        "skipped": 2,
+        "reasons": {
+          "lock-busy": 2
+        }
+      },
+      "persistenceRestart": {
+        "attempted": 1,
+        "persisted": 0,
+        "skipped": 1,
+        "reasons": {
+          "lock-busy": 1
+        }
+      },
+      "lockStillExists": true,
+      "guardStillExists": true,
+      "guardBytes": 61,
+      "ledgerRows": 1,
+      "summaryRestart": {
+        "state": "ok",
+        "reason": null,
+        "samples": 1,
+        "observed": 1,
+        "unknown": 0,
+        "totals": {
+          "uncachedInputTokens": 5,
+          "outputTokens": 8,
+          "cacheReadTokens": 3,
+          "cacheWriteTokens": 1,
+          "totalTokens": 17
+        },
+        "gaps": {
+          "evictedOrMissingSamples": 0,
+          "duplicateSamples": 0,
+          "windowComplete": false
+        },
+        "damaged": 0,
+        "integrity": {
+          "readableFiles": 1,
+          "damagedFiles": 0,
+          "damagedLines": 0,
+          "invalidRows": 0,
+          "tornTail": false,
+          "unsafeFiles": 0,
+          "quarantinedFiles": 0,
+          "quarantinedBytes": 0,
+          "quarantineLimitFiles": 2,
+          "quarantineLimitBytes": 4194304,
+          "pathState": "ok",
+          "lockState": "ok"
+        }
+      },
+      "exportRestart": {
+        "ok": true,
+        "rows": 1,
+        "state": "ok",
+        "gaps": {
+          "evictedOrMissingSamples": 0,
+          "duplicateSamples": 0,
+          "windowComplete": false
+        },
+        "integrity": {
+          "readableFiles": 1,
+          "damagedFiles": 0,
+          "damagedLines": 0,
+          "invalidRows": 0,
+          "tornTail": false,
+          "unsafeFiles": 0,
+          "quarantinedFiles": 0,
+          "quarantinedBytes": 0,
+          "quarantineLimitFiles": 2,
+          "quarantineLimitBytes": 4194304,
+          "pathState": "ok",
+          "lockState": "ok"
+        },
+        "keys": [
+          "kind",
+          "schema",
+          "evidence",
+          "coverageBoundary",
+          "state",
+          "integrity",
+          "gaps",
+          "note",
+          "rows"
+        ]
+      },
+      "lockDirEntries": [
+        "590ae4a8a2d7fc8c.lock",
+        "590ae4a8a2d7fc8c.lock.reclaim"
+      ]
+    },
+    "emptyGuardResidue": {
+      "turnMs": 1113,
+      "persistence": {
+        "attempted": 1,
+        "persisted": 0,
+        "skipped": 1,
+        "reasons": {
+          "lock-busy": 1
+        }
+      },
+      "lockStillExists": true,
+      "guardStillExists": true,
+      "summary": {
+        "state": "ok",
+        "reason": null,
+        "samples": 1,
+        "observed": 1,
+        "unknown": 0,
+        "totals": {
+          "uncachedInputTokens": 5,
+          "outputTokens": 8,
+          "cacheReadTokens": 3,
+          "cacheWriteTokens": 1,
+          "totalTokens": 17
+        },
+        "gaps": {
+          "evictedOrMissingSamples": 0,
+          "duplicateSamples": 0,
+          "windowComplete": false
+        },
+        "damaged": 0,
+        "integrity": {
+          "readableFiles": 1,
+          "damagedFiles": 0,
+          "damagedLines": 0,
+          "invalidRows": 0,
+          "tornTail": false,
+          "unsafeFiles": 0,
+          "quarantinedFiles": 0,
+          "quarantinedBytes": 0,
+          "quarantineLimitFiles": 2,
+          "quarantineLimitBytes": 4194304,
+          "pathState": "ok",
+          "lockState": "ok"
+        }
+      },
+      "export": {
+        "ok": true,
+        "rows": 1,
+        "state": "ok",
+        "gaps": {
+          "evictedOrMissingSamples": 0,
+          "duplicateSamples": 0,
+          "windowComplete": false
+        },
+        "integrity": {
+          "readableFiles": 1,
+          "damagedFiles": 0,
+          "damagedLines": 0,
+          "invalidRows": 0,
+          "tornTail": false,
+          "unsafeFiles": 0,
+          "quarantinedFiles": 0,
+          "quarantinedBytes": 0,
+          "quarantineLimitFiles": 2,
+          "quarantineLimitBytes": 4194304,
+          "pathState": "ok",
+          "lockState": "ok"
+        },
+        "keys": [
+          "kind",
+          "schema",
+          "evidence",
+          "coverageBoundary",
+          "state",
+          "integrity",
+          "gaps",
+          "note",
+          "rows"
+        ]
+      }
+    },
+    "pidReuseLiveOwner": {
+      "turnMs": 1084,
+      "persistence": {
+        "attempted": 1,
+        "persisted": 0,
+        "skipped": 1,
+        "reasons": {
+          "lock-busy": 1
+        }
+      },
+      "lockStillExists": true,
+      "summary": {
+        "state": "ok",
+        "reason": null,
+        "samples": 1,
+        "observed": 1,
+        "unknown": 0,
+        "totals": {
+          "uncachedInputTokens": 5,
+          "outputTokens": 8,
+          "cacheReadTokens": 3,
+          "cacheWriteTokens": 1,
+          "totalTokens": 17
+        },
+        "gaps": {
+          "evictedOrMissingSamples": 0,
+          "duplicateSamples": 0,
+          "windowComplete": false
+        },
+        "damaged": 0,
+        "integrity": {
+          "readableFiles": 1,
+          "damagedFiles": 0,
+          "damagedLines": 0,
+          "invalidRows": 0,
+          "tornTail": false,
+          "unsafeFiles": 0,
+          "quarantinedFiles": 0,
+          "quarantinedBytes": 0,
+          "quarantineLimitFiles": 2,
+          "quarantineLimitBytes": 4194304,
+          "pathState": "ok",
+          "lockState": "ok"
+        }
+      },
+      "export": {
+        "ok": true,
+        "rows": 1,
+        "state": "ok",
+        "gaps": {
+          "evictedOrMissingSamples": 0,
+          "duplicateSamples": 0,
+          "windowComplete": false
+        },
+        "integrity": {
+          "readableFiles": 1,
+          "damagedFiles": 0,
+          "damagedLines": 0,
+          "invalidRows": 0,
+          "tornTail": false,
+          "unsafeFiles": 0,
+          "quarantinedFiles": 0,
+          "quarantinedBytes": 0,
+          "quarantineLimitFiles": 2,
+          "quarantineLimitBytes": 4194304,
+          "pathState": "ok",
+          "lockState": "ok"
+        },
+        "keys": [
+          "kind",
+          "schema",
+          "evidence",
+          "coverageBoundary",
+          "state",
+          "integrity",
+          "gaps",
+          "note",
+          "rows"
+        ]
+      }
+    },
+    "deadPidRecovery_json": {
+      "deadChildPid": 66752,
+      "deadPidAlive": false,
+      "turnMs": 262,
+      "persistence": {
+        "attempted": 1,
+        "persisted": 1,
+        "skipped": 0,
+        "reasons": {}
+      },
+      "lockDirEntries": [],
+      "summary": {
+        "state": "ok",
+        "reason": null,
+        "samples": 1,
+        "observed": 1,
+        "unknown": 0,
+        "totals": {
+          "uncachedInputTokens": 5,
+          "outputTokens": 8,
+          "cacheReadTokens": 3,
+          "cacheWriteTokens": 1,
+          "totalTokens": 17
+        },
+        "gaps": {
+          "evictedOrMissingSamples": 0,
+          "duplicateSamples": 0,
+          "windowComplete": false
+        },
+        "damaged": 0,
+        "integrity": {
+          "readableFiles": 1,
+          "damagedFiles": 0,
+          "damagedLines": 0,
+          "invalidRows": 0,
+          "tornTail": false,
+          "unsafeFiles": 0,
+          "quarantinedFiles": 0,
+          "quarantinedBytes": 0,
+          "quarantineLimitFiles": 2,
+          "quarantineLimitBytes": 4194304,
+          "pathState": "ok",
+          "lockState": "ok"
+        }
+      },
+      "export": {
+        "ok": true,
+        "rows": 1,
+        "state": "ok",
+        "gaps": {
+          "evictedOrMissingSamples": 0,
+          "duplicateSamples": 0,
+          "windowComplete": false
+        },
+        "integrity": {
+          "readableFiles": 1,
+          "damagedFiles": 0,
+          "damagedLines": 0,
+          "invalidRows": 0,
+          "tornTail": false,
+          "unsafeFiles": 0,
+          "quarantinedFiles": 0,
+          "quarantinedBytes": 0,
+          "quarantineLimitFiles": 2,
+          "quarantineLimitBytes": 4194304,
+          "pathState": "ok",
+          "lockState": "ok"
+        },
+        "keys": [
+          "kind",
+          "schema",
+          "evidence",
+          "coverageBoundary",
+          "state",
+          "integrity",
+          "gaps",
+          "note",
+          "rows"
+        ]
+      }
+    },
+    "deadPidRecovery_legacy": {
+      "deadChildPid": 66752,
+      "deadPidAlive": false,
+      "turnMs": 258,
+      "persistence": {
+        "attempted": 1,
+        "persisted": 1,
+        "skipped": 0,
+        "reasons": {}
+      },
+      "lockDirEntries": [],
+      "summary": {
+        "state": "ok",
+        "reason": null,
+        "samples": 1,
+        "observed": 1,
+        "unknown": 0,
+        "totals": {
+          "uncachedInputTokens": 5,
+          "outputTokens": 8,
+          "cacheReadTokens": 3,
+          "cacheWriteTokens": 1,
+          "totalTokens": 17
+        },
+        "gaps": {
+          "evictedOrMissingSamples": 0,
+          "duplicateSamples": 0,
+          "windowComplete": false
+        },
+        "damaged": 0,
+        "integrity": {
+          "readableFiles": 1,
+          "damagedFiles": 0,
+          "damagedLines": 0,
+          "invalidRows": 0,
+          "tornTail": false,
+          "unsafeFiles": 0,
+          "quarantinedFiles": 0,
+          "quarantinedBytes": 0,
+          "quarantineLimitFiles": 2,
+          "quarantineLimitBytes": 4194304,
+          "pathState": "ok",
+          "lockState": "ok"
+        }
+      },
+      "export": {
+        "ok": true,
+        "rows": 1,
+        "state": "ok",
+        "gaps": {
+          "evictedOrMissingSamples": 0,
+          "duplicateSamples": 0,
+          "windowComplete": false
+        },
+        "integrity": {
+          "readableFiles": 1,
+          "damagedFiles": 0,
+          "damagedLines": 0,
+          "invalidRows": 0,
+          "tornTail": false,
+          "unsafeFiles": 0,
+          "quarantinedFiles": 0,
+          "quarantinedBytes": 0,
+          "quarantineLimitFiles": 2,
+          "quarantineLimitBytes": 4194304,
+          "pathState": "ok",
+          "lockState": "ok"
+        },
+        "keys": [
+          "kind",
+          "schema",
+          "evidence",
+          "coverageBoundary",
+          "state",
+          "integrity",
+          "gaps",
+          "note",
+          "rows"
+        ]
+      }
+    },
+    "sigkillRecovery": [
+      {
+        "round": 0,
+        "linesBeforeKill": 3,
+        "sizeBeforeKill": 1143,
+        "lockFilesAfterKill": [
+          "590ae4a8a2d7fc8c.lock"
+        ],
+        "lockContentAfterKill": "{\"pid\":57352,\"token\":\"2bb161e22a594422c13dd4cf08e5067f\",\"at\":1798735399840}",
+        "preRecoveryLines": 22,
+        "recoveryTurnMs": 301,
+        "lockDirEntriesAfter": [],
+        "guardExistsAfter": false,
+        "summary": {
+          "samples": 23,
+          "observed": 23,
+          "damaged": 0,
+          "gaps": {
+            "evictedOrMissingSamples": 0,
+            "duplicateSamples": 0,
+            "windowComplete": false
+          },
+          "integrity": {
+            "readableFiles": 1,
+            "damagedFiles": 0,
+            "damagedLines": 0,
+            "invalidRows": 0,
+            "tornTail": false,
+            "unsafeFiles": 0,
+            "quarantinedFiles": 0,
+            "quarantinedBytes": 0,
+            "quarantineLimitFiles": 2,
+            "quarantineLimitBytes": 4194304,
+            "pathState": "ok",
+            "lockState": "ok"
+          }
+        },
+        "persistence": {
+          "attempted": 1,
+          "persisted": 1,
+          "skipped": 0,
+          "reasons": {}
+        },
+        "export": {
+          "ok": true,
+          "rows": 23,
+          "state": "ok",
+          "gaps": {
+            "evictedOrMissingSamples": 0,
+            "duplicateSamples": 0,
+            "windowComplete": false
+          },
+          "integrity": {
+            "readableFiles": 1,
+            "damagedFiles": 0,
+            "damagedLines": 0,
+            "invalidRows": 0,
+            "tornTail": false,
+            "unsafeFiles": 0,
+            "quarantinedFiles": 0,
+            "quarantinedBytes": 0,
+            "quarantineLimitFiles": 2,
+            "quarantineLimitBytes": 4194304,
+            "pathState": "ok",
+            "lockState": "ok"
+          },
+          "keys": [
+            "kind",
+            "schema",
+            "evidence",
+            "coverageBoundary",
+            "state",
+            "integrity",
+            "gaps",
+            "note",
+            "rows"
+          ]
+        }
+      },
+      {
+        "round": 1,
+        "linesBeforeKill": 3,
+        "sizeBeforeKill": 1143,
+        "lockFilesAfterKill": [
+          "590ae4a8a2d7fc8c.lock"
+        ],
+        "lockContentAfterKill": "{\"pid\":55976,\"token\":\"424e8340d95a8b93093181dd690d205b\",\"at\":1798735400587}",
+        "preRecoveryLines": 23,
+        "recoveryTurnMs": 337,
+        "lockDirEntriesAfter": [],
+        "guardExistsAfter": false,
+        "summary": {
+          "samples": 24,
+          "observed": 24,
+          "damaged": 0,
+          "gaps": {
+            "evictedOrMissingSamples": 0,
+            "duplicateSamples": 0,
+            "windowComplete": false
+          },
+          "integrity": {
+            "readableFiles": 1,
+            "damagedFiles": 0,
+            "damagedLines": 0,
+            "invalidRows": 0,
+            "tornTail": false,
+            "unsafeFiles": 0,
+            "quarantinedFiles": 0,
+            "quarantinedBytes": 0,
+            "quarantineLimitFiles": 2,
+            "quarantineLimitBytes": 4194304,
+            "pathState": "ok",
+            "lockState": "ok"
+          }
+        },
+        "persistence": {
+          "attempted": 1,
+          "persisted": 1,
+          "skipped": 0,
+          "reasons": {}
+        },
+        "export": {
+          "ok": true,
+          "rows": 24,
+          "state": "ok",
+          "gaps": {
+            "evictedOrMissingSamples": 0,
+            "duplicateSamples": 0,
+            "windowComplete": false
+          },
+          "integrity": {
+            "readableFiles": 1,
+            "damagedFiles": 0,
+            "damagedLines": 0,
+            "invalidRows": 0,
+            "tornTail": false,
+            "unsafeFiles": 0,
+            "quarantinedFiles": 0,
+            "quarantinedBytes": 0,
+            "quarantineLimitFiles": 2,
+            "quarantineLimitBytes": 4194304,
+            "pathState": "ok",
+            "lockState": "ok"
+          },
+          "keys": [
+            "kind",
+            "schema",
+            "evidence",
+            "coverageBoundary",
+            "state",
+            "integrity",
+            "gaps",
+            "note",
+            "rows"
+          ]
+        }
+      },
+      {
+        "round": 2,
+        "linesBeforeKill": 4,
+        "sizeBeforeKill": 1524,
+        "lockFilesAfterKill": [],
+        "lockContentAfterKill": null,
+        "preRecoveryLines": 25,
+        "recoveryTurnMs": 681,
+        "lockDirEntriesAfter": [],
+        "guardExistsAfter": false,
+        "summary": {
+          "samples": 26,
+          "observed": 26,
+          "damaged": 0,
+          "gaps": {
+            "evictedOrMissingSamples": 0,
+            "duplicateSamples": 0,
+            "windowComplete": false
+          },
+          "integrity": {
+            "readableFiles": 1,
+            "damagedFiles": 0,
+            "damagedLines": 0,
+            "invalidRows": 0,
+            "tornTail": false,
+            "unsafeFiles": 0,
+            "quarantinedFiles": 0,
+            "quarantinedBytes": 0,
+            "quarantineLimitFiles": 2,
+            "quarantineLimitBytes": 4194304,
+            "pathState": "ok",
+            "lockState": "ok"
+          }
+        },
+        "persistence": {
+          "attempted": 1,
+          "persisted": 1,
+          "skipped": 0,
+          "reasons": {}
+        },
+        "export": {
+          "ok": true,
+          "rows": 26,
+          "state": "ok",
+          "gaps": {
+            "evictedOrMissingSamples": 0,
+            "duplicateSamples": 0,
+            "windowComplete": false
+          },
+          "integrity": {
+            "readableFiles": 1,
+            "damagedFiles": 0,
+            "damagedLines": 0,
+            "invalidRows": 0,
+            "tornTail": false,
+            "unsafeFiles": 0,
+            "quarantinedFiles": 0,
+            "quarantinedBytes": 0,
+            "quarantineLimitFiles": 2,
+            "quarantineLimitBytes": 4194304,
+            "pathState": "ok",
+            "lockState": "ok"
+          },
+          "keys": [
+            "kind",
+            "schema",
+            "evidence",
+            "coverageBoundary",
+            "state",
+            "integrity",
+            "gaps",
+            "note",
+            "rows"
+          ]
+        }
+      },
+      {
+        "round": 3,
+        "linesBeforeKill": 4,
+        "sizeBeforeKill": 1524,
+        "lockFilesAfterKill": [],
+        "lockContentAfterKill": null,
+        "preRecoveryLines": 25,
+        "recoveryTurnMs": 234,
+        "lockDirEntriesAfter": [],
+        "guardExistsAfter": false,
+        "summary": {
+          "samples": 26,
+          "observed": 26,
+          "damaged": 0,
+          "gaps": {
+            "evictedOrMissingSamples": 0,
+            "duplicateSamples": 0,
+            "windowComplete": false
+          },
+          "integrity": {
+            "readableFiles": 1,
+            "damagedFiles": 0,
+            "damagedLines": 0,
+            "invalidRows": 0,
+            "tornTail": false,
+            "unsafeFiles": 0,
+            "quarantinedFiles": 0,
+            "quarantinedBytes": 0,
+            "quarantineLimitFiles": 2,
+            "quarantineLimitBytes": 4194304,
+            "pathState": "ok",
+            "lockState": "ok"
+          }
+        },
+        "persistence": {
+          "attempted": 1,
+          "persisted": 1,
+          "skipped": 0,
+          "reasons": {}
+        },
+        "export": {
+          "ok": true,
+          "rows": 26,
+          "state": "ok",
+          "gaps": {
+            "evictedOrMissingSamples": 0,
+            "duplicateSamples": 0,
+            "windowComplete": false
+          },
+          "integrity": {
+            "readableFiles": 1,
+            "damagedFiles": 0,
+            "damagedLines": 0,
+            "invalidRows": 0,
+            "tornTail": false,
+            "unsafeFiles": 0,
+            "quarantinedFiles": 0,
+            "quarantinedBytes": 0,
+            "quarantineLimitFiles": 2,
+            "quarantineLimitBytes": 4194304,
+            "pathState": "ok",
+            "lockState": "ok"
+          },
+          "keys": [
+            "kind",
+            "schema",
+            "evidence",
+            "coverageBoundary",
+            "state",
+            "integrity",
+            "gaps",
+            "note",
+            "rows"
+          ]
+        }
+      }
+    ]
+  }
+}

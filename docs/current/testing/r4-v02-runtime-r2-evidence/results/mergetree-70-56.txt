@@ -1,0 +1,22 @@
+9445503f65be11ff4f1a965f552702156c654dc9
+100644 4eb5eaadd51e64c46a4fa1e873153253c860d4d8 1	docs/ARCHITECTURE_MIGRATION_LEDGER.md
+100644 a4ab68c1c62308aa48a8a1746e7a9e2b3f5145e5 2	docs/ARCHITECTURE_MIGRATION_LEDGER.md
+100644 ec6ca163159508d12c5d7f5bf71b05cbd7f2dfbd 3	docs/ARCHITECTURE_MIGRATION_LEDGER.md
+100644 c081cdc6276917fa9eeb74bd7850b7b0727823c9 1	docs/PROJECT_PROGRESS.md
+100644 88f3e4dde6c5a151217e5053c7693a7d0f229675 2	docs/PROJECT_PROGRESS.md
+100644 83bdd365728f1aeb82d5a5849a271026a15061ac 3	docs/PROJECT_PROGRESS.md
+100644 948a1761d15bb372ce38a4d4e741764222c2b11b 1	patches/dsh-onebot-qq-final-sync.patch
+100644 6d8d554eedb92988eb5ebac29eff4369e1a3e8b4 2	patches/dsh-onebot-qq-final-sync.patch
+100644 ac7fa08fe55d9fff572ac26ede9cd70c26c88398 3	patches/dsh-onebot-qq-final-sync.patch
+100644 29ac0dd4f8d6139234c993f1d6ab2cfcc753880e 2	scripts/t02-qq-foreground-export.mjs
+100644 4f98ff2ce1e388b31c36fa93ef67c8be4851d2fa 3	scripts/t02-qq-foreground-export.mjs
+
+Auto-merging docs/ARCHITECTURE_MIGRATION_LEDGER.md
+CONFLICT (content): Merge conflict in docs/ARCHITECTURE_MIGRATION_LEDGER.md
+Auto-merging docs/PROJECT_PROGRESS.md
+CONFLICT (content): Merge conflict in docs/PROJECT_PROGRESS.md
+Auto-merging overlay/dsh-onebot-qq/lib/bridge.js
+Auto-merging patches/dsh-onebot-qq-final-sync.patch
+CONFLICT (content): Merge conflict in patches/dsh-onebot-qq-final-sync.patch
+Auto-merging scripts/t02-qq-foreground-export.mjs
+CONFLICT (add/add): Merge conflict in scripts/t02-qq-foreground-export.mjs

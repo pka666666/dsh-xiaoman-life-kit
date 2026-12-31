@@ -1,0 +1,735 @@
+﻿2026-12-31T15:01:11.7714951Z Current runner version: '2.338.2'
+2026-12-31T15:01:11.7745706Z ##[group]Runner Image Provisioner
+2026-12-31T15:01:11.7746558Z Hosted Compute Agent
+2026-12-31T15:01:11.7747132Z Version: 20261207.648
+2026-12-31T15:01:11.7748099Z Commit: 28fb6ac5947595b6550f32bd231881ac121b6eb5
+2026-12-31T15:01:11.7748804Z Build Date: 2026-12-07T12:11:09Z
+2026-12-31T15:01:11.7749472Z Worker ID: {2b7370ed-818c-4b6a-ba93-f711e37e591c}
+2026-12-31T15:01:11.7750150Z Region: westus
+2026-12-31T15:01:11.7750659Z Cloud: Azure
+2026-12-31T15:01:11.7751212Z ##[endgroup]
+2026-12-31T15:01:11.7752638Z ##[group]Operating System
+2026-12-31T15:01:11.7753336Z Microsoft Windows Server 2025
+2026-12-31T15:01:11.7753917Z 10.0.26100
+2026-12-31T15:01:11.7754389Z Datacenter
+2026-12-31T15:01:11.7754888Z ##[endgroup]
+2026-12-31T15:01:11.7755395Z ##[group]Runner Image
+2026-12-31T15:01:11.7755948Z Image: windows-2025-vs2026
+2026-12-31T15:01:11.7756526Z Version: 20261213.340.1
+2026-12-31T15:01:11.7758461Z Included Software: https://github.com/actions/runner-images/blob/win25-vs2026/20261213.340/images/windows/Windows2025-VS2026-Readme.md
+2026-12-31T15:01:11.7761215Z Image Release: https://github.com/actions/runner-images/releases/tag/win25-vs2026%2F20261213.340
+2026-12-31T15:01:11.7763098Z ##[endgroup]
+2026-12-31T15:01:11.7764444Z ##[group]GITHUB_TOKEN Permissions
+2026-12-31T15:01:11.7766359Z Contents: read
+2026-12-31T15:01:11.7766971Z Metadata: read
+2026-12-31T15:01:11.7767701Z ##[endgroup]
+2026-12-31T15:01:11.7770740Z Secret source: Actions
+2026-12-31T15:01:11.7771819Z Cache mode: write
+2026-12-31T15:01:11.7772588Z Prepare workflow directory
+2026-12-31T15:01:11.8227890Z Prepare all required actions
+2026-12-31T15:01:11.8302038Z Getting action download info
+2026-12-31T15:01:12.3188958Z Download action repository 'actions/checkout@v4' (SHA:11d5960a326750d5838078e36cf38b85af677262)
+2026-12-31T15:01:12.4766262Z Download action repository 'actions/setup-node@v4' (SHA:49933ea5288caeca8642d1e84afbd3f7d6820020)
+2026-12-31T15:01:12.6596656Z Download action repository 'actions/upload-artifact@v4' (SHA:ea165f8d65b6e75b540449e92b4886f43607fa02)
+2026-12-31T15:01:12.9993301Z Complete job name: check-all (windows-latest)
+2026-12-31T15:01:13.1698859Z ##[group]Run actions/checkout@v4
+2026-12-31T15:01:13.1699935Z with:
+2026-12-31T15:01:13.1700471Z   repository: pka666666/dsh-xiaoman-life-kit
+2026-12-31T15:01:13.1705325Z   token: ***
+2026-12-31T15:01:13.1705772Z   ssh-strict: true
+2026-12-31T15:01:13.1706202Z   ssh-user: git
+2026-12-31T15:01:13.1706629Z   persist-credentials: true
+2026-12-31T15:01:13.1707116Z   clean: true
+2026-12-31T15:01:13.1707543Z   sparse-checkout-cone-mode: true
+2026-12-31T15:01:13.1708065Z   fetch-depth: 1
+2026-12-31T15:01:13.1708496Z   fetch-tags: false
+2026-12-31T15:01:13.1708940Z   show-progress: true
+2026-12-31T15:01:13.1709379Z   lfs: false
+2026-12-31T15:01:13.1709787Z   submodules: false
+2026-12-31T15:01:13.1710225Z   set-safe-directory: true
+2026-12-31T15:01:13.1710727Z   allow-unsafe-pr-checkout: false
+2026-12-31T15:01:13.1711567Z ##[endgroup]
+2026-12-31T15:01:13.3233745Z Syncing repository: pka666666/dsh-xiaoman-life-kit
+2026-12-31T15:01:13.3235756Z ##[group]Getting Git version info
+2026-12-31T15:01:13.3236575Z Working directory is 'D:\a\dsh-xiaoman-life-kit\dsh-xiaoman-life-kit'
+2026-12-31T15:01:13.4284135Z [command]"C:\Program Files\Git\bin\git.exe" version
+2026-12-31T15:01:13.7235737Z git version 2.56.1.windows.2
+2026-12-31T15:01:13.7289211Z ##[endgroup]
+2026-12-31T15:01:13.7309425Z Temporarily overriding HOME='D:\a\_temp\bbf5794a-bc9e-4522-ad44-a9e8725c3210' before making global git config changes
+2026-12-31T15:01:13.7311989Z Adding repository directory to the temporary git global config as a safe directory
+2026-12-31T15:01:13.7320565Z [command]"C:\Program Files\Git\bin\git.exe" config --global --add safe.directory D:\a\dsh-xiaoman-life-kit\dsh-xiaoman-life-kit
+2026-12-31T15:01:13.8253263Z Deleting the contents of 'D:\a\dsh-xiaoman-life-kit\dsh-xiaoman-life-kit'
+2026-12-31T15:01:13.8259757Z ##[group]Initializing the repository
+2026-12-31T15:01:13.8270021Z [command]"C:\Program Files\Git\bin\git.exe" init D:\a\dsh-xiaoman-life-kit\dsh-xiaoman-life-kit
+2026-12-31T15:01:13.9131474Z Initialized empty Git repository in D:/a/dsh-xiaoman-life-kit/dsh-xiaoman-life-kit/.git/
+2026-12-31T15:01:13.9185379Z [command]"C:\Program Files\Git\bin\git.exe" remote add origin https://github.com/pka666666/dsh-xiaoman-life-kit
+2026-12-31T15:01:13.9990473Z ##[endgroup]
+2026-12-31T15:01:13.9993177Z ##[group]Disabling automatic garbage collection
+2026-12-31T15:01:13.9999122Z [command]"C:\Program Files\Git\bin\git.exe" config --local gc.auto 0
+2026-12-31T15:01:14.0410957Z ##[endgroup]
+2026-12-31T15:01:14.0412790Z ##[group]Setting up auth
+2026-12-31T15:01:14.0423327Z [command]"C:\Program Files\Git\bin\git.exe" config --local --name-only --get-regexp core\.sshCommand
+2026-12-31T15:01:14.0818334Z [command]"C:\Program Files\Git\bin\git.exe" submodule foreach --recursive "sh -c \"git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :\""
+2026-12-31T15:01:15.5213293Z [command]"C:\Program Files\Git\bin\git.exe" config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-31T15:01:15.5603172Z [command]"C:\Program Files\Git\bin\git.exe" submodule foreach --recursive "sh -c \"git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :\""
+2026-12-31T15:01:16.1382775Z [command]"C:\Program Files\Git\bin\git.exe" config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-31T15:01:16.1788282Z [command]"C:\Program Files\Git\bin\git.exe" submodule foreach --recursive "git config --local --show-origin --name-only --get-regexp remote.origin.url"
+2026-12-31T15:01:16.7545664Z [command]"C:\Program Files\Git\bin\git.exe" config --local http.https://github.com/.extraheader "AUTHORIZATION: basic ***"
+2026-12-31T15:01:16.7962215Z ##[endgroup]
+2026-12-31T15:01:16.7962967Z ##[group]Fetching the repository
+2026-12-31T15:01:16.7983837Z [command]"C:\Program Files\Git\bin\git.exe" -c protocol.version=2 fetch --no-tags --prune --no-recurse-submodules --depth=1 origin +bd48ce0f0b05eaf75903f6102895727a0c41472e:refs/remotes/pull/70/merge
+2026-12-31T15:01:18.2027662Z From https://github.com/pka666666/dsh-xiaoman-life-kit
+2026-12-31T15:01:18.2028845Z  * [new ref]         bd48ce0f0b05eaf75903f6102895727a0c41472e -> pull/70/merge
+2026-12-31T15:01:18.2077291Z ##[endgroup]
+2026-12-31T15:01:18.2161801Z ##[group]Determining the checkout info
+2026-12-31T15:01:18.2162626Z ##[endgroup]
+2026-12-31T15:01:18.2163230Z [command]"C:\Program Files\Git\bin\git.exe" sparse-checkout disable
+2026-12-31T15:01:18.2617367Z [command]"C:\Program Files\Git\bin\git.exe" config --local --unset-all extensions.worktreeConfig
+2026-12-31T15:01:18.2981282Z ##[group]Checking out the ref
+2026-12-31T15:01:18.2990524Z [command]"C:\Program Files\Git\bin\git.exe" checkout --progress --force refs/remotes/pull/70/merge
+2026-12-31T15:01:18.4849271Z Note: switching to 'refs/remotes/pull/70/merge'.
+2026-12-31T15:01:18.4849892Z 
+2026-12-31T15:01:18.4850413Z You are in 'detached HEAD' state. You can look around, make experimental
+2026-12-31T15:01:18.4851006Z changes and commit them, and you can discard any commits you make in this
+2026-12-31T15:01:18.4851607Z state without impacting any branches by switching back to a branch.
+2026-12-31T15:01:18.4851949Z 
+2026-12-31T15:01:18.4852157Z If you want to create a new branch to retain commits you create, you may
+2026-12-31T15:01:18.4852696Z do so (now or later) by using -c with the switch command. Example:
+2026-12-31T15:01:18.4852983Z 
+2026-12-31T15:01:18.4853109Z   git switch -c <new-branch-name>
+2026-12-31T15:01:18.4853298Z 
+2026-12-31T15:01:18.4853416Z Or undo this operation with:
+2026-12-31T15:01:18.4853627Z 
+2026-12-31T15:01:18.4853741Z   git switch -
+2026-12-31T15:01:18.4853877Z 
+2026-12-31T15:01:18.4854587Z Turn off this advice by setting config variable advice.detachedHead to false
+2026-12-31T15:01:18.4856240Z 
+2026-12-31T15:01:18.4859127Z HEAD is now at bd48ce0 Merge 6bc1ca7a33cb852a930387ae9b39c5e6ef0f72d0 into 1b6cd91c698c05f4529d3bd5ff05417b1474bc7e
+2026-12-31T15:01:18.4968297Z ##[endgroup]
+2026-12-31T15:01:18.5512610Z [command]"C:\Program Files\Git\bin\git.exe" log -1 --format=%H
+2026-12-31T15:01:18.5849054Z bd48ce0f0b05eaf75903f6102895727a0c41472e
+2026-12-31T15:01:18.6384066Z ##[group]Run actions/setup-node@v4
+2026-12-31T15:01:18.6384489Z with:
+2026-12-31T15:01:18.6384748Z   node-version: 24
+2026-12-31T15:01:18.6385044Z   always-auth: false
+2026-12-31T15:01:18.6385327Z   check-latest: false
+2026-12-31T15:01:18.6389144Z   token: ***
+2026-12-31T15:01:18.6389400Z ##[endgroup]
+2026-12-31T15:01:18.8317808Z Found in cache @ C:\hostedtoolcache\windows\node\24.24.0\x64
+2026-12-31T15:01:18.8326043Z (node:6232) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+2026-12-31T15:01:18.8327301Z (Use `node --trace-deprecation ...` to show where the warning was created)
+2026-12-31T15:01:18.8330478Z ##[group]Environment details
+2026-12-31T15:01:22.5626199Z node: v24.24.0
+2026-12-31T15:01:22.5626979Z npm: 11.21.3
+2026-12-31T15:01:22.5627292Z yarn: 1.22.22
+2026-12-31T15:01:22.5628607Z ##[endgroup]
+2026-12-31T15:01:22.5958804Z ##[group]Run node scripts/check-all.mjs
+2026-12-31T15:01:22.5959250Z [36;1mnode scripts/check-all.mjs[0m
+2026-12-31T15:01:22.6647695Z shell: C:\Program Files\PowerShell\7\pwsh.EXE -command ". '{0}'"
+2026-12-31T15:01:22.6648248Z ##[endgroup]
+2026-12-31T15:01:23.0693083Z [check-all] 1/4 语法检查（194 个文件）
+2026-12-31T15:01:32.9581086Z [check-all] 通过：语法检查（194 个文件）
+2026-12-31T15:01:32.9581445Z 
+2026-12-31T15:01:32.9581989Z [check-all] 2/4 发行补丁覆盖检查 (verify-patch-coverage)
+2026-12-31T15:01:33.0177006Z [patch-coverage] 通过: dsh-dafeiyu-life (53 个补丁文件；1 个明确保持上游原样；2 个增量同步层)
+2026-12-31T15:01:33.0237774Z [patch-coverage] 通过: dsh-onebot-qq (36 个补丁文件；0 个明确保持上游原样；2 个增量同步层)
+2026-12-31T15:01:33.2860442Z [check-all] 通过：2/4 发行补丁覆盖检查 (verify-patch-coverage)（328ms）
+2026-12-31T15:01:33.2860995Z 
+2026-12-31T15:01:33.2861888Z [check-all] 3/4 隐私扫描 (privacy-scan)
+2026-12-31T15:01:33.5621465Z 扫描了 294 个文本文件（跳过 .git / node_modules / reference / 备份）
+2026-12-31T15:01:33.5626936Z privacy-scan: 未发现本机路径、私钥、高置信令牌或疑似真实账号。
+2026-12-31T15:01:33.5793357Z [check-all] 通过：3/4 隐私扫描 (privacy-scan)（293ms）
+2026-12-31T15:01:33.5794033Z 
+2026-12-31T15:01:33.5794672Z [check-all] 设计基线锁定检查
+2026-12-31T15:01:33.6401133Z Locked design fingerprints verified
+2026-12-31T15:01:33.6483405Z [check-all] 通过：设计基线锁定检查（68ms）
+2026-12-31T15:01:33.6497008Z 
+2026-12-31T15:01:33.6497850Z [check-all] 4/4 离线测试（70 个测试文件）
+2026-12-31T15:01:34.2030736Z ✔ A01 合法管理员本人私聊可创建后台任务并通过工具 guard (25.4087ms)
+2026-12-31T15:01:34.2099033Z ✔ A02 配置中的其他管理员（含数字配置）同样有合法执行权限 (6.6143ms)
+2026-12-31T15:01:34.2111101Z ✔ A03 普通 QQ 私聊用户与身份错配者无法创建后台任务 (3.8483ms)
+2026-12-31T15:01:34.2203334Z ✔ A04 群聊即使携带管理员 QQ 号也不能获得后台执行权限 (5.1818ms)
+2026-12-31T15:01:34.2205380Z ✔ A05 ownerId 与 chatId 不匹配时在创建 Agent 前拒绝 (0.7197ms)
+2026-12-31T15:01:34.2209346Z ✔ A06 伪造、复制、反序列化 RuntimeContext 无法获得授权 (2.0794ms)
+2026-12-31T15:01:34.6424209Z ✔ A07 旧生命周期快照不能继续授权或派生其他终态 (5.0104ms)
+2026-12-31T15:01:34.6615324Z ✔ A08 不同任务的 Session、RuntimeContext、工具权限不能串用 (429.9264ms)
+2026-12-31T15:01:34.6994641Z ✔ A09 任务运行期间移除管理员权限，后续工具调用被拒绝并触发协作取消 (42.6454ms)
+2026-12-31T15:01:34.7177263Z ✔ A10 同一 QQ 账号重连产生新 transport generation 后旧任务授权失效，新任务使用新代际 (16.7264ms)
+2026-12-31T15:01:34.7195982Z ✔ A11 旧 socket 迟到关闭事件不能污染新连接状态、代际或新连接上的 pending 调用 (1.212ms)
+2026-12-31T15:01:34.7197695Z ✔ A12 权限检查异常或上下文缺失时默认拒绝 (1.5039ms)
+2026-12-31T15:01:34.7465618Z ✔ B01 正常任务完成并进入唯一终态，只通知一次 (28.3452ms)
+2026-12-31T15:01:34.7466926Z ✔ B02 用户主动取消运行中任务与排队任务 (16.6231ms)
+2026-12-31T15:01:34.7478489Z ✔ B03 任务执行超时与创建执行会话超时均以失败终态结束 (151.2676ms)
+2026-12-31T15:01:34.7512045Z ✔ B04 Agent 创建过程中用户取消：迟到 handle 被取消并释放，从未启动 (1.1362ms)
+2026-12-31T15:01:34.7552237Z ✔ B05 Agent 创建过程中撤销管理员权限：迟到 handle 被取消并释放，结果通知按策略抑制 (0.862ms)
+2026-12-31T15:01:34.7563076Z ✔ B06 插件停止/热重载期间的任务终止与恢复后补发 (154.6238ms)
+2026-12-31T15:01:34.7570319Z ✔ B07 宿主重启后旧 running 任务不得自动重新执行；队列按当前权限恢复 (68.0947ms)
+2026-12-31T15:01:34.7579734Z ✔ B08 重复取消、重复清理、重复通知必须幂等 (12.8019ms)
+2026-12-31T15:01:34.7584054Z ✔ B09 迟到 Agent handle 不得重新激活已取消/已终态任务 (126.9232ms)
+2026-12-31T15:01:34.7592614Z ✔ B10 任务结束后迟到 Session 事件不得修改业务结果或恢复执行权限 (15.9646ms)
+2026-12-31T15:01:34.7665617Z ✔ B11 正常完成与取消后 Agent/Session/定时器/JobRegistry 无残留 (16.5046ms)
+2026-12-31T15:01:34.7679207Z ✔ B11 桥停止时释放事件订阅并停止后台执行器 (2.4575ms)
+2026-12-31T15:01:34.7935102Z ✔ classified kernel cannot import channel; application can import kernel (122.9065ms)
+2026-12-31T15:01:34.7972485Z ✔ cycle expansion detects newly mutually reachable modules (0.5147ms)
+2026-12-31T15:01:34.8075037Z ✔ behavior kernel cannot depend on channel, memory kernel or behavior application (0.2449ms)
+2026-12-31T15:01:34.8124225Z ✔ regression gate accepts unchanged legacy cycles but rejects a new cycle (0.5735ms)
+2026-12-31T15:01:34.8135888Z ✔ regression gate rejects a classified production kernel to channel edge (4.3846ms)
+2026-12-31T15:01:34.8140895Z ✔ classification coverage exposes unknown and absent modules without approving them (0.3114ms)
+2026-12-31T15:01:34.8144042Z ✔ T01 reviewed use-case and channel tool adapter have explicit layer records (0.1811ms)
+2026-12-31T15:01:34.8161854Z ✔ T01 passive evidence use case and QQ owner gate have explicit layer records (0.1638ms)
+2026-12-31T15:01:34.8166566Z ✔ AST release gate fails on missing contracts, unknown loads, cycles and bridge bypass (3.6495ms)
+2026-12-31T15:01:34.8169689Z ✔ channel must not bypass memory application; shared stays independent (0.3142ms)
+2026-12-31T15:01:34.8175951Z ✔ T01 resolved prompt cycle cannot re-enter the legacy allowance (0.4586ms)
+2026-12-31T15:01:34.8193643Z ✔ T01 2026-12-30 batch uses only existing layer names and records reviewed modules (0.365ms)
+2026-12-31T15:01:34.8213863Z ✔ T01 remaining Life storage cycles stay registered as unapproved legacy cycles (0.2443ms)
+2026-12-31T15:01:34.8218792Z ✔ 后台任务权限：adminUsers 中每位管理员都可从本人私聊进入命令通道 (4.2408ms)
+2026-12-31T15:01:34.8238732Z ✔ 后台任务权限：普通用户、身份不匹配的私聊和所有群聊均拒绝 (0.315ms)
+2026-12-31T15:01:34.8241100Z ✔ 后台任务权限：管理员在异步工作区准备期间被撤销，不会启动 Agent (2.9498ms)
+2026-12-31T15:01:34.8242237Z ✔ 后台任务生命周期：宿主在工作区准备期间停止，不会迟到启动 Agent (1.1148ms)
+2026-12-31T15:01:34.8244386Z ✔ follow-up is delivered to the one active task in the same admin-private chat without creating another task (12.486ms)
+2026-12-31T15:01:34.8252289Z ✔ follow-up refuses ambiguous active tasks and requires the selected task id (140.8784ms)
+2026-12-31T15:01:34.8255537Z ✔ first launch bootstrap defaults never override host safety-off values (1.3487ms)
+2026-12-31T15:01:34.8260515Z ✔ explicit plugin-local preferences remain authoritative over host values (0.2117ms)
+2026-12-31T15:01:34.8287597Z ✔ explicit DSH user-layer values win when the plugin has no local preference (1.3307ms)
+2026-12-31T15:01:34.8527621Z ✔ missing settings descriptor still honors apply config and overlays only explicit local values (0.2275ms)
+2026-12-31T15:01:34.8774397Z ✔ bootstrap defaults with an empty _set marker are not inferred as touched (0.2838ms)
+2026-12-31T15:01:34.8827655Z ✔ real DSH accessor objects preserve host safety-off booleans and main Session id (0.4009ms)
+2026-12-31T15:01:34.8841671Z ✔ throwing host accessors fail closed to the supplied base instead of crashing config load (0.1837ms)
+2026-12-31T15:01:34.8876610Z ✔ settings descriptor is found by its stable DSH loader namespace, not retired perDay schema (0.282ms)
+2026-12-31T15:01:34.8909384Z ✔ OneBot account generation advances on attach, replacement and active close (2.0122ms)
+2026-12-31T15:01:34.8967632Z ✔ stopped transport reports disconnected and clears its cached flag (0.3754ms)
+2026-12-31T15:01:35.0743237Z ✔ 分类：普通生活事实放行，高风险个人内容保守拦截 (3.8992ms)
+2026-12-31T15:01:35.0792494Z ✔ 长期记忆：拦截敏感写入、给推断加未核实标注、保存来源但不保存原文 (72.6489ms)
+2026-12-31T15:01:35.0802366Z ✔ 来源标注可跨重启读取；旧库里的敏感条目在召回阶段被隔断 (12.2635ms)
+2026-12-31T15:01:35.0875102Z ✔ 协调器：个人经历敏感的直接过滤不入队，公开回执不受影响 (7.354ms)
+2026-12-31T15:01:35.0875974Z ✔ 经历网关：普通召回过滤敏感旧条目；语义候选结构中的 items 同样过滤 (6.4458ms)
+2026-12-31T15:01:35.0878801Z ✔ 一键关闭：配置 conservativeMemoryGuard=false 时完全旁路，不拦不标不写审计 (3.032ms)
+2026-12-31T15:01:35.0890445Z ✔ 已安装接线：life 主入口导入并包裹长期记忆、经历网关和协调器，且有可关闭开关 (7.274ms)
+2026-12-31T15:01:35.0908884Z ✔ 级联遗忘：长期事实 ↔ 原始经历双向闭包；共享证据的派生事实一起遗忘，无关记忆保留 (22.8822ms)
+2026-12-31T15:01:35.0911069Z ✔ 级联索引持久化与向量清理补偿：离线失败保留待清理，重启后按证据键补齐 (21.3593ms)
+2026-12-31T15:01:35.0913452Z ✔ 私密反思证据：读取权限由记忆内核显式校验，不能靠调用方选择 visibility 越权 (1.0994ms)
+2026-12-31T15:01:35.0941929Z ✔ 人格成长：私密反思证据必须绑定明确的主人或好友读取域 (0.5037ms)
+2026-12-31T15:01:35.0956788Z ✔ 纠正口令识别：只认短、整句、纯文本的纠偏话；斜杠命令/普通句子/过长的都不算 (2.2587ms)
+2026-12-31T15:01:35.0961443Z ✔ 事件取文本：段数组只接受纯文本；带图片/回复段/CQ 码的返回空 (0.3625ms)
+2026-12-31T15:01:35.0963516Z ✔ 管理员在运行中的私聊发“别回”：取消在途回合、清残料并吞掉该事件 (1.3557ms)
+2026-12-31T15:01:35.0966176Z ✔ 非管理员、非运行中、带媒体段、自己发的、普通句：都不拦 (0.5931ms)
+2026-12-31T15:01:35.0967290Z ✔ 群聊里管理员发纠正口令也能取消该群在途回合；取消抛错时返回 false 不崩 (0.4368ms)
+2026-12-31T15:01:35.0975027Z ✔ inventory resolves cross-root edges and records missing and external dependencies (10.7972ms)
+2026-12-31T15:01:35.0978254Z ✔ cycle detection distinguishes self loops, connected cycles and acyclic edges (20.8245ms)
+2026-12-31T15:01:35.0979971Z ✔ inventory records literal dynamic imports and computed import candidates (5.5007ms)
+2026-12-31T15:01:35.0982976Z ✔ inventory detects literal CommonJS dependencies and index resolution (4.5603ms)
+2026-12-31T15:01:35.1026957Z ✔ design lock accepts original and rejects modified content (3.5431ms)
+2026-12-31T15:01:35.2263173Z ✔ actual diagnostic writer exports fixed safe entries; local raw and rotated files are untouched (81.6571ms)
+2026-12-31T15:01:35.2585044Z ✔ actual command router clears both stop queues and never replies with a diagnostic host path (32.7167ms)
+2026-12-31T15:01:35.2851188Z ✔ F01 正常任务完成通知：真实 runner→outbound→模拟 transport，并落盘 sent-confirmed (44.5744ms)
+2026-12-31T15:01:35.3056034Z ✔ F02 任务取消通知：运行中取消→cancelled→一条取消通知 (24.3621ms)
+2026-12-31T15:01:35.3439183Z ✔ F03 任务失败通知：turn/end error→failed→一条失败通知 (35.8282ms)
+2026-12-31T15:01:35.3725075Z ✔ F04 发送前撤销管理员：claim 期间撤权，真实 transport 不收到通知并落盘 suppressed-policy (28.0397ms)
+2026-12-31T15:01:35.4208553Z ✔ F05 发送过程中连接断开：在途 send_msg 失联→outcome-unknown，重连不自动重发 (41.9723ms)
+2026-12-31T15:01:35.4384118Z ✔ F06a 通知发送前切换账号（claim 持久化期间）：必须抑制，不得由新账号发送 (24.8956ms)
+2026-12-31T15:01:35.4749585Z ✔ F06b 通知发送在途时切换账号：旧回执不得记为 sent-confirmed，保持 outcome-unknown 不重发 (36.7816ms)
+2026-12-31T15:01:35.5090247Z ✔ F06c 通知已进入出站链但尚未提交：outbound 在 send_msg 提交前复核来源账号，拒绝经新账号发送 (35.6203ms)
+2026-12-31T15:01:35.5439335Z ✔ F07 消息回执缺失：transport 返回无 message_id→outcome-unknown，不伪造成功 (34.7532ms)
+2026-12-31T15:01:35.5771683Z ✔ F08 发送结果未知不盲目重发：并发 notify、重连及重启恢复均不再调用 transport (32.8712ms)
+2026-12-31T15:01:35.6886094Z ✔ F09 claim 持久化后模拟宿主崩溃：真实子进程退出，恢复为 outcome-unknown 且不再发送 (109.996ms)
+2026-12-31T15:01:35.7294240Z ✔ F10 重复事件与重复恢复不重复通知：seq 去重、并发 notify 与多次重启只发一条完成通知 (38.4318ms)
+2026-12-31T15:01:35.7400465Z ✔ F10b 同账号持久化 pending 恢复仍恰好通知一次：账号绑定不误伤重连/重启补发 (14.3064ms)
+2026-12-31T15:01:35.7710589Z ✔ F11a 旧账号结果不进入新账号上下文：B 下看不到旧任务结果，完成也不得由 B 通知 (30.8892ms)
+2026-12-31T15:01:35.7983042Z ✔ F11b 切账号后旧账号排队任务不得在新账号执行或通知 (27.0339ms)
+2026-12-31T15:01:35.8094224Z ✔ F11c 旧账号已持久化待通知任务在新账号恢复时不补发 (10.5391ms)
+2026-12-31T15:01:35.8097438Z ✔ account-bound forward dispatch refuses a changed account (0.624ms)
+2026-12-31T15:01:35.8099852Z ✔ account-bound offline sends never enter unscoped replay queue (0.4522ms)
+2026-12-31T15:01:36.0322052Z ✔ F06d 通知已进入出站链但尚未提交：outbound 在 send_msg 提交前复核动态授权，撤权后禁止发送 (23.7618ms)
+2026-12-31T15:01:36.0396796Z ✔ G01/G02 每次合成模型调用记一条，disjoint usage 逐字段保留、权威 total 优先、缺失 total 仅在四分量齐全时重建 (17.8608ms)
+2026-12-31T15:01:36.0430251Z ✔ G03 usage 缺失/格式非法保留未知不填零；合法零值仍记为 provider-reported (12.3471ms)
+2026-12-31T15:01:36.0436470Z ✔ G04a Host 路径：失败、取消在已上报 usage 后发生仍记 provider usage；取消前无 usage 保持 unavailable (9.5957ms)
+2026-12-31T15:01:36.0504404Z FG07_BENCH {"iterationsPerTrial":30000,"trials":7,"warmupPerPath":2000,"node":"v24.24.0","platform":"win32","arch":"x64","guardModelStreamCalls":0,"bare":{"medianWallNsPerOp":23.033333333333335,"minWallNsPerOp":12.576666666666666,"maxWallNsPerOp":27.27,"medianUserNsPerOp":0,"medianSystemNsPerOp":0},"guarded":{"medianWallNsPerOp":1249.7666666666667,"minWallNsPerOp":1051.0433333333333,"maxWallNsPerOp":2253.0233333333335,"medianUserNsPerOp":1033.3333333333333,"medianSystemNsPerOp":0},"medianDeltaWallNsPerOp":1226.7333333333333}
+2026-12-31T15:01:36.0508717Z ✔ G04b QQ /task：已上报 usage 后取消/失败仍保留 tokenUsage 并落盘；未上报不写零 (77.1972ms)
+2026-12-31T15:01:36.0528473Z ✔ G05 撤权/账号代际变化后的迟到 usage 不更新任务、不恢复 guard 授权、不写入新账号账本 (5.132ms)
+2026-12-31T15:01:36.0549572Z ✔ G06 诊断记录隐私：journal 文件与 API 视图不含提示词、回复、原始错误、凭据或供应商额外字段 (11.3192ms)
+2026-12-31T15:01:36.0554893Z ✔ G07 权限 guard 微基准：真实 signed RuntimeContext guard 对比空函数，仅观测本机粗测耗时与调用数 (315.5162ms)
+2026-12-31T15:01:36.0570914Z ✔ Host timing observer separates preparation, first chunk and stream lifetime without affecting output (22.0223ms)
+2026-12-31T15:01:36.0595063Z ✔ reports one disjoint snapshot with no provider extras or reasoning double count (6.307ms)
+2026-12-31T15:01:36.0598017Z ✔ preserves zero, rejects malformed counts and never invents missing usage (0.4732ms)
+2026-12-31T15:01:36.0600233Z ✔ preserves exact call failure, cancellation and already-reported usage (0.9132ms)
+2026-12-31T15:01:36.0601662Z ✔ telemetry failures and pending observers never interfere with model output (0.6956ms)
+2026-12-31T15:01:36.0604219Z ✔ role and authenticated sender identity remain aligned across turn FIFO and stop cleanup (2.2234ms)
+2026-12-31T15:01:36.0606024Z ✔ malformed sender identity fails closed throughout FIFO and every tool tier (1.168ms)
+2026-12-31T15:01:36.0609679Z ✔ unknown and unbound origins fail closed; only explicit host registration can trust a non-QQ session (0.2177ms)
+2026-12-31T15:01:36.0612044Z ✔ all configured admins retain private-DM authority; group and stale roles fail closed (0.2784ms)
+2026-12-31T15:01:36.0613459Z ✔ Life private context belongs only to lifeOwnerQQ, not every adminUsers member (0.3062ms)
+2026-12-31T15:01:36.0614737Z ✔ Life private-memory owner is explicit and must also be an administrator (0.1481ms)
+2026-12-31T15:01:36.0615887Z ✔ diagnostics config snapshot hides account IDs and local paths (0.6221ms)
+2026-12-31T15:01:36.0618219Z ✔ QQ execution guard denies native DSH tools to members and rechecks live authority (0.4981ms)
+2026-12-31T15:01:36.0619566Z ✔ memberTools tiers never collapse member-all into administrator authority (0.2442ms)
+2026-12-31T15:01:36.0620787Z ✔ member send tier can only send to the originating conversation (0.3028ms)
+2026-12-31T15:01:36.0622048Z ✔ member-all is current-chat scoped and never grants NapCat API or forwarding (0.2544ms)
+2026-12-31T15:01:36.0623625Z ✔ media roots are role-scoped: members get plugin media only, admins get their workspace, unknown callers get none (0.1996ms)
+2026-12-31T15:01:36.0624869Z ✔ bridge and tool registration use the local identity and target-scope gates (3.2674ms)
+2026-12-31T15:01:36.0625706Z ✔ S01 conditional, no scheduling, restart, quiet until host midnight and S04 precise correction (20.6889ms)
+2026-12-31T15:01:36.0626515Z ✔ duplicate original event and stale candidate cannot resurrect revoked agreement (12.6242ms)
+2026-12-31T15:01:36.0627247Z ✔ revoking material does not remove a separate tonight-no-video constraint (10.3007ms)
+2026-12-31T15:01:36.0628528Z ✔ S05: missing, revoked, aborted and changed owner turn cannot read or write; model scope is rejected (4.2372ms)
+2026-12-31T15:01:36.0629348Z ✔ main Session and QQ owner message IDs occupy separate idempotency namespaces (6.2855ms)
+2026-12-31T15:01:36.0630176Z ✔ S02/S03: proof only for matched real passive evidence; title/active search/unknown are not actionable (3.9157ms)
+2026-12-31T15:01:36.0631023Z ✔ corrupt or invalid version fails closed; no auto reset or overwrite (4.1314ms)
+2026-12-31T15:01:36.0631741Z ✔ stale scope detected immediately before atomic commit; no record created (2.391ms)
+2026-12-31T15:01:36.0632339Z ✔ 统一策略：生活决策额度 0–500，缺省回退 24，350 保留，超限钳制 (2.3532ms)
+2026-12-31T15:01:36.0632801Z ✔ 统一策略：社交注意力额度独立为 0–288，配置默认 288、Planner 回退 24 (0.2437ms)
+2026-12-31T15:01:36.0633223Z ✔ 设置投影与就绪度：读取 350 不截断，并暴露管理页范围 (0.8271ms)
+2026-12-31T15:01:36.0633581Z ✔ 入口与管理页使用统一额度来源；预设与个人配置不被写死 (14.2129ms)
+2026-12-31T15:01:36.0633931Z ✔ 本机实例配置（350）不进入仓库示例 (0.2913ms)
+2026-12-31T15:01:36.0634421Z ✔ verified private reads and actual platform receipts remain distinct (113.7176ms)
+2026-12-31T15:01:36.0635221Z ✔ stale willingness closes only the original diagnostic after switch (38.2688ms)
+2026-12-31T15:01:36.0636535Z ✔ stale willingness closes only the original diagnostic after logout (57.6648ms)
+2026-12-31T15:01:36.0637939Z ✔ stale completion cannot resurrect discarded rows or overwrite settled receipts (35.8517ms)
+2026-12-31T15:01:36.5342824Z ✔ 配置校验：时间 HH:MM、绝对目标路径、as 不越界、目标不能与源目录互相包含 (6.7961ms)
+2026-12-31T15:01:36.9662896Z ✔ 完整备份：逐文件复制 + 活跃 SQLite WAL 一致性快照 + 跳过伴随文件/排除目录 + manifest 校验 (814.9386ms)
+2026-12-31T15:01:37.0688913Z ✔ 并发锁：已有备份在跑（新锁）返回 busy；超过 6 小时的陈旧锁可回收 (21.0257ms)
+2026-12-31T15:01:37.1424949Z ✔ 保留策略：keepDays>0 只清理超过天数的日期备份目录，不碰手动目录；0=永不清理 (136.2903ms)
+2026-12-31T15:01:37.1429476Z ✔ 保留最近 N 天（自然日）：含今天的 N 天保留，更早的日期备份直接删；手动目录不动；keepDays=1 只留今天 (25.0697ms)
+2026-12-31T15:01:37.1455257Z ✔ 计划任务 wrapper：带引号调用 node/脚本/配置并把输出追加到日志 (0.8055ms)
+2026-12-31T15:01:37.1580459Z ✔ identity memory facade and main-session tool adapter are currently one explicit composition boundary (2.9009ms)
+2026-12-31T15:01:37.1583073Z ✔ model-facing memory schemas and registration remain stable through the extracted adapter (1.8298ms)
+2026-12-31T15:01:37.1587503Z ✔ private memory recall still passes through current-turn, scope and willingness authorization (4.8146ms)
+2026-12-31T15:01:37.1589576Z ✔ production Life composition root injects the real identity-memory runtime and private-read boundary (9.7897ms)
+2026-12-31T15:01:37.1591296Z ✔ local private-read willingness uses the live local Session scope, not the autonomous owner-contact scope (4.0747ms)
+2026-12-31T15:01:37.1592916Z ✔ local private-read willingness bypasses the durable external-action admission fence (0.5406ms)
+2026-12-31T15:01:37.1594135Z ✔ verify rejects a proof whose returned expiry was tampered with (0.5162ms)
+2026-12-31T15:01:37.1595254Z ✔ clampPatch does not turn explicitly disabled memory auto flags back on (5.4658ms)
+2026-12-31T15:01:37.1596693Z ✔ the memory facade remains a compatibility surface while callers are migrated incrementally (7.2407ms)
+2026-12-31T15:01:37.1598505Z ✔ semantic memory writes deduplicate exact proposals and preserve explicit source-key idempotency (2.6449ms)
+2026-12-31T15:01:37.1600184Z ✔ stable fact-key correction replaces only the matching active fact and records provenance (0.4622ms)
+2026-12-31T15:01:37.1601704Z ✔ semantic recall respects query gate, superseded rows, category limits and output budgets (5.5911ms)
+2026-12-31T15:01:37.1604002Z ✔ proposal validation rejects memory queries, speculative facts and invalid fact-key/category combinations (1.4408ms)
+2026-12-31T15:01:37.1605854Z ✔ backup validation accepts legacy and wrapped identity stores but rejects malformed or oversized structures (1.0193ms)
+2026-12-31T15:01:37.1607512Z ✔ deterministic fact repair removes question placeholders without dropping valid facts (1.3011ms)
+2026-12-31T15:01:37.1608832Z ✔ identity backup metadata and storage policy constants remain stable (0.2897ms)
+2026-12-31T15:01:37.1610229Z ✔ identity JSON store round-trips without changing the persisted schema or trailing-newline convention (3.7418ms)
+2026-12-31T15:01:37.1611270Z ✔ legacy per-session JSON stores migrate once, deduplicate equivalent memories and preserve the source files (10.7075ms)
+2026-12-31T15:01:37.1612194Z ✔ a malformed existing identity store fails closed and is never replaced by an empty store (2.359ms)
+2026-12-31T15:01:37.1613007Z ✔ identity kernel refuses to start without explicit policy and self-record dependencies (0.3233ms)
+2026-12-31T15:01:37.1613860Z ✔ identity memory facade persists through the extracted kernel and reopens the same JSON store (15.4905ms)
+2026-12-31T15:01:37.1615080Z ✔ main-session memory tools are rebound on revision and session changes, then disposed on stop (6.7603ms)
+2026-12-31T15:01:37.1616013Z ✔ private recall adapter requires a live owner-turn capability and suppresses an aborted authorization result (5.6255ms)
+2026-12-31T15:01:37.1616831Z ✔ life recall adapter removes only neutral host-materialized defaults (0.2119ms)
+2026-12-31T15:01:37.1617484Z ✔ only disjoint numeric counters survive; missing usage stays unknown (28.796ms)
+2026-12-31T15:01:37.1618226Z ✔ group summaries cap cardinality including overflow and reject prototype-sensitive keys (24.3174ms)
+2026-12-31T15:01:37.1618927Z ✔ memeRules model calls are visible as a distinct daily category (3.1126ms)
+2026-12-31T15:01:37.1620162Z ✔ invocation IDs are unique and phase timings remain separate, bounded measurements (14.4797ms)
+2026-12-31T15:01:37.1621592Z ✔ overlay 覆盖群聊/群邀请相关文件（connection.js、index.js、bystander.js 等） (4.8828ms)
+2026-12-31T15:01:37.1622279Z ✔ 群邀请自动同意：只放行 groupPolicy=open 或 allowlist 白名单群，忽略 friend 与入群申请 (0.86ms)
+2026-12-31T15:01:37.1622786Z ✔ 群聊主动插话：小时额度、档位与兴趣触发模式都已接上 (2.3499ms)
+2026-12-31T15:01:37.1623152Z ✔ bystander 兴趣档位与每小时额度（真实模块行为） (23.5507ms)
+2026-12-31T15:01:37.1624179Z ✔ life 源列表：动态按 stateDir 生成 24 个 life/DSH 记忆源，人设文件单独附上并归到 workspace/<目录>/<文件> (3.2081ms)
+2026-12-31T15:01:37.1625001Z ✔ buildLifeMemoryFilesBackupConfig：空目录报错（提示去设置填写）；合法设置生成可执行配置（含保留天数） (3.4138ms)
+2026-12-31T15:01:37.1626044Z ✔ 到期判定：当天设定时间之前不跑，到点后跑一次；同一天已尝试过不重复；次日重新到期；非法时间不跑 (1.1412ms)
+2026-12-31T15:01:37.1626725Z ✔ 状态文件：首次读取得到空白状态；保存后原子落盘可回读；文件损坏/非对象回退默认状态 (3.7853ms)
+2026-12-31T15:01:37.1627345Z ✔ 接线：life 配置 schema/defaults/clamp、进程内定时调度、设置/状态/立即备份路由、管理中心面板控件 (16.6773ms)
+2026-12-31T15:01:37.1627895Z ✔ 隐私扫描：本机路径、私钥、API 令牌、凭据赋值、带密码 URL 都命中 (2.0013ms)
+2026-12-31T15:01:37.1628331Z ✔ 隐私扫描：占位符、空值、测试环境变量、文档里的 GitHub 用户名数字不误报 (1.2749ms)
+2026-12-31T15:01:37.1629081Z ✔ 隐私扫描：仅精确 GitHub Actions run/job URL 数字段不误报 (0.6074ms)
+2026-12-31T15:01:37.1629903Z ✔ 隐私扫描：文件读取失败必须作为不完整扫描返回，不能静默视为通过 (0.2787ms)
+2026-12-31T15:01:37.1630315Z ✔ 隐私扫描：符号链接必须失败关闭，不能静默跳过或跟随仓库外目标 (0.5226ms)
+2026-12-31T15:01:37.1630701Z ✔ 隐私扫描：链接工作区的 .git 指针文件属于仓库元数据，不进入扫描范围 (3.452ms)
+2026-12-31T15:01:37.1631077Z ✔ 隐私扫描：链接 worktree 的 .git 指针文件按仓库元数据跳过 (2.3498ms)
+2026-12-31T15:01:37.1631770Z ✔ direct owner source binds only the exact normal dispatch; no reuse or fabricated structured copy (2.9051ms)
+2026-12-31T15:01:37.1632648Z ✔ no proof for group, other sender, wrong self account, quoted/forwarded/unknown or merged dispatch (0.7287ms)
+2026-12-31T15:01:37.1633459Z ✔ claim needs the exact Host id/content/origin, and current authority at capture and use (0.7948ms)
+2026-12-31T15:01:37.1634283Z ✔ new host insertion and clear invalidate already captured closure; missing Host ID fails closed (0.3666ms)
+2026-12-31T15:01:37.1635241Z ✔ two administrators have independent direct turn proofs; revocation and account change invalidate only affected proof (0.639ms)
+2026-12-31T15:01:37.1638006Z ✔ a newer real private message invalidates old transport, normalized and rendered tickets (0.5147ms)
+2026-12-31T15:01:37.1639142Z ✔ ingress watermarks isolate admins and invalidate on revoke, account change and dispose (0.171ms)
+2026-12-31T15:01:37.2300272Z ✔ A 流式首泡：分界、推理不外泄、无可见文字零发送、尾段对齐不重、撤回/改水位取消 (29.5593ms)
+2026-12-31T15:01:37.2302440Z ✔ B 显式 /task：仅管理员本人私聊、编号回执、独立后台执行、状态/取消/并发/持久化恢复与通知不重复 (528.4289ms)
+2026-12-31T15:01:37.2304214Z ✔ 后台任务执行画像只提供粗略规模提示，Skill 与执行器由模型自主选择 (1.6104ms)
+2026-12-31T15:01:37.2310022Z ✔ 后台任务区分 Skill 读取能力与显式 Skill 编写能力 (0.3487ms)
+2026-12-31T15:01:37.2319027Z ✔ 后台任务工作区：cwd 必须匹配，成功登记归属，失败时 fail closed 并可解绑 (0.6629ms)
+2026-12-31T15:01:39.3216840Z ✔ 后台任务硬超时：whenIdle 永不返回时取消/释放会话并继续队列 (2113.4715ms)
+2026-12-31T15:01:41.4579785Z ✔ 后台任务工作区挂载卡住也受硬超时约束，Agent 已可取消释放 (2136.1927ms)
+2026-12-31T15:01:41.4724090Z ✔ 后台任务即使是简单计算也先交给模型判断，再由模型决定执行路径 (14.0062ms)
+2026-12-31T15:01:41.5124182Z ✔ 旧版 quick 任务恢复后强制走模型执行路径，不再存在无模型快速通道 (19.1403ms)
+2026-12-31T15:01:43.5843991Z ✔ 后台任务 Token Meter 卡住也受硬超时约束，不得阻塞后续任务 (2092.7151ms)
+2026-12-31T15:01:43.7176748Z ✔ 后台任务创建 Agent 超时：未返回会话句柄也不能永久占用执行位 (127.9546ms)
+2026-12-31T15:01:43.7178846Z ✔ C 群发送发后回查：永久错误优先、歧义只读 get_group_msg_history 指纹匹配、命中按成功、绝不重发写 (4.931ms)
+2026-12-31T15:01:43.7181440Z ✔ 群聊活跃期接话候选：普通续聊可交模型判断，命令/引用/@对象不绕过触发门 (0.5416ms)
+2026-12-31T15:01:43.7685916Z ✔ QQ 入站调用顺序：命令先于限频，忙回合拦截只发生在全部门控之后 (1.7351ms)
+2026-12-31T15:01:43.7687633Z ✔ 真实 InboundPipeline：OneBot 私聊消息完成规范化和派发，命令不消耗普通消息限频额度 (47.9919ms)
+2026-12-31T15:01:43.7688764Z ✔ D 禁言/解禁/被踢/回群/120/110 有界退避：仅目标为 bot 的群 notice、恢复后等真实 @、私聊不受影响 (1.052ms)
+2026-12-31T15:01:43.8079364Z ✔ 后台任务恢复与关闭：撤权任务不重放，卡住的 Agent 在 stop 宽限期后强制释放 (38.1062ms)
+2026-12-31T15:01:43.8172812Z ✔ QQ 群表情包图库：拒绝指向图库外的符号链接，保留正常图片 (10.6368ms)
+2026-12-31T15:01:43.8336489Z ✔ 两份包里的通道用同一个 Symbol.for 键，且不产生任何可枚举字符串属性 (1.3254ms)
+2026-12-31T15:01:43.8337411Z ✔ 传输绑定：只认合法主人 QQ；重绑后旧 release 不会误删新传输 (1.6978ms)
+2026-12-31T15:01:43.8338247Z ✔ 绑定主人 QQ 后：非主人私聊被拒，主人 private:<qq> 可读写，主动分享只走已绑定传输 (1189.357ms)
+2026-12-31T15:01:43.8339475Z ✔ restore old claims, missing receipts and unknown states without blind retry (76.5675ms)
+2026-12-31T15:01:43.8341994Z ✔ lost acknowledgement keeps unknown outcome across restart (31.1844ms)
+2026-12-31T15:01:43.8344205Z ✔ claim persistence failure prevents transport and permits a single safe retry (0.5445ms)
+2026-12-31T15:01:43.8345368Z ✔ policy recheck during claim: offline (14.7978ms)
+2026-12-31T15:01:43.8346234Z ✔ policy recheck during claim: authorityLost (11.1242ms)
+2026-12-31T15:01:43.8347216Z ✔ 旧版 JSON 迁移进 SQLite：主人日志、群日志、outbox 与配额元数据不丢，重复打开不重复导入 (658.681ms)
+2026-12-31T15:01:43.8348013Z ✔ 日志裁剪：主人日志最多 40 轮、每群最多 20 轮、最多保留 50 个群 (193.1554ms)
+2026-12-31T15:01:43.8348782Z ✔ outbox 状态机：幂等入队、上限 20、领用租约、崩溃回收、指数退避、发送后去重 (232.555ms)
+2026-12-31T15:01:43.8349608Z ✔ 回合写入幂等：同一 messageId+at+原文只记一次、只调一次提炼模型；重启后仍判重 (272.5901ms)
+2026-12-31T15:01:43.8350871Z ✔ 主人私聊键兼容 private:<owner>；必须显式绑定主人身份 (160.6888ms)
+2026-12-31T15:01:43.8351647Z ✔ 证据校验：只认主人原话的连续子串；改写、只出现在小满回复里、缺失、问句都拒绝 (2.1089ms)
+2026-12-31T15:01:43.8353392Z ✔ 响应形状与情绪校验：非法 JSON / 数组 / 未知情绪 / 越界强度一律拒绝 (0.9039ms)
+2026-12-31T15:01:43.8354603Z ✔ 离线回放：混合用例只落有原文证据的记忆，其余计入 semanticRejected (139.476ms)
+2026-12-31T15:01:43.8355470Z ✔ 离线回放：模型全部编造证据 / 返回非 JSON / 抛错时，不写记忆、不崩、不影响日志 (589.7561ms)
+2026-12-31T15:01:43.8356883Z ✔ counts only a same-session projection delta, no raw identities or content (3.5894ms)
+2026-12-31T15:01:43.8358375Z ✔ never estimates missing receipts, reset projections or stale zero after positive usage (0.684ms)
+2026-12-31T15:01:43.8359817Z ✔ scope change, session replacement and cancellation boundaries preserve no mixed delta (0.674ms)
+2026-12-31T15:01:43.8361078Z ✔ removal and stop clear pending observations; bounded sample window (5.7093ms)
+2026-12-31T15:01:43.8362353Z ✔ summary only exposes the requested account generation and labels absent usage unknown (1.6794ms)
+2026-12-31T15:01:43.8364102Z ✔ private-report filtering never aggregates another conversation (0.3504ms)
+2026-12-31T15:01:43.8365128Z ✔ QQ group profile depends only on the Life interests API (2.829ms)
+2026-12-31T15:01:43.8365977Z ✔ 语言风格只在多个日期的本人回复有逐字证据时成长，并进入共享人格上下文 (11.7086ms)
+2026-12-31T15:01:43.8366553Z ✔ 语言风格不保存原句，来源开始模糊后不再注入 Life Voice (5.2821ms)
+2026-12-31T15:01:43.8366948Z ✔ 同一天重复聊天、引文不匹配和非主人私密来源均不能形成风格 (3.9312ms)
+2026-12-31T15:01:43.8367370Z ✔ 已确认的 Bilibili 公开回复也能成长同一套语言风格，并随公开经历淡化 (4.8456ms)
+2026-12-31T15:01:43.8367762Z ✔ 语言风格跟随现有人格成长开关，并可由主人单独重置 (6.6239ms)
+2026-12-31T15:01:43.8368122Z ✔ B站公开风格提案必须引用已确认回复，且不能把引文变成风格模板 (0.7432ms)
+2026-12-31T15:01:43.8368471Z ✔ QQ 风格提案必须引用至少三个不同日期的本人回复原句 (0.3952ms)
+2026-12-31T15:01:43.8368850Z ✔ B站公开回复从候选入队、反思模型到共享风格画像的完整运行链路 (46.5277ms)
+2026-12-31T15:01:43.8369262Z ✔ QQ 主人回合经真实语义提炼与经历落库后，第三次重复表达可成长共享风格画像 (184.8907ms)
+2026-12-31T15:01:43.8369821Z ✔ outbox gets only scoped dependencies and preserves the sender receiver (460.3625ms)
+2026-12-31T15:01:43.8370655Z ✔ owner outbox rejects unavailable policy and preserves pending messages until configuration recovers (351.5449ms)
+2026-12-31T15:01:43.8371527Z ✔ QQ Life gate delegates only the exact live owner claim to the existing Life application (1.567ms)
+2026-12-31T15:01:43.8372651Z ✔ QQ Life gate rejects stale, wrong-owner, disabled, closed and unbound claims without delegation (0.2519ms)
+2026-12-31T15:01:43.8373417Z ✔ owner agreement tool is absent when Life channel has no trusted schema (0.8271ms)
+2026-12-31T15:01:43.8374176Z ✔ owner agreement tool forwards model intent only with the calling Agent to live bridge capture (0.7477ms)
+2026-12-31T15:01:43.9229216Z ✔ 文本清理与稳定事实触发词 (1.7513ms)
+2026-12-31T15:01:43.9231604Z ✔ owner identity is unbound: private-looking chat IDs fail closed (231.0403ms)
+2026-12-31T15:01:43.9233680Z ✔ 只接主人私聊：群聊/非 dm 不读不写 (204.6735ms)
+2026-12-31T15:01:43.9236004Z ✔ 主人私聊：写入 QQ 日志、注入 life 声音+记忆、明确稳定事实进入长期记忆 (247.5719ms)
+2026-12-31T15:01:43.9242425Z ✔ 敏感内容隔离：含安全/凭据词的 QQ 对话不写原文、不进 life 上下文、不写长期记忆 (170.6434ms)
+2026-12-31T15:01:43.9243845Z ✔ 并发记忆预取：较早发起但较晚完成的旧检索不能覆盖当前回合 (264.1194ms)
+2026-12-31T15:01:43.9245186Z ✔ 显式 turnId：乱序完成的检索只写入各自回合上下文 (296.7058ms)
+2026-12-31T15:01:43.9246632Z ✔ 预取记忆含提示注入样文本时不进入 QQ 上下文 (217.0355ms)
+2026-12-31T15:01:43.9247628Z ✔ 群聊隔离：同群只读自己的日志，不串群、不进主人私聊/life 私密上下文，敏感内容不落原文 (279.8923ms)
+2026-12-31T15:01:43.9249262Z ✔ 主人 QQ 深写：语义提炼写长期记忆、更新 life 情绪、写入 owner-private 可衰减经历并进入反思候选参数 (231.3087ms)
+2026-12-31T15:01:43.9252095Z ✔ 语义提炼防幻觉/注入：无依据的模型记忆不写，非法情绪忽略，敏感原文不调用模型 (217.3751ms)
+2026-12-31T15:01:43.9268271Z ✔ life 主动分享：outbox 只发主人私聊、敏感拒绝、冷却和每日上限、反思新记忆入队 (233.523ms)
+2026-12-31T15:01:43.9272013Z ✔ 同一 QQ turnKey 并发到达只执行一次模型与记忆副作用 (265.8463ms)
+2026-12-31T15:01:43.9275070Z ✔ group interests retain bridge compatibility and prioritize stable over growing (1.3051ms)
+2026-12-31T15:01:43.9284651Z ✔ owner bridge instance supplies current group interests only while enabled and open (182.7975ms)
+2026-12-31T15:01:43.9319100Z ✔ owner outbox rejects concurrent flush and persists retry across bridge recreation (337.1275ms)
+2026-12-31T15:01:44.2704847Z ✔ owner transport follows Life and QQ generations; QQ first=true (1.9154ms)
+2026-12-31T15:01:44.2706173Z ✔ owner transport follows Life and QQ generations; QQ first=false (0.2165ms)
+2026-12-31T15:01:44.2707273Z ✔ expandHome：按原有语义展开 ~/ 与裸 ~，其余原样返回 (1.7353ms)
+2026-12-31T15:01:44.2708123Z ✔ 兼容接口：prompt-setup.js 仍导出同一个 expandHome 实现 (0.1306ms)
+2026-12-31T15:01:44.2709052Z ✔ readMemoryFiles：拼接、跳过空项与失败项、逐文件/总量截断规则保持不变 (2.7034ms)
+2026-12-31T15:01:44.2709970Z ✔ readMemoryFiles：单文件 8000 截断、总量 12000 截断并停止，标记文案不变 (3.3409ms)
+2026-12-31T15:01:44.2710885Z ✔ readMemoryFiles：~/ 路径经 prompt-paths 展开后正常读取 (1.574ms)
+2026-12-31T15:01:44.2711875Z ✔ PromptLoader：私聊/群聊选文件、缩进裁剪、mtime 失效重读、记忆仅私聊且开关默认关 (4.1519ms)
+2026-12-31T15:01:44.2712801Z ✔ PromptLoader：dmPromptFile 与 memoryFiles 支持 ~/ 展开 (2.5096ms)
+2026-12-31T15:01:44.2713747Z ✔ 结构回归：prompt.js 不再导入 prompt-setup.js，路径展开只有一处实现 (6.1399ms)
+2026-12-31T15:01:44.2714778Z ✔ 模块图回归：prompt.js / prompt-setup.js / prompt-paths.js 之间不存在循环依赖 (37.1325ms)
+2026-12-31T15:01:44.2715792Z ✔ 真实事故同型：工具步后主人补发被插话，最终 durable 文本在 turn/end 必须发一次 (20.762ms)
+2026-12-31T15:01:44.2716623Z ✔ 已流式发出首泡后又补发消息：最终答复只补未送达尾段，不重发首泡、不吞尾段 (0.5ms)
+2026-12-31T15:01:44.2717820Z ✔ 尚未绑定回合的 pending 旧票据被新消息顶掉：保持取消并从 pending 移除，旧回合不被接管 (0.3683ms)
+2026-12-31T15:01:44.2718746Z ✔ 非 source-changed 的抑制仍有效：撤回仍能阻止发送（安全语义不回退） (0.2717ms)
+2026-12-31T15:01:44.2720059Z ✔ T06 foreground binds the full original request and unique task ID, even when Life is unavailable (4.0234ms)
+2026-12-31T15:01:44.2721609Z ✔ T06 intercepted correction invalidates a non-Life admin proof before cancellation completes (0.5514ms)
+2026-12-31T15:01:44.2722786Z ✔ T06 no task injection before preparation/start or during post-idle metering (4.1364ms)
+2026-12-31T15:01:44.2723516Z ✔ T06 a trusted turn admits one followup even under concurrent replay (0.3894ms)
+2026-12-31T15:01:44.2724253Z ✔ T02 foreground usage report remains private and checks live authority before delivery (0.6343ms)
+2026-12-31T15:01:44.2725195Z ✔ T06/S06 controlled partial write then cancellation: disk differs, interruption does not claim rollback or retry (30.1935ms)
+2026-12-31T15:01:44.2726330Z ✔ T06 cancellation before admission or while queue waiting is not-started (10.5007ms)
+2026-12-31T15:01:44.2727139Z ✔ T06 restart of previously running task: unknown, no redispatch, notification stays independent (9.6057ms)
+2026-12-31T15:01:44.2728105Z ✔ T06 thrown dispatch is not proof of no effects; failed preparation is distinguishable (3.4632ms)
+2026-12-31T15:01:44.2728709Z ✔ 并发任务重复绑定会话时保留首个任务的事件和资源：independent (4.9497ms)
+2026-12-31T15:01:44.2729108Z ✔ 并发任务重复绑定会话时保留首个任务的事件和资源：same-handle (10.8809ms)
+2026-12-31T15:01:44.2729501Z ✔ 并发任务重复绑定会话时保留首个任务的事件和资源：same-agent (0.5529ms)
+2026-12-31T15:01:44.2729874Z ✔ 创建超时后只取消并释放迟到的独立句柄 (29.6985ms)
+2026-12-31T15:01:44.2730184Z ✔ 超时任务拿到新任务的句柄时不取消或释放新任务 (19.0729ms)
+2026-12-31T15:01:44.2730540Z ✔ 已登记的旧会话超时后，迟到事件不改写新任务或产生额外通知 (49.2196ms)
+2026-12-31T15:01:44.2730970Z ✔ DSH turn/end aborted cannot be reported as completed (5.2856ms)
+2026-12-31T15:01:44.2731491Z ✔ DSH turn/end max-tokens cannot be reported as completed (1.6065ms)
+2026-12-31T15:01:44.2732116Z ✔ recheck before notification when revoked during claim persistence (0.9017ms)
+2026-12-31T15:01:44.2732781Z ✔ recheck before notification when disconnected during claim persistence (0.31ms)
+2026-12-31T15:01:44.2733932Z ✔ AsyncTaskRunner moves RuntimeContext through running, cancelling and cancelled (5.1915ms)
+2026-12-31T15:01:44.2735235Z ✔ task session events stop mutating results immediately after authority loss (0.3168ms)
+2026-12-31T15:01:44.2736460Z ✔ event context adapter fails closed for missing authority and exceptions (0.2474ms)
+2026-12-31T15:01:44.2738069Z ✔ ambiguous proactive send cannot be automatically retried; thrown=false (193.8885ms)
+2026-12-31T15:01:44.2739435Z ✔ ambiguous proactive send cannot be automatically retried; thrown=true (146.5449ms)
+2026-12-31T15:01:44.2740283Z ✔ 只 dispose 同名 dsh-onebot 的旧 fiber，不误伤伴生 OnebotSettingsRemote；只写元数据日志 (4.1882ms)
+2026-12-31T15:01:44.2741041Z ✔ 孤儿 onebot-* Agent 由 agentLoop.scope(id) 原生 effect disposer 释放；只动 onebot-* 且日志无正文/密钥 (2.125ms)
+2026-12-31T15:01:44.2741913Z ✔ index.js 接线：lifecycle 中 bridge.start() 之前 await releaseStaleOnebotFibers；源码只做等名匹配与原生 teardown (0.8629ms)
+2026-12-31T15:01:44.2742688Z ✔ RuntimeContextV1 is deeply immutable and validates exact identity bindings (2.5452ms)
+2026-12-31T15:01:44.2743393Z ✔ RuntimeContextV1 lifecycle transitions return new immutable snapshots (0.4893ms)
+2026-12-31T15:01:44.2744021Z ✔ RuntimeContextV1 rejects malformed or ambiguous identities (0.2451ms)
+2026-12-31T15:01:44.2744634Z ✔ RuntimeContext rejects copied and deserialized authority snapshots (0.279ms)
+2026-12-31T15:01:44.2745221Z ✔ RuntimeContext validates the exact session generation (0.1646ms)
+2026-12-31T15:01:44.2745801Z ✔ superseded runtime snapshots cannot authorize or fork lifecycle (0.2132ms)
+2026-12-31T15:01:44.3875149Z ✔ T02 账本残行：未终止尾行不永久毒化后续追加，修复后新记录可读且缺口显式 (528.7356ms)
+2026-12-31T15:01:44.3924878Z ✔ T02 异常轮转目标：目录/超大旧文件被隔离而不停摆，读侧单文件损坏不隐藏有效数据 (718.9539ms)
+2026-12-31T15:01:44.4000305Z ✔ T02 摘要与导出校验一致：分量总数不一致/篡改行不计入已观测合计 (289.015ms)
+2026-12-31T15:01:44.4032680Z ✔ T02 严格容量边界与淘汰缺口：预算内两代文件、样本连续范围与未知缺口标记 (538.8524ms)
+2026-12-31T15:01:50.9584301Z ✔ T02 并发与锁：多进程写入不交错/不损坏，预算严格，陈旧锁可恢复，强杀后继续自愈 (6397.7633ms)
+2026-12-31T15:01:50.9585740Z ✔ T02 Windows 权限语义：Node mode 不作为 ACL 证明，账本目录应用所有者 ACL (213.0863ms)
+2026-12-31T15:01:50.9586971Z ✔ T02 输入边界：generation 必须为正整数，超范围有限时钟保留内存样本并跳过非法落盘 (3.9939ms)
+2026-12-31T15:01:50.9707482Z ✔ T02 QQ 前台保留账本：跨重启读回脱敏聚合，文件不含明文账号/会话/正文且字段白名单 (740.5603ms)
+2026-12-31T15:01:50.9710491Z ✔ T02 QQ 前台保留账本：按大小两代轮转有界，旧记录被淘汰且不产生第三文件 (455.8213ms)
+2026-12-31T15:01:50.9711924Z ✔ T02 QQ 前台保留账本：路径异常/写入失败不影响观察、回复与内存记录 (6.4224ms)
+2026-12-31T15:01:50.9712952Z ✔ T02 去重作用域：相同代际下不同 writer 的 sample 不互相去重，同 writer 重复才去重 (2.3918ms)
+2026-12-31T15:01:50.9714237Z ✔ T02/T14 采样导出：保留账本可导出为脱敏快照供对照工具使用，且拒绝空账本/非法参数/目录链接 (312.5855ms)
+2026-12-31T15:01:50.9715413Z ✔ T02 覆盖缺口：未上报/投影不可用/不完整/时序不明均保持未知且不估算费用 (20.0709ms)
+2026-12-31T15:01:50.9716406Z ✔ T02 时序不明：轮次不匹配先标记，后续匹配结束仍判 ambiguous；缺失序号/提前事件不猜测归属 (0.5575ms)
+2026-12-31T15:01:50.9717403Z ✔ T02 作用域改变：代际/账号/会话/Agent/连接失效以 scope-changed 结束，新作用域重建基线 (0.7005ms)
+2026-12-31T15:01:50.9718367Z ✔ T02 中断：新回合覆盖、移除会话、dispose 均记 interrupted；其后的新回合独立结算 (1.7838ms)
+2026-12-31T15:01:50.9719781Z ✔ T02 重试：同序号重复的 turn/start、attempt、message、turn/end 与重放不重复计数、不重建基线 (0.533ms)
+2026-12-31T15:01:50.9721206Z ✔ T02 缓存：cacheReadTokens/cacheWriteTokens 计入差值；缺失、非法或回退保持未知不补零 (0.8312ms)
+2026-12-31T15:01:50.9722519Z ✔ T02 重置：token 计数器回退、会话替换、代际改变后重建基线，无负值或虚假差值 (0.9408ms)
+2026-12-31T15:01:50.9723294Z ✔ T02 观测失败不外溢：投影/时钟/事件载荷异常均被吞掉，不产生半条或伪造样本 (1.3439ms)
+2026-12-31T15:01:50.9724233Z ✔ T02 持久化默认路径（特征化）：未配置 dataDir 时仅在内存有界保存，重建实例即丢失；不落盘、费用恒为 null (34.5495ms)
+2026-12-31T15:01:50.9724999Z ✔ T02 真实 Host 落盘流形状：compact stream 的 usage 记录（chunk.type=usage）也构成合法回执 (0.7048ms)
+2026-12-31T15:01:50.9725871Z ✔ T02 Host 投影顺序(受控合成)：同一 turn/step 的最终消息替换临时 attempt，重复样本不双计，重试尝试独立累加 (4.6581ms)
+2026-12-31T15:01:50.9726455Z ✔ T02 Host 投影顺序(受控合成)：累计投影跨回合以新回合基线重新起算；结束前未更新的读数保持未知而非零 (0.6703ms)
+2026-12-31T15:01:50.9727807Z ✔ T02 Host 投影顺序(受控合成)：失败/取消保留已观测差值，缓存归一化零值计入；代际变更保持未知 (0.4717ms)
+2026-12-31T15:01:50.9728507Z ✔ T02 Host 观测失败：onUsage 抛错/异步拒绝/永不返回/篡改对象均不改变模型结果 (81.1811ms)
+2026-12-31T15:01:50.9729055Z ✔ T02 Host 观测失败：onTiming 抛错/异步拒绝/永不返回均不影响输出，失败调用仍上报阶段耗时 (28.7202ms)
+2026-12-31T15:01:50.9729715Z ✔ T02 Host 缓存字段：cacheReadTokens/cacheWriteTokens 缺失保持 null，零值保留为已知，非法值单项拒绝 (1.5451ms)
+2026-12-31T15:01:50.9730649Z ✔ T02 Host 异常 usage 载荷：字段 getter 抛错被吞掉并保留此前合法快照或 null，不改变业务结果 (12.2972ms)
+2026-12-31T15:01:50.9732621Z ✔ T02 Host 已上报 usage 后失败或取消：保留已上报快照，取消前无 usage 保持 null（受控合成流） (16.0973ms)
+2026-12-31T15:01:50.9733628Z ✔ T02 Life 日志导出：从文件名取账号作用域、白名单字段、两代文件读取、旧行显式保留 (7.9638ms)
+2026-12-31T15:01:50.9734553Z ✔ T02 Life 旧版日志行仅精确形状映射为 usage-not-reported，其他缺 usageStatus 形状仍拒绝 (0.4772ms)
+2026-12-31T15:01:50.9735436Z ✔ T02 Life 日志导出：空/缺失/非法/多账号/损坏日志均报错，不输出零记录 (10.1064ms)
+2026-12-31T15:01:50.9736209Z ✔ T02 Life 日志导出 CLI：成功输出 JSON、失败退出码 2 且不打印原始行 (338.8932ms)
+2026-12-31T15:01:50.9737042Z ✔ T02 Life 覆盖缺口：未上报、失败前不可用、部分 usage 与缓存缺失保持未知；日汇总按已知字段样本累计 (20.1883ms)
+2026-12-31T15:01:50.9737981Z ✔ T02 Life 缓存与零值：缓存读/写原样保留，合法全零仍 reported，非整数/负数/超界不伪造为零 (8.6046ms)
+2026-12-31T15:01:50.9738712Z ✔ T02 Life 失败分类只落稳定类别，不落原始错误文本 (28.958ms)
+2026-12-31T15:01:50.9741346Z ✔ T02 账号作用域：仅 16 位小写十六进制 tag 可落盘；明文账号/UID/大小写变形被拒绝且不建目录 (38.4735ms)
+2026-12-31T15:01:50.9742963Z ✔ T02 脱敏：提示词/回复/原始错误/供应商额外字段/明文账号与 UID 不落盘，行字段白名单固定 (26.5724ms)
+2026-12-31T15:01:50.9744452Z ✔ T02 字段边界：时长夹取、非法 invocationId 由 UUID 替代、非法 at 拒写 (15.5281ms)
+2026-12-31T15:01:50.9745413Z ✔ T02 持久化：同一 dataDir 重建 journal 可读取既有 JSONL（进程内重建，不代表跨进程重启实测） (29.8563ms)
+2026-12-31T15:01:50.9752531Z ✔ T02 写入权限参数：目录 0o700、文件 0o600、O_NOFOLLOW|O_APPEND 追加（参数级受控捕获） (16.6882ms)
+2026-12-31T15:01:50.9754387Z ℹ Windows 不强制执行 POSIX mode 位；本测试只验证传给 openSync/mkdirSync 的 0o600/0o700 参数，NTFS ACL 未验证
+2026-12-31T15:01:50.9755413Z ✔ T02 符号链接与不安全路径：拒绝跟随链接、不改变链接目标、不产生新写入 (7.9851ms)
+2026-12-31T15:01:50.9756257Z ✔ T02 轮转：当前文件超过 512KB 转为 .old，只保留两代；跨轮转行不丢、更早历史丢弃 (1078.6366ms)
+2026-12-31T15:01:50.9757130Z ✔ T02 锁：每次写入在 runtime log 锁内完成；锁失败时不抛错、不写入、不改变调用结果 (4.9553ms)
+2026-12-31T15:01:50.9758142Z ✔ T02 invocationId 不内置去重：同键重复写入会重复计入 journal 日汇总（须由下游去重，见对照工具） (19.7889ms)
+2026-12-31T15:01:50.9759567Z ✔ T02 记录失败不外溢：dataDir 不可用或 tokenUsage 取值抛错时 record 返回 false 且不抛出 (5.3208ms)
+2026-12-31T15:01:50.9760591Z ✔ T02 固定夹具可复现：由真实计量器在受控模拟下生成的夹具与提交文件逐字节一致 (25.3917ms)
+2026-12-31T15:01:50.9761436Z ✔ T02 QQ 前台固定对照：按来源分组、覆盖/未知/失败/重试/缓存/重置与已观测用量精确可复算 (4.1555ms)
+2026-12-31T15:01:50.9762333Z ✔ T02 Life 后台固定对照：去重重试、缓存缺失未知、部分 usage 不计为完整合计或目标总消耗 (1.5016ms)
+2026-12-31T15:01:50.9763115Z ✔ T02 对照相同输入时所有差异为零或未知，不产生正负偏差 (1.7259ms)
+2026-12-31T15:01:50.9763870Z ✔ T02 重试去重与冲突：相同事件键不重复计数；同键不同内容列出冲突且不计入确定结果 (0.7968ms)
+2026-12-31T15:01:50.9764780Z ✔ T02 输入校验：非法状态/usage/费用/coverage/解析失败按原因计数并排除，不抛错、不伪造值 (11.5983ms)
+2026-12-31T15:01:50.9765612Z ✔ T02 对照输出只含聚合量：不回显原始行、账号、会话或正文，不含任何金额字段 (1.9606ms)
+2026-12-31T15:01:50.9766480Z ✔ T02 CLI：离线运行固定夹具，JSON 与表格输出一致；非法输入/未知格式退出码 2；不读取网络或模型 (1860.4469ms)
+2026-12-31T15:01:50.9767502Z ✔ T02 验收反例1：QQ 12 + Life 12 不得直接合计为 24；跨来源仅在显式提供并验证不重叠证明后允许 (253.8732ms)
+2026-12-31T15:01:50.9768851Z ✔ T02 验收反例2：去重限定来源+有效代际/作用域；跨代际/跨来源同 id 不互相去重；缺失/无效代际排除出确定结论 (0.8964ms)
+2026-12-31T15:01:50.9769799Z ✔ T02 验收反例3：同键数值冲突 12/22 列出冲突键与值，不采用先到值、不计入确定总数或对比结论 (1.2542ms)
+2026-12-31T15:01:50.9770727Z ✔ T02 验收反例4：未知 kind/版本/结构/文件类型明确报错（非零退出/抛错），不静默解析为零记录 (831.4911ms)
+2026-12-31T15:01:50.9771976Z ✔ T02 验收反例5：区分已观测样本用量与完整目标总消耗；缺口未知不计为 0，不宣称 complete total/节省 (1.6195ms)
+2026-12-31T15:01:50.9772829Z ✔ R4-D02 D1a：Life totalTokens 与缓存/分类分量不一致时导出拒绝，不导出矛盾用量 (4.9339ms)
+2026-12-31T15:01:50.9773366Z ✔ R4-D02 D1b：Life totalTokens 与分量不一致不得形成完整、确定的统计结果 (1.434ms)
+2026-12-31T15:01:50.9773911Z ✔ R4-D02 D2：JSON/JSONL 解析错误不回显私密原文到 Error.message 或 CLI stderr (340.2654ms)
+2026-12-31T15:01:50.9774827Z ✔ R4-D02-R3 D2b：语义校验错误对不可信 kind/schema/version 一律固定诊断，不回显任何字段值 (480.0836ms)
+2026-12-31T15:01:50.9775332Z ✔ R4-D02 D3：缺少 invocationId 的记录不得产生确定的用量差值 (1.521ms)
+2026-12-31T15:01:50.9775785Z ✔ R4-D02 D4：未知 schemaVersion 显式拒绝，已知旧版本与精确旧格式仍兼容 (3.2214ms)
+2026-12-31T15:01:50.9776369Z ✔ QQ malformed or wrong-account rows cannot be silently discarded (6.6424ms)
+2026-12-31T15:01:50.9776984Z ✔ QQ and Life nested raw content cannot pass through token counters (5.3219ms)
+2026-12-31T15:01:50.9777780Z ✔ bounded exports, even fully reported, do not establish complete target consumption (7.301ms)
+2026-12-31T15:01:50.9778743Z ✔ legacy retained export metadata remains incomplete; account scope separates identical QQ writer and sample (0.5752ms)
+2026-12-31T15:01:50.9779971Z ✔ mixed tagged and old untagged QQ rows do not make a deterministic aggregate (0.2749ms)
+2026-12-31T15:01:50.9780818Z ✔ legacy document row extraction preserves retained boundary; missing record identity is incomplete (0.3976ms)
+2026-12-31T15:01:50.9782916Z ✔ rotation during a two-file read is rejected rather than combined (3.2242ms)
+2026-12-31T15:01:50.9784080Z ✔ invalid UTF-8 or oversized file fails closed, scalar metadata must not carry objects (5.3278ms)
+2026-12-31T15:01:53.0992218Z ✔ R2 锁路径异常：目录/硬链接锁有界失败并记录缺口，摘要与导出一致拒绝 (538.4765ms)
+2026-12-31T15:01:53.0994712Z ✔ R2 活跃锁与畸形锁不被抢占：等待有界并记录 lock-busy，死 PID 锁仍可恢复 (2338.0204ms)
+2026-12-31T15:01:53.1011629Z ✔ R2 Windows ACL：icacls 失败或超时时停止不安全写入并明确记录缺口 (1584.5561ms)
+2026-12-31T15:01:53.1013784Z ✔ R2 quarantine 有界且摘要/导出包含隔离与缺口元数据；超大异常文件拒绝隔离并记缺口 (470.5665ms)
+2026-12-31T15:01:53.1014475Z ✔ R2 统一白名单与语义区分：额外字段不输出，缺失/不安全/损坏/隔离/未知/零值互不混淆 (13.4792ms)
+2026-12-31T15:01:53.5583185Z ✔ R2 真实强制终止循环写入进程后：陈旧锁回收、残尾修复并可继续追加读取 (449.0512ms)
+2026-12-31T15:01:56.4753167Z ✔ R2 多进程竞争压力：4 进程 × 40 回合全部落盘且无缺口/坏行 (2934.4676ms)
+2026-12-31T15:01:56.4860547Z ✔ Life registers its existing agreement schema and releases stale QQ channel references on reload (3.5705ms)
+2026-12-31T15:01:56.4861694Z ✔ failed Life effect registration releases bridge and timer without replacing a live channel (2.6377ms)
+2026-12-31T15:01:56.4863862Z ✔ T04 Life first: owner Agent registers the exact current schema; group and non-owner scopes never do (4.4522ms)
+2026-12-31T15:01:56.4865376Z ✔ T04 Life after Agent: an existing owner Agent gains the tool on the next dispatch and can execute it (2.8945ms)
+2026-12-31T15:01:56.4866790Z ✔ T04 Life reload: old tool and old turn proof fail closed; next dispatch mounts the new schema and channel (1.3446ms)
+2026-12-31T15:01:56.4868046Z ✔ T04 mid-turn reload invalidates the current claim; owner-only and revocation checks; task followup unaffected (2.0652ms)
+2026-12-31T15:01:56.4869268Z ✔ T04 resource release: stop and chat removal dispose the exact registration; stop blocks execution (2.193ms)
+2026-12-31T15:01:56.4871412Z ✔ T04 schema change on the same Life channel fails closed until the next boundary re-registers it (0.9094ms)
+2026-12-31T15:01:56.4873198Z ✔ T04 missing Life schema after reload unmounts the old tool and fails closed (0.7859ms)
+2026-12-31T15:01:56.4875620Z ✔ T04 old disposer is idempotent and never deletes a newer registration of the same name (0.224ms)
+2026-12-31T15:01:56.4877873Z ✔ T04 static wiring: every new turn boundary reconciles, and release paths are wired (1.7741ms)
+2026-12-31T15:01:56.4879495Z ✔ S03 isolated simulation: title-only, ASR-only and an entire unmatched batch retain nothing (9.881ms)
+2026-12-31T15:01:56.4881285Z ✔ S03/S04 isolated simulation: qualified candidate may be retained, quiet never grants sending, stale condition rejected (31.4122ms)
+2026-12-31T15:01:56.4882388Z ✔ T05 evidence provenance: simulated records cannot be read as live; revoked authority and wrong source fail closed (3.0168ms)
+2026-12-31T15:01:56.4883335Z ✔ T05 evidence provider invalidation between read and version check cannot yield candidate (2.5446ms)
+2026-12-31T15:01:56.4884449Z ✔ S03/S04 retained candidate survives reopen without becoming a delivery or production record (6.8919ms)
+2026-12-31T15:01:56.4886296Z ✔ candidate mutation is fenced by current conditions, conflicting evidence and identity (21.8958ms)
+2026-12-31T15:01:56.4887168Z ✔ a rejected observation writes no candidate and revocation removes retained references (21.3052ms)
+2026-12-31T15:01:56.4888180Z ✔ T07 controlled S01-S04 simulation: one owner, one agreement version, one task, isolated candidate and next-day correction (31.9482ms)
+2026-12-31T15:01:56.4889325Z ✔ T07 S05 cross-admin task routing remains private to the originating administrator (12.2823ms)
+2026-12-31T15:01:56.4890606Z 用法: node scripts/t14-experience-sampler.mjs <samples.json> [--compare <right.json>] [--judgments <judgments.json>] [--format table|json] [--label 名称] [--label-left 名称] [--label-right 名称]
+2026-12-31T15:01:56.4891604Z ✔ T14 固定采样夹具可复现：由脚本生成且与提交文件逐字节一致，不含正文/金额/真实标识 (4.6865ms)
+2026-12-31T15:01:56.4892074Z ✔ T14 基线采样：按用途统计计时/质量/重复/重试/空转，已观测用量与未知严格区分 (3.0508ms)
+2026-12-31T15:01:56.4892535Z ✔ T14 候选采样：受控移除重复上下文/规划/无效重试/空转；质量退化单列且准确率按全样本分母 (1.1248ms)
+2026-12-31T15:01:56.4893004Z ✔ T14 固定对照：场景与模型档位一致时输出指标差；质量退化阻断收益资格且节省/费用恒未知 (4.3151ms)
+2026-12-31T15:01:56.4893443Z ✔ T14 对照：质量保持且模型档位相同时仅标记可复核，仍不输出金额或节省结论；档位不同不可计收益 (5.7846ms)
+2026-12-31T15:01:56.4893929Z ✔ T14 严格输入校验：未知文档/空样本/重复样本/正文或金额字段/非法计时与 usage 均报错而非零记录 (1.7845ms)
+2026-12-31T15:01:56.4895361Z ✔ T14 聚合边界：零报告不伪造零，重复规划需在无状态变化间重复，重复上下文 Token 不完整保持未知 (0.8866ms)
+2026-12-31T15:01:56.4895845Z ✔ T14 CLI：单份/对照表格与 JSON 输出、退出码、非法文件与判断参数 (416.5483ms)
+2026-12-31T15:01:56.4896251Z ✔ running task authority: revoke (5.2733ms)
+2026-12-31T15:01:56.4896654Z ✔ running task authority: bot-change (0.5285ms)
+2026-12-31T15:01:56.4897105Z ✔ running task authority: idle-before-poll (0.6434ms)
+2026-12-31T15:01:56.4897511Z ✔ running task authority: allowed (0.4752ms)
+2026-12-31T15:01:56.4898093Z ✔ launchTaskAgent registers a live guard for the originating session, admin and bot (1.394ms)
+2026-12-31T15:01:56.4898756Z ✔ bot identity is captured before awaiting preset selection (0.3417ms)
+2026-12-31T15:01:56.4899380Z ✔ socket generation is captured before asynchronous preset resolution (0.3701ms)
+2026-12-31T15:01:56.4900127Z ✔ monotonic account generation changes invalidate a task even if socket reference is reused (0.3368ms)
+2026-12-31T15:01:56.4900855Z ✔ same QQ account on a replacement WebSocket cannot continue the old task (0.4104ms)
+2026-12-31T15:01:56.4901557Z ✔ explicit task cancellation kills only running jobs owned by its exact Agent (1.3228ms)
+2026-12-31T15:01:56.4902258Z ✔ explicit task cancellation kills only running jobs owned by its exact Agent (0.3339ms)
+2026-12-31T15:01:56.4903371Z ✔ invalid QQ task origins are rejected before creating an Agent (0.7278ms)
+2026-12-31T15:01:56.4904283Z ✔ setup rejects absent guard registration or absent Agent session (0.3271ms)
+2026-12-31T15:01:56.4904958Z ✔ a different session returned after setup is rejected and released once (1.0151ms)
+2026-12-31T15:01:56.4905628Z ✔ a matching session returned without setup is rejected and released once (0.1514ms)
+2026-12-31T15:01:56.4906209Z ✔ 平台提示最终文案：主人私聊走自动流式首泡，不再让模型用 qq_send_text 单独预告 (1.143ms)
+2026-12-31T15:01:56.4906610Z ✔ 群聊/非主人私聊保持原文案，不扩大流式首泡或预告引导范围 (0.1958ms)
+2026-12-31T15:01:56.4907071Z ✔ 工具描述与 bridge 接线：qq_send_text 仅作额外单独发送，bridge 订阅宿主真实流式事件 (1.7429ms)
+2026-12-31T15:01:56.4907562Z ✔ 旧的固定回执、评估、兜底句、8 秒看门狗与 fast-ack 残留全部不存在 (5.5787ms)
+2026-12-31T15:01:56.4908089Z ✔ schema 默认值与 final 架构一致：流式首泡开、/task 开、回查开、退避有界；interim 保留但不再被插件补固定句 (0.9902ms)
+2026-12-31T15:01:56.4908693Z ✔ task runtime guard allows the exact active admin-owned QQ task Session (2.0153ms)
+2026-12-31T15:01:56.4909543Z ✔ task runtime guard rechecks adminUsers on every tool dispatch (0.3093ms)
+2026-12-31T15:01:56.4910146Z ✔ task identity cannot be rebound even to another valid admin (0.2467ms)
+2026-12-31T15:01:56.4910795Z ✔ runtime deadlines reject extension or invalid values but allow shortening (0.4636ms)
+2026-12-31T15:01:56.4911545Z ✔ task runtime guard rejects non-private, mismatched-owner and group task origins (0.3041ms)
+2026-12-31T15:01:56.4912246Z ✔ task runtime guard rejects wrong Agent Session and aborted execution (0.2577ms)
+2026-12-31T15:01:56.4912912Z ✔ task runtime guard rejects terminal, cancelled, stopping and expired tasks (0.3213ms)
+2026-12-31T15:01:56.4913617Z ✔ task runtime guard rejects changed QQ account identity and unavailable policy (0.323ms)
+2026-12-31T15:01:56.4914461Z ✔ bridge installs a per-Agent DSH tool guard before task execution (1.0111ms)
+2026-12-31T15:01:56.4915150Z ✔ task runtime guard rejects a replaced transport even when the bot ID is unchanged (0.3237ms)
+2026-12-31T15:01:56.4915912Z ✔ task runtime guard fails closed when the current transport is absent or unreadable (0.2629ms)
+2026-12-31T15:01:56.4916588Z ✔ task runtime guard rejects changed monotonic account generation (0.1002ms)
+2026-12-31T15:01:56.4917194Z ✔ life 主入口：导入并安装 Symbol 通道，不再挂 globalThis.__xiaomanLifeQQBridge (5.937ms)
+2026-12-31T15:01:56.4917716Z ✔ onebot 入口与 bridge：走 Symbol 通道 + 本地纠正取消，不写字符串全局 (1.2479ms)
+2026-12-31T15:01:56.4918243Z ✔ 备份校验白名单：沿用 2.8.7 的 main-session 修复，并放行自定义 qq-owner 情绪来源 (0.8087ms)
+2026-12-31T15:01:56.4918719Z ✔ 共享通道单一真源：两份包内只留字节一致的 re-export 垫片，唯一实现在 shared/ (0.6716ms)
+2026-12-31T15:01:56.4919336Z ✔ T06 task follow-up uses admin turn trust independently of Life owner-channel binding (0.8918ms)
+2026-12-31T15:01:56.4920117Z ✔ QQ settings panel accepts host primitives only as a complete compatible surface (0.9589ms)
+2026-12-31T15:01:56.4920596Z ℹ tests 462
+2026-12-31T15:01:56.4920790Z ℹ suites 0
+2026-12-31T15:01:56.4920981Z ℹ pass 462
+2026-12-31T15:01:56.4921166Z ℹ fail 0
+2026-12-31T15:01:56.4921427Z ℹ cancelled 0
+2026-12-31T15:01:56.4921982Z ℹ skipped 0
+2026-12-31T15:01:56.4922204Z ℹ todo 0
+2026-12-31T15:01:56.4922519Z ℹ duration_ms 22669.2854
+2026-12-31T15:01:56.4988451Z [check-all] 通过：4/4 离线测试（70 个测试文件）（22849ms）
+2026-12-31T15:01:56.4988990Z 
+2026-12-31T15:01:56.4989266Z [check-all] 全部门禁通过。
+2026-12-31T15:01:56.6337018Z ##[group]Run node scripts/verify-patch-apply.mjs
+2026-12-31T15:01:56.6337473Z [36;1mnode scripts/verify-patch-apply.mjs[0m
+2026-12-31T15:01:56.6417034Z shell: C:\Program Files\PowerShell\7\pwsh.EXE -command ". '{0}'"
+2026-12-31T15:01:56.6417404Z ##[endgroup]
+2026-12-31T15:02:01.9129536Z [patch-apply] 通过: dsh-dafeiyu-life@2.8.7 (54 个文件逐字节 LF 归一一致)
+2026-12-31T15:02:02.4040907Z [agreement-runtime] controlled main-session registration, real plan lock, restart, revision, revocation, identity handover passed
+2026-12-31T15:02:02.4041747Z [memory-runtime] native ESM facade/kernel/adapter integration passed
+2026-12-31T15:02:03.5425239Z [patch-apply] 通过: dsh-onebot-qq@0.12.1 (36 个文件逐字节 LF 归一一致)
+2026-12-31T15:02:03.6812886Z [architecture-classification] {"classified":132,"unclassified":308,"missingClassified":0}
+2026-12-31T15:02:03.6813521Z [architecture-boundaries] []
+2026-12-31T15:02:03.6815361Z [dependency-cycles] [["dsh-dafeiyu-life/lib/cold-state-snapshot.mjs","dsh-dafeiyu-life/lib/portable-disaster-queue.mjs","dsh-dafeiyu-life/lib/storage-migration-queue.mjs"],["dsh-dafeiyu-life/lib/storage-location.mjs","dsh-dafeiyu-life/lib/storage-vision-cache-access.mjs"]]
+2026-12-31T15:02:03.6837383Z [dependency-inventory] {"nodes":440,"edges":1106,"unresolved":0,"external":676,"dynamic":6}
+2026-12-31T15:02:03.6838790Z [architecture] Lexical comparison only. Release gate requires XIAOMAN_AST_AUDIT=1.
+2026-12-31T15:02:03.8494732Z ✔ late QQ output and detached Life writes cannot cross a Session handover (53.5299ms)
+2026-12-31T15:02:03.8495831Z ℹ tests 1
+2026-12-31T15:02:03.8496287Z ℹ suites 0
+2026-12-31T15:02:03.8496737Z ℹ pass 1
+2026-12-31T15:02:03.8497155Z ℹ fail 0
+2026-12-31T15:02:03.8497569Z ℹ cancelled 0
+2026-12-31T15:02:03.8498045Z ℹ skipped 0
+2026-12-31T15:02:03.8498432Z ℹ todo 0
+2026-12-31T15:02:03.8498883Z ℹ duration_ms 57.648
+2026-12-31T15:02:04.1157907Z (node:5740) [DEP0190] DeprecationWarning: Passing args to a child process with shell option true can lead to security vulnerabilities, as the arguments are not escaped, only concatenated.
+2026-12-31T15:02:04.1159398Z (Use `node --trace-deprecation ...` to show where the warning was created)
+2026-12-31T15:02:04.2752519Z ##[group]Run npm install --prefix scripts/ast-audit --ignore-scripts --no-audit --no-fund --package-lock=false
+2026-12-31T15:02:04.2753415Z [36;1mnpm install --prefix scripts/ast-audit --ignore-scripts --no-audit --no-fund --package-lock=false[0m
+2026-12-31T15:02:04.2827542Z shell: C:\Program Files\PowerShell\7\pwsh.EXE -command ". '{0}'"
+2026-12-31T15:02:04.2827927Z ##[endgroup]
+2026-12-31T15:02:05.4242469Z 
+2026-12-31T15:02:05.4243075Z added 1 package in 512ms
+2026-12-31T15:02:05.5780958Z ##[group]Run node scripts/ast-audit/verify.mjs
+2026-12-31T15:02:05.5781354Z [36;1mnode scripts/ast-audit/verify.mjs[0m
+2026-12-31T15:02:05.5852915Z shell: C:\Program Files\PowerShell\7\pwsh.EXE -command ". '{0}'"
+2026-12-31T15:02:05.5853264Z ##[endgroup]
+2026-12-31T15:02:05.9310167Z [ast-audit] Acorn extraction fixtures passed
+2026-12-31T15:02:05.9363495Z [ast-audit] graph integration fixtures passed
+2026-12-31T15:02:06.0630117Z ##[group]Run node scripts/verify-patch-apply.mjs
+2026-12-31T15:02:06.0630564Z [36;1mnode scripts/verify-patch-apply.mjs[0m
+2026-12-31T15:02:06.0703208Z shell: C:\Program Files\PowerShell\7\pwsh.EXE -command ". '{0}'"
+2026-12-31T15:02:06.0703572Z env:
+2026-12-31T15:02:06.0703770Z   XIAOMAN_AST_AUDIT: 1
+2026-12-31T15:02:06.0703985Z ##[endgroup]
+2026-12-31T15:02:08.2134361Z [patch-apply] 通过: dsh-dafeiyu-life@2.8.7 (54 个文件逐字节 LF 归一一致)
+2026-12-31T15:02:08.7922566Z [agreement-runtime] controlled main-session registration, real plan lock, restart, revision, revocation, identity handover passed
+2026-12-31T15:02:08.7923444Z [memory-runtime] native ESM facade/kernel/adapter integration passed
+2026-12-31T15:02:09.8113621Z [patch-apply] 通过: dsh-onebot-qq@0.12.1 (36 个文件逐字节 LF 归一一致)
+2026-12-31T15:02:11.4438400Z [ast-differences] {"edges":[{"reference":["dsh-dafeiyu-life/lib/cold-maintenance.mjs","./cold-state-snapshot.mjs","dsh-dafeiyu-life/lib/cold-state-snapshot.mjs"],"lexical":0,"ast":1}],"external":[{"reference":["dsh-dafeiyu-life/lib/portable-disaster-queue.mjs","node:fs",null],"lexical":2,"ast":1},{"reference":["dsh-dafeiyu-life/lib/portable-disaster-queue.mjs","node:worker_threads",null],"lexical":2,"ast":1},{"reference":["dsh-dafeiyu-life/lib/portable-disaster-queue.mjs","node:sqlite",null],"lexical":1,"ast":0},{"reference":["dsh-dafeiyu-life/lib/cold-state-snapshot.mjs","node:fs",null],"lexical":0,"ast":1},{"reference":["dsh-dafeiyu-life/lib/runtime-log-archive.mjs","node:fs",null],"lexical":0,"ast":1}],"unresolved":[],"dynamic":{"lexical":[{"from":"dsh-dafeiyu-life/lib/hostdeps.mjs","line":88},{"from":"dsh-dafeiyu-life/lib/qq-durable-store.mjs","line":117},{"from":"dsh-dafeiyu-life/selfcheck.mjs","line":63},{"from":"dsh-onebot-qq/lib/client.js","line":88},{"from":"dsh-onebot-qq/lib/gif-sheet.js","line":20},{"from":"dsh-onebot-qq/lib/t2i/fonts.js","line":278}],"ast":[{"from":"dsh-dafeiyu-life/lib/hostdeps.mjs","kind":"import","line":88,"operand":"url"},{"from":"dsh-dafeiyu-life/selfcheck.mjs","kind":"import","line":63,"operand":"TemplateLiteral"},{"from":"dsh-onebot-qq/lib/client.js","kind":"require","line":88,"operand":"HOST_PRIMITIVES_ID"},{"from":"dsh-onebot-qq/lib/gif-sheet.js","kind":"require","line":20,"operand":"name"}]}}
+2026-12-31T15:02:11.4580157Z [ast-inventory] {"nodes":440,"edges":1107,"unresolved":0,"external":675,"dynamic":4,"cycles":2}
+2026-12-31T15:02:11.4595664Z [ast-cycle-sites] [{"from":"dsh-dafeiyu-life/lib/cold-state-snapshot.mjs","to":"dsh-dafeiyu-life/lib/storage-migration-queue.mjs","spec":"./storage-migration-queue.mjs","kind":"static","line":22,"bindings":["assertMigrationStartupSafe"]},{"from":"dsh-dafeiyu-life/lib/portable-disaster-queue.mjs","to":"dsh-dafeiyu-life/lib/storage-migration-queue.mjs","spec":"./storage-migration-queue.mjs","kind":"static","line":12,"bindings":["readMigrationJob"]},{"from":"dsh-dafeiyu-life/lib/portable-disaster-queue.mjs","to":"dsh-dafeiyu-life/lib/cold-state-snapshot.mjs","spec":"./cold-state-snapshot.mjs","kind":"static","line":14,"bindings":["restorePortableDisaster","restorePortableMemoryRollback","rollbackSplitColdRestore","validatePortableMemoryRollback","businessMemoryRollbackSource"]},{"from":"dsh-dafeiyu-life/lib/storage-location.mjs","to":"dsh-dafeiyu-life/lib/storage-vision-cache-access.mjs","spec":"./storage-vision-cache-access.mjs","kind":"static","line":11,"bindings":["probeVisionCacheAccess"]},{"from":"dsh-dafeiyu-life/lib/storage-migration-queue.mjs","to":"dsh-dafeiyu-life/lib/portable-disaster-queue.mjs","spec":"./portable-disaster-queue.mjs","kind":"static","line":16,"bindings":["offlineReservationLock","readPortableDisasterJob"]},{"from":"dsh-dafeiyu-life/lib/storage-vision-cache-access.mjs","to":"dsh-dafeiyu-life/lib/storage-location.mjs","spec":"./storage-location.mjs","kind":"static","line":10,"bindings":["validateLocalDataPath"]}]
+2026-12-31T15:02:11.4602499Z [ast-regressions] {"forbidden":[],"expandedCycles":[]}
+2026-12-31T15:02:11.4625115Z [architecture-classification] {"classified":132,"unclassified":308,"missingClassified":0}
+2026-12-31T15:02:11.4626135Z [architecture-boundaries] []
+2026-12-31T15:02:11.4629086Z [dependency-cycles] [["dsh-dafeiyu-life/lib/cold-state-snapshot.mjs","dsh-dafeiyu-life/lib/portable-disaster-queue.mjs","dsh-dafeiyu-life/lib/storage-migration-queue.mjs"],["dsh-dafeiyu-life/lib/storage-location.mjs","dsh-dafeiyu-life/lib/storage-vision-cache-access.mjs"]]
+2026-12-31T15:02:11.4642228Z [dependency-inventory] {"nodes":440,"edges":1106,"unresolved":0,"external":676,"dynamic":6}
+2026-12-31T15:02:11.4643434Z [architecture] Lexical comparison only. Release gate requires XIAOMAN_AST_AUDIT=1.
+2026-12-31T15:02:11.6356812Z ✔ late QQ output and detached Life writes cannot cross a Session handover (56.04ms)
+2026-12-31T15:02:11.6357370Z ℹ tests 1
+2026-12-31T15:02:11.6357582Z ℹ suites 0
+2026-12-31T15:02:11.6357781Z ℹ pass 1
+2026-12-31T15:02:11.6357977Z ℹ fail 0
+2026-12-31T15:02:11.6358182Z ℹ cancelled 0
+2026-12-31T15:02:11.6358388Z ℹ skipped 0
+2026-12-31T15:02:11.6358616Z ℹ todo 0
+2026-12-31T15:02:11.6358833Z ℹ duration_ms 60.0819
+2026-12-31T15:02:11.8769832Z (node:3064) [DEP0190] DeprecationWarning: Passing args to a child process with shell option true can lead to security vulnerabilities, as the arguments are not escaped, only concatenated.
+2026-12-31T15:02:11.8771678Z (Use `node --trace-deprecation ...` to show where the warning was created)
+2026-12-31T15:02:12.0495451Z ##[group]Run actions/upload-artifact@v4
+2026-12-31T15:02:12.0495803Z with:
+2026-12-31T15:02:12.0496009Z   name: dependency-inventory
+2026-12-31T15:02:12.0496366Z   path: dependency-inventory.json
+dependency-inventory-ast.json
+
+2026-12-31T15:02:12.0496741Z   if-no-files-found: warn
+2026-12-31T15:02:12.0496966Z   compression-level: 6
+2026-12-31T15:02:12.0497171Z   overwrite: false
+2026-12-31T15:02:12.0497376Z   include-hidden-files: false
+2026-12-31T15:02:12.0497606Z ##[endgroup]
+2026-12-31T15:02:12.2484226Z (node:3132) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+2026-12-31T15:02:12.2485024Z (Use `node --trace-deprecation ...` to show where the warning was created)
+2026-12-31T15:02:12.2547664Z Multiple search paths detected. Calculating the least common ancestor of all paths
+2026-12-31T15:02:12.2552146Z The least common ancestor is D:\a\dsh-xiaoman-life-kit\dsh-xiaoman-life-kit. This will be the root directory of the artifact
+2026-12-31T15:02:12.2553231Z With the provided path, there will be 2 files uploaded
+2026-12-31T15:02:12.2557873Z Artifact name is valid!
+2026-12-31T15:02:12.2559865Z Root directory input is valid!
+2026-12-31T15:02:12.6590709Z Beginning upload of artifact content to blob storage
+2026-12-31T15:02:12.6963653Z (node:3132) [DEP0169] DeprecationWarning: `url.parse()` behavior is not standardized and prone to errors that have security implications. Use the WHATWG URL API instead. CVEs are not issued for `url.parse()` vulnerabilities.
+2026-12-31T15:02:13.1039693Z Uploaded bytes 73896
+2026-12-31T15:02:13.1818360Z Finished uploading artifact content to blob storage!
+2026-12-31T15:02:13.1819570Z SHA256 digest of uploaded artifact zip is 79e73102a468397aa6f47933b01d8c6a91f4b62f9dcbdda5dd66093adfc0ccc1
+2026-12-31T15:02:13.1822024Z Finalizing artifact upload
+2026-12-31T15:02:13.5367986Z Artifact dependency-inventory.zip successfully finalized. Artifact ID 18337933212
+2026-12-31T15:02:13.5370419Z Artifact dependency-inventory has been successfully uploaded! Final size is 73896 bytes. Artifact ID is 18337933212
+2026-12-31T15:02:13.5382760Z Artifact download URL: https://github.com/pka666666/dsh-xiaoman-life-kit/actions/runs/52986599288/artifacts/18337933212
+2026-12-31T15:02:13.5757114Z Post job cleanup.
+2026-12-31T15:02:13.7319890Z (node:1808) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+2026-12-31T15:02:13.7320931Z (Use `node --trace-deprecation ...` to show where the warning was created)
+2026-12-31T15:02:13.7669196Z Post job cleanup.
+2026-12-31T15:02:13.9801390Z [command]"C:\Program Files\Git\bin\git.exe" version
+2026-12-31T15:02:14.0146183Z git version 2.56.1.windows.2
+2026-12-31T15:02:14.0221610Z Temporarily overriding HOME='D:\a\_temp\262dcc8c-b07d-494e-b3a0-d963cd905f77' before making global git config changes
+2026-12-31T15:02:14.0222717Z Adding repository directory to the temporary git global config as a safe directory
+2026-12-31T15:02:14.0233141Z [command]"C:\Program Files\Git\bin\git.exe" config --global --add safe.directory D:\a\dsh-xiaoman-life-kit\dsh-xiaoman-life-kit
+2026-12-31T15:02:14.0630637Z [command]"C:\Program Files\Git\bin\git.exe" config --local --name-only --get-regexp core\.sshCommand
+2026-12-31T15:02:14.1088641Z [command]"C:\Program Files\Git\bin\git.exe" submodule foreach --recursive "sh -c \"git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :\""
+2026-12-31T15:02:14.6944010Z [command]"C:\Program Files\Git\bin\git.exe" config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-31T15:02:14.7279928Z http.https://github.com/.extraheader
+2026-12-31T15:02:14.7330579Z [command]"C:\Program Files\Git\bin\git.exe" config --local --unset-all http.https://github.com/.extraheader
+2026-12-31T15:02:14.7727651Z [command]"C:\Program Files\Git\bin\git.exe" submodule foreach --recursive "sh -c \"git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :\""
+2026-12-31T15:02:15.3660039Z [command]"C:\Program Files\Git\bin\git.exe" config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-31T15:02:15.4047541Z [command]"C:\Program Files\Git\bin\git.exe" submodule foreach --recursive "git config --local --show-origin --name-only --get-regexp remote.origin.url"
+2026-12-31T15:02:15.9796464Z Cleaning up orphan processes
+2026-12-31T15:02:16.0430435Z ##[warning]Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@v4, actions/setup-node@v4, actions/upload-artifact@v4. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/

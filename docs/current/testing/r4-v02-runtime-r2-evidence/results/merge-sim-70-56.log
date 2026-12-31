@@ -1,0 +1,10 @@
+Auto-merging docs/ARCHITECTURE_MIGRATION_LEDGER.md
+CONFLICT (content): Merge conflict in docs/ARCHITECTURE_MIGRATION_LEDGER.md
+Auto-merging docs/PROJECT_PROGRESS.md
+CONFLICT (content): Merge conflict in docs/PROJECT_PROGRESS.md
+Auto-merging overlay/dsh-onebot-qq/lib/bridge.js
+Auto-merging patches/dsh-onebot-qq-final-sync.patch
+CONFLICT (content): Merge conflict in patches/dsh-onebot-qq-final-sync.patch
+Auto-merging scripts/t02-qq-foreground-export.mjs
+CONFLICT (add/add): Merge conflict in scripts/t02-qq-foreground-export.mjs
+Automatic merge failed; fix conflicts and then commit the result.

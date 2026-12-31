@@ -1,0 +1,588 @@
+{
+  "meta": {
+    "node": "v22.23.4",
+    "platform": "win32",
+    "osRelease": "10.0.26100"
+  },
+  "checks": {
+    "normalSettlement": {
+      "rows": 1,
+      "status": "observed-delta",
+      "outcome": "completed",
+      "cost": null,
+      "costStatus": "price-and-route-unverified",
+      "usage": {
+        "uncachedInputTokens": 5,
+        "outputTokens": 8,
+        "cacheReadTokens": 3,
+        "cacheWriteTokens": 1,
+        "totalTokens": 17
+      },
+      "topKeys": [
+        "cost",
+        "costStatus",
+        "coverage",
+        "durationMs",
+        "outcome",
+        "sample",
+        "status",
+        "usage"
+      ],
+      "hasChatBody": false,
+      "summary": {
+        "samples": 1,
+        "observed": 1,
+        "unknown": 0,
+        "totals": {
+          "uncachedInputTokens": 5,
+          "outputTokens": 8,
+          "cacheReadTokens": 3,
+          "cacheWriteTokens": 1,
+          "totalTokens": 17
+        },
+        "cost": null,
+        "persistence": {
+          "attempted": 0,
+          "persisted": 0,
+          "skipped": 0,
+          "reasons": {}
+        }
+      },
+      "targetCostStatus": "unknown-not-estimated"
+    },
+    "unknownVsZero": {
+      "statuses": [
+        {
+          "sample": 1,
+          "status": "usage-not-reported",
+          "usage": null
+        },
+        {
+          "sample": 2,
+          "status": "projection-incomplete",
+          "usage": null
+        },
+        {
+          "sample": 3,
+          "status": "observed-delta",
+          "usage": {
+            "uncachedInputTokens": 0,
+            "outputTokens": 0,
+            "cacheReadTokens": 0,
+            "cacheWriteTokens": 0,
+            "totalTokens": 0
+          }
+        }
+      ],
+      "projectionUnavailable": [
+        {
+          "status": "projection-unavailable-or-reset",
+          "usage": null
+        }
+      ],
+      "summary": {
+        "samples": 3,
+        "observed": 1,
+        "unknown": 2,
+        "totals": {
+          "uncachedInputTokens": 0,
+          "outputTokens": 0,
+          "cacheReadTokens": 0,
+          "cacheWriteTokens": 0,
+          "totalTokens": 0
+        },
+        "cost": null,
+        "persistence": {
+          "attempted": 0,
+          "persisted": 0,
+          "skipped": 0,
+          "reasons": {}
+        }
+      }
+    },
+    "zeroExport": {
+      "samples": 2,
+      "observed": 1,
+      "unknown": 1,
+      "totals": {
+        "uncachedInputTokens": 0,
+        "outputTokens": 0,
+        "cacheReadTokens": 0,
+        "cacheWriteTokens": 0,
+        "totalTokens": 0
+      },
+      "cost": null,
+      "exportRows": [
+        {
+          "status": "observed-delta",
+          "totalTokens": 0,
+          "cost": null,
+          "costStatus": "price-and-route-unverified"
+        },
+        {
+          "status": "usage-not-reported",
+          "totalTokens": null,
+          "cost": null,
+          "costStatus": "price-and-route-unverified"
+        }
+      ]
+    },
+    "lifecycle": {
+      "afterDuplicateReplay": 1,
+      "interruptedRows": [
+        {
+          "sample": 1,
+          "status": "projection-incomplete",
+          "outcome": "completed"
+        },
+        {
+          "sample": 2,
+          "status": "interrupted",
+          "outcome": "unknown"
+        }
+      ],
+      "afterForgetRows": [
+        {
+          "sample": 1,
+          "status": "projection-incomplete",
+          "outcome": "completed"
+        },
+        {
+          "sample": 2,
+          "status": "interrupted",
+          "outcome": "unknown"
+        },
+        {
+          "sample": 3,
+          "status": "interrupted",
+          "outcome": "unknown"
+        }
+      ],
+      "afterInvalidScopeRows": 3,
+      "badClockMemoryRows": [
+        {
+          "status": "projection-incomplete",
+          "usage": null
+        }
+      ],
+      "badClockRetainedRows": 0,
+      "badClockLedgerFileExists": false
+    },
+    "lateOldScope": {
+      "afterSwitch": [
+        {
+          "status": "scope-changed"
+        }
+      ],
+      "afterLateOld": [
+        {
+          "status": "scope-changed",
+          "outcome": "unknown"
+        }
+      ],
+      "afterBEnd": [
+        {
+          "status": "scope-changed",
+          "outcome": "unknown"
+        }
+      ]
+    },
+    "receiptShapes": {
+      "compact": [
+        {
+          "status": "observed-delta",
+          "total": 10
+        }
+      ],
+      "flat": [
+        {
+          "status": "observed-delta",
+          "total": 7
+        }
+      ]
+    },
+    "validationMatrix": {
+      "valid_base": {
+        "summary": {
+          "samples": 1,
+          "observed": 1,
+          "damaged": 0,
+          "totalsNull": false
+        },
+        "retainedRawHasSecret": false,
+        "export": {
+          "ok": true,
+          "rows": 1,
+          "rawHasSecret": false
+        },
+        "consistent": true
+      },
+      "extraTopSecret": {
+        "summary": {
+          "samples": 1,
+          "observed": 1,
+          "damaged": 0,
+          "totalsNull": false
+        },
+        "retainedRawHasSecret": false,
+        "export": {
+          "ok": true,
+          "rows": 1,
+          "rawHasSecret": false
+        },
+        "consistent": true
+      },
+      "extraUsageSecret": {
+        "summary": {
+          "samples": 1,
+          "observed": 1,
+          "damaged": 0,
+          "totalsNull": false
+        },
+        "retainedRawHasSecret": false,
+        "export": {
+          "ok": true,
+          "rows": 1,
+          "rawHasSecret": false
+        },
+        "consistent": true
+      },
+      "missingAt": {
+        "summary": {
+          "samples": 0,
+          "observed": 0,
+          "damaged": 1,
+          "totalsNull": true
+        },
+        "retainedRawHasSecret": false,
+        "export": {
+          "ok": false,
+          "error": "QQ 账本第 1 行时间字段非法"
+        },
+        "consistent": true
+      },
+      "badAt": {
+        "summary": {
+          "samples": 0,
+          "observed": 0,
+          "damaged": 1,
+          "totalsNull": true
+        },
+        "retainedRawHasSecret": false,
+        "export": {
+          "ok": false,
+          "error": "QQ 账本第 1 行时间字段非法"
+        },
+        "consistent": true
+      },
+      "missingCost": {
+        "summary": {
+          "samples": 0,
+          "observed": 0,
+          "damaged": 1,
+          "totalsNull": true
+        },
+        "retainedRawHasSecret": false,
+        "export": {
+          "ok": false,
+          "error": "QQ 账本第 1 行费用状态非法"
+        },
+        "consistent": true
+      },
+      "missingCostStatus": {
+        "summary": {
+          "samples": 0,
+          "observed": 0,
+          "damaged": 1,
+          "totalsNull": true
+        },
+        "retainedRawHasSecret": false,
+        "export": {
+          "ok": false,
+          "error": "QQ 账本第 1 行费用状态非法"
+        },
+        "consistent": true
+      },
+      "costStatusWrong": {
+        "summary": {
+          "samples": 0,
+          "observed": 0,
+          "damaged": 1,
+          "totalsNull": true
+        },
+        "retainedRawHasSecret": false,
+        "export": {
+          "ok": false,
+          "error": "QQ 账本第 1 行费用状态非法"
+        },
+        "consistent": true
+      },
+      "costNonZero": {
+        "summary": {
+          "samples": 0,
+          "observed": 0,
+          "damaged": 1,
+          "totalsNull": true
+        },
+        "retainedRawHasSecret": false,
+        "export": {
+          "ok": false,
+          "error": "QQ 账本第 1 行费用状态非法"
+        },
+        "consistent": true
+      },
+      "durationFloat": {
+        "summary": {
+          "samples": 0,
+          "observed": 0,
+          "damaged": 1,
+          "totalsNull": true
+        },
+        "retainedRawHasSecret": false,
+        "export": {
+          "ok": false,
+          "error": "QQ 账本第 1 行耗时非法"
+        },
+        "consistent": true
+      },
+      "durationNegative": {
+        "summary": {
+          "samples": 0,
+          "observed": 0,
+          "damaged": 1,
+          "totalsNull": true
+        },
+        "retainedRawHasSecret": false,
+        "export": {
+          "ok": false,
+          "error": "QQ 账本第 1 行耗时非法"
+        },
+        "consistent": true
+      },
+      "durationNull": {
+        "summary": {
+          "samples": 1,
+          "observed": 1,
+          "damaged": 0,
+          "totalsNull": false
+        },
+        "retainedRawHasSecret": false,
+        "export": {
+          "ok": true,
+          "rows": 1,
+          "rawHasSecret": false
+        },
+        "consistent": true
+      },
+      "totalMismatch": {
+        "summary": {
+          "samples": 0,
+          "observed": 0,
+          "damaged": 1,
+          "totalsNull": true
+        },
+        "retainedRawHasSecret": false,
+        "export": {
+          "ok": false,
+          "error": "QQ 账本第 1 行计量结构非法"
+        },
+        "consistent": true
+      },
+      "usageNegative": {
+        "summary": {
+          "samples": 0,
+          "observed": 0,
+          "damaged": 1,
+          "totalsNull": true
+        },
+        "retainedRawHasSecret": false,
+        "export": {
+          "ok": false,
+          "error": "QQ 账本第 1 行计量结构非法"
+        },
+        "consistent": true
+      },
+      "usageOverflow": {
+        "summary": {
+          "samples": 0,
+          "observed": 0,
+          "damaged": 1,
+          "totalsNull": true
+        },
+        "retainedRawHasSecret": false,
+        "export": {
+          "ok": false,
+          "error": "QQ 账本第 1 行计量结构非法"
+        },
+        "consistent": true
+      },
+      "statusUnknown": {
+        "summary": {
+          "samples": 0,
+          "observed": 0,
+          "damaged": 1,
+          "totalsNull": true
+        },
+        "retainedRawHasSecret": false,
+        "export": {
+          "ok": false,
+          "error": "QQ 账本第 1 行计量结构非法"
+        },
+        "consistent": true
+      },
+      "observedNoUsage": {
+        "summary": {
+          "samples": 0,
+          "observed": 0,
+          "damaged": 1,
+          "totalsNull": true
+        },
+        "retainedRawHasSecret": false,
+        "export": {
+          "ok": false,
+          "error": "QQ 账本第 1 行计量结构非法"
+        },
+        "consistent": true
+      },
+      "nonObservedWithUsage": {
+        "summary": {
+          "samples": 0,
+          "observed": 0,
+          "damaged": 1,
+          "totalsNull": true
+        },
+        "retainedRawHasSecret": false,
+        "export": {
+          "ok": false,
+          "error": "QQ 账本第 1 行计量结构非法"
+        },
+        "consistent": true
+      },
+      "nonObservedNullUsage": {
+        "summary": {
+          "samples": 1,
+          "observed": 0,
+          "damaged": 0,
+          "totalsNull": true
+        },
+        "retainedRawHasSecret": false,
+        "export": {
+          "ok": true,
+          "rows": 1,
+          "rawHasSecret": false
+        },
+        "consistent": true
+      },
+      "invalidOutcome": {
+        "summary": {
+          "samples": 0,
+          "observed": 0,
+          "damaged": 1,
+          "totalsNull": true
+        },
+        "retainedRawHasSecret": false,
+        "export": {
+          "ok": false,
+          "error": "QQ 账本第 1 行计量结构非法"
+        },
+        "consistent": true
+      },
+      "outcomeFailed": {
+        "summary": {
+          "samples": 1,
+          "observed": 1,
+          "damaged": 0,
+          "totalsNull": false
+        },
+        "retainedRawHasSecret": false,
+        "export": {
+          "ok": true,
+          "rows": 1,
+          "rawHasSecret": false
+        },
+        "consistent": true
+      },
+      "sampleZero": {
+        "summary": {
+          "samples": 0,
+          "observed": 0,
+          "damaged": 1,
+          "totalsNull": true
+        },
+        "retainedRawHasSecret": false,
+        "export": {
+          "ok": false,
+          "error": "QQ 账本第 1 行计量结构非法"
+        },
+        "consistent": true
+      },
+      "writerBad": {
+        "summary": {
+          "samples": 0,
+          "observed": 0,
+          "damaged": 1,
+          "totalsNull": true
+        },
+        "retainedRawHasSecret": false,
+        "export": {
+          "ok": false,
+          "error": "QQ 账本第 1 行计量结构非法"
+        },
+        "consistent": true
+      },
+      "generationZero": {
+        "summary": {
+          "samples": 0,
+          "observed": 0,
+          "damaged": 1,
+          "totalsNull": true
+        },
+        "retainedRawHasSecret": false,
+        "export": {
+          "ok": false,
+          "error": "QQ 账本第 1 行计量结构非法"
+        },
+        "consistent": true
+      },
+      "wrongTag": {
+        "summary": {
+          "samples": 0,
+          "observed": 0,
+          "damaged": 1,
+          "totalsNull": true
+        },
+        "retainedRawHasSecret": false,
+        "export": {
+          "ok": false,
+          "error": "QQ 账本第 1 行账号或结构不一致"
+        },
+        "consistent": true
+      }
+    },
+    "ledgerDirIsFile": {
+      "summary": {
+        "samples": 0,
+        "damaged": 1,
+        "integrity": {
+          "readableFiles": 0,
+          "damagedFiles": 1,
+          "damagedLines": 0,
+          "invalidRows": 0,
+          "tornTail": false,
+          "unsafeFiles": 1,
+          "quarantinedFiles": 0,
+          "quarantinedBytes": 0,
+          "quarantineLimitFiles": 2,
+          "quarantineLimitBytes": 4194304,
+          "pathState": "unsafe",
+          "lockState": "unknown"
+        },
+        "totalsNull": true
+      },
+      "export": {
+        "ok": false,
+        "error": "账本目录不是普通目录"
+      }
+    }
+  }
+}
