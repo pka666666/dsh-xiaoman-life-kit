@@ -1,23 +1,41 @@
 diff --git a/lib/data-backup.mjs b/lib/data-backup.mjs
-index faff560..4619fc2 100644
+index faff560..87f6b52 100644
 --- a/lib/data-backup.mjs
 +++ b/lib/data-backup.mjs
 @@ -17,6 +17,7 @@ import {withDurableFileLock} from './durable-file-lock.mjs'
  import {safeLifeOutboxDiagnostic} from './life-memory-coordinator.mjs'
  import {validGeneralExperienceEpisode,normalizeGeneralExperience,validEmotionImprint} from './life-general-experience.mjs'
  import {desiredStage,verifyOriginalPublicWatch,readRetentionWitness} from './life-memory-gateway.mjs'
-+import {mergeIdentityMemoryDeletionTombstones} from './identity-memory-restore.mjs'
++import {validateIdentityMemoryStructure,restoreIdentityMemorySnapshot} from './identity-memory-restore.mjs'
  
  export const FORMAT = 'dsh-dafeiyu-life-backup'
  export const SCHEMA = 2
-@@ -852,6 +853,16 @@ export function restorePortableSettingsFiles(root,backup,{expected}={}){
+@@ -238,10 +239,13 @@ function buildBusinessBackup(files,config,sqlite,version){
+ }
+ 
+ // Shared portable-file validation also applies to a detached rollback target.
++// Reuse the exact row-level schema of the public identity-memory facade so
++// ordinary restore, cold rollback and facade reject the same damaged input.
+ function validateIdentityBackupContent(content,bytes=Buffer.byteLength(content,'utf8')){
+   if(bytes>IDENTITY_MEMORY_MAX_FILE_BYTES)throw Error('长期记忆文件超过 8MB 安全上限')
+   const x=JSON.parse(content)
+-  if (![2,3].includes(x?.version) || !Array.isArray(x.memories) || !Array.isArray(x.traces) || !Array.isArray(x.deleted) || x.memories.length>5000 || x.deleted.length>1500) throw Error('结构不兼容')
++  if(![2,3].includes(Number(x?.version))||!Array.isArray(x?.memories)||!Array.isArray(x?.traces)||!Array.isArray(x?.deleted))throw Error('结构不兼容')
++  validateIdentityMemoryStructure(x)
+   validateSelfRecordRows(x)
+   return x
+ }
+@@ -852,6 +856,19 @@ export function restorePortableSettingsFiles(root,backup,{expected}={}){
   return restoreBackupFiles(root,backup,{reconcileDetails:false})
  }
  
-+function restoreIdentityWithCurrentDeletions(path,content){
-+  const current=validateIdentityBackupContent(readFileSync(path,'utf8'))
++// Replay deletion decisions from both the current store and the backup itself.
++// A missing current identity file means an empty current ledger, never "skip
++// the backup's own tombstones"; the merged result is validated before staging.
++function restoreIdentityMemoryContent(path,content){
 +  const incoming=validateIdentityBackupContent(content)
-+  const merged=mergeIdentityMemoryDeletionTombstones(current,incoming).memory
++  const current=existsSync(path)?validateIdentityBackupContent(readFileSync(path,'utf8')):null
++  const merged=restoreIdentityMemorySnapshot(current,incoming).memory
 +  // Validate the exact merged image before any restore file is staged.
 +  const restoredContent=JSON.stringify(merged,null,2)+'\n'
 +  validateIdentityBackupContent(restoredContent)
@@ -27,41 +45,87 @@ index faff560..4619fc2 100644
  export function restoreBackupFiles(root, backup, {includePrivate=false,reconcileDetails=true}={}) {
   assertColdRestoreClear(root)
    validateRestoreIdentity(root,backup)
-@@ -875,7 +886,8 @@ export function restoreBackupFiles(root, backup, {includePrivate=false,reconcile
+@@ -875,7 +892,8 @@ export function restoreBackupFiles(root, backup, {includePrivate=false,reconcile
        mkdirSync(base,{recursive:true})
        if(existsSync(path)&&(!lstatSync(path).isFile()||lstatSync(path).isSymbolicLink()))throw Error('拒绝符号链接/非法目标文件：'+name)
        const previous=name==='life-memory/episodic.json'?(readAuthoritativeEpisodicSnapshot(path,{allowMissing:true})?.text??null):existsSync(path)?readFileSync(path,'utf8'):null
 -      const newContent=name==='detail-protection/revocations-v1.json'?mergeDetailRevocations(path,content):
-+      const newContent=name==='long-term-memory/dafeiyu.json'&&existsSync(path)?restoreIdentityWithCurrentDeletions(path,content):
++      const newContent=name==='long-term-memory/dafeiyu.json'?restoreIdentityMemoryContent(path,content):
 +        name==='detail-protection/revocations-v1.json'?mergeDetailRevocations(path,content):
          name==='life-memory/episodic.json'?mergeFadedEpisodes(path,content,{includePrivate,root}):
          name==='life-memory/event-outbox.json'?mergePrivateLifeOutbox(path,content,{includePrivate}):
          name==='personality-evolution/v1.json'&&!includePrivate?preservePrivatePersonality(path,content):content
-@@ -963,12 +975,7 @@ export function protectMemoryRollbackFiles(root,files){
-    const live=validateIdentityBackupContent(readFileSync(path,'utf8'))
-    if(live.deleted.length){
-     const incoming=validateIdentityBackupContent(target[identityName])
+@@ -956,24 +974,22 @@ export function protectMemoryRollbackFiles(root,files){
+  // Only the already validated same-character cold rollback calls this helper.
+  // Match exact record IDs, not text, facts, or inferred relationships.
+  const identityName='long-term-memory/dafeiyu.json'
+- if(target[identityName]&&backupDirectoryNode(root,'long-term-memory')){
+-  const path=storageDataPath(root,identityName),st=existingNode(path)
+-  if(st){
+-   if(!st.isFile()||st.isSymbolicLink()||st.nlink!==1||st.size>IDENTITY_MEMORY_MAX_FILE_BYTES)throw Error('当前长期记忆文件不安全或过大')
+-   const live=validateIdentityBackupContent(readFileSync(path,'utf8'))
+-   if(live.deleted.length){
+-    const incoming=validateIdentityBackupContent(target[identityName])
 -    const id=row=>typeof row?.id==='string'&&row.id?row.id:null
 -    const currentDeleted=new Set(live.deleted.map(id).filter(Boolean))
 -    const deleted=[...incoming.deleted.filter(row=>!currentDeleted.has(id(row))),...live.deleted]
 -    const deletedIds=new Set(deleted.map(id).filter(Boolean))
 -    const memories=incoming.memories.filter(row=>!deletedIds.has(id(row)))
 -    const content=JSON.stringify({...incoming,memories,deleted},null,2)+'\n'
-+    const content=JSON.stringify(mergeIdentityMemoryDeletionTombstones(live,incoming).memory,null,2)+'\n'
-     // Reuse the existing limits; never silently truncate deletion evidence.
-     validateIdentityBackupContent(content)
-     target[identityName]=content
+-    // Reuse the existing limits; never silently truncate deletion evidence.
+-    validateIdentityBackupContent(content)
+-    target[identityName]=content
++ if(target[identityName]){
++  // Always apply the backup's own deletion ledger, even when the live store is
++  // missing or has no tombstones yet. Damaged live/incoming data fails closed.
++  let live=null
++  if(backupDirectoryNode(root,'long-term-memory')){
++   const path=storageDataPath(root,identityName),st=existingNode(path)
++   if(st){
++    if(!st.isFile()||st.isSymbolicLink()||st.nlink!==1||st.size>IDENTITY_MEMORY_MAX_FILE_BYTES)throw Error('当前长期记忆文件不安全或过大')
++    live=validateIdentityBackupContent(readFileSync(path,'utf8'))
+    }
+   }
++  const incoming=validateIdentityBackupContent(target[identityName])
++  const content=JSON.stringify(restoreIdentityMemorySnapshot(live,incoming).memory,null,2)+'\n'
++  // Reuse the existing limits; never silently truncate deletion evidence.
++  validateIdentityBackupContent(content)
++  target[identityName]=content
+  }
+  const current=readAuthoritativeEpisodicSnapshot(storageDataPath(root,'life-memory','episodic.json'),{allowMissing:true})?.snapshot
+  const revokedNow=createLifeMemoryDetailStore({dataDir:root}).revokedIds()
 diff --git a/lib/identity-memory-restore.mjs b/lib/identity-memory-restore.mjs
 new file mode 100644
-index 0000000..0d8f3f5
+index 0000000..8ea8e0a
 --- /dev/null
 +++ b/lib/identity-memory-restore.mjs
-@@ -0,0 +1,32 @@
+@@ -0,0 +1,66 @@
 +// Merge irreversible identity-memory deletion decisions into a restored snapshot.
-+// Pure and storage-agnostic so ordinary restore and cold rollback share one rule.
++// Pure and storage-agnostic so ordinary restore, cold rollback and the public
++// facade share one deletion and validation rule.
++export const IDENTITY_MEMORY_MAX_BYTES = 8 * 1024 * 1024
++export const IDENTITY_MEMORY_MAX_MEMORIES = 5000
++export const IDENTITY_MEMORY_MAX_DELETED = 1500
++export const IDENTITY_MEMORY_MAX_TRACES = 100
++export const IDENTITY_MEMORY_MAX_ROW_TEXT = 3000
++
 +const normalizeText = value => String(value || '').trim().replace(/\s+/g, ' ').toLowerCase()
 +const hasId = row => Boolean(row?.id)
 +const rowKey = row => hasId(row) ? 'id:' + String(row.id) : 'text:' + normalizeText(row?.text)
++
++// One strict row-level schema for every restore entry. Callers must reject a
++// damaged snapshot before merging, staging or writing anything.
++export function validateIdentityMemoryStructure(raw) {
++  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) throw Error('不是有效的大肥鱼长期记忆备份')
++  if (![2, 3].includes(Number(raw.version)) || !Array.isArray(raw.memories) || !Array.isArray(raw.traces) || !Array.isArray(raw.deleted)) throw Error('长期记忆结构不兼容')
++  if (raw.memories.length > IDENTITY_MEMORY_MAX_MEMORIES || raw.deleted.length > IDENTITY_MEMORY_MAX_DELETED || raw.traces.length > IDENTITY_MEMORY_MAX_TRACES) throw Error('长期记忆条目数量超过安全限制')
++  if (Buffer.byteLength(JSON.stringify(raw), 'utf8') > IDENTITY_MEMORY_MAX_BYTES) throw Error('长期记忆备份超过 8MB 安全上限')
++  for (const row of [...raw.memories, ...raw.deleted]) {
++    if (!row || typeof row !== 'object' || Array.isArray(row) || typeof row.text !== 'string' || !row.text.trim() || row.text.length > IDENTITY_MEMORY_MAX_ROW_TEXT) throw Error('长期记忆条目内容不合法')
++    if (row.tags !== undefined && (!Array.isArray(row.tags) || row.tags.length > 20 || row.tags.some(x => typeof x !== 'string' || x.length > 100))) throw Error('长期记忆标签不合法')
++  }
++  return raw
++}
 +
 +export function mergeIdentityMemoryDeletionTombstones(current, incoming) {
 +  const tombstones = new Map()
@@ -89,15 +153,68 @@ index 0000000..0d8f3f5
 +  })
 +  return { memory: { ...incoming, memories, deleted }, removedCount: (incoming?.memories?.length || 0) - memories.length }
 +}
++
++// The single restore rule shared by ordinary restore, cold rollback and the
++// public identity-memory facade. Both sides are validated before merging; a
++// missing current snapshot is treated as an empty deletion ledger, never as a
++// reason to skip the incoming backup's own tombstones. The merged snapshot is
++// validated again before any caller may stage or write it.
++export function restoreIdentityMemorySnapshot(current, incoming) {
++  const currentSnapshot = current == null ? null : validateIdentityMemoryStructure(current)
++  const incomingSnapshot = validateIdentityMemoryStructure(incoming)
++  const result = mergeIdentityMemoryDeletionTombstones(currentSnapshot || {}, incomingSnapshot)
++  validateIdentityMemoryStructure(result.memory)
++  return result
++}
+diff --git a/lib/identity-memory-store.mjs b/lib/identity-memory-store.mjs
+index 08b45f6..eca96ad 100644
+--- a/lib/identity-memory-store.mjs
++++ b/lib/identity-memory-store.mjs
+@@ -1,14 +1,15 @@
+ import { existsSync, lstatSync, mkdirSync, readFileSync, readdirSync, renameSync, unlinkSync, writeFileSync } from 'node:fs'
+ import { join } from 'node:path'
++import { validateIdentityMemoryStructure, IDENTITY_MEMORY_MAX_BYTES, IDENTITY_MEMORY_MAX_MEMORIES, IDENTITY_MEMORY_MAX_DELETED, IDENTITY_MEMORY_MAX_TRACES } from './identity-memory-restore.mjs'
+ 
+ export const STORE_VERSION = 3
+ export const MEMORY_BACKUP_FORMAT = 'dsh-dafeiyu-identity-memory-backup'
+ export const MEMORY_BACKUP_SCHEMA = 1
+ export const IDENTITY_FILE = 'dafeiyu.json'
+-export const MAX_FILE = 8 * 1024 * 1024
+-export const MAX_MEMORIES = 5000
+-export const MAX_DELETED = 1500
+-export const MAX_TRACES = 100
++export const MAX_FILE = IDENTITY_MEMORY_MAX_BYTES
++export const MAX_MEMORIES = IDENTITY_MEMORY_MAX_MEMORIES
++export const MAX_DELETED = IDENTITY_MEMORY_MAX_DELETED
++export const MAX_TRACES = IDENTITY_MEMORY_MAX_TRACES
+ const DAY = 86400000
+ 
+ export const DEFAULT_MEMORY_POLICY = Object.freeze({
+@@ -173,14 +174,8 @@ function validateIdentityMemoryBackup(input, policy=DEFAULT_MEMORY_POLICY){
+   if(wrapped && input?.schema!==MEMORY_BACKUP_SCHEMA)throw Error('长期记忆备份格式版本不支持')
+   const raw=wrapped?input.memory:input
+   if(!raw||typeof raw!=='object'||Array.isArray(raw))throw Error('不是有效的大肥鱼长期记忆备份')
+-  if(![2,3].includes(Number(raw.version))||!Array.isArray(raw.memories)||!Array.isArray(raw.traces)||!Array.isArray(raw.deleted))throw Error('长期记忆结构不兼容')
+-  if(raw.memories.length>MAX_MEMORIES||raw.deleted.length>MAX_DELETED||raw.traces.length>MAX_TRACES)throw Error('长期记忆条目数量超过安全限制')
++  validateIdentityMemoryStructure(raw)
+   const bytes=Buffer.byteLength(JSON.stringify(raw),'utf8')
+-  if(bytes>MAX_FILE)throw Error('长期记忆备份超过 8MB 安全上限')
+-  for(const row of [...raw.memories,...raw.deleted]){
+-    if(!row||typeof row!=='object'||typeof row.text!=='string'||!row.text.trim()||row.text.length>3000)throw Error('长期记忆条目内容不合法')
+-    if(row.tags!==undefined&&(!Array.isArray(row.tags)||row.tags.length>20||row.tags.some(x=>typeof x!=='string'||x.length>100)))throw Error('长期记忆标签不合法')
+-  }
+   validateSelfRecordRows(raw)
+   const data=fromRaw(raw,policy)
+   reconcileFactKeys(data)
 diff --git a/lib/long-term-memory.mjs b/lib/long-term-memory.mjs
-index ab75f1a..2a74706 100644
+index ab75f1a..ce6da67 100644
 --- a/lib/long-term-memory.mjs
 +++ b/lib/long-term-memory.mjs
 @@ -35,6 +35,7 @@ import { ownerAgreementTool } from './life-agreement-application.mjs'
   */
  import {preserveSearchGoal} from './todo-search-context.mjs'
  import {createIdentityMemoryStoreKernel,DEFAULT_MEMORY_POLICY,IDENTITY_FILE,MAX_FILE,MAX_MEMORIES,IDENTITY_MEMORY_MAX_FILE_BYTES,MEMORY_BACKUP_FORMAT,MEMORY_BACKUP_SCHEMA} from './identity-memory-store.mjs'
-+import {mergeIdentityMemoryDeletionTombstones} from './identity-memory-restore.mjs'
++import {restoreIdentityMemorySnapshot} from './identity-memory-restore.mjs'
  export { DEFAULT_MEMORY_POLICY,IDENTITY_MEMORY_MAX_FILE_BYTES,MEMORY_BACKUP_FORMAT,MEMORY_BACKUP_SCHEMA }
  import { existsSync, lstatSync, mkdirSync, readFileSync, readdirSync, renameSync, writeFileSync } from 'node:fs'
  import { join } from 'node:path'
@@ -106,7 +223,7 @@ index ab75f1a..2a74706 100644
    const exportBackup=()=>{const c=cfg(),memory=readStore(storeDir,c.policy);return {format:MEMORY_BACKUP_FORMAT,schema:MEMORY_BACKUP_SCHEMA,createdAt:new Date().toISOString(),version:'2.4.82',scope:'dafeiyu-identity',memory}}
    const inspectBackup=input=>validateIdentityMemoryBackup(input,cfg().policy).summary
 -  const restoreBackup=input=>{const c=cfg(),checked=validateIdentityMemoryBackup(input,c.policy);checked.data.policy={...c.policy};save(checked.data);return checked.summary}
-+  const restoreBackup=input=>{const c=cfg(),checked=validateIdentityMemoryBackup(input,c.policy),current=readStore(storeDir,c.policy),merged=mergeIdentityMemoryDeletionTombstones(current,checked.data).memory,next=validateIdentityMemoryBackup(merged,c.policy);next.data.policy={...c.policy};save(next.data);return {...next.summary,createdAt:checked.summary.createdAt}}
++  const restoreBackup=input=>{const c=cfg(),checked=validateIdentityMemoryBackup(input,c.policy),current=readStore(storeDir,c.policy),merged=restoreIdentityMemorySnapshot(current,checked.data).memory,next=validateIdentityMemoryBackup(merged,c.policy);next.data.policy={...c.policy};save(next.data);return {...next.summary,createdAt:checked.summary.createdAt}}
    const clear=()=>{const c=cfg(),f=storePath(storeDir);if(!existsSync(f))return false;if(lstatSync(f).isSymbolicLink())throw Error('长期记忆文件是符号链接，拒绝操作');const bak=f+'.clear-'+Date.now()+'.bak';renameSync(f,bak);writeStore(storeDir,blank(c.policy));return true}
    const consolidate=({sourceIds=[],sourceSnapshots=[],text='',importance=.6}={})=>{
      const data=readStore(storeDir,cfg().policy),ids=[...new Set(sourceIds.map(String))]

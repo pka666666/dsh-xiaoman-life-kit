@@ -35,7 +35,7 @@ import { ownerAgreementTool } from './life-agreement-application.mjs'
  */
 import {preserveSearchGoal} from './todo-search-context.mjs'
 import {createIdentityMemoryStoreKernel,DEFAULT_MEMORY_POLICY,IDENTITY_FILE,MAX_FILE,MAX_MEMORIES,IDENTITY_MEMORY_MAX_FILE_BYTES,MEMORY_BACKUP_FORMAT,MEMORY_BACKUP_SCHEMA} from './identity-memory-store.mjs'
-import {mergeIdentityMemoryDeletionTombstones} from './identity-memory-restore.mjs'
+import {restoreIdentityMemorySnapshot} from './identity-memory-restore.mjs'
 export { DEFAULT_MEMORY_POLICY,IDENTITY_MEMORY_MAX_FILE_BYTES,MEMORY_BACKUP_FORMAT,MEMORY_BACKUP_SCHEMA }
 import { existsSync, lstatSync, mkdirSync, readFileSync, readdirSync, renameSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
@@ -766,7 +766,7 @@ export function createLongTermMemory({dataDir,dshHome,agents={},getConfig,define
 
   const exportBackup=()=>{const c=cfg(),memory=readStore(storeDir,c.policy);return {format:MEMORY_BACKUP_FORMAT,schema:MEMORY_BACKUP_SCHEMA,createdAt:new Date().toISOString(),version:'2.4.82',scope:'dafeiyu-identity',memory}}
   const inspectBackup=input=>validateIdentityMemoryBackup(input,cfg().policy).summary
-  const restoreBackup=input=>{const c=cfg(),checked=validateIdentityMemoryBackup(input,c.policy),current=readStore(storeDir,c.policy),merged=mergeIdentityMemoryDeletionTombstones(current,checked.data).memory,next=validateIdentityMemoryBackup(merged,c.policy);next.data.policy={...c.policy};save(next.data);return {...next.summary,createdAt:checked.summary.createdAt}}
+  const restoreBackup=input=>{const c=cfg(),checked=validateIdentityMemoryBackup(input,c.policy),current=readStore(storeDir,c.policy),merged=restoreIdentityMemorySnapshot(current,checked.data).memory,next=validateIdentityMemoryBackup(merged,c.policy);next.data.policy={...c.policy};save(next.data);return {...next.summary,createdAt:checked.summary.createdAt}}
   const clear=()=>{const c=cfg(),f=storePath(storeDir);if(!existsSync(f))return false;if(lstatSync(f).isSymbolicLink())throw Error('长期记忆文件是符号链接，拒绝操作');const bak=f+'.clear-'+Date.now()+'.bak';renameSync(f,bak);writeStore(storeDir,blank(c.policy));return true}
   const consolidate=({sourceIds=[],sourceSnapshots=[],text='',importance=.6}={})=>{
     const data=readStore(storeDir,cfg().policy),ids=[...new Set(sourceIds.map(String))]

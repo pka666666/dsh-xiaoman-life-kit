@@ -17,7 +17,7 @@ import {
   MEMORY_BACKUP_FORMAT,
   MEMORY_BACKUP_SCHEMA,
 } from '../overlay/dsh-dafeiyu-life/lib/identity-memory-store.mjs'
-import { mergeIdentityMemoryDeletionTombstones } from '../overlay/dsh-dafeiyu-life/lib/identity-memory-restore.mjs'
+import { mergeIdentityMemoryDeletionTombstones, restoreIdentityMemorySnapshot } from '../overlay/dsh-dafeiyu-life/lib/identity-memory-restore.mjs'
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const __test = createIdentityMemoryStoreKernel({
@@ -284,6 +284,7 @@ async function loadFacadeFactory(overrides = {}) {
     createIdentityMemoryStoreKernel, DEFAULT_MEMORY_POLICY, IDENTITY_FILE, MAX_FILE, MAX_MEMORIES,
     IDENTITY_MEMORY_MAX_FILE_BYTES, MEMORY_BACKUP_FORMAT, MEMORY_BACKUP_SCHEMA,
     mergeIdentityMemoryDeletionTombstones,
+    restoreIdentityMemorySnapshot,
     createSessionMessageBurstController: () => ({ dispose() {}, start: () => ({ ok: false }) }),
     messageBurstInstruction: () => '',
     createMainSessionMemoryToolAdapter,

@@ -1,14 +1,15 @@
 import { existsSync, lstatSync, mkdirSync, readFileSync, readdirSync, renameSync, unlinkSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
+import { validateIdentityMemoryStructure, IDENTITY_MEMORY_MAX_BYTES, IDENTITY_MEMORY_MAX_MEMORIES, IDENTITY_MEMORY_MAX_DELETED, IDENTITY_MEMORY_MAX_TRACES } from './identity-memory-restore.mjs'
 
 export const STORE_VERSION = 3
 export const MEMORY_BACKUP_FORMAT = 'dsh-dafeiyu-identity-memory-backup'
 export const MEMORY_BACKUP_SCHEMA = 1
 export const IDENTITY_FILE = 'dafeiyu.json'
-export const MAX_FILE = 8 * 1024 * 1024
-export const MAX_MEMORIES = 5000
-export const MAX_DELETED = 1500
-export const MAX_TRACES = 100
+export const MAX_FILE = IDENTITY_MEMORY_MAX_BYTES
+export const MAX_MEMORIES = IDENTITY_MEMORY_MAX_MEMORIES
+export const MAX_DELETED = IDENTITY_MEMORY_MAX_DELETED
+export const MAX_TRACES = IDENTITY_MEMORY_MAX_TRACES
 const DAY = 86400000
 
 export const DEFAULT_MEMORY_POLICY = Object.freeze({
@@ -173,14 +174,8 @@ function validateIdentityMemoryBackup(input, policy=DEFAULT_MEMORY_POLICY){
   if(wrapped && input?.schema!==MEMORY_BACKUP_SCHEMA)throw Error('长期记忆备份格式版本不支持')
   const raw=wrapped?input.memory:input
   if(!raw||typeof raw!=='object'||Array.isArray(raw))throw Error('不是有效的大肥鱼长期记忆备份')
-  if(![2,3].includes(Number(raw.version))||!Array.isArray(raw.memories)||!Array.isArray(raw.traces)||!Array.isArray(raw.deleted))throw Error('长期记忆结构不兼容')
-  if(raw.memories.length>MAX_MEMORIES||raw.deleted.length>MAX_DELETED||raw.traces.length>MAX_TRACES)throw Error('长期记忆条目数量超过安全限制')
+  validateIdentityMemoryStructure(raw)
   const bytes=Buffer.byteLength(JSON.stringify(raw),'utf8')
-  if(bytes>MAX_FILE)throw Error('长期记忆备份超过 8MB 安全上限')
-  for(const row of [...raw.memories,...raw.deleted]){
-    if(!row||typeof row!=='object'||typeof row.text!=='string'||!row.text.trim()||row.text.length>3000)throw Error('长期记忆条目内容不合法')
-    if(row.tags!==undefined&&(!Array.isArray(row.tags)||row.tags.length>20||row.tags.some(x=>typeof x!=='string'||x.length>100)))throw Error('长期记忆标签不合法')
-  }
   validateSelfRecordRows(raw)
   const data=fromRaw(raw,policy)
   reconcileFactKeys(data)
