@@ -1,0 +1,25 @@
+PASS R14-C01 候选源码清单可读且默认 maxRounds=20；未新增模型调用入口
+(node:68156) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+PASS R14-C02 S1a 20轮（1+1）→ QQ 40条/20轮含第1轮 canary，Life 联合段 0 行，journal 20 行干净正文
+PASS R14-C03 S1b 21轮（1+1）→ QQ 第2–21轮/40条/20轮，第1轮出窗，Life不重复，journal最新行为第21轮正文
+PASS R14-C04 S2a 连发20轮（3群友+2气泡=5条/轮）→ 100条/20轮全保留，无 max-messages 截断，Life不重复
+PASS R14-C05 S2a 连发21轮 → 第2–21轮/100条/20轮，boundary=max-rounds，第1轮出窗，第2轮连发与多气泡完整
+PASS R14-C06 S2a Life journal 入口：21轮仅留最近20行，每行仅当前消息正文+实际多气泡回复，不夹带旧轮
+PASS R14-C07 S2b 22轮纯闲聊（无小满）→ 第3–22轮/20条，第1、2轮出窗；无虚构回复、无 journal 写入
+PASS R14-C08 S3 引用触发：引用小满消息无需 @ 触发本轮，final 带引用展开与话题B新内容
+PASS R14-C09 S3 21轮含多气泡/引用切换：第2–21轮/47条/20轮完整，话题A2–8在窗口内，第1轮出窗，Life不重复
+PASS R14-C10 S3 实际 Life 生命周期：第9轮 journal 为当前切话题问题+引用，不含回溯块/旧话题
+PASS R14-C11 S4 跨群/私聊严格隔离：QQ、Life journal、owner 私聊、联合提示词、SQLite 分组均不串数
+PASS R14-C12 S5 真实生命周期：journal 全为可信当前正文+实际回复，无回溯块/旧轮夹带/当前问题截断
+PASS R14-C13 S5 联合去重：QQ 有当前群窗口时 Life 补充段为空；topic 为空时 Life 兜底保留
+PASS R14-C14 真实生命周期联合边界：QQ8轮 + Life 更早12轮=20轮，联合不重复、不各自取20叠加
+PASS R14-C15 引用越界负例：窗口外旧引用不调用 expandQuote、不带旧内容，仅中性占位；当前问题保留
+PASS R14-C16 重启兜底与历史污染负例：旧回溯污染行保守跳过，干净行保留，新写入不含旧污染
+PASS R14-C17 去重按稳定来源/消息身份/回合：同 id 幂等、同文本不同 id 均保留、不按文本误删，同 roundKey 同轮聚合不丢消息
+PASS R14-C18 实际上下文字符/字节量测（旧窗口参数重算对照 vs 候选联合20轮；不宣称真实 Token 节省）
+PASS R14-C19 清洗纯函数：tag/plain 仅取当前消息与 mid，污染行识别；回溯块不回流；maxRounds:0 回退旧 40 条行为
+PASS R14-C20 探针零网络、零模型调用
+
+DONE: 20 checks passed; networkCalls=0; modelCalls=0
+evidence -> <work>/run-candidate-probe\r14-d09-results.json

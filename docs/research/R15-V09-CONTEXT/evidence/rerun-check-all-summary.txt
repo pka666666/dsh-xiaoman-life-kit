@@ -1,0 +1,23 @@
+R15-V09-CONTEXT local rerun of scripts/check-all.mjs on fixed candidate snapshot eaa3df9eb372ab896e611686a3d610e16cba44d1
+Environment: Windows local host, Node v22.23.2, synthetic repo snapshot only (no real QQ, no model call).
+
+[check-all] 1/4 语法检查（205 个文件） — PASS
+[check-all] 2/4 发行补丁覆盖检查 — PASS
+  [patch-coverage] 通过: dsh-dafeiyu-life (53 个补丁文件；1 个明确保持上游原样；2 个增量同步层)
+  [patch-coverage] 通过: dsh-onebot-qq (36 个补丁文件；0 个明确保持上游原样；2 个增量同步层)
+[check-all] 3/4 隐私扫描（扫描了 315 个文本文件） — PASS
+  未发现本机路径、私钥、高置信令牌或疑似真实账号。
+[check-all] 设计基线锁定检查 — PASS
+  Locked design fingerprints verified
+[check-all] 4/4 离线测试（74 个测试文件） — 489 pass / 1 fail
+  not ok 250 - QQ 群表情包图库：拒绝指向图库外的符号链接，保留正常图片
+  EBADF: bad file descriptor, symlink ... (test/qq-arch-upgrade.test.mjs:956:1; Windows local symlink permission issue)
+  # tests 490
+  # pass 489
+  # fail 1
+
+Note 1: The candidate report's local evidence records 208 syntax files; rerunning on the fixed-head snapshot counts 205
+(scripts 51 + test/overlay/shared), consistent with the fixed commit tree and fixed-head CI success. This is an
+evidence-provenance discrepancy in the candidate's local log, not a product-code change.
+Note 2: The sole failing test is the pre-existing Windows symlink EBADF test (not related to QQ/Life context); fixed-head
+CI check-all (windows-latest) is success. No product code was modified by this acceptance.
