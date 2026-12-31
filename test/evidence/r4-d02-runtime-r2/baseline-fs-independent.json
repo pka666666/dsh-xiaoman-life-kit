@@ -1,0 +1,1062 @@
+{
+  "meta": {
+    "node": "v22.23.2",
+    "platform": "win32",
+    "osRelease": "10.0.26100"
+  },
+  "cases": {
+    "tornTailRepair": {
+      "beforeTruncateBytes": 770,
+      "truncatedTo": 750,
+      "before": {
+        "summary": {
+          "samples": 1,
+          "observed": 1,
+          "unknown": 0,
+          "totals": {
+            "uncachedInputTokens": null,
+            "outputTokens": null,
+            "cacheReadTokens": null,
+            "cacheWriteTokens": null,
+            "totalTokens": null
+          },
+          "damaged": 1,
+          "integrity": {
+            "readableFiles": 1,
+            "damagedFiles": 0,
+            "damagedLines": 1,
+            "invalidRows": 0,
+            "tornTail": true,
+            "quarantinedFiles": 0
+          },
+          "gaps": {
+            "evictedOrMissingSamples": 0,
+            "duplicateSamples": 0,
+            "windowComplete": false
+          },
+          "cost": null,
+          "coverage": "retained-bounded-jsonl",
+          "coverageBoundary": "retained-window-not-complete-target"
+        },
+        "memoryRows": 2,
+        "export": {
+          "ok": false,
+          "error": "QQ 账本第 2 行解析失败"
+        }
+      },
+      "afterNextAppend": {
+        "summary": {
+          "samples": 2,
+          "observed": 2,
+          "unknown": 0,
+          "totals": {
+            "uncachedInputTokens": 10,
+            "outputTokens": 16,
+            "cacheReadTokens": 6,
+            "cacheWriteTokens": 2,
+            "totalTokens": 34
+          },
+          "damaged": 0,
+          "integrity": {
+            "readableFiles": 1,
+            "damagedFiles": 0,
+            "damagedLines": 0,
+            "invalidRows": 0,
+            "tornTail": false,
+            "quarantinedFiles": 0
+          },
+          "gaps": {
+            "evictedOrMissingSamples": 1,
+            "duplicateSamples": 0,
+            "windowComplete": false
+          },
+          "cost": null,
+          "coverage": "retained-bounded-jsonl",
+          "coverageBoundary": "retained-window-not-complete-target"
+        },
+        "memoryRows": 3,
+        "export": {
+          "ok": true,
+          "rows": 2,
+          "observed": 2,
+          "exportedTotalTokens": 34,
+          "coverageBoundary": "retained-window-not-complete-target",
+          "keys": [
+            "coverageBoundary",
+            "evidence",
+            "kind",
+            "note",
+            "rows",
+            "schema"
+          ]
+        },
+        "fileLines": 2
+      },
+      "afterRestart": {
+        "summary": {
+          "samples": 3,
+          "observed": 3,
+          "unknown": 0,
+          "totals": {
+            "uncachedInputTokens": 15,
+            "outputTokens": 24,
+            "cacheReadTokens": 9,
+            "cacheWriteTokens": 3,
+            "totalTokens": 51
+          },
+          "damaged": 0,
+          "integrity": {
+            "readableFiles": 1,
+            "damagedFiles": 0,
+            "damagedLines": 0,
+            "invalidRows": 0,
+            "tornTail": false,
+            "quarantinedFiles": 0
+          },
+          "gaps": {
+            "evictedOrMissingSamples": 1,
+            "duplicateSamples": 0,
+            "windowComplete": false
+          },
+          "cost": null,
+          "coverage": "retained-bounded-jsonl",
+          "coverageBoundary": "retained-window-not-complete-target"
+        },
+        "export": {
+          "ok": true,
+          "rows": 3,
+          "observed": 3,
+          "exportedTotalTokens": 51,
+          "coverageBoundary": "retained-window-not-complete-target",
+          "keys": [
+            "coverageBoundary",
+            "evidence",
+            "kind",
+            "note",
+            "rows",
+            "schema"
+          ]
+        }
+      }
+    },
+    "completeRowNoNewline": {
+      "beforeNextAppend": {
+        "summary": {
+          "samples": 1,
+          "observed": 1,
+          "unknown": 0,
+          "totals": {
+            "uncachedInputTokens": 5,
+            "outputTokens": 8,
+            "cacheReadTokens": 3,
+            "cacheWriteTokens": 1,
+            "totalTokens": 17
+          },
+          "damaged": 0,
+          "integrity": {
+            "readableFiles": 1,
+            "damagedFiles": 0,
+            "damagedLines": 0,
+            "invalidRows": 0,
+            "tornTail": false,
+            "quarantinedFiles": 0
+          },
+          "gaps": {
+            "evictedOrMissingSamples": 0,
+            "duplicateSamples": 0,
+            "windowComplete": false
+          },
+          "cost": null,
+          "coverage": "retained-bounded-jsonl",
+          "coverageBoundary": "retained-window-not-complete-target"
+        },
+        "export": {
+          "ok": true,
+          "rows": 1,
+          "observed": 1,
+          "exportedTotalTokens": 17,
+          "coverageBoundary": "retained-window-not-complete-target",
+          "keys": [
+            "coverageBoundary",
+            "evidence",
+            "kind",
+            "note",
+            "rows",
+            "schema"
+          ]
+        },
+        "size": 384
+      },
+      "afterNextAppend": {
+        "summary": {
+          "samples": 2,
+          "observed": 2,
+          "unknown": 0,
+          "totals": {
+            "uncachedInputTokens": 10,
+            "outputTokens": 16,
+            "cacheReadTokens": 6,
+            "cacheWriteTokens": 2,
+            "totalTokens": 34
+          },
+          "damaged": 0,
+          "integrity": {
+            "readableFiles": 1,
+            "damagedFiles": 0,
+            "damagedLines": 0,
+            "invalidRows": 0,
+            "tornTail": false,
+            "quarantinedFiles": 0
+          },
+          "gaps": {
+            "evictedOrMissingSamples": 0,
+            "duplicateSamples": 0,
+            "windowComplete": false
+          },
+          "cost": null,
+          "coverage": "retained-bounded-jsonl",
+          "coverageBoundary": "retained-window-not-complete-target"
+        },
+        "export": {
+          "ok": true,
+          "rows": 2,
+          "observed": 2,
+          "exportedTotalTokens": 34,
+          "coverageBoundary": "retained-window-not-complete-target",
+          "keys": [
+            "coverageBoundary",
+            "evidence",
+            "kind",
+            "note",
+            "rows",
+            "schema"
+          ]
+        },
+        "endsWithNewline": true
+      }
+    },
+    "corruptLines": {
+      "middleLineAfterAppend": {
+        "summary": {
+          "samples": 2,
+          "observed": 2,
+          "unknown": 0,
+          "totals": {
+            "uncachedInputTokens": null,
+            "outputTokens": null,
+            "cacheReadTokens": null,
+            "cacheWriteTokens": null,
+            "totalTokens": null
+          },
+          "damaged": 1,
+          "integrity": {
+            "readableFiles": 1,
+            "damagedFiles": 0,
+            "damagedLines": 1,
+            "invalidRows": 0,
+            "tornTail": false,
+            "quarantinedFiles": 0
+          },
+          "gaps": {
+            "evictedOrMissingSamples": 0,
+            "duplicateSamples": 0,
+            "windowComplete": false
+          },
+          "cost": null,
+          "coverage": "retained-bounded-jsonl",
+          "coverageBoundary": "retained-window-not-complete-target"
+        },
+        "export": {
+          "ok": false,
+          "error": "QQ 账本第 2 行解析失败"
+        },
+        "nonEmptyLines": 3
+      },
+      "middleLineAfterMoreAppends": {
+        "summary": {
+          "samples": 3,
+          "observed": 3,
+          "unknown": 0,
+          "totals": {
+            "uncachedInputTokens": null,
+            "outputTokens": null,
+            "cacheReadTokens": null,
+            "cacheWriteTokens": null,
+            "totalTokens": null
+          },
+          "damaged": 1,
+          "integrity": {
+            "readableFiles": 1,
+            "damagedFiles": 0,
+            "damagedLines": 1,
+            "invalidRows": 0,
+            "tornTail": false,
+            "quarantinedFiles": 0
+          },
+          "gaps": {
+            "evictedOrMissingSamples": 0,
+            "duplicateSamples": 0,
+            "windowComplete": false
+          },
+          "cost": null,
+          "coverage": "retained-bounded-jsonl",
+          "coverageBoundary": "retained-window-not-complete-target"
+        },
+        "export": {
+          "ok": false,
+          "error": "QQ 账本第 2 行解析失败"
+        }
+      },
+      "invalidUtf8": {
+        "summary": {
+          "samples": 0,
+          "observed": 0,
+          "unknown": 0,
+          "totals": {
+            "uncachedInputTokens": null,
+            "outputTokens": null,
+            "cacheReadTokens": null,
+            "cacheWriteTokens": null,
+            "totalTokens": null
+          },
+          "damaged": 1,
+          "integrity": {
+            "readableFiles": 1,
+            "damagedFiles": 0,
+            "damagedLines": 1,
+            "invalidRows": 0,
+            "tornTail": false,
+            "quarantinedFiles": 0
+          },
+          "gaps": {
+            "evictedOrMissingSamples": 0,
+            "duplicateSamples": 0,
+            "windowComplete": false
+          },
+          "cost": null,
+          "coverage": "retained-bounded-jsonl",
+          "coverageBoundary": "retained-window-not-complete-target"
+        },
+        "export": {
+          "ok": false,
+          "error": "账本含无效 UTF-8"
+        }
+      }
+    },
+    "oversizedCurrentQuarantine": {
+      "before": {
+        "bytes": 2098457,
+        "summary": {
+          "samples": 0,
+          "observed": 0,
+          "unknown": 0,
+          "totals": {
+            "uncachedInputTokens": null,
+            "outputTokens": null,
+            "cacheReadTokens": null,
+            "cacheWriteTokens": null,
+            "totalTokens": null
+          },
+          "damaged": 1,
+          "integrity": {
+            "readableFiles": 0,
+            "damagedFiles": 1,
+            "damagedLines": 0,
+            "invalidRows": 0,
+            "tornTail": false,
+            "quarantinedFiles": 0
+          },
+          "gaps": {
+            "evictedOrMissingSamples": 0,
+            "duplicateSamples": 0,
+            "windowComplete": false
+          },
+          "cost": null,
+          "coverage": "retained-bounded-jsonl",
+          "coverageBoundary": "retained-window-not-complete-target"
+        },
+        "export": {
+          "ok": false,
+          "error": "日志文件超过读取上限"
+        }
+      },
+      "afterNextPersist": {
+        "summary": {
+          "samples": 1,
+          "observed": 1,
+          "unknown": 0,
+          "totals": {
+            "uncachedInputTokens": 5,
+            "outputTokens": 8,
+            "cacheReadTokens": 3,
+            "cacheWriteTokens": 1,
+            "totalTokens": 17
+          },
+          "damaged": 0,
+          "integrity": {
+            "readableFiles": 1,
+            "damagedFiles": 0,
+            "damagedLines": 0,
+            "invalidRows": 0,
+            "tornTail": false,
+            "quarantinedFiles": 1
+          },
+          "gaps": {
+            "evictedOrMissingSamples": 0,
+            "duplicateSamples": 0,
+            "windowComplete": false
+          },
+          "cost": null,
+          "coverage": "retained-bounded-jsonl",
+          "coverageBoundary": "retained-window-not-complete-target"
+        },
+        "export": {
+          "ok": true,
+          "rows": 1,
+          "observed": 1,
+          "exportedTotalTokens": 17,
+          "coverageBoundary": "retained-window-not-complete-target",
+          "keys": [
+            "coverageBoundary",
+            "evidence",
+            "kind",
+            "note",
+            "rows",
+            "schema"
+          ]
+        },
+        "entries": [
+          {
+            "kind": "current",
+            "size": 385
+          },
+          {
+            "kind": "quarantine",
+            "size": 2098457
+          }
+        ]
+      }
+    },
+    "quarantineAccumulation": {
+      "finalSummary": {
+        "samples": 2,
+        "observed": 2,
+        "unknown": 0,
+        "totals": {
+          "uncachedInputTokens": 10,
+          "outputTokens": 16,
+          "cacheReadTokens": 6,
+          "cacheWriteTokens": 2,
+          "totalTokens": 34
+        },
+        "damaged": 0,
+        "integrity": {
+          "readableFiles": 2,
+          "damagedFiles": 0,
+          "damagedLines": 0,
+          "invalidRows": 0,
+          "tornTail": false,
+          "quarantinedFiles": 5
+        },
+        "gaps": {
+          "evictedOrMissingSamples": 4,
+          "duplicateSamples": 0,
+          "windowComplete": false
+        },
+        "cost": null,
+        "coverage": "retained-bounded-jsonl",
+        "coverageBoundary": "retained-window-not-complete-target"
+      },
+      "finalExport": {
+        "ok": true,
+        "rows": 2,
+        "observed": 2,
+        "exportedTotalTokens": 34,
+        "coverageBoundary": "retained-window-not-complete-target",
+        "keys": [
+          "coverageBoundary",
+          "evidence",
+          "kind",
+          "note",
+          "rows",
+          "schema"
+        ]
+      },
+      "finalFiles": [
+        {
+          "kind": "current",
+          "size": 385
+        },
+        {
+          "kind": "old",
+          "size": 385
+        },
+        {
+          "kind": "quarantine",
+          "size": 2098152
+        },
+        {
+          "kind": "quarantine",
+          "size": 2098152
+        },
+        {
+          "kind": "quarantine",
+          "size": 2098152
+        },
+        {
+          "kind": "quarantine",
+          "size": 2098152
+        },
+        {
+          "kind": "quarantine",
+          "size": 2098152
+        }
+      ],
+      "rounds": [
+        {
+          "turn": 2,
+          "entries": 3,
+          "quarantines": 1,
+          "quarantineBytes": 2098152,
+          "currentBytes": 385,
+          "oldBytes": 385
+        },
+        {
+          "turn": 3,
+          "entries": 4,
+          "quarantines": 2,
+          "quarantineBytes": 4196304,
+          "currentBytes": 385,
+          "oldBytes": 385
+        },
+        {
+          "turn": 4,
+          "entries": 5,
+          "quarantines": 3,
+          "quarantineBytes": 6294456,
+          "currentBytes": 385,
+          "oldBytes": 385
+        },
+        {
+          "turn": 5,
+          "entries": 6,
+          "quarantines": 4,
+          "quarantineBytes": 8392608,
+          "currentBytes": 385,
+          "oldBytes": 385
+        },
+        {
+          "turn": 6,
+          "entries": 7,
+          "quarantines": 5,
+          "quarantineBytes": 10490760,
+          "currentBytes": 385,
+          "oldBytes": 385
+        }
+      ]
+    },
+    "paths": {
+      "accountFilenameChecks": {
+        "ledgerNames": [
+          "37f27bce5ee76b93.jsonl",
+          "66fd136e84f676c7.jsonl",
+          "a734332afa619961.jsonl",
+          "b79f7da9a09b8748.jsonl",
+          "e13d02484d5400d6.jsonl",
+          "f802d967ce32e63e.jsonl"
+        ],
+        "allNamesAreTagJsonl": true,
+        "outsideEntries": 0,
+        "writerSeen": [
+          "52068693",
+          "abcdef01",
+          "abcdef01",
+          "abcdef01",
+          "abcdef01",
+          "abcdef01"
+        ],
+        "allWritersValid": true
+      },
+      "ledgerDirJunction": {
+        "memoryRows": 1,
+        "outsideEntries": 0,
+        "summary": {
+          "samples": 0,
+          "observed": 0,
+          "unknown": 0,
+          "totals": {
+            "uncachedInputTokens": null,
+            "outputTokens": null,
+            "cacheReadTokens": null,
+            "cacheWriteTokens": null,
+            "totalTokens": null
+          },
+          "damaged": 0,
+          "integrity": {
+            "readableFiles": 0,
+            "damagedFiles": 0,
+            "damagedLines": 0,
+            "invalidRows": 0,
+            "tornTail": false,
+            "quarantinedFiles": 0
+          },
+          "gaps": {
+            "evictedOrMissingSamples": 0,
+            "duplicateSamples": 0,
+            "windowComplete": false
+          },
+          "cost": null,
+          "coverage": "retained-bounded-jsonl",
+          "coverageBoundary": "retained-window-not-complete-target"
+        },
+        "export": {
+          "ok": false,
+          "error": "账本目录不是普通目录"
+        },
+        "ledgerStillJunction": true
+      },
+      "lockDirJunction": {
+        "memoryRows": 1,
+        "outsideEntries": 0,
+        "ledgerEntries": [],
+        "summary": {
+          "samples": 0,
+          "observed": 0,
+          "unknown": 0,
+          "totals": {
+            "uncachedInputTokens": null,
+            "outputTokens": null,
+            "cacheReadTokens": null,
+            "cacheWriteTokens": null,
+            "totalTokens": null
+          },
+          "damaged": 0,
+          "integrity": {
+            "readableFiles": 0,
+            "damagedFiles": 0,
+            "damagedLines": 0,
+            "invalidRows": 0,
+            "tornTail": false,
+            "quarantinedFiles": 0
+          },
+          "gaps": {
+            "evictedOrMissingSamples": 0,
+            "duplicateSamples": 0,
+            "windowComplete": false
+          },
+          "cost": null,
+          "coverage": "retained-bounded-jsonl",
+          "coverageBoundary": "retained-window-not-complete-target"
+        },
+        "export": {
+          "ok": false,
+          "error": "该账号没有可导出的保留计量记录"
+        }
+      },
+      "oldJunction": {
+        "memoryRows": 2,
+        "outsideEntries": 0,
+        "ledgerEntries": [
+          {
+            "kind": "current",
+            "isLink": false,
+            "size": 385
+          },
+          {
+            "kind": "old",
+            "isLink": false,
+            "size": 385
+          },
+          {
+            "kind": "quarantine",
+            "isLink": true,
+            "size": 66
+          }
+        ],
+        "summary": {
+          "samples": 2,
+          "observed": 2,
+          "unknown": 0,
+          "totals": {
+            "uncachedInputTokens": 10,
+            "outputTokens": 16,
+            "cacheReadTokens": 6,
+            "cacheWriteTokens": 2,
+            "totalTokens": 34
+          },
+          "damaged": 0,
+          "integrity": {
+            "readableFiles": 2,
+            "damagedFiles": 0,
+            "damagedLines": 0,
+            "invalidRows": 0,
+            "tornTail": false,
+            "quarantinedFiles": 1
+          },
+          "gaps": {
+            "evictedOrMissingSamples": 0,
+            "duplicateSamples": 0,
+            "windowComplete": false
+          },
+          "cost": null,
+          "coverage": "retained-bounded-jsonl",
+          "coverageBoundary": "retained-window-not-complete-target"
+        },
+        "export": {
+          "ok": true,
+          "rows": 2,
+          "observed": 2,
+          "exportedTotalTokens": 34,
+          "coverageBoundary": "retained-window-not-complete-target",
+          "keys": [
+            "coverageBoundary",
+            "evidence",
+            "kind",
+            "note",
+            "rows",
+            "schema"
+          ]
+        }
+      },
+      "currentJunction": {
+        "memoryRows": 1,
+        "outsideEntries": 0,
+        "ledgerEntries": [
+          {
+            "kind": "current",
+            "isLink": false,
+            "size": 385
+          },
+          {
+            "kind": "quarantine",
+            "isLink": true,
+            "size": 66
+          }
+        ],
+        "summary": {
+          "samples": 1,
+          "observed": 1,
+          "unknown": 0,
+          "totals": {
+            "uncachedInputTokens": 5,
+            "outputTokens": 8,
+            "cacheReadTokens": 3,
+            "cacheWriteTokens": 1,
+            "totalTokens": 17
+          },
+          "damaged": 0,
+          "integrity": {
+            "readableFiles": 1,
+            "damagedFiles": 0,
+            "damagedLines": 0,
+            "invalidRows": 0,
+            "tornTail": false,
+            "quarantinedFiles": 1
+          },
+          "gaps": {
+            "evictedOrMissingSamples": 0,
+            "duplicateSamples": 0,
+            "windowComplete": false
+          },
+          "cost": null,
+          "coverage": "retained-bounded-jsonl",
+          "coverageBoundary": "retained-window-not-complete-target"
+        },
+        "export": {
+          "ok": true,
+          "rows": 1,
+          "observed": 1,
+          "exportedTotalTokens": 17,
+          "coverageBoundary": "retained-window-not-complete-target",
+          "keys": [
+            "coverageBoundary",
+            "evidence",
+            "kind",
+            "note",
+            "rows",
+            "schema"
+          ]
+        }
+      },
+      "hardLinkCurrent": {
+        "memoryRows": 1,
+        "outsideBytes": 394,
+        "outsidePrefixOriginal": true,
+        "outsideNowHasLedgerRow": true,
+        "summary": {
+          "samples": 1,
+          "observed": 1,
+          "unknown": 0,
+          "totals": {
+            "uncachedInputTokens": null,
+            "outputTokens": null,
+            "cacheReadTokens": null,
+            "cacheWriteTokens": null,
+            "totalTokens": null
+          },
+          "damaged": 1,
+          "integrity": {
+            "readableFiles": 1,
+            "damagedFiles": 0,
+            "damagedLines": 1,
+            "invalidRows": 0,
+            "tornTail": false,
+            "quarantinedFiles": 0
+          },
+          "gaps": {
+            "evictedOrMissingSamples": 0,
+            "duplicateSamples": 0,
+            "windowComplete": false
+          },
+          "cost": null,
+          "coverage": "retained-bounded-jsonl",
+          "coverageBoundary": "retained-window-not-complete-target"
+        }
+      }
+    },
+    "privacy": {
+      "files": [
+        {
+          "rel": "qq-foreground-usage\\<tag>.jsonl",
+          "bytes": 378
+        }
+      ],
+      "secretHitsInFiles": [],
+      "consoleCalls": 0,
+      "retainedRowKeys": [
+        "accountTag",
+        "at",
+        "cost",
+        "costStatus",
+        "coverage",
+        "durationMs",
+        "generation",
+        "outcome",
+        "sample",
+        "status",
+        "usage",
+        "writer"
+      ],
+      "retainedRowUsageKeys": [
+        "cacheReadTokens",
+        "cacheWriteTokens",
+        "outputTokens",
+        "totalTokens",
+        "uncachedInputTokens"
+      ],
+      "exportResult": {
+        "ok": true,
+        "rows": 1,
+        "observed": 1,
+        "exportedTotalTokens": 10,
+        "coverageBoundary": "retained-window-not-complete-target",
+        "keys": [
+          "coverageBoundary",
+          "evidence",
+          "kind",
+          "note",
+          "rows",
+          "schema"
+        ]
+      },
+      "exportContainsAnySecret": false,
+      "ledgerHasPlaintextAccount": false,
+      "ledgerHasChat": false,
+      "ledgerHasBody": false,
+      "failMeterMemoryRows": 1
+    },
+    "lockPidCases": {
+      "freshLivePidLock": {
+        "durationMs": 275,
+        "memoryRows": 1,
+        "ledgerExists": false,
+        "lockExists": true
+      },
+      "agedLivePidLockStolen": {
+        "durationMs": 5,
+        "memoryRows": 2,
+        "ledgerExists": true,
+        "lockExists": false,
+        "summary": {
+          "samples": 1,
+          "observed": 1,
+          "unknown": 0,
+          "totals": {
+            "uncachedInputTokens": 5,
+            "outputTokens": 8,
+            "cacheReadTokens": 3,
+            "cacheWriteTokens": 1,
+            "totalTokens": 17
+          },
+          "damaged": 0,
+          "integrity": {
+            "readableFiles": 1,
+            "damagedFiles": 0,
+            "damagedLines": 0,
+            "invalidRows": 0,
+            "tornTail": false,
+            "quarantinedFiles": 0
+          },
+          "gaps": {
+            "evictedOrMissingSamples": 1,
+            "duplicateSamples": 0,
+            "windowComplete": false
+          },
+          "cost": null,
+          "coverage": "retained-bounded-jsonl",
+          "coverageBoundary": "retained-window-not-complete-target"
+        }
+      },
+      "freshDeadPidLockRecovered": {
+        "durationMs": 30,
+        "lockExists": false,
+        "summary": {
+          "samples": 2,
+          "observed": 2,
+          "unknown": 0,
+          "totals": {
+            "uncachedInputTokens": 10,
+            "outputTokens": 16,
+            "cacheReadTokens": 6,
+            "cacheWriteTokens": 2,
+            "totalTokens": 34
+          },
+          "damaged": 0,
+          "integrity": {
+            "readableFiles": 1,
+            "damagedFiles": 0,
+            "damagedLines": 0,
+            "invalidRows": 0,
+            "tornTail": false,
+            "quarantinedFiles": 0
+          },
+          "gaps": {
+            "evictedOrMissingSamples": 1,
+            "duplicateSamples": 0,
+            "windowComplete": false
+          },
+          "cost": null,
+          "coverage": "retained-bounded-jsonl",
+          "coverageBoundary": "retained-window-not-complete-target"
+        }
+      }
+    },
+    "rotation": {
+      "budget2000": {
+        "files": [
+          {
+            "kind": "current",
+            "size": 1930
+          },
+          {
+            "kind": "old",
+            "size": 1926
+          }
+        ],
+        "allWithinBudget": true,
+        "summary": {
+          "samples": 10,
+          "observed": 10,
+          "unknown": 0,
+          "totals": {
+            "uncachedInputTokens": 50,
+            "outputTokens": 80,
+            "cacheReadTokens": 30,
+            "cacheWriteTokens": 10,
+            "totalTokens": 170
+          },
+          "damaged": 0,
+          "integrity": {
+            "readableFiles": 2,
+            "damagedFiles": 0,
+            "damagedLines": 0,
+            "invalidRows": 0,
+            "tornTail": false,
+            "quarantinedFiles": 0
+          },
+          "gaps": {
+            "evictedOrMissingSamples": 5,
+            "duplicateSamples": 0,
+            "windowComplete": false
+          },
+          "cost": null,
+          "coverage": "retained-bounded-jsonl",
+          "coverageBoundary": "retained-window-not-complete-target"
+        },
+        "export": {
+          "ok": true,
+          "rows": 10,
+          "observed": 10,
+          "exportedTotalTokens": 170,
+          "coverageBoundary": "retained-window-not-complete-target",
+          "keys": [
+            "coverageBoundary",
+            "evidence",
+            "kind",
+            "note",
+            "rows",
+            "schema"
+          ]
+        }
+      },
+      "budgetTiny": {
+        "budget": 128,
+        "files": [
+          {
+            "kind": "current",
+            "size": 385
+          },
+          {
+            "kind": "old",
+            "size": 385
+          }
+        ],
+        "singleLineExceedsBudget": true,
+        "summary": {
+          "samples": 2,
+          "observed": 2,
+          "unknown": 0,
+          "totals": {
+            "uncachedInputTokens": 10,
+            "outputTokens": 16,
+            "cacheReadTokens": 6,
+            "cacheWriteTokens": 2,
+            "totalTokens": 34
+          },
+          "damaged": 0,
+          "integrity": {
+            "readableFiles": 2,
+            "damagedFiles": 0,
+            "damagedLines": 0,
+            "invalidRows": 0,
+            "tornTail": false,
+            "quarantinedFiles": 0
+          },
+          "gaps": {
+            "evictedOrMissingSamples": 0,
+            "duplicateSamples": 0,
+            "windowComplete": false
+          },
+          "cost": null,
+          "coverage": "retained-bounded-jsonl",
+          "coverageBoundary": "retained-window-not-complete-target"
+        },
+        "export": {
+          "ok": true,
+          "rows": 2,
+          "observed": 2,
+          "exportedTotalTokens": 34,
+          "coverageBoundary": "retained-window-not-complete-target",
+          "keys": [
+            "coverageBoundary",
+            "evidence",
+            "kind",
+            "note",
+            "rows",
+            "schema"
+          ]
+        }
+      }
+    }
+  }
+}

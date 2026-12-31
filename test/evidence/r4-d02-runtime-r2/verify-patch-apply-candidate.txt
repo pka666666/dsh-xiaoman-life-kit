@@ -1,0 +1,25 @@
+[patch-apply] 通过: dsh-dafeiyu-life@2.8.7 (54 个文件逐字节 LF 归一一致)
+[agreement-runtime] controlled main-session registration, real plan lock, restart, revision, revocation, identity handover passed
+[memory-runtime] native ESM facade/kernel/adapter integration passed
+[patch-apply] 通过: dsh-onebot-qq@0.12.1 (36 个文件逐字节 LF 归一一致)
+[architecture-classification] {"classified":132,"unclassified":308,"missingClassified":0}
+[architecture-boundaries] []
+[dependency-cycles] [["dsh-dafeiyu-life/lib/cold-state-snapshot.mjs","dsh-dafeiyu-life/lib/portable-disaster-queue.mjs","dsh-dafeiyu-life/lib/storage-migration-queue.mjs"],["dsh-dafeiyu-life/lib/storage-location.mjs","dsh-dafeiyu-life/lib/storage-vision-cache-access.mjs"]]
+[dependency-inventory] {"nodes":440,"edges":1106,"unresolved":0,"external":676,"dynamic":6}
+[architecture] Lexical comparison only. Release gate requires XIAOMAN_AST_AUDIT=1.
+TAP version 13
+# Subtest: late QQ output and detached Life writes cannot cross a Session handover
+ok 1 - late QQ output and detached Life writes cannot cross a Session handover
+  ---
+  duration_ms: 64.0682
+  type: 'test'
+  ...
+1..1
+# tests 1
+# suites 0
+# pass 1
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 67.2202
