@@ -350,6 +350,12 @@ export function createConservativeMemoryGuard({ dataDir, getConfig = () => ({}),
     backfillCascade()
     const guarded = { ...base }
     guarded.activeMemories = function () { return filterRows(base.activeMemories(), 'longterm', 'activeMemories').map(decorate) }
+    guarded.readReflectionShareBasis = function (id) {
+      const result = base.readReflectionShareBasis?.(id)
+      if (result?.status !== 'valid') return { status: result?.status === 'invalid' ? 'invalid' : 'unavailable' }
+      return filterRows([result.row], 'longterm', 'readReflectionShareBasis').length
+        ? result : { status: 'invalid' }
+    }
     guarded.selfRecallMemories = function () { return filterRows(base.selfRecallMemories(), 'longterm', 'selfRecallMemories').map(decorate) }
     guarded.listForVisualization = function (limit) { return filterRows(base.listForVisualization(limit), 'longterm', 'listForVisualization').map(decorate) }
     guarded.addManual = function (text, importance, tags) {
@@ -360,8 +366,8 @@ export function createConservativeMemoryGuard({ dataDir, getConfig = () => ({}),
       if (result?.ok) noteAllowed('longterm', 'addManual', AUTHORITY.addManual, text, { id: result.id || null })
       return result
     }
-    guarded.addReflectedMemories = function (items = []) {
-      if (!enabled()) return base.addReflectedMemories(items)
+    guarded.addReflectedMemories = function (items = [], { onCommitted } = {}) {
+      if (!enabled()) return base.addReflectedMemories(items, { onCommitted })
       const allowed = []
       for (const item of arr(items)) {
         const verdict = check(item?.text, arr(item?.tags))
@@ -369,14 +375,18 @@ export function createConservativeMemoryGuard({ dataDir, getConfig = () => ({}),
         allowed.push(item)
       }
       if (!allowed.length) return { added: 0, rows: [], filtered: arr(items).length }
-      const result = base.addReflectedMemories(allowed)
+      let fresh = []
+      const result = base.addReflectedMemories(allowed, { onCommitted: rows => { fresh = rows } })
       let stored = []
       try { stored = base.list('', 100000) } catch { /* 列表不可用时只少标注，不影响写入 */ }
       if (Array.isArray(result?.rows)) for (const row of result.rows) {
         if (!row || row.id === '') continue
-        const saved = stored.find(m => String(m.id) === String(row.id))
+        const saved = fresh.find(m => String(m.id) === String(row.id)) || stored.find(m => String(m.id) === String(row.id))
         if (row.id) indexMemoryEdges(row.id, row.candidateIds || [])
         if (saved?.text) noteAllowed('longterm', 'addReflectedMemories', AUTHORITY.addReflectedMemories, saved.text, { id: row.id })
+      }
+      if (fresh.length && typeof onCommitted === 'function') {
+        try { onCommitted(filterRows(fresh, 'longterm', 'reflection-share').map(decorate)) } catch { /* committed memory remains committed */ }
       }
       return arr(items).length === allowed.length ? result : { ...result, filtered: arr(items).length - allowed.length }
     }

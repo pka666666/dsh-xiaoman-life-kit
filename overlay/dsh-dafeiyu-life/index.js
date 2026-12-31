@@ -7526,11 +7526,9 @@ ${persona ? '你在这个场景下的角色人格与表达方式（真实性和�
     },
     invokeModel: (prompt,maxChars,opt={}) => invokeInteractionPrompt(prompt,maxChars,{...opt,modelRoute:'reflection'}),
     commitMemories: (items) => {
-      let before=new Set()
-      try{before=new Set(longTermMemory.activeMemories().map(m=>String(m.id)))}catch{}
-      const result=longTermMemory.addReflectedMemories(items)
-      try{if(result?.added>0){const fresh=longTermMemory.activeMemories().filter(m=>!before.has(String(m.id))).slice(-3);if(fresh.length)void qqOwnerBridge?.notifyLifeReflection?.(fresh)}}catch{}
-      return result
+      return longTermMemory.addReflectedMemories(items,{onCommitted:fresh=>{
+        if(fresh.length)void qqOwnerBridge?.notifyLifeReflection?.(fresh.slice(-3))
+      }})
     },
     onEmotion: ({mood,intensity,source='life-reflection',summary='',eventKey=''})=>{try{const result=emotionalState.update({mood,intensity,source,summary,eventKey});if(result?.duplicate!==true&&emotionRecall){scheduleEmotionRecall()}return result}catch(e){log('人生反思情绪更新失败：'+String(e?.message||e).slice(0,100));return {ok:false}}},
     logger: {warn:(m)=>log('⚠️ '+m),info:(m)=>log(m)},

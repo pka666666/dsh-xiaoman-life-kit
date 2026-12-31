@@ -288,7 +288,13 @@ test('life 主动分享：outbox 只发主人私聊、敏感拒绝、冷却和�
     t += 180 * 60_000; const s4 = await b.flushProactive(); assert.equal(s4.skipped, 'daily-limit'); assert.equal(sent.length, 2)
     // 次日额度恢复
     t += 24 * 60 * 60_000; const s5 = await b.flushProactive(); assert.equal(s5.sent, 1); assert.equal(sent.length, 3)
-    const nr = b.notifyLifeReflection([{ text: '小满发现自己越来越喜欢和大家分享刚看到的温柔小事。' }])
+    // A display-only legacy notification can no longer establish its origin.
+    b.notifyLifeReflection([{ text: '没有可复核原始记忆的分享' }])
+    assert.equal(b.status().pendingProactive, 0)
+    const row = {id:'m-reflection',source:'life-reflection',sourceKey:'reflection:fixture',createdAt:new Date(t).toISOString(),evidenceKeys:['c-fixture'],text:'小满发现自己越来越喜欢和大家分享刚看到的温柔小事。'}
+    const oldMemory = f.getLongTermMemory
+    f.getLongTermMemory = () => ({...oldMemory(), readReflectionShareBasis: id => id === row.id ? {status:'valid',row} : {status:'invalid'}})
+    const nr = b.notifyLifeReflection([row])
     assert.equal(nr.ok, true); assert.equal(b.status().pendingProactive, 1)
     // 重启后未发送队列仍存在
     const b2 = createQQOwnerBridge({ dataDir: d, ...f }); assert.equal(b2.status().pendingProactive, 1)

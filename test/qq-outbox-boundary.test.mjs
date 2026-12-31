@@ -37,7 +37,7 @@ test('outbox gets only scoped dependencies and preserves the sender receiver', a
     })
     const deps = probe.injected
     assert.deepEqual(Reflect.ownKeys(deps).sort(), [
-      'classify', 'clean', 'digest', 'getConfig', 'isClosed', 'now', 'resolveSender', 'stats', 'store', 'warn'
+      'captureBasis', 'checkBasis', 'classify', 'clean', 'digest', 'getConfig', 'isClosed', 'now', 'resolveSender', 'stats', 'store', 'warn'
     ])
     assert.deepEqual(Reflect.ownKeys(deps.store).sort(), [
       'claimNextOutbox', 'completeOutbox', 'enqueueOutbox', 'failOutbox',
