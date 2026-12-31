@@ -1,0 +1,9 @@
+{"label":"cand6","id":"B1 same-second 12 backups unique, numeric latest, lock/staging clean","ok":true,"detail":{"latest":"2026-12-28_040005-12","leftovers":[]}}
+{"label":"cand6","id":"B2 same-second stress 1000/1000, 1000 dirs, clean","ok":true,"detail":{"failed":0,"dirs":1000,"ms":28583,"sample":null,"leftovers":[]}}
+{"label":"cand6","id":"B3 runBackup failure/cleanup does not delete successor lock","ok":true,"detail":{"replaced":true,"backupOk":true,"lockText":"{\"token\":\"successor-token\",\"pid\":999999}"}}
+{"label":"cand6","id":"B4 commit EPERM reports phase/errorCode and cleans staging+lock","ok":true,"detail":{"result":{"ok":false,"reason":"exception","phase":"commit","errorCode":"EPERM","error":"r4v06 injected rename failure","exitCode":2},"leftovers":[]}}
+{"label":"cand6","id":"B5 manifest write EIO reports phase/errorCode and cleans staging+lock","ok":true,"detail":{"result":{"ok":false,"reason":"exception","phase":"manifest","errorCode":"EIO","error":"r4v06 injected manifest write failure","exitCode":2},"leftovers":[]}}
+{"label":"cand6","id":"B6 staging EACCES reports phase/errorCode and cleans lock","ok":true,"detail":{"result":{"ok":false,"reason":"exception","phase":"create-staging","errorCode":"EACCES","error":"r4v06 injected mkdtemp failure","exitCode":2},"leftovers":[]}}
+{"label":"cand6","id":"B7 lock-token write failure still releases own lock and retry succeeds","ok":true,"detail":{"first":{"ok":false,"reason":"exception","phase":"lock","errorCode":"EIO","error":"r4v06 injected lock token write failure","exitCode":2},"leftoversAfterFirst":[],"retryOk":true}}
+{"label":"cand6","id":"B8 fresh foreign lock returns busy without deletion; stale lock recovers","ok":true,"detail":{"fresh":{"ok":false,"busy":true},"freshUntouched":true,"stale":{"ok":true},"leftovers":[]}}
+{"label":"cand6","summary":{"total":8,"passed":8,"failed":0,"failedIds":[]}}

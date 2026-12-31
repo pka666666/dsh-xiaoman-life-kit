@@ -52,6 +52,22 @@ export function mergeIdentityMemoryDeletionTombstones(current, incoming) {
   return { memory: { ...incoming, memories, deleted }, removedCount: (incoming?.memories?.length || 0) - memories.length }
 }
 
+// Historical exports wrote this exact export-only placeholder when a profile
+// had no canonical identity file, even if legacy session sources were present
+// in the same bundle. A real store-written empty ledger always carries the
+// default policy and pendingCandidates. Keep the shape check exact so any
+// unknown/ambiguous empty ledger can be rejected instead of guessed.
+export function isIdentityMemoryExportPlaceholder(raw) {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return false
+  if (Object.keys(raw).sort().join(',') !== 'deleted,memories,migration,policy,scope,traces,version') return false
+  if (Number(raw.version) !== 3 || raw.scope !== 'dafeiyu-identity') return false
+  if (!raw.policy || typeof raw.policy !== 'object' || Array.isArray(raw.policy) || Object.keys(raw.policy).length) return false
+  if (!Array.isArray(raw.memories) || raw.memories.length || !Array.isArray(raw.traces) || raw.traces.length || !Array.isArray(raw.deleted) || raw.deleted.length) return false
+  const migration = raw.migration
+  if (!migration || typeof migration !== 'object' || Array.isArray(migration) || Object.keys(migration).join(',') !== 'legacySessionFiles') return false
+  return Array.isArray(migration.legacySessionFiles) && migration.legacySessionFiles.length === 0
+}
+
 // The single restore rule shared by ordinary restore, cold rollback and the
 // public identity-memory facade. Both sides are validated before merging; a
 // missing current snapshot is treated as an empty deletion ledger, never as a

@@ -1,0 +1,52 @@
+{
+  "label": "r6-h05-boundary",
+  "facadeInputKeys": [
+    "deleted",
+    "memories",
+    "migration",
+    "policy",
+    "scope",
+    "traces",
+    "version"
+  ],
+  "facadeInputContainsMemories": false,
+  "facadeInputContainsLegacySessions": false,
+  "facadeApiReceivesRawLegacySources": false,
+  "facadeLiveDirFiles": [
+    "long-term-memory/dafeiyu.json"
+  ],
+  "literalH05FacadeArmSatisfiable": false,
+  "reason": "H-05 的 facade 分支只传入 JSON.parse(bundle.files[canonical]) 得到的空占位对象（memories/deleted 全空、migration.legacySessionFiles 为空），活体目录也没有旧 session 文件；旧 session 正文只存在于普通恢复/冷回退拿到的 bundle.files 中。facade 无原始旧源，不可能恢复 LEGIT2；不抛错则要么保留空活体（recoversOther=false）要么静默清空活体（H-06 类数据丢失）。因此正确行为是 fail-closed 拒绝并提示使用备份恢复入口。",
+  "expected": {
+    "ordinaryRecoversLegit2AndKeepsTombstone": true,
+    "coldRecoversLegit2AndKeepsTombstone": true,
+    "facadeRejectsRawPlaceholderWithoutDataLoss": true,
+    "facadeWithKernelAdaptedSnapshotRecoversLegit2AndKeepsTombstone": true
+  },
+  "ordinary": {
+    "threw": false,
+    "texts": [
+      "去年秋天去过一次青岛看海"
+    ]
+  },
+  "cold": {
+    "threw": false,
+    "texts": [
+      "去年秋天去过一次青岛看海"
+    ]
+  },
+  "facadeRawPlaceholder": {
+    "threw": true,
+    "error": "历史导出空占位快照未包含原始旧 session 记忆，不能当作权威空账本恢复；请使用人生记忆备份恢复入口",
+    "unchanged": true
+  },
+  "facadeAdaptedSnapshot": {
+    "threw": false,
+    "texts": [
+      "去年秋天去过一次青岛看海"
+    ],
+    "deleted": [
+      "我养了一只叫团子的猫，它怕打雷"
+    ]
+  }
+}

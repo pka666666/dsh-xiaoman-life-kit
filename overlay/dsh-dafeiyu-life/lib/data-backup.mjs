@@ -6,18 +6,19 @@ import {assertColdRestoreClear} from './cold-restore-fence.mjs'
 import {storageDataPath} from './storage-layout.mjs'
 import {WATCH_HISTORY_FILE,exportPortableWatchHistory,validatePortableWatchHistory} from './portable-history.mjs'
 /** Portable business-data export/import. Never include login cookies, DPAPI keys or sticker assets. */
-import { existsSync, lstatSync, mkdirSync, readFileSync, readdirSync, renameSync, writeFileSync, rmSync } from 'node:fs'
+import { existsSync, lstatSync, mkdirSync, readFileSync, readdirSync, renameSync, writeFileSync, rmSync, rmdirSync } from 'node:fs'
 import { join, dirname } from 'node:path'
 import { createHash, randomUUID } from 'node:crypto'
 import { validateCommentMemeRules } from './comment-meme-rules.mjs'
 import {createLifeMemoryDetailStore,validateDetailFragments} from './life-memory-details.mjs'
 import {expandVideoObservationGroups,packVideoObservationGroups} from './video-memory-observation-groups.mjs'
-import {validateSelfRecordRows,IDENTITY_MEMORY_MAX_FILE_BYTES} from './long-term-memory.mjs'
+import {validateSelfRecordRows,IDENTITY_MEMORY_MAX_FILE_BYTES,readIdentityMemoryRecoveryState,normalizeLegacyIdentityMemory,validateLegacyIdentityMemory,listLegacyIdentityMemoryFiles} from './long-term-memory.mjs'
+import {isAuthoritativeEmptyIdentityLedger} from './identity-memory-store.mjs'
 import {withDurableFileLock} from './durable-file-lock.mjs'
 import {safeLifeOutboxDiagnostic} from './life-memory-coordinator.mjs'
 import {validGeneralExperienceEpisode,normalizeGeneralExperience,validEmotionImprint} from './life-general-experience.mjs'
 import {desiredStage,verifyOriginalPublicWatch,readRetentionWitness} from './life-memory-gateway.mjs'
-import {validateIdentityMemoryStructure,restoreIdentityMemorySnapshot} from './identity-memory-restore.mjs'
+import {validateIdentityMemoryStructure,restoreIdentityMemorySnapshot,isIdentityMemoryExportPlaceholder} from './identity-memory-restore.mjs'
 
 export const FORMAT = 'dsh-dafeiyu-life-backup'
 export const SCHEMA = 2
@@ -322,7 +323,8 @@ export function validateBackup(backup) {
     }
     if (file.startsWith('long-term-memory/')) {
       try {
-        validateIdentityBackupContent(content,bytes)
+        if(file===IDENTITY_BACKUP_NAME)validateIdentityBackupContent(content,bytes)
+        else {if(bytes>IDENTITY_MEMORY_MAX_FILE_BYTES)throw Error('长期记忆文件超过 8MB 安全上限');validateLegacyIdentityMemory(JSON.parse(content))}
       } catch (e) { throw Error('长期记忆备份无效：'+String(e?.message||e).slice(0,120)) }
     }
     if (file === 'owner-todos.json') {
@@ -856,14 +858,45 @@ export function restorePortableSettingsFiles(root,backup,{expected}={}){
  return restoreBackupFiles(root,backup,{reconcileDetails:false})
 }
 
-// Replay deletion decisions from both the current store and the backup itself.
-// A missing current identity file means an empty current ledger, never "skip
-// the backup's own tombstones"; the merged result is validated before staging.
-function restoreIdentityMemoryContent(path,content){
+const IDENTITY_BACKUP_NAME='long-term-memory/dafeiyu.json'
+const legacyIdentitySourceNames=files=>listLegacyIdentityMemoryFiles(Object.keys(files).filter(name=>name.startsWith('long-term-memory/')).map(name=>name.slice('long-term-memory/'.length)))
+// Reuse the one legacy-session adapter shared with the live reader. The source
+// order, deterministic IDs, deletion replay, validation and capacity rules are
+// entirely the kernel's; this only builds the canonical envelope in memory.
+function adaptLegacyIdentityBackupFiles(files,names){
+  const prefix='long-term-memory/'
+  const entries=names.map(name=>[name,JSON.parse(files[prefix+name])])
+  if(!entries.length)return null
+  const content=JSON.stringify(normalizeLegacyIdentityMemory(entries),null,2)+'\n'
+  validateIdentityBackupContent(content)
+  return {...files,[IDENTITY_BACKUP_NAME]:content}
+}
+// Canonical identity takes precedence over archived migration sources.
+// A legacy-only backup is adapted in memory, not by modifying the original.
+// Historical exports could write an exact empty placeholder canonical file
+// alongside raw legacy sessions; only that explicit placeholder is replaced by
+// the legacy adapter. A real store-written empty ledger stays authoritative.
+function identityBackupFiles(files){
+  const names=legacyIdentitySourceNames(files)
+  if(!Object.hasOwn(files,IDENTITY_BACKUP_NAME))return adaptLegacyIdentityBackupFiles(files,names)||files
+  const canonical=validateIdentityBackupContent(files[IDENTITY_BACKUP_NAME])
+  const hasContent=canonical.memories.length||canonical.traces.length||canonical.deleted.length||
+    (Array.isArray(canonical.pendingCandidates)&&canonical.pendingCandidates.length)
+  if(hasContent)return files
+  if(isIdentityMemoryExportPlaceholder(canonical)){
+    if(!names.length)return files
+    return adaptLegacyIdentityBackupFiles(files,names)
+  }
+  if(isAuthoritativeEmptyIdentityLedger(canonical))return files
+  if(names.length)throw Error('长期记忆备份中的空 canonical 账本格式无法判定为历史导出占位或权威空账本，拒绝恢复或回退，避免静默丢失或复活记忆')
+  return files
+}
+// Both maintenance entry points obtain exactly the same read-only state as the
+// facade. The current reader checks canonical/legacy input before any repair.
+function restoreIdentityMemoryContent(root,content){
   const incoming=validateIdentityBackupContent(content)
-  const current=existsSync(path)?validateIdentityBackupContent(readFileSync(path,'utf8')):null
+  const current=readIdentityMemoryRecoveryState(storageDataPath(root,'long-term-memory')).data
   const merged=restoreIdentityMemorySnapshot(current,incoming).memory
-  // Validate the exact merged image before any restore file is staged.
   const restoredContent=JSON.stringify(merged,null,2)+'\n'
   validateIdentityBackupContent(restoredContent)
   return restoredContent
@@ -875,11 +908,14 @@ export function restoreBackupFiles(root, backup, {includePrivate=false,reconcile
   backup=normalizeHistoricalBackup(backup)
   const liveMemory=storageDataPath(root,'life-memory','episodic.json')
   if(Object.keys(backup.files).some(n=>n==='life-memory/episodic.json'||n.startsWith('life-memory/details/')||n==='detail-protection/revocations-v1.json')){const existing=readAuthoritativeEpisodicSnapshot(liveMemory,{allowMissing:true})?.snapshot;if(existing&&Object.hasOwn(existing,'pendingVisualDetails')&&(!Array.isArray(existing.pendingVisualDetails)||existing.pendingVisualDetails.length))throw Error('深层记忆仍有待写记录，请恢复后再还原备份')}
-  const writes=[], committed=[]
+  const files=identityBackupFiles(backup.files)
+  const identityContent=Object.hasOwn(files,IDENTITY_BACKUP_NAME)?restoreIdentityMemoryContent(root,files[IDENTITY_BACKUP_NAME]):null
+  const writes=[], committed=[], createdDirs=[]
+  let completed=false,recoveryReceipt=null
   try {
     // Two-pass restore: validate every path and stage every file before changing
     // any business file. Never traverse an existing symlink directory.
-    for (const [name, content] of Object.entries(backup.files)) {
+    for (const [name, content] of Object.entries(files)) {
       if(name==='account-provenance-v1.json'||name===WATCH_HISTORY_FILE)continue // export-only metadata/receipt projection
       if(!includePrivate&&name.startsWith('life-memory/details/v1/')&&JSON.parse(content).visibility==='private-session')throw Error('私密深层附件须通过主人独立记忆恢复')
       const parts=name.split('/'),path=storageDataPath(root,...parts),base=dirname(path)
@@ -889,10 +925,13 @@ export function restoreBackupFiles(root, backup, {includePrivate=false,reconcile
         parent=storageDataPath(root,...parts.slice(0,i+1))
         if(existsSync(parent)&&(!lstatSync(parent).isDirectory()||lstatSync(parent).isSymbolicLink()))throw Error('拒绝符号链接/非法目标目录：'+name)
       }
-      mkdirSync(base,{recursive:true})
+      // mkdir returns the first created directory. Keep every newly created
+      // ancestor so a failed stage (including a short write) leaves no residue.
+      const missing=[];let dir=base;while(!existsSync(dir)){missing.push(dir);const up=dirname(dir);if(up===dir)break;dir=up}
+      createdDirs.push(...missing.reverse());mkdirSync(base,{recursive:true})
       if(existsSync(path)&&(!lstatSync(path).isFile()||lstatSync(path).isSymbolicLink()))throw Error('拒绝符号链接/非法目标文件：'+name)
       const previous=name==='life-memory/episodic.json'?(readAuthoritativeEpisodicSnapshot(path,{allowMissing:true})?.text??null):existsSync(path)?readFileSync(path,'utf8'):null
-      const newContent=name==='long-term-memory/dafeiyu.json'?restoreIdentityMemoryContent(path,content):
+      const newContent=name===IDENTITY_BACKUP_NAME?identityContent:
         name==='detail-protection/revocations-v1.json'?mergeDetailRevocations(path,content):
         name==='life-memory/episodic.json'?mergeFadedEpisodes(path,content,{includePrivate,root}):
         name==='life-memory/event-outbox.json'?mergePrivateLifeOutbox(path,content,{includePrivate}):
@@ -900,11 +939,23 @@ export function restoreBackupFiles(root, backup, {includePrivate=false,reconcile
       const sqlite=name==='life-memory/episodic.json'&&resolveEpisodicAuthority(path).kind==='sqlite'
       if(name==='life-memory/episodic.json')validateEpisodicWrite(newContent)
       const tmp=path+'.restore-'+randomUUID()+'.tmp'
-      writeFileSync(tmp,newContent,{encoding:'utf8',mode:0o600,flag:'wx'})
       writes.push({path,tmp,previous,sqlite})
+      writeFileSync(tmp,newContent,{encoding:'utf8',mode:0o600,flag:'wx'})
     }
     // Legacy/offline memory restore must not reopen an older replay interval.
-    if(Object.keys(backup.files).some(n=>n.startsWith('life-memory/')||n.startsWith('long-term-memory/'))&&existingNode(join(root,MAIN_SESSION_RECOVERY_FILE)))createMainSessionRecovery({dataDir:root}).invalidate(null)
+    const recoveryPath=join(root,MAIN_SESSION_RECOVERY_FILE)
+    if(Object.keys(files).some(n=>n.startsWith('life-memory/')||n.startsWith('long-term-memory/'))&&existingNode(recoveryPath)){
+      // The recovery owner still performs and validates invalidation. Retain
+      // its exact pre/post image for the same offline transaction's rollback;
+      // never restore it over a newer ledger or a changed lock owner.
+      const st=existingNode(recoveryPath)
+      if(!st.isFile()||st.isSymbolicLink()||st.nlink!==1||st.size>4*1024*1024)throw Error('会话恢复账本不安全')
+      const previous=readFileSync(recoveryPath,'utf8')
+      const result=createMainSessionRecovery({dataDir:root}).invalidate(null)
+      const after=readFileSync(recoveryPath,'utf8')
+      if(after!==previous&&after!==JSON.stringify(result)+'\n')throw Error('会话恢复账本已变化，请停机核对')
+      if(after!==previous)recoveryReceipt={path:recoveryPath,previous,after}
+    }
     for(const row of writes){
       if(row.sqlite)withDurableFileLock(row.path+'.lock',()=>{
         if(resolveEpisodicAuthority(row.path).kind!=='sqlite'||readAuthoritativeEpisodicSnapshot(row.path).text!==row.previous)throw Error('当前记忆已变化，请停机重新恢复')
@@ -917,8 +968,10 @@ export function restoreBackupFiles(root, backup, {includePrivate=false,reconcile
     // newer forgotten/evicted episodes. Tombstones are merged, never reset.
     const live=storageDataPath(root,'life-memory','episodic.json')
     if(reconcileDetails&&existsSync(live))createLifeMemoryDetailStore({dataDir:root}).reconcile(expandVideoObservationGroups(readAuthoritativeEpisodicSnapshot(live).snapshot.episodes||[]))
+    completed=true
     return committed.length
   }catch(e){
+    const rollbackErrors=[]
     for(const row of committed.reverse()){
       try{
         if(row.sqlite)withDurableFileLock(row.path+'.lock',()=>{
@@ -929,14 +982,22 @@ export function restoreBackupFiles(root, backup, {includePrivate=false,reconcile
         else if(row.previous===null)rmSync(row.path,{force:true})
         else{
           const restore=row.path+'.rollback-'+randomUUID()+'.tmp'
-          writeFileSync(restore,row.previous,{encoding:'utf8',mode:0o600,flag:'wx'})
-          renameSync(restore,row.path)
+          try{writeFileSync(restore,row.previous,{encoding:'utf8',mode:0o600,flag:'wx'});renameSync(restore,row.path)}finally{rmSync(restore,{force:true})}
         }
-      }catch{}
+      }catch(error){rollbackErrors.push(error)}
     }
+    if(recoveryReceipt)try{
+      withDurableFileLock(recoveryReceipt.path+'.lock',()=>{
+        if(readFileSync(recoveryReceipt.path,'utf8')!==recoveryReceipt.after)throw Error('会话恢复账本已变化，拒绝覆盖')
+        const tmp=recoveryReceipt.path+'.rollback-'+randomUUID()+'.tmp'
+        try{writeFileSync(tmp,recoveryReceipt.previous,{encoding:'utf8',mode:0o600,flag:'wx'});renameSync(tmp,recoveryReceipt.path)}finally{rmSync(tmp,{force:true})}
+      })
+    }catch(error){rollbackErrors.push(error)}
+    if(rollbackErrors.length)throw new AggregateError([e,...rollbackErrors],'恢复失败且回退未完全完成，请保持停机并人工核对')
     throw e
   }finally{
     for(const row of writes)try{rmSync(row.tmp,{force:true})}catch{}
+    if(!completed)for(const dir of createdDirs.reverse())try{rmdirSync(dir)}catch{}
   }
 }
 
@@ -969,28 +1030,8 @@ function mergeDetailRevocations(path,content){
 // irreversible forgetting. Read the current authoritative store (JSON or
 // SQLite), then transform only a detached staging image, never the backup.
 export function protectMemoryRollbackFiles(root,files){
- const target={...files},name='life-memory/episodic.json',ledger='detail-protection/revocations-v1.json'
- // The current canonical identity deletion ledger is not ordinary memory.
- // Only the already validated same-character cold rollback calls this helper.
- // Match exact record IDs, not text, facts, or inferred relationships.
- const identityName='long-term-memory/dafeiyu.json'
- if(target[identityName]){
-  // Always apply the backup's own deletion ledger, even when the live store is
-  // missing or has no tombstones yet. Damaged live/incoming data fails closed.
-  let live=null
-  if(backupDirectoryNode(root,'long-term-memory')){
-   const path=storageDataPath(root,identityName),st=existingNode(path)
-   if(st){
-    if(!st.isFile()||st.isSymbolicLink()||st.nlink!==1||st.size>IDENTITY_MEMORY_MAX_FILE_BYTES)throw Error('当前长期记忆文件不安全或过大')
-    live=validateIdentityBackupContent(readFileSync(path,'utf8'))
-   }
-  }
-  const incoming=validateIdentityBackupContent(target[identityName])
-  const content=JSON.stringify(restoreIdentityMemorySnapshot(live,incoming).memory,null,2)+'\n'
-  // Reuse the existing limits; never silently truncate deletion evidence.
-  validateIdentityBackupContent(content)
-  target[identityName]=content
- }
+ const target={...identityBackupFiles(files)},name='life-memory/episodic.json',ledger='detail-protection/revocations-v1.json'
+ if(Object.hasOwn(target,IDENTITY_BACKUP_NAME))target[IDENTITY_BACKUP_NAME]=restoreIdentityMemoryContent(root,target[IDENTITY_BACKUP_NAME])
  const current=readAuthoritativeEpisodicSnapshot(storageDataPath(root,'life-memory','episodic.json'),{allowMissing:true})?.snapshot
  const revokedNow=createLifeMemoryDetailStore({dataDir:root}).revokedIds()
  const revoked=new Set([...(target[ledger]?JSON.parse(target[ledger]).ids:[]),...revokedNow])
@@ -1080,7 +1121,7 @@ export async function createLifeMemoryBackupWithProgress(root,progress){
   return buildLifeMemoryBackup(all)
 }
 function buildLifeMemoryBackup(all){
-  const files=Object.fromEntries(Object.entries(all).filter(([name])=>memoryItem(name)))
+  const files=identityBackupFiles(Object.fromEntries(Object.entries(all).filter(([name])=>memoryItem(name))))
   if(!files['life-memory/episodic.json'])files['life-memory/episodic.json']=JSON.stringify({version:1,episodes:[],archiveKeys:[],updatedAt:0})
   if(!files['long-term-memory/dafeiyu.json'])files['long-term-memory/dafeiyu.json']=emptyIdentityMemorySnapshot()
   const bundle={format:'dafeiyu-life-memory-backup',schema:2,createdAt:new Date().toISOString(),files,
