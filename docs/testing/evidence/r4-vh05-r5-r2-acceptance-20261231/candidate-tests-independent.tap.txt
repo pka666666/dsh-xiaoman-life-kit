@@ -1,0 +1,121 @@
+TAP version 13
+# Subtest: descriptors: every measured candidate pins a full model SHA and reuses the shared AudioSet label index
+ok 1 - descriptors: every measured candidate pins a full model SHA and reuses the shared AudioSet label index
+  ---
+  duration_ms: 1.3094
+  type: 'test'
+  ...
+# Subtest: descriptors: zipformer uses object config, ced uses string path; both stay on runtime 1.13.8
+ok 2 - descriptors: zipformer uses object config, ced uses string path; both stay on runtime 1.13.8
+  ---
+  duration_ms: 0.1059
+  type: 'test'
+  ...
+# Subtest: descriptors: resolveCandidate refuses a model whose bytes do not match the pin
+ok 3 - descriptors: resolveCandidate refuses a model whose bytes do not match the pin
+  ---
+  duration_ms: 9.8866
+  type: 'test'
+  ...
+# Subtest: run-compare: blind manifest uses a strict allowlist and rejects empty/bad/duplicate/extra rows
+ok 4 - run-compare: blind manifest uses a strict allowlist and rejects empty/bad/duplicate/extra rows
+  ---
+  duration_ms: 0.6791
+  type: 'test'
+  ...
+# Subtest: run-compare: parseArgs validates threads, TTL, call budget, window seconds and missing values
+ok 5 - run-compare: parseArgs validates threads, TTL, call budget, window seconds and missing values
+  ---
+  duration_ms: 0.6696
+  type: 'test'
+  ...
+# Subtest: run-compare: 50% hop windows, short audio partial window, tail overlap window, planned call estimate
+ok 6 - run-compare: 50% hop windows, short audio partial window, tail overlap window, planned call estimate
+  ---
+  duration_ms: 0.2858
+  type: 'test'
+  ...
+# Subtest: evaluate-blind: AP uses PR \#48 tie-group definition
+ok 7 - evaluate-blind: AP uses PR \#48 tie-group definition
+  ---
+  duration_ms: 0.2114
+  type: 'test'
+  ...
+# Subtest: evaluate-blind: threshold rule honours precision floor, insufficient support and lowest threshold on same recall
+ok 8 - evaluate-blind: threshold rule honours precision floor, insufficient support and lowest threshold on same recall
+  ---
+  duration_ms: 0.5092
+  type: 'test'
+  ...
+# Subtest: evaluate-blind: null threshold confusion counts all quality-ok rows as not predicted
+ok 9 - evaluate-blind: null threshold confusion counts all quality-ok rows as not predicted
+  ---
+  duration_ms: 0.2918
+  type: 'test'
+  ...
+# Subtest: evaluate-blind: quality.ok filter, PR \#48 threshold/AP, strict validation metadata and partial-window RTF
+ok 10 - evaluate-blind: quality.ok filter, PR \#48 threshold/AP, strict validation metadata and partial-window RTF
+  ---
+  duration_ms: 11.099
+  type: 'test'
+  ...
+# Subtest: evaluate-blind: w5 window duration/RTF is computed from the actual 5 s window (not hardcoded 10000 ms)
+ok 11 - evaluate-blind: w5 window duration/RTF is computed from the actual 5 s window (not hardcoded 10000 ms)
+  ---
+  duration_ms: 5.4113
+  type: 'test'
+  ...
+# Subtest: evaluate-blind: missing, duplicate, metadata, full-score, group-map, coverage and quality violations fail closed
+ok 12 - evaluate-blind: missing, duplicate, metadata, full-score, group-map, coverage and quality violations fail closed
+  ---
+  duration_ms: 103.4179
+  type: 'test'
+  ...
+# Subtest: evaluate-blind: manifest audio SHA-256 and WAV existence are strictly verified
+ok 13 - evaluate-blind: manifest audio SHA-256 and WAV existence are strictly verified
+  ---
+  duration_ms: 5.7239
+  type: 'test'
+  ...
+# {"candidate":"ced-mini-int8","threads":1,"windowSeconds":10,"tag":"ced-mini-int8-t1-w10","exitCode":0,"signal":null,"killedByTimeout":false,"pidGone":true,"workerPid":48808,"rowsScored":2,"rowsRequested":2,"coverageComplete":true,"complete":true,"partialOutputDiscarded":false,"outputErrors":[],"elapsedMs":176.4,"parentRssGrowthMiB":1.65,"worker":{"complete":true,"calls":2,"maxRssBytes":1234},"stderrTail":""}
+# {"candidate":"ced-mini-int8","threads":1,"windowSeconds":10,"tag":"ced-mini-int8-t1-w10","exitCode":null,"signal":"SIGTERM","killedByTimeout":true,"pidGone":true,"workerPid":52956,"rowsScored":1,"rowsRequested":2,"coverageComplete":false,"complete":false,"partialOutputDiscarded":true,"outputErrors":["missing-rows:1"],"elapsedMs":380.7,"parentRssGrowthMiB":0.25,"worker":null,"stderrTail":""}
+# {"candidate":"ced-mini-int8","threads":1,"windowSeconds":10,"tag":"ced-mini-int8-t1-w10","exitCode":0,"signal":null,"killedByTimeout":false,"pidGone":true,"workerPid":66976,"rowsScored":3,"rowsRequested":2,"coverageComplete":false,"complete":false,"partialOutputDiscarded":true,"outputErrors":["extra-rows:1"],"elapsedMs":166.5,"parentRssGrowthMiB":0.06,"worker":{"complete":true},"stderrTail":""}
+# Subtest: run-compare coordinator: complete run writes scores; timeout kills+reclaims, discards partial output; bad output is rejected
+ok 14 - run-compare coordinator: complete run writes scores; timeout kills+reclaims, discards partial output; bad output is rejected
+  ---
+  duration_ms: 761.714
+  type: 'test'
+  ...
+# Subtest: ticket: PR \#45 fixture copies match pinned source commit SHA-256 (no production file changed)
+ok 15 - ticket: PR \#45 fixture copies match pinned source commit SHA-256 (no production file changed)
+  ---
+  duration_ms: 0.4835
+  type: 'test'
+  ...
+# Subtest: ticket: real PR \#45 wrapper shape accepted by buildLivePassiveObservation and beginEvidence/finish/record chain
+ok 16 - ticket: real PR \#45 wrapper shape accepted by buildLivePassiveObservation and beginEvidence/finish/record chain
+  ---
+  duration_ms: 2.364
+  type: 'test'
+  ...
+# Subtest: ticket: forged, tampered, replayed or reserved-field worker results are rejected before seal
+ok 17 - ticket: forged, tampered, replayed or reserved-field worker results are rejected before seal
+  ---
+  duration_ms: 2.7247
+  type: 'test'
+  ...
+# Subtest: ticket: evidenceId changes with any score change; binding digest covers all 527 scores
+ok 18 - ticket: evidenceId changes with any score change; binding digest covers all 527 scores
+  ---
+  duration_ms: 0.6468
+  type: 'test'
+  ...
+1..18
+# tests 18
+# suites 0
+# pass 18
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 981.8134
