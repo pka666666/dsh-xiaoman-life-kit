@@ -20,7 +20,7 @@
 | `scripts/check-all.mjs` | — | 全部门禁通过；离线测试 **500/500 PASS**（75 个测试文件） |
 | 发行补丁覆盖与重放（固定 npm 包） | — | Life 54 文件 + OneBot 36 文件逐字节 LF 归一一致 |
 | AST 审计（`XIAOMAN_AST_AUDIT=1`） | 440 节点 / 1107 边 / unresolved 0 / forbidden [] / expandedCycles [] | 与基线一致，无新增禁止边或扩张循环 |
-| Windows CI（`check-all (windows-latest)`） | — | 见 §6 远端交付（待回填，回读后更新） |
+| Windows CI（`check-all (windows-latest)`） | — | **success**（2027-01-01 回读，run/job 链接见 §6） |
 
 **修复思路（不改变锁定口径、不新增能力）**：
 - 可信身份只来自传输元数据与前缀由框架写入的信封/顶格抬头，用户正文尖括号在入站拼装时即转义。
@@ -151,11 +151,14 @@
 
 ## 6. 远端交付与回读
 
-- Draft PR：#（待回填）
-- 候选代码提交：#（待回填）
-- 报告提交：#（待回填）
-- Windows CI：见下方回读记录（待回填；仅引用实际回读的 run/job 结论，不提前宣称通过）
-- 约束执行：未修改 `management/status`；未合并、未部署；未新增评论/@/reviewer/邮件；未运行真实 QQ；所有证据来自本地固定基线/候选工作树与后续 Windows CI 实际回读。
+- 隔离 Draft PR：[PR #80](https://github.com/pka666666/dsh-xiaoman-life-kit/pull/80)，`draft=true`、`open`，base 为固定开发基线分支 `codex/r14-d09-context-20270101`（`eaa3df9eb372ab896e611686a3d610e16cba44d1`），head 分支 `codex/r16-d09-context-r2-20270101`。
+- 候选代码提交：`c9f6c3de036215cd9bc4cf76605fd126794979fe`（parent `eaa3df9eb372ab896e611686a3d610e16cba44d1`，tree `074ff303f200cc0fa089fd298945616dfafff169`，26 个文件）。
+- 报告提交：本文件的后续 docs 提交（见 PR head 最新提交）。
+- Windows CI（实际回读，2027-01-01）：
+  - [CI run](https://github.com/pka666666/dsh-xiaoman-life-kit/actions/runs/53099035291)：`event=pull_request`、`head_sha=c9f6c3de036215cd9bc4cf76605fd126794979fe`、`status=completed`、`conclusion=success`。
+  - [check-all (windows-latest) job](https://github.com/pka666666/dsh-xiaoman-life-kit/actions/runs/53099035291/job/164427576734)：`success`；步骤依次为 Checkout / Setup Node.js 24 / Syntax, patch coverage, privacy scan, offline tests / Apply pinned upstream patches and compare to overlay / Install isolated AST audit parser / Verify real AST extraction / Audit patched release dependency graph with AST / Preserve dependency inventory evidence，全部 `success`。
+- 回读 PR 正文与报告文件：见 PR #80 页面与本分支 `docs/research/R16-D09-CONTEXT/R16-D09-CONTEXT.md`。
+- 约束执行：未修改 `management/status`；未合并、未部署；未新增评论/@/reviewer/邮件；未运行真实 QQ；所有证据来自本地固定基线/候选工作树与上述 Windows CI 实际回读。
 
 ## 7. 风险与未发生事项
 
