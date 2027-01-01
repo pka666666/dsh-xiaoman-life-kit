@@ -1,0 +1,110 @@
+{
+  "sc1": {
+    "workerExit": 1,
+    "workerSignal": null,
+    "workerOut": "",
+    "workerErr": "",
+    "ledgerLines": 2,
+    "stateFiles": [
+      "tag.json",
+      "tag.json.tmp-8827f986dcae"
+    ],
+    "meta": {
+      "writers": {
+        "aaaa0001": {
+          "maxSample": 1,
+          "persisted": 1
+        }
+      },
+      "persistedSamples": 1,
+      "skippedSamples": 0
+    },
+    "summary": {
+      "state": "ok",
+      "samples": 2,
+      "observed": 2,
+      "totals": {
+        "uncachedInputTokens": 6,
+        "outputTokens": 10,
+        "cacheReadTokens": 0,
+        "cacheWriteTokens": 0,
+        "totalTokens": 16
+      },
+      "integrity": {
+        "metadataState": "ok",
+        "eventsState": "missing",
+        "damagedLines": 0
+      },
+      "gaps": {
+        "persistedSamples": 1,
+        "retainedSamples": 2,
+        "skippedSamples": 0,
+        "evictedOrMissingSamples": 0,
+        "knownMissingSamples": 0,
+        "metadataComplete": true,
+        "missingSamplesUnknown": true,
+        "unknownMissingReason": "unrecorded-skips-possible",
+        "basis": "persisted-writer-registry"
+      }
+    }
+  },
+  "sc2": {
+    "afterSkip": {
+      "gaps": {
+        "attempted": 2,
+        "persisted": 1,
+        "skipped": 1,
+        "reasons": {
+          "lock-busy": 1
+        }
+      },
+      "eventsBytes": 54
+    },
+    "workerExit": 1,
+    "workerSignal": null,
+    "ledgerLines": 2,
+    "stateFiles": [
+      "tag.events.jsonl.merge-62111a2152dd",
+      "tag.json"
+    ],
+    "meta": {
+      "writers": {
+        "aaaa0003": {
+          "maxSample": 1,
+          "persisted": 1
+        }
+      },
+      "persistedSamples": 1,
+      "skippedSamples": 0
+    },
+    "summary": {
+      "state": "ok",
+      "samples": 2,
+      "observed": 2,
+      "totals": {
+        "uncachedInputTokens": 6,
+        "outputTokens": 10,
+        "cacheReadTokens": 0,
+        "cacheWriteTokens": 0,
+        "totalTokens": 16
+      },
+      "integrity": {
+        "metadataState": "ok",
+        "eventsState": "missing",
+        "damagedLines": 0
+      },
+      "gaps": {
+        "persistedSamples": 1,
+        "retainedSamples": 2,
+        "skippedSamples": 0,
+        "evictedOrMissingSamples": 0,
+        "knownMissingSamples": 0,
+        "metadataComplete": true,
+        "missingSamplesUnknown": true,
+        "unknownMissingReason": "unrecorded-skips-possible",
+        "basis": "persisted-writer-registry"
+      }
+    }
+  }
+}
+

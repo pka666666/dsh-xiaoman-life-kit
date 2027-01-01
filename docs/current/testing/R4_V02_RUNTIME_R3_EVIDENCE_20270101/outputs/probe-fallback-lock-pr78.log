@@ -1,0 +1,27 @@
+{
+  "workers": {
+    "a": {
+      "code": 0,
+      "out": "{\"writer\":\"aaaa1111\",\"gaps\":{\"attempted\":25,\"persisted\":25,\"skipped\":0,\"reasons\":{}}}",
+      "err": ""
+    },
+    "b": {
+      "code": 0,
+      "out": "{\"writer\":\"bbbb2222\",\"gaps\":{\"attempted\":25,\"persisted\":25,\"skipped\":0,\"reasons\":{}}}",
+      "err": ""
+    }
+  },
+  "summary": {
+    "state": "ok",
+    "samples": 50,
+    "damaged": 0,
+    "gaps": {
+      "persistedSamples": 50,
+      "retainedSamples": 50,
+      "skippedSamples": 0,
+      "metadataComplete": true
+    }
+  },
+  "lockDirEntries": []
+}
+

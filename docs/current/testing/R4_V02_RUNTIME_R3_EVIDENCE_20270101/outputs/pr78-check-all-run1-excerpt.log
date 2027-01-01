@@ -1,0 +1,48 @@
+[check-all] 1/4 语法检查（195 个文件）
+[check-all] 通过：语法检查（195 个文件）
+
+[check-all] 2/4 发行补丁覆盖检查 (verify-patch-coverage)
+[patch-coverage] 通过: dsh-dafeiyu-life (53 个补丁文件；1 个明确保持上游原样；2 个增量同步层)
+[patch-coverage] 通过: dsh-onebot-qq (36 个补丁文件；0 个明确保持上游原样；2 个增量同步层)
+[check-all] 通过：2/4 发行补丁覆盖检查 (verify-patch-coverage)（87ms）
+
+[check-all] 3/4 隐私扫描 (privacy-scan)
+扫描了 308 个文本文件（跳过 .git / node_modules / reference / 备份）
+privacy-scan: 未发现本机路径、私钥、高置信令牌或疑似真实账号。
+[check-all] 通过：3/4 隐私扫描 (privacy-scan)（168ms）
+
+[check-all] 设计基线锁定检查
+not ok 212 - QQ 群表情包图库：拒绝指向图库外的符号链接，保留正常图片
+not ok 317 - T02 异常轮转目标：目录/超大旧文件被隔离而不停摆，读侧单文件损坏不隐藏有效数据
+not ok 318 - T02 摘要与导出校验一致：分量总数不一致/篡改行不计入已观测合计
+not ok 320 - T02 并发与锁：多进程写入不交错/不损坏，预算严格，陈旧锁可恢复，强杀后继续自愈
+not ok 321 - T02 Windows 权限语义：Node mode 不作为 ACL 证明，账本目录应用所有者 ACL
+not ok 391 - R2 活跃锁与畸形锁不被抢占：等待有界并记录 lock-busy，死 PID 锁仍可恢复
+not ok 393 - R2 quarantine 有界且摘要/导出包含隔离与缺口元数据；超大异常文件拒绝隔离并记缺口
+not ok 395 - R2 真实强制终止循环写入进程后：陈旧锁回收、残尾修复并可继续追加读取
+
+--- sample failure detail (test 317) ---
+not ok 317 - T02 异常轮转目标：目录/超大旧文件被隔离而不停摆，读侧单文件损坏不隐藏有效数据
+  ---
+  duration_ms: 1828.4046
+  type: 'test'
+  location: '<LOCAL_PATH>'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    
+    0 !== 1
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 1
+  actual: 0
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (trees/pr78/test/t02-foreground-ledger-recovery.test.mjs:153:10)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)

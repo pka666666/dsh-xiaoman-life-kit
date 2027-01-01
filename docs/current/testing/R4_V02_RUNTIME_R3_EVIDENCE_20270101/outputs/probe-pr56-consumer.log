@@ -1,0 +1,14 @@
+{
+  "pr56_parseDocument_accepted": true,
+  "pr56_compare_retainedWindow": true,
+  "pr56_output_mentions_state_degraded": false,
+  "pr56_output_mentions_skippedSamples": false,
+  "pr56_output_mentions_knownMissing": false,
+  "pr56_output_mentions_gaps": false,
+  "pr56_group_targetCompleteCoverage": false,
+  "pr56_group_targetReasons": [
+    "retained-window-not-complete-target"
+  ],
+  "pr56_output_has_rows": false
+}
+

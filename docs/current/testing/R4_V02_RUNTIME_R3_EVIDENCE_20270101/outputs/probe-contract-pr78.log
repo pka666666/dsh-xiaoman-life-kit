@@ -1,0 +1,1163 @@
+{
+  "zero": {
+    "summary": {
+      "state": "ok",
+      "reason": null,
+      "samples": 1,
+      "observed": 1,
+      "unknown": 0,
+      "totals": {
+        "uncachedInputTokens": 0,
+        "outputTokens": 0,
+        "cacheReadTokens": 0,
+        "cacheWriteTokens": 0,
+        "totalTokens": 0
+      },
+      "cost": null,
+      "integrity": {
+        "metadataState": "ok",
+        "eventsState": "missing",
+        "lockState": "ok",
+        "lockReason": null,
+        "maintenanceRequired": false,
+        "quarantinedFiles": 0,
+        "quarantinedBytes": 0,
+        "quarantineHistory": {
+          "known": true,
+          "activeFiles": 0,
+          "activeBytes": 0,
+          "totalFiles": 0,
+          "totalBytes": 0,
+          "prunedFiles": 0,
+          "prunedBytes": 0,
+          "firstQuarantinedAt": null,
+          "lastQuarantinedAt": null,
+          "lastPrunedAt": null
+        }
+      },
+      "gaps": {
+        "persistedSamples": 1,
+        "retainedSamples": 1,
+        "skippedSamples": 0,
+        "skippedByReason": {},
+        "evictedSamples": 0,
+        "evictedOrMissingSamples": 0,
+        "knownMissingSamples": 0,
+        "missingSamplesUnknown": true,
+        "unknownMissingReason": "unrecorded-skips-possible",
+        "metadataComplete": true,
+        "fullyEvictedWriters": [],
+        "evictedWriters": [],
+        "inProcessUnrecordedSamples": 0,
+        "basis": "persisted-writer-registry"
+      },
+      "persistence": {
+        "attempted": 1,
+        "persisted": 1,
+        "skipped": 0,
+        "reasons": {}
+      }
+    },
+    "export": {
+      "ok": true,
+      "state": "ok",
+      "rows": 1,
+      "gaps": {
+        "persistedSamples": 1,
+        "retainedSamples": 1,
+        "skippedSamples": 0,
+        "skippedByReason": {},
+        "evictedSamples": 0,
+        "evictedOrMissingSamples": 0,
+        "knownMissingSamples": 0,
+        "missingSamplesUnknown": true,
+        "unknownMissingReason": "unrecorded-skips-possible",
+        "metadataComplete": true,
+        "fullyEvictedWriters": [],
+        "evictedWriters": [],
+        "inProcessUnrecordedSamples": 0,
+        "basis": "persisted-writer-registry"
+      },
+      "quarantineHistory": {
+        "known": true,
+        "activeFiles": 0,
+        "activeBytes": 0,
+        "totalFiles": 0,
+        "totalBytes": 0,
+        "prunedFiles": 0,
+        "prunedBytes": 0,
+        "firstQuarantinedAt": null,
+        "lastQuarantinedAt": null,
+        "lastPrunedAt": null
+      },
+      "lockState": "ok",
+      "lockReason": null
+    }
+  },
+  "unknown": {
+    "summary": {
+      "state": "ok",
+      "reason": null,
+      "samples": 1,
+      "observed": 0,
+      "unknown": 1,
+      "totals": {
+        "uncachedInputTokens": null,
+        "outputTokens": null,
+        "cacheReadTokens": null,
+        "cacheWriteTokens": null,
+        "totalTokens": null
+      },
+      "cost": null,
+      "integrity": {
+        "metadataState": "ok",
+        "eventsState": "missing",
+        "lockState": "ok",
+        "lockReason": null,
+        "maintenanceRequired": false,
+        "quarantinedFiles": 0,
+        "quarantinedBytes": 0,
+        "quarantineHistory": {
+          "known": true,
+          "activeFiles": 0,
+          "activeBytes": 0,
+          "totalFiles": 0,
+          "totalBytes": 0,
+          "prunedFiles": 0,
+          "prunedBytes": 0,
+          "firstQuarantinedAt": null,
+          "lastQuarantinedAt": null,
+          "lastPrunedAt": null
+        }
+      },
+      "gaps": {
+        "persistedSamples": 1,
+        "retainedSamples": 1,
+        "skippedSamples": 0,
+        "skippedByReason": {},
+        "evictedSamples": 0,
+        "evictedOrMissingSamples": 0,
+        "knownMissingSamples": 0,
+        "missingSamplesUnknown": true,
+        "unknownMissingReason": "unrecorded-skips-possible",
+        "metadataComplete": true,
+        "fullyEvictedWriters": [],
+        "evictedWriters": [],
+        "inProcessUnrecordedSamples": 0,
+        "basis": "persisted-writer-registry"
+      },
+      "persistence": {
+        "attempted": 1,
+        "persisted": 1,
+        "skipped": 0,
+        "reasons": {}
+      }
+    },
+    "export": {
+      "ok": true,
+      "state": "ok",
+      "rows": 1,
+      "gaps": {
+        "persistedSamples": 1,
+        "retainedSamples": 1,
+        "skippedSamples": 0,
+        "skippedByReason": {},
+        "evictedSamples": 0,
+        "evictedOrMissingSamples": 0,
+        "knownMissingSamples": 0,
+        "missingSamplesUnknown": true,
+        "unknownMissingReason": "unrecorded-skips-possible",
+        "metadataComplete": true,
+        "fullyEvictedWriters": [],
+        "evictedWriters": [],
+        "inProcessUnrecordedSamples": 0,
+        "basis": "persisted-writer-registry"
+      },
+      "quarantineHistory": {
+        "known": true,
+        "activeFiles": 0,
+        "activeBytes": 0,
+        "totalFiles": 0,
+        "totalBytes": 0,
+        "prunedFiles": 0,
+        "prunedBytes": 0,
+        "firstQuarantinedAt": null,
+        "lastQuarantinedAt": null,
+        "lastPrunedAt": null
+      },
+      "lockState": "ok",
+      "lockReason": null
+    }
+  },
+  "knownGap": {
+    "busyMs": 801,
+    "inProcess": {
+      "state": "degraded",
+      "reason": null,
+      "samples": 2,
+      "observed": 2,
+      "unknown": 0,
+      "totals": {
+        "uncachedInputTokens": 10,
+        "outputTokens": 16,
+        "cacheReadTokens": 0,
+        "cacheWriteTokens": 0,
+        "totalTokens": 26
+      },
+      "cost": null,
+      "integrity": {
+        "metadataState": "ok",
+        "eventsState": "missing",
+        "lockState": "ok",
+        "lockReason": null,
+        "maintenanceRequired": false,
+        "quarantinedFiles": 0,
+        "quarantinedBytes": 0,
+        "quarantineHistory": {
+          "known": true,
+          "activeFiles": 0,
+          "activeBytes": 0,
+          "totalFiles": 0,
+          "totalBytes": 0,
+          "prunedFiles": 0,
+          "prunedBytes": 0,
+          "firstQuarantinedAt": null,
+          "lastQuarantinedAt": null,
+          "lastPrunedAt": null
+        }
+      },
+      "gaps": {
+        "persistedSamples": 2,
+        "retainedSamples": 2,
+        "skippedSamples": 1,
+        "skippedByReason": {
+          "lock-busy": 1
+        },
+        "evictedSamples": 0,
+        "evictedOrMissingSamples": 1,
+        "knownMissingSamples": 1,
+        "missingSamplesUnknown": true,
+        "unknownMissingReason": "unrecorded-skips-possible",
+        "metadataComplete": true,
+        "fullyEvictedWriters": [],
+        "evictedWriters": [],
+        "inProcessUnrecordedSamples": 0,
+        "basis": "persisted-writer-registry"
+      },
+      "persistence": {
+        "attempted": 3,
+        "persisted": 2,
+        "skipped": 1,
+        "reasons": {
+          "lock-busy": 1
+        }
+      }
+    },
+    "restarted": {
+      "state": "degraded",
+      "reason": null,
+      "samples": 2,
+      "observed": 2,
+      "unknown": 0,
+      "totals": {
+        "uncachedInputTokens": 10,
+        "outputTokens": 16,
+        "cacheReadTokens": 0,
+        "cacheWriteTokens": 0,
+        "totalTokens": 26
+      },
+      "cost": null,
+      "integrity": {
+        "metadataState": "ok",
+        "eventsState": "missing",
+        "lockState": "ok",
+        "lockReason": null,
+        "maintenanceRequired": false,
+        "quarantinedFiles": 0,
+        "quarantinedBytes": 0,
+        "quarantineHistory": {
+          "known": true,
+          "activeFiles": 0,
+          "activeBytes": 0,
+          "totalFiles": 0,
+          "totalBytes": 0,
+          "prunedFiles": 0,
+          "prunedBytes": 0,
+          "firstQuarantinedAt": null,
+          "lastQuarantinedAt": null,
+          "lastPrunedAt": null
+        }
+      },
+      "gaps": {
+        "persistedSamples": 2,
+        "retainedSamples": 2,
+        "skippedSamples": 1,
+        "skippedByReason": {
+          "lock-busy": 1
+        },
+        "evictedSamples": 0,
+        "evictedOrMissingSamples": 1,
+        "knownMissingSamples": 1,
+        "missingSamplesUnknown": true,
+        "unknownMissingReason": "unrecorded-skips-possible",
+        "metadataComplete": true,
+        "fullyEvictedWriters": [],
+        "evictedWriters": [],
+        "inProcessUnrecordedSamples": 0,
+        "basis": "persisted-writer-registry"
+      }
+    },
+    "export": {
+      "ok": true,
+      "state": "degraded",
+      "rows": 2,
+      "gaps": {
+        "persistedSamples": 2,
+        "retainedSamples": 2,
+        "skippedSamples": 1,
+        "skippedByReason": {
+          "lock-busy": 1
+        },
+        "evictedSamples": 0,
+        "evictedOrMissingSamples": 1,
+        "knownMissingSamples": 1,
+        "missingSamplesUnknown": true,
+        "unknownMissingReason": "unrecorded-skips-possible",
+        "metadataComplete": true,
+        "fullyEvictedWriters": [],
+        "evictedWriters": [],
+        "inProcessUnrecordedSamples": 0,
+        "basis": "persisted-writer-registry"
+      },
+      "quarantineHistory": {
+        "known": true,
+        "activeFiles": 0,
+        "activeBytes": 0,
+        "totalFiles": 0,
+        "totalBytes": 0,
+        "prunedFiles": 0,
+        "prunedBytes": 0,
+        "firstQuarantinedAt": null,
+        "lastQuarantinedAt": null,
+        "lastPrunedAt": null
+      },
+      "lockState": "ok",
+      "lockReason": null
+    }
+  },
+  "missing": {
+    "summary": {
+      "state": "missing",
+      "reason": "ledger-dir-missing",
+      "samples": 0,
+      "observed": 0,
+      "unknown": 0,
+      "totals": {
+        "uncachedInputTokens": null,
+        "outputTokens": null,
+        "cacheReadTokens": null,
+        "cacheWriteTokens": null,
+        "totalTokens": null
+      },
+      "cost": null,
+      "integrity": {
+        "metadataState": "missing",
+        "eventsState": "missing",
+        "lockState": "ok",
+        "lockReason": null,
+        "maintenanceRequired": false,
+        "quarantinedFiles": 0,
+        "quarantinedBytes": 0,
+        "quarantineHistory": {
+          "known": false,
+          "activeFiles": 0,
+          "activeBytes": 0,
+          "totalFiles": null,
+          "totalBytes": null,
+          "prunedFiles": null,
+          "prunedBytes": null,
+          "firstQuarantinedAt": null,
+          "lastQuarantinedAt": null,
+          "lastPrunedAt": null
+        }
+      },
+      "gaps": {
+        "persistedSamples": 0,
+        "retainedSamples": 0,
+        "skippedSamples": 0,
+        "skippedByReason": {},
+        "evictedSamples": 0,
+        "evictedOrMissingSamples": 0,
+        "knownMissingSamples": 0,
+        "missingSamplesUnknown": true,
+        "unknownMissingReason": "metadata-missing",
+        "metadataComplete": false,
+        "fullyEvictedWriters": [],
+        "evictedWriters": [],
+        "inProcessUnrecordedSamples": 0,
+        "basis": "retained-window-only"
+      }
+    },
+    "export": {
+      "ok": false,
+      "error": "未找到 QQ 前台保留账本目录"
+    }
+  },
+  "empty": {
+    "summary": {
+      "state": "empty",
+      "reason": null,
+      "samples": 0,
+      "observed": 0,
+      "unknown": 0,
+      "totals": {
+        "uncachedInputTokens": null,
+        "outputTokens": null,
+        "cacheReadTokens": null,
+        "cacheWriteTokens": null,
+        "totalTokens": null
+      },
+      "cost": null,
+      "integrity": {
+        "metadataState": "missing",
+        "eventsState": "missing",
+        "lockState": "ok",
+        "lockReason": null,
+        "maintenanceRequired": false,
+        "quarantinedFiles": 0,
+        "quarantinedBytes": 0,
+        "quarantineHistory": {
+          "known": false,
+          "activeFiles": 0,
+          "activeBytes": 0,
+          "totalFiles": null,
+          "totalBytes": null,
+          "prunedFiles": null,
+          "prunedBytes": null,
+          "firstQuarantinedAt": null,
+          "lastQuarantinedAt": null,
+          "lastPrunedAt": null
+        }
+      },
+      "gaps": {
+        "persistedSamples": 0,
+        "retainedSamples": 0,
+        "skippedSamples": 0,
+        "skippedByReason": {},
+        "evictedSamples": 0,
+        "evictedOrMissingSamples": 0,
+        "knownMissingSamples": 0,
+        "missingSamplesUnknown": true,
+        "unknownMissingReason": "metadata-missing",
+        "metadataComplete": false,
+        "fullyEvictedWriters": [],
+        "evictedWriters": [],
+        "inProcessUnrecordedSamples": 0,
+        "basis": "retained-window-only"
+      }
+    },
+    "export": {
+      "ok": false,
+      "error": "该账号没有可导出的保留计量记录"
+    }
+  },
+  "maintenanceEmptyWithRows": {
+    "summary": {
+      "state": "maintenance",
+      "reason": "lock-empty",
+      "samples": 1,
+      "observed": 1,
+      "unknown": 0,
+      "totals": {
+        "uncachedInputTokens": 5,
+        "outputTokens": 8,
+        "cacheReadTokens": 0,
+        "cacheWriteTokens": 0,
+        "totalTokens": 13
+      },
+      "cost": null,
+      "integrity": {
+        "metadataState": "ok",
+        "eventsState": "missing",
+        "lockState": "maintenance-needed",
+        "lockReason": "lock-empty",
+        "maintenanceRequired": true,
+        "quarantinedFiles": 0,
+        "quarantinedBytes": 0,
+        "quarantineHistory": {
+          "known": true,
+          "activeFiles": 0,
+          "activeBytes": 0,
+          "totalFiles": 0,
+          "totalBytes": 0,
+          "prunedFiles": 0,
+          "prunedBytes": 0,
+          "firstQuarantinedAt": null,
+          "lastQuarantinedAt": null,
+          "lastPrunedAt": null
+        }
+      },
+      "gaps": {
+        "persistedSamples": 1,
+        "retainedSamples": 1,
+        "skippedSamples": 0,
+        "skippedByReason": {},
+        "evictedSamples": 0,
+        "evictedOrMissingSamples": 0,
+        "knownMissingSamples": 0,
+        "missingSamplesUnknown": true,
+        "unknownMissingReason": "unrecorded-skips-possible",
+        "metadataComplete": true,
+        "fullyEvictedWriters": [],
+        "evictedWriters": [],
+        "inProcessUnrecordedSamples": 0,
+        "basis": "persisted-writer-registry"
+      }
+    },
+    "export": {
+      "ok": true,
+      "state": "maintenance",
+      "rows": 1,
+      "gaps": {
+        "persistedSamples": 1,
+        "retainedSamples": 1,
+        "skippedSamples": 0,
+        "skippedByReason": {},
+        "evictedSamples": 0,
+        "evictedOrMissingSamples": 0,
+        "knownMissingSamples": 0,
+        "missingSamplesUnknown": true,
+        "unknownMissingReason": "unrecorded-skips-possible",
+        "metadataComplete": true,
+        "fullyEvictedWriters": [],
+        "evictedWriters": [],
+        "inProcessUnrecordedSamples": 0,
+        "basis": "persisted-writer-registry"
+      },
+      "quarantineHistory": {
+        "known": true,
+        "activeFiles": 0,
+        "activeBytes": 0,
+        "totalFiles": 0,
+        "totalBytes": 0,
+        "prunedFiles": 0,
+        "prunedBytes": 0,
+        "firstQuarantinedAt": null,
+        "lastQuarantinedAt": null,
+        "lastPrunedAt": null
+      },
+      "lockState": "maintenance-needed",
+      "lockReason": "lock-empty"
+    }
+  },
+  "maintenanceMalformedNoRows": {
+    "summary": {
+      "state": "maintenance",
+      "reason": "lock-malformed",
+      "samples": 0,
+      "observed": 0,
+      "unknown": 0,
+      "totals": {
+        "uncachedInputTokens": null,
+        "outputTokens": null,
+        "cacheReadTokens": null,
+        "cacheWriteTokens": null,
+        "totalTokens": null
+      },
+      "cost": null,
+      "integrity": {
+        "metadataState": "missing",
+        "eventsState": "missing",
+        "lockState": "maintenance-needed",
+        "lockReason": "lock-malformed",
+        "maintenanceRequired": true,
+        "quarantinedFiles": 0,
+        "quarantinedBytes": 0,
+        "quarantineHistory": {
+          "known": false,
+          "activeFiles": 0,
+          "activeBytes": 0,
+          "totalFiles": null,
+          "totalBytes": null,
+          "prunedFiles": null,
+          "prunedBytes": null,
+          "firstQuarantinedAt": null,
+          "lastQuarantinedAt": null,
+          "lastPrunedAt": null
+        }
+      },
+      "gaps": {
+        "persistedSamples": 0,
+        "retainedSamples": 0,
+        "skippedSamples": 0,
+        "skippedByReason": {},
+        "evictedSamples": 0,
+        "evictedOrMissingSamples": 0,
+        "knownMissingSamples": 0,
+        "missingSamplesUnknown": true,
+        "unknownMissingReason": "metadata-missing",
+        "metadataComplete": false,
+        "fullyEvictedWriters": [],
+        "evictedWriters": [],
+        "inProcessUnrecordedSamples": 0,
+        "basis": "retained-window-only"
+      }
+    },
+    "export": {
+      "ok": false,
+      "error": "该账号没有可导出的保留计量记录；锁状态需维护: lock-malformed"
+    }
+  },
+  "maintenanceAgedLivePid": {
+    "summary": {
+      "state": "missing",
+      "reason": null,
+      "samples": 0,
+      "observed": 0,
+      "unknown": 0,
+      "totals": {
+        "uncachedInputTokens": null,
+        "outputTokens": null,
+        "cacheReadTokens": null,
+        "cacheWriteTokens": null,
+        "totalTokens": null
+      },
+      "cost": null,
+      "integrity": {
+        "metadataState": "missing",
+        "eventsState": "missing",
+        "lockState": "stale-owner",
+        "lockReason": "lock-owner-dead",
+        "maintenanceRequired": false,
+        "quarantinedFiles": 0,
+        "quarantinedBytes": 0,
+        "quarantineHistory": {
+          "known": false,
+          "activeFiles": 0,
+          "activeBytes": 0,
+          "totalFiles": null,
+          "totalBytes": null,
+          "prunedFiles": null,
+          "prunedBytes": null,
+          "firstQuarantinedAt": null,
+          "lastQuarantinedAt": null,
+          "lastPrunedAt": null
+        }
+      },
+      "gaps": {
+        "persistedSamples": 0,
+        "retainedSamples": 0,
+        "skippedSamples": 0,
+        "skippedByReason": {},
+        "evictedSamples": 0,
+        "evictedOrMissingSamples": 0,
+        "knownMissingSamples": 0,
+        "missingSamplesUnknown": true,
+        "unknownMissingReason": "metadata-missing",
+        "metadataComplete": false,
+        "fullyEvictedWriters": [],
+        "evictedWriters": [],
+        "inProcessUnrecordedSamples": 0,
+        "basis": "retained-window-only"
+      }
+    }
+  },
+  "eviction4x60": {
+    "summary": {
+      "state": "ok",
+      "reason": null,
+      "samples": 8,
+      "observed": 8,
+      "unknown": 0,
+      "totals": {
+        "uncachedInputTokens": 40,
+        "outputTokens": 64,
+        "cacheReadTokens": 0,
+        "cacheWriteTokens": 0,
+        "totalTokens": 104
+      },
+      "cost": null,
+      "integrity": {
+        "metadataState": "ok",
+        "eventsState": "missing",
+        "lockState": "ok",
+        "lockReason": null,
+        "maintenanceRequired": false,
+        "quarantinedFiles": 0,
+        "quarantinedBytes": 0,
+        "quarantineHistory": {
+          "known": true,
+          "activeFiles": 0,
+          "activeBytes": 0,
+          "totalFiles": 0,
+          "totalBytes": 0,
+          "prunedFiles": 0,
+          "prunedBytes": 0,
+          "firstQuarantinedAt": null,
+          "lastQuarantinedAt": null,
+          "lastPrunedAt": null
+        }
+      },
+      "gaps": {
+        "persistedSamples": 240,
+        "retainedSamples": 8,
+        "skippedSamples": 0,
+        "skippedByReason": {},
+        "evictedSamples": 232,
+        "evictedOrMissingSamples": 232,
+        "knownMissingSamples": 232,
+        "missingSamplesUnknown": true,
+        "unknownMissingReason": "unrecorded-skips-possible",
+        "metadataComplete": true,
+        "fullyEvictedWriters": [
+          "a1a1a1a1",
+          "b2b2b2b2",
+          "c3c3c3c3"
+        ],
+        "evictedWriters": [
+          "a1a1a1a1",
+          "b2b2b2b2",
+          "c3c3c3c3",
+          "d4d4d4d4"
+        ],
+        "inProcessUnrecordedSamples": 0,
+        "basis": "persisted-writer-registry"
+      }
+    },
+    "ledgerFiles": [
+      ".jsonl",
+      ".jsonl.old"
+    ],
+    "sizes": [
+      1532,
+      1532
+    ]
+  },
+  "fullyEvictedWriter": {
+    "summary": {
+      "state": "ok",
+      "reason": null,
+      "samples": 2,
+      "observed": 2,
+      "unknown": 0,
+      "totals": {
+        "uncachedInputTokens": 10,
+        "outputTokens": 16,
+        "cacheReadTokens": 0,
+        "cacheWriteTokens": 0,
+        "totalTokens": 26
+      },
+      "cost": null,
+      "integrity": {
+        "metadataState": "ok",
+        "eventsState": "missing",
+        "lockState": "ok",
+        "lockReason": null,
+        "maintenanceRequired": false,
+        "quarantinedFiles": 0,
+        "quarantinedBytes": 0,
+        "quarantineHistory": {
+          "known": true,
+          "activeFiles": 0,
+          "activeBytes": 0,
+          "totalFiles": 0,
+          "totalBytes": 0,
+          "prunedFiles": 0,
+          "prunedBytes": 0,
+          "firstQuarantinedAt": null,
+          "lastQuarantinedAt": null,
+          "lastPrunedAt": null
+        }
+      },
+      "gaps": {
+        "persistedSamples": 7,
+        "retainedSamples": 2,
+        "skippedSamples": 0,
+        "skippedByReason": {},
+        "evictedSamples": 5,
+        "evictedOrMissingSamples": 5,
+        "knownMissingSamples": 5,
+        "missingSamplesUnknown": true,
+        "unknownMissingReason": "unrecorded-skips-possible",
+        "metadataComplete": true,
+        "fullyEvictedWriters": [
+          "aaaaaaaa"
+        ],
+        "evictedWriters": [
+          "aaaaaaaa",
+          "bbbbbbbb"
+        ],
+        "inProcessUnrecordedSamples": 0,
+        "basis": "persisted-writer-registry"
+      }
+    }
+  },
+  "generationFilter": {
+    "generation1Summary": {
+      "state": "ok",
+      "reason": null,
+      "samples": 1,
+      "observed": 1,
+      "unknown": 0,
+      "totals": {
+        "uncachedInputTokens": 5,
+        "outputTokens": 8,
+        "cacheReadTokens": 0,
+        "cacheWriteTokens": 0,
+        "totalTokens": 13
+      },
+      "cost": null,
+      "integrity": {
+        "metadataState": "ok",
+        "eventsState": "missing",
+        "lockState": "ok",
+        "lockReason": null,
+        "maintenanceRequired": false,
+        "quarantinedFiles": 0,
+        "quarantinedBytes": 0,
+        "quarantineHistory": {
+          "known": true,
+          "activeFiles": 0,
+          "activeBytes": 0,
+          "totalFiles": 0,
+          "totalBytes": 0,
+          "prunedFiles": 0,
+          "prunedBytes": 0,
+          "firstQuarantinedAt": null,
+          "lastQuarantinedAt": null,
+          "lastPrunedAt": null
+        }
+      },
+      "gaps": {
+        "persistedSamples": 2,
+        "retainedSamples": 1,
+        "skippedSamples": 0,
+        "skippedByReason": {},
+        "evictedSamples": 1,
+        "evictedOrMissingSamples": 1,
+        "knownMissingSamples": 1,
+        "missingSamplesUnknown": true,
+        "unknownMissingReason": "unrecorded-skips-possible",
+        "metadataComplete": true,
+        "fullyEvictedWriters": [],
+        "evictedWriters": [
+          "aaaa5555"
+        ],
+        "inProcessUnrecordedSamples": 0,
+        "basis": "persisted-writer-registry"
+      }
+    },
+    "generation1Export": {
+      "ok": true,
+      "state": "ok",
+      "rows": 1,
+      "gaps": {
+        "persistedSamples": 2,
+        "retainedSamples": 1,
+        "skippedSamples": 0,
+        "skippedByReason": {},
+        "evictedSamples": 1,
+        "evictedOrMissingSamples": 1,
+        "knownMissingSamples": 1,
+        "missingSamplesUnknown": true,
+        "unknownMissingReason": "unrecorded-skips-possible",
+        "metadataComplete": true,
+        "fullyEvictedWriters": [],
+        "evictedWriters": [
+          "aaaa5555"
+        ],
+        "inProcessUnrecordedSamples": 0,
+        "basis": "persisted-writer-registry"
+      },
+      "quarantineHistory": {
+        "known": true,
+        "activeFiles": 0,
+        "activeBytes": 0,
+        "totalFiles": 0,
+        "totalBytes": 0,
+        "prunedFiles": 0,
+        "prunedBytes": 0,
+        "firstQuarantinedAt": null,
+        "lastQuarantinedAt": null,
+        "lastPrunedAt": null
+      },
+      "lockState": "ok",
+      "lockReason": null
+    },
+    "generation2Export": {
+      "ok": true,
+      "state": "ok",
+      "rows": 1,
+      "gaps": {
+        "persistedSamples": 2,
+        "retainedSamples": 1,
+        "skippedSamples": 0,
+        "skippedByReason": {},
+        "evictedSamples": 1,
+        "evictedOrMissingSamples": 1,
+        "knownMissingSamples": 1,
+        "missingSamplesUnknown": true,
+        "unknownMissingReason": "unrecorded-skips-possible",
+        "metadataComplete": true,
+        "fullyEvictedWriters": [],
+        "evictedWriters": [
+          "aaaa5555"
+        ],
+        "inProcessUnrecordedSamples": 0,
+        "basis": "persisted-writer-registry"
+      },
+      "quarantineHistory": {
+        "known": true,
+        "activeFiles": 0,
+        "activeBytes": 0,
+        "totalFiles": 0,
+        "totalBytes": 0,
+        "prunedFiles": 0,
+        "prunedBytes": 0,
+        "firstQuarantinedAt": null,
+        "lastQuarantinedAt": null,
+        "lastPrunedAt": null
+      },
+      "lockState": "ok",
+      "lockReason": null
+    }
+  },
+  "legacyNoMeta": {
+    "summary": {
+      "state": "ok",
+      "reason": null,
+      "samples": 1,
+      "observed": 1,
+      "unknown": 0,
+      "totals": {
+        "uncachedInputTokens": 5,
+        "outputTokens": 8,
+        "cacheReadTokens": 0,
+        "cacheWriteTokens": 0,
+        "totalTokens": 13
+      },
+      "cost": null,
+      "integrity": {
+        "metadataState": "missing",
+        "eventsState": "missing",
+        "lockState": "ok",
+        "lockReason": null,
+        "maintenanceRequired": false,
+        "quarantinedFiles": 0,
+        "quarantinedBytes": 0,
+        "quarantineHistory": {
+          "known": false,
+          "activeFiles": 0,
+          "activeBytes": 0,
+          "totalFiles": null,
+          "totalBytes": null,
+          "prunedFiles": null,
+          "prunedBytes": null,
+          "firstQuarantinedAt": null,
+          "lastQuarantinedAt": null,
+          "lastPrunedAt": null
+        }
+      },
+      "gaps": {
+        "persistedSamples": 1,
+        "retainedSamples": 1,
+        "skippedSamples": 0,
+        "skippedByReason": {},
+        "evictedSamples": 0,
+        "evictedOrMissingSamples": 0,
+        "knownMissingSamples": 0,
+        "missingSamplesUnknown": true,
+        "unknownMissingReason": "metadata-missing",
+        "metadataComplete": false,
+        "fullyEvictedWriters": [],
+        "evictedWriters": [],
+        "inProcessUnrecordedSamples": 0,
+        "basis": "retained-window-only"
+      }
+    },
+    "export": {
+      "ok": true,
+      "state": "ok",
+      "rows": 1,
+      "gaps": {
+        "persistedSamples": 1,
+        "retainedSamples": 1,
+        "skippedSamples": 0,
+        "skippedByReason": {},
+        "evictedSamples": 0,
+        "evictedOrMissingSamples": 0,
+        "knownMissingSamples": 0,
+        "missingSamplesUnknown": true,
+        "unknownMissingReason": "metadata-missing",
+        "metadataComplete": false,
+        "fullyEvictedWriters": [],
+        "evictedWriters": [],
+        "inProcessUnrecordedSamples": 0,
+        "basis": "retained-window-only"
+      },
+      "quarantineHistory": {
+        "known": false,
+        "activeFiles": 0,
+        "activeBytes": 0,
+        "totalFiles": null,
+        "totalBytes": null,
+        "prunedFiles": null,
+        "prunedBytes": null,
+        "firstQuarantinedAt": null,
+        "lastQuarantinedAt": null,
+        "lastPrunedAt": null
+      },
+      "lockState": "ok",
+      "lockReason": null
+    }
+  },
+  "quarantineHistory": {
+    "summary": {
+      "state": "quarantined",
+      "reason": null,
+      "samples": 2,
+      "observed": 2,
+      "unknown": 0,
+      "totals": {
+        "uncachedInputTokens": 10,
+        "outputTokens": 16,
+        "cacheReadTokens": 0,
+        "cacheWriteTokens": 0,
+        "totalTokens": 26
+      },
+      "cost": null,
+      "integrity": {
+        "metadataState": "ok",
+        "eventsState": "missing",
+        "lockState": "ok",
+        "lockReason": null,
+        "maintenanceRequired": false,
+        "quarantinedFiles": 2,
+        "quarantinedBytes": 0,
+        "quarantineHistory": {
+          "known": true,
+          "activeFiles": 2,
+          "activeBytes": 0,
+          "totalFiles": 4,
+          "totalBytes": 0,
+          "prunedFiles": 2,
+          "prunedBytes": 0,
+          "firstQuarantinedAt": "2027-01-01T05:49:01.398Z",
+          "lastQuarantinedAt": "2027-01-01T05:49:01.438Z",
+          "lastPrunedAt": "2027-01-01T05:49:01.438Z"
+        }
+      },
+      "gaps": {
+        "persistedSamples": 6,
+        "retainedSamples": 2,
+        "skippedSamples": 0,
+        "skippedByReason": {},
+        "evictedSamples": 4,
+        "evictedOrMissingSamples": 4,
+        "knownMissingSamples": 4,
+        "missingSamplesUnknown": true,
+        "unknownMissingReason": "unrecorded-skips-possible",
+        "metadataComplete": true,
+        "fullyEvictedWriters": [],
+        "evictedWriters": [
+          "aaaa7777"
+        ],
+        "inProcessUnrecordedSamples": 0,
+        "basis": "persisted-writer-registry"
+      }
+    },
+    "restartSummary": {
+      "state": "quarantined",
+      "reason": null,
+      "samples": 2,
+      "observed": 2,
+      "unknown": 0,
+      "totals": {
+        "uncachedInputTokens": 10,
+        "outputTokens": 16,
+        "cacheReadTokens": 0,
+        "cacheWriteTokens": 0,
+        "totalTokens": 26
+      },
+      "cost": null,
+      "integrity": {
+        "metadataState": "ok",
+        "eventsState": "missing",
+        "lockState": "ok",
+        "lockReason": null,
+        "maintenanceRequired": false,
+        "quarantinedFiles": 2,
+        "quarantinedBytes": 0,
+        "quarantineHistory": {
+          "known": true,
+          "activeFiles": 2,
+          "activeBytes": 0,
+          "totalFiles": 4,
+          "totalBytes": 0,
+          "prunedFiles": 2,
+          "prunedBytes": 0,
+          "firstQuarantinedAt": "2027-01-01T05:49:01.398Z",
+          "lastQuarantinedAt": "2027-01-01T05:49:01.438Z",
+          "lastPrunedAt": "2027-01-01T05:49:01.438Z"
+        }
+      },
+      "gaps": {
+        "persistedSamples": 6,
+        "retainedSamples": 2,
+        "skippedSamples": 0,
+        "skippedByReason": {},
+        "evictedSamples": 4,
+        "evictedOrMissingSamples": 4,
+        "knownMissingSamples": 4,
+        "missingSamplesUnknown": true,
+        "unknownMissingReason": "unrecorded-skips-possible",
+        "metadataComplete": true,
+        "fullyEvictedWriters": [],
+        "evictedWriters": [
+          "aaaa7777"
+        ],
+        "inProcessUnrecordedSamples": 0,
+        "basis": "persisted-writer-registry"
+      }
+    },
+    "export": {
+      "ok": true,
+      "state": "quarantined",
+      "rows": 2,
+      "gaps": {
+        "persistedSamples": 6,
+        "retainedSamples": 2,
+        "skippedSamples": 0,
+        "skippedByReason": {},
+        "evictedSamples": 4,
+        "evictedOrMissingSamples": 4,
+        "knownMissingSamples": 4,
+        "missingSamplesUnknown": true,
+        "unknownMissingReason": "unrecorded-skips-possible",
+        "metadataComplete": true,
+        "fullyEvictedWriters": [],
+        "evictedWriters": [
+          "aaaa7777"
+        ],
+        "inProcessUnrecordedSamples": 0,
+        "basis": "persisted-writer-registry"
+      },
+      "quarantineHistory": {
+        "known": true,
+        "activeFiles": 2,
+        "activeBytes": 0,
+        "totalFiles": 4,
+        "totalBytes": 0,
+        "prunedFiles": 2,
+        "prunedBytes": 0,
+        "firstQuarantinedAt": "2027-01-01T05:49:01.398Z",
+        "lastQuarantinedAt": "2027-01-01T05:49:01.438Z",
+        "lastPrunedAt": "2027-01-01T05:49:01.438Z"
+      },
+      "lockState": "ok",
+      "lockReason": null
+    },
+    "quarantined": 2
+  }
+}
+

@@ -1,0 +1,40 @@
+2026-12-31T18:52:25.3958602Z [check-all] 通过：2/4 发行补丁覆盖检查 (verify-patch-coverage)（76ms）
+2026-12-31T18:52:25.3959429Z [check-all] 3/4 隐私扫描 (privacy-scan)
+2026-12-31T18:52:25.5556629Z [check-all] 通过：3/4 隐私扫描 (privacy-scan)（159ms）
+2026-12-31T18:52:25.5557133Z [check-all] 设计基线锁定检查
+2026-12-31T18:52:25.6026143Z [check-all] 通过：设计基线锁定检查（47ms）
+2026-12-31T18:52:25.6037227Z [check-all] 4/4 离线测试（71 个测试文件）
+2026-12-31T18:52:27.4244463Z ✔ 隐私扫描：本机路径、私钥、API 令牌、凭据赋值、带密码 URL 都命中 (1.5287ms)
+2026-12-31T18:52:27.4244966Z ✔ 隐私扫描：占位符、空值、测试环境变量、文档里的 GitHub 用户名数字不误报 (1.081ms)
+2026-12-31T18:52:27.4245487Z ✔ 隐私扫描：仅精确 GitHub Actions run/job URL 数字段不误报 (0.4564ms)
+2026-12-31T18:52:27.4246022Z ✔ 隐私扫描：文件读取失败必须作为不完整扫描返回，不能静默视为通过 (0.2063ms)
+2026-12-31T18:52:27.4246486Z ✔ 隐私扫描：符号链接必须失败关闭，不能静默跳过或跟随仓库外目标 (0.4247ms)
+2026-12-31T18:52:27.4246971Z ✔ 隐私扫描：链接工作区的 .git 指针文件属于仓库元数据，不进入扫描范围 (2.8858ms)
+2026-12-31T18:52:27.4247446Z ✔ 隐私扫描：链接 worktree 的 .git 指针文件按仓库元数据跳过 (2.0744ms)
+2026-12-31T18:52:47.9515832Z [check-all] 通过：4/4 离线测试（71 个测试文件）（22348ms）
+2026-12-31T18:52:47.9516629Z [check-all] 全部门禁通过。
+2026-12-31T18:52:48.0495024Z ##[group]Run node scripts/verify-patch-apply.mjs
+2026-12-31T18:52:48.0495373Z [36;1mnode scripts/verify-patch-apply.mjs[0m
+2026-12-31T18:52:53.3307793Z [patch-apply] 通过: dsh-dafeiyu-life@2.8.7 (54 个文件逐字节 LF 归一一致)
+2026-12-31T18:52:55.0521647Z [patch-apply] 通过: dsh-onebot-qq@0.12.1 (36 个文件逐字节 LF 归一一致)
+2026-12-31T18:52:55.1459846Z [architecture-boundaries] []
+2026-12-31T18:52:55.1476568Z [dependency-inventory] {"nodes":440,"edges":1106,"unresolved":0,"external":676,"dynamic":6}
+2026-12-31T18:52:55.6017611Z ##[group]Run npm install --prefix scripts/ast-audit --ignore-scripts --no-audit --no-fund --package-lock=false
+2026-12-31T18:52:55.6018298Z [36;1mnpm install --prefix scripts/ast-audit --ignore-scripts --no-audit --no-fund --package-lock=false[0m
+2026-12-31T18:52:56.6115998Z ##[group]Run node scripts/ast-audit/verify.mjs
+2026-12-31T18:52:56.6116325Z [36;1mnode scripts/ast-audit/verify.mjs[0m
+2026-12-31T18:52:56.8784156Z [ast-audit] Acorn extraction fixtures passed
+2026-12-31T18:52:56.8825925Z [ast-audit] graph integration fixtures passed
+2026-12-31T18:52:56.9791186Z ##[group]Run node scripts/verify-patch-apply.mjs
+2026-12-31T18:52:56.9791665Z [36;1mnode scripts/verify-patch-apply.mjs[0m
+2026-12-31T18:52:58.9650330Z [patch-apply] 通过: dsh-dafeiyu-life@2.8.7 (54 个文件逐字节 LF 归一一致)
+2026-12-31T18:53:00.4741442Z [patch-apply] 通过: dsh-onebot-qq@0.12.1 (36 个文件逐字节 LF 归一一致)
+2026-12-31T18:53:01.7426107Z [ast-inventory] {"nodes":440,"edges":1107,"unresolved":0,"external":675,"dynamic":4,"cycles":2}
+2026-12-31T18:53:01.7439045Z [ast-regressions] {"forbidden":[],"expandedCycles":[]}
+2026-12-31T18:53:01.7452974Z [architecture-boundaries] []
+2026-12-31T18:53:01.7465544Z [dependency-inventory] {"nodes":440,"edges":1106,"unresolved":0,"external":676,"dynamic":6}
+2026-12-31T18:53:02.1953275Z   name: dependency-inventory
+2026-12-31T18:53:02.1953547Z   path: dependency-inventory.json
+dependency-inventory-ast.json
+2026-12-31T18:53:02.9459656Z Artifact dependency-inventory.zip successfully finalized. Artifact ID <NUM>
+2026-12-31T18:53:02.9460604Z Artifact dependency-inventory has been successfully uploaded! Final size is 73908 bytes. Artifact ID is <NUM>

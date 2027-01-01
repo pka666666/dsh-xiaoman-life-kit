@@ -1,0 +1,5 @@
+run1 exit=0 tests=10 pass=10 fail=0 | 
+run2 exit=1 tests=10 pass=9 fail=1 | R3 N3 隔离修剪历史：累计与已修剪计数跨重启在 summary/export 一致可追溯
+run3 exit=0 tests=10 pass=10 fail=0 | 
+run4 exit=0 tests=10 pass=10 fail=0 | 
+run5 exit=0 tests=10 pass=10 fail=0 | 

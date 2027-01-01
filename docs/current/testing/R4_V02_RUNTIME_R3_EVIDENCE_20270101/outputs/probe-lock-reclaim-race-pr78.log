@@ -1,0 +1,47 @@
+{
+  "markerSeen": true,
+  "workerA": {
+    "code": 0,
+    "out": "{\"writer\":\"aaaa1111\",\"gaps\":{\"attempted\":1,\"persisted\":1,\"skipped\":0,\"reasons\":{}}}"
+  },
+  "workerB": {
+    "code": 0,
+    "out": "{\"writer\":\"bbbb2222\",\"gaps\":{\"attempted\":1,\"persisted\":1,\"skipped\":0,\"reasons\":{}}}"
+  },
+  "ledger": {
+    "validLines": 1,
+    "damagedLines": 0,
+    "bytes": 381
+  },
+  "meta": {
+    "persistedSamples": 2,
+    "writers": {
+      "aaaa1111": {
+        "maxSample": 1,
+        "persisted": 1
+      },
+      "bbbb2222": {
+        "maxSample": 1,
+        "persisted": 1
+      }
+    }
+  },
+  "summary": {
+    "state": "ok",
+    "samples": 1,
+    "damaged": 0,
+    "integrity": {
+      "damagedLines": 0,
+      "invalidRows": 0
+    },
+    "gaps": {
+      "persistedSamples": 2,
+      "retainedSamples": 1,
+      "evictedOrMissingSamples": 1,
+      "metadataComplete": true,
+      "basis": "persisted-writer-registry"
+    }
+  },
+  "lockDirEntries": []
+}
+

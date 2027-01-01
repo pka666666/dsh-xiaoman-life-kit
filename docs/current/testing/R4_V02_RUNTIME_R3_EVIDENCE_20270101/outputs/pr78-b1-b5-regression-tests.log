@@ -1,0 +1,265 @@
+TAP version 13
+# Subtest: T02 QQ 前台保留账本：跨重启读回脱敏聚合，文件不含明文账号/会话/正文且字段白名单
+ok 1 - T02 QQ 前台保留账本：跨重启读回脱敏聚合，文件不含明文账号/会话/正文且字段白名单
+  ---
+  duration_ms: 521.6602
+  type: 'test'
+  ...
+# Subtest: T02 QQ 前台保留账本：按大小两代轮转有界，旧记录被淘汰且不产生第三文件
+ok 2 - T02 QQ 前台保留账本：按大小两代轮转有界，旧记录被淘汰且不产生第三文件
+  ---
+  duration_ms: 272.9611
+  type: 'test'
+  ...
+# Subtest: T02 QQ 前台保留账本：路径异常/写入失败不影响观察、回复与内存记录
+ok 3 - T02 QQ 前台保留账本：路径异常/写入失败不影响观察、回复与内存记录
+  ---
+  duration_ms: 4.6866
+  type: 'test'
+  ...
+# Subtest: T02 去重作用域：相同代际下不同 writer 的 sample 不互相去重，同 writer 重复才去重
+ok 4 - T02 去重作用域：相同代际下不同 writer 的 sample 不互相去重，同 writer 重复才去重
+  ---
+  duration_ms: 1.4102
+  type: 'test'
+  ...
+# Subtest: T02/T14 采样导出：保留账本可导出为脱敏快照供对照工具使用，且拒绝空账本/非法参数/目录链接
+ok 5 - T02/T14 采样导出：保留账本可导出为脱敏快照供对照工具使用，且拒绝空账本/非法参数/目录链接
+  ---
+  duration_ms: 251.1661
+  type: 'test'
+  ...
+# Subtest: T02 覆盖缺口：未上报/投影不可用/不完整/时序不明均保持未知且不估算费用
+ok 6 - T02 覆盖缺口：未上报/投影不可用/不完整/时序不明均保持未知且不估算费用
+  ---
+  duration_ms: 4.0661
+  type: 'test'
+  ...
+# Subtest: T02 时序不明：轮次不匹配先标记，后续匹配结束仍判 ambiguous；缺失序号/提前事件不猜测归属
+ok 7 - T02 时序不明：轮次不匹配先标记，后续匹配结束仍判 ambiguous；缺失序号/提前事件不猜测归属
+  ---
+  duration_ms: 0.4042
+  type: 'test'
+  ...
+# Subtest: T02 作用域改变：代际/账号/会话/Agent/连接失效以 scope-changed 结束，新作用域重建基线
+ok 8 - T02 作用域改变：代际/账号/会话/Agent/连接失效以 scope-changed 结束，新作用域重建基线
+  ---
+  duration_ms: 0.294
+  type: 'test'
+  ...
+# Subtest: T02 中断：新回合覆盖、移除会话、dispose 均记 interrupted；其后的新回合独立结算
+ok 9 - T02 中断：新回合覆盖、移除会话、dispose 均记 interrupted；其后的新回合独立结算
+  ---
+  duration_ms: 0.2144
+  type: 'test'
+  ...
+# Subtest: T02 重试：同序号重复的 turn/start、attempt、message、turn/end 与重放不重复计数、不重建基线
+ok 10 - T02 重试：同序号重复的 turn/start、attempt、message、turn/end 与重放不重复计数、不重建基线
+  ---
+  duration_ms: 0.2482
+  type: 'test'
+  ...
+# Subtest: T02 缓存：cacheReadTokens/cacheWriteTokens 计入差值；缺失、非法或回退保持未知不补零
+ok 11 - T02 缓存：cacheReadTokens/cacheWriteTokens 计入差值；缺失、非法或回退保持未知不补零
+  ---
+  duration_ms: 0.3843
+  type: 'test'
+  ...
+# Subtest: T02 重置：token 计数器回退、会话替换、代际改变后重建基线，无负值或虚假差值
+ok 12 - T02 重置：token 计数器回退、会话替换、代际改变后重建基线，无负值或虚假差值
+  ---
+  duration_ms: 0.3417
+  type: 'test'
+  ...
+# Subtest: T02 观测失败不外溢：投影/时钟/事件载荷异常均被吞掉，不产生半条或伪造样本
+ok 13 - T02 观测失败不外溢：投影/时钟/事件载荷异常均被吞掉，不产生半条或伪造样本
+  ---
+  duration_ms: 0.5515
+  type: 'test'
+  ...
+# Subtest: T02 持久化默认路径（特征化）：未配置 dataDir 时仅在内存有界保存，重建实例即丢失；不落盘、费用恒为 null
+ok 14 - T02 持久化默认路径（特征化）：未配置 dataDir 时仅在内存有界保存，重建实例即丢失；不落盘、费用恒为 null
+  ---
+  duration_ms: 3.8887
+  type: 'test'
+  ...
+# Subtest: T02 真实 Host 落盘流形状：compact stream 的 usage 记录（chunk.type=usage）也构成合法回执
+ok 15 - T02 真实 Host 落盘流形状：compact stream 的 usage 记录（chunk.type=usage）也构成合法回执
+  ---
+  duration_ms: 0.4975
+  type: 'test'
+  ...
+# Subtest: R4-D02 D1a：Life totalTokens 与缓存/分类分量不一致时导出拒绝，不导出矛盾用量
+ok 16 - R4-D02 D1a：Life totalTokens 与缓存/分类分量不一致时导出拒绝，不导出矛盾用量
+  ---
+  duration_ms: 5.3874
+  type: 'test'
+  ...
+# Subtest: R4-D02 D1b：Life totalTokens 与分量不一致不得形成完整、确定的统计结果
+ok 17 - R4-D02 D1b：Life totalTokens 与分量不一致不得形成完整、确定的统计结果
+  ---
+  duration_ms: 1.5773
+  type: 'test'
+  ...
+# Subtest: R4-D02 D2：JSON/JSONL 解析错误不回显私密原文到 Error.message 或 CLI stderr
+ok 18 - R4-D02 D2：JSON/JSONL 解析错误不回显私密原文到 Error.message 或 CLI stderr
+  ---
+  duration_ms: 183.3992
+  type: 'test'
+  ...
+# Subtest: R4-D02-R3 D2b：语义校验错误对不可信 kind/schema/version 一律固定诊断，不回显任何字段值
+ok 19 - R4-D02-R3 D2b：语义校验错误对不可信 kind/schema/version 一律固定诊断，不回显任何字段值
+  ---
+  duration_ms: 359.824
+  type: 'test'
+  ...
+# Subtest: R4-D02 D3：缺少 invocationId 的记录不得产生确定的用量差值
+ok 20 - R4-D02 D3：缺少 invocationId 的记录不得产生确定的用量差值
+  ---
+  duration_ms: 1.1094
+  type: 'test'
+  ...
+# Subtest: R4-D02 D4：未知 schemaVersion 显式拒绝，已知旧版本与精确旧格式仍兼容
+ok 21 - R4-D02 D4：未知 schemaVersion 显式拒绝，已知旧版本与精确旧格式仍兼容
+  ---
+  duration_ms: 2.9707
+  type: 'test'
+  ...
+# Subtest: QQ malformed or wrong-account rows cannot be silently discarded
+ok 22 - QQ malformed or wrong-account rows cannot be silently discarded
+  ---
+  duration_ms: 6.3835
+  type: 'test'
+  ...
+# Subtest: QQ and Life nested raw content cannot pass through token counters
+ok 23 - QQ and Life nested raw content cannot pass through token counters
+  ---
+  duration_ms: 5.4889
+  type: 'test'
+  ...
+# Subtest: bounded exports, even fully reported, do not establish complete target consumption
+ok 24 - bounded exports, even fully reported, do not establish complete target consumption
+  ---
+  duration_ms: 5.8304
+  type: 'test'
+  ...
+# Subtest: legacy retained export metadata remains incomplete; account scope separates identical QQ writer and sample
+ok 25 - legacy retained export metadata remains incomplete; account scope separates identical QQ writer and sample
+  ---
+  duration_ms: 0.6134
+  type: 'test'
+  ...
+# Subtest: mixed tagged and old untagged QQ rows do not make a deterministic aggregate
+ok 26 - mixed tagged and old untagged QQ rows do not make a deterministic aggregate
+  ---
+  duration_ms: 0.1983
+  type: 'test'
+  ...
+# Subtest: legacy document row extraction preserves retained boundary; missing record identity is incomplete
+ok 27 - legacy document row extraction preserves retained boundary; missing record identity is incomplete
+  ---
+  duration_ms: 0.3164
+  type: 'test'
+  ...
+# Subtest: rotation during a two-file read is rejected rather than combined
+ok 28 - rotation during a two-file read is rejected rather than combined
+  ---
+  duration_ms: 3.8255
+  type: 'test'
+  ...
+# Subtest: invalid UTF-8 or oversized file fails closed, scalar metadata must not carry objects
+ok 29 - invalid UTF-8 or oversized file fails closed, scalar metadata must not carry objects
+  ---
+  duration_ms: 5.4855
+  type: 'test'
+  ...
+# Subtest: R2 锁路径异常：目录/硬链接锁有界失败并记录缺口，摘要与导出一致拒绝
+ok 30 - R2 锁路径异常：目录/硬链接锁有界失败并记录缺口，摘要与导出一致拒绝
+  ---
+  duration_ms: 372.0277
+  type: 'test'
+  ...
+# Subtest: R2 活跃锁与畸形锁不被抢占：等待有界并记录 lock-busy，死 PID 锁仍可恢复
+ok 31 - R2 活跃锁与畸形锁不被抢占：等待有界并记录 lock-busy，死 PID 锁仍可恢复
+  ---
+  duration_ms: 768.6972
+  type: 'test'
+  ...
+# Subtest: R2 Windows ACL：icacls 失败或超时时停止不安全写入并明确记录缺口
+ok 32 - R2 Windows ACL：icacls 失败或超时时停止不安全写入并明确记录缺口
+  ---
+  duration_ms: 1612.9808
+  type: 'test'
+  ...
+# Subtest: R2 quarantine 有界且摘要/导出包含隔离与缺口元数据；超大异常文件拒绝隔离并记缺口
+ok 33 - R2 quarantine 有界且摘要/导出包含隔离与缺口元数据；超大异常文件拒绝隔离并记缺口
+  ---
+  duration_ms: 495.2115
+  type: 'test'
+  ...
+# Subtest: R2 统一白名单与语义区分：额外字段不输出，缺失/不安全/损坏/隔离/未知/零值互不混淆
+ok 34 - R2 统一白名单与语义区分：额外字段不输出，缺失/不安全/损坏/隔离/未知/零值互不混淆
+  ---
+  duration_ms: 12.8757
+  type: 'test'
+  ...
+# Subtest: R2 真实强制终止循环写入进程后：陈旧锁回收、残尾修复并可继续追加读取
+ok 35 - R2 真实强制终止循环写入进程后：陈旧锁回收、残尾修复并可继续追加读取
+  ---
+  duration_ms: 601.1856
+  type: 'test'
+  ...
+# Subtest: R2 多进程竞争压力：4 进程 × 40 回合全部落盘且无缺口/坏行
+not ok 36 - R2 多进程竞争压力：4 进程 × 40 回合全部落盘且无缺口/坏行
+  ---
+  duration_ms: 1368.8121
+  type: 'test'
+  location: '<LOCAL_PATH>'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+      {
+        attempted: 40,
+    +   persisted: 0,
+    +   reasons: {
+    +     'acl-unverified': 40
+    +   },
+    +   skipped: 40
+    -   persisted: 40,
+    -   reasons: {},
+    -   skipped: 0
+      }
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    attempted: 40
+    persisted: 40
+    skipped: 0
+    reasons:
+  actual:
+    attempted: 40
+    persisted: 0
+    skipped: 40
+    reasons:
+      acl-unverified: 40
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (trees/pr78/test/t02-runtime-r2-hardening.test.mjs:375:12)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+1..36
+# tests 36
+# suites 0
+# pass 35
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 5379.2694
+
+

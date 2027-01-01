@@ -1,0 +1,49 @@
+[check-all] 1/4 语法检查（195 个文件）
+[check-all] 通过：语法检查（195 个文件）
+
+[check-all] 2/4 发行补丁覆盖检查 (verify-patch-coverage)
+[patch-coverage] 通过: dsh-dafeiyu-life (53 个补丁文件；1 个明确保持上游原样；2 个增量同步层)
+[patch-coverage] 通过: dsh-onebot-qq (36 个补丁文件；0 个明确保持上游原样；2 个增量同步层)
+[check-all] 通过：2/4 发行补丁覆盖检查 (verify-patch-coverage)（84ms）
+
+[check-all] 3/4 隐私扫描 (privacy-scan)
+扫描了 308 个文本文件（跳过 .git / node_modules / reference / 备份）
+privacy-scan: 未发现本机路径、私钥、高置信令牌或疑似真实账号。
+[check-all] 通过：3/4 隐私扫描 (privacy-scan)（144ms）
+
+[check-all] 设计基线锁定检查
+not ok 212 - QQ 群表情包图库：拒绝指向图库外的符号链接，保留正常图片
+  ---
+  duration_ms: 8.7623
+  type: 'test'
+  location: '<LOCAL_PATH>'
+  failureType: 'testCodeFailure'
+  error: "EBADF: bad file descriptor, symlink '<LOCAL_PATH>' -> '<LOCAL_PATH>'"
+  code: 'EBADF'
+  stack: |-
+    async symlink (node:internal/fs/promises:1001:10)
+    async TestContext.<anonymous> (trees/pr78/test/qq-arch-upgrade.test.mjs:969:7)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# (node:45404) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: 两份包里的通道用同一个 Symbol.for 键，且不产生任何可枚举字符串属性
+ok 213 - 两份包里的通道用同一个 Symbol.for 键，且不产生任何可枚举字符串属性
+  ---
+  duration_ms: 0.6296
+  type: 'test'
+  ...
+# Subtest: 传输绑定：只认合法主人 QQ；重绑后旧 release 不会误删新传输
+[check-all] 2/4 发行补丁覆盖检查 (verify-patch-coverage)
+[check-all] 通过：2/4 发行补丁覆盖检查 (verify-patch-coverage)（84ms）
+[check-all] 3/4 隐私扫描 (privacy-scan)
+[check-all] 通过：3/4 隐私扫描 (privacy-scan)（144ms）
+[check-all] 设计基线锁定检查
+[check-all] 通过：设计基线锁定检查（55ms）
+[check-all] 4/4 离线测试（71 个测试文件）
+# tests 472
+# pass 471
+# fail 1
+[check-all] 失败：4/4 离线测试（71 个测试文件）（exit=1，7425ms）
+[check-all] 以下门禁未通过：

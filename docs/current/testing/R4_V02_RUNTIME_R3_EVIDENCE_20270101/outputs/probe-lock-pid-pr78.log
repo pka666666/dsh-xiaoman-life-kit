@@ -1,0 +1,193 @@
+{
+  "agedLivePid": {
+    "elapsedMs": 217,
+    "lockStillOriginal": true,
+    "gapsAfterSkip": {
+      "attempted": 1,
+      "persisted": 0,
+      "skipped": 1,
+      "reasons": {
+        "lock-busy": 1
+      }
+    },
+    "beforeKill": {
+      "state": "maintenance",
+      "reason": "lock-owner-aged",
+      "samples": 0,
+      "lockState": "maintenance-needed",
+      "lockReason": "lock-owner-aged",
+      "maintenanceRequired": true,
+      "metadataState": "missing",
+      "eventsState": "ok",
+      "gaps": {
+        "persistedSamples": null,
+        "retainedSamples": 0,
+        "skippedSamples": 1,
+        "skippedByReason": {
+          "lock-busy": 1
+        },
+        "evictedOrMissingSamples": 1,
+        "knownMissingSamples": 1,
+        "metadataComplete": false,
+        "missingSamplesUnknown": true,
+        "unknownMissingReason": "metadata-missing",
+        "basis": "persisted-writer-registry"
+      }
+    },
+    "afterKillNextWrite": {
+      "state": "degraded",
+      "reason": null,
+      "samples": 1,
+      "lockState": "ok",
+      "lockReason": null,
+      "maintenanceRequired": false,
+      "metadataState": "ok",
+      "eventsState": "missing",
+      "gaps": {
+        "persistedSamples": 1,
+        "retainedSamples": 1,
+        "skippedSamples": 1,
+        "skippedByReason": {
+          "lock-busy": 1
+        },
+        "evictedOrMissingSamples": 1,
+        "knownMissingSamples": 1,
+        "metadataComplete": true,
+        "missingSamplesUnknown": true,
+        "unknownMissingReason": "unrecorded-skips-possible",
+        "basis": "persisted-writer-registry"
+      }
+    }
+  },
+  "samePidWithStartedAt": {
+    "elapsedMs": 1032,
+    "lockExistsAfter": true,
+    "gaps": {
+      "attempted": 1,
+      "persisted": 0,
+      "skipped": 1,
+      "reasons": {
+        "lock-busy": 1
+      }
+    },
+    "summary": {
+      "state": "missing",
+      "reason": null,
+      "samples": 0,
+      "lockState": "stale-owner",
+      "lockReason": "lock-owner-dead",
+      "maintenanceRequired": false,
+      "metadataState": "missing",
+      "eventsState": "ok",
+      "gaps": {
+        "persistedSamples": null,
+        "retainedSamples": 0,
+        "skippedSamples": 1,
+        "skippedByReason": {
+          "lock-busy": 1
+        },
+        "evictedOrMissingSamples": 1,
+        "knownMissingSamples": 1,
+        "metadataComplete": false,
+        "missingSamplesUnknown": true,
+        "unknownMissingReason": "metadata-missing",
+        "basis": "persisted-writer-registry"
+      }
+    }
+  },
+  "samePidNoStartedAt": {
+    "gaps": {
+      "attempted": 1,
+      "persisted": 0,
+      "skipped": 1,
+      "reasons": {
+        "lock-busy": 1
+      }
+    },
+    "summary": {
+      "state": "maintenance",
+      "reason": "lock-owner-unverified",
+      "samples": 0,
+      "lockState": "maintenance-needed",
+      "lockReason": "lock-owner-unverified",
+      "maintenanceRequired": true,
+      "metadataState": "missing",
+      "eventsState": "ok",
+      "gaps": {
+        "persistedSamples": null,
+        "retainedSamples": 0,
+        "skippedSamples": 1,
+        "skippedByReason": {
+          "lock-busy": 1
+        },
+        "evictedOrMissingSamples": 1,
+        "knownMissingSamples": 1,
+        "metadataComplete": false,
+        "missingSamplesUnknown": true,
+        "unknownMissingReason": "metadata-missing",
+        "basis": "persisted-writer-registry"
+      }
+    }
+  },
+  "freshLivePid": {
+    "elapsedMs": 800,
+    "lockStill": true,
+    "afterBusy": {
+      "state": "degraded",
+      "reason": null,
+      "samples": 1,
+      "lockState": "busy",
+      "lockReason": "lock-owner-live",
+      "maintenanceRequired": false,
+      "metadataState": "ok",
+      "eventsState": "ok",
+      "gaps": {
+        "persistedSamples": 1,
+        "retainedSamples": 1,
+        "skippedSamples": 1,
+        "skippedByReason": {
+          "lock-busy": 1
+        },
+        "evictedOrMissingSamples": 1,
+        "knownMissingSamples": 1,
+        "metadataComplete": true,
+        "missingSamplesUnknown": true,
+        "unknownMissingReason": "unrecorded-skips-possible",
+        "basis": "persisted-writer-registry"
+      }
+    },
+    "gapsAfterBusy": {
+      "attempted": 3,
+      "persisted": 2,
+      "skipped": 1,
+      "reasons": {
+        "lock-busy": 1
+      }
+    },
+    "afterRelease": {
+      "state": "degraded",
+      "reason": null,
+      "samples": 2,
+      "lockState": "ok",
+      "lockReason": null,
+      "maintenanceRequired": false,
+      "metadataState": "ok",
+      "eventsState": "missing",
+      "gaps": {
+        "persistedSamples": 2,
+        "retainedSamples": 2,
+        "skippedSamples": 1,
+        "skippedByReason": {
+          "lock-busy": 1
+        },
+        "evictedOrMissingSamples": 1,
+        "knownMissingSamples": 1,
+        "metadataComplete": true,
+        "missingSamplesUnknown": true,
+        "unknownMissingReason": "unrecorded-skips-possible",
+        "basis": "persisted-writer-registry"
+      }
+    }
+  }
+}
+
