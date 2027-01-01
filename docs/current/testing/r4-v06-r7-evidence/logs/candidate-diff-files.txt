@@ -1,0 +1,4 @@
+Only in candidate/docs/current/testing: R4_D06_R7_AMBIGUOUS_EMPTY_LEDGER_FIX_REPORT_20270101.md
+Only in candidate/docs/current/testing: r4-d06-r7-evidence
+Files baseline69/overlay/dsh-dafeiyu-life/lib/data-backup.mjs and candidate/overlay/dsh-dafeiyu-life/lib/data-backup.mjs differ
+Files baseline69/patches/dsh-dafeiyu-life-final-sync.patch and candidate/patches/dsh-dafeiyu-life-final-sync.patch differ
