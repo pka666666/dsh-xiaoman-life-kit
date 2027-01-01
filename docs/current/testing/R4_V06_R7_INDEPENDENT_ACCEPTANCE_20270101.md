@@ -3,7 +3,7 @@
 **结论：退回（FAIL）。唯一阻断项：真实导出入口仍把不可恢复的歧义空 canonical 账本备份宣告为有效（C-03/C-04）。B-R6-1 修复本身独立复验成立：无旧源歧义空账本在普通恢复、冷回退、公开 facade 三入口一致在写入前拒绝且活体字节不变，A-02 四形态由基线的 FAIL 转为 PASS；旧 H-05 保留原始 FAIL、候选拒绝语义正确；原回归、门禁、发行一致性、AST 与固定 HEAD Windows CI 全部通过。**
 
 - 任务：R4-V06-R7｜记忆恢复独立验收（会话名：R4-V06-R7｜记忆恢复独立验收）
-- 固定被测候选：PR [#77](https://github.com/pka666666/dsh-xiaoman-life-kit/pull/77) `a30f6aaccb0f0a6f57e1d70225a876519ce96590`（分支 `codex/r4-d06-r7-ambiguous-empty-ledger-20270101`，base `codex/r4-d06-r3-backup-recovery`）
+- 固定被测候选：PR [#77](https://github.com/pka666666/dsh-xiaoman-life-kit/pull/77) `a30f6aaccb0f0a6f57e1d70225a876519ce96590`（测试分支 `codex/r4-d06-r7-ambiguous-empty-ledger-20270101`，base `codex/r4-d06-r3-backup-recovery`）
 - 开发基线：PR [#69](https://github.com/pka666666/dsh-xiaoman-life-kit/pull/69) `b587aa7cfcdcb12dbfce46ed4363a6c4f52d1a4b`
 - 上一轮退回报告：PR [#74](https://github.com/pka666666/dsh-xiaoman-life-kit/pull/74) `5e9416bfecc3c48d095795ee6186b2e2ce209109`
 - 主控核对：main `4a5143fd6176dbcc0b86119107a9f566186d3b60`；`management/status` 分支 `af32554c0f88e54e41d8018d8621573f8a4895cc`，`docs/current/management/PROJECT_PROGRESS.md` blob `ccd6afe7a875b82333e072fef22825cc88d904a2`。R4-V06-R7 任务卡明确要求“不把不可恢复导出宣称有效”；状态行载明“导出端歧义空占位仍可能透传、恢复拒绝，待独立核真实导出入口；不放行”。

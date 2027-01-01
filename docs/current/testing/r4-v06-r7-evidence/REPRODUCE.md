@@ -6,9 +6,9 @@
 
 | 对象 | 引用 | 完整 SHA |
 |---|---|---|
-| 被测候选 | PR #77，分支 `codex/r4-d06-r7-ambiguous-empty-ledger-20270101` | `a30f6aaccb0f0a6f57e1d70225a876519ce96590` |
-| 开发基线 | PR #69，分支 `codex/r4-d06-r6-historical-backup-placeholder-20261231` | `b587aa7cfcdcb12dbfce46ed4363a6c4f52d1a4b` |
-| 上轮退回报告 | PR #74，分支 `codex/r4-v06-r6-independent-acceptance-deepseek-20270101` | `5e9416bfecc3c48d095795ee6186b2e2ce209109` |
+| 被测候选 | PR #77，测试分支 `codex/r4-d06-r7-ambiguous-empty-ledger-20270101` | `a30f6aaccb0f0a6f57e1d70225a876519ce96590` |
+| 开发基线 | PR #69，测试分支 `codex/r4-d06-r6-historical-backup-placeholder-20261231` | `b587aa7cfcdcb12dbfce46ed4363a6c4f52d1a4b` |
+| 上轮退回报告 | PR #74，测试分支 `codex/r4-v06-r6-independent-acceptance-deepseek-20270101` | `5e9416bfecc3c48d095795ee6186b2e2ce209109` |
 | 主控状态 | `management/status` 的 `docs/current/management/PROJECT_PROGRESS.md` | blob `ccd6afe7a875b82333e072fef22825cc88d904a2`（分支 ref `af32554c0f88e54e41d8018d8621573f8a4895cc`） |
 
 环境：Windows 11（10.0.26100，AMD64），Node v22.23.4，Python 3.13.14，Git 2.55.0.windows.3（见 `logs/environment.txt`）。
