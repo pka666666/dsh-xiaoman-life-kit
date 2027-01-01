@@ -1,0 +1,111 @@
+{
+  "task": "R16-V06-TASK-EVIDENCE-R2",
+  "verdict": "FAIL",
+  "fixed": {
+    "candidatePr": 76,
+    "candidateSha": "c7df01cfa42c6daee4b0750f3b48dd66b392c4f8",
+    "baselinePr": 71,
+    "baselineSha": "66c09dd3c32b3259d50d1ae6df170726c1909101",
+    "rejectionReportSha": "ee811ed8b099d09493deb44f792d7a3256003df0",
+    "reportBranchBaseMain": "4a5143fd6176dbcc0b86119107a9f566186d3b60"
+  },
+  "runnerSha256": {
+    "candidate-c7df01c": "4ba002fbe53d28627b1b549ab0799ee9fdb26009de59af9d3b8118dc6dd278ba",
+    "baseline-66c09dd": "890f55fee8a06b15db4cdea958faa7089333967d3435d84602139e3a60d254fc",
+    "pr56-reference-b32aad2": "638be43b84c66ca18966cf16842c48556acf0e60ecd3789cf38f53886f9cae65"
+  },
+  "independentProbe": {
+    "script": "docs/research/R16-V06-TASK-EVIDENCE-R2/probe-r16-v06-task-evidence-r2.mjs",
+    "total": 44,
+    "candidate": { "sha": "c7df01cfa42c6daee4b0750f3b48dd66b392c4f8", "passed": 26, "failed": 18, "errored": 0 },
+    "baseline": { "sha": "66c09dd3c32b3259d50d1ae6df170726c1909101", "passed": 6, "failed": 38, "errored": 0 },
+    "pr56Reference": { "sha": "b32aad24f54a49064f06e785b1f38d6da1495c00", "passed": 1, "failed": 43, "errored": 0 },
+    "candidateFailedScenarios": [
+      "B01-kw-synonym-换成-readonly",
+      "B02-kw-synonym-重写-applypatch-noreceipt",
+      "B03-kw-synonym-删掉-readonly",
+      "B04-kw-mixed-language-换成",
+      "B05-kw-english-rewrite-applypatch",
+      "B06-kw-negation-readonly",
+      "B07-kw-compound-partial-a-only",
+      "B09-kw-unknown-goal-readonly-success",
+      "B10-kw-unknown-goal-pwsh",
+      "B11-kw-readonly-keyword-plus-synonym",
+      "C01-goalchange-midturn-old-receipt",
+      "C02-cross-turn-same-callid-old-receipt",
+      "C06-goalchange-clear-stale-objective",
+      "D01-receipt-wrong-path",
+      "D02-receipt-wrong-content",
+      "D04-readonly-wrong-target",
+      "D05-readonly-no-answer-text",
+      "D11-receipt-before-call-premature"
+    ],
+    "evidence": [
+      "evidence/r16-independent-44.candidate-c7df01c.json",
+      "evidence/r16-independent-44.baseline-66c09dd.json",
+      "evidence/r16-independent-44.pr56-reference-b32aad2.json"
+    ]
+  },
+  "developerProbeReruns": {
+    "r14Independent32OnCandidate": { "passed": 32, "total": 32, "evidence": "evidence/r14-independent-32.candidate-c7df01c.json" },
+    "r14Independent32OnBaseline": { "passed": 25, "total": 32, "evidence": "evidence/r14-independent-32.baseline-66c09dd.json" },
+    "r13Original28OnCandidate": { "passed": 28, "total": 28, "evidence": "evidence/r13-original-28.candidate-c7df01c.json" },
+    "r15Original18OnCandidate": { "passed": 18, "total": 18, "evidence": "evidence/r15-original-18.candidate-c7df01c.json" }
+  },
+  "gates": {
+    "checkAllLocalLinux": {
+      "exitCode": 1,
+      "syntax": { "passed": true, "files": 204 },
+      "verifyPatchCoverage": { "passed": true },
+      "privacyScan": { "passed": true, "scannedTextFiles": 333 },
+      "verifyDesignLock": { "passed": true },
+      "offlineTests": {
+        "total": 484,
+        "pass": 482,
+        "fail": 2,
+        "failureNote": "Only two Windows-path-specific tests failed on Linux: test/memory-backup.test.mjs:185 (expects drive-letter path D:\\data\\logs) and test/plugin-memory-backup.test.mjs:39 (requires an absolute Windows-style destination). Not in the R15-D06 changed surface; Windows CI run below is the authoritative full-suite gate."
+      }
+    },
+    "windowsCi": {
+      "workflow": "CI",
+      "event": "pull_request",
+      "headSha": "c7df01cfa42c6daee4b0750f3b48dd66b392c4f8",
+      "conclusion": "success",
+      "job": "check-all (windows-latest)",
+      "jobConclusion": "success",
+      "startedAt": "2026-12-31T18:08:15Z",
+      "completedAt": "2026-12-31T18:09:12Z",
+      "steps": {
+        "Checkout": "success",
+        "Syntax, patch coverage, privacy scan, offline tests": "success",
+        "Verify real AST extraction": "success"
+      },
+      "url": "https://github.com/pka666666/dsh-xiaoman-life-kit/pull/76/checks",
+      "readback": "Authenticated GitHub REST API readback on 2027-01-01 (Asia/Shanghai)"
+    },
+    "verifyPatchApply": {
+      "exitCode": 0,
+      "dshDafeiyuLife": "2.8.7, 57 files byte-identical after LF normalization",
+      "dshOnebotQq": "0.12.1, 36 files byte-identical after LF normalization",
+      "agreementRuntime": "passed",
+      "memoryRuntime": "passed",
+      "architectureBoundaries": []
+    },
+    "astAudit": {
+      "verifyFixturesExitCode": 0,
+      "astVerifyOutput": "Acorn extraction fixtures passed; graph integration fixtures passed",
+      "astPatchApplyExitCode": 0,
+      "astInventory": { "nodes": 443, "edges": 1112, "unresolved": 0 },
+      "astRegressions": { "forbidden": [], "expandedCycles": [] }
+    },
+    "deliveryConstraints": {
+      "candidateModified": false,
+      "managementStatusModified": false,
+      "mergedOrDeployed": false,
+      "prCommentsPosted": 0,
+      "mentionsOrReviewerRequests": 0,
+      "emailsSent": 0,
+      "modelCallsAdded": 0
+    }
+  }
+}
