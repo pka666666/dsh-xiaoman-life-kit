@@ -44,10 +44,13 @@ export function parseGroupUserText(raw) {
   const tagRe = /<user_message\b([^>]*)>([\s\S]*?)<\/user_message>/gi
   let current = null
   let m
+  // 只认框架写入的第一个非回溯信封（当前消息）；上游入站已把用户正文的尖括号
+  // 转义，正文无法再伪造额外信封或 mid/nickname 属性。
   while ((m = tagRe.exec(original)) !== null) {
     const attrs = tagAttributes(m[1])
     if (String(attrs.nickname ?? '') === '群聊话题回溯') continue
     current = { body: m[2], mid: String(attrs.mid ?? '') }
+    break
   }
   if (current !== null) {
     const body = current.body.replace(/<system-reminder>[\s\S]*?<\/system-reminder>/gi, ' ')
@@ -57,7 +60,9 @@ export function parseGroupUserText(raw) {
   let headerIdx = -1
   let plainMid = ''
   for (let i = 0; i < lines.length; i++) {
-    const hit = GROUP_PLAIN_GROUP_HEADER_RE.exec(lines[i].trim())
+    // 不 trim：plain 原话每一行都由框架缩进两个全角空格；缩进正文里伪造的群抬头
+    // 不是框架元数据，不能被当成当前消息身份或截断真实正文。
+    const hit = GROUP_PLAIN_GROUP_HEADER_RE.exec(lines[i])
     if (hit) { headerIdx = i; plainMid = hit[1] || '' }
   }
   if (headerIdx >= 0) {
@@ -188,12 +193,17 @@ export function createQQOwnerBridge({ dataDir, getConfig = () => ({}), refreshCo
       return true
     })
     // 最近 maxTurns 个回合（按 roundKey 归并同一轮；没有 roundKey 的旧干净行按行计一轮）。
+    // 按真实时间 atMs 升序（同时间保持存储的稳定顺序），乱序到达/补写不能错排或误淘汰最新轮。
+    const ordered = rows
+      .map((row, index) => ({ row, index, at: Number(row.at) }))
+      .sort((a, b) => (a.at - b.at) || (a.index - b.index))
+      .map(item => item.row)
     const selected = []
     const seenRounds = new Set()
     let usedRounds = 0
     let youngerAt = beforeAt
-    for (let i = rows.length - 1; i >= 0; i--) {
-      const row = rows[i]
+    for (let i = ordered.length - 1; i >= 0; i--) {
+      const row = ordered[i]
       if (gapMs > 0 && youngerAt !== null && youngerAt - Number(row.at) > gapMs) break
       const roundKey = row.roundKey || ''
       if (roundKey !== '' && seenRounds.has(roundKey)) {

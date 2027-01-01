@@ -13,7 +13,8 @@ const sharedChannelUrl = pathToFileURL(path.join(repoRoot, 'shared', 'qq-bridge-
 
 export async function loadChatBridge({ libDir = onebotLib } = {}) {
   const urls = ['bridge.js', 'tools.js'].map(name => pathToFileURL(path.join(libDir, name)).href)
-  const realSpecs = new Set(['./tools.js', './xiaoman-qq-authority.js', './qq-agreement-owner-turn.js', './qq-owner-agreement-tool.js'])
+  // 真实 group-topic.js 与真实群默认值（不再桩化），避免测试绕过 20 轮硬上限/静默默认值。
+  const realSpecs = new Set(['./tools.js', './group-topic.js', './xiaoman-qq-authority.js', './qq-agreement-owner-turn.js', './qq-owner-agreement-tool.js'])
   const stubs = new Map()
   for (const url of urls) {
     const source = readFileSync(new URL(url), 'utf8')
@@ -34,7 +35,7 @@ export async function loadChatBridge({ libDir = onebotLib } = {}) {
     errorStack: '() => ""',
     TRACE_REASONS: 'new Proxy({}, { get: (_target, key) => String(key) })',
     ASK_USER_TIMEOUT_SECONDS: '300',
-    isSilenceText: 'text => false',
+    isSilenceText: "text => { const stripped = String(text ?? '').replace(/[\\s\\u3000\"'`\\u201c\\u201d\\u2018\\u2019\\u300c\\u300d\\uff3b\\uff3d]/g, ''); return stripped !== '' && stripped === '[[不回]]' }",
     registerAskUserTool: '() => {}',
     buildPlatformPrompt: '(prefix, extra, memoryText) => [prefix, extra, memoryText].filter(Boolean).join("\\n")',
     createUserMessage: 'input => ({ id: "host-" + (globalThis.__t12HostSeq = (globalThis.__t12HostSeq ?? 0) + 1), role: "user", content: input?.content, source: input?.source })',
@@ -46,9 +47,16 @@ export async function loadChatBridge({ libDir = onebotLib } = {}) {
     checkNapcatAction: '() => undefined',
     checkNapcatParamPaths: 'async () => undefined',
   }
+  const groupTopicChatStub = 'data:text/javascript,' + encodeURIComponent([
+    'export function formatClock(seconds) { const sec = Number(seconds); const date = Number.isFinite(sec) && sec > 0 ? new Date(sec * 1000) : new Date(); return String(date.getHours()).padStart(2, "0") + ":" + String(date.getMinutes()).padStart(2, "0") }',
+    'export function indentPlainBody(content) { return String(content).split(/\\r\\n?|\\n|\\u0085|\\u2028|\\u2029/).map(line => "\\u3000\\u3000" + line).join("\\n") }',
+    'export function sanitizeNickname(nickname) { const printable = String(nickname ?? "").replace(/[\\u0000-\\u001f\\u007f-\\u009f<>&"\\\']/g, ""); const collapsed = printable.replace(/\\s+/g, " ").trim(); const chars = [...collapsed]; return chars.length <= 32 ? collapsed : chars.slice(0, 32).join("") }',
+  ].join('\n'))
   const hook = registerHooks({
     resolve(spec, ctx, next) {
       if (spec.endsWith('shared/qq-bridge-channel.mjs')) return { shortCircuit: true, url: sharedChannelUrl }
+      // 真实 group-topic.js 只依赖上游 chat.js 的 3 个纯格式化函数（仓库外文件，用最小等价桩）。
+      if (spec === './chat.js' && String(ctx.parentURL).endsWith('/group-topic.js')) return { shortCircuit: true, url: groupTopicChatStub }
       if (!urls.includes(ctx.parentURL) || !stubs.has(spec)) return next(spec, ctx)
       const source = [...stubs.get(spec)].map(name => expressions[name] !== undefined
         ? 'export const ' + name + ' = ' + expressions[name]

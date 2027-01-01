@@ -1,0 +1,103 @@
+TAP version 13
+# (node:54508) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: R14 口径A：同群友连发与小满多气泡同轮；换人/回复后/空档开新轮；不修改入参
+ok 1 - R14 口径A：同群友连发与小满多气泡同轮；换人/回复后/空档开新轮；不修改入参
+  ---
+  duration_ms: 1.7255
+  type: 'test'
+  ...
+# Subtest: R14 S1 21轮（1+1）：QQ 只留第2–21轮，Life 联合边界不重复，journal 只存当前正文
+ok 2 - R14 S1 21轮（1+1）：QQ 只留第2–21轮，Life 联合边界不重复，journal 只存当前正文
+  ---
+  duration_ms: 708.8053
+  type: 'test'
+  ...
+# Subtest: R14 S2a 连发3条+多气泡2条 21轮：最近20轮完整100条，不被 maxMessages=40 截断
+ok 3 - R14 S2a 连发3条+多气泡2条 21轮：最近20轮完整100条，不被 maxMessages=40 截断
+  ---
+  duration_ms: 714.4133
+  type: 'test'
+  ...
+# Subtest: R14 S2b 纯群友闲聊22轮（无小满回复）：只留第3–22轮20轮，静默不回不虚构消息
+ok 4 - R14 S2b 纯群友闲聊22轮（无小满回复）：只留第3–22轮20轮，静默不回不虚构消息
+  ---
+  duration_ms: 61.8358
+  type: 'test'
+  ...
+# Subtest: R14 S3 引用触发与话题切换：窗口内引用正常展开；21轮窗口保留完整20轮
+ok 5 - R14 S3 引用触发与话题切换：窗口内引用正常展开；21轮窗口保留完整20轮
+  ---
+  duration_ms: 716.4153
+  type: 'test'
+  ...
+# Subtest: R14 引用越界负例：引用窗口外旧消息不得展开旧历史，仅给中性占位
+ok 6 - R14 引用越界负例：引用窗口外旧消息不得展开旧历史，仅给中性占位
+  ---
+  duration_ms: 746.1788
+  type: 'test'
+  ...
+# Subtest: R14 F3 真实生命周期联合边界：QQ 8轮 + Life 更早12轮 = 20轮，不各自取20叠加；不跨空档
+ok 7 - R14 F3 真实生命周期联合边界：QQ 8轮 + Life 更早12轮 = 20轮，不各自取20叠加；不跨空档
+  ---
+  duration_ms: 153.6534
+  type: 'test'
+  ...
+# Subtest: R14 去重按稳定来源/消息身份/回合：同文本不同身份保留，重复 messageId 幂等，不按文本误删
+ok 8 - R14 去重按稳定来源/消息身份/回合：同文本不同身份保留，重复 messageId 幂等，不按文本误删
+  ---
+  duration_ms: 61.7988
+  type: 'test'
+  ...
+# Subtest: R14 当前触发轮计入20轮：exclude 当前句后历史19轮 + 当前轮 = 20 轮，最早第1轮出窗
+ok 9 - R14 当前触发轮计入20轮：exclude 当前句后历史19轮 + 当前轮 = 20 轮，最早第1轮出窗
+  ---
+  duration_ms: 0.5653
+  type: 'test'
+  ...
+# Subtest: R14 Life 多气泡同文本不同消息身份不误删；同一身份重放幂等
+ok 10 - R14 Life 多气泡同文本不同消息身份不误删；同一身份重放幂等
+  ---
+  duration_ms: 93.0687
+  type: 'test'
+  ...
+# Subtest: R14 F4 清洗：真实 final 只提取当前消息（tag/plain），回溯块不写 journal，截断不丢当前问题
+ok 11 - R14 F4 清洗：真实 final 只提取当前消息（tag/plain），回溯块不写 journal，截断不丢当前问题
+  ---
+  duration_ms: 96.6806
+  type: 'test'
+  ...
+# Subtest: R14 重启兜底与历史污染负例：旧回溯行不注入，干净行保留，重启后不回灌旧历史
+ok 12 - R14 重启兜底与历史污染负例：旧回溯行不注入，干净行保留，重启后不回灌旧历史
+  ---
+  duration_ms: 237.9947
+  type: 'test'
+  ...
+# Subtest: R14 跨群/群与私聊严格隔离（QQ 时间线、Life journal、联合提示词、SQLite）
+ok 13 - R14 跨群/群与私聊严格隔离（QQ 时间线、Life journal、联合提示词、SQLite）
+  ---
+  duration_ms: 67.1222
+  type: 'test'
+  ...
+# Subtest: R14 提案校验：excludeBlock 整行去重后 Life 为空、topic 为空时保留 Life 兜底；maxRounds:0 不得回退旧 maxMessages 突破 20 轮硬上限
+ok 14 - R14 提案校验：excludeBlock 整行去重后 Life 为空、topic 为空时保留 Life 兜底；maxRounds:0 不得回退旧 maxMessages 突破 20 轮硬上限
+  ---
+  duration_ms: 62.3222
+  type: 'test'
+  ...
+# R14_VOLUME burst20 candidate=2957chars/5261bytes legacy=1668chars/3200bytes diff=1289chars/2061bytes
+# Subtest: R14 上下文体积测量（合成场景，仅报告真实字符与 UTF-8 字节，不宣称真实 Token 节省）
+ok 15 - R14 上下文体积测量（合成场景，仅报告真实字符与 UTF-8 字节，不宣称真实 Token 节省）
+  ---
+  duration_ms: 685.4832
+  type: 'test'
+  ...
+1..15
+# tests 15
+# suites 0
+# pass 15
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 4553.6723

@@ -390,7 +390,11 @@ export class InboundPipeline {
         // RESTRICTED_PREFIX remain outside — the only trusted metadata.
         // promptStyle=plain keeps the same split: the unindented header line is
         // the only trusted metadata, every payload line is indented below it.
-        const content = [forward, quote, body, imageNotes].filter(part => part !== '').join('\n');
+        // 不可信正文里的尖括号统一替换为全角安全字符（同话题回溯 normalizeTopicText
+        // 的处理），用户正文无法伪造 </user_message>/<user_message> 信封或属性；
+        // 消息身份只来自框架写入的 inbound.messageId。plain 模式后续仍整体缩进。
+        const rawContent = [forward, quote, body, imageNotes].filter(part => part !== '').join('\n');
+        const content = String(rawContent).replace(/</g, '‹').replace(/>/g, '›');
         if (content.trim() === '') {
             // pipeline-hooks.md #17: this drop used to be fully silent.
             this.ctx.log('debug', '消息展开后无有效文本内容，已丢弃: ' + chatId);

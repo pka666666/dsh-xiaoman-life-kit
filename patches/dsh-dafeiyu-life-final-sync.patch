@@ -656,7 +656,7 @@ index e498280..c4c6237 100644
      try{
        const options=scope==='public-event'?{visibility:'public-event'}:privateEvidenceScope('owner-private','owner')
 diff --git a/lib/qq-durable-store.mjs b/lib/qq-durable-store.mjs
-index 547cdd4..2c02b05 100644
+index 547cdd4..65ff7e5 100644
 --- a/lib/qq-durable-store.mjs
 +++ b/lib/qq-durable-store.mjs
 @@ -71,6 +71,10 @@ export function openQqDurableStore({ dir, file = 'qq-bridge.sqlite', legacy = {}
@@ -690,7 +690,7 @@ index 547cdd4..2c02b05 100644
  
    const tx = fn => {
      db.exec('BEGIN IMMEDIATE')
-@@ -198,16 +215,22 @@ export function openQqDurableStore({ dir, file = 'qq-bridge.sqlite', legacy = {}
+@@ -198,24 +215,32 @@ export function openQqDurableStore({ dir, file = 'qq-bridge.sqlite', legacy = {}
    function ownerCount() { return Number(db.prepare('SELECT COUNT(*) AS n FROM owner_journal').get()?.n || 0) }
  
    // ---- group journals ----
@@ -712,23 +712,26 @@ index 547cdd4..2c02b05 100644
 -      return true
 +      const inserted = Number(result?.changes || 0) > 0
 +      if (inserted) {
-+        db.prepare(`DELETE FROM group_journal WHERE group_id = ? AND id NOT IN (SELECT id FROM group_journal WHERE group_id = ? ORDER BY id DESC LIMIT ?)`).run(gid, gid, maxGroupTurns)
++        // 保留按真实时间最新的行（乱序/迟到写入不按到达 id 误删真正最新轮次）；
++        // 同一时间戳用 id 稳定 tie-break。
++        db.prepare(`DELETE FROM group_journal WHERE group_id = ? AND id NOT IN (SELECT id FROM group_journal WHERE group_id = ? ORDER BY at DESC, id DESC LIMIT ?)`).run(gid, gid, maxGroupTurns)
 +        db.prepare(`DELETE FROM group_journal WHERE group_id NOT IN (SELECT group_id FROM group_journal GROUP BY group_id ORDER BY MAX(id) DESC LIMIT 50)`).run()
 +      }
 +      return inserted
      })
    }
    function recentGroupTurns(groupId, limit = maxGroupTurns) {
-@@ -215,7 +238,7 @@ export function openQqDurableStore({ dir, file = 'qq-bridge.sqlite', legacy = {}
+     const gid = String(groupId)
      if (!/^[0-9]{4,15}$/.test(gid)) return []
-     const rows = db.prepare('SELECT * FROM group_journal WHERE group_id = ? ORDER BY id DESC LIMIT ?').all(gid, clampInt(limit, maxGroupTurns, 1, 100))
+-    const rows = db.prepare('SELECT * FROM group_journal WHERE group_id = ? ORDER BY id DESC LIMIT ?').all(gid, clampInt(limit, maxGroupTurns, 1, 100))
++    const rows = db.prepare('SELECT * FROM group_journal WHERE group_id = ? ORDER BY at DESC, id DESC LIMIT ?').all(gid, clampInt(limit, maxGroupTurns, 1, 100))
      return rows.reverse().map(row => {
 -      const out = { at: row.at, redacted: row.redacted === 1, categories: parseJson(row.categories, []) }
 +      const out = { at: row.at, source: row.source || '', messageId: row.message_id || '', turnKey: row.turn_key || '', roundKey: row.round_key || '', redacted: row.redacted === 1, categories: parseJson(row.categories, []) }
        if (!out.redacted) { if (row.user_text != null) out.userText = row.user_text; if (row.assistant_text != null) out.assistantText = row.assistant_text }
        return out
      })
-@@ -269,7 +292,13 @@ export function openQqDurableStore({ dir, file = 'qq-bridge.sqlite', legacy = {}
+@@ -269,7 +294,13 @@ export function openQqDurableStore({ dir, file = 'qq-bridge.sqlite', legacy = {}
      })
    }
    /** 发送失败：退回 pending 并设置指数退避（基数 retryMs，封顶 OUTBOX_MAX_RETRY_MS）。 */
@@ -744,10 +747,10 @@ index 547cdd4..2c02b05 100644
      return tx(() => {
        const row = db.prepare('SELECT * FROM outbox WHERE id = ?').get(String(id))
 diff --git a/lib/qq-owner-bridge.mjs b/lib/qq-owner-bridge.mjs
-index b314678..bd908e2 100644
+index b314678..f8cc410 100644
 --- a/lib/qq-owner-bridge.mjs
 +++ b/lib/qq-owner-bridge.mjs
-@@ -19,6 +19,69 @@ const digest = (v, n = 16) => createHash('sha256').update(String(v)).digest('hex
+@@ -19,6 +19,74 @@ const digest = (v, n = 16) => createHash('sha256').update(String(v)).digest('hex
  export function cleanQqText(raw) {
    return clean(String(raw ?? '').replace(/^\[\d{1,2}:\d{2}\]\s*/, '').replace(/<user_message\b[^>]*>/gi, ' ').replace(/<\/user_message>/gi, ' ').replace(/<system-reminder>[\s\S]*?<\/system-reminder>/gi, ' '), MAX_CHARS)
  }
@@ -776,10 +779,13 @@ index b314678..bd908e2 100644
 +  const tagRe = /<user_message\b([^>]*)>([\s\S]*?)<\/user_message>/gi
 +  let current = null
 +  let m
++  // 只认框架写入的第一个非回溯信封（当前消息）；上游入站已把用户正文的尖括号
++  // 转义，正文无法再伪造额外信封或 mid/nickname 属性。
 +  while ((m = tagRe.exec(original)) !== null) {
 +    const attrs = tagAttributes(m[1])
 +    if (String(attrs.nickname ?? '') === '群聊话题回溯') continue
 +    current = { body: m[2], mid: String(attrs.mid ?? '') }
++    break
 +  }
 +  if (current !== null) {
 +    const body = current.body.replace(/<system-reminder>[\s\S]*?<\/system-reminder>/gi, ' ')
@@ -789,7 +795,9 @@ index b314678..bd908e2 100644
 +  let headerIdx = -1
 +  let plainMid = ''
 +  for (let i = 0; i < lines.length; i++) {
-+    const hit = GROUP_PLAIN_GROUP_HEADER_RE.exec(lines[i].trim())
++    // 不 trim：plain 原话每一行都由框架缩进两个全角空格；缩进正文里伪造的群抬头
++    // 不是框架元数据，不能被当成当前消息身份或截断真实正文。
++    const hit = GROUP_PLAIN_GROUP_HEADER_RE.exec(lines[i])
 +    if (hit) { headerIdx = i; plainMid = hit[1] || '' }
 +  }
 +  if (headerIdx >= 0) {
@@ -817,7 +825,7 @@ index b314678..bd908e2 100644
  const FACT_CUE = /(?:记住|记一下|记下来|别忘了|以后(?:都|也|要|别|不要|可以|叫我|喊我|你可以|你叫我)|今后|从现在起|我喜欢|我最喜欢|我不喜欢|我讨厌|我习惯|我通常|我对.{1,12}过敏|我生日|我住在|我在.{1,20}(?:工作|上班|上学)|我的.{1,16}叫|我打算|我准备|我计划|提醒我|我的偏好|我的原则|我决定)/i
  export function looksLikeStableOwnerFact(text) {
    const s = cleanQqText(text)
-@@ -94,23 +157,75 @@ export function createQQOwnerBridge({ dataDir, getConfig = () => ({}), refreshCo
+@@ -94,23 +162,80 @@ export function createQQOwnerBridge({ dataDir, getConfig = () => ({}), refreshCo
      }
      return lines.length ? header + '\n' + lines.reverse().join('\n') : ''
    }
@@ -855,12 +863,17 @@ index b314678..bd908e2 100644
 +      return true
 +    })
 +    // 最近 maxTurns 个回合（按 roundKey 归并同一轮；没有 roundKey 的旧干净行按行计一轮）。
++    // 按真实时间 atMs 升序（同时间保持存储的稳定顺序），乱序到达/补写不能错排或误淘汰最新轮。
++    const ordered = rows
++      .map((row, index) => ({ row, index, at: Number(row.at) }))
++      .sort((a, b) => (a.at - b.at) || (a.index - b.index))
++      .map(item => item.row)
 +    const selected = []
 +    const seenRounds = new Set()
 +    let usedRounds = 0
 +    let youngerAt = beforeAt
-+    for (let i = rows.length - 1; i >= 0; i--) {
-+      const row = rows[i]
++    for (let i = ordered.length - 1; i >= 0; i--) {
++      const row = ordered[i]
 +      if (gapMs > 0 && youngerAt !== null && youngerAt - Number(row.at) > gapMs) break
 +      const roundKey = row.roundKey || ''
 +      if (roundKey !== '' && seenRounds.has(roundKey)) {
@@ -900,7 +913,7 @@ index b314678..bd908e2 100644
      if (!isOwnerChat(chatId)) return ''
      const key = turnId !== undefined && turnId !== null && String(turnId) ? String(turnId) : legacyTurnKey
      const query = key ? queryByTurn.get(key) || '' : ''
-@@ -296,20 +411,31 @@ export function createQQOwnerBridge({ dataDir, getConfig = () => ({}), refreshCo
+@@ -296,20 +421,31 @@ export function createQQOwnerBridge({ dataDir, getConfig = () => ({}), refreshCo
      try { return await pending }
      finally { if (ownerTurnInflight.get(turnKey) === pending) ownerTurnInflight.delete(turnKey) }
    }
@@ -936,7 +949,7 @@ index b314678..bd908e2 100644
      return { ok: true, group: true, journaled: true, redacted: false }
    }
    async function recordTurn(input = {}) {
-@@ -383,4 +509,4 @@ export function createQQOwnerBridge({ dataDir, getConfig = () => ({}), refreshCo
+@@ -383,4 +519,4 @@ export function createQQOwnerBridge({ dataDir, getConfig = () => ({}), refreshCo
    return { version: 'xiaoman-qq-owner-bridge/3', isOwnerChat, isGroupChat, isSharedChat, lifeContext, groupContext, getPromptContext, getGroupInterestProfile: groupInterestProfile, describeQqImage, getOwnerAgreementTool, applyOwnerAgreement, prepareOwnerTurn, prepareTurn, recordOwnerTurn, recordGroupTurn, recordTurn, analyzeOwnerTurn, queueProactive, notifyLifeReflection, flushProactive, status, close }
  }
  

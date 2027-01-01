@@ -6,7 +6,7 @@ import path from 'node:path'
 import {
   createCandidateModules, createWorld, simulateRounds, sceneMetrics, hasCanary,
   roundsOnePlusOne, roundsBurst, roundsChatter,
-  OWNER, BOT, GROUP_A, GROUP_B, BASE_MS, ROUND_GAP_MS, STEP_MS, byteLen,
+  OWNER, BOT, GROUP_A, GROUP_B, BASE_MS, ROUND_GAP_MS, STEP_MS, byteLen, withNow,
 } from './helpers/r14-d09-context-sandbox.mjs'
 
 const modules = await createCandidateModules()
@@ -343,8 +343,8 @@ test('R14 重启兜底与历史污染负例：旧回溯行不注入，干净行�
     await w1.stop({ keepData: true })
     const w2 = createWorld({ modules, label: 'r14-restart-2', dataDir: keptDir })
     try {
-      // 重启后 QQ 内存缓冲为空；无新消息时由 Life 20 轮兜底，但旧污染行必须保守跳过。
-      const snap = await w2.snapshot(GROUP_A, startMs + 10 * ROUND_GAP_MS)
+      // 重启后 QQ 内存缓冲为空；无新消息时由 Life 20 轮兜底（保持 maxAge/gap 边界），但旧污染行必须保守跳过。
+      const snap = await w2.snapshot(GROUP_A, startMs + 6 * 60_000)
       assert.equal(snap.topicBlock, '')
       assert.ok(snap.lifeBlock.includes('本群自己的近期聊天记忆'))
       assert.equal(snap.lifeBlock.includes('CANARY-POLLUTED-OLD'), false)
@@ -424,15 +424,17 @@ test('R14 跨群/群与私聊严格隔离（QQ 时间线、Life journal、联合
   } finally { await w.close() }
 })
 
-test('R14 提案校验：excludeBlock 整行去重后 Life 为空、topic 为空时保留 Life 兜底；maxRounds:0 回退旧 maxMessages', async () => {
-  // 1) maxRounds:0 回退旧行为（40 条 / max-messages）
+test('R14 提案校验：excludeBlock 整行去重后 Life 为空、topic 为空时保留 Life 兜底；maxRounds:0 不得回退旧 maxMessages 突破 20 轮硬上限', async () => {
+  // 1) maxRounds:0 按硬上限 20 轮收窄（交替发言人 = 每句一轮），不再回退旧 40 条口径。
   const buf = new modules.sandbox.GroupTopicBuffer()
   const opts = { ...modules.sandbox.GROUP_TOPIC_DEFAULTS, maxRounds: 0 }
   for (let i = 1; i <= 25; i++) {
-    buf.remember(GROUP_A, { messageId: `m${i}`, atMs: BASE_MS + i * 1000, userId: '200001', nickname: '甲', text: `消息${i}` }, opts, BASE_MS + i * 1000)
+    buf.remember(GROUP_A, { messageId: `m${i}`, atMs: BASE_MS + i * 1000, userId: i % 2 ? '200001' : '200002', nickname: '甲', text: `消息${i}` }, opts, BASE_MS + i * 1000)
   }
-  const legacy = buf.build(GROUP_A, { nowMs: BASE_MS + 25 * 1000 }, opts)
-  assert.equal(legacy.count, 25, '少于 40 条全留')
+  const bounded = buf.build(GROUP_A, { nowMs: BASE_MS + 25 * 1000 }, opts)
+  assert.equal(bounded.roundCount, 20, '硬上限 20 轮')
+  assert.equal(bounded.count, 20, '只保留最近 20 轮')
+  assert.equal(bounded.boundary, 'max-rounds')
   // 2) 真实 Life 生命周期下 QQ 与 Life 联合：无重复；topic 为空时 Life 兜底（已在 restart 测）；
   // excludeBlock 精确匹配整行，不误删无关行。
   const w = createWorld({ modules, label: 'r14-proposal' })
@@ -445,14 +447,14 @@ test('R14 提案校验：excludeBlock 整行去重后 Life 为空、topic 为空
     const filtered = w.life.groupContext(GROUP_A, 10000, { maxTurns: 20, excludeBlock: lines[1] })
     assert.equal(filtered.includes('KEEP-ME'), false)
     assert.equal(filtered.split('\n').filter(l => l.startsWith('- ')).length, 1)
-    const fallback = w.onebot._lifePromptContext(GROUP_A)
-    // QQ 内存时间线没有该群任何消息（full===null）→ Life 兜底 20 轮。
+    const fallback = await withNow(BASE_MS + 2000, async () => w.onebot._lifePromptContext(GROUP_A))
+    // QQ 内存时间线没有该群任何消息（full===null）→ Life 兜底 20 轮（保持 time/gap 边界）。
     assert.ok(fallback.includes('另一条无关行 KEEP-ME'))
   } finally { await w.close() }
 })
 
 test('R14 上下文体积测量（合成场景，仅报告真实字符与 UTF-8 字节，不宣称真实 Token 节省）', async () => {
-  // 在同一候选上对比“旧行为参数 maxRounds:0,maxMessages:40 + 默认 Life6行”与候选联合 20 轮的字符/字节。
+  // 在同一候选上对比“旧口径只保留最近 40 条消息 + 默认 Life6行”与候选联合 20 轮的字符/字节。
   const w = createWorld({ modules, label: 'r14-volume' })
   try {
     const startMs = BASE_MS
@@ -461,13 +463,13 @@ test('R14 上下文体积测量（合成场景，仅报告真实字符与 UTF-8 
     const snap = await w.snapshot(GROUP_A, nowMs)
     const candidateTotalChars = snap.topicBlock.length + snap.lifeBlock.length
     const candidateTotalBytes = byteLen(snap.topicBlock) + byteLen(snap.lifeBlock)
-    // 基线口径只重算 QQ 旧参数（maxRounds:0, maxMessages:40）与原始 Life 默认 6 行，不改变持久数据。
-    const legacyTopic = w.buffer.build(GROUP_A, { nowMs }, { ...w.effectiveOpts(), maxRounds: 0, maxMessages: 40 })
-    const legacyBlock = legacyTopic ? modules.sandbox.formatTopicBlock(legacyTopic, 'tag') : ''
+    // 旧口径参照：不调用产品旧分支（maxRounds:0 已被硬上限收窄），直接按最近 40 条消息切片格式化作对照。
+    const legacyTopic = { entries: snap.result.entries.slice(-40) }
+    const legacyBlock = modules.sandbox.formatTopicBlock(legacyTopic, 'tag')
     const legacyRawLife = w.life.groupContext(GROUP_A)
     const legacyTotalChars = legacyBlock.length + legacyRawLife.length
     const legacyTotalBytes = byteLen(legacyBlock) + byteLen(legacyRawLife)
-    assert.equal(legacyTopic.count, 40)
+    assert.equal(legacyTopic.entries.length, 40)
     assert.equal(snap.result.count, 100)
     assert.equal(snap.lifeBlock, '')
     assert.ok(candidateTotalChars > legacyTotalChars)
