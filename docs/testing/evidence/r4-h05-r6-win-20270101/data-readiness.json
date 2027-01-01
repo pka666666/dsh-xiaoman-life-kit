@@ -1,0 +1,106 @@
+{
+  "schema": "h05-r6-win.data-readiness.v1",
+  "frozenDataCommit": "dbfd282b531c76f2461cf20a946e9ee14f59c155",
+  "freezeManifestSha256": "d1157b7e83fb4245786d1045a86c463eb82c57f83b72b3e68716334232dfb6e8",
+  "blindInputsSha256": "bd13e564afceace01021e1b14966c6b86113d57185e778c37cd426efa9b08695",
+  "groupManifestSha256": "ba820f4435c2391cf41b846bf92e153dcfa735cdd8b211563366426c88c3c7e8",
+  "licenseLedgerSha256": "271c9fecc0e5cc00b2fe729b843be0d30888293d8f75da7069ce3c88edf001ed",
+  "blindTruthSha256LocalOnly": "8b0078977d361df61116b2c3176d4fe922cd64c6fd25bfafe689eeb62988196d",
+  "counts": {
+    "freezeJsonSha256": "d1157b7e83fb4245786d1045a86c463eb82c57f83b72b3e68716334232dfb6e8",
+    "blindInputsSha256": "bd13e564afceace01021e1b14966c6b86113d57185e778c37cd426efa9b08695",
+    "groupManifestSha256": "ba820f4435c2391cf41b846bf92e153dcfa735cdd8b211563366426c88c3c7e8",
+    "licenseLedgerSha256": "271c9fecc0e5cc00b2fe729b843be0d30888293d8f75da7069ce3c88edf001ed",
+    "blindTruthSha256LocalOnly": "8b0078977d361df61116b2c3176d4fe922cd64c6fd25bfafe689eeb62988196d",
+    "inputs": 101,
+    "calibrationInputs": 33,
+    "testInputs": 68,
+    "sourceGroups": 19,
+    "groupCountsByAssetAndSplit": {
+      "mechanical": {
+        "calibration": 1,
+        "test": 0
+      },
+      "music": {
+        "calibration": 1,
+        "test": 2
+      },
+      "rain": {
+        "calibration": 3,
+        "test": 5
+      },
+      "speech": {
+        "calibration": 1,
+        "test": 2
+      },
+      "water": {
+        "calibration": 2,
+        "test": 2
+      },
+      "wind": {
+        "calibration": 0,
+        "test": 0
+      }
+    }
+  },
+  "testTruthAccess": "NOT READ by executor; no test label aggregates or test truth values included; test support below is source-group counts only from truth-free group-manifest.",
+  "planB2MinimumTargets": {
+    "calibrationGroupsPerClass": 12,
+    "testGroupsPerClass": 30,
+    "testControlledMixPairsPerSnr": 60,
+    "musicPositiveCombinationsTest": 60,
+    "musicFreeVerifiedPositiveTest": 30
+  },
+  "shortfalls": [
+    "wind: 0 calibration groups, 0 test groups (no wind source)",
+    "music: 1 calibration group, 2 test groups",
+    "speech: 1 calibration group, 2 test groups",
+    "mechanical/other: 1 calibration group, 0 test groups",
+    "rain: 3 calibration groups, 5 test groups; water: 2 calibration groups, 2 test groups",
+    "all calibration labels: reviewA pending, reviewB not assigned, adjudication pending; 0 verified absent labels for every class",
+    "overall 19 independent source groups vs plan minimum requiring dozens per class and >=60 controlled mix pairs per SNR"
+  ],
+  "reviewStatusCalibrationOnly": {
+    "reviewA": {
+      "pending-human-listener-1": 33
+    },
+    "reviewB": {
+      "not-assigned-second-listener": 33
+    },
+    "adjudication": {
+      "pending-two-listener-review": 33
+    }
+  },
+  "calibrationLabelSupport": {
+    "wind": {
+      "present": 0,
+      "absent": 0,
+      "uncertain": 33
+    },
+    "rain": {
+      "present": 13,
+      "absent": 0,
+      "uncertain": 20
+    },
+    "water": {
+      "present": 9,
+      "absent": 0,
+      "uncertain": 24
+    },
+    "speech": {
+      "present": 6,
+      "absent": 0,
+      "uncertain": 27
+    },
+    "music": {
+      "present": 18,
+      "absent": 0,
+      "uncertain": 15
+    },
+    "other": {
+      "present": 2,
+      "absent": 0,
+      "uncertain": 31
+    }
+  }
+}

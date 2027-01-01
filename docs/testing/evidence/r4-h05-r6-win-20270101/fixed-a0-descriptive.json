@@ -1,0 +1,126 @@
+{
+  "schema": "h05-r6-win.fixed-a0-descriptive.v1",
+  "note": "A0 fixed Zipformer thresholds only; no truth read; unlabeled exceedance/unconfirmed counts are NOT accuracy/precision/recall and do not establish absence of music.",
+  "phases": {
+    "calibration": {
+      "wind": {
+        "threshold": null,
+        "rowsWithScoreAtOrAboveThreshold": null,
+        "unconfirmedRows": 33,
+        "unconfirmedRate": 1.0,
+        "note": "A0 threshold null: no positive flag possible; never converted to absent"
+      },
+      "rain": {
+        "threshold": null,
+        "rowsWithScoreAtOrAboveThreshold": null,
+        "unconfirmedRows": 33,
+        "unconfirmedRate": 1.0,
+        "note": "A0 threshold null: no positive flag possible; never converted to absent"
+      },
+      "water": {
+        "threshold": 0.12311965,
+        "rowsWithScoreAtOrAboveThreshold": 16,
+        "unconfirmedRows": 17,
+        "unconfirmedRate": 0.515152,
+        "wilson95Exceedance": [
+          0.32504,
+          0.647816
+        ],
+        "note": "descriptive unlabeled exceedance only; NOT precision/recall/accuracy and NOT evidence of absence when below threshold"
+      },
+      "speech": {
+        "threshold": 0.91589057,
+        "rowsWithScoreAtOrAboveThreshold": 6,
+        "unconfirmedRows": 27,
+        "unconfirmedRate": 0.818182,
+        "wilson95Exceedance": [
+          0.086108,
+          0.343882
+        ],
+        "note": "descriptive unlabeled exceedance only; NOT precision/recall/accuracy and NOT evidence of absence when below threshold"
+      },
+      "music": {
+        "threshold": 0.35380375,
+        "rowsWithScoreAtOrAboveThreshold": 18,
+        "unconfirmedRows": 15,
+        "unconfirmedRate": 0.454545,
+        "wilson95Exceedance": [
+          0.379859,
+          0.701571
+        ],
+        "note": "descriptive unlabeled exceedance only; NOT precision/recall/accuracy and NOT evidence of absence when below threshold"
+      },
+      "other": {
+        "threshold": 0.0047237,
+        "rowsWithScoreAtOrAboveThreshold": 20,
+        "unconfirmedRows": 13,
+        "unconfirmedRate": 0.393939,
+        "wilson95Exceedance": [
+          0.436834,
+          0.753169
+        ],
+        "note": "descriptive unlabeled exceedance only; NOT precision/recall/accuracy and NOT evidence of absence when below threshold"
+      }
+    },
+    "test": {
+      "wind": {
+        "threshold": null,
+        "rowsWithScoreAtOrAboveThreshold": null,
+        "unconfirmedRows": 68,
+        "unconfirmedRate": 1.0,
+        "note": "A0 threshold null: no positive flag possible; never converted to absent"
+      },
+      "rain": {
+        "threshold": null,
+        "rowsWithScoreAtOrAboveThreshold": null,
+        "unconfirmedRows": 68,
+        "unconfirmedRate": 1.0,
+        "note": "A0 threshold null: no positive flag possible; never converted to absent"
+      },
+      "water": {
+        "threshold": 0.12311965,
+        "rowsWithScoreAtOrAboveThreshold": 21,
+        "unconfirmedRows": 47,
+        "unconfirmedRate": 0.691176,
+        "wilson95Exceedance": [
+          0.211724,
+          0.426368
+        ],
+        "note": "descriptive unlabeled exceedance only; NOT precision/recall/accuracy and NOT evidence of absence when below threshold"
+      },
+      "speech": {
+        "threshold": 0.91589057,
+        "rowsWithScoreAtOrAboveThreshold": 18,
+        "unconfirmedRows": 50,
+        "unconfirmedRate": 0.735294,
+        "wilson95Exceedance": [
+          0.174497,
+          0.380077
+        ],
+        "note": "descriptive unlabeled exceedance only; NOT precision/recall/accuracy and NOT evidence of absence when below threshold"
+      },
+      "music": {
+        "threshold": 0.35380375,
+        "rowsWithScoreAtOrAboveThreshold": 34,
+        "unconfirmedRows": 34,
+        "unconfirmedRate": 0.5,
+        "wilson95Exceedance": [
+          0.384381,
+          0.615619
+        ],
+        "note": "descriptive unlabeled exceedance only; NOT precision/recall/accuracy and NOT evidence of absence when below threshold"
+      },
+      "other": {
+        "threshold": 0.0047237,
+        "rowsWithScoreAtOrAboveThreshold": 38,
+        "unconfirmedRows": 30,
+        "unconfirmedRate": 0.441176,
+        "wilson95Exceedance": [
+          0.440819,
+          0.670538
+        ],
+        "note": "descriptive unlabeled exceedance only; NOT precision/recall/accuracy and NOT evidence of absence when below threshold"
+      }
+    }
+  }
+}

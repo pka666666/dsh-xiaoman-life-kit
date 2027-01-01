@@ -1,0 +1,1479 @@
+{
+  "schema": "h05-r6-win.resources.v1",
+  "phases": {
+    "calibration": {
+      "workers": 60,
+      "uniqueWorkerPids": 59,
+      "allComplete": true,
+      "allPidGone": true,
+      "anyTimeout": false,
+      "anyNonZeroExit": false,
+      "wallMs": 79766,
+      "freeMemMinMiB": 8019.86,
+      "coldMs": {
+        "p50": 83.5,
+        "p95": 498.1,
+        "max": 545.3
+      },
+      "maxRssMiB": {
+        "max": 288.41,
+        "p95": 209.92
+      },
+      "workerElapsedMs": {
+        "p50": 841.1,
+        "p95": 2591.6,
+        "max": 4864.4
+      },
+      "byCandidateWindow": {
+        "zipformer-small-int8-w10": {
+          "workers": 2,
+          "calls": 34,
+          "rowsScored": 33,
+          "allComplete": true,
+          "allPidGone": true,
+          "coldMs": {
+            "min": 481.8,
+            "p25": 497.675,
+            "p50": 513.55,
+            "p75": 529.425,
+            "p90": 538.95,
+            "max": 545.3
+          },
+          "workerElapsedMs": {
+            "min": 1277.2,
+            "p25": 2174.0,
+            "p50": 3070.8,
+            "p75": 3967.6,
+            "p90": 4505.68,
+            "max": 4864.4
+          },
+          "maxRssMiB": {
+            "min": 226.14,
+            "p25": 241.7075,
+            "p50": 257.275,
+            "p75": 272.8425,
+            "p90": 282.183,
+            "max": 288.41
+          },
+          "parentRssGrowthMiB": {
+            "min": 0.38,
+            "p25": 0.405,
+            "p50": 0.43,
+            "p75": 0.455,
+            "p90": 0.47,
+            "max": 0.48
+          },
+          "computeMsPerWindow": {
+            "min": 14.691,
+            "p25": 132.28025,
+            "p50": 134.752,
+            "p75": 136.35875,
+            "p90": 141.3668,
+            "max": 155.256
+          },
+          "computeMsSum": 4049.551,
+          "rtfPerWindow": {
+            "min": 0.01256,
+            "p25": 0.013356,
+            "p50": 0.013589,
+            "p75": 0.014142,
+            "p90": 0.014875,
+            "max": 0.015863
+          },
+          "freeMemMinMiB": 8395.11
+        },
+        "zipformer-small-int8-w5": {
+          "workers": 3,
+          "calls": 89,
+          "rowsScored": 33,
+          "allComplete": true,
+          "allPidGone": true,
+          "coldMs": {
+            "min": 462.3,
+            "p25": 469.45,
+            "p50": 476.6,
+            "p75": 480.8,
+            "p90": 483.32,
+            "max": 485
+          },
+          "workerElapsedMs": {
+            "min": 2591.6,
+            "p25": 2639.5,
+            "p50": 2687.4,
+            "p75": 2812.75,
+            "p90": 2887.96,
+            "max": 2938.1
+          },
+          "maxRssMiB": {
+            "min": 209.58,
+            "p25": 209.75,
+            "p50": 209.92,
+            "p75": 211.775,
+            "p90": 212.888,
+            "max": 213.63
+          },
+          "parentRssGrowthMiB": {
+            "min": 0.4,
+            "p25": 0.425,
+            "p50": 0.45,
+            "p75": 0.55,
+            "p90": 0.61,
+            "max": 0.65
+          },
+          "computeMsPerWindow": {
+            "min": 14.724,
+            "p25": 59.779,
+            "p50": 60.45,
+            "p75": 62.016,
+            "p90": 64.12,
+            "max": 74.352
+          },
+          "computeMsSum": 5274.279,
+          "rtfPerWindow": {
+            "min": 0.011729,
+            "p25": 0.011967,
+            "p50": 0.012102,
+            "p75": 0.012534,
+            "p90": 0.013208,
+            "max": 0.016335
+          },
+          "freeMemMinMiB": 8059.13
+        },
+        "zipformer-small-int8-w2": {
+          "workers": 10,
+          "calls": 258,
+          "rowsScored": 33,
+          "allComplete": true,
+          "allPidGone": true,
+          "coldMs": {
+            "min": 461.5,
+            "p25": 470.225,
+            "p50": 484.1,
+            "p75": 497.75,
+            "p90": 504.95,
+            "max": 507.2
+          },
+          "workerElapsedMs": {
+            "min": 1196.4,
+            "p25": 1609.575,
+            "p50": 1657.6,
+            "p75": 1720.775,
+            "p90": 1746.04,
+            "max": 1766.2
+          },
+          "maxRssMiB": {
+            "min": 162.29,
+            "p25": 165.3625,
+            "p50": 165.905,
+            "p75": 166.1025,
+            "p90": 166.342,
+            "max": 168.16
+          },
+          "parentRssGrowthMiB": {
+            "min": 0.38,
+            "p25": 0.4175,
+            "p50": 0.45,
+            "p75": 0.4875,
+            "p90": 0.512,
+            "max": 0.62
+          },
+          "computeMsPerWindow": {
+            "min": 14.879,
+            "p25": 24.88375,
+            "p50": 25.428,
+            "p75": 26.287,
+            "p90": 27.4995,
+            "max": 38.635
+          },
+          "computeMsSum": 6660.305,
+          "rtfPerWindow": {
+            "min": 0.012037,
+            "p25": 0.01245,
+            "p50": 0.012762,
+            "p75": 0.013174,
+            "p90": 0.0142,
+            "max": 0.019317
+          },
+          "freeMemMinMiB": 8050.03
+        },
+        "ced-tiny-int8-w10": {
+          "workers": 2,
+          "calls": 34,
+          "rowsScored": 33,
+          "allComplete": true,
+          "allPidGone": true,
+          "coldMs": {
+            "min": 78.8,
+            "p25": 80.8,
+            "p50": 82.8,
+            "p75": 84.8,
+            "p90": 86.0,
+            "max": 86.8
+          },
+          "workerElapsedMs": {
+            "min": 570.8,
+            "p25": 778.4,
+            "p50": 986.0,
+            "p75": 1193.6,
+            "p90": 1318.16,
+            "max": 1401.2
+          },
+          "maxRssMiB": {
+            "min": 95.81,
+            "p25": 102.845,
+            "p50": 109.88,
+            "p75": 116.915,
+            "p90": 121.136,
+            "max": 123.95
+          },
+          "parentRssGrowthMiB": {
+            "min": 0.27,
+            "p25": 0.34,
+            "p50": 0.41,
+            "p75": 0.48,
+            "p90": 0.522,
+            "max": 0.55
+          },
+          "computeMsPerWindow": {
+            "min": 3.363,
+            "p25": 24.8785,
+            "p50": 25.654,
+            "p75": 26.4965,
+            "p90": 27.6169,
+            "max": 33.936
+          },
+          "computeMsSum": 785.61,
+          "rtfPerWindow": {
+            "min": 0.002466,
+            "p25": 0.002561,
+            "p50": 0.002601,
+            "p75": 0.002736,
+            "p90": 0.003384,
+            "max": 0.00549
+          },
+          "freeMemMinMiB": 8231.93
+        },
+        "ced-tiny-int8-w5": {
+          "workers": 3,
+          "calls": 89,
+          "rowsScored": 33,
+          "allComplete": true,
+          "allPidGone": true,
+          "coldMs": {
+            "min": 70.3,
+            "p25": 71.25,
+            "p50": 72.2,
+            "p75": 72.2,
+            "p90": 72.2,
+            "max": 72.2
+          },
+          "workerElapsedMs": {
+            "min": 847.2,
+            "p25": 871.9,
+            "p50": 896.6,
+            "p75": 921.35,
+            "p90": 936.2,
+            "max": 946.1
+          },
+          "maxRssMiB": {
+            "min": 104.09,
+            "p25": 104.215,
+            "p50": 104.34,
+            "p75": 107.55,
+            "p90": 109.476,
+            "max": 110.76
+          },
+          "parentRssGrowthMiB": {
+            "min": 0.39,
+            "p25": 0.4,
+            "p50": 0.41,
+            "p75": 0.445,
+            "p90": 0.466,
+            "max": 0.48
+          },
+          "computeMsPerWindow": {
+            "min": 3.22,
+            "p25": 11.761,
+            "p50": 11.876,
+            "p75": 12.063,
+            "p90": 12.3136,
+            "max": 13.524
+          },
+          "computeMsSum": 1033.625,
+          "rtfPerWindow": {
+            "min": 0.002329,
+            "p25": 0.00236,
+            "p50": 0.00238,
+            "p75": 0.002425,
+            "p90": 0.002541,
+            "max": 0.003499
+          },
+          "freeMemMinMiB": 8068.47
+        },
+        "ced-tiny-int8-w2": {
+          "workers": 10,
+          "calls": 258,
+          "rowsScored": 33,
+          "allComplete": true,
+          "allPidGone": true,
+          "coldMs": {
+            "min": 73.1,
+            "p25": 73.525,
+            "p50": 74.15,
+            "p75": 74.525,
+            "p90": 78.18,
+            "max": 89.7
+          },
+          "workerElapsedMs": {
+            "min": 558.1,
+            "p25": 670.15,
+            "p50": 678.2,
+            "p75": 686.3,
+            "p90": 702.76,
+            "max": 711.4
+          },
+          "maxRssMiB": {
+            "min": 92.36,
+            "p25": 95.18,
+            "p50": 95.375,
+            "p75": 95.58,
+            "p90": 96.408,
+            "max": 98.1
+          },
+          "parentRssGrowthMiB": {
+            "min": 0.35,
+            "p25": 0.415,
+            "p50": 0.47,
+            "p75": 0.49,
+            "p90": 0.503,
+            "max": 0.53
+          },
+          "computeMsPerWindow": {
+            "min": 3.375,
+            "p25": 5.15425,
+            "p50": 5.2895,
+            "p75": 5.46075,
+            "p90": 5.7278,
+            "max": 7.67
+          },
+          "computeMsSum": 1377.208,
+          "rtfPerWindow": {
+            "min": 0.002458,
+            "p25": 0.002581,
+            "p50": 0.00265,
+            "p75": 0.002739,
+            "p90": 0.00289,
+            "max": 0.003835
+          },
+          "freeMemMinMiB": 8088.31
+        },
+        "ced-mini-int8-w10": {
+          "workers": 2,
+          "calls": 34,
+          "rowsScored": 33,
+          "allComplete": true,
+          "allPidGone": true,
+          "coldMs": {
+            "min": 78,
+            "p25": 78.825,
+            "p50": 79.65,
+            "p75": 80.475,
+            "p90": 80.97,
+            "max": 81.3
+          },
+          "workerElapsedMs": {
+            "min": 578.3,
+            "p25": 828.425,
+            "p50": 1078.55,
+            "p75": 1328.675,
+            "p90": 1478.75,
+            "max": 1578.8
+          },
+          "maxRssMiB": {
+            "min": 100.52,
+            "p25": 107.6125,
+            "p50": 114.705,
+            "p75": 121.7975,
+            "p90": 126.053,
+            "max": 128.89
+          },
+          "parentRssGrowthMiB": {
+            "min": 0.43,
+            "p25": 0.4475,
+            "p50": 0.465,
+            "p75": 0.4825,
+            "p90": 0.493,
+            "max": 0.5
+          },
+          "computeMsPerWindow": {
+            "min": 3.939,
+            "p25": 32.217,
+            "p50": 32.5535,
+            "p75": 32.87625,
+            "p90": 34.0365,
+            "max": 36.349
+          },
+          "computeMsSum": 981.111,
+          "rtfPerWindow": {
+            "min": 0.00313,
+            "p25": 0.003244,
+            "p50": 0.00327,
+            "p75": 0.003374,
+            "p90": 0.003849,
+            "max": 0.004528
+          },
+          "freeMemMinMiB": 8032.69
+        },
+        "ced-mini-int8-w5": {
+          "workers": 3,
+          "calls": 89,
+          "rowsScored": 33,
+          "allComplete": true,
+          "allPidGone": true,
+          "coldMs": {
+            "min": 76,
+            "p25": 76.15,
+            "p50": 76.3,
+            "p75": 76.8,
+            "p90": 77.1,
+            "max": 77.3
+          },
+          "workerElapsedMs": {
+            "min": 967.2,
+            "p25": 993.0,
+            "p50": 1018.8,
+            "p75": 1047.55,
+            "p90": 1064.8,
+            "max": 1076.3
+          },
+          "maxRssMiB": {
+            "min": 108.74,
+            "p25": 108.92,
+            "p50": 109.1,
+            "p75": 112.49,
+            "p90": 114.524,
+            "max": 115.88
+          },
+          "parentRssGrowthMiB": {
+            "min": 0.4,
+            "p25": 0.415,
+            "p50": 0.43,
+            "p75": 0.45,
+            "p90": 0.462,
+            "max": 0.47
+          },
+          "computeMsPerWindow": {
+            "min": 4.01,
+            "p25": 15.527,
+            "p50": 15.7,
+            "p75": 15.91,
+            "p90": 16.4754,
+            "max": 17.074
+          },
+          "computeMsSum": 1360.66,
+          "rtfPerWindow": {
+            "min": 0.003053,
+            "p25": 0.003114,
+            "p50": 0.003143,
+            "p75": 0.00319,
+            "p90": 0.003328,
+            "max": 0.004308
+          },
+          "freeMemMinMiB": 8067.1
+        },
+        "ced-mini-int8-w2": {
+          "workers": 10,
+          "calls": 258,
+          "rowsScored": 33,
+          "allComplete": true,
+          "allPidGone": true,
+          "coldMs": {
+            "min": 74.2,
+            "p25": 76.775,
+            "p50": 77.5,
+            "p75": 78.45,
+            "p90": 80.04,
+            "max": 80.4
+          },
+          "workerElapsedMs": {
+            "min": 585.9,
+            "p25": 708.25,
+            "p50": 713.5,
+            "p75": 723.325,
+            "p90": 744.87,
+            "max": 765.3
+          },
+          "maxRssMiB": {
+            "min": 96.91,
+            "p25": 99.92,
+            "p50": 100.2,
+            "p75": 100.3125,
+            "p90": 100.849,
+            "max": 102.46
+          },
+          "parentRssGrowthMiB": {
+            "min": 0.35,
+            "p25": 0.4075,
+            "p50": 0.45,
+            "p75": 0.4825,
+            "p90": 0.521,
+            "max": 0.53
+          },
+          "computeMsPerWindow": {
+            "min": 3.849,
+            "p25": 6.5615,
+            "p50": 6.7,
+            "p75": 6.94025,
+            "p90": 7.4184,
+            "max": 13.249
+          },
+          "computeMsSum": 1757.234,
+          "rtfPerWindow": {
+            "min": 0.00317,
+            "p25": 0.003284,
+            "p50": 0.003355,
+            "p75": 0.00349,
+            "p90": 0.003734,
+            "max": 0.006625
+          },
+          "freeMemMinMiB": 8042.81
+        },
+        "ced-small-int8-w10": {
+          "workers": 2,
+          "calls": 34,
+          "rowsScored": 33,
+          "allComplete": true,
+          "allPidGone": true,
+          "coldMs": {
+            "min": 84.8,
+            "p25": 86.625,
+            "p50": 88.45,
+            "p75": 90.275,
+            "p90": 91.37,
+            "max": 92.1
+          },
+          "workerElapsedMs": {
+            "min": 622.2,
+            "p25": 999.3,
+            "p50": 1376.4,
+            "p75": 1753.5,
+            "p90": 1979.76,
+            "max": 2130.6
+          },
+          "maxRssMiB": {
+            "min": 113.8,
+            "p25": 121.68,
+            "p50": 129.56,
+            "p75": 137.44,
+            "p90": 142.168,
+            "max": 145.32
+          },
+          "parentRssGrowthMiB": {
+            "min": 0.25,
+            "p25": 0.3925,
+            "p50": 0.535,
+            "p75": 0.6775,
+            "p90": 0.763,
+            "max": 0.82
+          },
+          "computeMsPerWindow": {
+            "min": 6.086,
+            "p25": 51.433,
+            "p50": 52.49,
+            "p75": 53.341,
+            "p90": 54.685,
+            "max": 56.398
+          },
+          "computeMsSum": 1569.492,
+          "rtfPerWindow": {
+            "min": 0.004918,
+            "p25": 0.005177,
+            "p50": 0.005282,
+            "p75": 0.005465,
+            "p90": 0.005952,
+            "max": 0.006466
+          },
+          "freeMemMinMiB": 8019.86
+        },
+        "ced-small-int8-w5": {
+          "workers": 3,
+          "calls": 89,
+          "rowsScored": 33,
+          "allComplete": true,
+          "allPidGone": true,
+          "coldMs": {
+            "min": 82.8,
+            "p25": 83.7,
+            "p50": 84.6,
+            "p75": 84.8,
+            "p90": 84.92,
+            "max": 85
+          },
+          "workerElapsedMs": {
+            "min": 1216.8,
+            "p25": 1233.35,
+            "p50": 1249.9,
+            "p75": 1320.25,
+            "p90": 1362.46,
+            "max": 1390.6
+          },
+          "maxRssMiB": {
+            "min": 121.14,
+            "p25": 122.22,
+            "p50": 123.3,
+            "p75": 126.48,
+            "p90": 128.388,
+            "max": 129.66
+          },
+          "parentRssGrowthMiB": {
+            "min": 0.43,
+            "p25": 0.43,
+            "p50": 0.43,
+            "p75": 0.49,
+            "p90": 0.526,
+            "max": 0.55
+          },
+          "computeMsPerWindow": {
+            "min": 5.939,
+            "p25": 24.345,
+            "p50": 24.521,
+            "p75": 24.847,
+            "p90": 25.2308,
+            "max": 26.444
+          },
+          "computeMsSum": 2123.352,
+          "rtfPerWindow": {
+            "min": 0.004803,
+            "p25": 0.004873,
+            "p50": 0.004909,
+            "p75": 0.005001,
+            "p90": 0.005143,
+            "max": 0.006296
+          },
+          "freeMemMinMiB": 8089.67
+        },
+        "ced-small-int8-w2": {
+          "workers": 10,
+          "calls": 258,
+          "rowsScored": 33,
+          "allComplete": true,
+          "allPidGone": true,
+          "coldMs": {
+            "min": 83.5,
+            "p25": 84.8,
+            "p50": 86.2,
+            "p75": 88.3,
+            "p90": 89.69,
+            "max": 96.8
+          },
+          "workerElapsedMs": {
+            "min": 631.5,
+            "p25": 826.475,
+            "p50": 830.25,
+            "p75": 842.9,
+            "p90": 852.83,
+            "max": 883.7
+          },
+          "maxRssMiB": {
+            "min": 109.23,
+            "p25": 111.74,
+            "p50": 112.02,
+            "p75": 112.5525,
+            "p90": 113.007,
+            "max": 114.42
+          },
+          "parentRssGrowthMiB": {
+            "min": 0.36,
+            "p25": 0.4325,
+            "p50": 0.505,
+            "p75": 0.5575,
+            "p90": 0.59,
+            "max": 0.59
+          },
+          "computeMsPerWindow": {
+            "min": 6.109,
+            "p25": 10.10225,
+            "p50": 10.2715,
+            "p75": 10.4725,
+            "p90": 10.8963,
+            "max": 12.31
+          },
+          "computeMsSum": 2660.109,
+          "rtfPerWindow": {
+            "min": 0.004929,
+            "p25": 0.005058,
+            "p50": 0.005138,
+            "p75": 0.005247,
+            "p90": 0.005475,
+            "max": 0.007672
+          },
+          "freeMemMinMiB": 8047.73
+        }
+      },
+      "coverageCompletionRate": {
+        "success": 60,
+        "n": 60,
+        "rate": 1.0,
+        "wilson95": [
+          0.939828,
+          1.0
+        ]
+      }
+    },
+    "test": {
+      "workers": 124,
+      "uniqueWorkerPids": 117,
+      "allComplete": true,
+      "allPidGone": true,
+      "anyTimeout": false,
+      "anyNonZeroExit": false,
+      "wallMs": 171171,
+      "freeMemMinMiB": 8351.55,
+      "coldMs": {
+        "p50": 84.8,
+        "p95": 494.5,
+        "max": 523.6
+      },
+      "maxRssMiB": {
+        "max": 293.24,
+        "p95": 210.84
+      },
+      "workerElapsedMs": {
+        "p50": 909.4,
+        "p95": 2862.7,
+        "max": 4911.2
+      },
+      "byCandidateWindow": {
+        "zipformer-small-int8-w10": {
+          "workers": 3,
+          "calls": 69,
+          "rowsScored": 68,
+          "allComplete": true,
+          "allPidGone": true,
+          "coldMs": {
+            "min": 451.7,
+            "p25": 455.25,
+            "p50": 458.8,
+            "p75": 463.65,
+            "p90": 466.56,
+            "max": 468.5
+          },
+          "workerElapsedMs": {
+            "min": 1493.2,
+            "p25": 3185.9,
+            "p50": 4878.6,
+            "p75": 4894.9,
+            "p90": 4904.68,
+            "max": 4911.2
+          },
+          "maxRssMiB": {
+            "min": 262.17,
+            "p25": 275.585,
+            "p50": 289.0,
+            "p75": 291.12,
+            "p90": 292.392,
+            "max": 293.24
+          },
+          "parentRssGrowthMiB": {
+            "min": 0.45,
+            "p25": 0.455,
+            "p50": 0.46,
+            "p75": 0.48,
+            "p90": 0.492,
+            "max": 0.5
+          },
+          "computeMsPerWindow": {
+            "min": 38.57,
+            "p25": 124.53,
+            "p50": 126.285,
+            "p75": 128.669,
+            "p90": 132.4072,
+            "max": 143.362
+          },
+          "computeMsSum": 8265.117,
+          "rtfPerWindow": {
+            "min": 0.012103,
+            "p25": 0.012466,
+            "p50": 0.012684,
+            "p75": 0.012879,
+            "p90": 0.013241,
+            "max": 0.014336
+          },
+          "freeMemMinMiB": 8562.34
+        },
+        "zipformer-small-int8-w5": {
+          "workers": 7,
+          "calls": 193,
+          "rowsScored": 68,
+          "allComplete": true,
+          "allPidGone": true,
+          "coldMs": {
+            "min": 471,
+            "p25": 474.25,
+            "p50": 490.4,
+            "p75": 503.5,
+            "p90": 516.86,
+            "max": 517.7
+          },
+          "workerElapsedMs": {
+            "min": 1374.5,
+            "p25": 2843.75,
+            "p50": 2918.2,
+            "p75": 2948.4,
+            "p90": 2973.28,
+            "max": 2977.9
+          },
+          "maxRssMiB": {
+            "min": 199.52,
+            "p25": 209.715,
+            "p50": 210.84,
+            "p75": 211.8,
+            "p90": 212.464,
+            "max": 213.07
+          },
+          "parentRssGrowthMiB": {
+            "min": 0.36,
+            "p25": 0.465,
+            "p50": 0.53,
+            "p75": 0.555,
+            "p90": 0.574,
+            "max": 0.58
+          },
+          "computeMsPerWindow": {
+            "min": 38.961,
+            "p25": 60.059,
+            "p50": 60.937,
+            "p75": 62.373,
+            "p90": 66.5754,
+            "max": 78.894
+          },
+          "computeMsSum": 11859.915,
+          "rtfPerWindow": {
+            "min": 0.011733,
+            "p25": 0.012036,
+            "p50": 0.012206,
+            "p75": 0.012571,
+            "p90": 0.013461,
+            "max": 0.015779
+          },
+          "freeMemMinMiB": 8627.99
+        },
+        "zipformer-small-int8-w2": {
+          "workers": 21,
+          "calls": 575,
+          "rowsScored": 68,
+          "allComplete": true,
+          "allPidGone": true,
+          "coldMs": {
+            "min": 453.8,
+            "p25": 468.7,
+            "p50": 477.0,
+            "p75": 490.7,
+            "p90": 506.7,
+            "max": 523.6
+          },
+          "workerElapsedMs": {
+            "min": 1537.5,
+            "p25": 1634.8,
+            "p50": 1663.1,
+            "p75": 1714.3,
+            "p90": 1726.4,
+            "max": 1770.7
+          },
+          "maxRssMiB": {
+            "min": 163.55,
+            "p25": 165.71,
+            "p50": 165.88,
+            "p75": 166.26,
+            "p90": 166.37,
+            "max": 167.32
+          },
+          "parentRssGrowthMiB": {
+            "min": 0.36,
+            "p25": 0.44,
+            "p50": 0.5,
+            "p75": 0.52,
+            "p90": 0.55,
+            "max": 0.59
+          },
+          "computeMsPerWindow": {
+            "min": 24.168,
+            "p25": 24.979,
+            "p50": 25.414,
+            "p75": 26.179,
+            "p90": 27.6866,
+            "max": 37.057
+          },
+          "computeMsSum": 14874.528,
+          "rtfPerWindow": {
+            "min": 0.012084,
+            "p25": 0.012489,
+            "p50": 0.012707,
+            "p75": 0.01309,
+            "p90": 0.013843,
+            "max": 0.018528
+          },
+          "freeMemMinMiB": 8668.01
+        },
+        "ced-tiny-int8-w10": {
+          "workers": 3,
+          "calls": 69,
+          "rowsScored": 68,
+          "allComplete": true,
+          "allPidGone": true,
+          "coldMs": {
+            "min": 71,
+            "p25": 71.75,
+            "p50": 72.5,
+            "p75": 72.75,
+            "p90": 72.9,
+            "max": 73
+          },
+          "workerElapsedMs": {
+            "min": 635,
+            "p25": 1010.55,
+            "p50": 1386.1,
+            "p75": 1398.05,
+            "p90": 1405.22,
+            "max": 1410
+          },
+          "maxRssMiB": {
+            "min": 100.73,
+            "p25": 113.29,
+            "p50": 125.85,
+            "p75": 128.17,
+            "p90": 129.562,
+            "max": 130.49
+          },
+          "parentRssGrowthMiB": {
+            "min": 0.26,
+            "p25": 0.395,
+            "p50": 0.53,
+            "p75": 0.54,
+            "p90": 0.546,
+            "max": 0.55
+          },
+          "computeMsPerWindow": {
+            "min": 7.643,
+            "p25": 24.389,
+            "p50": 24.659,
+            "p75": 25.068,
+            "p90": 25.8104,
+            "max": 29.744
+          },
+          "computeMsSum": 1624.907,
+          "rtfPerWindow": {
+            "min": 0.002398,
+            "p25": 0.002443,
+            "p50": 0.002469,
+            "p75": 0.002532,
+            "p90": 0.002722,
+            "max": 0.002974
+          },
+          "freeMemMinMiB": 8502.93
+        },
+        "ced-tiny-int8-w5": {
+          "workers": 7,
+          "calls": 193,
+          "rowsScored": 68,
+          "allComplete": true,
+          "allPidGone": true,
+          "coldMs": {
+            "min": 72.5,
+            "p25": 73.6,
+            "p50": 74.0,
+            "p75": 77.65,
+            "p90": 81.24,
+            "max": 82.2
+          },
+          "workerElapsedMs": {
+            "min": 604.3,
+            "p25": 927.65,
+            "p50": 941.5,
+            "p75": 950.25,
+            "p90": 954.22,
+            "max": 956.5
+          },
+          "maxRssMiB": {
+            "min": 96.38,
+            "p25": 105.935,
+            "p50": 106.77,
+            "p75": 107.66,
+            "p90": 109.52,
+            "max": 111.68
+          },
+          "parentRssGrowthMiB": {
+            "min": 0.38,
+            "p25": 0.385,
+            "p50": 0.4,
+            "p75": 0.455,
+            "p90": 0.476,
+            "max": 0.5
+          },
+          "computeMsPerWindow": {
+            "min": 7.661,
+            "p25": 11.87,
+            "p50": 12.009,
+            "p75": 12.171,
+            "p90": 12.5166,
+            "max": 13.42
+          },
+          "computeMsSum": 2315.519,
+          "rtfPerWindow": {
+            "min": 0.002319,
+            "p25": 0.002381,
+            "p50": 0.002406,
+            "p75": 0.00244,
+            "p90": 0.002527,
+            "max": 0.003058
+          },
+          "freeMemMinMiB": 8702.74
+        },
+        "ced-tiny-int8-w2": {
+          "workers": 21,
+          "calls": 575,
+          "rowsScored": 68,
+          "allComplete": true,
+          "allPidGone": true,
+          "coldMs": {
+            "min": 72.4,
+            "p25": 74.4,
+            "p50": 78.2,
+            "p75": 83.6,
+            "p90": 90.5,
+            "max": 105.4
+          },
+          "workerElapsedMs": {
+            "min": 645.7,
+            "p25": 682.5,
+            "p50": 697.6,
+            "p75": 713.0,
+            "p90": 740.5,
+            "max": 780.7
+          },
+          "maxRssMiB": {
+            "min": 93.17,
+            "p25": 95.26,
+            "p50": 95.61,
+            "p75": 95.85,
+            "p90": 96.06,
+            "max": 96.46
+          },
+          "parentRssGrowthMiB": {
+            "min": 0.32,
+            "p25": 0.41,
+            "p50": 0.44,
+            "p75": 0.47,
+            "p90": 0.49,
+            "max": 0.54
+          },
+          "computeMsPerWindow": {
+            "min": 4.877,
+            "p25": 5.203,
+            "p50": 5.382,
+            "p75": 5.6425,
+            "p90": 6.1744,
+            "max": 9.647
+          },
+          "computeMsSum": 3185.13,
+          "rtfPerWindow": {
+            "min": 0.002438,
+            "p25": 0.002602,
+            "p50": 0.002691,
+            "p75": 0.002821,
+            "p90": 0.003087,
+            "max": 0.004824
+          },
+          "freeMemMinMiB": 8519.71
+        },
+        "ced-mini-int8-w10": {
+          "workers": 3,
+          "calls": 69,
+          "rowsScored": 68,
+          "allComplete": true,
+          "allPidGone": true,
+          "coldMs": {
+            "min": 75.4,
+            "p25": 76.25,
+            "p50": 77.1,
+            "p75": 77.3,
+            "p90": 77.42,
+            "max": 77.5
+          },
+          "workerElapsedMs": {
+            "min": 681.9,
+            "p25": 1145.75,
+            "p50": 1609.6,
+            "p75": 1623.45,
+            "p90": 1631.76,
+            "max": 1637.3
+          },
+          "maxRssMiB": {
+            "min": 105.9,
+            "p25": 118.505,
+            "p50": 131.11,
+            "p75": 133.33,
+            "p90": 134.662,
+            "max": 135.55
+          },
+          "parentRssGrowthMiB": {
+            "min": 0.34,
+            "p25": 0.385,
+            "p50": 0.43,
+            "p75": 0.46,
+            "p90": 0.478,
+            "max": 0.49
+          },
+          "computeMsPerWindow": {
+            "min": 9.849,
+            "p25": 31.917,
+            "p50": 32.37,
+            "p75": 32.656,
+            "p90": 32.964,
+            "max": 34.498
+          },
+          "computeMsSum": 2100.343,
+          "rtfPerWindow": {
+            "min": 0.00309,
+            "p25": 0.003198,
+            "p50": 0.003244,
+            "p75": 0.003269,
+            "p90": 0.003321,
+            "max": 0.003567
+          },
+          "freeMemMinMiB": 8510.98
+        },
+        "ced-mini-int8-w5": {
+          "workers": 7,
+          "calls": 193,
+          "rowsScored": 68,
+          "allComplete": true,
+          "allPidGone": true,
+          "coldMs": {
+            "min": 74.6,
+            "p25": 75.95,
+            "p50": 76.2,
+            "p75": 77.0,
+            "p90": 79.58,
+            "max": 83.3
+          },
+          "workerElapsedMs": {
+            "min": 636.4,
+            "p25": 1035.4,
+            "p50": 1057.7,
+            "p75": 1065.35,
+            "p90": 1072.42,
+            "max": 1073.8
+          },
+          "maxRssMiB": {
+            "min": 100.92,
+            "p25": 110.545,
+            "p50": 110.96,
+            "p75": 112.17,
+            "p90": 113.024,
+            "max": 113.78
+          },
+          "parentRssGrowthMiB": {
+            "min": 0.28,
+            "p25": 0.355,
+            "p50": 0.39,
+            "p75": 0.435,
+            "p90": 0.448,
+            "max": 0.46
+          },
+          "computeMsPerWindow": {
+            "min": 9.756,
+            "p25": 15.436,
+            "p50": 15.591,
+            "p75": 15.79,
+            "p90": 16.1902,
+            "max": 18.018
+          },
+          "computeMsSum": 2999.097,
+          "rtfPerWindow": {
+            "min": 0.003028,
+            "p25": 0.003089,
+            "p50": 0.00312,
+            "p75": 0.003162,
+            "p90": 0.003255,
+            "max": 0.003611
+          },
+          "freeMemMinMiB": 8708.25
+        },
+        "ced-mini-int8-w2": {
+          "workers": 21,
+          "calls": 575,
+          "rowsScored": 68,
+          "allComplete": true,
+          "allPidGone": true,
+          "coldMs": {
+            "min": 75.4,
+            "p25": 77.5,
+            "p50": 78.5,
+            "p75": 79.4,
+            "p90": 81.7,
+            "max": 105.8
+          },
+          "workerElapsedMs": {
+            "min": 683.7,
+            "p25": 720.4,
+            "p50": 725.2,
+            "p75": 743.9,
+            "p90": 748.9,
+            "max": 767.3
+          },
+          "maxRssMiB": {
+            "min": 97.59,
+            "p25": 99.92,
+            "p50": 100.1,
+            "p75": 100.42,
+            "p90": 100.63,
+            "max": 100.91
+          },
+          "parentRssGrowthMiB": {
+            "min": 0.36,
+            "p25": 0.38,
+            "p50": 0.43,
+            "p75": 0.48,
+            "p90": 0.5,
+            "max": 0.52
+          },
+          "computeMsPerWindow": {
+            "min": 6.272,
+            "p25": 6.598,
+            "p50": 6.739,
+            "p75": 6.979,
+            "p90": 7.3754,
+            "max": 9.267
+          },
+          "computeMsSum": 3937.927,
+          "rtfPerWindow": {
+            "min": 0.003136,
+            "p25": 0.003299,
+            "p50": 0.00337,
+            "p75": 0.003489,
+            "p90": 0.003688,
+            "max": 0.004633
+          },
+          "freeMemMinMiB": 8637.68
+        },
+        "ced-small-int8-w10": {
+          "workers": 3,
+          "calls": 69,
+          "rowsScored": 68,
+          "allComplete": true,
+          "allPidGone": true,
+          "coldMs": {
+            "min": 83.2,
+            "p25": 85.7,
+            "p50": 88.2,
+            "p75": 88.7,
+            "p90": 89.0,
+            "max": 89.2
+          },
+          "workerElapsedMs": {
+            "min": 786.2,
+            "p25": 1512.65,
+            "p50": 2239.1,
+            "p75": 2248.9,
+            "p90": 2254.78,
+            "max": 2258.7
+          },
+          "maxRssMiB": {
+            "min": 119.82,
+            "p25": 132.38,
+            "p50": 144.94,
+            "p75": 147.92,
+            "p90": 149.708,
+            "max": 150.9
+          },
+          "parentRssGrowthMiB": {
+            "min": 0.3,
+            "p25": 0.42,
+            "p50": 0.54,
+            "p75": 0.56,
+            "p90": 0.572,
+            "max": 0.58
+          },
+          "computeMsPerWindow": {
+            "min": 15.199,
+            "p25": 51.833,
+            "p50": 52.19,
+            "p75": 52.916,
+            "p90": 53.8978,
+            "max": 57.425
+          },
+          "computeMsSum": 3400.342,
+          "rtfPerWindow": {
+            "min": 0.004769,
+            "p25": 0.005187,
+            "p50": 0.005241,
+            "p75": 0.005297,
+            "p90": 0.00539,
+            "max": 0.005742
+          },
+          "freeMemMinMiB": 8536.82
+        },
+        "ced-small-int8-w5": {
+          "workers": 7,
+          "calls": 193,
+          "rowsScored": 68,
+          "allComplete": true,
+          "allPidGone": true,
+          "coldMs": {
+            "min": 84.6,
+            "p25": 85.05,
+            "p50": 86.4,
+            "p75": 87.05,
+            "p90": 87.34,
+            "max": 87.7
+          },
+          "workerElapsedMs": {
+            "min": 718.9,
+            "p25": 1350.95,
+            "p50": 1370.7,
+            "p75": 1380.9,
+            "p90": 1390.94,
+            "max": 1402.1
+          },
+          "maxRssMiB": {
+            "min": 115.28,
+            "p25": 124.315,
+            "p50": 125.49,
+            "p75": 127.145,
+            "p90": 128.112,
+            "max": 128.31
+          },
+          "parentRssGrowthMiB": {
+            "min": 0.4,
+            "p25": 0.485,
+            "p50": 0.53,
+            "p75": 0.57,
+            "p90": 0.616,
+            "max": 0.67
+          },
+          "computeMsPerWindow": {
+            "min": 15.288,
+            "p25": 24.836,
+            "p50": 25.139,
+            "p75": 25.546,
+            "p90": 26.4302,
+            "max": 29.965
+          },
+          "computeMsSum": 4848.455,
+          "rtfPerWindow": {
+            "min": 0.004797,
+            "p25": 0.00497,
+            "p50": 0.005031,
+            "p75": 0.005121,
+            "p90": 0.005308,
+            "max": 0.005993
+          },
+          "freeMemMinMiB": 8683.36
+        },
+        "ced-small-int8-w2": {
+          "workers": 21,
+          "calls": 575,
+          "rowsScored": 68,
+          "allComplete": true,
+          "allPidGone": true,
+          "coldMs": {
+            "min": 83.3,
+            "p25": 87.2,
+            "p50": 90.7,
+            "p75": 103.2,
+            "p90": 112.8,
+            "max": 150.4
+          },
+          "workerElapsedMs": {
+            "min": 768.2,
+            "p25": 865.5,
+            "p50": 900.4,
+            "p75": 923.0,
+            "p90": 1012.1,
+            "max": 1039.4
+          },
+          "maxRssMiB": {
+            "min": 110.04,
+            "p25": 111.87,
+            "p50": 112.29,
+            "p75": 112.38,
+            "p90": 112.43,
+            "max": 112.82
+          },
+          "parentRssGrowthMiB": {
+            "min": 0.36,
+            "p25": 0.42,
+            "p50": 0.46,
+            "p75": 0.52,
+            "p90": 0.53,
+            "max": 0.62
+          },
+          "computeMsPerWindow": {
+            "min": 9.781,
+            "p25": 10.3585,
+            "p50": 10.844,
+            "p75": 12.097,
+            "p90": 13.7258,
+            "max": 30.972
+          },
+          "computeMsSum": 6703.221,
+          "rtfPerWindow": {
+            "min": 0.00489,
+            "p25": 0.005179,
+            "p50": 0.005422,
+            "p75": 0.006049,
+            "p90": 0.006863,
+            "max": 0.015486
+          },
+          "freeMemMinMiB": 8351.55
+        }
+      },
+      "coverageCompletionRate": {
+        "success": 124,
+        "n": 124,
+        "rate": 1.0,
+        "wilson95": [
+          0.969951,
+          1.0
+        ]
+      }
+    }
+  },
+  "timeoutTest": {
+    "candidate": "zipformer-small-int8",
+    "windowSeconds": 10,
+    "threads": 1,
+    "exitCode": null,
+    "signal": "SIGTERM",
+    "killedByTimeout": true,
+    "pidGone": true,
+    "rowsScored": 4,
+    "rowsRequested": 20,
+    "coverageComplete": false,
+    "complete": false,
+    "partialOutputDiscarded": true,
+    "outputErrors": [
+      "missing-rows:16"
+    ],
+    "elapsedMs": 1338.1,
+    "scoresFilePresentAfterKill": false
+  },
+  "budgetAssessment": {
+    "threadsFixed": 1,
+    "maxCallsPerWorker": 32,
+    "workerTtlSeconds": 60,
+    "maxObservedCallsPerWorker": 32,
+    "maxRssMiB": 293.24,
+    "rssSoftLimitMiB": 512,
+    "rssSoftLimitExceeded": false,
+    "freeMemMinMiB": 8019.86,
+    "freeMemoryGateMiB": 2048,
+    "freeMemoryGateBreached": false,
+    "maxComputeMsPerWindow": 155.256,
+    "perWindowHardTimeoutSecondsPolicy": 5,
+    "perWindowHardTimeoutEnforcedByFixedRunner": false,
+    "perWindowHardTimeoutNote": "Fixed a8f8621 runner kills only at worker TTL (hard TTL test verified with TTL=1s); blocking native per-window compute is not independently killable at 5s. Measured max window compute is far below 5s, recorded as observation, not enforcement.",
+    "workerTtlHardTimeoutVerified": true
+  }
+}

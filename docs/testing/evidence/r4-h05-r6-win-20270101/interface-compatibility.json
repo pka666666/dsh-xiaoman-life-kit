@@ -1,0 +1,20 @@
+{
+  "r6TruthSchema": {
+    "rejected": true,
+    "code": "truth-labels-invalid",
+    "message": "truth expectedLabels invalid for SYNTH_ONLY"
+  },
+  "r6InputSchema": {
+    "rejected": true,
+    "message": "blind manifest has disallowed top-level field: inputs"
+  },
+  "r5ExtraField": {
+    "rejected": true,
+    "message": "blind row SYNTH_ONLY has disallowed field: split"
+  },
+  "r5AdaptedShape": {
+    "accepted": true,
+    "rows": 1
+  },
+  "note": "Synthetic schema-only probes; no real truth or audio read."
+}

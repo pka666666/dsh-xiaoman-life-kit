@@ -1,0 +1,157 @@
+MERGED test zipformer-small-int8 w10: rows=68 bytes=439902 sha256=880b7be194570700
+MERGED test ced-tiny-int8 w10: rows=68 bytes=332096 sha256=3f5bc3359c0d3245
+MERGED test ced-mini-int8 w10: rows=68 bytes=309908 sha256=a6104bf71b1df0e6
+MERGED test ced-small-int8 w10: rows=68 bytes=456577 sha256=3ac5328cd016b30e
+MERGED test zipformer-small-int8 w5: rows=68 bytes=1185666 sha256=e8a0c7a377a3d3c3
+MERGED test ced-tiny-int8 w5: rows=68 bytes=900413 sha256=a55bef5a33e957c1
+MERGED test ced-mini-int8 w5: rows=68 bytes=835559 sha256=2dc1e5b38822db33
+MERGED test ced-small-int8 w5: rows=68 bytes=1242475 sha256=63abfc6525499e7c
+MERGED test zipformer-small-int8 w2: rows=68 bytes=3509606 sha256=c81995ba0bda0318
+MERGED test ced-tiny-int8 w2: rows=68 bytes=2714676 sha256=49886af63e502069
+MERGED test ced-mini-int8 w2: rows=68 bytes=2547458 sha256=6e6d9b8660600bd1
+MERGED test ced-small-int8 w2: rows=68 bytes=3656573 sha256=a591cf66a9a44550
+{
+  "schema": "h05-r6-win.phase-summary.v1",
+  "phase": "test",
+  "startedAt": "2027-01-01T05:21:18.720Z",
+  "finishedAt": "2027-01-01T05:24:09.891Z",
+  "wallMs": 171171,
+  "host": {
+    "platform": "win32",
+    "arch": "x64",
+    "release": "10.0.26100",
+    "node": "v22.23.4",
+    "cpuModel": "Intel(R) Core(TM) i5-14600KF",
+    "logicalCpus": 20,
+    "totalMemGiB": 31.79
+  },
+  "budget": {
+    "threads": 1,
+    "maxCallsPerWorker": 32,
+    "workerTtlSeconds": 60,
+    "freeMemGateGiB": 2,
+    "perWindowHardTimeoutSeconds": 5
+  },
+  "workers": 124,
+  "workerPidsUnique": 117,
+  "allComplete": true,
+  "allPidGone": true,
+  "anyTimeout": false,
+  "anyNonZeroExit": false,
+  "freeMemMinMiB": 8351.55,
+  "coldMs": {
+    "p50": 84.8,
+    "p95": 494.5,
+    "max": 523.6
+  },
+  "maxRssMiB": {
+    "max": 293.24,
+    "p95": 210.84
+  },
+  "workerElapsedMs": {
+    "p50": 909.4,
+    "p95": 2862.7,
+    "max": 4911.2
+  },
+  "parentRssGrowthMiB": {
+    "max": 0.67
+  },
+  "scores": [
+    {
+      "candidate": "zipformer-small-int8",
+      "windowSeconds": 10,
+      "file": "scores-zipformer-small-int8-t1-w10.jsonl",
+      "bytes": 439902,
+      "sha256": "880b7be19457070016068c1a8a7c4693d98cec3edb85600e77e5ea480c0ead6e",
+      "rows": 68
+    },
+    {
+      "candidate": "ced-tiny-int8",
+      "windowSeconds": 10,
+      "file": "scores-ced-tiny-int8-t1-w10.jsonl",
+      "bytes": 332096,
+      "sha256": "3f5bc3359c0d324533ff839f89a6a8b142dea7787c8e5a844d08bb712f7e77a3",
+      "rows": 68
+    },
+    {
+      "candidate": "ced-mini-int8",
+      "windowSeconds": 10,
+      "file": "scores-ced-mini-int8-t1-w10.jsonl",
+      "bytes": 309908,
+      "sha256": "a6104bf71b1df0e61d1b6519bf4a4af47dc54494fbbad6f8ef131b5c700470c6",
+      "rows": 68
+    },
+    {
+      "candidate": "ced-small-int8",
+      "windowSeconds": 10,
+      "file": "scores-ced-small-int8-t1-w10.jsonl",
+      "bytes": 456577,
+      "sha256": "3ac5328cd016b30e1881fe2ecc64e8c025b4fc7c3bfd2e6f05f62fb49386075e",
+      "rows": 68
+    },
+    {
+      "candidate": "zipformer-small-int8",
+      "windowSeconds": 5,
+      "file": "scores-zipformer-small-int8-t1-w5.jsonl",
+      "bytes": 1185666,
+      "sha256": "e8a0c7a377a3d3c36494441fdb259600ee7860d8bfb81f0bdc6761827abbd915",
+      "rows": 68
+    },
+    {
+      "candidate": "ced-tiny-int8",
+      "windowSeconds": 5,
+      "file": "scores-ced-tiny-int8-t1-w5.jsonl",
+      "bytes": 900413,
+      "sha256": "a55bef5a33e957c1ba8087e639a979aa47b61c641111294d64282c331534b9d5",
+      "rows": 68
+    },
+    {
+      "candidate": "ced-mini-int8",
+      "windowSeconds": 5,
+      "file": "scores-ced-mini-int8-t1-w5.jsonl",
+      "bytes": 835559,
+      "sha256": "2dc1e5b38822db3397e8690a98593b90cf168af032ab4d4db718b15a98045ae1",
+      "rows": 68
+    },
+    {
+      "candidate": "ced-small-int8",
+      "windowSeconds": 5,
+      "file": "scores-ced-small-int8-t1-w5.jsonl",
+      "bytes": 1242475,
+      "sha256": "63abfc6525499e7c6e153124a7b67211dbea9802b26427746811772167aa6435",
+      "rows": 68
+    },
+    {
+      "candidate": "zipformer-small-int8",
+      "windowSeconds": 2,
+      "file": "scores-zipformer-small-int8-t1-w2.jsonl",
+      "bytes": 3509606,
+      "sha256": "c81995ba0bda0318ae98892d4fc3b71943a726322da2e6eeabee9a7efa3cf759",
+      "rows": 68
+    },
+    {
+      "candidate": "ced-tiny-int8",
+      "windowSeconds": 2,
+      "file": "scores-ced-tiny-int8-t1-w2.jsonl",
+      "bytes": 2714676,
+      "sha256": "49886af63e502069ce3be567a746e218decba7f3c21dd48dcebc3b2b80472b10",
+      "rows": 68
+    },
+    {
+      "candidate": "ced-mini-int8",
+      "windowSeconds": 2,
+      "file": "scores-ced-mini-int8-t1-w2.jsonl",
+      "bytes": 2547458,
+      "sha256": "6e6d9b8660600bd110a9789182d3fffa15b4f1a816df5412b075a6a623edd4cd",
+      "rows": 68
+    },
+    {
+      "candidate": "ced-small-int8",
+      "windowSeconds": 2,
+      "file": "scores-ced-small-int8-t1-w2.jsonl",
+      "bytes": 3656573,
+      "sha256": "a591cf66a9a44550e00fe5c5c408e1f7d2fa74767458f368bee5819a82f9e6fb",
+      "rows": 68
+    }
+  ]
+}

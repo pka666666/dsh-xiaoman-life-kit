@@ -1,0 +1,200 @@
+{
+  "schema": "h05-r6-win.full-scores-index.v1",
+  "note": "Full 527-d per-window scores, gzip-compressed with deterministic mtime=0; no truth and no raw audio. Raw hashes match frozen-scores-sha256.json.",
+  "files": [
+    {
+      "phase": "calibration",
+      "file": "calibration/scores-ced-mini-int8-t1-w10.jsonl.gz",
+      "rawBytes": 153510,
+      "rawSha256": "e9a5984d5876f1ae8470437b610eb307e88a5ab38ce4a92637da063363aa6cc3",
+      "gzBytes": 33305,
+      "gzSha256": "745b3ea8f91a3700bec5e6d38acd3cfcaa166a7311f085fa13c0e72a9b969e48"
+    },
+    {
+      "phase": "calibration",
+      "file": "calibration/scores-ced-mini-int8-t1-w2.jsonl.gz",
+      "rawBytes": 1131238,
+      "rawSha256": "ca3ecb752787f222ced7cf3dd6431821301110ac1c88ab33183025806fbf341c",
+      "gzBytes": 256462,
+      "gzSha256": "16c7a2f5a72238bb38359b224c68b75339ee9637a78e4c088ba5d89d1145d643"
+    },
+    {
+      "phase": "calibration",
+      "file": "calibration/scores-ced-mini-int8-t1-w5.jsonl.gz",
+      "rawBytes": 390418,
+      "rawSha256": "4c33beb69f35d91264f30550e9e7cf64f4e85248b4cb20e8913212f7d7d3279b",
+      "gzBytes": 84559,
+      "gzSha256": "b4b8f586d9bf8f338f61271d9a7d1cc7b0ad01a9f8eb1052225c52bbe4f50162"
+    },
+    {
+      "phase": "calibration",
+      "file": "calibration/scores-ced-small-int8-t1-w10.jsonl.gz",
+      "rawBytes": 223420,
+      "rawSha256": "451ca27600ebd00bb65151933845168f924412042b48e79aec1c72d87d100cd3",
+      "gzBytes": 48453,
+      "gzSha256": "184381c5c9f2ba8eba729adafa264b3d1d699a13a62d9b180b041e10b0a06deb"
+    },
+    {
+      "phase": "calibration",
+      "file": "calibration/scores-ced-small-int8-t1-w2.jsonl.gz",
+      "rawBytes": 1644838,
+      "rawSha256": "d3738ef05c3dc1b89af92e4dcb48d6b7485c7f5a7e1cf99a33d7e05787b2e37f",
+      "gzBytes": 367819,
+      "gzSha256": "6a5d08fb4ced23080f63c3d4b6bd5df765b55e3682b3fba2d08feea655f2a75b"
+    },
+    {
+      "phase": "calibration",
+      "file": "calibration/scores-ced-small-int8-t1-w5.jsonl.gz",
+      "rawBytes": 571866,
+      "rawSha256": "8ff3c530a0ac4322e5418a7910765ea4573df3775fc36ce4dce952e4d3972eb2",
+      "gzBytes": 123312,
+      "gzSha256": "e66bd0af08ac964990d2eb3b1a0544779cd079d0fd11187aadbdda92ff3a20c8"
+    },
+    {
+      "phase": "calibration",
+      "file": "calibration/scores-ced-tiny-int8-t1-w10.jsonl.gz",
+      "rawBytes": 165038,
+      "rawSha256": "0a667054945c678a206c2393d093df15eba15dd0134a8fd225d3ef70de31ef07",
+      "gzBytes": 36958,
+      "gzSha256": "21f467ae9705f6d412e2db59c52ed781213311edeaafc94811bbfab113807831"
+    },
+    {
+      "phase": "calibration",
+      "file": "calibration/scores-ced-tiny-int8-t1-w2.jsonl.gz",
+      "rawBytes": 1214245,
+      "rawSha256": "8d98355acddab5f780b4f2567657a01f7427c3c464480851581a232a6ab9a1cb",
+      "gzBytes": 283639,
+      "gzSha256": "27bd5caf04c5bf9d800f0e721dd892fee618bf07f6a85d851f4e30d0bb276914"
+    },
+    {
+      "phase": "calibration",
+      "file": "calibration/scores-ced-tiny-int8-t1-w5.jsonl.gz",
+      "rawBytes": 418757,
+      "rawSha256": "7898f21f9b941c867e8328aeda6aa673f899f47233b64c7b7089e236b2869183",
+      "gzBytes": 93485,
+      "gzSha256": "ee9c2185202e8b0a5f9ff70447908916d6458e4c75a7cefd76bf273e2fbd2ec1"
+    },
+    {
+      "phase": "calibration",
+      "file": "calibration/scores-zipformer-small-int8-t1-w10.jsonl.gz",
+      "rawBytes": 214824,
+      "rawSha256": "1b8e0e251b89f615b0b3c12e790f6703931a6b98ca266c81597282612652fd05",
+      "gzBytes": 50579,
+      "gzSha256": "247a48f01fb73a1e777542623f861c159fb5daa0204b25ed79c30fd81b9ce4d7"
+    },
+    {
+      "phase": "calibration",
+      "file": "calibration/scores-zipformer-small-int8-t1-w2.jsonl.gz",
+      "rawBytes": 1579671,
+      "rawSha256": "b279ca9d8dec604adcfd98c58f6bbcd75eff1196f1c4475bd99d3028ff84b45f",
+      "gzBytes": 388151,
+      "gzSha256": "0ecb230b7deb5dbd59ee5923073802415d078c2947c4813bf1847076b9cf2e4a"
+    },
+    {
+      "phase": "calibration",
+      "file": "calibration/scores-zipformer-small-int8-t1-w5.jsonl.gz",
+      "rawBytes": 548333,
+      "rawSha256": "5d383246034b5947f855ffa209cb1f5aa18e01ee2c0ac74b54679500020ec3c1",
+      "gzBytes": 130681,
+      "gzSha256": "7602c7aefd15e76c4faede28b24175614ae0d465762088797e8ed509f4738f7b"
+    },
+    {
+      "phase": "test",
+      "file": "test/scores-ced-mini-int8-t1-w10.jsonl.gz",
+      "rawBytes": 309908,
+      "rawSha256": "a6104bf71b1df0e61d1b6519bf4a4af47dc54494fbbad6f8ef131b5c700470c6",
+      "gzBytes": 65826,
+      "gzSha256": "dc51b43cc18a277e81d7b80c5c047245aec25168afdaf13b057cdaeb74fde3c5"
+    },
+    {
+      "phase": "test",
+      "file": "test/scores-ced-mini-int8-t1-w2.jsonl.gz",
+      "rawBytes": 2547458,
+      "rawSha256": "6e6d9b8660600bd110a9789182d3fffa15b4f1a816df5412b075a6a623edd4cd",
+      "gzBytes": 578622,
+      "gzSha256": "61681c7ce3cba6667a15ab151f9633cf1605a394e7669be6ca2beb0b859f8341"
+    },
+    {
+      "phase": "test",
+      "file": "test/scores-ced-mini-int8-t1-w5.jsonl.gz",
+      "rawBytes": 835559,
+      "rawSha256": "2dc1e5b38822db3397e8690a98593b90cf168af032ab4d4db718b15a98045ae1",
+      "gzBytes": 180563,
+      "gzSha256": "79346fadc1914b8bf25172c8959ca04ecf9864d372c6ee90f9146f6071686166"
+    },
+    {
+      "phase": "test",
+      "file": "test/scores-ced-small-int8-t1-w10.jsonl.gz",
+      "rawBytes": 456577,
+      "rawSha256": "3ac5328cd016b30e1881fe2ecc64e8c025b4fc7c3bfd2e6f05f62fb49386075e",
+      "gzBytes": 96475,
+      "gzSha256": "9a5795924457a830e46d127c6e9a1144017f8ba6336541400ee157f8b1e7871f"
+    },
+    {
+      "phase": "test",
+      "file": "test/scores-ced-small-int8-t1-w2.jsonl.gz",
+      "rawBytes": 3656573,
+      "rawSha256": "a591cf66a9a44550e00fe5c5c408e1f7d2fa74767458f368bee5819a82f9e6fb",
+      "gzBytes": 807744,
+      "gzSha256": "39edecbad3f54c7005c40595d967318197e2df37dd67af1910ee9798e2066250"
+    },
+    {
+      "phase": "test",
+      "file": "test/scores-ced-small-int8-t1-w5.jsonl.gz",
+      "rawBytes": 1242475,
+      "rawSha256": "63abfc6525499e7c6e153124a7b67211dbea9802b26427746811772167aa6435",
+      "gzBytes": 267004,
+      "gzSha256": "5750ba01ffcc399dbfcc06eb930d50128403220673a40f8b9eddbc914add8f5e"
+    },
+    {
+      "phase": "test",
+      "file": "test/scores-ced-tiny-int8-t1-w10.jsonl.gz",
+      "rawBytes": 332096,
+      "rawSha256": "3f5bc3359c0d324533ff839f89a6a8b142dea7787c8e5a844d08bb712f7e77a3",
+      "gzBytes": 72727,
+      "gzSha256": "89330c092ef3c37ec3f19af8e4074be5edafa21d961debd379d03aeda22fb61a"
+    },
+    {
+      "phase": "test",
+      "file": "test/scores-ced-tiny-int8-t1-w2.jsonl.gz",
+      "rawBytes": 2714676,
+      "rawSha256": "49886af63e502069ce3be567a746e218decba7f3c21dd48dcebc3b2b80472b10",
+      "gzBytes": 630861,
+      "gzSha256": "5c98e07aa7a853c8700fd316e5daf1313b825933af612275548e4ec573adc6d4"
+    },
+    {
+      "phase": "test",
+      "file": "test/scores-ced-tiny-int8-t1-w5.jsonl.gz",
+      "rawBytes": 900413,
+      "rawSha256": "a55bef5a33e957c1ba8087e639a979aa47b61c641111294d64282c331534b9d5",
+      "gzBytes": 201360,
+      "gzSha256": "c61d7c28b2f84f3cc344c13ce7601243be9927a8dc6acc71027264ce9d6d9920"
+    },
+    {
+      "phase": "test",
+      "file": "test/scores-zipformer-small-int8-t1-w10.jsonl.gz",
+      "rawBytes": 439902,
+      "rawSha256": "880b7be19457070016068c1a8a7c4693d98cec3edb85600e77e5ea480c0ead6e",
+      "gzBytes": 100782,
+      "gzSha256": "9d2a73f7074b8bbbd20faf482dadb8f0e1325dc9b38b3b837eef5c0dd3ae51b7"
+    },
+    {
+      "phase": "test",
+      "file": "test/scores-zipformer-small-int8-t1-w2.jsonl.gz",
+      "rawBytes": 3509606,
+      "rawSha256": "c81995ba0bda0318ae98892d4fc3b71943a726322da2e6eeabee9a7efa3cf759",
+      "gzBytes": 851514,
+      "gzSha256": "46c83d2ee1ec6feecde264f6fb8020863bc29ddacad8b224e741bb4e5274cef8"
+    },
+    {
+      "phase": "test",
+      "file": "test/scores-zipformer-small-int8-t1-w5.jsonl.gz",
+      "rawBytes": 1185666,
+      "rawSha256": "e8a0c7a377a3d3c36494441fdb259600ee7860d8bfb81f0bdc6761827abbd915",
+      "gzBytes": 279237,
+      "gzSha256": "84b8d33aed22aa3a78a4ae9980e145f4fbf2bb1b5efc5ace4487a3455f3cd552"
+    }
+  ],
+  "totalRawBytes": 26387067,
+  "totalGzBytes": 6030118
+}

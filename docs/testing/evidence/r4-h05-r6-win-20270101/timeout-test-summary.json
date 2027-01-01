@@ -1,0 +1,50 @@
+{
+  "schema": "h05-r5.compare-summary.v2",
+  "researchOnly": true,
+  "simulationOnly": false,
+  "host": {
+    "platform": "win32",
+    "node": "v22.23.4",
+    "cpus": 20,
+    "totalMemGiB": 31.8
+  },
+  "manifestSha256": "4c86320c95106c40dc2ef39e92338db0d845a9a1a63e4d514c13a0ecfd1aff4c",
+  "plannedWindowCalls": 21,
+  "options": {
+    "candidates": [
+      "zipformer-small-int8"
+    ],
+    "threads": [
+      1
+    ],
+    "windowSeconds": 10,
+    "maxCallsPerWorker": 32,
+    "workerTtlSeconds": 1
+  },
+  "runs": [
+    {
+      "candidate": "zipformer-small-int8",
+      "threads": 1,
+      "windowSeconds": 10,
+      "tag": "zipformer-small-int8-t1-w10",
+      "exitCode": null,
+      "signal": "SIGTERM",
+      "killedByTimeout": true,
+      "pidGone": true,
+      "workerPid": 40380,
+      "rowsScored": 4,
+      "rowsRequested": 20,
+      "coverageComplete": false,
+      "complete": false,
+      "partialOutputDiscarded": true,
+      "outputErrors": [
+        "missing-rows:16"
+      ],
+      "elapsedMs": 1338.1,
+      "parentRssGrowthMiB": 0.4,
+      "worker": null,
+      "stderrTail": ""
+    }
+  ],
+  "complete": false
+}

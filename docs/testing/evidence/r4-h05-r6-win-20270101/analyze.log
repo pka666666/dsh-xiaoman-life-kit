@@ -1,0 +1,15 @@
+{
+  "scoreFiles": 24,
+  "rows": 1212,
+  "windows": 4872,
+  "partialWindows": 124,
+  "fullScoreValuesChecked": 2567544,
+  "anomalies": 0,
+  "calWorkers": 60,
+  "testWorkers": 124,
+  "testWallMs": 171171,
+  "maxRssMiB": 293.24,
+  "freeMemMinMiB": 8019.86,
+  "maxComputeMsPerWindow": 155.256,
+  "timeoutKilled": true
+}
