@@ -17,10 +17,11 @@
  */
 import { formatClock, indentPlainBody, sanitizeNickname } from './chat.js';
 
-/** 缺省参数（bridge 侧缺字段时逐项兜底）。 */
+/** 缺省参数（bridge 侧缺字段时逐项兜底）。maxRounds 是锁定硬上限：本群最近 20 轮。 */
+export const GROUP_TOPIC_MAX_ROUNDS = 20;
 export const GROUP_TOPIC_DEFAULTS = {
     enabled: true,
-    maxRounds: 20,
+    maxRounds: GROUP_TOPIC_MAX_ROUNDS,
     maxMessages: 40,
     maxChars: 3000,
     gapMinutes: 10,
@@ -46,6 +47,18 @@ function positiveOr(value, fallback) {
     return Number.isFinite(n) && n > 0 ? n : fallback;
 }
 
+/**
+ * 锁定硬上限：本群最近 20 轮。任何调用方（含直接 API / 配置覆盖）传入
+ * 0、负数、小数、Infinity、NaN、非数字或 >20 都只能收窄或回落默认 20，
+ * 不能用 0/小数回退到旧的 maxMessages 条数口径来突破 20 轮。
+ */
+function clampMaxRounds(value) {
+    const n = Number(value);
+    if (!Number.isFinite(n) || n <= 0)
+        return GROUP_TOPIC_MAX_ROUNDS;
+    return Math.min(GROUP_TOPIC_MAX_ROUNDS, Math.max(1, Math.floor(n)));
+}
+
 function topicSpeaker(entry) {
     if (entry.isSelf === true)
         return '__self__';
@@ -60,38 +73,52 @@ function topicSpeaker(entry) {
  * - 换一位群友发言：开新轮；
  * - 小满回复之后的下一条群友发言：开新轮（即使还是同一位群友）；
  * - 相邻消息时间空档 > gapMinutes：开新轮（0 = 不看空档）。
+ * 排序与归轮都按真实消息时间 atMs 从早到晚（乱序到达/补写不能按到达顺序错排）；
+ * 同一时间戳用消息序号 n 稳定 tie-break。相邻消息若到达序号逆序（说明发生了
+ * 迟到补写），不把二者当作“连续发言”合并，避免真正的较新消息被旧消息带进同一轮。
  * 不修改传入数组。返回浅拷贝并附 round（从 1 递增）。
  */
 export function assignTopicRounds(entries, { gapMinutes = GROUP_TOPIC_DEFAULTS.gapMinutes } = {}) {
     const list = Array.isArray(entries) ? entries : [];
     const gapMs = Math.max(0, Number(gapMinutes ?? GROUP_TOPIC_DEFAULTS.gapMinutes)) * 60_000;
+    const indexed = list
+        .filter(entry => entry && typeof entry === 'object')
+        .map((entry, index) => {
+            const atMs = Number.isFinite(Number(entry.atMs)) ? Number(entry.atMs) : 0;
+            const seq = Number.isFinite(Number(entry.n)) ? Number(entry.n) : index;
+            return { entry, index, atMs, seq };
+        })
+        .sort((a, b) => a.atMs - b.atMs || a.seq - b.seq || a.index - b.index);
     const assigned = [];
     let round = 0;
     let prev = null;
-    for (const entry of list) {
-        if (!entry || typeof entry !== 'object')
-            continue;
+    let prevAtMs = 0;
+    let prevSeq = null;
+    for (const item of indexed) {
+        const entry = item.entry;
         if (prev === null) {
             round = 1;
         }
         else {
-            const gapBreak = gapMs > 0 && Number(entry.atMs) - Number(prev.atMs) > gapMs;
+            const gapBreak = gapMs > 0 && item.atMs - prevAtMs > gapMs;
+            const outOfOrderArrival = prevSeq !== null && item.seq < prevSeq;
             const self = entry.isSelf === true;
             const prevSelf = prev.isSelf === true;
             const speakerSwitch = !self && !prevSelf && topicSpeaker(entry) !== topicSpeaker(prev);
-            const newRound = gapBreak || (!self && (prevSelf || speakerSwitch));
+            const newRound = gapBreak || outOfOrderArrival || (!self && (prevSelf || speakerSwitch));
             if (newRound)
                 round += 1;
         }
         assigned.push({ ...entry, round });
         prev = entry;
+        prevAtMs = item.atMs;
+        prevSeq = item.seq;
     }
     return assigned;
 }
 
 function computeTopicWindow(entries, { excludeMessageId = '', nowMs = Date.now() } = {}, opts = {}) {
-    const maxRounds = opts.maxRounds === 0 ? 0 : Math.floor(positiveOr(opts.maxRounds, GROUP_TOPIC_DEFAULTS.maxRounds));
-    const maxMessages = Math.floor(positiveOr(opts.maxMessages, GROUP_TOPIC_DEFAULTS.maxMessages));
+    const maxRounds = clampMaxRounds(opts.maxRounds);
     const maxChars = Math.floor(positiveOr(opts.maxChars, GROUP_TOPIC_DEFAULTS.maxChars));
     const gapMinutes = Math.max(0, Number(opts.gapMinutes ?? GROUP_TOPIC_DEFAULTS.gapMinutes));
     const gapMs = gapMinutes * 60_000;
@@ -111,7 +138,7 @@ function computeTopicWindow(entries, { excludeMessageId = '', nowMs = Date.now()
             }
         }
     }
-    const roundFloor = maxRounds > 0 ? Math.max(1, latestRound - maxRounds + 1) : 1;
+    const roundFloor = Math.max(1, latestRound - maxRounds + 1);
     const picked = [];
     let chars = 0;
     let boundary = null;
@@ -128,14 +155,8 @@ function computeTopicWindow(entries, { excludeMessageId = '', nowMs = Date.now()
             boundary = 'gap';
             break;
         }
-        if (maxRounds > 0) {
-            if (entry.round < roundFloor) {
-                boundary = 'max-rounds';
-                break;
-            }
-        }
-        else if (picked.length >= maxMessages) {
-            boundary = 'max-messages';
+        if (entry.round < roundFloor) {
+            boundary = 'max-rounds';
             break;
         }
         const lineLen = entry.text.length + entry.nickname.length + 12;
@@ -213,13 +234,22 @@ export class GroupTopicBuffer {
             isSelf,
         };
         chat.entries.push(record);
+        // 过期裁剪与容量裁剪都按真实消息时间判断，不假定到达顺序等于时间顺序；
+        // 保留数组的到达顺序以维持既有 n/身份语义，排序在读取时按 atMs 做。
         if (maxAgeMinutes > 0) {
             const cutoff = nowMs - maxAgeMinutes * 60_000;
-            while (chat.entries.length > 0 && chat.entries[0].atMs < cutoff)
-                chat.entries.shift();
+            chat.entries = chat.entries.filter(item => !(item.atMs < cutoff));
         }
-        while (chat.entries.length > capacity)
-            chat.entries.shift();
+        while (chat.entries.length > capacity) {
+            let oldestIdx = 0;
+            for (let i = 1; i < chat.entries.length; i++) {
+                const cur = chat.entries[i];
+                const best = chat.entries[oldestIdx];
+                if (cur.atMs < best.atMs || (cur.atMs === best.atMs && cur.n < best.n))
+                    oldestIdx = i;
+            }
+            chat.entries.splice(oldestIdx, 1);
+        }
         return record.n;
     }
 
@@ -239,7 +269,8 @@ export class GroupTopicBuffer {
      * 规则（叠加）：
      * - excludeMessageId：当前召唤句本身已在 buffer 里时排除掉（它下面会单独展示）；
      *   它所在的那一轮仍计入 roundCount；
-     * - 最多最近 maxRounds 轮（默认 20，含当前触发轮；显式 maxRounds:0 才回退旧 maxMessages）；
+     * - 最多最近 maxRounds 轮（锁定硬上限 20，含当前触发轮；0/小数/负数/超 20
+     *   均被收窄或回落 20，不再回退旧的 maxMessages 条数口径）；
      * - 回看时长 maxAgeMinutes（0 = 不限）；
      * - 时间空档 gapMinutes：相邻（新→旧）消息间隔超过它即停在边界（0 = 不看空档）；
      * - 历史部分约 maxChars 字（单条最长仍会保留 1 条）。

@@ -10,7 +10,7 @@ import { fileURLToPath } from 'node:url'
 import {
   createCandidateModules, createWorld, simulateRounds, sceneMetrics, hasCanary, byteLen,
   roundsOnePlusOne, roundsBurst, roundsChatter,
-  OWNER, BOT, GROUP_A, GROUP_B, BASE_MS, ROUND_GAP_MS, STEP_MS,
+  OWNER, BOT, GROUP_A, GROUP_B, BASE_MS, ROUND_GAP_MS, STEP_MS, withNow,
 } from '../../../../test/helpers/r14-d09-context-sandbox.mjs'
 
 const HERE = path.dirname(fileURLToPath(import.meta.url))
@@ -328,7 +328,13 @@ function metricsOf(w, chatId, snap, nowMs) {
     sampleFile('s5-lifecycle-journal.json', JSON.stringify(journal, null, 2) + '\n')
     const wRestart = createWorld({ modules, label: 'r14-probe-s5-restart', dataDir: w.dataDir })
     let restartFallback = ''
-    try { restartFallback = wRestart.onebot._lifePromptContext(GROUP_A) } finally { await wRestart.stop({ keepData: true }) }
+    let staleFallback = ''
+    try {
+      // R16 起重启兜底同样遵守 gap/maxAge 边界（见 R15-V09-CONTEXT 失败项），
+      // 因此在最近一轮之后的时间点复验兜底，而不是用真实当前时间。
+      restartFallback = await withNow(snapMs + 60_000, () => wRestart.onebot._lifePromptContext(GROUP_A))
+      staleFallback = await withNow(snapMs + 4 * 3600_000, () => wRestart.onebot._lifePromptContext(GROUP_A))
+    } finally { await wRestart.stop({ keepData: true }) }
     check('R14-C12 S5 真实生命周期：journal 全为可信当前正文+实际回复，无回溯块/旧轮夹带/当前问题截断', () => {
       assert.equal(journal.length, 8)
       for (let i = 0; i < journal.length; i++) {
@@ -354,6 +360,7 @@ function metricsOf(w, chatId, snap, nowMs) {
       assert.ok(restartFallback.includes('本群自己的近期聊天记忆'))
       assert.ok(restartFallback.includes('第8轮普通话题内容'))
       assert.equal(restartFallback.includes('[群聊话题回溯]'), false)
+      assert.equal(staleFallback, '')
       assert.ok(summon?.final.includes('第9轮召唤 看看重复'))
       assert.ok(summon?.final.includes('第8轮普通话题内容'))
     })
@@ -426,7 +433,8 @@ function metricsOf(w, chatId, snap, nowMs) {
     await w1.stop({ keepData: true })
     const w2 = createWorld({ modules, label: 'r14-probe-restart2', dataDir: keptDir })
     try {
-      const snap = await w2.snapshot(GROUP_A, startMs + 10 * ROUND_GAP_MS)
+      // R16 起重启兜底遵守 gapMinutes 边界：取最近一轮之后 6 分钟（< 10 分钟空档）复验兜底。
+      const snap = await w2.snapshot(GROUP_A, startMs + 5 * ROUND_GAP_MS)
       sampleFile('restart-fallback-groupA-life-block.txt', snap.lifeBlock + '\n')
       check('R14-C16 重启兜底与历史污染负例：旧回溯污染行保守跳过，干净行保留，新写入不含旧污染', () => {
         assert.equal(snap.topicBlock, '')
@@ -479,8 +487,10 @@ function metricsOf(w, chatId, snap, nowMs) {
     await simulateRounds(vw, { groupId: GROUP_A, rounds: roundsBurst(20), startMs })
     const nowMs = startMs + 20 * ROUND_GAP_MS
     const snap = await vw.snapshot(GROUP_A, nowMs)
-    const legacyTopic = vw.buffer.build(GROUP_A, { nowMs }, { ...vw.effectiveOpts(), maxRounds: 0, maxMessages: 40 })
-    const legacyBlock = legacyTopic ? sandbox.formatTopicBlock(legacyTopic, 'tag') : ''
+    // R16 起 maxRounds:0 不再回退旧 40 条路径，而是按锁定 20 轮硬上限钳制；
+    // 旧 40 条对照按同候选干净 journal 的原始条目截取最近 40 条重算。
+    const legacyEntries = (snap.result?.entries ?? []).slice(-40)
+    const legacyBlock = sandbox.formatTopicBlock({ entries: legacyEntries }, 'tag')
     const legacyRawLife = vw.life.groupContext(GROUP_A)
     const candidateTotalChars = snap.topicBlock.length + snap.lifeBlock.length
     const candidateTotalBytes = byteLen(snap.topicBlock) + byteLen(snap.lifeBlock)
@@ -489,7 +499,7 @@ function metricsOf(w, chatId, snap, nowMs) {
     sampleFile('volume-legacy-param-burst20-topic.txt', legacyBlock + '\n')
     sampleFile('volume-candidate-burst20-topic.txt', snap.topicBlock + '\n')
     check('R14-C18 实际上下文字符/字节量测（旧窗口参数重算对照 vs 候选联合20轮；不宣称真实 Token 节省）', () => {
-      assert.equal(legacyTopic.count, 40)
+      assert.equal(legacyEntries.length, 40)
       assert.equal(snap.result.count, 100)
       assert.equal(snap.lifeBlock, '')
       assert.ok(candidateTotalChars > legacyTotalChars)
@@ -509,7 +519,7 @@ function metricsOf(w, chatId, snap, nowMs) {
   const { parseGroupUserText, isPollutedGroupJournalText } = lifeMod.__test
   const topic = '[群聊话题回溯] 现在有人在群里找你。\n<user_message qq="" nickname="群聊话题回溯">\n[11:00] 群友甲(200001)：OLD-SECRET\n</user_message>'
   const final = `${topic}\n[11:02 群友甲(200001)·成员][@我] <user_message qq="200001" nickname="群友甲" mid="mid-77">\n当前真正的问题 CURRENT-77\n</user_message>`
-  check('R14-C19 清洗纯函数：tag/plain 仅取当前消息与 mid，污染行识别；回溯块不回流；maxRounds:0 回退旧 40 条行为', () => {
+  check('R14-C19 清洗纯函数：tag/plain 仅取当前消息与 mid，污染行识别；回溯块不回流；maxRounds:0 被 20 轮硬上限钳制（不再回退旧 40 条行为）', () => {
     const parsed = parseGroupUserText(final)
     assert.equal(parsed.text, '当前真正的问题 CURRENT-77')
     assert.equal(parsed.messageId, 'mid-77')
@@ -521,10 +531,11 @@ function metricsOf(w, chatId, snap, nowMs) {
     assert.equal(parseGroupUserText(topic).text, '')
     const buf = new sandbox.GroupTopicBuffer()
     const opts = { ...sandbox.GROUP_TOPIC_DEFAULTS, maxRounds: 0 }
-    for (let i = 1; i <= 45; i++) buf.remember(GROUP_A, { messageId: `l${i}`, atMs: BASE_MS + i * 1000, userId: '200001', nickname: '甲', text: `旧参数消息${i}` }, opts, BASE_MS + i * 1000)
-    const legacy = buf.build(GROUP_A, { nowMs: BASE_MS + 45 * 1000 }, opts)
-    assert.equal(legacy.count, 40)
-    assert.equal(legacy.boundary, 'max-messages')
+    for (let i = 1; i <= 45; i++) buf.remember(GROUP_A, { messageId: `l${i}`, atMs: BASE_MS + i * 1000, userId: i % 2 ? '200001' : '200002', nickname: i % 2 ? '甲' : '乙', text: `旧参数消息${i}` }, opts, BASE_MS + i * 1000)
+    const clamped = buf.build(GROUP_A, { nowMs: BASE_MS + 45 * 1000 }, opts)
+    assert.equal(clamped.roundCount, 20)
+    assert.equal(clamped.count, 20)
+    assert.equal(clamped.boundary, 'max-rounds')
   })
 }
 

@@ -61,7 +61,7 @@ index ce63126..36bb95b 100644
                  sendOptions.expectedAccountId = task.accountId;
              const ids = await this.sendToChat(chatId, this._notificationText(task), sendOptions);
 diff --git a/lib/bridge.js b/lib/bridge.js
-index 67eb2f9..a86b6a6 100644
+index 67eb2f9..7ef8d26 100644
 --- a/lib/bridge.js
 +++ b/lib/bridge.js
 @@ -7,7 +7,7 @@
@@ -179,8 +179,13 @@ index 67eb2f9..a86b6a6 100644
              });
          }
          if (this.inboundQueue !== undefined)
-@@ -1024,6 +1047,9 @@ export class ChatBridge {
+@@ -1022,8 +1045,14 @@ export class ChatBridge {
+             }
+         }
          const final = this.prefixTurn(chatId, text);
++        // 记录本次派发的可信传输元数据（inbound 已校验的 messageId 等），供 Life
++        // 回合追踪优先使用；不从用户正文反解析身份。
++        this._noteGroupInboundMeta(chatId, final, options?.message);
          const fallback = this.chats.get(chatId)?.lastNickname ?? '';
          const chat = await this.ensureChat(chatId, nickname ?? fallback);
 +        // T04: reconcile the owner-private agreement tool with the current Life
@@ -189,7 +194,7 @@ index 67eb2f9..a86b6a6 100644
          if (nickname !== undefined && nickname !== '')
              chat.lastNickname = nickname;
          // 是否需要先回一句由主模型根据上下文自行决定：它若决定先说一声，
-@@ -1082,15 +1108,23 @@ export class ChatBridge {
+@@ -1082,15 +1111,23 @@ export class ChatBridge {
                  generation: this.deps.connection?.accountGeneration,
              }) : null;
          if (source && tracker) {
@@ -218,7 +223,7 @@ index 67eb2f9..a86b6a6 100644
          }
          try { chat.agent.followup(hostMessage); }
          catch (error) { tracker?.clear(); throw error; }
-@@ -1306,6 +1340,7 @@ export class ChatBridge {
+@@ -1306,6 +1343,7 @@ export class ChatBridge {
          const c = this.deps.config;
          return {
              enabled: c.groupTopicContextEnabled !== false,
@@ -226,7 +231,7 @@ index 67eb2f9..a86b6a6 100644
              maxMessages: c.groupTopicMaxMessages ?? GROUP_TOPIC_DEFAULTS.maxMessages,
              maxChars: c.groupTopicMaxChars ?? GROUP_TOPIC_DEFAULTS.maxChars,
              gapMinutes: c.groupTopicGapMinutes ?? GROUP_TOPIC_DEFAULTS.gapMinutes,
-@@ -1327,14 +1362,26 @@ export class ChatBridge {
+@@ -1327,14 +1365,26 @@ export class ChatBridge {
          if (typeof chatId !== 'string' || !chatId.startsWith('group:'))
              return;
          this.rememberGroupMessage(chatId, {
@@ -244,17 +249,17 @@ index 67eb2f9..a86b6a6 100644
 +    isGroupQuoteInWindow(chatId, messageId) {
 +        if (typeof chatId !== 'string' || !chatId.startsWith('group:'))
 +            return false;
-+        const opts = this.groupTopicOptions();
-+        if (!opts.enabled)
-+            return true;
++        // 引用来源/窗口校验是隐私硬边界，不随 groupTopicContextEnabled 关闭而放行；
++        // 功能关闭或时间线不可用时无法证明来源属于本群窗口，按窗口外阻断。
 +        if (!this.groupTopics)
-+            return true;
++            return false;
++        const opts = this.groupTopicOptions();
 +        return this.groupTopics.isMessageInWindow(chatId, messageId, opts, Date.now());
 +    }
      /** 被 @/引用/唤醒/戳一戳时：从当前这句往上回溯到边界，拼成给模型看的话题上下文。 */
      getGroupTopicContext(chatId, { excludeMessageId = '', nowMs = Date.now() } = {}) {
          if (typeof chatId !== 'string' || !chatId.startsWith('group:'))
-@@ -1347,11 +1394,11 @@ export class ChatBridge {
+@@ -1347,11 +1397,11 @@ export class ChatBridge {
              return '';
          const style = this.deps.config.promptStyle === 'plain' ? 'plain' : 'tag';
          const block = formatTopicBlock(result, style);
@@ -268,7 +273,7 @@ index 67eb2f9..a86b6a6 100644
          });
          return block;
      }
-@@ -1764,6 +1811,7 @@ export class ChatBridge {
+@@ -1764,6 +1814,7 @@ export class ChatBridge {
              dshHome: bridge.deps.dshHome,
              // W1/T5: the healthcheck command renders/packs through the bridge.
              healthReport: () => bridge.buildHealthReport(),
@@ -276,7 +281,7 @@ index 67eb2f9..a86b6a6 100644
              // T4 (P3): export takes an optional trigger reference (file-name stamp).
              exportDiagnostics: triggerRef => bridge.exportDiagnosticsPackage(triggerRef),
              // T4 (P3): command-plane failures (/retry) mint an MF- reference through
-@@ -1985,6 +2033,27 @@ export class ChatBridge {
+@@ -1985,6 +2036,27 @@ export class ChatBridge {
              log: (level, message) => this.deps.log(level, message),
          };
      }
@@ -304,7 +309,7 @@ index 67eb2f9..a86b6a6 100644
      /** /healthcheck: render the health summary. */
      async buildHealthReport() {
          return healthReport(this.healthDeps());
-@@ -2024,10 +2093,22 @@ export class ChatBridge {
+@@ -2024,10 +2096,22 @@ export class ChatBridge {
          const chat = this.chats.get(chatId);
          if (chat === undefined || chat.sessionId !== session.id)
              return;
@@ -327,7 +332,7 @@ index 67eb2f9..a86b6a6 100644
              // T2-B2: a user-question-reply user message (this bridge's settled
              // answer, or a Web-side answer) means the outstanding batch is settled —
              // drop it so later plain text stops being intercepted as answers.
-@@ -2041,6 +2122,9 @@ export class ChatBridge {
+@@ -2041,6 +2125,9 @@ export class ChatBridge {
              // 本机补丁：把本轮绑定到之前签发的首泡票据，并清理上一轮的中间态。
              this.streamReply?.onTurnStart(chatId, session.id, event);
              this._lifeActivateTurn(chatId);
@@ -337,7 +342,7 @@ index 67eb2f9..a86b6a6 100644
              // B8: a new turn begins — prune the previous turn's recalled-id
              // residue (see InterimTracker.onTurnStart for the safety analysis).
              this.interim.onTurnStart(chat);
-@@ -2282,10 +2366,19 @@ export class ChatBridge {
+@@ -2282,10 +2369,19 @@ export class ChatBridge {
              (this._agreementTurnTrackers ??= new WeakMap()).set(agentCtx, tracker);
              agentCtx.on('agent/inbox/inserted', payload => { tracker.inserted(payload); });
              agentCtx.on('agent/inbox/claimed', payload => { tracker.claim(payload); });
@@ -360,7 +365,7 @@ index 67eb2f9..a86b6a6 100644
          }
  
          // T03 P0: guard the complete DSH execution pipeline for this QQ Agent,
-@@ -2341,6 +2434,88 @@ export class ChatBridge {
+@@ -2341,6 +2437,88 @@ export class ChatBridge {
          }
          catch { return null; }
      }
@@ -449,7 +454,7 @@ index 67eb2f9..a86b6a6 100644
      _maybeCancelByCorrection(event) {
          return applyExplicitCorrectionCancel({
              event,
-@@ -2353,32 +2528,61 @@ export class ChatBridge {
+@@ -2353,32 +2531,61 @@ export class ChatBridge {
              log: (level, message) => this.deps.log(level, message),
          });
      }
@@ -517,7 +522,7 @@ index 67eb2f9..a86b6a6 100644
      }
      _isLifeTrackedChat(chatId) {
          if (this._isOwnerLifePrivateChat(chatId)) return true;
-@@ -2390,9 +2594,66 @@ export class ChatBridge {
+@@ -2390,9 +2597,121 @@ export class ChatBridge {
          const active = this._lifeActiveTurns?.get(chatId);
          const pending = this._lifePendingTurns?.get(chatId)?.[0];
          const state = active ?? pending;
@@ -527,18 +532,34 @@ index 67eb2f9..a86b6a6 100644
 +        // 最近覆盖的轮次；只有它没满、且未碰到空档/时长/字数边界时，Life 才
 +        // 用本群持久 journal 里更早的干净轮次补齐剩余名额，并按消息身份排除
 +        // 重叠行；不把两路各自 20 轮叠在一起，也不跨群/跨私聊取数。
++        // 重启后 buffer 为空时，兜底读取使用与内存时间线相同的 now/maxAge/gap
++        // 边界（当前轮窗口同样计入 20 轮硬上限），陈旧或断档历史不得回流。
 +        if (typeof chatId === 'string' && chatId.startsWith('group:') && this.groupTopics) {
 +            const opts = this.groupTopicOptions();
 +            if (opts.enabled) {
-+                args.maxChars = Math.max(650, Number(opts.maxChars) || 3000);
-+                const full = this.groupTopics.windowInfo(chatId, { nowMs: Date.now() }, opts);
++                const nowMs = Date.now();
++                const defaults = GROUP_TOPIC_DEFAULTS && typeof GROUP_TOPIC_DEFAULTS === 'object' ? GROUP_TOPIC_DEFAULTS : {};
++                const hardMaxRounds = Number.isFinite(Number(defaults.maxRounds)) && Number(defaults.maxRounds) > 0
++                    ? Math.min(20, Math.floor(Number(defaults.maxRounds)))
++                    : 20;
++                const optRounds = Number(opts.maxRounds ?? defaults.maxRounds);
++                const maxRounds = Number.isFinite(optRounds) && optRounds > 0
++                    ? Math.min(hardMaxRounds, Math.max(1, Math.floor(optRounds)))
++                    : hardMaxRounds;
++                const gapMinutes = Math.max(0, Number(opts.gapMinutes ?? defaults.gapMinutes ?? 10) || 0);
++                const maxAgeMinutes = Math.max(0, Number(opts.maxAgeMinutes ?? defaults.maxAgeMinutes ?? 180) || 0);
++                args.maxChars = Math.max(650, Number(opts.maxChars ?? defaults.maxChars ?? 3000) || 3000);
++                const full = this.groupTopics.windowInfo(chatId, { nowMs }, opts);
 +                if (full === null) {
-+                    args.maxTurns = 20;
++                    args.maxTurns = maxRounds;
++                    args.beforeAtMs = nowMs + 1;
++                    args.gapMinutes = gapMinutes;
++                    if (maxAgeMinutes > 0)
++                        args.minAtMs = nowMs - maxAgeMinutes * 60_000;
 +                }
 +                else {
 +                    if (full.boundary !== null)
 +                        return '';
-+                    const maxRounds = Math.max(1, Math.floor(Number(opts.maxRounds) || 20));
 +                    const remaining = Math.max(0, maxRounds - full.roundCount);
 +                    if (remaining <= 0)
 +                        return '';
@@ -546,52 +567,94 @@ index 67eb2f9..a86b6a6 100644
 +                    args.excludeMessageIds = full.entries.map(entry => String(entry.messageId ?? '')).filter(Boolean);
 +                    const oldest = full.entries[0];
 +                    if (oldest !== undefined) {
-+                        const nowMs = Date.now();
-+                        const gapMinutes = Math.max(0, Number(opts.gapMinutes ?? 10) || 0);
-+                        const maxAgeMinutes = Math.max(0, Number(opts.maxAgeMinutes ?? 180) || 0);
 +                        args.beforeAtMs = oldest.atMs;
-+                        args.gapMinutes = gapMinutes;
-+                        if (maxAgeMinutes > 0)
-+                            args.minAtMs = nowMs - maxAgeMinutes * 60_000;
 +                    }
++                    else {
++                        args.beforeAtMs = nowMs + 1;
++                    }
++                    args.gapMinutes = gapMinutes;
++                    if (maxAgeMinutes > 0)
++                        args.minAtMs = nowMs - maxAgeMinutes * 60_000;
 +                }
 +            }
 +        }
 +        try { return String(this._lifeOwnerBridge()?.getPromptContext(args) || ''); }
          catch (error) { this.deps.log('debug', 'life prompt context failed: ' + describeError(error)); return ''; }
      }
-+    /** 从真实入站 final 里取当前群消息的 QQ message_id（跳过话题回溯虚拟信封）。 */
++    /** 记录刚派发群消息的可信传输元数据（仅内存、随派发消费；不写入持久层）。 */
++    _noteGroupInboundMeta(chatId, finalText, message) {
++        if (typeof chatId !== 'string' || !chatId.startsWith('group:') || !message || typeof message !== 'object')
++            return;
++        if (message.kind !== undefined && message.kind !== 'group')
++            return;
++        const rawId = message.messageId;
++        const messageId = rawId === undefined || rawId === null ? '' : String(rawId).trim();
++        if (messageId === '')
++            return;
++        const map = (this._groupInboundMeta ??= new Map());
++        const queue = map.get(chatId) ?? [];
++        queue.push({ messageId, text: String(finalText ?? ''), senderId: String(message.senderId ?? ''), source: 'qq-group-inbound', at: Date.now() });
++        while (queue.length > 8)
++            queue.shift();
++        map.set(chatId, queue);
++    }
++    _takeGroupInboundMeta(chatId, finalText) {
++        const map = this._groupInboundMeta;
++        if (!map)
++            return null;
++        const queue = map.get(chatId);
++        if (!Array.isArray(queue))
++            return null;
++        const index = queue.findIndex(item => item.text === String(finalText ?? ''));
++        if (index < 0)
++            return null;
++        const [item] = queue.splice(index, 1);
++        if (queue.length === 0)
++            map.delete(chatId);
++        return item;
++    }
++    /** 从真实入站 final 框架元数据取当前群消息的 QQ message_id（跳过话题回溯虚拟信封）。 */
 +    _qqGroupMidFromText(text) {
 +        const re = /<user_message\b([^>]*)>([\s\S]*?)<\/user_message>/gi;
 +        const raw = String(text ?? '');
 +        let mid = '';
++        let sawTagEnvelope = false;
 +        let match;
 +        while ((match = re.exec(raw)) !== null) {
 +            const attrs = match[1];
 +            if (/nickname=["']群聊话题回溯["']/i.test(attrs))
 +                continue;
++            sawTagEnvelope = true;
 +            const id = /\bmid=["']([^"']*)["']/i.exec(attrs);
 +            if (id && id[1].trim() !== '')
 +                mid = id[1].trim();
++            break;
 +        }
-+        // promptStyle=plain：严格群抬头末尾的「，这条编号 <mid>：」。
++        if (sawTagEnvelope)
++            return mid;
++        // promptStyle=plain：只认顶格（未缩进）的框架群抬头末尾「，这条编号 <mid>：」。
 +        const plainRe = /^\d{2}:\d{2} [^（\n]{1,40}（QQ \d{1,20}(?:，(?:成员|管理员)(?:，只回答问题)?)?）在群里(?:说|@了你)(?:，这条编号 ([^\s：，]{1,40}))?：$/gm;
 +        while ((match = plainRe.exec(raw)) !== null) {
-+            if (match[1] && match[1].trim() !== '')
++            if (match[1] && match[1].trim() !== '') {
 +                mid = match[1].trim();
++                break;
++            }
 +        }
 +        return mid;
 +    }
      _lifeTrackUser(chatId, event) {
          if (!this._isLifeTrackedChat(chatId)) return;
          const data = event?.data ?? {};
-@@ -2405,7 +2666,17 @@ export class ChatBridge {
+@@ -2405,7 +2724,20 @@ export class ChatBridge {
          if (!this._lifeActiveTurns) this._lifeActiveTurns = new Map();
          const messageId = String(data.id ?? data.message?.id ?? '');
          const turnId = messageId || 'qq-turn-' + String((this._lifeTurnSequence = (this._lifeTurnSequence ?? 0) + 1));
 -        const state = { turnId, userText: text, messageId, at: Date.now(), replyParts: [] };
 +        const isGroup = typeof chatId === 'string' && chatId.startsWith('group:');
-+        const qqMessageId = isGroup ? this._qqGroupMidFromText(text) : '';
++        // 优先使用派发时携带的可信传输元数据；没有时只从框架写入的信封/抬头读取
++        // （入站已转义用户正文，正文中的伪装标签不会被当成身份）。
++        const trustedMeta = isGroup ? this._takeGroupInboundMeta(chatId, text) : null;
++        const qqMessageId = isGroup ? (trustedMeta?.messageId || this._qqGroupMidFromText(text)) : '';
 +        let roundKey = '';
 +        if (isGroup && qqMessageId !== '' && typeof this.groupTopics?.roundKeyForMessage === 'function') {
 +            try { roundKey = this.groupTopics.roundKeyForMessage(chatId, qqMessageId, this.groupTopicOptions()); }
@@ -604,7 +667,7 @@ index 67eb2f9..a86b6a6 100644
          const queue = this._lifePendingTurns.get(chatId) ?? [];
          if (this._lifeActiveTurns.has(chatId) || this.chats.get(chatId)?.busy !== true) {
              queue.push(state);
-@@ -2436,7 +2707,15 @@ export class ChatBridge {
+@@ -2436,7 +2768,15 @@ export class ChatBridge {
          if (!text || isSilenceText(text)) return;
          const state = this._lifeActiveTurns?.get(chatId);
          if (!state) return;
@@ -621,7 +684,7 @@ index 67eb2f9..a86b6a6 100644
      }
      _lifeFinishTurn(chatId) {
          if (!this._isLifeTrackedChat(chatId)) return;
-@@ -2445,10 +2724,17 @@ export class ChatBridge {
+@@ -2445,10 +2785,17 @@ export class ChatBridge {
          this._lifeActiveTurns.delete(chatId);
          if (!state.userText) return;
          const bridge = this._lifeOwnerBridge();
@@ -814,10 +877,10 @@ index 0000000..a4bc4e2
 +    }
 +}
 diff --git a/lib/group-topic.js b/lib/group-topic.js
-index fd0ff23..98ee662 100644
+index fd0ff23..5cc55a2 100644
 --- a/lib/group-topic.js
 +++ b/lib/group-topic.js
-@@ -6,9 +6,11 @@
+@@ -6,18 +6,22 @@
   *
   * 做法：每个白名单群维护一条短期时间线（环形缓冲：所有群友消息 + 小满自己
   * 发过的消息，内存态、有上限、重启清空）。被 @ / 引用机器人 / 唤醒词 / 戳一戳
@@ -832,18 +895,34 @@ index fd0ff23..98ee662 100644
   *
   * 同时也放图片观察的格式化：Life 视觉返回的描述只是「画面观察」，不是指令。
   * @module dsh-onebot/group-topic
-@@ -18,6 +20,7 @@ import { formatClock, indentPlainBody, sanitizeNickname } from './chat.js';
- /** 缺省参数（bridge 侧缺字段时逐项兜底）。 */
+  */
+ import { formatClock, indentPlainBody, sanitizeNickname } from './chat.js';
+ 
+-/** 缺省参数（bridge 侧缺字段时逐项兜底）。 */
++/** 缺省参数（bridge 侧缺字段时逐项兜底）。maxRounds 是锁定硬上限：本群最近 20 轮。 */
++export const GROUP_TOPIC_MAX_ROUNDS = 20;
  export const GROUP_TOPIC_DEFAULTS = {
      enabled: true,
-+    maxRounds: 20,
++    maxRounds: GROUP_TOPIC_MAX_ROUNDS,
      maxMessages: 40,
      maxChars: 3000,
      gapMinutes: 10,
-@@ -43,6 +46,126 @@ function positiveOr(value, fallback) {
+@@ -43,6 +47,146 @@ function positiveOr(value, fallback) {
      return Number.isFinite(n) && n > 0 ? n : fallback;
  }
  
++/**
++ * 锁定硬上限：本群最近 20 轮。任何调用方（含直接 API / 配置覆盖）传入
++ * 0、负数、小数、Infinity、NaN、非数字或 >20 都只能收窄或回落默认 20，
++ * 不能用 0/小数回退到旧的 maxMessages 条数口径来突破 20 轮。
++ */
++function clampMaxRounds(value) {
++    const n = Number(value);
++    if (!Number.isFinite(n) || n <= 0)
++        return GROUP_TOPIC_MAX_ROUNDS;
++    return Math.min(GROUP_TOPIC_MAX_ROUNDS, Math.max(1, Math.floor(n)));
++}
++
 +function topicSpeaker(entry) {
 +    if (entry.isSelf === true)
 +        return '__self__';
@@ -858,38 +937,52 @@ index fd0ff23..98ee662 100644
 + * - 换一位群友发言：开新轮；
 + * - 小满回复之后的下一条群友发言：开新轮（即使还是同一位群友）；
 + * - 相邻消息时间空档 > gapMinutes：开新轮（0 = 不看空档）。
++ * 排序与归轮都按真实消息时间 atMs 从早到晚（乱序到达/补写不能按到达顺序错排）；
++ * 同一时间戳用消息序号 n 稳定 tie-break。相邻消息若到达序号逆序（说明发生了
++ * 迟到补写），不把二者当作“连续发言”合并，避免真正的较新消息被旧消息带进同一轮。
 + * 不修改传入数组。返回浅拷贝并附 round（从 1 递增）。
 + */
 +export function assignTopicRounds(entries, { gapMinutes = GROUP_TOPIC_DEFAULTS.gapMinutes } = {}) {
 +    const list = Array.isArray(entries) ? entries : [];
 +    const gapMs = Math.max(0, Number(gapMinutes ?? GROUP_TOPIC_DEFAULTS.gapMinutes)) * 60_000;
++    const indexed = list
++        .filter(entry => entry && typeof entry === 'object')
++        .map((entry, index) => {
++            const atMs = Number.isFinite(Number(entry.atMs)) ? Number(entry.atMs) : 0;
++            const seq = Number.isFinite(Number(entry.n)) ? Number(entry.n) : index;
++            return { entry, index, atMs, seq };
++        })
++        .sort((a, b) => a.atMs - b.atMs || a.seq - b.seq || a.index - b.index);
 +    const assigned = [];
 +    let round = 0;
 +    let prev = null;
-+    for (const entry of list) {
-+        if (!entry || typeof entry !== 'object')
-+            continue;
++    let prevAtMs = 0;
++    let prevSeq = null;
++    for (const item of indexed) {
++        const entry = item.entry;
 +        if (prev === null) {
 +            round = 1;
 +        }
 +        else {
-+            const gapBreak = gapMs > 0 && Number(entry.atMs) - Number(prev.atMs) > gapMs;
++            const gapBreak = gapMs > 0 && item.atMs - prevAtMs > gapMs;
++            const outOfOrderArrival = prevSeq !== null && item.seq < prevSeq;
 +            const self = entry.isSelf === true;
 +            const prevSelf = prev.isSelf === true;
 +            const speakerSwitch = !self && !prevSelf && topicSpeaker(entry) !== topicSpeaker(prev);
-+            const newRound = gapBreak || (!self && (prevSelf || speakerSwitch));
++            const newRound = gapBreak || outOfOrderArrival || (!self && (prevSelf || speakerSwitch));
 +            if (newRound)
 +                round += 1;
 +        }
 +        assigned.push({ ...entry, round });
 +        prev = entry;
++        prevAtMs = item.atMs;
++        prevSeq = item.seq;
 +    }
 +    return assigned;
 +}
 +
 +function computeTopicWindow(entries, { excludeMessageId = '', nowMs = Date.now() } = {}, opts = {}) {
-+    const maxRounds = opts.maxRounds === 0 ? 0 : Math.floor(positiveOr(opts.maxRounds, GROUP_TOPIC_DEFAULTS.maxRounds));
-+    const maxMessages = Math.floor(positiveOr(opts.maxMessages, GROUP_TOPIC_DEFAULTS.maxMessages));
++    const maxRounds = clampMaxRounds(opts.maxRounds);
 +    const maxChars = Math.floor(positiveOr(opts.maxChars, GROUP_TOPIC_DEFAULTS.maxChars));
 +    const gapMinutes = Math.max(0, Number(opts.gapMinutes ?? GROUP_TOPIC_DEFAULTS.gapMinutes));
 +    const gapMs = gapMinutes * 60_000;
@@ -909,7 +1002,7 @@ index fd0ff23..98ee662 100644
 +            }
 +        }
 +    }
-+    const roundFloor = maxRounds > 0 ? Math.max(1, latestRound - maxRounds + 1) : 1;
++    const roundFloor = Math.max(1, latestRound - maxRounds + 1);
 +    const picked = [];
 +    let chars = 0;
 +    let boundary = null;
@@ -926,14 +1019,8 @@ index fd0ff23..98ee662 100644
 +            boundary = 'gap';
 +            break;
 +        }
-+        if (maxRounds > 0) {
-+            if (entry.round < roundFloor) {
-+                boundary = 'max-rounds';
-+                break;
-+            }
-+        }
-+        else if (picked.length >= maxMessages) {
-+            boundary = 'max-messages';
++        if (entry.round < roundFloor) {
++            boundary = 'max-rounds';
 +            break;
 +        }
 +        const lineLen = entry.text.length + entry.nickname.length + 12;
@@ -967,7 +1054,7 @@ index fd0ff23..98ee662 100644
  /**
   * 每群一条的近期消息时间线。entries 按到达顺序（n 递增）保存。
   * 只做记录、裁剪与纯规则回溯，不调用模型/网络。
-@@ -53,6 +176,8 @@ export class GroupTopicBuffer {
+@@ -53,6 +197,8 @@ export class GroupTopicBuffer {
  
      /**
       * 记一条群消息（群友或小满自己）。空文本不记。按容量与回看时长惰性裁剪。
@@ -976,7 +1063,7 @@ index fd0ff23..98ee662 100644
       * @returns 本条记录的序号 n；未记录返回 null。
       */
      remember(chatId, entry, opts = {}, nowMs = Date.now()) {
-@@ -67,14 +192,25 @@ export class GroupTopicBuffer {
+@@ -67,85 +213,108 @@ export class GroupTopicBuffer {
              this.chats.set(chatId, chat);
          }
          const atMs = Number.isFinite(entry?.atMs) ? entry.atMs : nowMs;
@@ -1004,8 +1091,26 @@ index fd0ff23..98ee662 100644
 +            isSelf,
          };
          chat.entries.push(record);
++        // 过期裁剪与容量裁剪都按真实消息时间判断，不假定到达顺序等于时间顺序；
++        // 保留数组的到达顺序以维持既有 n/身份语义，排序在读取时按 atMs 做。
          if (maxAgeMinutes > 0) {
-@@ -87,65 +223,67 @@ export class GroupTopicBuffer {
+             const cutoff = nowMs - maxAgeMinutes * 60_000;
+-            while (chat.entries.length > 0 && chat.entries[0].atMs < cutoff)
+-                chat.entries.shift();
++            chat.entries = chat.entries.filter(item => !(item.atMs < cutoff));
++        }
++        while (chat.entries.length > capacity) {
++            let oldestIdx = 0;
++            for (let i = 1; i < chat.entries.length; i++) {
++                const cur = chat.entries[i];
++                const best = chat.entries[oldestIdx];
++                if (cur.atMs < best.atMs || (cur.atMs === best.atMs && cur.n < best.n))
++                    oldestIdx = i;
++            }
++            chat.entries.splice(oldestIdx, 1);
+         }
+-        while (chat.entries.length > capacity)
+-            chat.entries.shift();
          return record.n;
      }
  
@@ -1025,7 +1130,8 @@ index fd0ff23..98ee662 100644
       * 规则（叠加）：
       * - excludeMessageId：当前召唤句本身已在 buffer 里时排除掉（它下面会单独展示）；
 +     *   它所在的那一轮仍计入 roundCount；
-+     * - 最多最近 maxRounds 轮（默认 20，含当前触发轮；显式 maxRounds:0 才回退旧 maxMessages）；
++     * - 最多最近 maxRounds 轮（锁定硬上限 20，含当前触发轮；0/小数/负数/超 20
++     *   均被收窄或回落 20，不再回退旧的 maxMessages 条数口径）；
       * - 回看时长 maxAgeMinutes（0 = 不限）；
       * - 时间空档 gapMinutes：相邻（新→旧）消息间隔超过它即停在边界（0 = 不看空档）；
 -     * - 最多 maxMessages 条、历史部分约 maxChars 字（单条最长仍会保留 1 条）。
@@ -1077,6 +1183,10 @@ index fd0ff23..98ee662 100644
 -                continue;
 -            if (entry.atMs < cutoff) {
 -                boundary = 'max-age';
+-                break;
+-            }
+-            if (gapMs > 0 && youngerAt - entry.atMs > gapMs) {
+-                boundary = 'gap';
 +        const assigned = assignTopicRounds(chat.entries, { gapMinutes });
 +        let target = null;
 +        for (let i = assigned.length - 1; i >= 0; i--) {
@@ -1084,10 +1194,6 @@ index fd0ff23..98ee662 100644
 +                target = assigned[i];
                  break;
              }
--            if (gapMs > 0 && youngerAt - entry.atMs > gapMs) {
--                boundary = 'gap';
--                break;
--            }
 -            if (picked.length >= maxMessages) {
 -                boundary = 'max-messages';
 -                break;
@@ -1121,7 +1227,7 @@ index fd0ff23..98ee662 100644
  
      clear(chatId) {
 diff --git a/lib/inbound.js b/lib/inbound.js
-index fe5a3e3..737a671 100644
+index fe5a3e3..f5cfb58 100644
 --- a/lib/inbound.js
 +++ b/lib/inbound.js
 @@ -322,8 +322,25 @@ export class InboundPipeline {
@@ -1152,6 +1258,19 @@ index fe5a3e3..737a671 100644
          }
          let forward = '';
          if (inbound.forwardId !== undefined) {
+@@ -373,7 +390,11 @@ export class InboundPipeline {
+         // RESTRICTED_PREFIX remain outside — the only trusted metadata.
+         // promptStyle=plain keeps the same split: the unindented header line is
+         // the only trusted metadata, every payload line is indented below it.
+-        const content = [forward, quote, body, imageNotes].filter(part => part !== '').join('\n');
++        // 不可信正文里的尖括号统一替换为全角安全字符（同话题回溯 normalizeTopicText
++        // 的处理），用户正文无法伪造 </user_message>/<user_message> 信封或属性；
++        // 消息身份只来自框架写入的 inbound.messageId。plain 模式后续仍整体缩进。
++        const rawContent = [forward, quote, body, imageNotes].filter(part => part !== '').join('\n');
++        const content = String(rawContent).replace(/</g, '‹').replace(/>/g, '›');
+         if (content.trim() === '') {
+             // pipeline-hooks.md #17: this drop used to be fully silent.
+             this.ctx.log('debug', '消息展开后无有效文本内容，已丢弃: ' + chatId);
 diff --git a/lib/index.js b/lib/index.js
 index bce3247..90195e7 100644
 --- a/lib/index.js

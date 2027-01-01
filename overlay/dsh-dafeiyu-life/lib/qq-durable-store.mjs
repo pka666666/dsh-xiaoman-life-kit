@@ -227,7 +227,9 @@ export function openQqDurableStore({ dir, file = 'qq-bridge.sqlite', legacy = {}
         redacted ? null : (userText == null ? null : String(userText)), redacted ? null : (assistantText == null ? null : String(assistantText)), now())
       const inserted = Number(result?.changes || 0) > 0
       if (inserted) {
-        db.prepare(`DELETE FROM group_journal WHERE group_id = ? AND id NOT IN (SELECT id FROM group_journal WHERE group_id = ? ORDER BY id DESC LIMIT ?)`).run(gid, gid, maxGroupTurns)
+        // 保留按真实时间最新的行（乱序/迟到写入不按到达 id 误删真正最新轮次）；
+        // 同一时间戳用 id 稳定 tie-break。
+        db.prepare(`DELETE FROM group_journal WHERE group_id = ? AND id NOT IN (SELECT id FROM group_journal WHERE group_id = ? ORDER BY at DESC, id DESC LIMIT ?)`).run(gid, gid, maxGroupTurns)
         db.prepare(`DELETE FROM group_journal WHERE group_id NOT IN (SELECT group_id FROM group_journal GROUP BY group_id ORDER BY MAX(id) DESC LIMIT 50)`).run()
       }
       return inserted
@@ -236,7 +238,7 @@ export function openQqDurableStore({ dir, file = 'qq-bridge.sqlite', legacy = {}
   function recentGroupTurns(groupId, limit = maxGroupTurns) {
     const gid = String(groupId)
     if (!/^[0-9]{4,15}$/.test(gid)) return []
-    const rows = db.prepare('SELECT * FROM group_journal WHERE group_id = ? ORDER BY id DESC LIMIT ?').all(gid, clampInt(limit, maxGroupTurns, 1, 100))
+    const rows = db.prepare('SELECT * FROM group_journal WHERE group_id = ? ORDER BY at DESC, id DESC LIMIT ?').all(gid, clampInt(limit, maxGroupTurns, 1, 100))
     return rows.reverse().map(row => {
       const out = { at: row.at, source: row.source || '', messageId: row.message_id || '', turnKey: row.turn_key || '', roundKey: row.round_key || '', redacted: row.redacted === 1, categories: parseJson(row.categories, []) }
       if (!out.redacted) { if (row.user_text != null) out.userText = row.user_text; if (row.assistant_text != null) out.assistantText = row.assistant_text }

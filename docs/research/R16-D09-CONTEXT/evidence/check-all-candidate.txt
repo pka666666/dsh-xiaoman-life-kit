@@ -1,0 +1,3078 @@
+[check-all] 1/4 语法检查（209 个文件）
+[check-all] 通过：语法检查（209 个文件）
+
+[check-all] 2/4 发行补丁覆盖检查 (verify-patch-coverage)
+[patch-coverage] 通过: dsh-dafeiyu-life (53 个补丁文件；1 个明确保持上游原样；2 个增量同步层)
+[patch-coverage] 通过: dsh-onebot-qq (36 个补丁文件；0 个明确保持上游原样；2 个增量同步层)
+[check-all] 通过：2/4 发行补丁覆盖检查 (verify-patch-coverage)（94ms）
+
+[check-all] 3/4 隐私扫描 (privacy-scan)
+扫描了 331 个文本文件（跳过 .git / node_modules / reference / 备份）
+privacy-scan: 未发现本机路径、私钥、高置信令牌或疑似真实账号。
+[check-all] 通过：3/4 隐私扫描 (privacy-scan)（144ms）
+
+[check-all] 设计基线锁定检查
+Locked design fingerprints verified
+[check-all] 通过：设计基线锁定检查（57ms）
+
+[check-all] 4/4 离线测试（75 个测试文件）
+TAP version 13
+# Subtest: A01 合法管理员本人私聊可创建后台任务并通过工具 guard
+ok 1 - A01 合法管理员本人私聊可创建后台任务并通过工具 guard
+  ---
+  duration_ms: 9.203
+  type: 'test'
+  ...
+# Subtest: A02 配置中的其他管理员（含数字配置）同样有合法执行权限
+ok 2 - A02 配置中的其他管理员（含数字配置）同样有合法执行权限
+  ---
+  duration_ms: 26.9675
+  type: 'test'
+  ...
+# Subtest: A03 普通 QQ 私聊用户与身份错配者无法创建后台任务
+ok 3 - A03 普通 QQ 私聊用户与身份错配者无法创建后台任务
+  ---
+  duration_ms: 1.1136
+  type: 'test'
+  ...
+# Subtest: A04 群聊即使携带管理员 QQ 号也不能获得后台执行权限
+ok 4 - A04 群聊即使携带管理员 QQ 号也不能获得后台执行权限
+  ---
+  duration_ms: 2.6092
+  type: 'test'
+  ...
+# Subtest: A05 ownerId 与 chatId 不匹配时在创建 Agent 前拒绝
+ok 5 - A05 ownerId 与 chatId 不匹配时在创建 Agent 前拒绝
+  ---
+  duration_ms: 0.8001
+  type: 'test'
+  ...
+# Subtest: A06 伪造、复制、反序列化 RuntimeContext 无法获得授权
+ok 6 - A06 伪造、复制、反序列化 RuntimeContext 无法获得授权
+  ---
+  duration_ms: 1.3425
+  type: 'test'
+  ...
+# Subtest: A07 旧生命周期快照不能继续授权或派生其他终态
+ok 7 - A07 旧生命周期快照不能继续授权或派生其他终态
+  ---
+  duration_ms: 10.462
+  type: 'test'
+  ...
+# Subtest: A08 不同任务的 Session、RuntimeContext、工具权限不能串用
+ok 8 - A08 不同任务的 Session、RuntimeContext、工具权限不能串用
+  ---
+  duration_ms: 14.9732
+  type: 'test'
+  ...
+# Subtest: A09 任务运行期间移除管理员权限，后续工具调用被拒绝并触发协作取消
+ok 9 - A09 任务运行期间移除管理员权限，后续工具调用被拒绝并触发协作取消
+  ---
+  duration_ms: 29.7965
+  type: 'test'
+  ...
+# Subtest: A10 同一 QQ 账号重连产生新 transport generation 后旧任务授权失效，新任务使用新代际
+ok 10 - A10 同一 QQ 账号重连产生新 transport generation 后旧任务授权失效，新任务使用新代际
+  ---
+  duration_ms: 32.7096
+  type: 'test'
+  ...
+# Subtest: A11 旧 socket 迟到关闭事件不能污染新连接状态、代际或新连接上的 pending 调用
+ok 11 - A11 旧 socket 迟到关闭事件不能污染新连接状态、代际或新连接上的 pending 调用
+  ---
+  duration_ms: 1.6669
+  type: 'test'
+  ...
+# Subtest: A12 权限检查异常或上下文缺失时默认拒绝
+ok 12 - A12 权限检查异常或上下文缺失时默认拒绝
+  ---
+  duration_ms: 0.8372
+  type: 'test'
+  ...
+# (node:69800) ExperimentalWarning: The MockTimers API is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: B01 正常任务完成并进入唯一终态，只通知一次
+ok 13 - B01 正常任务完成并进入唯一终态，只通知一次
+  ---
+  duration_ms: 8.9276
+  type: 'test'
+  ...
+# Subtest: B02 用户主动取消运行中任务与排队任务
+ok 14 - B02 用户主动取消运行中任务与排队任务
+  ---
+  duration_ms: 20.3335
+  type: 'test'
+  ...
+# Subtest: B03 任务执行超时与创建执行会话超时均以失败终态结束
+ok 15 - B03 任务执行超时与创建执行会话超时均以失败终态结束
+  ---
+  duration_ms: 128.0918
+  type: 'test'
+  ...
+# Subtest: B04 Agent 创建过程中用户取消：迟到 handle 被取消并释放，从未启动
+ok 16 - B04 Agent 创建过程中用户取消：迟到 handle 被取消并释放，从未启动
+  ---
+  duration_ms: 1.8723
+  type: 'test'
+  ...
+# Subtest: B05 Agent 创建过程中撤销管理员权限：迟到 handle 被取消并释放，结果通知按策略抑制
+ok 17 - B05 Agent 创建过程中撤销管理员权限：迟到 handle 被取消并释放，结果通知按策略抑制
+  ---
+  duration_ms: 0.9462
+  type: 'test'
+  ...
+# Subtest: B06 插件停止/热重载期间的任务终止与恢复后补发
+ok 18 - B06 插件停止/热重载期间的任务终止与恢复后补发
+  ---
+  duration_ms: 105.688
+  type: 'test'
+  ...
+# Subtest: B07 宿主重启后旧 running 任务不得自动重新执行；队列按当前权限恢复
+ok 19 - B07 宿主重启后旧 running 任务不得自动重新执行；队列按当前权限恢复
+  ---
+  duration_ms: 228.4463
+  type: 'test'
+  ...
+# Subtest: B08 重复取消、重复清理、重复通知必须幂等
+ok 20 - B08 重复取消、重复清理、重复通知必须幂等
+  ---
+  duration_ms: 21.2286
+  type: 'test'
+  ...
+# Subtest: B09 迟到 Agent handle 不得重新激活已取消/已终态任务
+ok 21 - B09 迟到 Agent handle 不得重新激活已取消/已终态任务
+  ---
+  duration_ms: 154.64
+  type: 'test'
+  ...
+# Subtest: B10 任务结束后迟到 Session 事件不得修改业务结果或恢复执行权限
+ok 22 - B10 任务结束后迟到 Session 事件不得修改业务结果或恢复执行权限
+  ---
+  duration_ms: 15.5747
+  type: 'test'
+  ...
+# Subtest: B11 正常完成与取消后 Agent/Session/定时器/JobRegistry 无残留
+ok 23 - B11 正常完成与取消后 Agent/Session/定时器/JobRegistry 无残留
+  ---
+  duration_ms: 30.7726
+  type: 'test'
+  ...
+# Subtest: B11 桥停止时释放事件订阅并停止后台执行器
+ok 24 - B11 桥停止时释放事件订阅并停止后台执行器
+  ---
+  duration_ms: 4.2596
+  type: 'test'
+  ...
+# Subtest: classified kernel cannot import channel; application can import kernel
+ok 25 - classified kernel cannot import channel; application can import kernel
+  ---
+  duration_ms: 1.1424
+  type: 'test'
+  ...
+# Subtest: cycle expansion detects newly mutually reachable modules
+ok 26 - cycle expansion detects newly mutually reachable modules
+  ---
+  duration_ms: 0.192
+  type: 'test'
+  ...
+# Subtest: behavior kernel cannot depend on channel, memory kernel or behavior application
+ok 27 - behavior kernel cannot depend on channel, memory kernel or behavior application
+  ---
+  duration_ms: 0.1407
+  type: 'test'
+  ...
+# Subtest: regression gate accepts unchanged legacy cycles but rejects a new cycle
+ok 28 - regression gate accepts unchanged legacy cycles but rejects a new cycle
+  ---
+  duration_ms: 0.4352
+  type: 'test'
+  ...
+# Subtest: regression gate rejects a classified production kernel to channel edge
+ok 29 - regression gate rejects a classified production kernel to channel edge
+  ---
+  duration_ms: 0.1877
+  type: 'test'
+  ...
+# Subtest: classification coverage exposes unknown and absent modules without approving them
+ok 30 - classification coverage exposes unknown and absent modules without approving them
+  ---
+  duration_ms: 0.2998
+  type: 'test'
+  ...
+# Subtest: T01 reviewed use-case and channel tool adapter have explicit layer records
+ok 31 - T01 reviewed use-case and channel tool adapter have explicit layer records
+  ---
+  duration_ms: 0.2797
+  type: 'test'
+  ...
+# Subtest: T01 passive evidence use case and QQ owner gate have explicit layer records
+ok 32 - T01 passive evidence use case and QQ owner gate have explicit layer records
+  ---
+  duration_ms: 0.1194
+  type: 'test'
+  ...
+# Subtest: AST release gate fails on missing contracts, unknown loads, cycles and bridge bypass
+ok 33 - AST release gate fails on missing contracts, unknown loads, cycles and bridge bypass
+  ---
+  duration_ms: 1.9103
+  type: 'test'
+  ...
+# Subtest: channel must not bypass memory application; shared stays independent
+ok 34 - channel must not bypass memory application; shared stays independent
+  ---
+  duration_ms: 0.4109
+  type: 'test'
+  ...
+# Subtest: T01 resolved prompt cycle cannot re-enter the legacy allowance
+ok 35 - T01 resolved prompt cycle cannot re-enter the legacy allowance
+  ---
+  duration_ms: 0.3257
+  type: 'test'
+  ...
+# Subtest: T01 2026-12-30 batch uses only existing layer names and records reviewed modules
+ok 36 - T01 2026-12-30 batch uses only existing layer names and records reviewed modules
+  ---
+  duration_ms: 0.1919
+  type: 'test'
+  ...
+# Subtest: T01 remaining Life storage cycles stay registered as unapproved legacy cycles
+ok 37 - T01 remaining Life storage cycles stay registered as unapproved legacy cycles
+  ---
+  duration_ms: 0.1212
+  type: 'test'
+  ...
+# Subtest: 后台任务权限：adminUsers 中每位管理员都可从本人私聊进入命令通道
+ok 38 - 后台任务权限：adminUsers 中每位管理员都可从本人私聊进入命令通道
+  ---
+  duration_ms: 3.5287
+  type: 'test'
+  ...
+# Subtest: 后台任务权限：普通用户、身份不匹配的私聊和所有群聊均拒绝
+ok 39 - 后台任务权限：普通用户、身份不匹配的私聊和所有群聊均拒绝
+  ---
+  duration_ms: 0.2698
+  type: 'test'
+  ...
+# Subtest: 后台任务权限：管理员在异步工作区准备期间被撤销，不会启动 Agent
+ok 40 - 后台任务权限：管理员在异步工作区准备期间被撤销，不会启动 Agent
+  ---
+  duration_ms: 1.5526
+  type: 'test'
+  ...
+# Subtest: 后台任务生命周期：宿主在工作区准备期间停止，不会迟到启动 Agent
+ok 41 - 后台任务生命周期：宿主在工作区准备期间停止，不会迟到启动 Agent
+  ---
+  duration_ms: 0.74
+  type: 'test'
+  ...
+# Subtest: follow-up is delivered to the one active task in the same admin-private chat without creating another task
+ok 42 - follow-up is delivered to the one active task in the same admin-private chat without creating another task
+  ---
+  duration_ms: 17.8147
+  type: 'test'
+  ...
+# Subtest: follow-up refuses ambiguous active tasks and requires the selected task id
+ok 43 - follow-up refuses ambiguous active tasks and requires the selected task id
+  ---
+  duration_ms: 29.0658
+  type: 'test'
+  ...
+# Subtest: first launch bootstrap defaults never override host safety-off values
+ok 44 - first launch bootstrap defaults never override host safety-off values
+  ---
+  duration_ms: 0.7086
+  type: 'test'
+  ...
+# Subtest: explicit plugin-local preferences remain authoritative over host values
+ok 45 - explicit plugin-local preferences remain authoritative over host values
+  ---
+  duration_ms: 0.2282
+  type: 'test'
+  ...
+# Subtest: explicit DSH user-layer values win when the plugin has no local preference
+ok 46 - explicit DSH user-layer values win when the plugin has no local preference
+  ---
+  duration_ms: 0.2294
+  type: 'test'
+  ...
+# Subtest: missing settings descriptor still honors apply config and overlays only explicit local values
+ok 47 - missing settings descriptor still honors apply config and overlays only explicit local values
+  ---
+  duration_ms: 0.1378
+  type: 'test'
+  ...
+# Subtest: bootstrap defaults with an empty _set marker are not inferred as touched
+ok 48 - bootstrap defaults with an empty _set marker are not inferred as touched
+  ---
+  duration_ms: 0.1178
+  type: 'test'
+  ...
+# Subtest: real DSH accessor objects preserve host safety-off booleans and main Session id
+ok 49 - real DSH accessor objects preserve host safety-off booleans and main Session id
+  ---
+  duration_ms: 0.1847
+  type: 'test'
+  ...
+# Subtest: throwing host accessors fail closed to the supplied base instead of crashing config load
+ok 50 - throwing host accessors fail closed to the supplied base instead of crashing config load
+  ---
+  duration_ms: 0.1537
+  type: 'test'
+  ...
+# Subtest: settings descriptor is found by its stable DSH loader namespace, not retired perDay schema
+ok 51 - settings descriptor is found by its stable DSH loader namespace, not retired perDay schema
+  ---
+  duration_ms: 0.1185
+  type: 'test'
+  ...
+# Subtest: OneBot account generation advances on attach, replacement and active close
+ok 52 - OneBot account generation advances on attach, replacement and active close
+  ---
+  duration_ms: 1.089
+  type: 'test'
+  ...
+# Subtest: stopped transport reports disconnected and clears its cached flag
+ok 53 - stopped transport reports disconnected and clears its cached flag
+  ---
+  duration_ms: 0.9678
+  type: 'test'
+  ...
+# Subtest: 分类：普通生活事实放行，高风险个人内容保守拦截
+ok 54 - 分类：普通生活事实放行，高风险个人内容保守拦截
+  ---
+  duration_ms: 2.8371
+  type: 'test'
+  ...
+# Subtest: 长期记忆：拦截敏感写入、给推断加未核实标注、保存来源但不保存原文
+ok 55 - 长期记忆：拦截敏感写入、给推断加未核实标注、保存来源但不保存原文
+  ---
+  duration_ms: 79.9001
+  type: 'test'
+  ...
+# Subtest: 来源标注可跨重启读取；旧库里的敏感条目在召回阶段被隔断
+ok 56 - 来源标注可跨重启读取；旧库里的敏感条目在召回阶段被隔断
+  ---
+  duration_ms: 52.496
+  type: 'test'
+  ...
+# Subtest: 协调器：个人经历敏感的直接过滤不入队，公开回执不受影响
+ok 57 - 协调器：个人经历敏感的直接过滤不入队，公开回执不受影响
+  ---
+  duration_ms: 37.8693
+  type: 'test'
+  ...
+# Subtest: 经历网关：普通召回过滤敏感旧条目；语义候选结构中的 items 同样过滤
+ok 58 - 经历网关：普通召回过滤敏感旧条目；语义候选结构中的 items 同样过滤
+  ---
+  duration_ms: 37.8721
+  type: 'test'
+  ...
+# Subtest: 一键关闭：配置 conservativeMemoryGuard=false 时完全旁路，不拦不标不写审计
+ok 59 - 一键关闭：配置 conservativeMemoryGuard=false 时完全旁路，不拦不标不写审计
+  ---
+  duration_ms: 25.8232
+  type: 'test'
+  ...
+# Subtest: 已安装接线：life 主入口导入并包裹长期记忆、经历网关和协调器，且有可关闭开关
+ok 60 - 已安装接线：life 主入口导入并包裹长期记忆、经历网关和协调器，且有可关闭开关
+  ---
+  duration_ms: 8.0112
+  type: 'test'
+  ...
+# Subtest: 级联遗忘：长期事实 ↔ 原始经历双向闭包；共享证据的派生事实一起遗忘，无关记忆保留
+ok 61 - 级联遗忘：长期事实 ↔ 原始经历双向闭包；共享证据的派生事实一起遗忘，无关记忆保留
+  ---
+  duration_ms: 140.8319
+  type: 'test'
+  ...
+# Subtest: 级联索引持久化与向量清理补偿：离线失败保留待清理，重启后按证据键补齐
+ok 62 - 级联索引持久化与向量清理补偿：离线失败保留待清理，重启后按证据键补齐
+  ---
+  duration_ms: 159.6195
+  type: 'test'
+  ...
+# Subtest: 私密反思证据：读取权限由记忆内核显式校验，不能靠调用方选择 visibility 越权
+ok 63 - 私密反思证据：读取权限由记忆内核显式校验，不能靠调用方选择 visibility 越权
+  ---
+  duration_ms: 1.1875
+  type: 'test'
+  ...
+# Subtest: 人格成长：私密反思证据必须绑定明确的主人或好友读取域
+ok 64 - 人格成长：私密反思证据必须绑定明确的主人或好友读取域
+  ---
+  duration_ms: 0.8141
+  type: 'test'
+  ...
+# Subtest: 纠正口令识别：只认短、整句、纯文本的纠偏话；斜杠命令/普通句子/过长的都不算
+ok 65 - 纠正口令识别：只认短、整句、纯文本的纠偏话；斜杠命令/普通句子/过长的都不算
+  ---
+  duration_ms: 0.8298
+  type: 'test'
+  ...
+# Subtest: 事件取文本：段数组只接受纯文本；带图片/回复段/CQ 码的返回空
+ok 66 - 事件取文本：段数组只接受纯文本；带图片/回复段/CQ 码的返回空
+  ---
+  duration_ms: 0.2966
+  type: 'test'
+  ...
+# Subtest: 管理员在运行中的私聊发“别回”：取消在途回合、清残料并吞掉该事件
+ok 67 - 管理员在运行中的私聊发“别回”：取消在途回合、清残料并吞掉该事件
+  ---
+  duration_ms: 0.9563
+  type: 'test'
+  ...
+# Subtest: 非管理员、非运行中、带媒体段、自己发的、普通句：都不拦
+ok 68 - 非管理员、非运行中、带媒体段、自己发的、普通句：都不拦
+  ---
+  duration_ms: 0.2949
+  type: 'test'
+  ...
+# Subtest: 群聊里管理员发纠正口令也能取消该群在途回合；取消抛错时返回 false 不崩
+ok 69 - 群聊里管理员发纠正口令也能取消该群在途回合；取消抛错时返回 false 不崩
+  ---
+  duration_ms: 0.3652
+  type: 'test'
+  ...
+# Subtest: inventory resolves cross-root edges and records missing and external dependencies
+ok 70 - inventory resolves cross-root edges and records missing and external dependencies
+  ---
+  duration_ms: 28.9257
+  type: 'test'
+  ...
+# Subtest: cycle detection distinguishes self loops, connected cycles and acyclic edges
+ok 71 - cycle detection distinguishes self loops, connected cycles and acyclic edges
+  ---
+  duration_ms: 8.0209
+  type: 'test'
+  ...
+# Subtest: inventory records literal dynamic imports and computed import candidates
+ok 72 - inventory records literal dynamic imports and computed import candidates
+  ---
+  duration_ms: 18.3804
+  type: 'test'
+  ...
+# Subtest: inventory detects literal CommonJS dependencies and index resolution
+ok 73 - inventory detects literal CommonJS dependencies and index resolution
+  ---
+  duration_ms: 26.7903
+  type: 'test'
+  ...
+# Subtest: design lock accepts original and rejects modified content
+ok 74 - design lock accepts original and rejects modified content
+  ---
+  duration_ms: 1.3035
+  type: 'test'
+  ...
+# Subtest: actual diagnostic writer exports fixed safe entries; local raw and rotated files are untouched
+ok 75 - actual diagnostic writer exports fixed safe entries; local raw and rotated files are untouched
+  ---
+  duration_ms: 94.3617
+  type: 'test'
+  ...
+# Subtest: actual command router clears both stop queues and never replies with a diagnostic host path
+ok 76 - actual command router clears both stop queues and never replies with a diagnostic host path
+  ---
+  duration_ms: 85.6433
+  type: 'test'
+  ...
+# Subtest: F01 正常任务完成通知：真实 runner→outbound→模拟 transport，并落盘 sent-confirmed
+ok 77 - F01 正常任务完成通知：真实 runner→outbound→模拟 transport，并落盘 sent-confirmed
+  ---
+  duration_ms: 101.9754
+  type: 'test'
+  ...
+# Subtest: F02 任务取消通知：运行中取消→cancelled→一条取消通知
+ok 78 - F02 任务取消通知：运行中取消→cancelled→一条取消通知
+  ---
+  duration_ms: 116.0529
+  type: 'test'
+  ...
+# Subtest: F03 任务失败通知：turn/end error→failed→一条失败通知
+ok 79 - F03 任务失败通知：turn/end error→failed→一条失败通知
+  ---
+  duration_ms: 134.0294
+  type: 'test'
+  ...
+# Subtest: F04 发送前撤销管理员：claim 期间撤权，真实 transport 不收到通知并落盘 suppressed-policy
+ok 80 - F04 发送前撤销管理员：claim 期间撤权，真实 transport 不收到通知并落盘 suppressed-policy
+  ---
+  duration_ms: 128.4501
+  type: 'test'
+  ...
+# Subtest: F05 发送过程中连接断开：在途 send_msg 失联→outcome-unknown，重连不自动重发
+ok 81 - F05 发送过程中连接断开：在途 send_msg 失联→outcome-unknown，重连不自动重发
+  ---
+  duration_ms: 101.4074
+  type: 'test'
+  ...
+# Subtest: F06a 通知发送前切换账号（claim 持久化期间）：必须抑制，不得由新账号发送
+ok 82 - F06a 通知发送前切换账号（claim 持久化期间）：必须抑制，不得由新账号发送
+  ---
+  duration_ms: 111.9155
+  type: 'test'
+  ...
+# Subtest: F06b 通知发送在途时切换账号：旧回执不得记为 sent-confirmed，保持 outcome-unknown 不重发
+ok 83 - F06b 通知发送在途时切换账号：旧回执不得记为 sent-confirmed，保持 outcome-unknown 不重发
+  ---
+  duration_ms: 105.6001
+  type: 'test'
+  ...
+# Subtest: F06c 通知已进入出站链但尚未提交：outbound 在 send_msg 提交前复核来源账号，拒绝经新账号发送
+ok 84 - F06c 通知已进入出站链但尚未提交：outbound 在 send_msg 提交前复核来源账号，拒绝经新账号发送
+  ---
+  duration_ms: 132.8882
+  type: 'test'
+  ...
+# Subtest: F07 消息回执缺失：transport 返回无 message_id→outcome-unknown，不伪造成功
+ok 85 - F07 消息回执缺失：transport 返回无 message_id→outcome-unknown，不伪造成功
+  ---
+  duration_ms: 112.9681
+  type: 'test'
+  ...
+# Subtest: F08 发送结果未知不盲目重发：并发 notify、重连及重启恢复均不再调用 transport
+ok 86 - F08 发送结果未知不盲目重发：并发 notify、重连及重启恢复均不再调用 transport
+  ---
+  duration_ms: 133.2197
+  type: 'test'
+  ...
+# Subtest: F09 claim 持久化后模拟宿主崩溃：真实子进程退出，恢复为 outcome-unknown 且不再发送
+ok 87 - F09 claim 持久化后模拟宿主崩溃：真实子进程退出，恢复为 outcome-unknown 且不再发送
+  ---
+  duration_ms: 195.5641
+  type: 'test'
+  ...
+# Subtest: F10 重复事件与重复恢复不重复通知：seq 去重、并发 notify 与多次重启只发一条完成通知
+ok 88 - F10 重复事件与重复恢复不重复通知：seq 去重、并发 notify 与多次重启只发一条完成通知
+  ---
+  duration_ms: 145.5059
+  type: 'test'
+  ...
+# Subtest: F10b 同账号持久化 pending 恢复仍恰好通知一次：账号绑定不误伤重连/重启补发
+ok 89 - F10b 同账号持久化 pending 恢复仍恰好通知一次：账号绑定不误伤重连/重启补发
+  ---
+  duration_ms: 60.4179
+  type: 'test'
+  ...
+# Subtest: F11a 旧账号结果不进入新账号上下文：B 下看不到旧任务结果，完成也不得由 B 通知
+ok 90 - F11a 旧账号结果不进入新账号上下文：B 下看不到旧任务结果，完成也不得由 B 通知
+  ---
+  duration_ms: 85.6757
+  type: 'test'
+  ...
+# Subtest: F11b 切账号后旧账号排队任务不得在新账号执行或通知
+ok 91 - F11b 切账号后旧账号排队任务不得在新账号执行或通知
+  ---
+  duration_ms: 82.3356
+  type: 'test'
+  ...
+# Subtest: F11c 旧账号已持久化待通知任务在新账号恢复时不补发
+ok 92 - F11c 旧账号已持久化待通知任务在新账号恢复时不补发
+  ---
+  duration_ms: 33.4264
+  type: 'test'
+  ...
+# Subtest: account-bound forward dispatch refuses a changed account
+ok 93 - account-bound forward dispatch refuses a changed account
+  ---
+  duration_ms: 0.7468
+  type: 'test'
+  ...
+# Subtest: account-bound offline sends never enter unscoped replay queue
+ok 94 - account-bound offline sends never enter unscoped replay queue
+  ---
+  duration_ms: 0.1581
+  type: 'test'
+  ...
+# Subtest: F06d 通知已进入出站链但尚未提交：outbound 在 send_msg 提交前复核动态授权，撤权后禁止发送
+ok 95 - F06d 通知已进入出站链但尚未提交：outbound 在 send_msg 提交前复核动态授权，撤权后禁止发送
+  ---
+  duration_ms: 61.5863
+  type: 'test'
+  ...
+# Subtest: G01/G02 每次合成模型调用记一条，disjoint usage 逐字段保留、权威 total 优先、缺失 total 仅在四分量齐全时重建
+ok 96 - G01/G02 每次合成模型调用记一条，disjoint usage 逐字段保留、权威 total 优先、缺失 total 仅在四分量齐全时重建
+  ---
+  duration_ms: 34.9385
+  type: 'test'
+  ...
+# Subtest: G03 usage 缺失/格式非法保留未知不填零；合法零值仍记为 provider-reported
+ok 97 - G03 usage 缺失/格式非法保留未知不填零；合法零值仍记为 provider-reported
+  ---
+  duration_ms: 39.2547
+  type: 'test'
+  ...
+# Subtest: G04a Host 路径：失败、取消在已上报 usage 后发生仍记 provider usage；取消前无 usage 保持 unavailable
+ok 98 - G04a Host 路径：失败、取消在已上报 usage 后发生仍记 provider usage；取消前无 usage 保持 unavailable
+  ---
+  duration_ms: 28.9811
+  type: 'test'
+  ...
+# FG07_BENCH {"iterationsPerTrial":30000,"trials":7,"warmupPerPath":2000,"node":"v22.23.4","platform":"win32","arch":"x64","guardModelStreamCalls":0,"bare":{"medianWallNsPerOp":11.473333333333333,"minWallNsPerOp":9.523333333333333,"maxWallNsPerOp":22.583333333333332,"medianUserNsPerOp":0,"medianSystemNsPerOp":0},"guarded":{"medianWallNsPerOp":696.16,"minWallNsPerOp":477.0366666666667,"maxWallNsPerOp":996.8966666666666,"medianUserNsPerOp":500,"medianSystemNsPerOp":0},"medianDeltaWallNsPerOp":684.6866666666666}
+# Subtest: G04b QQ /task：已上报 usage 后取消/失败仍保留 tokenUsage 并落盘；未上报不写零
+ok 99 - G04b QQ /task：已上报 usage 后取消/失败仍保留 tokenUsage 并落盘；未上报不写零
+  ---
+  duration_ms: 279.115
+  type: 'test'
+  ...
+# Subtest: G05 撤权/账号代际变化后的迟到 usage 不更新任务、不恢复 guard 授权、不写入新账号账本
+ok 100 - G05 撤权/账号代际变化后的迟到 usage 不更新任务、不恢复 guard 授权、不写入新账号账本
+  ---
+  duration_ms: 34.3698
+  type: 'test'
+  ...
+# Subtest: G06 诊断记录隐私：journal 文件与 API 视图不含提示词、回复、原始错误、凭据或供应商额外字段
+ok 101 - G06 诊断记录隐私：journal 文件与 API 视图不含提示词、回复、原始错误、凭据或供应商额外字段
+  ---
+  duration_ms: 37.5549
+  type: 'test'
+  ...
+# Subtest: G07 权限 guard 微基准：真实 signed RuntimeContext guard 对比空函数，仅观测本机粗测耗时与调用数
+ok 102 - G07 权限 guard 微基准：真实 signed RuntimeContext guard 对比空函数，仅观测本机粗测耗时与调用数
+  ---
+  duration_ms: 154.8239
+  type: 'test'
+  ...
+# Subtest: Host timing observer separates preparation, first chunk and stream lifetime without affecting output
+ok 103 - Host timing observer separates preparation, first chunk and stream lifetime without affecting output
+  ---
+  duration_ms: 26.0988
+  type: 'test'
+  ...
+# (node:58752) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: G3 实际出队前复核：入队后撤销 QQ 主动开关或总开关，flushProactive 不调用发送器
+ok 104 - G3 实际出队前复核：入队后撤销 QQ 主动开关或总开关，flushProactive 不调用发送器
+  ---
+  duration_ms: 180.8935
+  type: 'test'
+  ...
+# Subtest: G3 实际出队前复核：发送通道不可用时挂起而非丢消息，通道恢复后才发送
+ok 105 - G3 实际出队前复核：发送通道不可用时挂起而非丢消息，通道恢复后才发送
+  ---
+  duration_ms: 172.9726
+  type: 'test'
+  ...
+# Subtest: S11 实际出队前复核：冷却/静默结束后每次 flush 至多一条，不一股脑补推
+ok 106 - S11 实际出队前复核：冷却/静默结束后每次 flush 至多一条，不一股脑补推
+  ---
+  duration_ms: 168.3553
+  type: 'test'
+  ...
+# Subtest: G3/S11 emotion-recall 发送前复核：模型思考期间进入静默时段则不发送
+ok 107 - G3/S11 emotion-recall 发送前复核：模型思考期间进入静默时段则不发送
+  ---
+  duration_ms: 91.8545
+  type: 'test'
+  ...
+# Subtest: G3/S11 emotion-recall 发送前复核：模型思考期间 B站主人 UID 变更时不发往新目标也不沿用旧授权
+ok 108 - G3/S11 emotion-recall 发送前复核：模型思考期间 B站主人 UID 变更时不发往新目标也不沿用旧授权
+  ---
+  duration_ms: 123.6826
+  type: 'test'
+  ...
+# Subtest: G3 emotion-recall 发送前复核：记忆仍列在门面中但底层证据在网关层已不可用时保持沉默
+ok 109 - G3 emotion-recall 发送前复核：记忆仍列在门面中但底层证据在网关层已不可用时保持沉默
+  ---
+  duration_ms: 115.9676
+  type: 'test'
+  ...
+# Subtest: G3 emotion-recall 发送前复核：模型思考期间自动会话授权失效则不调用发送器
+ok 110 - G3 emotion-recall 发送前复核：模型思考期间自动会话授权失效则不调用发送器
+  ---
+  duration_ms: 89.1359
+  type: 'test'
+  ...
+# Subtest: reports one disjoint snapshot with no provider extras or reasoning double count
+ok 111 - reports one disjoint snapshot with no provider extras or reasoning double count
+  ---
+  duration_ms: 2.6613
+  type: 'test'
+  ...
+# Subtest: preserves zero, rejects malformed counts and never invents missing usage
+ok 112 - preserves zero, rejects malformed counts and never invents missing usage
+  ---
+  duration_ms: 0.5394
+  type: 'test'
+  ...
+# Subtest: preserves exact call failure, cancellation and already-reported usage
+ok 113 - preserves exact call failure, cancellation and already-reported usage
+  ---
+  duration_ms: 1.9974
+  type: 'test'
+  ...
+# Subtest: telemetry failures and pending observers never interfere with model output
+ok 114 - telemetry failures and pending observers never interfere with model output
+  ---
+  duration_ms: 0.9768
+  type: 'test'
+  ...
+# Subtest: role and authenticated sender identity remain aligned across turn FIFO and stop cleanup
+ok 115 - role and authenticated sender identity remain aligned across turn FIFO and stop cleanup
+  ---
+  duration_ms: 1.7418
+  type: 'test'
+  ...
+# Subtest: malformed sender identity fails closed throughout FIFO and every tool tier
+ok 116 - malformed sender identity fails closed throughout FIFO and every tool tier
+  ---
+  duration_ms: 0.9632
+  type: 'test'
+  ...
+# Subtest: unknown and unbound origins fail closed; only explicit host registration can trust a non-QQ session
+ok 117 - unknown and unbound origins fail closed; only explicit host registration can trust a non-QQ session
+  ---
+  duration_ms: 0.1929
+  type: 'test'
+  ...
+# Subtest: all configured admins retain private-DM authority; group and stale roles fail closed
+ok 118 - all configured admins retain private-DM authority; group and stale roles fail closed
+  ---
+  duration_ms: 0.1949
+  type: 'test'
+  ...
+# Subtest: Life private context belongs only to lifeOwnerQQ, not every adminUsers member
+ok 119 - Life private context belongs only to lifeOwnerQQ, not every adminUsers member
+  ---
+  duration_ms: 0.3138
+  type: 'test'
+  ...
+# Subtest: Life private-memory owner is explicit and must also be an administrator
+ok 120 - Life private-memory owner is explicit and must also be an administrator
+  ---
+  duration_ms: 0.1508
+  type: 'test'
+  ...
+# Subtest: diagnostics config snapshot hides account IDs and local paths
+ok 121 - diagnostics config snapshot hides account IDs and local paths
+  ---
+  duration_ms: 0.6026
+  type: 'test'
+  ...
+# Subtest: QQ execution guard denies native DSH tools to members and rechecks live authority
+ok 122 - QQ execution guard denies native DSH tools to members and rechecks live authority
+  ---
+  duration_ms: 0.4957
+  type: 'test'
+  ...
+# Subtest: memberTools tiers never collapse member-all into administrator authority
+ok 123 - memberTools tiers never collapse member-all into administrator authority
+  ---
+  duration_ms: 0.3656
+  type: 'test'
+  ...
+# Subtest: member send tier can only send to the originating conversation
+ok 124 - member send tier can only send to the originating conversation
+  ---
+  duration_ms: 0.4605
+  type: 'test'
+  ...
+# Subtest: member-all is current-chat scoped and never grants NapCat API or forwarding
+ok 125 - member-all is current-chat scoped and never grants NapCat API or forwarding
+  ---
+  duration_ms: 0.2373
+  type: 'test'
+  ...
+# Subtest: media roots are role-scoped: members get plugin media only, admins get their workspace, unknown callers get none
+ok 126 - media roots are role-scoped: members get plugin media only, admins get their workspace, unknown callers get none
+  ---
+  duration_ms: 0.1892
+  type: 'test'
+  ...
+# Subtest: bridge and tool registration use the local identity and target-scope gates
+ok 127 - bridge and tool registration use the local identity and target-scope gates
+  ---
+  duration_ms: 2.414
+  type: 'test'
+  ...
+# Subtest: S01 conditional, no scheduling, restart, quiet until host midnight and S04 precise correction
+ok 128 - S01 conditional, no scheduling, restart, quiet until host midnight and S04 precise correction
+  ---
+  duration_ms: 41.3145
+  type: 'test'
+  ...
+# Subtest: duplicate original event and stale candidate cannot resurrect revoked agreement
+ok 129 - duplicate original event and stale candidate cannot resurrect revoked agreement
+  ---
+  duration_ms: 49.0079
+  type: 'test'
+  ...
+# Subtest: revoking material does not remove a separate tonight-no-video constraint
+ok 130 - revoking material does not remove a separate tonight-no-video constraint
+  ---
+  duration_ms: 43.1269
+  type: 'test'
+  ...
+# Subtest: S05: missing, revoked, aborted and changed owner turn cannot read or write; model scope is rejected
+ok 131 - S05: missing, revoked, aborted and changed owner turn cannot read or write; model scope is rejected
+  ---
+  duration_ms: 23.703
+  type: 'test'
+  ...
+# Subtest: main Session and QQ owner message IDs occupy separate idempotency namespaces
+ok 132 - main Session and QQ owner message IDs occupy separate idempotency namespaces
+  ---
+  duration_ms: 37.2163
+  type: 'test'
+  ...
+# Subtest: S02/S03: proof only for matched real passive evidence; title/active search/unknown are not actionable
+ok 133 - S02/S03: proof only for matched real passive evidence; title/active search/unknown are not actionable
+  ---
+  duration_ms: 34.1741
+  type: 'test'
+  ...
+# Subtest: corrupt or invalid version fails closed; no auto reset or overwrite
+ok 134 - corrupt or invalid version fails closed; no auto reset or overwrite
+  ---
+  duration_ms: 32.8111
+  type: 'test'
+  ...
+# Subtest: stale scope detected immediately before atomic commit; no record created
+ok 135 - stale scope detected immediately before atomic commit; no record created
+  ---
+  duration_ms: 16.4455
+  type: 'test'
+  ...
+# Subtest: 统一策略：生活决策额度 0–500，缺省回退 24，350 保留，超限钳制
+ok 136 - 统一策略：生活决策额度 0–500，缺省回退 24，350 保留，超限钳制
+  ---
+  duration_ms: 2.4556
+  type: 'test'
+  ...
+# Subtest: 统一策略：社交注意力额度独立为 0–288，配置默认 288、Planner 回退 24
+ok 137 - 统一策略：社交注意力额度独立为 0–288，配置默认 288、Planner 回退 24
+  ---
+  duration_ms: 0.2241
+  type: 'test'
+  ...
+# Subtest: 设置投影与就绪度：读取 350 不截断，并暴露管理页范围
+ok 138 - 设置投影与就绪度：读取 350 不截断，并暴露管理页范围
+  ---
+  duration_ms: 0.8225
+  type: 'test'
+  ...
+# Subtest: 入口与管理页使用统一额度来源；预设与个人配置不被写死
+ok 139 - 入口与管理页使用统一额度来源；预设与个人配置不被写死
+  ---
+  duration_ms: 15.7593
+  type: 'test'
+  ...
+# Subtest: 本机实例配置（350）不进入仓库示例
+ok 140 - 本机实例配置（350）不进入仓库示例
+  ---
+  duration_ms: 0.3798
+  type: 'test'
+  ...
+# Subtest: verified private reads and actual platform receipts remain distinct
+ok 141 - verified private reads and actual platform receipts remain distinct
+  ---
+  duration_ms: 133.536
+  type: 'test'
+  ...
+# Subtest: stale willingness closes only the original diagnostic after switch
+ok 142 - stale willingness closes only the original diagnostic after switch
+  ---
+  duration_ms: 78.3975
+  type: 'test'
+  ...
+# Subtest: stale willingness closes only the original diagnostic after logout
+ok 143 - stale willingness closes only the original diagnostic after logout
+  ---
+  duration_ms: 77.1316
+  type: 'test'
+  ...
+# Subtest: stale completion cannot resurrect discarded rows or overwrite settled receipts
+ok 144 - stale completion cannot resurrect discarded rows or overwrite settled receipts
+  ---
+  duration_ms: 85.0594
+  type: 'test'
+  ...
+# (node:46568) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: 配置校验：时间 HH:MM、绝对目标路径、as 不越界、目标不能与源目录互相包含
+ok 145 - 配置校验：时间 HH:MM、绝对目标路径、as 不越界、目标不能与源目录互相包含
+  ---
+  duration_ms: 17.6668
+  type: 'test'
+  ...
+# Subtest: 完整备份：逐文件复制 + 活跃 SQLite WAL 一致性快照 + 跳过伴随文件/排除目录 + manifest 校验
+ok 146 - 完整备份：逐文件复制 + 活跃 SQLite WAL 一致性快照 + 跳过伴随文件/排除目录 + manifest 校验
+  ---
+  duration_ms: 591.6739
+  type: 'test'
+  ...
+# Subtest: 并发锁：已有备份在跑（新锁）返回 busy；超过 6 小时的陈旧锁可回收
+ok 147 - 并发锁：已有备份在跑（新锁）返回 busy；超过 6 小时的陈旧锁可回收
+  ---
+  duration_ms: 157.6312
+  type: 'test'
+  ...
+# Subtest: 保留策略：keepDays>0 只清理超过天数的日期备份目录，不碰手动目录；0=永不清理
+ok 148 - 保留策略：keepDays>0 只清理超过天数的日期备份目录，不碰手动目录；0=永不清理
+  ---
+  duration_ms: 241.4118
+  type: 'test'
+  ...
+# Subtest: 保留最近 N 天（自然日）：含今天的 N 天保留，更早的日期备份直接删；手动目录不动；keepDays=1 只留今天
+ok 149 - 保留最近 N 天（自然日）：含今天的 N 天保留，更早的日期备份直接删；手动目录不动；keepDays=1 只留今天
+  ---
+  duration_ms: 142.8808
+  type: 'test'
+  ...
+# Subtest: 计划任务 wrapper：带引号调用 node/脚本/配置并把输出追加到日志
+ok 150 - 计划任务 wrapper：带引号调用 node/脚本/配置并把输出追加到日志
+  ---
+  duration_ms: 0.4356
+  type: 'test'
+  ...
+# Subtest: identity memory facade and main-session tool adapter are currently one explicit composition boundary
+ok 151 - identity memory facade and main-session tool adapter are currently one explicit composition boundary
+  ---
+  duration_ms: 1.9571
+  type: 'test'
+  ...
+# Subtest: model-facing memory schemas and registration remain stable through the extracted adapter
+ok 152 - model-facing memory schemas and registration remain stable through the extracted adapter
+  ---
+  duration_ms: 1.0593
+  type: 'test'
+  ...
+# Subtest: private memory recall still passes through current-turn, scope and willingness authorization
+ok 153 - private memory recall still passes through current-turn, scope and willingness authorization
+  ---
+  duration_ms: 5.2843
+  type: 'test'
+  ...
+# Subtest: production Life composition root injects the real identity-memory runtime and private-read boundary
+ok 154 - production Life composition root injects the real identity-memory runtime and private-read boundary
+  ---
+  duration_ms: 9.3237
+  type: 'test'
+  ...
+# Subtest: local private-read willingness uses the live local Session scope, not the autonomous owner-contact scope
+ok 155 - local private-read willingness uses the live local Session scope, not the autonomous owner-contact scope
+  ---
+  duration_ms: 5.6022
+  type: 'test'
+  ...
+# Subtest: local private-read willingness bypasses the durable external-action admission fence
+ok 156 - local private-read willingness bypasses the durable external-action admission fence
+  ---
+  duration_ms: 0.5982
+  type: 'test'
+  ...
+# Subtest: verify rejects a proof whose returned expiry was tampered with
+ok 157 - verify rejects a proof whose returned expiry was tampered with
+  ---
+  duration_ms: 0.5134
+  type: 'test'
+  ...
+# Subtest: clampPatch does not turn explicitly disabled memory auto flags back on
+ok 158 - clampPatch does not turn explicitly disabled memory auto flags back on
+  ---
+  duration_ms: 5.4345
+  type: 'test'
+  ...
+# Subtest: the memory facade remains a compatibility surface while callers are migrated incrementally
+ok 159 - the memory facade remains a compatibility surface while callers are migrated incrementally
+  ---
+  duration_ms: 6.0553
+  type: 'test'
+  ...
+# Subtest: semantic memory writes deduplicate exact proposals and preserve explicit source-key idempotency
+ok 160 - semantic memory writes deduplicate exact proposals and preserve explicit source-key idempotency
+  ---
+  duration_ms: 3.9659
+  type: 'test'
+  ...
+# Subtest: stable fact-key correction replaces only the matching active fact and records provenance
+ok 161 - stable fact-key correction replaces only the matching active fact and records provenance
+  ---
+  duration_ms: 0.5523
+  type: 'test'
+  ...
+# Subtest: semantic recall respects query gate, superseded rows, category limits and output budgets
+ok 162 - semantic recall respects query gate, superseded rows, category limits and output budgets
+  ---
+  duration_ms: 1.1867
+  type: 'test'
+  ...
+# Subtest: proposal validation rejects memory queries, speculative facts and invalid fact-key/category combinations
+ok 163 - proposal validation rejects memory queries, speculative facts and invalid fact-key/category combinations
+  ---
+  duration_ms: 1.6207
+  type: 'test'
+  ...
+# Subtest: backup validation accepts legacy and wrapped identity stores but rejects malformed or oversized structures
+ok 164 - backup validation accepts legacy and wrapped identity stores but rejects malformed or oversized structures
+  ---
+  duration_ms: 1.1929
+  type: 'test'
+  ...
+# Subtest: deterministic fact repair removes question placeholders without dropping valid facts
+ok 165 - deterministic fact repair removes question placeholders without dropping valid facts
+  ---
+  duration_ms: 0.693
+  type: 'test'
+  ...
+# Subtest: identity backup metadata and storage policy constants remain stable
+ok 166 - identity backup metadata and storage policy constants remain stable
+  ---
+  duration_ms: 0.3011
+  type: 'test'
+  ...
+# Subtest: identity JSON store round-trips without changing the persisted schema or trailing-newline convention
+ok 167 - identity JSON store round-trips without changing the persisted schema or trailing-newline convention
+  ---
+  duration_ms: 21.7386
+  type: 'test'
+  ...
+# Subtest: legacy per-session JSON stores migrate once, deduplicate equivalent memories and preserve the source files
+ok 168 - legacy per-session JSON stores migrate once, deduplicate equivalent memories and preserve the source files
+  ---
+  duration_ms: 40.1154
+  type: 'test'
+  ...
+# Subtest: a malformed existing identity store fails closed and is never replaced by an empty store
+ok 169 - a malformed existing identity store fails closed and is never replaced by an empty store
+  ---
+  duration_ms: 18.6615
+  type: 'test'
+  ...
+# Subtest: identity kernel refuses to start without explicit policy and self-record dependencies
+ok 170 - identity kernel refuses to start without explicit policy and self-record dependencies
+  ---
+  duration_ms: 0.2717
+  type: 'test'
+  ...
+# Subtest: identity memory facade persists through the extracted kernel and reopens the same JSON store
+ok 171 - identity memory facade persists through the extracted kernel and reopens the same JSON store
+  ---
+  duration_ms: 48.629
+  type: 'test'
+  ...
+# Subtest: main-session memory tools are rebound on revision and session changes, then disposed on stop
+ok 172 - main-session memory tools are rebound on revision and session changes, then disposed on stop
+  ---
+  duration_ms: 12.453
+  type: 'test'
+  ...
+# Subtest: private recall adapter requires a live owner-turn capability and suppresses an aborted authorization result
+ok 173 - private recall adapter requires a live owner-turn capability and suppresses an aborted authorization result
+  ---
+  duration_ms: 12.6993
+  type: 'test'
+  ...
+# Subtest: life recall adapter removes only neutral host-materialized defaults
+ok 174 - life recall adapter removes only neutral host-materialized defaults
+  ---
+  duration_ms: 0.367
+  type: 'test'
+  ...
+# Subtest: only disjoint numeric counters survive; missing usage stays unknown
+ok 175 - only disjoint numeric counters survive; missing usage stays unknown
+  ---
+  duration_ms: 59.0782
+  type: 'test'
+  ...
+# Subtest: group summaries cap cardinality including overflow and reject prototype-sensitive keys
+ok 176 - group summaries cap cardinality including overflow and reject prototype-sensitive keys
+  ---
+  duration_ms: 82.3855
+  type: 'test'
+  ...
+# Subtest: memeRules model calls are visible as a distinct daily category
+ok 177 - memeRules model calls are visible as a distinct daily category
+  ---
+  duration_ms: 32.8942
+  type: 'test'
+  ...
+# Subtest: invocation IDs are unique and phase timings remain separate, bounded measurements
+ok 178 - invocation IDs are unique and phase timings remain separate, bounded measurements
+  ---
+  duration_ms: 45.9121
+  type: 'test'
+  ...
+# Subtest: overlay 覆盖群聊/群邀请相关文件（connection.js、index.js、bystander.js 等）
+ok 179 - overlay 覆盖群聊/群邀请相关文件（connection.js、index.js、bystander.js 等）
+  ---
+  duration_ms: 3.4167
+  type: 'test'
+  ...
+# Subtest: 群邀请自动同意：只放行 groupPolicy=open 或 allowlist 白名单群，忽略 friend 与入群申请
+ok 180 - 群邀请自动同意：只放行 groupPolicy=open 或 allowlist 白名单群，忽略 friend 与入群申请
+  ---
+  duration_ms: 0.7635
+  type: 'test'
+  ...
+# Subtest: 群聊主动插话：小时额度、档位与兴趣触发模式都已接上
+ok 181 - 群聊主动插话：小时额度、档位与兴趣触发模式都已接上
+  ---
+  duration_ms: 1.3481
+  type: 'test'
+  ...
+# Subtest: bystander 兴趣档位与每小时额度（真实模块行为）
+ok 182 - bystander 兴趣档位与每小时额度（真实模块行为）
+  ---
+  duration_ms: 34.6199
+  type: 'test'
+  ...
+# (node:54584) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: life 源列表：动态按 stateDir 生成 24 个 life/DSH 记忆源，人设文件单独附上并归到 workspace/<目录>/<文件>
+ok 183 - life 源列表：动态按 stateDir 生成 24 个 life/DSH 记忆源，人设文件单独附上并归到 workspace/<目录>/<文件>
+  ---
+  duration_ms: 3.8876
+  type: 'test'
+  ...
+# Subtest: buildLifeMemoryFilesBackupConfig：空目录报错（提示去设置填写）；合法设置生成可执行配置（含保留天数）
+ok 184 - buildLifeMemoryFilesBackupConfig：空目录报错（提示去设置填写）；合法设置生成可执行配置（含保留天数）
+  ---
+  duration_ms: 1.9617
+  type: 'test'
+  ...
+# Subtest: 到期判定：当天设定时间之前不跑，到点后跑一次；同一天已尝试过不重复；次日重新到期；非法时间不跑
+ok 185 - 到期判定：当天设定时间之前不跑，到点后跑一次；同一天已尝试过不重复；次日重新到期；非法时间不跑
+  ---
+  duration_ms: 0.9891
+  type: 'test'
+  ...
+# Subtest: 状态文件：首次读取得到空白状态；保存后原子落盘可回读；文件损坏/非对象回退默认状态
+ok 186 - 状态文件：首次读取得到空白状态；保存后原子落盘可回读；文件损坏/非对象回退默认状态
+  ---
+  duration_ms: 43.6422
+  type: 'test'
+  ...
+# Subtest: 接线：life 配置 schema/defaults/clamp、进程内定时调度、设置/状态/立即备份路由、管理中心面板控件
+ok 187 - 接线：life 配置 schema/defaults/clamp、进程内定时调度、设置/状态/立即备份路由、管理中心面板控件
+  ---
+  duration_ms: 18.8362
+  type: 'test'
+  ...
+# Subtest: S07 夹具声明：L0、simulationOnly，无真实账号/Host/模型
+ok 188 - S07 夹具声明：L0、simulationOnly，无真实账号/Host/模型
+  ---
+  duration_ms: 1.7661
+  type: 'test'
+  ...
+# Subtest: S07 相似两件事：明确分别记住后不合并，人物与时间归属各自保留
+ok 189 - S07 相似两件事：明确分别记住后不合并，人物与时间归属各自保留
+  ---
+  duration_ms: 6.1628
+  type: 'test'
+  ...
+# Subtest: S07 隔天补充变化：同一事实键只取代旧值，另一件相似经历不被误伤
+ok 190 - S07 隔天补充变化：同一事实键只取代旧值，另一件相似经历不被误伤
+  ---
+  duration_ms: 1.7124
+  type: 'test'
+  ...
+# Subtest: S07 明确记忆 vs 推断：模型推测与纯查询不能写成长期事实
+ok 191 - S07 明确记忆 vs 推断：模型推测与纯查询不能写成长期事实
+  ---
+  duration_ms: 1.1094
+  type: 'test'
+  ...
+# Subtest: S07 原文证据闸门：只认主人原话连续子串，小满回复或改写不算依据
+ok 192 - S07 原文证据闸门：只认主人原话连续子串，小满回复或改写不算依据
+  ---
+  duration_ms: 0.7288
+  type: 'test'
+  ...
+# Subtest: S07 明确记忆与推断的召回标注：手动明确事实不加“未核实”，反思推断加标注且不改写原存储
+ok 193 - S07 明确记忆与推断的召回标注：手动明确事实不加“未核实”，反思推断加标注且不改写原存储
+  ---
+  duration_ms: 154.875
+  type: 'test'
+  ...
+# (node:44952) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: S08 夹具声明：L0、simulationOnly，显式记录替身范围与已知缺口
+ok 194 - S08 夹具声明：L0、simulationOnly，显式记录替身范围与已知缺口
+  ---
+  duration_ms: 1.3708
+  type: 'test'
+  ...
+# Subtest: S08 级联删除联动：真实门面+真实守门一次删除相关事实/经历/向量，无关内容保留且审计无原文
+ok 195 - S08 级联删除联动：真实门面+真实守门一次删除相关事实/经历/向量，无关内容保留且审计无原文
+  ---
+  duration_ms: 236.0606
+  type: 'test'
+  ...
+# Subtest: S08 修复回归 G2：相同候选证据的派生调用在级联删除后不再重建同文记忆
+ok 196 - S08 修复回归 G2：相同候选证据的派生调用在级联删除后不再重建同文记忆
+  ---
+  duration_ms: 126.5283
+  type: 'test'
+  ...
+# Subtest: S08 备份恢复（一）：删除后的备份保留 tombstone，恢复它不会带回已删记忆
+ok 197 - S08 备份恢复（一）：删除后的备份保留 tombstone，恢复它不会带回已删记忆
+  ---
+  duration_ms: 72.7107
+  type: 'test'
+  ...
+# Subtest: S08 修复回归 G1：恢复删除前备份不会让已删除记忆复活（facade restoreBackup）
+ok 198 - S08 修复回归 G1：恢复删除前备份不会让已删除记忆复活（facade restoreBackup）
+  ---
+  duration_ms: 76.5959
+  type: 'test'
+  ...
+# Subtest: S08 反思候选：源经历已遗忘时不调用反思模型、不写入新记忆并标记 source-forgotten；对照用例可正常进入模型
+ok 199 - S08 反思候选：源经历已遗忘时不调用反思模型、不写入新记忆并标记 source-forgotten；对照用例可正常进入模型
+  ---
+  duration_ms: 456.5585
+  type: 'test'
+  ...
+# Subtest: S08 表达样本：来源经历遗忘后语音风格画像失活、不再注入上下文，重复提案不能复活
+ok 200 - S08 表达样本：来源经历遗忘后语音风格画像失活、不再注入上下文，重复提案不能复活
+  ---
+  duration_ms: 73.375
+  type: 'test'
+  ...
+# Subtest: S08 已知缺口 G3（特征化）：敏感内容不能入队；但已入队的主动分享不感知其依据记忆被删除，仍会发送
+ok 201 - S08 已知缺口 G3（特征化）：敏感内容不能入队；但已入队的主动分享不感知其依据记忆被删除，仍会发送
+  ---
+  duration_ms: 954.0864
+  type: 'test'
+  ...
+# Subtest: T08 隐私边界：私聊摘要必须经过审核且不得等同原文、敏感标识与原文一律拒绝
+ok 202 - T08 隐私边界：私聊摘要必须经过审核且不得等同原文、敏感标识与原文一律拒绝
+  ---
+  duration_ms: 5.0279
+  type: 'test'
+  ...
+# Subtest: T08 明确记忆：owner DM 事实只保存可核验的主人原话，普通私聊不会自动写入长期记忆
+ok 203 - T08 明确记忆：owner DM 事实只保存可核验的主人原话，普通私聊不会自动写入长期记忆
+  ---
+  duration_ms: 54.7288
+  type: 'test'
+  ...
+# Subtest: T08 隐私与推断标注：敏感内容不入长期记忆/审计；推断在召回时带未核实标注；明确记忆与推断可区分
+ok 204 - T08 隐私与推断标注：敏感内容不入长期记忆/审计；推断在召回时带未核实标注；明确记忆与推断可区分
+  ---
+  duration_ms: 162.9478
+  type: 'test'
+  ...
+# (node:44220) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: S09 夹具声明：L0、simulationOnly，占位身份且记录未验证项
+ok 205 - S09 夹具声明：L0、simulationOnly，占位身份且记录未验证项
+  ---
+  duration_ms: 0.8918
+  type: 'test'
+  ...
+# Subtest: S09 存储层：20 轮窗口、第 21 轮淘汰第 1 轮、跨群与主人私聊物理隔离、敏感回合不留原文
+ok 206 - S09 存储层：20 轮窗口、第 21 轮淘汰第 1 轮、跨群与主人私聊物理隔离、敏感回合不留原文
+  ---
+  duration_ms: 84.2587
+  type: 'test'
+  ...
+# Subtest: S09 桥接层：群上下文只含本群最近窗口；跨群/主人私聊/陌生人不可读；群聊不触发长期记忆召回
+ok 207 - S09 桥接层：群上下文只含本群最近窗口；跨群/主人私聊/陌生人不可读；群聊不触发长期记忆召回
+  ---
+  duration_ms: 1148.1846
+  type: 'test'
+  ...
+# (node:48392) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: T10 S10 默认未启用：emotionRecallEnabled 缺省时不调用模型也不发送
+ok 208 - T10 S10 默认未启用：emotionRecallEnabled 缺省时不调用模型也不发送
+  ---
+  duration_ms: 95.3915
+  type: 'test'
+  ...
+# Subtest: T10 S10 跨天相关旧记忆：首日分享一次；同日不重复；次日遇新的相关视频可再次自然提起
+ok 209 - T10 S10 跨天相关旧记忆：首日分享一次；同日不重复；次日遇新的相关视频可再次自然提起
+  ---
+  duration_ms: 140.5865
+  type: 'test'
+  ...
+# Subtest: T10 S10 无相关旧经历时保持沉默：内部分析最多一次，不发送；重复上下文不再调用模型
+ok 210 - T10 S10 无相关旧经历时保持沉默：内部分析最多一次，不发送；重复上下文不再调用模型
+  ---
+  duration_ms: 83.4631
+  type: 'test'
+  ...
+# Subtest: T10 S10 模型越权决策被拒绝：不存在的记忆 id 或未授权渠道都不发送
+ok 211 - T10 S10 模型越权决策被拒绝：不存在的记忆 id 或未授权渠道都不发送
+  ---
+  duration_ms: 110.8984
+  type: 'test'
+  ...
+# Subtest: T10 S10 模型评估期间记忆被遗忘：保持沉默，不发送旧内容
+ok 212 - T10 S10 模型评估期间记忆被遗忘：保持沉默，不发送旧内容
+  ---
+  duration_ms: 121.9796
+  type: 'test'
+  ...
+# Subtest: T10 S10 模型评估期间撤权或配置变化：保持沉默，不发送
+ok 213 - T10 S10 模型评估期间撤权或配置变化：保持沉默，不发送
+  ---
+  duration_ms: 120.5232
+  type: 'test'
+  ...
+# Subtest: T10 S11 主动分享频控：去重、敏感拒绝、冷却与每日上限；拒收话题/跨渠道去重仍为已知缺口
+ok 214 - T10 S11 主动分享频控：去重、敏感拒绝、冷却与每日上限；拒收话题/跨渠道去重仍为已知缺口
+  ---
+  duration_ms: 210.6918
+  type: 'test'
+  ...
+# Subtest: T12 S14 语言风格夹具：多日期本人回复证据通过；固定规则/隐私词/引文不符被拒绝
+ok 215 - T12 S14 语言风格夹具：多日期本人回复证据通过；固定规则/隐私词/引文不符被拒绝
+  ---
+  duration_ms: 67.2812
+  type: 'test'
+  ...
+# Subtest: T12 S14 场合尺度夹具：owner-private 风格仅主人侧场景可见，公开/联系人私信与未知严肃场景不注入
+ok 216 - T12 S14 场合尺度夹具：owner-private 风格仅主人侧场景可见，公开/联系人私信与未知严肃场景不注入
+  ---
+  duration_ms: 68.3735
+  type: 'test'
+  ...
+# Subtest: T12 S14 群表情包夹具：只加载目录内真实文件，拒绝越界/缺失；被拒绝表达不再进入可选列表
+ok 217 - T12 S14 群表情包夹具：只加载目录内真实文件，拒绝越界/缺失；被拒绝表达不再进入可选列表
+  ---
+  duration_ms: 60.9485
+  type: 'test'
+  ...
+# Subtest: T12 人格唯一来源：共享人设文件只有一份解析入口，缺失文件失败关闭
+ok 218 - T12 人格唯一来源：共享人设文件只有一份解析入口，缺失文件失败关闭
+  ---
+  duration_ms: 17.5005
+  type: 'test'
+  ...
+# Subtest: 隐私扫描：本机路径、私钥、API 令牌、凭据赋值、带密码 URL 都命中
+ok 219 - 隐私扫描：本机路径、私钥、API 令牌、凭据赋值、带密码 URL 都命中
+  ---
+  duration_ms: 1.9944
+  type: 'test'
+  ...
+# Subtest: 隐私扫描：占位符、空值、测试环境变量、文档里的 GitHub 用户名数字不误报
+ok 220 - 隐私扫描：占位符、空值、测试环境变量、文档里的 GitHub 用户名数字不误报
+  ---
+  duration_ms: 1.4467
+  type: 'test'
+  ...
+# Subtest: 隐私扫描：仅精确 GitHub Actions run/job URL 数字段不误报
+ok 221 - 隐私扫描：仅精确 GitHub Actions run/job URL 数字段不误报
+  ---
+  duration_ms: 0.7325
+  type: 'test'
+  ...
+# Subtest: 隐私扫描：文件读取失败必须作为不完整扫描返回，不能静默视为通过
+ok 222 - 隐私扫描：文件读取失败必须作为不完整扫描返回，不能静默视为通过
+  ---
+  duration_ms: 0.307
+  type: 'test'
+  ...
+# Subtest: 隐私扫描：符号链接必须失败关闭，不能静默跳过或跟随仓库外目标
+ok 223 - 隐私扫描：符号链接必须失败关闭，不能静默跳过或跟随仓库外目标
+  ---
+  duration_ms: 0.6027
+  type: 'test'
+  ...
+# Subtest: 隐私扫描：链接工作区的 .git 指针文件属于仓库元数据，不进入扫描范围
+ok 224 - 隐私扫描：链接工作区的 .git 指针文件属于仓库元数据，不进入扫描范围
+  ---
+  duration_ms: 47.9859
+  type: 'test'
+  ...
+# Subtest: 隐私扫描：链接 worktree 的 .git 指针文件按仓库元数据跳过
+ok 225 - 隐私扫描：链接 worktree 的 .git 指针文件按仓库元数据跳过
+  ---
+  duration_ms: 38.0717
+  type: 'test'
+  ...
+# Subtest: direct owner source binds only the exact normal dispatch; no reuse or fabricated structured copy
+ok 226 - direct owner source binds only the exact normal dispatch; no reuse or fabricated structured copy
+  ---
+  duration_ms: 1.9974
+  type: 'test'
+  ...
+# Subtest: no proof for group, other sender, wrong self account, quoted/forwarded/unknown or merged dispatch
+ok 227 - no proof for group, other sender, wrong self account, quoted/forwarded/unknown or merged dispatch
+  ---
+  duration_ms: 0.5792
+  type: 'test'
+  ...
+# Subtest: claim needs the exact Host id/content/origin, and current authority at capture and use
+ok 228 - claim needs the exact Host id/content/origin, and current authority at capture and use
+  ---
+  duration_ms: 0.597
+  type: 'test'
+  ...
+# Subtest: new host insertion and clear invalidate already captured closure; missing Host ID fails closed
+ok 229 - new host insertion and clear invalidate already captured closure; missing Host ID fails closed
+  ---
+  duration_ms: 0.2762
+  type: 'test'
+  ...
+# Subtest: two administrators have independent direct turn proofs; revocation and account change invalidate only affected proof
+ok 230 - two administrators have independent direct turn proofs; revocation and account change invalidate only affected proof
+  ---
+  duration_ms: 0.5515
+  type: 'test'
+  ...
+# Subtest: a newer real private message invalidates old transport, normalized and rendered tickets
+ok 231 - a newer real private message invalidates old transport, normalized and rendered tickets
+  ---
+  duration_ms: 0.6543
+  type: 'test'
+  ...
+# Subtest: ingress watermarks isolate admins and invalidate on revoke, account change and dispose
+ok 232 - ingress watermarks isolate admins and invalidate on revoke, account change and dispose
+  ---
+  duration_ms: 0.2062
+  type: 'test'
+  ...
+# Subtest: A 流式首泡：分界、推理不外泄、无可见文字零发送、尾段对齐不重、撤回/改水位取消
+ok 233 - A 流式首泡：分界、推理不外泄、无可见文字零发送、尾段对齐不重、撤回/改水位取消
+  ---
+  duration_ms: 34.4007
+  type: 'test'
+  ...
+# Subtest: B 显式 /task：仅管理员本人私聊、编号回执、独立后台执行、状态/取消/并发/持久化恢复与通知不重复
+ok 234 - B 显式 /task：仅管理员本人私聊、编号回执、独立后台执行、状态/取消/并发/持久化恢复与通知不重复
+  ---
+  duration_ms: 654.8557
+  type: 'test'
+  ...
+# Subtest: 后台任务执行画像只提供粗略规模提示，Skill 与执行器由模型自主选择
+ok 235 - 后台任务执行画像只提供粗略规模提示，Skill 与执行器由模型自主选择
+  ---
+  duration_ms: 1.0859
+  type: 'test'
+  ...
+# Subtest: 后台任务区分 Skill 读取能力与显式 Skill 编写能力
+ok 236 - 后台任务区分 Skill 读取能力与显式 Skill 编写能力
+  ---
+  duration_ms: 0.2909
+  type: 'test'
+  ...
+# Subtest: 后台任务工作区：cwd 必须匹配，成功登记归属，失败时 fail closed 并可解绑
+ok 237 - 后台任务工作区：cwd 必须匹配，成功登记归属，失败时 fail closed 并可解绑
+  ---
+  duration_ms: 0.7954
+  type: 'test'
+  ...
+# Subtest: 后台任务硬超时：whenIdle 永不返回时取消/释放会话并继续队列
+ok 238 - 后台任务硬超时：whenIdle 永不返回时取消/释放会话并继续队列
+  ---
+  duration_ms: 2124.7767
+  type: 'test'
+  ...
+# Subtest: 后台任务工作区挂载卡住也受硬超时约束，Agent 已可取消释放
+ok 239 - 后台任务工作区挂载卡住也受硬超时约束，Agent 已可取消释放
+  ---
+  duration_ms: 2096.8836
+  type: 'test'
+  ...
+# Subtest: 后台任务即使是简单计算也先交给模型判断，再由模型决定执行路径
+ok 240 - 后台任务即使是简单计算也先交给模型判断，再由模型决定执行路径
+  ---
+  duration_ms: 24.7554
+  type: 'test'
+  ...
+# Subtest: 旧版 quick 任务恢复后强制走模型执行路径，不再存在无模型快速通道
+ok 241 - 旧版 quick 任务恢复后强制走模型执行路径，不再存在无模型快速通道
+  ---
+  duration_ms: 17.4392
+  type: 'test'
+  ...
+# Subtest: 后台任务 Token Meter 卡住也受硬超时约束，不得阻塞后续任务
+ok 242 - 后台任务 Token Meter 卡住也受硬超时约束，不得阻塞后续任务
+  ---
+  duration_ms: 2105.6034
+  type: 'test'
+  ...
+# Subtest: 后台任务创建 Agent 超时：未返回会话句柄也不能永久占用执行位
+ok 243 - 后台任务创建 Agent 超时：未返回会话句柄也不能永久占用执行位
+  ---
+  duration_ms: 94.7608
+  type: 'test'
+  ...
+# Subtest: C 群发送发后回查：永久错误优先、歧义只读 get_group_msg_history 指纹匹配、命中按成功、绝不重发写
+ok 244 - C 群发送发后回查：永久错误优先、歧义只读 get_group_msg_history 指纹匹配、命中按成功、绝不重发写
+  ---
+  duration_ms: 3.2967
+  type: 'test'
+  ...
+# Subtest: 群聊活跃期接话候选：普通续聊可交模型判断，命令/引用/@对象不绕过触发门
+ok 245 - 群聊活跃期接话候选：普通续聊可交模型判断，命令/引用/@对象不绕过触发门
+  ---
+  duration_ms: 0.3709
+  type: 'test'
+  ...
+# Subtest: QQ 入站调用顺序：命令先于限频，忙回合拦截只发生在全部门控之后
+ok 246 - QQ 入站调用顺序：命令先于限频，忙回合拦截只发生在全部门控之后
+  ---
+  duration_ms: 1.2842
+  type: 'test'
+  ...
+# Subtest: 真实 InboundPipeline：OneBot 私聊消息完成规范化和派发，命令不消耗普通消息限频额度
+ok 247 - 真实 InboundPipeline：OneBot 私聊消息完成规范化和派发，命令不消耗普通消息限频额度
+  ---
+  duration_ms: 23.8521
+  type: 'test'
+  ...
+# Subtest: D 禁言/解禁/被踢/回群/120/110 有界退避：仅目标为 bot 的群 notice、恢复后等真实 @、私聊不受影响
+ok 248 - D 禁言/解禁/被踢/回群/120/110 有界退避：仅目标为 bot 的群 notice、恢复后等真实 @、私聊不受影响
+  ---
+  duration_ms: 0.7176
+  type: 'test'
+  ...
+# Subtest: 后台任务恢复与关闭：撤权任务不重放，卡住的 Agent 在 stop 宽限期后强制释放
+ok 249 - 后台任务恢复与关闭：撤权任务不重放，卡住的 Agent 在 stop 宽限期后强制释放
+  ---
+  duration_ms: 35.4131
+  type: 'test'
+  ...
+# Subtest: QQ 群表情包图库：拒绝指向图库外的符号链接，保留正常图片
+ok 250 - QQ 群表情包图库：拒绝指向图库外的符号链接，保留正常图片
+  ---
+  duration_ms: 22.9796
+  type: 'test'
+  ...
+# (node:60588) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: 两份包里的通道用同一个 Symbol.for 键，且不产生任何可枚举字符串属性
+ok 251 - 两份包里的通道用同一个 Symbol.for 键，且不产生任何可枚举字符串属性
+  ---
+  duration_ms: 1.0831
+  type: 'test'
+  ...
+# Subtest: 传输绑定：只认合法主人 QQ；重绑后旧 release 不会误删新传输
+ok 252 - 传输绑定：只认合法主人 QQ；重绑后旧 release 不会误删新传输
+  ---
+  duration_ms: 1.4225
+  type: 'test'
+  ...
+# Subtest: 绑定主人 QQ 后：非主人私聊被拒，主人 private:<qq> 可读写，主动分享只走已绑定传输
+ok 253 - 绑定主人 QQ 后：非主人私聊被拒，主人 private:<qq> 可读写，主动分享只走已绑定传输
+  ---
+  duration_ms: 101.1936
+  type: 'test'
+  ...
+# Subtest: restore old claims, missing receipts and unknown states without blind retry
+ok 254 - restore old claims, missing receipts and unknown states without blind retry
+  ---
+  duration_ms: 125.0012
+  type: 'test'
+  ...
+# Subtest: lost acknowledgement keeps unknown outcome across restart
+ok 255 - lost acknowledgement keeps unknown outcome across restart
+  ---
+  duration_ms: 107.4835
+  type: 'test'
+  ...
+# Subtest: claim persistence failure prevents transport and permits a single safe retry
+ok 256 - claim persistence failure prevents transport and permits a single safe retry
+  ---
+  duration_ms: 0.6352
+  type: 'test'
+  ...
+# Subtest: policy recheck during claim: offline
+ok 257 - policy recheck during claim: offline
+  ---
+  duration_ms: 112.0988
+  type: 'test'
+  ...
+# Subtest: policy recheck during claim: authorityLost
+ok 258 - policy recheck during claim: authorityLost
+  ---
+  duration_ms: 118.3881
+  type: 'test'
+  ...
+# (node:43412) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: 旧版 JSON 迁移进 SQLite：主人日志、群日志、outbox 与配额元数据不丢，重复打开不重复导入
+ok 259 - 旧版 JSON 迁移进 SQLite：主人日志、群日志、outbox 与配额元数据不丢，重复打开不重复导入
+  ---
+  duration_ms: 158.4139
+  type: 'test'
+  ...
+# Subtest: 日志裁剪：主人日志最多 40 轮、每群最多 20 轮、最多保留 50 个群
+ok 260 - 日志裁剪：主人日志最多 40 轮、每群最多 20 轮、最多保留 50 个群
+  ---
+  duration_ms: 90.8124
+  type: 'test'
+  ...
+# Subtest: outbox 状态机：幂等入队、上限 20、领用租约、崩溃回收、指数退避、发送后去重
+ok 261 - outbox 状态机：幂等入队、上限 20、领用租约、崩溃回收、指数退避、发送后去重
+  ---
+  duration_ms: 108.6037
+  type: 'test'
+  ...
+# Subtest: 回合写入幂等：同一 messageId+at+原文只记一次、只调一次提炼模型；重启后仍判重
+ok 262 - 回合写入幂等：同一 messageId+at+原文只记一次、只调一次提炼模型；重启后仍判重
+  ---
+  duration_ms: 95.546
+  type: 'test'
+  ...
+# Subtest: 主人私聊键兼容 private:<owner>；必须显式绑定主人身份
+ok 263 - 主人私聊键兼容 private:<owner>；必须显式绑定主人身份
+  ---
+  duration_ms: 82.0929
+  type: 'test'
+  ...
+# (node:34908) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: 证据校验：只认主人原话的连续子串；改写、只出现在小满回复里、缺失、问句都拒绝
+ok 264 - 证据校验：只认主人原话的连续子串；改写、只出现在小满回复里、缺失、问句都拒绝
+  ---
+  duration_ms: 2.2863
+  type: 'test'
+  ...
+# Subtest: 响应形状与情绪校验：非法 JSON / 数组 / 未知情绪 / 越界强度一律拒绝
+ok 265 - 响应形状与情绪校验：非法 JSON / 数组 / 未知情绪 / 越界强度一律拒绝
+  ---
+  duration_ms: 1.5393
+  type: 'test'
+  ...
+# Subtest: 离线回放：混合用例只落有原文证据的记忆，其余计入 semanticRejected
+ok 266 - 离线回放：混合用例只落有原文证据的记忆，其余计入 semanticRejected
+  ---
+  duration_ms: 84.0742
+  type: 'test'
+  ...
+# Subtest: 离线回放：模型全部编造证据 / 返回非 JSON / 抛错时，不写记忆、不崩、不影响日志
+ok 267 - 离线回放：模型全部编造证据 / 返回非 JSON / 抛错时，不写记忆、不崩、不影响日志
+  ---
+  duration_ms: 298.2083
+  type: 'test'
+  ...
+# Subtest: counts only a same-session projection delta, no raw identities or content
+ok 268 - counts only a same-session projection delta, no raw identities or content
+  ---
+  duration_ms: 2.4498
+  type: 'test'
+  ...
+# Subtest: never estimates missing receipts, reset projections or stale zero after positive usage
+ok 269 - never estimates missing receipts, reset projections or stale zero after positive usage
+  ---
+  duration_ms: 0.5648
+  type: 'test'
+  ...
+# Subtest: scope change, session replacement and cancellation boundaries preserve no mixed delta
+ok 270 - scope change, session replacement and cancellation boundaries preserve no mixed delta
+  ---
+  duration_ms: 0.6157
+  type: 'test'
+  ...
+# Subtest: removal and stop clear pending observations; bounded sample window
+ok 271 - removal and stop clear pending observations; bounded sample window
+  ---
+  duration_ms: 3.9751
+  type: 'test'
+  ...
+# Subtest: summary only exposes the requested account generation and labels absent usage unknown
+ok 272 - summary only exposes the requested account generation and labels absent usage unknown
+  ---
+  duration_ms: 0.3394
+  type: 'test'
+  ...
+# Subtest: private-report filtering never aggregates another conversation
+ok 273 - private-report filtering never aggregates another conversation
+  ---
+  duration_ms: 0.2865
+  type: 'test'
+  ...
+# Subtest: QQ group profile depends only on the Life interests API
+ok 274 - QQ group profile depends only on the Life interests API
+  ---
+  duration_ms: 4.0653
+  type: 'test'
+  ...
+# (node:69872) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: 语言风格只在多个日期的本人回复有逐字证据时成长，并进入共享人格上下文
+ok 275 - 语言风格只在多个日期的本人回复有逐字证据时成长，并进入共享人格上下文
+  ---
+  duration_ms: 54.6841
+  type: 'test'
+  ...
+# Subtest: 语言风格不保存原句，来源开始模糊后不再注入 Life Voice
+ok 276 - 语言风格不保存原句，来源开始模糊后不再注入 Life Voice
+  ---
+  duration_ms: 48.8986
+  type: 'test'
+  ...
+# Subtest: 同一天重复聊天、引文不匹配和非主人私密来源均不能形成风格
+ok 277 - 同一天重复聊天、引文不匹配和非主人私密来源均不能形成风格
+  ---
+  duration_ms: 46.205
+  type: 'test'
+  ...
+# Subtest: 已确认的 Bilibili 公开回复也能成长同一套语言风格，并随公开经历淡化
+ok 278 - 已确认的 Bilibili 公开回复也能成长同一套语言风格，并随公开经历淡化
+  ---
+  duration_ms: 53.1822
+  type: 'test'
+  ...
+# Subtest: 语言风格跟随现有人格成长开关，并可由主人单独重置
+ok 279 - 语言风格跟随现有人格成长开关，并可由主人单独重置
+  ---
+  duration_ms: 70.9691
+  type: 'test'
+  ...
+# Subtest: B站公开风格提案必须引用已确认回复，且不能把引文变成风格模板
+ok 280 - B站公开风格提案必须引用已确认回复，且不能把引文变成风格模板
+  ---
+  duration_ms: 1.1848
+  type: 'test'
+  ...
+# Subtest: QQ 风格提案必须引用至少三个不同日期的本人回复原句
+ok 281 - QQ 风格提案必须引用至少三个不同日期的本人回复原句
+  ---
+  duration_ms: 0.531
+  type: 'test'
+  ...
+# Subtest: B站公开回复从候选入队、反思模型到共享风格画像的完整运行链路
+ok 282 - B站公开回复从候选入队、反思模型到共享风格画像的完整运行链路
+  ---
+  duration_ms: 273.6838
+  type: 'test'
+  ...
+# Subtest: QQ 主人回合经真实语义提炼与经历落库后，第三次重复表达可成长共享风格画像
+ok 283 - QQ 主人回合经真实语义提炼与经历落库后，第三次重复表达可成长共享风格画像
+  ---
+  duration_ms: 238.3768
+  type: 'test'
+  ...
+# (node:68788) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: outbox gets only scoped dependencies and preserves the sender receiver
+ok 284 - outbox gets only scoped dependencies and preserves the sender receiver
+  ---
+  duration_ms: 1115.4044
+  type: 'test'
+  ...
+# Subtest: owner outbox rejects unavailable policy and preserves pending messages until configuration recovers
+ok 285 - owner outbox rejects unavailable policy and preserves pending messages until configuration recovers
+  ---
+  duration_ms: 647.069
+  type: 'test'
+  ...
+# Subtest: QQ Life gate delegates only the exact live owner claim to the existing Life application
+ok 286 - QQ Life gate delegates only the exact live owner claim to the existing Life application
+  ---
+  duration_ms: 1.6326
+  type: 'test'
+  ...
+# Subtest: QQ Life gate rejects stale, wrong-owner, disabled, closed and unbound claims without delegation
+ok 287 - QQ Life gate rejects stale, wrong-owner, disabled, closed and unbound claims without delegation
+  ---
+  duration_ms: 0.3227
+  type: 'test'
+  ...
+# Subtest: owner agreement tool is absent when Life channel has no trusted schema
+ok 288 - owner agreement tool is absent when Life channel has no trusted schema
+  ---
+  duration_ms: 0.8852
+  type: 'test'
+  ...
+# Subtest: owner agreement tool forwards model intent only with the calling Agent to live bridge capture
+ok 289 - owner agreement tool forwards model intent only with the calling Agent to live bridge capture
+  ---
+  duration_ms: 0.827
+  type: 'test'
+  ...
+# (node:68228) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: 文本清理与稳定事实触发词
+ok 290 - 文本清理与稳定事实触发词
+  ---
+  duration_ms: 2.3328
+  type: 'test'
+  ...
+# Subtest: owner identity is unbound: private-looking chat IDs fail closed
+ok 291 - owner identity is unbound: private-looking chat IDs fail closed
+  ---
+  duration_ms: 61.4743
+  type: 'test'
+  ...
+# Subtest: 只接主人私聊：群聊/非 dm 不读不写
+ok 292 - 只接主人私聊：群聊/非 dm 不读不写
+  ---
+  duration_ms: 54.5776
+  type: 'test'
+  ...
+# Subtest: 主人私聊：写入 QQ 日志、注入 life 声音+记忆、明确稳定事实进入长期记忆
+ok 293 - 主人私聊：写入 QQ 日志、注入 life 声音+记忆、明确稳定事实进入长期记忆
+  ---
+  duration_ms: 74.907
+  type: 'test'
+  ...
+# Subtest: 敏感内容隔离：含安全/凭据词的 QQ 对话不写原文、不进 life 上下文、不写长期记忆
+ok 294 - 敏感内容隔离：含安全/凭据词的 QQ 对话不写原文、不进 life 上下文、不写长期记忆
+  ---
+  duration_ms: 84.7022
+  type: 'test'
+  ...
+# Subtest: 并发记忆预取：较早发起但较晚完成的旧检索不能覆盖当前回合
+ok 295 - 并发记忆预取：较早发起但较晚完成的旧检索不能覆盖当前回合
+  ---
+  duration_ms: 54.2827
+  type: 'test'
+  ...
+# Subtest: 显式 turnId：乱序完成的检索只写入各自回合上下文
+ok 296 - 显式 turnId：乱序完成的检索只写入各自回合上下文
+  ---
+  duration_ms: 52.5996
+  type: 'test'
+  ...
+# Subtest: 预取记忆含提示注入样文本时不进入 QQ 上下文
+ok 297 - 预取记忆含提示注入样文本时不进入 QQ 上下文
+  ---
+  duration_ms: 57.1714
+  type: 'test'
+  ...
+# Subtest: 群聊隔离：同群只读自己的日志，不串群、不进主人私聊/life 私密上下文，敏感内容不落原文
+ok 298 - 群聊隔离：同群只读自己的日志，不串群、不进主人私聊/life 私密上下文，敏感内容不落原文
+  ---
+  duration_ms: 77.8446
+  type: 'test'
+  ...
+# Subtest: 主人 QQ 深写：语义提炼写长期记忆、更新 life 情绪、写入 owner-private 可衰减经历并进入反思候选参数
+ok 299 - 主人 QQ 深写：语义提炼写长期记忆、更新 life 情绪、写入 owner-private 可衰减经历并进入反思候选参数
+  ---
+  duration_ms: 63.3937
+  type: 'test'
+  ...
+# Subtest: 语义提炼防幻觉/注入：无依据的模型记忆不写，非法情绪忽略，敏感原文不调用模型
+ok 300 - 语义提炼防幻觉/注入：无依据的模型记忆不写，非法情绪忽略，敏感原文不调用模型
+  ---
+  duration_ms: 50.01
+  type: 'test'
+  ...
+# Subtest: life 主动分享：outbox 只发主人私聊、敏感拒绝、冷却和每日上限、反思新记忆入队
+ok 301 - life 主动分享：outbox 只发主人私聊、敏感拒绝、冷却和每日上限、反思新记忆入队
+  ---
+  duration_ms: 63.2119
+  type: 'test'
+  ...
+# Subtest: 同一 QQ turnKey 并发到达只执行一次模型与记忆副作用
+ok 302 - 同一 QQ turnKey 并发到达只执行一次模型与记忆副作用
+  ---
+  duration_ms: 81.9443
+  type: 'test'
+  ...
+# Subtest: group interests retain bridge compatibility and prioritize stable over growing
+ok 303 - group interests retain bridge compatibility and prioritize stable over growing
+  ---
+  duration_ms: 1.1944
+  type: 'test'
+  ...
+# Subtest: owner bridge instance supplies current group interests only while enabled and open
+ok 304 - owner bridge instance supplies current group interests only while enabled and open
+  ---
+  duration_ms: 56.8215
+  type: 'test'
+  ...
+# Subtest: owner outbox rejects concurrent flush and persists retry across bridge recreation
+ok 305 - owner outbox rejects concurrent flush and persists retry across bridge recreation
+  ---
+  duration_ms: 101.8203
+  type: 'test'
+  ...
+# Subtest: owner transport follows Life and QQ generations; QQ first=true
+ok 306 - owner transport follows Life and QQ generations; QQ first=true
+  ---
+  duration_ms: 1.7413
+  type: 'test'
+  ...
+# Subtest: owner transport follows Life and QQ generations; QQ first=false
+ok 307 - owner transport follows Life and QQ generations; QQ first=false
+  ---
+  duration_ms: 0.2871
+  type: 'test'
+  ...
+# Subtest: expandHome：按原有语义展开 ~/ 与裸 ~，其余原样返回
+ok 308 - expandHome：按原有语义展开 ~/ 与裸 ~，其余原样返回
+  ---
+  duration_ms: 11.0374
+  type: 'test'
+  ...
+# Subtest: 兼容接口：prompt-setup.js 仍导出同一个 expandHome 实现
+ok 309 - 兼容接口：prompt-setup.js 仍导出同一个 expandHome 实现
+  ---
+  duration_ms: 0.2436
+  type: 'test'
+  ...
+# Subtest: readMemoryFiles：拼接、跳过空项与失败项、逐文件/总量截断规则保持不变
+ok 310 - readMemoryFiles：拼接、跳过空项与失败项、逐文件/总量截断规则保持不变
+  ---
+  duration_ms: 38.6441
+  type: 'test'
+  ...
+# Subtest: readMemoryFiles：单文件 8000 截断、总量 12000 截断并停止，标记文案不变
+ok 311 - readMemoryFiles：单文件 8000 截断、总量 12000 截断并停止，标记文案不变
+  ---
+  duration_ms: 37.8125
+  type: 'test'
+  ...
+# Subtest: readMemoryFiles：~/ 路径经 prompt-paths 展开后正常读取
+ok 312 - readMemoryFiles：~/ 路径经 prompt-paths 展开后正常读取
+  ---
+  duration_ms: 23.7323
+  type: 'test'
+  ...
+# Subtest: PromptLoader：私聊/群聊选文件、缩进裁剪、mtime 失效重读、记忆仅私聊且开关默认关
+ok 313 - PromptLoader：私聊/群聊选文件、缩进裁剪、mtime 失效重读、记忆仅私聊且开关默认关
+  ---
+  duration_ms: 58.5445
+  type: 'test'
+  ...
+# Subtest: PromptLoader：dmPromptFile 与 memoryFiles 支持 ~/ 展开
+ok 314 - PromptLoader：dmPromptFile 与 memoryFiles 支持 ~/ 展开
+  ---
+  duration_ms: 29.9645
+  type: 'test'
+  ...
+# Subtest: 结构回归：prompt.js 不再导入 prompt-setup.js，路径展开只有一处实现
+ok 315 - 结构回归：prompt.js 不再导入 prompt-setup.js，路径展开只有一处实现
+  ---
+  duration_ms: 7.3329
+  type: 'test'
+  ...
+# Subtest: 模块图回归：prompt.js / prompt-setup.js / prompt-paths.js 之间不存在循环依赖
+ok 316 - 模块图回归：prompt.js / prompt-setup.js / prompt-paths.js 之间不存在循环依赖
+  ---
+  duration_ms: 51.2163
+  type: 'test'
+  ...
+# Subtest: 真实事故同型：工具步后主人补发被插话，最终 durable 文本在 turn/end 必须发一次
+ok 317 - 真实事故同型：工具步后主人补发被插话，最终 durable 文本在 turn/end 必须发一次
+  ---
+  duration_ms: 25.8765
+  type: 'test'
+  ...
+# Subtest: 已流式发出首泡后又补发消息：最终答复只补未送达尾段，不重发首泡、不吞尾段
+ok 318 - 已流式发出首泡后又补发消息：最终答复只补未送达尾段，不重发首泡、不吞尾段
+  ---
+  duration_ms: 0.6463
+  type: 'test'
+  ...
+# Subtest: 尚未绑定回合的 pending 旧票据被新消息顶掉：保持取消并从 pending 移除，旧回合不被接管
+ok 319 - 尚未绑定回合的 pending 旧票据被新消息顶掉：保持取消并从 pending 移除，旧回合不被接管
+  ---
+  duration_ms: 0.3778
+  type: 'test'
+  ...
+# Subtest: 非 source-changed 的抑制仍有效：撤回仍能阻止发送（安全语义不回退）
+ok 320 - 非 source-changed 的抑制仍有效：撤回仍能阻止发送（安全语义不回退）
+  ---
+  duration_ms: 0.3267
+  type: 'test'
+  ...
+# Subtest: T06 foreground binds the full original request and unique task ID, even when Life is unavailable
+ok 321 - T06 foreground binds the full original request and unique task ID, even when Life is unavailable
+  ---
+  duration_ms: 3.4358
+  type: 'test'
+  ...
+# Subtest: T06 intercepted correction invalidates a non-Life admin proof before cancellation completes
+ok 322 - T06 intercepted correction invalidates a non-Life admin proof before cancellation completes
+  ---
+  duration_ms: 0.8367
+  type: 'test'
+  ...
+# Subtest: T06 no task injection before preparation/start or during post-idle metering
+ok 323 - T06 no task injection before preparation/start or during post-idle metering
+  ---
+  duration_ms: 12.3575
+  type: 'test'
+  ...
+# Subtest: T06 a trusted turn admits one followup even under concurrent replay
+ok 324 - T06 a trusted turn admits one followup even under concurrent replay
+  ---
+  duration_ms: 1.1441
+  type: 'test'
+  ...
+# Subtest: T02 foreground usage report remains private and checks live authority before delivery
+ok 325 - T02 foreground usage report remains private and checks live authority before delivery
+  ---
+  duration_ms: 2.9551
+  type: 'test'
+  ...
+# Subtest: T06/S06 controlled partial write then cancellation: disk differs, interruption does not claim rollback or retry
+ok 326 - T06/S06 controlled partial write then cancellation: disk differs, interruption does not claim rollback or retry
+  ---
+  duration_ms: 174.3317
+  type: 'test'
+  ...
+# Subtest: T06 cancellation before admission or while queue waiting is not-started
+ok 327 - T06 cancellation before admission or while queue waiting is not-started
+  ---
+  duration_ms: 13.2289
+  type: 'test'
+  ...
+# Subtest: T06 restart of previously running task: unknown, no redispatch, notification stays independent
+ok 328 - T06 restart of previously running task: unknown, no redispatch, notification stays independent
+  ---
+  duration_ms: 70.5987
+  type: 'test'
+  ...
+# Subtest: T06 thrown dispatch is not proof of no effects; failed preparation is distinguishable
+ok 329 - T06 thrown dispatch is not proof of no effects; failed preparation is distinguishable
+  ---
+  duration_ms: 25.0062
+  type: 'test'
+  ...
+# Subtest: 并发任务重复绑定会话时保留首个任务的事件和资源：independent
+ok 330 - 并发任务重复绑定会话时保留首个任务的事件和资源：independent
+  ---
+  duration_ms: 6.7123
+  type: 'test'
+  ...
+# Subtest: 并发任务重复绑定会话时保留首个任务的事件和资源：same-handle
+ok 331 - 并发任务重复绑定会话时保留首个任务的事件和资源：same-handle
+  ---
+  duration_ms: 10.9634
+  type: 'test'
+  ...
+# Subtest: 并发任务重复绑定会话时保留首个任务的事件和资源：same-agent
+ok 332 - 并发任务重复绑定会话时保留首个任务的事件和资源：same-agent
+  ---
+  duration_ms: 1.565
+  type: 'test'
+  ...
+# (node:50376) ExperimentalWarning: The MockTimers API is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: 创建超时后只取消并释放迟到的独立句柄
+ok 333 - 创建超时后只取消并释放迟到的独立句柄
+  ---
+  duration_ms: 204.3928
+  type: 'test'
+  ...
+# Subtest: 超时任务拿到新任务的句柄时不取消或释放新任务
+ok 334 - 超时任务拿到新任务的句柄时不取消或释放新任务
+  ---
+  duration_ms: 167.8107
+  type: 'test'
+  ...
+# Subtest: 已登记的旧会话超时后，迟到事件不改写新任务或产生额外通知
+ok 335 - 已登记的旧会话超时后，迟到事件不改写新任务或产生额外通知
+  ---
+  duration_ms: 145.3762
+  type: 'test'
+  ...
+# Subtest: DSH turn/end aborted cannot be reported as completed
+ok 336 - DSH turn/end aborted cannot be reported as completed
+  ---
+  duration_ms: 5.8794
+  type: 'test'
+  ...
+# Subtest: DSH turn/end max-tokens cannot be reported as completed
+ok 337 - DSH turn/end max-tokens cannot be reported as completed
+  ---
+  duration_ms: 0.9419
+  type: 'test'
+  ...
+# Subtest: recheck before notification when revoked during claim persistence
+ok 338 - recheck before notification when revoked during claim persistence
+  ---
+  duration_ms: 0.9292
+  type: 'test'
+  ...
+# Subtest: recheck before notification when disconnected during claim persistence
+ok 339 - recheck before notification when disconnected during claim persistence
+  ---
+  duration_ms: 0.3706
+  type: 'test'
+  ...
+# Subtest: AsyncTaskRunner moves RuntimeContext through running, cancelling and cancelled
+ok 340 - AsyncTaskRunner moves RuntimeContext through running, cancelling and cancelled
+  ---
+  duration_ms: 6.3474
+  type: 'test'
+  ...
+# Subtest: task session events stop mutating results immediately after authority loss
+ok 341 - task session events stop mutating results immediately after authority loss
+  ---
+  duration_ms: 0.4311
+  type: 'test'
+  ...
+# Subtest: event context adapter fails closed for missing authority and exceptions
+ok 342 - event context adapter fails closed for missing authority and exceptions
+  ---
+  duration_ms: 0.28
+  type: 'test'
+  ...
+# (node:50136) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: ambiguous proactive send cannot be automatically retried; thrown=false
+ok 343 - ambiguous proactive send cannot be automatically retried; thrown=false
+  ---
+  duration_ms: 86.9296
+  type: 'test'
+  ...
+# Subtest: ambiguous proactive send cannot be automatically retried; thrown=true
+ok 344 - ambiguous proactive send cannot be automatically retried; thrown=true
+  ---
+  duration_ms: 70.041
+  type: 'test'
+  ...
+# (node:47980) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: R14 口径A：同群友连发与小满多气泡同轮；换人/回复后/空档开新轮；不修改入参
+ok 345 - R14 口径A：同群友连发与小满多气泡同轮；换人/回复后/空档开新轮；不修改入参
+  ---
+  duration_ms: 1.9462
+  type: 'test'
+  ...
+# Subtest: R14 S1 21轮（1+1）：QQ 只留第2–21轮，Life 联合边界不重复，journal 只存当前正文
+ok 346 - R14 S1 21轮（1+1）：QQ 只留第2–21轮，Life 联合边界不重复，journal 只存当前正文
+  ---
+  duration_ms: 784.9459
+  type: 'test'
+  ...
+# Subtest: R14 S2a 连发3条+多气泡2条 21轮：最近20轮完整100条，不被 maxMessages=40 截断
+ok 347 - R14 S2a 连发3条+多气泡2条 21轮：最近20轮完整100条，不被 maxMessages=40 截断
+  ---
+  duration_ms: 694.1453
+  type: 'test'
+  ...
+# Subtest: R14 S2b 纯群友闲聊22轮（无小满回复）：只留第3–22轮20轮，静默不回不虚构消息
+ok 348 - R14 S2b 纯群友闲聊22轮（无小满回复）：只留第3–22轮20轮，静默不回不虚构消息
+  ---
+  duration_ms: 61.8859
+  type: 'test'
+  ...
+# Subtest: R14 S3 引用触发与话题切换：窗口内引用正常展开；21轮窗口保留完整20轮
+ok 349 - R14 S3 引用触发与话题切换：窗口内引用正常展开；21轮窗口保留完整20轮
+  ---
+  duration_ms: 701.2892
+  type: 'test'
+  ...
+# Subtest: R14 引用越界负例：引用窗口外旧消息不得展开旧历史，仅给中性占位
+ok 350 - R14 引用越界负例：引用窗口外旧消息不得展开旧历史，仅给中性占位
+  ---
+  duration_ms: 716.6036
+  type: 'test'
+  ...
+# Subtest: R14 F3 真实生命周期联合边界：QQ 8轮 + Life 更早12轮 = 20轮，不各自取20叠加；不跨空档
+ok 351 - R14 F3 真实生命周期联合边界：QQ 8轮 + Life 更早12轮 = 20轮，不各自取20叠加；不跨空档
+  ---
+  duration_ms: 155.1972
+  type: 'test'
+  ...
+# Subtest: R14 去重按稳定来源/消息身份/回合：同文本不同身份保留，重复 messageId 幂等，不按文本误删
+ok 352 - R14 去重按稳定来源/消息身份/回合：同文本不同身份保留，重复 messageId 幂等，不按文本误删
+  ---
+  duration_ms: 63.1181
+  type: 'test'
+  ...
+# Subtest: R14 当前触发轮计入20轮：exclude 当前句后历史19轮 + 当前轮 = 20 轮，最早第1轮出窗
+ok 353 - R14 当前触发轮计入20轮：exclude 当前句后历史19轮 + 当前轮 = 20 轮，最早第1轮出窗
+  ---
+  duration_ms: 0.5473
+  type: 'test'
+  ...
+# Subtest: R14 Life 多气泡同文本不同消息身份不误删；同一身份重放幂等
+ok 354 - R14 Life 多气泡同文本不同消息身份不误删；同一身份重放幂等
+  ---
+  duration_ms: 92.1259
+  type: 'test'
+  ...
+# Subtest: R14 F4 清洗：真实 final 只提取当前消息（tag/plain），回溯块不写 journal，截断不丢当前问题
+ok 355 - R14 F4 清洗：真实 final 只提取当前消息（tag/plain），回溯块不写 journal，截断不丢当前问题
+  ---
+  duration_ms: 92.8741
+  type: 'test'
+  ...
+# Subtest: R14 重启兜底与历史污染负例：旧回溯行不注入，干净行保留，重启后不回灌旧历史
+ok 356 - R14 重启兜底与历史污染负例：旧回溯行不注入，干净行保留，重启后不回灌旧历史
+  ---
+  duration_ms: 212.077
+  type: 'test'
+  ...
+# Subtest: R14 跨群/群与私聊严格隔离（QQ 时间线、Life journal、联合提示词、SQLite）
+ok 357 - R14 跨群/群与私聊严格隔离（QQ 时间线、Life journal、联合提示词、SQLite）
+  ---
+  duration_ms: 67.4119
+  type: 'test'
+  ...
+# Subtest: R14 提案校验：excludeBlock 整行去重后 Life 为空、topic 为空时保留 Life 兜底；maxRounds:0 不得回退旧 maxMessages 突破 20 轮硬上限
+ok 358 - R14 提案校验：excludeBlock 整行去重后 Life 为空、topic 为空时保留 Life 兜底；maxRounds:0 不得回退旧 maxMessages 突破 20 轮硬上限
+  ---
+  duration_ms: 61.5484
+  type: 'test'
+  ...
+# R14_VOLUME burst20 candidate=2957chars/5261bytes legacy=1668chars/3200bytes diff=1289chars/2061bytes
+# Subtest: R14 上下文体积测量（合成场景，仅报告真实字符与 UTF-8 字节，不宣称真实 Token 节省）
+ok 359 - R14 上下文体积测量（合成场景，仅报告真实字符与 UTF-8 字节，不宣称真实 Token 节省）
+  ---
+  duration_ms: 669.9897
+  type: 'test'
+  ...
+# (node:51372) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: R16-01 可信身份（tag）：正文伪造 </user_message><user_message mid=...> 不改写 journal 身份/正文/round_key
+ok 360 - R16-01 可信身份（tag）：正文伪造 </user_message><user_message mid=...> 不改写 journal 身份/正文/round_key
+  ---
+  duration_ms: 152.3234
+  type: 'test'
+  ...
+# Subtest: R16-02 可信身份（plain）：缩进正文伪造群抬头不被当成当前消息或截断真实正文
+ok 361 - R16-02 可信身份（plain）：缩进正文伪造群抬头不被当成当前消息或截断真实正文
+  ---
+  duration_ms: 109.0185
+  type: 'test'
+  ...
+# Subtest: R16-03 硬边界 API：maxRounds>20/0/小数/异常值都不能突破本群 20 轮硬上限
+ok 362 - R16-03 硬边界 API：maxRounds>20/0/小数/异常值都不能突破本群 20 轮硬上限
+  ---
+  duration_ms: 115.6598
+  type: 'test'
+  ...
+# Subtest: R16-04 联合硬边界：覆盖 groupTopicOptions().maxRounds=30 时 QQ+Life 联合仍不超过 20 轮
+ok 363 - R16-04 联合硬边界：覆盖 groupTopicOptions().maxRounds=30 时 QQ+Life 联合仍不超过 20 轮
+  ---
+  duration_ms: 572.4797
+  type: 'test'
+  ...
+# Subtest: R16-05 关闭群上下文时引用隔离：禁止旁路带入主人私聊/他群/窗口外原文
+ok 364 - R16-05 关闭群上下文时引用隔离：禁止旁路带入主人私聊/他群/窗口外原文
+  ---
+  duration_ms: 77.7567
+  type: 'test'
+  ...
+# Subtest: R16-06 重启兜底保持 time/gap 边界：4 小时前旧 journal 不回流，断档旧话题不被补齐
+ok 365 - R16-06 重启兜底保持 time/gap 边界：4 小时前旧 journal 不回流，断档旧话题不被补齐
+  ---
+  duration_ms: 121.9335
+  type: 'test'
+  ...
+# Subtest: R16-07 乱序消息：Life 按 atMs 时间顺序输出且 1 轮窗口保留真正最新轮
+ok 366 - R16-07 乱序消息：Life 按 atMs 时间顺序输出且 1 轮窗口保留真正最新轮
+  ---
+  duration_ms: 91.8764
+  type: 'test'
+  ...
+# Subtest: R16-08 乱序消息（QQ 时间线）：回溯块按真实时间从早到晚输出，1 轮窗口保留真正最新
+ok 367 - R16-08 乱序消息（QQ 时间线）：回溯块按真实时间从早到晚输出，1 轮窗口保留真正最新
+  ---
+  duration_ms: 61.7462
+  type: 'test'
+  ...
+# Subtest: R16-09 同文不同消息ID保留、同ID幂等；旧递归污染清理不误删真实内容
+ok 368 - R16-09 同文不同消息ID保留、同ID幂等；旧递归污染清理不误删真实内容
+  ---
+  duration_ms: 78.9316
+  type: 'test'
+  ...
+# Subtest: R16-10 连发 20 轮完整保留：硬上限收窄不缩短正常上下文
+ok 369 - R16-10 连发 20 轮完整保留：硬上限收窄不缩短正常上下文
+  ---
+  duration_ms: 654.7102
+  type: 'test'
+  ...
+# Subtest: 只 dispose 同名 dsh-onebot 的旧 fiber，不误伤伴生 OnebotSettingsRemote；只写元数据日志
+ok 370 - 只 dispose 同名 dsh-onebot 的旧 fiber，不误伤伴生 OnebotSettingsRemote；只写元数据日志
+  ---
+  duration_ms: 24.9813
+  type: 'test'
+  ...
+# Subtest: 孤儿 onebot-* Agent 由 agentLoop.scope(id) 原生 effect disposer 释放；只动 onebot-* 且日志无正文/密钥
+ok 371 - 孤儿 onebot-* Agent 由 agentLoop.scope(id) 原生 effect disposer 释放；只动 onebot-* 且日志无正文/密钥
+  ---
+  duration_ms: 20.0946
+  type: 'test'
+  ...
+# Subtest: index.js 接线：lifecycle 中 bridge.start() 之前 await releaseStaleOnebotFibers；源码只做等名匹配与原生 teardown
+ok 372 - index.js 接线：lifecycle 中 bridge.start() 之前 await releaseStaleOnebotFibers；源码只做等名匹配与原生 teardown
+  ---
+  duration_ms: 1.5897
+  type: 'test'
+  ...
+# Subtest: RuntimeContextV1 is deeply immutable and validates exact identity bindings
+ok 373 - RuntimeContextV1 is deeply immutable and validates exact identity bindings
+  ---
+  duration_ms: 1.9769
+  type: 'test'
+  ...
+# Subtest: RuntimeContextV1 lifecycle transitions return new immutable snapshots
+ok 374 - RuntimeContextV1 lifecycle transitions return new immutable snapshots
+  ---
+  duration_ms: 0.5764
+  type: 'test'
+  ...
+# Subtest: RuntimeContextV1 rejects malformed or ambiguous identities
+ok 375 - RuntimeContextV1 rejects malformed or ambiguous identities
+  ---
+  duration_ms: 0.2855
+  type: 'test'
+  ...
+# Subtest: RuntimeContext rejects copied and deserialized authority snapshots
+ok 376 - RuntimeContext rejects copied and deserialized authority snapshots
+  ---
+  duration_ms: 0.4686
+  type: 'test'
+  ...
+# Subtest: RuntimeContext validates the exact session generation
+ok 377 - RuntimeContext validates the exact session generation
+  ---
+  duration_ms: 0.1805
+  type: 'test'
+  ...
+# Subtest: superseded runtime snapshots cannot authorize or fork lifecycle
+ok 378 - superseded runtime snapshots cannot authorize or fork lifecycle
+  ---
+  duration_ms: 1.2177
+  type: 'test'
+  ...
+# (node:66836) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# (node:66836) MaxListenersExceededWarning: Possible EventEmitter memory leak detected. 11 exit listeners added to [process]. MaxListeners is 10. Use emitter.setMaxListeners() to increase limit
+# Subtest: S07 相似两件事：删除其中一条并重新加载存储后，另一条仍可召回且已删事实不复活
+ok 379 - S07 相似两件事：删除其中一条并重新加载存储后，另一条仍可召回且已删事实不复活
+  ---
+  duration_ms: 76.432
+  type: 'test'
+  ...
+# Subtest: S07 明确原话 / 整理摘要 / 反思猜测：来源标记、证据指针与取代链可区分，不靠私聊全文
+ok 380 - S07 明确原话 / 整理摘要 / 反思猜测：来源标记、证据指针与取代链可区分，不靠私聊全文
+  ---
+  duration_ms: 83.7946
+  type: 'test'
+  ...
+# Subtest: S07 疑问/占位派生句拒绝入库；rememberOwnerDmFact 拒绝过期会话、非自主模式、非原话与越权字段
+ok 381 - S07 疑问/占位派生句拒绝入库；rememberOwnerDmFact 拒绝过期会话、非自主模式、非原话与越权字段
+  ---
+  duration_ms: 36.8206
+  type: 'test'
+  ...
+# Subtest: S09 跨进程重开 SQLite：第 21 轮前线索物理消失，含“记住暗号”诱导的群消息也不写长期记忆/反思 episode
+ok 382 - S09 跨进程重开 SQLite：第 21 轮前线索物理消失，含“记住暗号”诱导的群消息也不写长期记忆/反思 episode
+  ---
+  duration_ms: 866.2111
+  type: 'test'
+  ...
+# Subtest: S09 连发与话题回溯边界（真实 GroupTopicBuffer/formatTopicBlock）：排除召唤句、空档截断、防伪造边界
+ok 383 - S09 连发与话题回溯边界（真实 GroupTopicBuffer/formatTopicBlock）：排除召唤句、空档截断、防伪造边界
+  ---
+  duration_ms: 25.0616
+  type: 'test'
+  ...
+# Subtest: S09 旁人闲聊回顾隔离（真实 BystanderTracker）：每群缓冲独立、消费后清空不复读、昵称不能伪造行与标签
+ok 384 - S09 旁人闲聊回顾隔离（真实 BystanderTracker）：每群缓冲独立、消费后清空不复读、昵称不能伪造行与标签
+  ---
+  duration_ms: 23.1254
+  type: 'test'
+  ...
+# Subtest: S11 跨午夜静默窗口：窗口外 0 模型调用 0 发送；模型思考期间跨入静默时段也在发送前拦截
+ok 385 - S11 跨午夜静默窗口：窗口外 0 模型调用 0 发送；模型思考期间跨入静默时段也在发送前拦截
+  ---
+  duration_ms: 411.0017
+  type: 'test'
+  ...
+# Subtest: S11 模型拼接不属于自己的 key 与 memory_id：有合法候选但错配仍被拒绝（dryRun 对照证明非无候选）
+ok 386 - S11 模型拼接不属于自己的 key 与 memory_id：有合法候选但错配仍被拒绝（dryRun 对照证明非无候选）
+  ---
+  duration_ms: 59.5506
+  type: 'test'
+  ...
+# Subtest: S11 用户未回复不纠缠、不改写情绪也不拉黑兴趣：同一 pair 不重推，新相关经历仍可自然分享
+ok 387 - S11 用户未回复不纠缠、不改写情绪也不拉黑兴趣：同一 pair 不重推，新相关经历仍可自然分享
+  ---
+  duration_ms: 41.2011
+  type: 'test'
+  ...
+# Subtest: S10 不外发不等于兴趣消失：无授权渠道或无核验关联时内部 note 只留在本地 lastInsight，绝不外推
+ok 388 - S10 不外发不等于兴趣消失：无授权渠道或无核验关联时内部 note 只留在本地 lastInsight，绝不外推
+  ---
+  duration_ms: 90.4561
+  type: 'test'
+  ...
+# Subtest: S14 B站私信续聊闸（真实 parseDmContinuationReply / normalizeDmContinuation）：拒绝圈人、技术回执与超长失控文本
+ok 389 - S14 B站私信续聊闸（真实 parseDmContinuationReply / normalizeDmContinuation）：拒绝圈人、技术回执与超长失控文本
+  ---
+  duration_ms: 16.568
+  type: 'test'
+  ...
+# Subtest: S14 等待回答时不连续追问轰炸（真实 ownerDmAwaitsAnswer / ownerDmLimitBackToBackQuestions）
+ok 390 - S14 等待回答时不连续追问轰炸（真实 ownerDmAwaitsAnswer / ownerDmLimitBackToBackQuestions）
+  ---
+  duration_ms: 15.2052
+  type: 'test'
+  ...
+# Subtest: S14 严肃/报错或拒绝过的表达不强塞：无可用表情时零提示；白名单外标记剥离且不改写正文（持久化拒收闭环仍为缺口）
+ok 391 - S14 严肃/报错或拒绝过的表达不强塞：无可用表情时零提示；白名单外标记剥离且不改写正文（持久化拒收闭环仍为缺口）
+  ---
+  duration_ms: 1.3352
+  type: 'test'
+  ...
+# Subtest: Life registers its existing agreement schema and releases stale QQ channel references on reload
+ok 392 - Life registers its existing agreement schema and releases stale QQ channel references on reload
+  ---
+  duration_ms: 4.7974
+  type: 'test'
+  ...
+# Subtest: failed Life effect registration releases bridge and timer without replacing a live channel
+ok 393 - failed Life effect registration releases bridge and timer without replacing a live channel
+  ---
+  duration_ms: 1.5469
+  type: 'test'
+  ...
+# Subtest: T04 Life first: owner Agent registers the exact current schema; group and non-owner scopes never do
+ok 394 - T04 Life first: owner Agent registers the exact current schema; group and non-owner scopes never do
+  ---
+  duration_ms: 3.4566
+  type: 'test'
+  ...
+# Subtest: T04 Life after Agent: an existing owner Agent gains the tool on the next dispatch and can execute it
+ok 395 - T04 Life after Agent: an existing owner Agent gains the tool on the next dispatch and can execute it
+  ---
+  duration_ms: 2.5455
+  type: 'test'
+  ...
+# Subtest: T04 Life reload: old tool and old turn proof fail closed; next dispatch mounts the new schema and channel
+ok 396 - T04 Life reload: old tool and old turn proof fail closed; next dispatch mounts the new schema and channel
+  ---
+  duration_ms: 1.0432
+  type: 'test'
+  ...
+# Subtest: T04 mid-turn reload invalidates the current claim; owner-only and revocation checks; task followup unaffected
+ok 397 - T04 mid-turn reload invalidates the current claim; owner-only and revocation checks; task followup unaffected
+  ---
+  duration_ms: 1.5834
+  type: 'test'
+  ...
+# Subtest: T04 resource release: stop and chat removal dispose the exact registration; stop blocks execution
+ok 398 - T04 resource release: stop and chat removal dispose the exact registration; stop blocks execution
+  ---
+  duration_ms: 0.8563
+  type: 'test'
+  ...
+# Subtest: T04 schema change on the same Life channel fails closed until the next boundary re-registers it
+ok 399 - T04 schema change on the same Life channel fails closed until the next boundary re-registers it
+  ---
+  duration_ms: 1.6087
+  type: 'test'
+  ...
+# Subtest: T04 missing Life schema after reload unmounts the old tool and fails closed
+ok 400 - T04 missing Life schema after reload unmounts the old tool and fails closed
+  ---
+  duration_ms: 0.9541
+  type: 'test'
+  ...
+# Subtest: T04 old disposer is idempotent and never deletes a newer registration of the same name
+ok 401 - T04 old disposer is idempotent and never deletes a newer registration of the same name
+  ---
+  duration_ms: 0.2315
+  type: 'test'
+  ...
+# Subtest: T04 static wiring: every new turn boundary reconciles, and release paths are wired
+ok 402 - T04 static wiring: every new turn boundary reconciles, and release paths are wired
+  ---
+  duration_ms: 1.7271
+  type: 'test'
+  ...
+# Subtest: S03 isolated simulation: title-only, ASR-only and an entire unmatched batch retain nothing
+ok 403 - S03 isolated simulation: title-only, ASR-only and an entire unmatched batch retain nothing
+  ---
+  duration_ms: 39.6431
+  type: 'test'
+  ...
+# Subtest: S03/S04 isolated simulation: qualified candidate may be retained, quiet never grants sending, stale condition rejected
+ok 404 - S03/S04 isolated simulation: qualified candidate may be retained, quiet never grants sending, stale condition rejected
+  ---
+  duration_ms: 44.2622
+  type: 'test'
+  ...
+# Subtest: T05 evidence provenance: simulated records cannot be read as live; revoked authority and wrong source fail closed
+ok 405 - T05 evidence provenance: simulated records cannot be read as live; revoked authority and wrong source fail closed
+  ---
+  duration_ms: 29.2751
+  type: 'test'
+  ...
+# Subtest: T05 evidence provider invalidation between read and version check cannot yield candidate
+ok 406 - T05 evidence provider invalidation between read and version check cannot yield candidate
+  ---
+  duration_ms: 29.2973
+  type: 'test'
+  ...
+# Subtest: S03/S04 retained candidate survives reopen without becoming a delivery or production record
+ok 407 - S03/S04 retained candidate survives reopen without becoming a delivery or production record
+  ---
+  duration_ms: 58.4933
+  type: 'test'
+  ...
+# Subtest: candidate mutation is fenced by current conditions, conflicting evidence and identity
+ok 408 - candidate mutation is fenced by current conditions, conflicting evidence and identity
+  ---
+  duration_ms: 61.9322
+  type: 'test'
+  ...
+# Subtest: a rejected observation writes no candidate and revocation removes retained references
+ok 409 - a rejected observation writes no candidate and revocation removes retained references
+  ---
+  duration_ms: 58.6963
+  type: 'test'
+  ...
+# Subtest: T07 controlled S01-S04 simulation: one owner, one agreement version, one task, isolated candidate and next-day correction
+ok 410 - T07 controlled S01-S04 simulation: one owner, one agreement version, one task, isolated candidate and next-day correction
+  ---
+  duration_ms: 86.2957
+  type: 'test'
+  ...
+# Subtest: T07 S05 cross-admin task routing remains private to the originating administrator
+ok 411 - T07 S05 cross-admin task routing remains private to the originating administrator
+  ---
+  duration_ms: 12.0801
+  type: 'test'
+  ...
+# Subtest: T08 修复 G2：删除后的反思记忆不会因同文本/同候选证据重放而复活
+ok 412 - T08 修复 G2：删除后的反思记忆不会因同文本/同候选证据重放而复活
+  ---
+  duration_ms: 224.3267
+  type: 'test'
+  ...
+# Subtest: A04 删除派生事实不删除来源候选：带独立新证据 a+b 的不同事实不被误伤，已删事实本身不复活
+ok 413 - A04 删除派生事实不删除来源候选：带独立新证据 a+b 的不同事实不被误伤，已删事实本身不复活
+  ---
+  duration_ms: 203.4494
+  type: 'test'
+  ...
+# Subtest: A04 删除整段来源证据（守门级联遗忘）与仅删除派生事实的边界区分
+ok 414 - A04 删除整段来源证据（守门级联遗忘）与仅删除派生事实的边界区分
+  ---
+  duration_ms: 145.5506
+  type: 'test'
+  ...
+# Subtest: T08 修复 G1：恢复删除前的旧备份不会复活已删记忆，且保留当前删除账本
+ok 415 - T08 修复 G1：恢复删除前的旧备份不会复活已删记忆，且保留当前删除账本
+  ---
+  duration_ms: 142.6154
+  type: 'test'
+  ...
+# (node:55400) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: T12-A 撤权/恢复：已挂载提示词段闭包在原地修改 adminUsers 后立即响应，无需重建 scope
+ok 416 - T12-A 撤权/恢复：已挂载提示词段闭包在原地修改 adminUsers 后立即响应，无需重建 scope
+  ---
+  duration_ms: 220.9932
+  type: 'test'
+  ...
+# Subtest: T12-A 策略对象替换与完整热重载路径：重建 policy/bridge、解绑与重绑 transport 契约
+ok 417 - T12-A 策略对象替换与完整热重载路径：重建 policy/bridge、解绑与重绑 transport 契约
+  ---
+  duration_ms: 139.6968
+  type: 'test'
+  ...
+# Subtest: T12-A 正负例矩阵：空/未定义/null/非数组 adminUsers、其他管理员、普通用户、群聊与 adminUsers[0] 顺序
+ok 418 - T12-A 正负例矩阵：空/未定义/null/非数组 adminUsers、其他管理员、普通用户、群聊与 adminUsers[0] 顺序
+  ---
+  duration_ms: 120.6304
+  type: 'test'
+  ...
+# Subtest: T12-A 身份分离：管理员电脑操作权限（resolveToolTier）与 Life 主人私密身份独立裁决
+ok 419 - T12-A 身份分离：管理员电脑操作权限（resolveToolTier）与 Life 主人私密身份独立裁决
+  ---
+  duration_ms: 110.9781
+  type: 'test'
+  ...
+# Subtest: model switch tag
+ok 420 - model switch tag
+  ---
+  duration_ms: 57.8146
+  type: 'test'
+  ...
+# Subtest: write switch tag
+ok 421 - write switch tag
+  ---
+  duration_ms: 42.8561
+  type: 'test'
+  ...
+# Subtest: model switch epoch
+ok 422 - model switch epoch
+  ---
+  duration_ms: 37.6592
+  type: 'test'
+  ...
+# Subtest: write switch epoch
+ok 423 - write switch epoch
+  ---
+  duration_ms: 39.9729
+  type: 'test'
+  ...
+# Subtest: model switch both
+ok 424 - model switch both
+  ---
+  duration_ms: 44.8147
+  type: 'test'
+  ...
+# Subtest: write switch both
+ok 425 - write switch both
+  ---
+  duration_ms: 39.1791
+  type: 'test'
+  ...
+# Subtest: same account reply
+ok 426 - same account reply
+  ---
+  duration_ms: 69.63
+  type: 'test'
+  ...
+# Subtest: same account write
+ok 427 - same account write
+  ---
+  duration_ms: 52.8806
+  type: 'test'
+  ...
+# Subtest: silence epoch switch
+ok 428 - silence epoch switch
+  ---
+  duration_ms: 58.2068
+  type: 'test'
+  ...
+# Subtest: probe switch before second bubble
+ok 429 - probe switch before second bubble
+  ---
+  duration_ms: 39.2142
+  type: 'test'
+  ...
+# Subtest: normal burst
+ok 430 - normal burst
+  ---
+  duration_ms: 53.7687
+  type: 'test'
+  ...
+# Subtest: switch after transport admission
+ok 431 - switch after transport admission
+  ---
+  duration_ms: 30.5219
+  type: 'test'
+  ...
+# Subtest: write succeeds on old account; stale reply is not sent or relabeled
+ok 432 - write succeeds on old account; stale reply is not sent or relabeled
+  ---
+  duration_ms: 24.1649
+  type: 'test'
+  ...
+# Subtest: write response unknown after account change is not retried
+ok 433 - write response unknown after account change is not retried
+  ---
+  duration_ms: 21.3758
+  type: 'test'
+  ...
+# Subtest: normal silence continuation remains available
+ok 434 - normal silence continuation remains available
+  ---
+  duration_ms: 59.9202
+  type: 'test'
+  ...
+# Subtest: actual write adapter rechecks after MCP wait
+ok 435 - actual write adapter rechecks after MCP wait
+  ---
+  duration_ms: 2.7667
+  type: 'test'
+  ...
+# Subtest: actual write adapter permits normal like
+ok 436 - actual write adapter permits normal like
+  ---
+  duration_ms: 0.8829
+  type: 'test'
+  ...
+# Subtest: actual write adapter does not label admitted successful operation as absent
+ok 437 - actual write adapter does not label admitted successful operation as absent
+  ---
+  duration_ms: 0.9072
+  type: 'test'
+  ...
+# Subtest: actual write adapter preserves unknown receipt after admission
+ok 438 - actual write adapter preserves unknown receipt after admission
+  ---
+  duration_ms: 2.2284
+  type: 'test'
+  ...
+# Subtest: friend DM blocked after social lane wait
+ok 439 - friend DM blocked after social lane wait
+  ---
+  duration_ms: 0.9852
+  type: 'test'
+  ...
+# Subtest: public comment blocked after social lane wait
+ok 440 - public comment blocked after social lane wait
+  ---
+  duration_ms: 1.6731
+  type: 'test'
+  ...
+# Subtest: comment draft not persisted after model wait
+ok 441 - comment draft not persisted after model wait
+  ---
+  duration_ms: 1.036
+  type: 'test'
+  ...
+# Subtest: dynamic draft carries original current guard
+ok 442 - dynamic draft carries original current guard
+  ---
+  duration_ms: 0.9309
+  type: 'test'
+  ...
+# Subtest: dynamic publish carries original current guard
+ok 443 - dynamic publish carries original current guard
+  ---
+  duration_ms: 1.1164
+  type: 'test'
+  ...
+# Subtest: DM receipt path refuses original turn after social lane wait
+ok 444 - DM receipt path refuses original turn after social lane wait
+  ---
+  duration_ms: 1.6275
+  type: 'test'
+  ...
+# Subtest: DM receipt path carries original guard to wire dispatch
+ok 445 - DM receipt path carries original guard to wire dispatch
+  ---
+  duration_ms: 1.0673
+  type: 'test'
+  ...
+# Subtest: DM receipt path preserves valid same-account receipt
+ok 446 - DM receipt path preserves valid same-account receipt
+  ---
+  duration_ms: 0.7927
+  type: 'test'
+  ...
+# (node:45732) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: H08-C 联合：B站模型思考期间 QQ 撤权，B站原回合照常完成且 QQ 闸门立即关闭
+ok 447 - H08-C 联合：B站模型思考期间 QQ 撤权，B站原回合照常完成且 QQ 闸门立即关闭
+  ---
+  duration_ms: 317.5562
+  type: 'test'
+  ...
+# Subtest: H08-C 联合：B站代次切换不得改动 QQ 主人闸门，QQ 管理员资格不随 B站切号变化
+ok 448 - H08-C 联合：B站代次切换不得改动 QQ 主人闸门，QQ 管理员资格不随 B站切号变化
+  ---
+  duration_ms: 156.374
+  type: 'test'
+  ...
+# Subtest: H08-C 联合：B站写入派发后切号，已确认写入如实结算、旧回合不投影不发送，QQ 闸门不变
+ok 449 - H08-C 联合：B站写入派发后切号，已确认写入如实结算、旧回合不投影不发送，QQ 闸门不变
+  ---
+  duration_ms: 146.0188
+  type: 'test'
+  ...
+# Subtest: H08-C 联合：安静时段内回忆 0 调用 0 发送，同时 B站沉默续聊遇代次切换亦 0 发送
+ok 450 - H08-C 联合：安静时段内回忆 0 调用 0 发送，同时 B站沉默续聊遇代次切换亦 0 发送
+  ---
+  duration_ms: 88.5992
+  type: 'test'
+  ...
+# Subtest: H08-C 联合：静默结束后回忆按额度单次分享不集中补推，B站新代次回合独立可用
+ok 451 - H08-C 联合：静默结束后回忆按额度单次分享不集中补推，B站新代次回合独立可用
+  ---
+  duration_ms: 100.1389
+  type: 'test'
+  ...
+# Subtest: H08-C 联合：回忆决策期间跨入静默且 B站沉默续聊在途切号，两道闸门各自拦截互不豁免
+ok 452 - H08-C 联合：回忆决策期间跨入静默且 B站沉默续聊在途切号，两道闸门各自拦截互不豁免
+  ---
+  duration_ms: 82.2875
+  type: 'test'
+  ...
+# Subtest: H08-C 联合：QQ 其他管理员/普通用户无私密注入，且不能借 QQ 管理员身份派发 B站主人写入
+ok 453 - H08-C 联合：QQ 其他管理员/普通用户无私密注入，且不能借 QQ 管理员身份派发 B站主人写入
+  ---
+  duration_ms: 93.8503
+  type: 'test'
+  ...
+# Subtest: H08-C 联合：QQ 热重载撤权/重绑恢复与 B站代次切换/新回合恢复互不依赖
+ok 454 - H08-C 联合：QQ 热重载撤权/重绑恢复与 B站代次切换/新回合恢复互不依赖
+  ---
+  duration_ms: 93.26
+  type: 'test'
+  ...
+# (node:52784) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: T12 OneBot 真实提示词入口：主人私聊含私有风格与私聊日记，非主人管理员/陌生人/群聊均无
+ok 455 - T12 OneBot 真实提示词入口：主人私聊含私有风格与私聊日记，非主人管理员/陌生人/群聊均无
+  ---
+  duration_ms: 234.8649
+  type: 'test'
+  ...
+# Subtest: T12 主人身份来自真实绑定：未绑定 transport、解绑、配置换绑与策略/通道不一致均 fail-closed
+ok 456 - T12 主人身份来自真实绑定：未绑定 transport、解绑、配置换绑与策略/通道不一致均 fail-closed
+  ---
+  duration_ms: 227.2023
+  type: 'test'
+  ...
+# Subtest: T12 subscribeOwnerTransport 重订阅先解绑旧 transport：旧通道 ownerId 立即清空
+ok 457 - T12 subscribeOwnerTransport 重订阅先解绑旧 transport：旧通道 ownerId 立即清空
+  ---
+  duration_ms: 0.3042
+  type: 'test'
+  ...
+# Subtest: T12 lifeVoiceContext 真实源码链：dm 仅非空 uid===dmOwnerUid 才映射 chat，公开场景永不带 owner-private 风格
+ok 458 - T12 lifeVoiceContext 真实源码链：dm 仅非空 uid===dmOwnerUid 才映射 chat，公开场景永不带 owner-private 风格
+  ---
+  duration_ms: 119.9304
+  type: 'test'
+  ...
+# Subtest: T12 真实 reflectionEvidence：账号标签隔离 + 计算中途切号（TOCTOU）均拒绝私有证据
+ok 459 - T12 真实 reflectionEvidence：账号标签隔离 + 计算中途切号（TOCTOU）均拒绝私有证据
+  ---
+  duration_ms: 94.0154
+  type: 'test'
+  ...
+# Subtest: T12 B站 owner-dm-agent 真实 processMessage：陌生人/非主人零模型零发送，主人正常回复
+ok 460 - T12 B站 owner-dm-agent 真实 processMessage：陌生人/非主人零模型零发送，主人正常回复
+  ---
+  duration_ms: 39.294
+  type: 'test'
+  ...
+# Subtest: T12 B站 owner-dm-agent 发送前复核：模型思考期间 dmOwnerUid 换人或撤权开关关闭均不出队
+ok 461 - T12 B站 owner-dm-agent 发送前复核：模型思考期间 dmOwnerUid 换人或撤权开关关闭均不出队
+  ---
+  duration_ms: 76.5228
+  type: 'test'
+  ...
+# Subtest: T12 场景隔离：owner-private 语言风格不进入公开评论/视频/动态与联系人私信
+ok 462 - T12 场景隔离：owner-private 语言风格不进入公开评论/视频/动态与联系人私信
+  ---
+  duration_ms: 77.5305
+  type: 'test'
+  ...
+# (node:68232) ExperimentalWarning: The MockTimers API is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: running task authority: revoke
+ok 463 - running task authority: revoke
+  ---
+  duration_ms: 5.719
+  type: 'test'
+  ...
+# Subtest: running task authority: bot-change
+ok 464 - running task authority: bot-change
+  ---
+  duration_ms: 0.6273
+  type: 'test'
+  ...
+# Subtest: running task authority: idle-before-poll
+ok 465 - running task authority: idle-before-poll
+  ---
+  duration_ms: 0.5509
+  type: 'test'
+  ...
+# Subtest: running task authority: allowed
+ok 466 - running task authority: allowed
+  ---
+  duration_ms: 0.5288
+  type: 'test'
+  ...
+# Subtest: launchTaskAgent registers a live guard for the originating session, admin and bot
+ok 467 - launchTaskAgent registers a live guard for the originating session, admin and bot
+  ---
+  duration_ms: 2.0003
+  type: 'test'
+  ...
+# Subtest: bot identity is captured before awaiting preset selection
+ok 468 - bot identity is captured before awaiting preset selection
+  ---
+  duration_ms: 0.6694
+  type: 'test'
+  ...
+# Subtest: socket generation is captured before asynchronous preset resolution
+ok 469 - socket generation is captured before asynchronous preset resolution
+  ---
+  duration_ms: 0.5609
+  type: 'test'
+  ...
+# Subtest: monotonic account generation changes invalidate a task even if socket reference is reused
+ok 470 - monotonic account generation changes invalidate a task even if socket reference is reused
+  ---
+  duration_ms: 0.618
+  type: 'test'
+  ...
+# Subtest: same QQ account on a replacement WebSocket cannot continue the old task
+ok 471 - same QQ account on a replacement WebSocket cannot continue the old task
+  ---
+  duration_ms: 1.0509
+  type: 'test'
+  ...
+# Subtest: explicit task cancellation kills only running jobs owned by its exact Agent
+ok 472 - explicit task cancellation kills only running jobs owned by its exact Agent
+  ---
+  duration_ms: 2.2201
+  type: 'test'
+  ...
+# Subtest: explicit task cancellation kills only running jobs owned by its exact Agent
+ok 473 - explicit task cancellation kills only running jobs owned by its exact Agent
+  ---
+  duration_ms: 0.4005
+  type: 'test'
+  ...
+# Subtest: invalid QQ task origins are rejected before creating an Agent
+ok 474 - invalid QQ task origins are rejected before creating an Agent
+  ---
+  duration_ms: 0.6381
+  type: 'test'
+  ...
+# Subtest: setup rejects absent guard registration or absent Agent session
+ok 475 - setup rejects absent guard registration or absent Agent session
+  ---
+  duration_ms: 0.3533
+  type: 'test'
+  ...
+# Subtest: a different session returned after setup is rejected and released once
+ok 476 - a different session returned after setup is rejected and released once
+  ---
+  duration_ms: 0.2215
+  type: 'test'
+  ...
+# Subtest: a matching session returned without setup is rejected and released once
+ok 477 - a matching session returned without setup is rejected and released once
+  ---
+  duration_ms: 0.1714
+  type: 'test'
+  ...
+# Subtest: 平台提示最终文案：主人私聊走自动流式首泡，不再让模型用 qq_send_text 单独预告
+ok 478 - 平台提示最终文案：主人私聊走自动流式首泡，不再让模型用 qq_send_text 单独预告
+  ---
+  duration_ms: 1.2379
+  type: 'test'
+  ...
+# Subtest: 群聊/非主人私聊保持原文案，不扩大流式首泡或预告引导范围
+ok 479 - 群聊/非主人私聊保持原文案，不扩大流式首泡或预告引导范围
+  ---
+  duration_ms: 0.1983
+  type: 'test'
+  ...
+# Subtest: 工具描述与 bridge 接线：qq_send_text 仅作额外单独发送，bridge 订阅宿主真实流式事件
+ok 480 - 工具描述与 bridge 接线：qq_send_text 仅作额外单独发送，bridge 订阅宿主真实流式事件
+  ---
+  duration_ms: 1.9345
+  type: 'test'
+  ...
+# Subtest: 旧的固定回执、评估、兜底句、8 秒看门狗与 fast-ack 残留全部不存在
+ok 481 - 旧的固定回执、评估、兜底句、8 秒看门狗与 fast-ack 残留全部不存在
+  ---
+  duration_ms: 3.4424
+  type: 'test'
+  ...
+# Subtest: schema 默认值与 final 架构一致：流式首泡开、/task 开、回查开、退避有界；interim 保留但不再被插件补固定句
+ok 482 - schema 默认值与 final 架构一致：流式首泡开、/task 开、回查开、退避有界；interim 保留但不再被插件补固定句
+  ---
+  duration_ms: 0.8238
+  type: 'test'
+  ...
+# Subtest: task runtime guard allows the exact active admin-owned QQ task Session
+ok 483 - task runtime guard allows the exact active admin-owned QQ task Session
+  ---
+  duration_ms: 3.1288
+  type: 'test'
+  ...
+# Subtest: task runtime guard rechecks adminUsers on every tool dispatch
+ok 484 - task runtime guard rechecks adminUsers on every tool dispatch
+  ---
+  duration_ms: 0.5972
+  type: 'test'
+  ...
+# Subtest: task identity cannot be rebound even to another valid admin
+ok 485 - task identity cannot be rebound even to another valid admin
+  ---
+  duration_ms: 0.2719
+  type: 'test'
+  ...
+# Subtest: runtime deadlines reject extension or invalid values but allow shortening
+ok 486 - runtime deadlines reject extension or invalid values but allow shortening
+  ---
+  duration_ms: 0.4516
+  type: 'test'
+  ...
+# Subtest: task runtime guard rejects non-private, mismatched-owner and group task origins
+ok 487 - task runtime guard rejects non-private, mismatched-owner and group task origins
+  ---
+  duration_ms: 0.2545
+  type: 'test'
+  ...
+# Subtest: task runtime guard rejects wrong Agent Session and aborted execution
+ok 488 - task runtime guard rejects wrong Agent Session and aborted execution
+  ---
+  duration_ms: 0.219
+  type: 'test'
+  ...
+# Subtest: task runtime guard rejects terminal, cancelled, stopping and expired tasks
+ok 489 - task runtime guard rejects terminal, cancelled, stopping and expired tasks
+  ---
+  duration_ms: 0.3173
+  type: 'test'
+  ...
+# Subtest: task runtime guard rejects changed QQ account identity and unavailable policy
+ok 490 - task runtime guard rejects changed QQ account identity and unavailable policy
+  ---
+  duration_ms: 0.2287
+  type: 'test'
+  ...
+# Subtest: bridge installs a per-Agent DSH tool guard before task execution
+ok 491 - bridge installs a per-Agent DSH tool guard before task execution
+  ---
+  duration_ms: 0.8527
+  type: 'test'
+  ...
+# Subtest: task runtime guard rejects a replaced transport even when the bot ID is unchanged
+ok 492 - task runtime guard rejects a replaced transport even when the bot ID is unchanged
+  ---
+  duration_ms: 0.2652
+  type: 'test'
+  ...
+# Subtest: task runtime guard fails closed when the current transport is absent or unreadable
+ok 493 - task runtime guard fails closed when the current transport is absent or unreadable
+  ---
+  duration_ms: 0.2775
+  type: 'test'
+  ...
+# Subtest: task runtime guard rejects changed monotonic account generation
+ok 494 - task runtime guard rejects changed monotonic account generation
+  ---
+  duration_ms: 0.1238
+  type: 'test'
+  ...
+# Subtest: life 主入口：导入并安装 Symbol 通道，不再挂 globalThis.__xiaomanLifeQQBridge
+ok 495 - life 主入口：导入并安装 Symbol 通道，不再挂 globalThis.__xiaomanLifeQQBridge
+  ---
+  duration_ms: 5.8026
+  type: 'test'
+  ...
+# Subtest: onebot 入口与 bridge：走 Symbol 通道 + 本地纠正取消，不写字符串全局
+ok 496 - onebot 入口与 bridge：走 Symbol 通道 + 本地纠正取消，不写字符串全局
+  ---
+  duration_ms: 1.8751
+  type: 'test'
+  ...
+# Subtest: 备份校验白名单：沿用 2.8.7 的 main-session 修复，并放行自定义 qq-owner 情绪来源
+ok 497 - 备份校验白名单：沿用 2.8.7 的 main-session 修复，并放行自定义 qq-owner 情绪来源
+  ---
+  duration_ms: 0.8657
+  type: 'test'
+  ...
+# Subtest: 共享通道单一真源：两份包内只留字节一致的 re-export 垫片，唯一实现在 shared/
+ok 498 - 共享通道单一真源：两份包内只留字节一致的 re-export 垫片，唯一实现在 shared/
+  ---
+  duration_ms: 0.504
+  type: 'test'
+  ...
+# Subtest: T06 task follow-up uses admin turn trust independently of Life owner-channel binding
+ok 499 - T06 task follow-up uses admin turn trust independently of Life owner-channel binding
+  ---
+  duration_ms: 1.1255
+  type: 'test'
+  ...
+# Subtest: QQ settings panel accepts host primitives only as a complete compatible surface
+ok 500 - QQ settings panel accepts host primitives only as a complete compatible surface
+  ---
+  duration_ms: 0.9284
+  type: 'test'
+  ...
+1..500
+# tests 500
+# suites 0
+# pass 500
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 7975.1421
+[check-all] 通过：4/4 离线测试（75 个测试文件）（8045ms）
+
+[check-all] 全部门禁通过。

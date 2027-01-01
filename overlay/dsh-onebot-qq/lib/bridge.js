@@ -1045,6 +1045,9 @@ export class ChatBridge {
             }
         }
         const final = this.prefixTurn(chatId, text);
+        // 记录本次派发的可信传输元数据（inbound 已校验的 messageId 等），供 Life
+        // 回合追踪优先使用；不从用户正文反解析身份。
+        this._noteGroupInboundMeta(chatId, final, options?.message);
         const fallback = this.chats.get(chatId)?.lastNickname ?? '';
         const chat = await this.ensureChat(chatId, nickname ?? fallback);
         // T04: reconcile the owner-private agreement tool with the current Life
@@ -1375,11 +1378,11 @@ export class ChatBridge {
     isGroupQuoteInWindow(chatId, messageId) {
         if (typeof chatId !== 'string' || !chatId.startsWith('group:'))
             return false;
-        const opts = this.groupTopicOptions();
-        if (!opts.enabled)
-            return true;
+        // 引用来源/窗口校验是隐私硬边界，不随 groupTopicContextEnabled 关闭而放行；
+        // 功能关闭或时间线不可用时无法证明来源属于本群窗口，按窗口外阻断。
         if (!this.groupTopics)
-            return true;
+            return false;
+        const opts = this.groupTopicOptions();
         return this.groupTopics.isMessageInWindow(chatId, messageId, opts, Date.now());
     }
     /** 被 @/引用/唤醒/戳一戳时：从当前这句往上回溯到边界，拼成给模型看的话题上下文。 */
@@ -2599,18 +2602,34 @@ export class ChatBridge {
         // 最近覆盖的轮次；只有它没满、且未碰到空档/时长/字数边界时，Life 才
         // 用本群持久 journal 里更早的干净轮次补齐剩余名额，并按消息身份排除
         // 重叠行；不把两路各自 20 轮叠在一起，也不跨群/跨私聊取数。
+        // 重启后 buffer 为空时，兜底读取使用与内存时间线相同的 now/maxAge/gap
+        // 边界（当前轮窗口同样计入 20 轮硬上限），陈旧或断档历史不得回流。
         if (typeof chatId === 'string' && chatId.startsWith('group:') && this.groupTopics) {
             const opts = this.groupTopicOptions();
             if (opts.enabled) {
-                args.maxChars = Math.max(650, Number(opts.maxChars) || 3000);
-                const full = this.groupTopics.windowInfo(chatId, { nowMs: Date.now() }, opts);
+                const nowMs = Date.now();
+                const defaults = GROUP_TOPIC_DEFAULTS && typeof GROUP_TOPIC_DEFAULTS === 'object' ? GROUP_TOPIC_DEFAULTS : {};
+                const hardMaxRounds = Number.isFinite(Number(defaults.maxRounds)) && Number(defaults.maxRounds) > 0
+                    ? Math.min(20, Math.floor(Number(defaults.maxRounds)))
+                    : 20;
+                const optRounds = Number(opts.maxRounds ?? defaults.maxRounds);
+                const maxRounds = Number.isFinite(optRounds) && optRounds > 0
+                    ? Math.min(hardMaxRounds, Math.max(1, Math.floor(optRounds)))
+                    : hardMaxRounds;
+                const gapMinutes = Math.max(0, Number(opts.gapMinutes ?? defaults.gapMinutes ?? 10) || 0);
+                const maxAgeMinutes = Math.max(0, Number(opts.maxAgeMinutes ?? defaults.maxAgeMinutes ?? 180) || 0);
+                args.maxChars = Math.max(650, Number(opts.maxChars ?? defaults.maxChars ?? 3000) || 3000);
+                const full = this.groupTopics.windowInfo(chatId, { nowMs }, opts);
                 if (full === null) {
-                    args.maxTurns = 20;
+                    args.maxTurns = maxRounds;
+                    args.beforeAtMs = nowMs + 1;
+                    args.gapMinutes = gapMinutes;
+                    if (maxAgeMinutes > 0)
+                        args.minAtMs = nowMs - maxAgeMinutes * 60_000;
                 }
                 else {
                     if (full.boundary !== null)
                         return '';
-                    const maxRounds = Math.max(1, Math.floor(Number(opts.maxRounds) || 20));
                     const remaining = Math.max(0, maxRounds - full.roundCount);
                     if (remaining <= 0)
                         return '';
@@ -2618,39 +2637,78 @@ export class ChatBridge {
                     args.excludeMessageIds = full.entries.map(entry => String(entry.messageId ?? '')).filter(Boolean);
                     const oldest = full.entries[0];
                     if (oldest !== undefined) {
-                        const nowMs = Date.now();
-                        const gapMinutes = Math.max(0, Number(opts.gapMinutes ?? 10) || 0);
-                        const maxAgeMinutes = Math.max(0, Number(opts.maxAgeMinutes ?? 180) || 0);
                         args.beforeAtMs = oldest.atMs;
-                        args.gapMinutes = gapMinutes;
-                        if (maxAgeMinutes > 0)
-                            args.minAtMs = nowMs - maxAgeMinutes * 60_000;
                     }
+                    else {
+                        args.beforeAtMs = nowMs + 1;
+                    }
+                    args.gapMinutes = gapMinutes;
+                    if (maxAgeMinutes > 0)
+                        args.minAtMs = nowMs - maxAgeMinutes * 60_000;
                 }
             }
         }
         try { return String(this._lifeOwnerBridge()?.getPromptContext(args) || ''); }
         catch (error) { this.deps.log('debug', 'life prompt context failed: ' + describeError(error)); return ''; }
     }
-    /** 从真实入站 final 里取当前群消息的 QQ message_id（跳过话题回溯虚拟信封）。 */
+    /** 记录刚派发群消息的可信传输元数据（仅内存、随派发消费；不写入持久层）。 */
+    _noteGroupInboundMeta(chatId, finalText, message) {
+        if (typeof chatId !== 'string' || !chatId.startsWith('group:') || !message || typeof message !== 'object')
+            return;
+        if (message.kind !== undefined && message.kind !== 'group')
+            return;
+        const rawId = message.messageId;
+        const messageId = rawId === undefined || rawId === null ? '' : String(rawId).trim();
+        if (messageId === '')
+            return;
+        const map = (this._groupInboundMeta ??= new Map());
+        const queue = map.get(chatId) ?? [];
+        queue.push({ messageId, text: String(finalText ?? ''), senderId: String(message.senderId ?? ''), source: 'qq-group-inbound', at: Date.now() });
+        while (queue.length > 8)
+            queue.shift();
+        map.set(chatId, queue);
+    }
+    _takeGroupInboundMeta(chatId, finalText) {
+        const map = this._groupInboundMeta;
+        if (!map)
+            return null;
+        const queue = map.get(chatId);
+        if (!Array.isArray(queue))
+            return null;
+        const index = queue.findIndex(item => item.text === String(finalText ?? ''));
+        if (index < 0)
+            return null;
+        const [item] = queue.splice(index, 1);
+        if (queue.length === 0)
+            map.delete(chatId);
+        return item;
+    }
+    /** 从真实入站 final 框架元数据取当前群消息的 QQ message_id（跳过话题回溯虚拟信封）。 */
     _qqGroupMidFromText(text) {
         const re = /<user_message\b([^>]*)>([\s\S]*?)<\/user_message>/gi;
         const raw = String(text ?? '');
         let mid = '';
+        let sawTagEnvelope = false;
         let match;
         while ((match = re.exec(raw)) !== null) {
             const attrs = match[1];
             if (/nickname=["']群聊话题回溯["']/i.test(attrs))
                 continue;
+            sawTagEnvelope = true;
             const id = /\bmid=["']([^"']*)["']/i.exec(attrs);
             if (id && id[1].trim() !== '')
                 mid = id[1].trim();
+            break;
         }
-        // promptStyle=plain：严格群抬头末尾的「，这条编号 <mid>：」。
+        if (sawTagEnvelope)
+            return mid;
+        // promptStyle=plain：只认顶格（未缩进）的框架群抬头末尾「，这条编号 <mid>：」。
         const plainRe = /^\d{2}:\d{2} [^（\n]{1,40}（QQ \d{1,20}(?:，(?:成员|管理员)(?:，只回答问题)?)?）在群里(?:说|@了你)(?:，这条编号 ([^\s：，]{1,40}))?：$/gm;
         while ((match = plainRe.exec(raw)) !== null) {
-            if (match[1] && match[1].trim() !== '')
+            if (match[1] && match[1].trim() !== '') {
                 mid = match[1].trim();
+                break;
+            }
         }
         return mid;
     }
@@ -2667,7 +2725,10 @@ export class ChatBridge {
         const messageId = String(data.id ?? data.message?.id ?? '');
         const turnId = messageId || 'qq-turn-' + String((this._lifeTurnSequence = (this._lifeTurnSequence ?? 0) + 1));
         const isGroup = typeof chatId === 'string' && chatId.startsWith('group:');
-        const qqMessageId = isGroup ? this._qqGroupMidFromText(text) : '';
+        // 优先使用派发时携带的可信传输元数据；没有时只从框架写入的信封/抬头读取
+        // （入站已转义用户正文，正文中的伪装标签不会被当成身份）。
+        const trustedMeta = isGroup ? this._takeGroupInboundMeta(chatId, text) : null;
+        const qqMessageId = isGroup ? (trustedMeta?.messageId || this._qqGroupMidFromText(text)) : '';
         let roundKey = '';
         if (isGroup && qqMessageId !== '' && typeof this.groupTopics?.roundKeyForMessage === 'function') {
             try { roundKey = this.groupTopics.roundKeyForMessage(chatId, qqMessageId, this.groupTopicOptions()); }
