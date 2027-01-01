@@ -1,0 +1,16 @@
+PASS legacy deletion replay precedes dedupe; canonical takes precedence thereafter
+PASS aggregate legacy capacity checked before mutation; normal read also fails closed
+PASS exact deletion capacity accepted, overflow remove and normal repair fail without dropping tombstones
+PASS successful recovery repairs deterministic fact only in candidate image, same deletion across entries
+PASS legacy-only backup adapted before recovery, archived sources unchanged in detached target
+PASS R5 mixed-case, hyphen and underscore legacy names: live migration, cold adaptation, ordinary restore and export pick one identical surviving id
+PASS R5 delete after live migration, then restore the pre-migration legacy-only export through O/C/F: text stays deleted
+PASS R5 legal same-text different-id memories stay independent: deleting one id never removes the other on restore
+PASS R5 legacy rows without ids and repeated ids across files get deterministic identities on both paths
+PASS R5 id-less legacy row deleted after migration is not resurrected by the pre-migration legacy-only export
+PASS R5/R6 historical legal backup (export placeholder canonical plus raw session sources) restores legitimate memories without resurrecting deleted text
+PASS R6 ambiguous empty canonical with legacy sources fails closed; store-written empty ledger remains authoritative
+PASS injected facade rename and ordinary stage/commit failures preserve bytes and directory shape
+{"total":13,"passed":13,"failed":0}
+(node:66964) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)

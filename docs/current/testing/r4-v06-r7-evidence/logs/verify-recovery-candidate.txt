@@ -1,0 +1,17 @@
+(node:69884) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+[recovery] PASS 同秒连续 11 次备份不覆盖，最新摘要指向最后一个后缀
+[recovery] PASS 真实多进程并发备份互斥，仅一方成功且无半成品目录
+[recovery] PASS 上次异常残留 .staging-* 不污染新备份，完成后清理干净
+[recovery] PASS 空源/失败路径不提交正式目录，锁与临时目录均释放；陈旧锁可回收
+[recovery] PASS 锁 token 写入失败后回收本次创建的锁，重试成功且不删除继任锁
+[recovery] PASS 旧备份恢复与冷回退均重放当前删除决定与深层遗忘墓碑
+[recovery] PASS 同文不同 ID 的未删除身份记忆在普通恢复、冷回退和公开 facade 恢复后保留
+[recovery] PASS 备份自身删除账本在缺当前文件/空账本时仍生效，畸形身份行被统一拒绝
+[recovery] PASS 通知 outbox 在途租约经重启回收且已发送 ID 不重复
+[recovery] PASS 主人约定跨重启保留撤回状态，重复事件不复活旧约定
+[recovery] PASS 单一配置来源与回退：单点变更/撤销后不残留旧用户值
+[recovery] PASS 隔离版本切换与回退：只有一方生效，在途通知/删除记录/已完成回执无损
+[recovery] PASS S15/S16 场景与证据等级已定义且不含生产实机宣称
+
+[recovery] 13 PASSED, 0 FAILED
