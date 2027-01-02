@@ -1,0 +1,28 @@
+✔ spec constants and normalizers keep absent optional buckets absent and reject contradictions (1.2552ms)
+✔ unknown reason classifier explains every proof failure without inventing zero (0.2666ms)
+✔ projection rows stay session-cumulative and mark unavailable, error and invalid states unknown (0.2784ms)
+✔ session analysis separates provable turns, projection, compaction, auxiliary and unattributed events (1.3177ms)
+✔ unknown turns are never zero-filled and projection is never substituted for turn usage (0.7037ms)
+✔ classifies subagent, background task, incomplete turns, torn tail and malformed inputs (0.3972ms)
+✔ analyzePersistedSession is read-only, disposes observations and degrades failures to unknown (0.5426ms)
+✔ token-meter client loader resolves only the public rc.5 client export and rejects mismatches (59.2745ms)
+✔ life host boundary remains the sole existing producer and never enters session facts (0.1827ms)
+✔ row comparison classifies equal, value, bucket-coverage and unknown asymmetries without replacing legacy (0.4464ms)
+✔ shadow stays disabled by default, needs a fold function, and bounds retained rows (0.8345ms)
+✔ shadow observes complete turns, captures projection separately, and keeps unknown/zero distinct (0.4578ms)
+✔ shadow scope changes, stale sequences, interrupts, removal and disposal never mix data (0.3487ms)
+✔ shadow isolates concurrent chats, compaction, auxiliary calls, subagents and task streams (0.4808ms)
+✔ shadow observer faults and unsafe route labels never escape or leak (0.2415ms)
+✔ bridge injects the default-off shadow as a read-only sidecar and isolates its failures (6.719ms)
+✔ background task runner feeds the injected shadow without changing task.tokenUsage or receipts (5.9817ms)
+✔ old and new meters observe the same session in parallel without changing legacy values (0.6564ms)
+✔ restart drops volatile shadow state without inventing history; durable sessions stay re-readable (0.1842ms)
+﹣ rc.5 public client: real fold proves complete turns and keeps retry limitations explicit (0.0301ms) # DSH_RUNTIME_ROOT not set to an installed DSH 0.3.0-rc.5 runtime
+ℹ tests 20
+ℹ suites 0
+ℹ pass 19
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 1
+ℹ todo 0
+ℹ duration_ms 161.8825
