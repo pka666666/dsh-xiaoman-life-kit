@@ -747,16 +747,24 @@ index 547cdd4..65ff7e5 100644
      return tx(() => {
        const row = db.prepare('SELECT * FROM outbox WHERE id = ?').get(String(id))
 diff --git a/lib/qq-owner-bridge.mjs b/lib/qq-owner-bridge.mjs
-index b314678..f8cc410 100644
 --- a/lib/qq-owner-bridge.mjs
 +++ b/lib/qq-owner-bridge.mjs
-@@ -19,6 +19,74 @@ const digest = (v, n = 16) => createHash('sha256').update(String(v)).digest('hex
+@@ -19,6 +19,83 @@ const digest = (v, n = 16) => createHash('sha256').update(String(v)).digest('hex
  export function cleanQqText(raw) {
    return clean(String(raw ?? '').replace(/^\[\d{1,2}:\d{2}\]\s*/, '').replace(/<user_message\b[^>]*>/gi, ' ').replace(/<\/user_message>/gi, ' ').replace(/<system-reminder>[\s\S]*?<\/system-reminder>/gi, ' '), MAX_CHARS)
  }
 +const GROUP_PLAIN_INDENT = String.fromCharCode(0x3000, 0x3000)
 +const GROUP_PLAIN_GROUP_HEADER_RE = /^\d{2}:\d{2} [^（\n]{1,40}（QQ \d{1,20}(?:，(?:成员|管理员)(?:，只回答问题)?)?）在群里(?:说|@了你)(?:，这条编号 ([^\s：，]{1,40}))?：$/
 +const GROUP_RECALL_POLLUTION_RE = /\[群聊话题回溯\]\s*现在有人在群里找你|<user_message\b[^>]*\bnickname\s*=\s*["']群聊话题回溯["'][^>]*>/i
++const NON_JOURNAL_GROUP_SOURCES = new Set(['qq-bystander-review', 'internal-prompt', 'qq-steer'])
++function isSyntheticGroupText(raw) {
++  const stripped = String(raw ?? '').replace(/^【当前目标】[^\n]*\n/, '')
++  return stripped.startsWith('[旁观回顾]')
++    || stripped.startsWith('这是这个群里最近没人 @ 你时大家说的话，你没有被点名，只是旁听。')
++    || stripped.includes('<user_message qq="" nickname="群聊旁听">')
++    || stripped.includes('<user_message qq="" nickname="群聊旁听" ')
++    || stripped.startsWith('（刚开了一个新会话')
++}
 +function tagAttributes(raw) {
 +  const attrs = {}
 +  const re = /([a-zA-Z_][\w-]*)\s*=\s*(?:"([^"]*)"|'([^']*)')/g
@@ -825,7 +833,7 @@ index b314678..f8cc410 100644
  const FACT_CUE = /(?:记住|记一下|记下来|别忘了|以后(?:都|也|要|别|不要|可以|叫我|喊我|你可以|你叫我)|今后|从现在起|我喜欢|我最喜欢|我不喜欢|我讨厌|我习惯|我通常|我对.{1,12}过敏|我生日|我住在|我在.{1,20}(?:工作|上班|上学)|我的.{1,16}叫|我打算|我准备|我计划|提醒我|我的偏好|我的原则|我决定)/i
  export function looksLikeStableOwnerFact(text) {
    const s = cleanQqText(text)
-@@ -94,23 +162,80 @@ export function createQQOwnerBridge({ dataDir, getConfig = () => ({}), refreshCo
+@@ -94,23 +171,80 @@ export function createQQOwnerBridge({ dataDir, getConfig = () => ({}), refreshCo
      }
      return lines.length ? header + '\n' + lines.reverse().join('\n') : ''
    }
@@ -913,14 +921,19 @@ index b314678..f8cc410 100644
      if (!isOwnerChat(chatId)) return ''
      const key = turnId !== undefined && turnId !== null && String(turnId) ? String(turnId) : legacyTurnKey
      const query = key ? queryByTurn.get(key) || '' : ''
-@@ -296,20 +421,31 @@ export function createQQOwnerBridge({ dataDir, getConfig = () => ({}), refreshCo
+@@ -296,20 +430,39 @@ export function createQQOwnerBridge({ dataDir, getConfig = () => ({}), refreshCo
      try { return await pending }
      finally { if (ownerTurnInflight.get(turnKey) === pending) ownerTurnInflight.delete(turnKey) }
    }
 -  async function recordGroupTurn({ chatId, userText = '', assistantText = '', at = now() } = {}) {
-+  async function recordGroupTurn({ chatId, userText = '', assistantText = '', at = now(), messageId = '', source = '', turnKey = '', roundKey = '' } = {}) {
++  async function recordGroupTurn({ chatId, userText = '', assistantText = '', at = now(), messageId, source = '', turnKey = '', roundKey = '' } = {}) {
      if (!enabled() || closed || !isGroupChat(chatId)) return { ok: false, reason: 'not-qq-group' }
 -    const user = cleanQqText(userText), reply = cleanQqText(assistantText)
++    const declaredSource = clean(source, 40)
++    // 旁观回顾/问候等内部提示/管理员 steer 不是真实群友发言，绝不写进 group journal。
++    if (NON_JOURNAL_GROUP_SOURCES.has(declaredSource) || isSyntheticGroupText(userText)) {
++      return { ok: false, reason: 'non-journal-source' }
++    }
 +    const parsed = parseGroupUserText(userText)
 +    const user = parsed.text
 +    const reply = cleanQqText(assistantText)
@@ -928,8 +941,11 @@ index b314678..f8cc410 100644
      stats.groupTurns++
 +    const turnAt = Number.isFinite(at) ? at : now()
      const gid = chatId.slice(6)
-+    const turnSource = clean(source || parsed.source || 'qq-group-inbound', 40)
-+    const turnMessageId = clean(messageId || parsed.messageId || '', 80)
++    const turnSource = clean(declaredSource || 'qq-group-inbound', 40)
++    // 可信消息身份只来自传输元数据（显式 messageId）；不再从正文信封/抬头反解析
++    // message_id，避免字面文本伪造可信身份。旧调用方仅省略 messageId 时也不回退解析。
++    const hasExplicitMessageId = messageId !== undefined && messageId !== null
++    const turnMessageId = clean(hasExplicitMessageId ? String(messageId) : '', 80)
 +    const turnKeyStable = clean(turnKey || digest('group-turn:' + chatId + ':' + turnSource + ':' + (turnMessageId !== '' ? 'msg:' + turnMessageId : 'fallback:' + turnAt + ':' + digest(user)), 32), 80)
 +    const roundKeySafe = clean(roundKey, 120)
      let categories = []
@@ -949,7 +965,7 @@ index b314678..f8cc410 100644
      return { ok: true, group: true, journaled: true, redacted: false }
    }
    async function recordTurn(input = {}) {
-@@ -383,4 +519,4 @@ export function createQQOwnerBridge({ dataDir, getConfig = () => ({}), refreshCo
+@@ -383,4 +536,4 @@ export function createQQOwnerBridge({ dataDir, getConfig = () => ({}), refreshCo
    return { version: 'xiaoman-qq-owner-bridge/3', isOwnerChat, isGroupChat, isSharedChat, lifeContext, groupContext, getPromptContext, getGroupInterestProfile: groupInterestProfile, describeQqImage, getOwnerAgreementTool, applyOwnerAgreement, prepareOwnerTurn, prepareTurn, recordOwnerTurn, recordGroupTurn, recordTurn, analyzeOwnerTurn, queueProactive, notifyLifeReflection, flushProactive, status, close }
  }
  

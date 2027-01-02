@@ -42,6 +42,24 @@ export function normalizeTopicText(raw, maxChars = 600) {
     return text;
 }
 
+/**
+ * 统一不可信正文的信封安全转义：尖括号替换为不可闭合边界的全角字符；
+ * quotes=true 时同时替换直引号（用于旁观回顾、/steer 等外层含属性的可信
+ * 信封正文，避免正文里出现 mid="..." 之类可被文本解析误认的片段）；
+ * collapse=true 时把换行/控制行分隔符折叠为单空格（防止伪造额外回顾行）。
+ */
+export function escapeEnvelopeText(raw, options = {}) {
+    const opts = options && typeof options === 'object' ? options : {};
+    let text = String(raw ?? '').replace(/</g, '‹').replace(/>/g, '›');
+    if (opts.quotes === true) {
+        text = text.replace(/"/g, '＂').replace(/'/g, '＇');
+    }
+    if (opts.collapse === true) {
+        text = text.replace(/[\r\n\t\u0085\u2028\u2029]+/g, ' ').replace(/\s{2,}/g, ' ');
+    }
+    return text;
+}
+
 function positiveOr(value, fallback) {
     const n = Number(value);
     return Number.isFinite(n) && n > 0 ? n : fallback;
@@ -118,6 +136,8 @@ export function assignTopicRounds(entries, { gapMinutes = GROUP_TOPIC_DEFAULTS.g
 }
 
 function computeTopicWindow(entries, { excludeMessageId = '', nowMs = Date.now() } = {}, opts = {}) {
+    if (opts && opts.enabled === false)
+        return null;
     const maxRounds = clampMaxRounds(opts.maxRounds);
     const maxChars = Math.floor(positiveOr(opts.maxChars, GROUP_TOPIC_DEFAULTS.maxChars));
     const gapMinutes = Math.max(0, Number(opts.gapMinutes ?? GROUP_TOPIC_DEFAULTS.gapMinutes));
@@ -138,7 +158,12 @@ function computeTopicWindow(entries, { excludeMessageId = '', nowMs = Date.now()
             }
         }
     }
-    const roundFloor = Math.max(1, latestRound - maxRounds + 1);
+    const baseRoundFloor = Math.max(1, latestRound - maxRounds + 1);
+    // 当前触发句所在轮（anchorRound）也要计入 maxRounds 联合硬上限：如果乱序/
+    // 时钟回退让它落在最近 maxRounds 轮之外，历史部分再让出 1 轮，确保
+    // 「历史轮 + 当前轮」始终不超过 maxRounds（上限 20）。
+    const anchorOutsideBase = anchorRound !== null && anchorRound < baseRoundFloor;
+    const roundFloor = anchorOutsideBase ? baseRoundFloor + 1 : baseRoundFloor;
     const picked = [];
     let chars = 0;
     let boundary = null;
@@ -258,6 +283,8 @@ export class GroupTopicBuffer {
      * 供 QQ/Life 两条上下文路径共享同一个 20 轮联合边界）。
      */
     windowInfo(chatId, { excludeMessageId = '', nowMs = Date.now() } = {}, opts = {}) {
+        if (opts && opts.enabled === false)
+            return null;
         const chat = this.chats.get(chatId);
         if (chat === undefined || chat.entries.length === 0)
             return null;
@@ -285,6 +312,8 @@ export class GroupTopicBuffer {
 
     /** 该消息（按来源内的 messageId）是否在最近默认 20 轮的可见轮窗口里。 */
     isMessageInWindow(chatId, messageId, opts = {}, nowMs = Date.now()) {
+        if (opts && opts.enabled === false)
+            return false;
         const id = messageId === undefined || messageId === null ? '' : String(messageId);
         if (id === '')
             return false;

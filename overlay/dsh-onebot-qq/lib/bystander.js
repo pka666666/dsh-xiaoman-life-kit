@@ -16,6 +16,7 @@
  * @module dsh-onebot/bystander
  */
 import { formatClock, indentPlainBody, sanitizeNickname } from './chat.js';
+import { escapeEnvelopeText } from './group-topic.js';
 /** 缺省参数（index.ts schema 默认值的镜像；bridge 侧缺字段时逐项兜底）。 */
 export const BYSTANDER_DEFAULTS = {
     enabled: false,
@@ -171,15 +172,20 @@ export class BystanderTracker {
         const buffer = this.buffers.get(chatId) ?? [];
         const lines = [];
         for (const entry of buffer) {
-            const text = entry.text.trim();
-            if (text === '')
+            const rawText = String(entry.text ?? '').trim();
+            if (rawText === '')
                 continue;
+            // 旁听正文不可信：除尖括号外，直引号也替换（避免回顾信封正文里出现
+            // mid="..." 被文本解析误认），换行/控制行分隔符折叠为空格（防止正文
+            // 伪造额外的 [HH:MM] 回顾行）；plain/tag 两种样式同一处理。
+            const text = escapeEnvelopeText(rawText, { quotes: true, collapse: true });
+            const uid = escapeEnvelopeText(entry.userId, { quotes: true, collapse: true });
             if (style === 'plain') {
                 const name = sanitizeNickname(entry.nickname.replace(/[（）]/g, ''));
-                lines.push(formatClock(entry.time) + ' ' + (name === '' ? '无昵称' : name) + '（QQ ' + entry.userId + '）：' + text);
+                lines.push(formatClock(entry.time) + ' ' + (name === '' ? '无昵称' : name) + '（QQ ' + uid + '）：' + text);
                 continue;
             }
-            lines.push('[' + formatClock(entry.time) + '] ' + sanitizeNickname(entry.nickname) + '(' + entry.userId + ')：' + text);
+            lines.push('[' + formatClock(entry.time) + '] ' + sanitizeNickname(entry.nickname) + '(' + uid + ')：' + text);
         }
         if (lines.length === 0)
             return null;

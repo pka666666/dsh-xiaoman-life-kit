@@ -1,0 +1,67 @@
+{
+  "task": "R18-D09-CONTEXT-R3",
+  "baselineCommit": "4de33be04d5559d7aacbbd5c75ae373e1c668edd",
+  "rejectedReportCommit": "f7fe68b6c86e3f4616ff5f7fbcb8267ac3049d73",
+  "files": {
+    "overlay/dsh-onebot-qq/lib/group-topic.js": {
+      "bytes": 19179,
+      "baselineGitBlob": "5cc55a267dab1fd50a5460c606f0de84abc8b7a8",
+      "candidateGitBlob": "fbe3e3eefca4547cf4f19bec20454947c9c49c2c",
+      "sha256": "ce1a55097eb1c55ede02bc9af25802233e0ecc5b80d7cd23bc36504453cc44c4"
+    },
+    "overlay/dsh-onebot-qq/lib/inbound.js": {
+      "bytes": 62167,
+      "baselineGitBlob": "f5cfb586348149676f2d2591aae00afad322607a",
+      "candidateGitBlob": "a29a100e544793d90f46b5e6d0ac74e0f018553b",
+      "sha256": "c75c385e08b073bf3b90765edf03438e19a14b2a95adc85c5f6378787fd0d510"
+    },
+    "overlay/dsh-onebot-qq/lib/commands.js": {
+      "bytes": 74084,
+      "baselineGitBlob": "51672ee3a7ba01fc0e37544b7c9952bafb8b3e49",
+      "candidateGitBlob": "f8a9554cbf5cd49689e953c170f92bcdf3773221",
+      "sha256": "c225b27cceb152d757ec130a478e305ac7d4b5dc528f37eee5a2ecde1290f1a7"
+    },
+    "overlay/dsh-onebot-qq/lib/bystander.js": {
+      "bytes": 15792,
+      "baselineGitBlob": "f068351cb955767767b6f25da7c77298a0a5ea50",
+      "candidateGitBlob": "ec9e20a24bda50ca69858c9e0da7ba4e7fd7990f",
+      "sha256": "39973a8a47ff77f643b3563cfd168a43c02b6086c816e3a7c7346b975a777e2a"
+    },
+    "overlay/dsh-onebot-qq/lib/bridge.js": {
+      "bytes": 169729,
+      "baselineGitBlob": "7ef8d2604e2e2299b3b4bb434f054fde12750658",
+      "candidateGitBlob": "98f32ceb2bf30789e05068867e2c9d60d24c2a5f",
+      "sha256": "610eab9d55051a98ba60df2e4c1e9565491dda3d6c0773ec7a965764d8e619f7"
+    },
+    "overlay/dsh-dafeiyu-life/lib/qq-owner-bridge.mjs": {
+      "bytes": 38364,
+      "baselineGitBlob": "f8cc4103514dc82ea602b9bc20a48e69b3885cb3",
+      "candidateGitBlob": "d84513f2182ea284097069532e45dfee1b46ac9f",
+      "sha256": "2def70548c57e8c6a5b50c69c05e397f5c998b3cd303a42e71551301a0c955d5"
+    },
+    "test/r18-d09-group-context-r3.test.mjs": {
+      "bytes": 23927,
+      "baselineGitBlob": null,
+      "candidateGitBlob": "5ce5ee00de2b80a6c58bbefca3c007b5d6f2ca21",
+      "sha256": "665ecab0f436bba46c56c8dff788585c23df132d2b978f25dd3f6cad6a75cb54"
+    },
+    "test/helpers/r18-d09-context-r3-sandbox.mjs": {
+      "bytes": 19123,
+      "baselineGitBlob": null,
+      "candidateGitBlob": "e8f80f031f938eb29c58c046ecf0a87982614ea6",
+      "sha256": "87fb0dd76824c187660cbc67ebb6f67bd43bbc5d69824159787a6320c5375ff2"
+    },
+    "patches/dsh-onebot-qq-final-sync.patch": {
+      "bytes": 109989,
+      "baselineGitBlob": "81b083a3194ec92c6f8711c11982f5657ec72546",
+      "candidateGitBlob": "2c47be8a101b1b3346b99e89289d63b3241c6a6c",
+      "sha256": "b5492ef8d602bcb03ef380706f8d0b9f628e317c789058ceb48a510a35b5f16a"
+    },
+    "patches/dsh-dafeiyu-life-final-sync.patch": {
+      "bytes": 80692,
+      "baselineGitBlob": "4440698328c80a8187ba6cabf1471d69da98b6b4",
+      "candidateGitBlob": "cf568cc6caa2e2b73f9ed3b44585c6c4ffc617fd",
+      "sha256": "5007cc782b13b291afa3e0b007c38c756655fd6c634421e7d7127b65f4f573fb"
+    }
+  }
+}

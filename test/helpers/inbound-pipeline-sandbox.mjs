@@ -48,7 +48,7 @@ export async function loadInboundPipelineSandbox() {
     'notices.js': 'export const resolveNoticeText = (value, fallback) => typeof value === "string" ? value : fallback\n',
     'errors.js': 'export const describeError = e => String(e?.message ?? e)\n',
     'trace.js': 'export const currentTrace = () => undefined\nexport const TRACE_REASONS = new Proxy({}, { get: (_t, k) => String(k) })\n',
-    'group-topic.js': 'export const formatImageObservations = () => ""\n',
+    'group-topic.js': 'export const formatImageObservations = () => ""\nexport const escapeEnvelopeText = raw => String(raw ?? "").replace(/</g, "‹").replace(/>/g, "›")\n',
   }
   for (const [name, source] of Object.entries(modules)) fs.writeFileSync(path.join(dir, name), source)
   return import(pathToFileURL(path.join(dir, 'inbound.js')).href)

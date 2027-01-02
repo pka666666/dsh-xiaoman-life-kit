@@ -1045,9 +1045,22 @@ export class ChatBridge {
             }
         }
         const final = this.prefixTurn(chatId, text);
+        const isBystander = options?.bystander === true;
         // 记录本次派发的可信传输元数据（inbound 已校验的 messageId 等），供 Life
         // 回合追踪优先使用；不从用户正文反解析身份。
         this._noteGroupInboundMeta(chatId, final, options?.message);
+        // 派发账本：统一标注这次派发的归属，Life 只按账本/可信 source 归属：
+        // - 带 message 的真实入站（含忙时排队）：可信群友入站；
+        // - 旁观回顾：非真实群友轮，绝不写群 journal；
+        // - 问候等内部提示（recordTail=false）：内部轮，绝不写群 journal；
+        // - /retry 等重新派发：按原入站文本归属（仍受正文转义与身份规则约束）。
+        this._noteGroupDispatchMeta(chatId, final, isBystander
+            ? { journalable: false, source: 'qq-bystander-review' }
+            : (options?.message !== undefined
+                ? { journalable: true, source: 'qq-group-inbound' }
+                : (options?.recordTail === false
+                    ? { journalable: false, source: 'internal-prompt' }
+                    : { journalable: true, source: 'qq-group-inbound' })));
         const fallback = this.chats.get(chatId)?.lastNickname ?? '';
         const chat = await this.ensureChat(chatId, nickname ?? fallback);
         // T04: reconcile the owner-private agreement tool with the current Life
@@ -1060,7 +1073,6 @@ export class ChatBridge {
         // 机制立刻发出；插件不再另起一次“耗时评估”预发固定回执。
         // #58 旁观回合不是用户发言：不写 lastFollowup（/retry 基底不被旁听
         // 回顾文本顶掉）、不记尾巴、不触发标题同步；队列/interim/followup 照常。
-        const isBystander = options?.bystander === true;
         if (isBystander) {
             this.proactiveTiers.set(chatId, options?.tier === 'high' ? 'high' : 'normal');
         }
@@ -1378,11 +1390,14 @@ export class ChatBridge {
     isGroupQuoteInWindow(chatId, messageId) {
         if (typeof chatId !== 'string' || !chatId.startsWith('group:'))
             return false;
-        // 引用来源/窗口校验是隐私硬边界，不随 groupTopicContextEnabled 关闭而放行；
-        // 功能关闭或时间线不可用时无法证明来源属于本群窗口，按窗口外阻断。
+        // 运行时关闭群上下文后，旧内存时间线不再可见：不能借 isMessageInWindow
+        // 放行引用展开（否则关闭功能后仍能从热缓冲召回旧消息内容）。功能关闭、
+        // 时间线不可用或无法证明来源属于本群窗口，一律按窗口外阻断。
         if (!this.groupTopics)
             return false;
         const opts = this.groupTopicOptions();
+        if (!opts.enabled)
+            return false;
         return this.groupTopics.isMessageInWindow(chatId, messageId, opts, Date.now());
     }
     /** 被 @/引用/唤醒/戳一戳时：从当前这句往上回溯到边界，拼成给模型看的话题上下文。 */
@@ -1762,7 +1777,7 @@ export class ChatBridge {
             stopDeferredTracking: chatId => bridge.deferred.cancelChat(chatId),
             // T2 (P1): /steer — the bridge-owned steer core keeps the createUserMessage
             // source write point in bridge.ts (producer-owned kind, session-v4 guard).
-            steerRunningTurn: (chatId, text) => bridge.steerMessage(chatId, text),
+            steerRunningTurn: (chatId, text) => bridge.steerMessage(chatId, text, { journalable: false, source: 'qq-steer' }),
             effectiveCwd: chatId => bridge.effectiveCwd(chatId),
             sessionIdFromMapping: chatId => bridge.sessionIdFromMapping(chatId),
             resolvePresetId: chatId => bridge.resolvePresetId(chatId),
@@ -1871,11 +1886,19 @@ export class ChatBridge {
      * the producer-owned source kind (the session-v4 guard counts the source
      * write points; this and dispatchFollowup are the only two). Shared by the 'steer' policy and /steer.
      * Returns false when the chat has no live agent (nothing was steered). */
-    steerMessage(chatId, text) {
+    steerMessage(chatId, text, options = {}) {
         const chat = this.chats.get(chatId);
         if (chat === undefined)
             return false;
         this._agreementTurnTrackers?.get(chat.agent.ctx)?.clear();
+        // /steer 管理员补充指令不是群友发言：记入派发账本标为非 journal 归属
+        // （source=qq-steer），宿主若为该 createUserMessage 发 user/message 事件
+        // 也不能把它当成真实群消息写进 group journal；忙回合自动 steer 的入站
+        // 文本由 interceptBusyTurn 显式标记为真实入站（并带可信 meta）。
+        this._noteGroupDispatchMeta(chatId, text, {
+            journalable: options?.journalable === true,
+            source: options?.source || 'qq-steer',
+        });
         chat.agent.steer(createUserMessage({
             content: [{ type: 'text', text }],
             source: { kind: 'plugin:dsh-onebot' },
@@ -1918,7 +1941,10 @@ export class ChatBridge {
         // untouched.
         const autoSteerAllowed = (this.deps.config.autoSteerPolicy ?? 'admin') === 'all' || role === 'admin';
         if ((this.deps.config.newMessagePolicy ?? 'queue') === 'steer' && plain && !restricted && autoSteerAllowed) {
-            this.steerMessage(chatId, text);
+            // 真实入站消息被自动 steer：仍带可信传输元数据进入账本，后续若宿主流
+            // 水线为它发 user/message，按真实群友轮归属；不因 steer 渠道丢失身份。
+            this._noteGroupInboundMeta(chatId, text, message);
+            this.steerMessage(chatId, text, { journalable: true, source: 'qq-group-inbound' });
             currentTrace()?.emit('dispatch', { ok: true, reason: TRACE_REASONS.busyTurnSteered });
             // T8/#27: the auto receipt is switchable and customizable
             // (notices.steerAccepted); the steer itself always happens.
@@ -2683,6 +2709,50 @@ export class ChatBridge {
             map.delete(chatId);
         return item;
     }
+    /** 派发账本：内存态、按 exact final 文本消费；记录本次派发的 journal 归属。 */
+    _noteGroupDispatchMeta(chatId, finalText, meta = {}) {
+        if (typeof chatId !== 'string' || !chatId.startsWith('group:'))
+            return;
+        const map = (this._groupDispatchMeta ??= new Map());
+        const queue = map.get(chatId) ?? [];
+        queue.push({
+            text: String(finalText ?? ''),
+            journalable: meta?.journalable !== false,
+            source: String(meta?.source || 'qq-group-inbound'),
+            at: Date.now(),
+        });
+        while (queue.length > 8)
+            queue.shift();
+        map.set(chatId, queue);
+    }
+    _takeGroupDispatchMeta(chatId, finalText) {
+        const map = this._groupDispatchMeta;
+        if (!map)
+            return null;
+        const queue = map.get(chatId);
+        if (!Array.isArray(queue))
+            return null;
+        const index = queue.findIndex(item => item.text === String(finalText ?? ''));
+        if (index < 0)
+            return null;
+        const [item] = queue.splice(index, 1);
+        if (queue.length === 0)
+            map.delete(chatId);
+        return item;
+    }
+    /** 内部合成群文本的兜底签名（重启后派发账本丢失时仍不当作真实群友轮）。 */
+    _internalSyntheticGroupSource(text) {
+        const raw = String(text ?? '');
+        const stripped = raw.replace(/^【当前目标】[^\n]*\n/, '');
+        if (stripped.startsWith('[旁观回顾]')
+            || stripped.startsWith('这是这个群里最近没人 @ 你时大家说的话，你没有被点名，只是旁听。')
+            || stripped.includes('<user_message qq="" nickname="群聊旁听">')
+            || stripped.includes('<user_message qq="" nickname="群聊旁听" '))
+            return 'qq-bystander-review';
+        if (stripped.startsWith('（刚开了一个新会话'))
+            return 'internal-prompt';
+        return '';
+    }
     /** 从真实入站 final 框架元数据取当前群消息的 QQ message_id（跳过话题回溯虚拟信封）。 */
     _qqGroupMidFromText(text) {
         const re = /<user_message\b([^>]*)>([\s\S]*?)<\/user_message>/gi;
@@ -2725,18 +2795,49 @@ export class ChatBridge {
         const messageId = String(data.id ?? data.message?.id ?? '');
         const turnId = messageId || 'qq-turn-' + String((this._lifeTurnSequence = (this._lifeTurnSequence ?? 0) + 1));
         const isGroup = typeof chatId === 'string' && chatId.startsWith('group:');
-        // 优先使用派发时携带的可信传输元数据；没有时只从框架写入的信封/抬头读取
-        // （入站已转义用户正文，正文中的伪装标签不会被当成身份）。
-        const trustedMeta = isGroup ? this._takeGroupInboundMeta(chatId, text) : null;
-        const qqMessageId = isGroup ? (trustedMeta?.messageId || this._qqGroupMidFromText(text)) : '';
+        // 统一可信传输归属：只有 plugin:dsh-onebot 派发且未被账本标成内部轮
+        // （旁观回顾/问候/steer）的文本才按真实群友入站记录；host user 来源
+        // （Web/本地会话）不属于 QQ 群入站，绝不从字面信封/抬头解析 message_id。
+        const dispatchMeta = isGroup && kind === 'plugin:dsh-onebot'
+            ? this._takeGroupDispatchMeta(chatId, text) : null;
+        let journalable = true;
+        let turnSource = '';
+        let qqMessageId = '';
+        if (isGroup) {
+            if (kind === 'user') {
+                journalable = true;
+                turnSource = 'host-user';
+                qqMessageId = '';
+            }
+            else {
+                const syntheticSource = this._internalSyntheticGroupSource(text);
+                const internalSource = dispatchMeta !== null && dispatchMeta.journalable === false
+                    ? String(dispatchMeta.source || 'internal-prompt')
+                    : syntheticSource;
+                if (internalSource !== '') {
+                    journalable = false;
+                    turnSource = internalSource;
+                    qqMessageId = '';
+                }
+                else {
+                    journalable = true;
+                    // 优先使用派发时携带的可信传输元数据；没有时（/retry、账本溢出/
+                    // 重启后重放、宿主改写文本）只从框架写入的信封/抬头读取：入站已
+                    // 转义用户正文的尖括号，正文里的伪装标签不能伪造这一层身份。
+                    const trustedMeta = this._takeGroupInboundMeta(chatId, text);
+                    turnSource = dispatchMeta?.source || 'qq-group-inbound';
+                    qqMessageId = trustedMeta?.messageId || this._qqGroupMidFromText(text);
+                }
+            }
+        }
         let roundKey = '';
-        if (isGroup && qqMessageId !== '' && typeof this.groupTopics?.roundKeyForMessage === 'function') {
+        if (isGroup && journalable && qqMessageId !== '' && typeof this.groupTopics?.roundKeyForMessage === 'function') {
             try { roundKey = this.groupTopics.roundKeyForMessage(chatId, qqMessageId, this.groupTopicOptions()); }
             catch { /* non-fatal: fall back to message/turn identity */ }
         }
         const state = {
             turnId, userText: text, messageId, at: Date.now(), replyParts: [], replyIds: new Set(),
-            qqMessageId, source: isGroup ? 'qq-group-inbound' : '', roundKey,
+            qqMessageId, source: isGroup ? turnSource : '', journalable: isGroup ? journalable : true, roundKey,
         };
         const queue = this._lifePendingTurns.get(chatId) ?? [];
         if (this._lifeActiveTurns.has(chatId) || this.chats.get(chatId)?.busy !== true) {
@@ -2783,7 +2884,7 @@ export class ChatBridge {
         const state = this._lifeActiveTurns?.get(chatId);
         if (!state) return;
         this._lifeActiveTurns.delete(chatId);
-        if (!state.userText) return;
+        if (!state.userText || state.journalable === false) return;
         const bridge = this._lifeOwnerBridge();
         const isGroup = typeof chatId === 'string' && chatId.startsWith('group:');
         const input = {

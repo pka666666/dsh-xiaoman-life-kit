@@ -98,6 +98,7 @@ test('actual command router clears both stop queues and never replies with a dia
     'errors.js': 'export const describeError=e=>String(e)',
     'ref.js': 'export const failureRefSuffix=()=>"", isFailureRef=v=>/^(MF-|QQ-CONN-)[A-Za-z0-9]+$/.test(v)',
     'notices.js': 'export const resolveNoticeText=()=>""',
+    'group-topic.js': 'export const escapeEnvelopeText=(raw,o={})=>{let t=String(raw??"").replace(/</g,"‹").replace(/>/g,"›");if(o.quotes===true)t=t.replace(/"/g,"＂").replace(/\'/g,"＇");if(o.collapse===true)t=t.replace(/[\\r\\n\\t\\u0085\\u2028\\u2029]+/g," ").replace(/\\s{2,}/g," ");return t}',
   }
   for (const [name, source] of Object.entries(stubs)) await fs.writeFile(path.join(dir, name), source)
   const { tryHandleCommand } = await import(pathToFileURL(path.join(dir, 'commands.js')))
