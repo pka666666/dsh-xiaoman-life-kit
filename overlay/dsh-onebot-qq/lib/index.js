@@ -228,6 +228,8 @@ export const Config = z.object({
         .description('显式 /task 内容最大字符数'),
     asyncTasksMaxResultChars: z.number().min(100).max(10000).default(3500)
         .description('后台任务完成时主动发回 QQ 的结果最多字符数'),
+    asyncTasksShadowLedgerEnabled: z.boolean().default(false)
+        .description('仅隔离实验：默认关闭的原生任务影子核验开关（不改变正式完成判定/通知/持久化；只在内存记录用户目标 revision 与宿主事件投影）'),
     groupSendRecoveryEnabled: z.boolean().default(true)
         .description('群普通文本 send_msg 歧义错误（超时/241/delivery not confirmed/结果未知）只读 get_group_msg_history 回查确认是否已送达，确认则按成功不重发；永久错误 120/110 不回查；历史不可用/未找到也不自动重发。媒体不自动恢复'),
     groupSendRecoveryDelaysMs: z.array(z.number()).default([250, 650])
@@ -709,6 +711,7 @@ export function apply(ctx, config) {
             asyncTasksTimeoutMs: config.asyncTasksTimeoutMs,
             asyncTasksMaxPromptChars: config.asyncTasksMaxPromptChars,
             asyncTasksMaxResultChars: config.asyncTasksMaxResultChars,
+            asyncTasksShadowLedgerEnabled: config.asyncTasksShadowLedgerEnabled,
             groupSendRecoveryEnabled: config.groupSendRecoveryEnabled,
             groupSendRecoveryDelaysMs: config.groupSendRecoveryDelaysMs,
             groupSendRecoveryHistoryCount: config.groupSendRecoveryHistoryCount,
