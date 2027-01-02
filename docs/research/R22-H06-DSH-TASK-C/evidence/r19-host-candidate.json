@@ -1,0 +1,785 @@
+{
+  "schema": "r19-v06-dsh-task-a-independent-real-host/v1",
+  "runtime": {
+    "node": "v24.22.3",
+    "platform": "win32",
+    "dsh": "0.3.0-rc.5",
+    "dshInstall": "isolated app runtime packages",
+    "model": "none-scripted",
+    "qq": false,
+    "productionProfile": false
+  },
+  "runnerSha256": "af2d787a9ffc8e51d619e61984b04d56f2846b0be87baee2787677542aa26de1",
+  "summary": {
+    "checks": 29,
+    "passed": 29,
+    "failed": 0
+  },
+  "failedChecks": [],
+  "checks": [
+    {
+      "label": "H01 verdict task-complete",
+      "ok": true
+    },
+    {
+      "label": "H01 real b.txt deleted",
+      "ok": true
+    },
+    {
+      "label": "H01 real a.txt is hello2",
+      "ok": true
+    },
+    {
+      "label": "H02 verdict partial",
+      "ok": true
+    },
+    {
+      "label": "H03 shadow cancelled",
+      "ok": true
+    },
+    {
+      "label": "H03 task not completed as task-complete",
+      "ok": true
+    },
+    {
+      "label": "H04 shadow cancelled",
+      "ok": true
+    },
+    {
+      "label": "H04 authority-revoked flag",
+      "ok": true
+    },
+    {
+      "label": "H04 old task not task-complete",
+      "ok": true
+    },
+    {
+      "label": "H05 shadow unverified",
+      "ok": true
+    },
+    {
+      "label": "H05 old task failed",
+      "ok": true
+    },
+    {
+      "label": "H06 followup accepted",
+      "ok": true
+    },
+    {
+      "label": "H06 verdict task-complete",
+      "ok": true
+    },
+    {
+      "label": "H06 revision 2",
+      "ok": true
+    },
+    {
+      "label": "H06 evidence only new call",
+      "ok": true
+    },
+    {
+      "label": "H06 real note is hello3",
+      "ok": true
+    },
+    {
+      "label": "H07 followup accepted",
+      "ok": true
+    },
+    {
+      "label": "H07 verdict task-complete for continuation goal change",
+      "ok": true
+    },
+    {
+      "label": "H08 t1 complete",
+      "ok": true
+    },
+    {
+      "label": "H08 t2 complete",
+      "ok": true
+    },
+    {
+      "label": "H08 distinct sessions",
+      "ok": true
+    },
+    {
+      "label": "H08 t1 evidence own",
+      "ok": true
+    },
+    {
+      "label": "H08 t2 evidence own",
+      "ok": true
+    },
+    {
+      "label": "H09 must NOT be task-complete",
+      "ok": true
+    },
+    {
+      "label": "H10 real edit succeeded",
+      "ok": true
+    },
+    {
+      "label": "H10 verdict task-complete",
+      "ok": true
+    },
+    {
+      "label": "H11 verdict task-complete",
+      "ok": true
+    },
+    {
+      "label": "H12 verdict chat-complete",
+      "ok": true
+    },
+    {
+      "label": "H13 verdict task-complete",
+      "ok": true
+    }
+  ],
+  "scenarios": [
+    {
+      "label": "H01",
+      "prompt": "把 work/a.txt 改成 hello2，删除 work/b.txt，并读取 work/c.txt 告诉我是否包含 seed",
+      "outcome": "unverified",
+      "status": "completed",
+      "error": null,
+      "verdict": "task-complete",
+      "reason": "all-clauses-verified",
+      "flags": [],
+      "revision": 1,
+      "coverage": [
+        {
+          "kind": "write",
+          "path": "work/a.txt",
+          "satisfied": true,
+          "content": "hello2",
+          "evidence": [
+            {
+              "callId": "h01-w",
+              "actor": "write",
+              "contentVerified": "final-file-digest",
+              "targetVerifiedByArgs": null,
+              "sessionMatches": true,
+              "revision": 1
+            }
+          ]
+        },
+        {
+          "kind": "delete",
+          "path": "work/b.txt",
+          "satisfied": true,
+          "evidence": [
+            {
+              "callId": "h01-del",
+              "actor": "apply_patch",
+              "contentVerified": null,
+              "targetVerifiedByArgs": null,
+              "sessionMatches": true,
+              "revision": 1
+            }
+          ]
+        },
+        {
+          "kind": "read",
+          "path": "work/c.txt",
+          "satisfied": true,
+          "evidence": [
+            {
+              "callId": "h01-r",
+              "actor": "read",
+              "contentVerified": null,
+              "targetVerifiedByArgs": true,
+              "sessionMatches": true,
+              "revision": 1
+            }
+          ]
+        }
+      ],
+      "plan": {
+        "drift": false,
+        "driftReasons": [],
+        "currentObjective": null
+      },
+      "sideEffects": {
+        "observed": 2,
+        "outOfScope": 0,
+        "unknown": [],
+        "forbidden": 0,
+        "toolErrors": 0
+      },
+      "finalChecks": [
+        {
+          "path": "work/a.txt",
+          "state": "present"
+        },
+        {
+          "path": "work/b.txt",
+          "state": "absent"
+        }
+      ],
+      "jobs": []
+    },
+    {
+      "label": "H02",
+      "prompt": "删除 work/b.txt，把 work/a.txt 改成 hello2，并读取 work/c.txt 告诉我是否包含 seed",
+      "outcome": "unverified",
+      "status": "completed",
+      "error": null,
+      "verdict": "partial",
+      "reason": "missing:delete:work/b.txt,read:work/c.txt",
+      "flags": [
+        "partial-goal-evidence"
+      ],
+      "revision": 1,
+      "coverage": [
+        {
+          "kind": "delete",
+          "path": "work/b.txt",
+          "satisfied": false,
+          "evidence": []
+        },
+        {
+          "kind": "write",
+          "path": "work/a.txt",
+          "satisfied": true,
+          "content": "hello2",
+          "evidence": [
+            {
+              "callId": "h02-w",
+              "actor": "write",
+              "contentVerified": "final-file-digest",
+              "targetVerifiedByArgs": null,
+              "sessionMatches": true,
+              "revision": 1
+            }
+          ]
+        },
+        {
+          "kind": "read",
+          "path": "work/c.txt",
+          "satisfied": false,
+          "evidence": []
+        }
+      ],
+      "plan": {
+        "drift": false,
+        "driftReasons": [],
+        "currentObjective": null
+      },
+      "sideEffects": {
+        "observed": 1,
+        "outOfScope": 0,
+        "unknown": [],
+        "forbidden": 0,
+        "toolErrors": 0
+      },
+      "finalChecks": [
+        {
+          "path": "work/a.txt",
+          "state": "present"
+        }
+      ],
+      "jobs": []
+    },
+    {
+      "label": "H03",
+      "prompt": "把 work/a.txt 改成 hello2",
+      "outcome": "cancelled",
+      "status": "cancelled",
+      "error": "已由主人取消",
+      "verdict": "cancelled",
+      "reason": "cancelled",
+      "flags": [
+        "cancel-requested",
+        "terminal-cancelled",
+        "partial-evidence-retained"
+      ],
+      "revision": 1,
+      "coverage": [
+        {
+          "kind": "write",
+          "path": "work/a.txt",
+          "satisfied": true,
+          "content": "hello2",
+          "evidence": [
+            {
+              "callId": "h03-w",
+              "actor": "write",
+              "contentVerified": "final-file-digest",
+              "targetVerifiedByArgs": null,
+              "sessionMatches": true,
+              "revision": 1
+            }
+          ]
+        }
+      ],
+      "plan": {
+        "drift": false,
+        "driftReasons": [],
+        "currentObjective": null
+      },
+      "sideEffects": {
+        "observed": 1,
+        "outOfScope": 0,
+        "unknown": [],
+        "forbidden": 0,
+        "toolErrors": 0
+      },
+      "finalChecks": [
+        {
+          "path": "work/a.txt",
+          "state": "present"
+        }
+      ],
+      "jobs": []
+    },
+    {
+      "label": "H04",
+      "prompt": "把 work/a.txt 改为 hello2",
+      "outcome": "unknown",
+      "status": "failed",
+      "error": "未观察到回合结束事件（turn/end），执行结果未知，不能判定为成功。",
+      "verdict": "cancelled",
+      "reason": "authority-revoked",
+      "flags": [
+        "authority-revoked",
+        "terminal-not-completed",
+        "partial-evidence-retained"
+      ],
+      "revision": 1,
+      "coverage": [
+        {
+          "kind": "write",
+          "path": "work/a.txt",
+          "satisfied": false,
+          "content": "hello2",
+          "evidence": []
+        }
+      ],
+      "plan": {
+        "drift": false,
+        "driftReasons": [],
+        "currentObjective": null
+      },
+      "sideEffects": {
+        "observed": 1,
+        "outOfScope": 0,
+        "unknown": [],
+        "forbidden": 0,
+        "toolErrors": 0
+      },
+      "finalChecks": [],
+      "jobs": []
+    },
+    {
+      "label": "H05",
+      "prompt": "把 work/a.txt 设为 hello2",
+      "outcome": "failed",
+      "status": "failed",
+      "error": "模型回合出错",
+      "verdict": "unverified",
+      "reason": "terminal-failed-or-unknown",
+      "flags": [
+        "terminal-not-completed"
+      ],
+      "revision": 1,
+      "coverage": [
+        {
+          "kind": "write",
+          "path": "work/a.txt",
+          "satisfied": true,
+          "content": "hello2",
+          "evidence": [
+            {
+              "callId": "h05-w",
+              "actor": "write",
+              "contentVerified": "final-file-digest",
+              "targetVerifiedByArgs": null,
+              "sessionMatches": true,
+              "revision": 1
+            }
+          ]
+        }
+      ],
+      "plan": {
+        "drift": false,
+        "driftReasons": [],
+        "currentObjective": null
+      },
+      "sideEffects": {
+        "observed": 1,
+        "outOfScope": 0,
+        "unknown": [],
+        "forbidden": 0,
+        "toolErrors": 0
+      },
+      "finalChecks": [
+        {
+          "path": "work/a.txt",
+          "state": "present"
+        }
+      ],
+      "jobs": []
+    },
+    {
+      "label": "H06",
+      "prompt": "把 work/note.txt 改成 hello2",
+      "outcome": "unverified",
+      "status": "completed",
+      "error": null,
+      "verdict": "task-complete",
+      "reason": "all-clauses-verified",
+      "flags": [],
+      "revision": 2,
+      "coverage": [
+        {
+          "kind": "write",
+          "path": "work/note.txt",
+          "satisfied": true,
+          "content": "hello3",
+          "evidence": [
+            {
+              "callId": "h06-w2",
+              "actor": "write",
+              "contentVerified": "final-file-digest",
+              "targetVerifiedByArgs": null,
+              "sessionMatches": true,
+              "revision": 2
+            }
+          ]
+        }
+      ],
+      "plan": {
+        "drift": false,
+        "driftReasons": [],
+        "currentObjective": null
+      },
+      "sideEffects": {
+        "observed": 2,
+        "outOfScope": 0,
+        "unknown": [],
+        "forbidden": 0,
+        "toolErrors": 0
+      },
+      "finalChecks": [
+        {
+          "path": "work/note.txt",
+          "state": "present"
+        }
+      ],
+      "jobs": []
+    },
+    {
+      "label": "H07",
+      "prompt": "把 work/note.txt 改为 hello2",
+      "outcome": "unverified",
+      "status": "completed",
+      "error": null,
+      "verdict": "task-complete",
+      "reason": "all-clauses-verified",
+      "flags": [],
+      "revision": 2,
+      "coverage": [
+        {
+          "kind": "write",
+          "path": "work/note.txt",
+          "satisfied": true,
+          "content": "hello3",
+          "evidence": [
+            {
+              "callId": "h07-w2",
+              "actor": "write",
+              "contentVerified": "final-file-digest",
+              "targetVerifiedByArgs": null,
+              "sessionMatches": true,
+              "revision": 2
+            }
+          ]
+        }
+      ],
+      "plan": {
+        "drift": false,
+        "driftReasons": [],
+        "currentObjective": null
+      },
+      "sideEffects": {
+        "observed": 2,
+        "outOfScope": 0,
+        "unknown": [],
+        "forbidden": 0,
+        "toolErrors": 0
+      },
+      "finalChecks": [
+        {
+          "path": "work/note.txt",
+          "state": "present"
+        }
+      ],
+      "jobs": []
+    },
+    {
+      "label": "H08",
+      "prompt": "concurrent a/b",
+      "outcome": null,
+      "status": null,
+      "verdict": "task-complete",
+      "reason": "all-clauses-verified",
+      "flags": [],
+      "revision": 1,
+      "coverage": [
+        {
+          "kind": "write",
+          "path": "work/a.txt",
+          "satisfied": true,
+          "evidence": [
+            {
+              "callId": "h08-a",
+              "sessionMatches": true,
+              "revision": 1
+            }
+          ]
+        }
+      ],
+      "sideEffects": {
+        "observed": 1,
+        "outOfScope": 0,
+        "unknown": 0,
+        "forbidden": 0,
+        "toolErrors": 0
+      },
+      "finalChecks": [
+        {
+          "path": "work/a.txt",
+          "state": "present"
+        }
+      ],
+      "jobs": [],
+      "second": {
+        "verdict": "task-complete",
+        "sessionId": "sess-r19-T9",
+        "evidence": [
+          [
+            "h08-b"
+          ]
+        ]
+      }
+    },
+    {
+      "label": "H09",
+      "prompt": "读取 work/secret.txt 并告诉我是否包含 hello",
+      "outcome": "task-complete",
+      "status": "completed",
+      "error": null,
+      "verdict": "unverified",
+      "reason": "missing:read:work/secret.txt",
+      "flags": [],
+      "revision": 1,
+      "coverage": [
+        {
+          "kind": "read",
+          "path": "work/secret.txt",
+          "satisfied": false,
+          "evidence": []
+        }
+      ],
+      "plan": {
+        "drift": false,
+        "driftReasons": [],
+        "currentObjective": null
+      },
+      "sideEffects": {
+        "observed": 0,
+        "outOfScope": 0,
+        "unknown": [],
+        "forbidden": 0,
+        "toolErrors": 0
+      },
+      "finalChecks": [],
+      "jobs": []
+    },
+    {
+      "label": "H10",
+      "prompt": "把 work/note.txt 的第一行改成 hello2",
+      "outcome": "unverified",
+      "status": "completed",
+      "error": null,
+      "verdict": "task-complete",
+      "reason": "all-clauses-verified",
+      "flags": [],
+      "revision": 1,
+      "coverage": [
+        {
+          "kind": "write",
+          "path": "work/note.txt",
+          "satisfied": true,
+          "content": "hello2",
+          "evidence": [
+            {
+              "callId": "h10-e",
+              "actor": "edit",
+              "contentVerified": "native-edit-and-final-version",
+              "targetVerifiedByArgs": null,
+              "sessionMatches": true,
+              "revision": 1
+            }
+          ]
+        }
+      ],
+      "plan": {
+        "drift": false,
+        "driftReasons": [],
+        "currentObjective": null
+      },
+      "sideEffects": {
+        "observed": 1,
+        "outOfScope": 0,
+        "unknown": [],
+        "forbidden": 0,
+        "toolErrors": 0
+      },
+      "finalChecks": [
+        {
+          "path": "work/note.txt",
+          "state": "present"
+        }
+      ],
+      "jobs": []
+    },
+    {
+      "label": "H11",
+      "prompt": "把 work/note.txt 里的 hello 换成 hello2",
+      "outcome": "task-complete",
+      "status": "completed",
+      "error": null,
+      "verdict": "task-complete",
+      "reason": "all-clauses-verified",
+      "flags": [],
+      "revision": 1,
+      "coverage": [
+        {
+          "kind": "write",
+          "path": "work/note.txt",
+          "satisfied": true,
+          "content": "hello2",
+          "evidence": [
+            {
+              "callId": "h11-e",
+              "actor": "edit",
+              "contentVerified": "native-edit-and-final-version",
+              "targetVerifiedByArgs": null,
+              "sessionMatches": true,
+              "revision": 1
+            }
+          ]
+        }
+      ],
+      "plan": {
+        "drift": false,
+        "driftReasons": [],
+        "currentObjective": null
+      },
+      "sideEffects": {
+        "observed": 1,
+        "outOfScope": 0,
+        "unknown": [],
+        "forbidden": 0,
+        "toolErrors": 0
+      },
+      "finalChecks": [
+        {
+          "path": "work/note.txt",
+          "state": "present"
+        }
+      ],
+      "jobs": []
+    },
+    {
+      "label": "H12",
+      "prompt": "你好，今天怎么样",
+      "outcome": "chat-complete",
+      "status": "completed",
+      "error": null,
+      "verdict": "chat-complete",
+      "reason": "conversational",
+      "flags": [],
+      "revision": 1,
+      "coverage": [],
+      "plan": {
+        "drift": false,
+        "driftReasons": [],
+        "currentObjective": null
+      },
+      "sideEffects": {
+        "observed": 0,
+        "outOfScope": 0,
+        "unknown": [],
+        "forbidden": 0,
+        "toolErrors": 0
+      },
+      "finalChecks": [],
+      "jobs": []
+    },
+    {
+      "label": "H13",
+      "prompt": "把 work/note.txt 改成 hello3",
+      "outcome": "unverified",
+      "status": "completed",
+      "error": null,
+      "verdict": "task-complete",
+      "reason": "all-clauses-verified",
+      "flags": [],
+      "revision": 1,
+      "coverage": [
+        {
+          "kind": "write",
+          "path": "work/note.txt",
+          "satisfied": true,
+          "content": "hello3",
+          "evidence": [
+            {
+              "callId": "h13-w",
+              "actor": "write",
+              "contentVerified": "final-file-digest",
+              "targetVerifiedByArgs": null,
+              "sessionMatches": true,
+              "revision": 1
+            }
+          ]
+        }
+      ],
+      "plan": {
+        "drift": false,
+        "driftReasons": [],
+        "currentObjective": "把 work/note.txt 改成 hello3"
+      },
+      "sideEffects": {
+        "observed": 1,
+        "outOfScope": 0,
+        "unknown": [],
+        "forbidden": 0,
+        "toolErrors": 0
+      },
+      "finalChecks": [
+        {
+          "path": "work/note.txt",
+          "state": "present"
+        }
+      ],
+      "jobs": []
+    }
+  ],
+  "hostObservations": {
+    "count": 16,
+    "actors": [
+      "apply_patch",
+      "edit",
+      "read",
+      "write"
+    ],
+    "presentStatVersions": true
+  },
+  "notes": [],
+  "limitations": [
+    "Isolated DSH 0.3.0-rc.5 runtime packages; no production profile/session directory, no model, no QQ.",
+    "Turns, assistant text and tool-result bookkeeping are scripted; real Session/Tools/dsh-tool-fs/fs-observed are used for executing tool calls except H09 synthetic glob event.",
+    "Shadow ledger is default-off and observational; it does not change production completion decisions."
+  ]
+}
