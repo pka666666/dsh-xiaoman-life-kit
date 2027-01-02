@@ -1,0 +1,126 @@
+{
+  "implementation_3c325b8": {
+    "headSha": "3c325b8d03e11c6cffaa6b6fbbff8803f3e87fa6",
+    "status": "completed",
+    "conclusion": "success",
+    "htmlUrl": "https://github.com/pka666666/dsh-xiaoman-life-kit/actions/runs/53266394224",
+    "jobs": [
+      {
+        "name": "check-all (windows-latest)",
+        "conclusion": "success",
+        "steps": [
+          {
+            "name": "Set up job",
+            "conclusion": "success"
+          },
+          {
+            "name": "Checkout",
+            "conclusion": "success"
+          },
+          {
+            "name": "Setup Node.js 24",
+            "conclusion": "success"
+          },
+          {
+            "name": "Syntax, patch coverage, privacy scan, offline tests",
+            "conclusion": "success"
+          },
+          {
+            "name": "Apply pinned upstream patches and compare to overlay",
+            "conclusion": "success"
+          },
+          {
+            "name": "Install isolated AST audit parser",
+            "conclusion": "success"
+          },
+          {
+            "name": "Verify real AST extraction",
+            "conclusion": "success"
+          },
+          {
+            "name": "Audit patched release dependency graph with AST",
+            "conclusion": "success"
+          },
+          {
+            "name": "Preserve dependency inventory evidence",
+            "conclusion": "success"
+          },
+          {
+            "name": "Post Setup Node.js 24",
+            "conclusion": "success"
+          },
+          {
+            "name": "Post Checkout",
+            "conclusion": "success"
+          },
+          {
+            "name": "Complete job",
+            "conclusion": "success"
+          }
+        ]
+      }
+    ]
+  },
+  "head_979a9db": {
+    "headSha": "979a9dba91e36335ba4487a0904459fda197f0b2",
+    "status": "completed",
+    "conclusion": "success",
+    "htmlUrl": "https://github.com/pka666666/dsh-xiaoman-life-kit/actions/runs/53267122552",
+    "jobs": [
+      {
+        "name": "check-all (windows-latest)",
+        "conclusion": "success",
+        "steps": [
+          {
+            "name": "Set up job",
+            "conclusion": "success"
+          },
+          {
+            "name": "Checkout",
+            "conclusion": "success"
+          },
+          {
+            "name": "Setup Node.js 24",
+            "conclusion": "success"
+          },
+          {
+            "name": "Syntax, patch coverage, privacy scan, offline tests",
+            "conclusion": "success"
+          },
+          {
+            "name": "Apply pinned upstream patches and compare to overlay",
+            "conclusion": "success"
+          },
+          {
+            "name": "Install isolated AST audit parser",
+            "conclusion": "success"
+          },
+          {
+            "name": "Verify real AST extraction",
+            "conclusion": "success"
+          },
+          {
+            "name": "Audit patched release dependency graph with AST",
+            "conclusion": "success"
+          },
+          {
+            "name": "Preserve dependency inventory evidence",
+            "conclusion": "success"
+          },
+          {
+            "name": "Post Setup Node.js 24",
+            "conclusion": "success"
+          },
+          {
+            "name": "Post Checkout",
+            "conclusion": "success"
+          },
+          {
+            "name": "Complete job",
+            "conclusion": "success"
+          }
+        ]
+      }
+    ]
+  }
+}

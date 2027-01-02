@@ -1,0 +1,50 @@
+{
+  "probe": "IND-R5-03",
+  "task": "R4-VH08-G3-R5",
+  "candidateCommit": "979a9dba91e36335ba4487a0904459fda197f0b2",
+  "setup": "真实 v3 SQLite → prepareRollback（未授权）→ releaseRollbackGate 独立解除闸门 → reconcileRollback",
+  "reconcileResult": {
+    "ok": false,
+    "action": "unprotected-window",
+    "issue": "unprotected-window-detected",
+    "safeStop": {
+      "failClosed": true,
+      "gateArmed": true,
+      "rollbackAuthorized": false,
+      "requiresFreshPrepare": true,
+      "requiresManualStop": false
+    },
+    "riskScan": {
+      "gateArmed": true,
+      "rollbackAuthorized": false,
+      "unprotectedWindow": true,
+      "rollbackPrepared": "仍指向本周期原快照与校验标记"
+    }
+  },
+  "authorizeWithoutFreshPrepare": {
+    "ok": true,
+    "action": "authorized",
+    "riskAfter": {
+      "rollbackAuthorized": true,
+      "unprotectedWindow": true
+    },
+    "expected": "拒绝授权并要求先重新 prepare（unprotected-window 阻断）"
+  },
+  "prepareAfterBypassAuthorize": {
+    "ok": true,
+    "action": "noop-already-authorized",
+    "alreadyAuthorized": true,
+    "effect": "不重新校验、不清除 unprotectedWindow 标记"
+  },
+  "legacyRawOutboxInsert": {
+    "accepted": true,
+    "expected": "rollback-gate 拒绝",
+    "note": "authorize 写入 authorized=1 后，闸门触发器 WHEN authorized <> '1' 不再生效"
+  },
+  "affectedRequirements": [
+    "无闸门窗口后须重新 prepare 校验后才能关闭周期，期间不得启动旧版",
+    "过期/失效的 prepare 校验标记不得继续用于授权",
+    "B2 授权绑定活动周期、有效快照、prepare 校验标记与当前状态",
+    "B3 无闸门窗口处理与 fail-closed 语义"
+  ]
+}
