@@ -1,0 +1,2 @@
+扫描了 293 个文本文件（跳过 .git / node_modules / reference / 备份）
+privacy-scan: 未发现本机路径、私钥、高置信令牌或疑似真实账号。

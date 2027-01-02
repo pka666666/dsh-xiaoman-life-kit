@@ -12,6 +12,7 @@ if(!process.argv[2])throw Error('usage: verify-identity-recovery-consistency.mjs
 const lib=path.resolve(process.argv[2],'profiles/acceptance/node_modules/dsh-dafeiyu-life/lib')
 const {createLongTermMemory,readIdentityMemoryRecoveryState}=await import(pathToFileURL(path.join(lib,'long-term-memory.mjs')))
 const backup=await import(pathToFileURL(path.join(lib,'data-backup.mjs')))
+const {DEFAULT_MEMORY_POLICY}=await import(pathToFileURL(path.join(lib,'identity-memory-store.mjs')))
 const {createMainSessionRecovery}=await import(pathToFileURL(path.join(lib,'main-session-recovery.mjs')))
 const root=fs.mkdtempSync(path.join(os.tmpdir(),'r4-d06-r4-'))
 const name='long-term-memory/dafeiyu.json'
@@ -32,7 +33,10 @@ const make=n=>{const d=path.join(root,n);fs.mkdirSync(d);return d}
 const write=(d,v,filename='dafeiyu.json')=>{fs.mkdirSync(dir(d),{recursive:true});fs.writeFileSync(path.join(dir(d),filename),text(v))}
 const read=d=>JSON.parse(fs.readFileSync(file(d),'utf8'))
 const facade=d=>createLongTermMemory({dataDir:d,getConfig:()=>({}),defineTool:x=>x,logger:{warn(){}}})
-const seed=make('backup');write(seed,state())
+// Bundle template seeds from an authoritative store-written empty ledger: the
+// export entry now shares the restore classification and refuses an ambiguous
+// empty canonical (policy:{} with no legacy sources) instead of emitting it.
+const seed=make('backup');write(seed,{version:3,scope:'dafeiyu-identity',policy:{...DEFAULT_MEMORY_POLICY},memories:[],traces:[],deleted:[],migration:{legacySessionFiles:[]},pendingCandidates:[]})
 const template=backup.createLifeMemoryBackup(seed)
 const bundle=files=>({...template,files,hashes:Object.fromEntries(Object.entries(files).map(([k,v])=>[k,hash(v)]))})
 const input=v=>bundle({...template.files,[name]:text(v)})
