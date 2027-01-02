@@ -1,0 +1,37 @@
+{
+  "task": "R4-H08-G3-R6",
+  "command": "node scripts/check-all.mjs",
+  "environment": "Windows x64 / Node v22.23.2 / R3_C08_DIR 指向固定旧版参考源",
+  "gates": {
+    "syntax": {
+      "pass": true,
+      "files": 213
+    },
+    "patchCoverage": {
+      "pass": true,
+      "patchFiles": 89,
+      "keptUpstream": 1
+    },
+    "privacyScan": {
+      "pass": true,
+      "scannedTextFiles": 309,
+      "findings": 0
+    },
+    "designLock": {
+      "pass": true
+    }
+  },
+  "offlineTests": {
+    "testFiles": 78,
+    "tests": 509,
+    "pass": 507,
+    "fail": 1,
+    "skipped": 1,
+    "localFailure": {
+      "case": "QQ 群表情包图库：拒绝指向图库外的符号链接，保留正常图片",
+      "reason": "本机环境符号链接创建报 EBADF；与本任务改动无关，同一用例在 Windows CI 通过"
+    },
+    "skippedCase": "R2P-D1（需要 R2P_BASELINE_DIR，与本任务无关，基线同样跳过）"
+  },
+  "conclusion": "全部质量门禁通过；本机仅有 1 个与改动无关的环境性符号链接用例失败，Windows CI（见 ci-windows.json）全部步骤 success。"
+}
