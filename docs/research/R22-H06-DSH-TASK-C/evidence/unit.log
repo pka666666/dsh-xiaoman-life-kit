@@ -1,0 +1,23 @@
+✔ R18 shadow is default off and does not alter task outcomes or persistence shape (34.0903ms)
+✔ R18 parser records every clause: no silent drop, negation, path inheritance and continuation (4.2691ms)
+✔ R18 user goal stays authoritative when model goal narrows or expands (27.0427ms)
+✔ R18 model goal update cannot widen permissions: out-of-scope mutation fails closed (30.6379ms)
+✔ R20 final artifact alone cannot prove a requested in-place replacement (30.8151ms)
+✔ R18 wrong final artifact content blocks completion even with a valid observation (30.4628ms)
+✔ R18 evidence binding: early receipt, actor/session mismatch, duplicate callId, tool errors and forged text (1.0165ms)
+✔ R20 read without native observation/result, chat, no-text real artifact, partial and complex unknown stay distinct (189.4178ms)
+✔ R18 forbidden deletion, unknown tool side effects and cancellation/authority revocation never report completion (121.8429ms)
+✔ R18 authority revocation cancels a task with completed-looking evidence (27.4024ms)
+✔ R18 jobs events are bound to owner/session/toolCall and fail closed when unsettled/failed/unbound (0.9411ms)
+✔ R18 restored legacy tasks are never verified, and normal legitimate tasks have low false rejection (192.3722ms)
+✔ R20 native read needs bound resource, host receipt, complete result and subsequent answer (6.43ms)
+✔ R20 owner followup appends distinct resources and revises conflicting resource without deleting other obligations (1.4421ms)
+✔ R20 unqualified disjoint followup is not authority to discard the old task (0.1834ms)
+ℹ tests 15
+ℹ suites 0
+ℹ pass 15
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 765.982

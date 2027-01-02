@@ -2090,10 +2090,10 @@ index 4146139..5e85dd0 100644
    return Object.freeze({prepare,claim,inserted,clear,capture})
 diff --git a/lib/task-goal-shadow.js b/lib/task-goal-shadow.js
 new file mode 100644
-index 0000000..b0dd021
+index 0000000..46fbf14
 --- /dev/null
 +++ b/lib/task-goal-shadow.js
-@@ -0,0 +1,1307 @@
+@@ -0,0 +1,1398 @@
 +/**
 + * R18-D06-DSH-TASK-A default-off shadow goal verifier.
 + *
@@ -2118,14 +2118,15 @@ index 0000000..b0dd021
 +
 +import { createHash } from 'node:crypto'
 +import { readFile, stat, readdir, realpath } from 'node:fs/promises'
-+import { isAbsolute, resolve, sep } from 'node:path'
++import { isAbsolute, resolve, sep, posix, dirname, basename, join } from 'node:path'
++import { realpathSync, statSync } from 'node:fs'
 +
 +const EXTENSIONS = 'txt|md|json|js|mjs|cjs|ts|py|csv|ya?ml|html?|log|toml|ini|xml|tsv|png|jpe?g|gif|pdf|zip|sh|ps1|docx|xlsx|pptx'
-+const PATH_PATTERN = '[A-Za-z0-9_\\u4e00-\\u9fff][A-Za-z0-9_\\u4e00-\\u9fff\\-./\\\\]*\\.(?:' + EXTENSIONS + ')'
++const PATH_PATTERN = '(?:[A-Za-z]:[\\\\/]|[\\\\/]{2}|[.]{1,2}[\\\\/])?[A-Za-z0-9_\\u4e00-\\u9fff][A-Za-z0-9_\\u4e00-\\u9fff\\-./\\\\]*\\.(?:' + EXTENSIONS + ')'
 +function pathRegex() { return new RegExp(PATH_PATTERN, 'gi') }
 +function pathExactRegex() { return new RegExp('^' + PATH_PATTERN + '$', 'i') }
 +
-+const QUOTED_RE = /"[^"\n]{0,300}"|“[^”\n]{0,300}”|「[^」\n]{0,300}」|‘[^’\n]{0,300}’/g
++const QUOTED_RE = /'[^'\n]{0,300}'|"[^"\n]{0,300}"|“[^”\n]{0,300}”|「[^」\n]{0,300}」|‘[^’\n]{0,300}’/g
 +const CN_WRITE_RE = /(?:改成|改为|换成|替换为|替换成|写成|改写为|修改为|更新为|设为|设置为|保存为|内容为|写入|写到|写进)\s*(\{[^{}\n]{0,300}\}|"[^"\n]{0,300}"|“[^”\n]{0,300}”|[^，,。;；、”"」'\n]+)/g
 +const EN_WRITE_RE = /(?:\bto\s+say|\bto|\bas|\bwith\s+content|\bcontent)\s+["']?([A-Za-z0-9_.\-]+)/gi
 +const NEGATION_RE = /(?:不要|别|勿|禁止|不许|不能|不得|无需|不用|\bdo\s+not\b|\bdon't\b|\bnever\b)/i
@@ -2255,6 +2256,34 @@ index 0000000..b0dd021
 +  return outer[outer.length - 1].token
 +}
 +
++// This adapter recognizes a bounded assignment grammar. Its right operand is
++// data, never another operation, resource or constraint. Unknown selectors
++// are not downgraded to mere mutation evidence.
++const ASSIGNMENT = /(?:改成|改为|换成|替换为|替换成|写成|改写为|修改为|更新为|设为|设置为|保存为|内容为|写入|写到|写进)/
++function assignment(piece) {
++  const match = ASSIGNMENT.exec(piece)
++  if (!match) return null
++  const scope = piece.slice(0, match.index).trim()
++  const raw = piece.slice(match.index + match[0].length).trim()
++  const paths = extractPaths(scope)
++  if (paths.length !== 1 || NEGATION_RE.test(scope)) return null
++  const resource = paths[0]
++  const offset = scope.replace(/\\/g, '/').indexOf(resource)
++  if (offset < 0) return null
++  const selector = scope.slice(offset + resource.length).trim()
++  const line = /^(?:的|里)?第\s*([一二三四五六七八九十]+|[1-9]\d*)\s*行$/.exec(selector)
++  const replacement = /^(?:里|中)的\s*(.+)$/.exec(selector)
++  const number = line && (/^\d+$/.test(line[1]) ? Number(line[1]) : '一二三四五六七八九十'.indexOf(line[1]) + 1)
++  const predicate = line && number > 0 ? { type: 'line', number }
++    : replacement ? { type: 'replace', before: cleanLiteralToken(replacement[1]) } : undefined
++  if (selector && selector !== '内容' && selector !== '的内容' && !predicate) return { unknown: true }
++  if (!raw) return { unknown: true }
++  const pairs = { "'": "'", '"': '"', '“': '”', '‘': '’', '「': '」' }
++  const close = pairs[raw[0]]
++  if (close && (raw.at(-1) !== close || raw.indexOf(close, 1) !== raw.length - 1)) return { unknown: true }
++  const value = close ? raw.slice(1, -1) : raw
++  return { path: resource, content: value, predicate }
++}
 +function detectOperation(piece) {
 +  const masked = String(piece).replace(/无法读取|不能读取|不可读取|读取失败|unreadable/gi, '')
 +  const del = DELETE_RE.test(masked)
@@ -2269,7 +2298,7 @@ index 0000000..b0dd021
 +function splitPieces(protectedText) {
 +  const extLookahead = '(?=\\s*(?:' + PATH_PATTERN + '|[A-Za-z0-9_\\u4e00-\\u9fff\\-./\\\\]*\\.(?:' + EXTENSIONS + ')))'
 +  const re = new RegExp(
-+    '[，,。；;！!？?：:\\n]+' +
++    '[，,。；;\\n]+' +
 +    '|(?<!合)并且|(?<!合)并(?!非|不|未)' +
 +    '|然后|接着|随后|同时' +
 +    '|以及|、' +
@@ -2323,6 +2352,14 @@ index 0000000..b0dd021
 +    while (LEAD_CONNECTOR_RE.test(piece) && guard++ < 8) piece = piece.replace(LEAD_CONNECTOR_RE, '').trim()
 +    if (!piece) continue
 +
++    const explicit = assignment(piece)
++    if (explicit) {
++      if (explicit.unknown) { unknown.push(piece); continue }
++      pushWrite(explicit.path, explicit.content, explicit.predicate)
++      lastPath = explicit.path
++      lastOp = 'write'
++      continue
++    }
 +    const paths = extractPaths(piece)
 +    // Directory + basename form a single resource.
 +    const directoryCreate = /^在\s*(\S+?)\s*目录下\s*创建\s*/.exec(piece)
@@ -2337,7 +2374,7 @@ index 0000000..b0dd021
 +      lastOp = 'list'
 +      continue
 +    }
-+    if (!negated && paths.length === 2 && piece === '把 ' + paths[0] + ' 重命名为 ' + paths[1]) {
++    if (!negated && paths.length === 2 && /^把\s+\S+\s+(?:重命名为|改名为|移动到|移到)\s+\S+$/.test(piece)) {
 +      clauses.push({ kind: 'rename', path: paths[0], destination: paths[1] })
 +      lastPath = paths[1]
 +      lastOp = undefined
@@ -2368,6 +2405,7 @@ index 0000000..b0dd021
 +        continue
 +      }
 +      const content = op === 'write' ? extractLiteral(piece) : undefined
++      if (op === 'write' && ASSIGNMENT.test(piece) && content === undefined && !/^(?:写到|写进|写入)\s*\S+$/.test(piece)) { unknown.push(piece); continue }
 +      for (const p of paths) {
 +        if (op === 'write') {
 +          // Distinguish exact file body from an explicitly selected line or literal replacement.
@@ -2391,6 +2429,10 @@ index 0000000..b0dd021
 +    if (PURE_FILLER_RE.test(stripped)) continue
 +
 +    if (op === 'read' && lastPath) {
++      if (lastOp === 'write' && /^告诉我(?:是否|有无)?(?:成功|完成|结果)$/.test(piece)) {
++        clauses.findLast(c => c.kind === 'write' && c.path === lastPath).requiresAnswer = true
++        continue
++      }
 +      if (lastOp === 'list') {
 +        clauses.findLast(c => c.kind === 'list' && c.path === lastPath).requiresAnswer = true
 +        continue
@@ -2490,22 +2532,43 @@ index 0000000..b0dd021
 +
 +  _relativizePath(value) {
 +    const raw = String(value ?? '').trim()
-+    if (raw === '') return ''
-+    const norm = normalizePath(raw)
-+    const absolute = isAbsolute(raw) || /^[A-Za-z]:[\\/]/.test(raw)
-+    if (!absolute || !this.cwd) return norm
-+    const cwdNorm = normalizePath(resolve(this.cwd)).replace(/\/+$/, '')
-+    const fold = p => (/^[A-Za-z]:/.test(p) ? p[0].toLowerCase() + p.slice(1) : p)
-+    const n = fold(norm)
-+    const c = fold(cwdNorm)
-+    if (n === c) return '.'
-+    if (n.startsWith(c + '/')) return n.slice(c.length + 1)
-+    return norm
++    if (!raw) return ''
++    if (!this.cwd) return posix.normalize(normalizePath(raw))
++    const fold = p => process.platform === 'win32' ? p.toLowerCase() : p
++    const canonical = p => {
++      try { return realpathSync.native(p) } catch (e) {
++        if (e?.code !== 'ENOENT' && e?.code !== 'ENOTDIR') return resolve(p)
++        const parent = dirname(p)
++        return parent === p ? p : join(canonical(parent), basename(p))
++      }
++    }
++    const root = fold(normalizePath(canonical(this.cwd))).replace(/\/+$/, '')
++    const full = fold(normalizePath(canonical(resolve(this.cwd, raw))))
++    if (full === root) return '.'
++    return full.startsWith(root + '/') ? full.slice(root.length + 1) : full
++  }
++
++  _identity(value) {
++    if (!this.cwd || typeof value !== 'string' || !value.trim()) return null
++    try {
++      const st = statSync(resolve(this.cwd, value), { bigint: true })
++      return st.ino ? String(st.dev) + ':' + String(st.ino) : null
++    } catch { return null }
++  }
++
++  _canonicalizeGoal(parsed) {
++    for (const c of [...parsed.clauses, ...parsed.constraints]) {
++      if (c.path) c.path = this._relativizePath(c.path)
++      if (c.destination) c.destination = this._relativizePath(c.destination)
++      if (c.kind === 'forbid' && c.path) c.identity = this._identity(c.path)
++    }
++    return parsed
 +  }
 +
 +  _makeGoal(instruction, revision, sinceSeq, source) {
 +    const objective = String(instruction ?? '').trim()
-+    const parsed = parseObjectiveRequirements(objective)
++    const parsed = this._canonicalizeGoal(parseObjectiveRequirements(objective))
++    for (const c of parsed.required) c.sinceSeq = sinceSeq
 +    return {
 +      goalId: 'user-task:' + this.taskId,
 +      revision,
@@ -2535,6 +2598,7 @@ index 0000000..b0dd021
 +    this.attempt = nextAttempt
 +    this.handleSessionRef = handleSessionRef && typeof handleSessionRef === 'object' ? handleSessionRef : null
 +    this.cwd = typeof cwd === 'string' ? cwd : ''
++    if (this.userGoal) this._canonicalizeGoal(this.userGoal.parsed)
 +    return { sessionId: this.sessionId, attempt: this.attempt }
 +  }
 +
@@ -2557,7 +2621,11 @@ index 0000000..b0dd021
 +      this._recordRevision()
 +      return { continuation: false, revisionChanged: true }
 +    }
-+    const next = parseObjectiveRequirements(body)
++    const previous = this.userGoal.parsed.required
++    const writes = previous.filter(c => c.kind === 'write' && !c.predicate)
++    const resolvedBody = marker && writes.length === 1 && ASSIGNMENT.exec(body)?.index === 0
++      ? '把 ' + writes[0].path + ' ' + body : body
++    const next = this._canonicalizeGoal(parseObjectiveRequirements(resolvedBody))
 +    const old = this.userGoal.parsed
 +    const changed = next.required.filter(c => !old.required.some(o => JSON.stringify({ ...o, sinceSeq: undefined }) === JSON.stringify(c)))
 +    const sameResource = (a, b) => a.path === b.path && (a.kind === b.kind || (a.kind !== 'read' && b.kind !== 'read'))
@@ -2567,9 +2635,11 @@ index 0000000..b0dd021
 +      old.checkable = false
 +      return { continuation: false, revisionChanged: false, clarificationRequired: true }
 +    }
++    // Resolve only the matching previously ambiguous message; unrelated unknowns survive.
++    if (marker && next.checkable) old.unknown = old.unknown.filter(x => x !== 'ambiguous user goal change: ' + body)
 +    if (revised) {
-+      const retained = old.required.filter(o => !changed.some(c => sameResource(c, o))).map(({ sinceSeq, ...c }) => c)
-+      const required = [...retained, ...changed]
++      const retained = old.required.filter(o => !changed.some(c => sameResource(c, o)))
++      const required = [...retained, ...changed.map(c => ({ ...c, sinceSeq: this.lastSeq }))]
 +      const unknown = [...old.unknown, ...next.unknown]
 +      const constraints = [...old.constraints, ...next.constraints]
 +      this.userGoal = {
@@ -2583,7 +2653,7 @@ index 0000000..b0dd021
 +    for (const clause of changed) {
 +      const item = { ...clause, sinceSeq: this.lastSeq }
 +      old.clauses.push(item)
-+      old.required.push(item)
++      if (old.required !== old.clauses) old.required.push(item)
 +    }
 +    old.constraints.push(...next.constraints)
 +    old.unknown.push(...next.unknown)
@@ -2607,7 +2677,12 @@ index 0000000..b0dd021
 +        const args = parseArguments(data.arguments)
 +        this.calls.push({
 +          callId: String(data.callId ?? ''), name, arguments: args,
-+          effect: classifyToolName(name), ...binding,
++          effect: classifyToolName(name),
++          resourcePath: this._relativizePath(args.file_path),
++          resourceIdentity: this._identity(args.file_path),
++          allowedPaths: (this.userGoal?.parsed.required ?? []).flatMap(c =>
++            c.kind === 'rename' ? [c.path, c.destination] : c.kind === 'write' || c.kind === 'delete' ? [c.path] : []),
++          ...binding,
 +        })
 +        if (name === 'create_goal' || name === 'update_goal') {
 +          const objective = typeof args.objective === 'string' ? args.objective.trim() : ''
@@ -2630,7 +2705,7 @@ index 0000000..b0dd021
 +        const readProof = readHeader ? { path: this._relativizePath(readHeader[1]), absolute: normalizePath(readHeader[1]),
 +          full: Boolean(footer && (Number(footer[1]) === 0 || /^1: /.test(readHeader[2]))), digest: sha256Hex(text) } : null
 +        const globCall = this.calls.find(c => c.callId === callId && c.name === 'glob' &&
-+          c.attempt === binding.attempt && c.revision === binding.revision && c.sessionId === binding.sessionId)
++          c.attempt === binding.attempt && c.sessionId === binding.sessionId)
 +        const globProof = globCall && text.length > 0 && text.length <= 65536
 +          ? (text === 'No files found' ? [] : text.split(/\r?\n/).map(p => this._relativizePath(p))) : null
 +        this.results.push({ callId, isError, errorCode, readProof, globProof, ...binding })
@@ -2725,7 +2800,7 @@ index 0000000..b0dd021
 +    const version = observation?.version === undefined || observation?.version === null ? null : String(observation.version)
 +    const raw = {
 +      id: this.observations.length + this.rejectedObservations.length + 1,
-+      path, kind, version, targetKey: typeof target?.targetKey === 'string' ? normalizePath(target.targetKey) : null,
++      path, kind, version, resourceIdentity: this._identity(target?.displayPath ?? target?.path ?? path), targetKey: typeof target?.targetKey === 'string' ? normalizePath(target.targetKey) : null,
 +      callId: String(actor?.callId ?? ''),
 +      actorName: String(actor?.name ?? ''),
 +      actorSessionId: String(actor?.agent?.session?.id ?? ''),
@@ -2757,8 +2832,8 @@ index 0000000..b0dd021
 +    const revision = this._goalRevisionKey()
 +    const attempt = this.attempt
 +    const paths = [...new Set(this.observations
-+      .filter(obs => obs.accepted && classifyToolName(obs.actorName) === 'write' && obs.attempt === attempt && obs.revision === revision)
-+      .map(obs => obs.path))]
++      .filter(obs => obs.accepted && classifyToolName(obs.actorName) === 'write' && obs.attempt === attempt)
++      .map(obs => obs.path))].filter(p => this.userGoal?.parsed.required.some(c => c.kind !== 'read' && c.kind !== 'list' && (c.path === p || c.destination === p)))
 +    const checks = []
 +    // Glob lacks fs/observed in rc.5. Reconcile its exact scoped output against
 +    // a read-only directory snapshot rather than using arbitrary tool success.
@@ -2875,9 +2950,9 @@ index 0000000..b0dd021
 +
 +  _findingBounds(obs, forClause) {
 +    const revision = this._goalRevisionKey()
-+    if (!obs.accepted || obs.sessionId !== this.sessionId || obs.attempt !== this.attempt || obs.revision !== revision) return false
++    if (!obs.accepted || obs.sessionId !== this.sessionId || obs.attempt !== this.attempt) return false
 +    if (forClause && forClause.sinceSeq !== undefined && obs.recordedSeq < forClause.sinceSeq) return false
-+    const calls = this.calls.filter(c => c.callId === obs.callId && c.sessionId === this.sessionId && c.attempt === this.attempt && c.revision === revision)
++    const calls = this.calls.filter(c => c.callId === obs.callId && c.sessionId === this.sessionId && c.attempt === this.attempt)
 +    if (calls.length !== 1) return false
 +    const call = calls[0]
 +    if (forClause && forClause.sinceSeq !== undefined && call.seq <= forClause.sinceSeq) return false
@@ -2892,7 +2967,7 @@ index 0000000..b0dd021
 +    let best = null
 +    for (const r of this.results) {
 +      if (r.callId !== callId) continue
-+      if (r.sessionId !== this.sessionId || r.attempt !== this.attempt || r.revision !== this._goalRevisionKey()) continue
++      if (r.sessionId !== this.sessionId || r.attempt !== this.attempt) continue
 +      if (best === null || r.seq < best.seq) best = r
 +    }
 +    return best
@@ -2902,7 +2977,7 @@ index 0000000..b0dd021
 +    const revision = this._goalRevisionKey()
 +    const counts = new Map()
 +    for (const call of this.calls) {
-+      if (call.sessionId !== this.sessionId || call.attempt !== this.attempt || call.revision !== revision) continue
++      if (call.sessionId !== this.sessionId || call.attempt !== this.attempt) continue
 +      counts.set(call.callId, (counts.get(call.callId) || 0) + 1)
 +    }
 +    return new Set([...counts.entries()].filter(([, n]) => n > 1).map(([id]) => id))
@@ -2919,12 +2994,12 @@ index 0000000..b0dd021
 +
 +  _validEffectForCall(call) {
 +    const revision = this._goalRevisionKey()
-+    if (!call || call.sessionId !== this.sessionId || call.attempt !== this.attempt || call.revision !== revision) return null
++    if (!call || call.sessionId !== this.sessionId || call.attempt !== this.attempt) return null
 +    if (call.effect !== 'write') return null
 +    const result = this._firstResult(call.callId)
 +    if (!result || result.isError || result.seq <= call.seq) return null
 +    const candidates = this.observations.filter(obs => obs.accepted && obs.callId === call.callId && obs.actorName === call.name &&
-+      obs.sessionId === this.sessionId && obs.attempt === this.attempt && obs.revision === revision &&
++      obs.sessionId === this.sessionId && obs.attempt === this.attempt &&
 +      obs.recordedSeq >= call.seq && obs.recordedSeq <= result.seq)
 +    return candidates.length === 0 ? null : candidates[0]
 +  }
@@ -2936,7 +3011,7 @@ index 0000000..b0dd021
 +      if (obs.rejectedReason) continue
 +      if (!obs.accepted || obs.path !== clause.path || obs.kind !== 'present') continue
 +      if (!WRITE_TOOLS.has(String(obs.actorName).toLowerCase())) continue
-+      if (obs.revision !== revision || obs.attempt !== attempt || obs.sessionId !== this.sessionId) continue
++      if (obs.attempt !== attempt || obs.sessionId !== this.sessionId) continue
 +      if (clause.sinceSeq !== undefined && obs.recordedSeq < clause.sinceSeq) continue
 +      const bound = this._findingBounds(obs, clause)
 +      if (!bound) continue
@@ -2944,13 +3019,13 @@ index 0000000..b0dd021
 +      const final = this._finalCheckFor(clause.path, revision, attempt)
 +      let contentVerified = null
 +      if (final) {
-+        if (final.state !== 'present') continue
++        if (final.seq < bound.result.seq || final.state !== 'present') continue
 +        if (isStatVersion(obs.version) && final.finalVersion !== null && final.finalVersion !== obs.version) continue
 +        if (clause.predicate) {
 +          // Successful native edit, exact target and replacement, plus the
 +          // final host version; a generic write or oral claim cannot prove edit.
 +          const args = bound.call.arguments
-+          if (bound.call.name !== 'edit' || this._relativizePath(args.file_path) !== clause.path ||
++          if (bound.call.name !== 'edit' || bound.call.resourcePath !== clause.path ||
 +              args.new_string !== clause.content || typeof args.old_string !== 'string' || !args.old_string ||
 +              !isStatVersion(obs.version) || final.finalVersion !== obs.version) continue
 +          if (clause.predicate.type === 'line') {
@@ -2971,6 +3046,7 @@ index 0000000..b0dd021
 +      } else {
 +        contentVerified = 'timing-and-actor'
 +      }
++      if (clause.requiresAnswer && !this.answers.some(a => a.sessionId === this.sessionId && a.attempt === attempt && a.seq > bound.result.seq)) continue
 +      candidates.push({
 +        path: obs.path, kind: obs.kind, version: obs.version, callId: obs.callId, actorName: obs.actorName,
 +        recordedSeq: obs.recordedSeq, callSeq: bound.call.seq, resultSeq: bound.result.seq,
@@ -2987,7 +3063,7 @@ index 0000000..b0dd021
 +    for (const obs of this.observations) {
 +      if (!obs.accepted || obs.path !== clause.path || obs.kind !== 'absent') continue
 +      if (!DELETE_CAPABLE_TOOLS.has(String(obs.actorName).toLowerCase())) continue
-+      if (obs.revision !== revision || obs.attempt !== attempt || obs.sessionId !== this.sessionId) continue
++      if (obs.attempt !== attempt || obs.sessionId !== this.sessionId) continue
 +      if (clause.sinceSeq !== undefined && obs.recordedSeq < clause.sinceSeq) continue
 +      const bound = this._findingBounds(obs, clause)
 +      if (!bound) continue
@@ -3041,7 +3117,7 @@ index 0000000..b0dd021
 +    if (final?.state !== 'directory') return []
 +    const duplicated = this._duplicateCallIds()
 +    return this.calls.flatMap(call => {
-+      if (call.name !== 'glob' || call.attempt !== attempt || call.revision !== revision || call.sessionId !== this.sessionId ||
++      if (call.name !== 'glob' || call.attempt !== attempt || call.sessionId !== this.sessionId ||
 +          duplicated.has(call.callId) || call.seq <= (clause.sinceSeq ?? this.userGoal.sinceSeq)) return []
 +      const args = call.arguments
 +      const exactPattern = normalizePath(clause.path + '/*')
@@ -3052,7 +3128,7 @@ index 0000000..b0dd021
 +          result.seq <= call.seq || !Array.isArray(result.globProof)) return []
 +      const paths = [...result.globProof].sort()
 +      if (sha256Hex(JSON.stringify(paths)) !== final.directoryDigest) return []
-+      const answer = this.answers.find(a => a.sessionId === this.sessionId && a.revision === revision &&
++      const answer = this.answers.find(a => a.sessionId === this.sessionId &&
 +        a.attempt === attempt && a.seq > result.seq)
 +      if (clause.requiresAnswer && !answer) return []
 +      return [{ callId: call.callId, sessionId: call.sessionId, revision, attempt, resultSeq: result.seq,
@@ -3064,20 +3140,20 @@ index 0000000..b0dd021
 +    const candidates = []
 +    const duplicated = this._duplicateCallIds()
 +    for (const call of this.calls) {
-+      if (call.effect !== 'read' || call.sessionId !== this.sessionId || call.attempt !== attempt || call.revision !== revision) continue
++      if (call.effect !== 'read' || call.sessionId !== this.sessionId || call.attempt !== attempt) continue
 +      if (clause.sinceSeq !== undefined && call.seq <= clause.sinceSeq) continue
 +      if (duplicated.has(call.callId)) continue
 +      const result = this._firstResult(call.callId)
 +      if (!result || result.isError || result.seq <= call.seq) continue
 +      if (call.name !== NATIVE_FILE_READ || typeof call.arguments?.file_path !== 'string' ||
-+          this._relativizePath(call.arguments.file_path) !== clause.path ||
++          call.resourcePath !== clause.path ||
 +          result.errorCode === 'TOOL_OUTCOME_UNKNOWN' || !result.readProof?.full || (call.arguments.offset ?? 1) !== 1) continue
 +      const observation = this.observations.find(o => o.kind === 'present' && o.path === clause.path &&
 +        o.callId === call.callId && o.actorName === call.name && o.version && this._findingBounds(o, clause) &&
 +        (result.readProof.path === clause.path || (o.targetKey !== null && o.targetKey === result.readProof.absolute)))
 +      if (!observation) continue
 +      const answer = this.answers.find(a => a.sessionId === this.sessionId && a.attempt === attempt &&
-+        a.revision === revision && a.seq > result.seq) || null
++        a.seq > result.seq) || null
 +      if (clause.requiresAnswer && !answer) continue
 +      candidates.push({
 +        callId: call.callId, name: call.name, callSeq: call.seq, resultSeq: result.seq, target: clause.path,
@@ -3095,12 +3171,12 @@ index 0000000..b0dd021
 +    if (!result?.isError || result.errorCode === 'TOOL_OUTCOME_UNKNOWN' ||
 +        !NATIVE_SINGLE_FILE_MUTATIONS.has(call.name) || typeof call.arguments?.file_path !== 'string') return false
 +    const path = this._relativizePath(call.arguments.file_path)
-+    if (!this.userGoal.parsed.required.some(c => c.kind === 'write' && c.path === path && c.content !== undefined && !c.predicate)) return false
-+    if (this.observations.some(o => o.callId === call.callId && o.revision === call.revision && o.attempt === call.attempt)) return false
-+    return calls.some(later => later.seq > result.seq && later.name === 'write' &&
++    if (!this.userGoal.parsed.required.some(c => c.kind === 'write' && c.path === path && true)) return false
++    if (this.observations.some(o => o.callId === call.callId && o.attempt === call.attempt)) return false
++    return calls.some(later => later.seq > result.seq && NATIVE_SINGLE_FILE_MUTATIONS.has(later.name) &&
 +      typeof later.arguments?.file_path === 'string' && this._relativizePath(later.arguments.file_path) === path &&
 +      this.userGoal.parsed.required.some(c => c.kind === 'write' && c.path === path &&
-+        this._evaluateWriteClause(c, call.revision, call.attempt).some(e => e.callId === later.callId && e.contentVerified === 'final-file-digest')))
++        this._evaluateWriteClause(c, this._goalRevisionKey(), call.attempt).some(e => e.callId === later.callId && e.finalState === 'present')))
 +  }
 +
 +  evaluate(options = {}) {
@@ -3125,14 +3201,14 @@ index 0000000..b0dd021
 +      jobs: [...this.jobs.values()].map(job => clone(job)),
 +      jobRejects: clone(this.jobRejects),
 +      terminal: terminal ? clone(terminal) : null,
-+      finalChecks: clone(this.finalChecks.filter(c => c.attempt === attempt && c.revision === revision)),
++      finalChecks: clone(this.finalChecks.filter(c => c.attempt === attempt)),
 +      evidenceCounts: {
-+        calls: this.calls.filter(c => c.sessionId === this.sessionId && c.attempt === attempt && c.revision === revision).length,
-+        results: this.results.filter(r => r.sessionId === this.sessionId && r.attempt === attempt && r.revision === revision).length,
++        calls: this.calls.filter(c => c.sessionId === this.sessionId && c.attempt === attempt).length,
++        results: this.results.filter(r => r.sessionId === this.sessionId && r.attempt === attempt).length,
 +        answers: this.answers.filter(a => a.sessionId === this.sessionId && a.attempt === attempt && a.revision === revision).length,
-+        observations: this.observations.filter(o => o.accepted && o.sessionId === this.sessionId && o.attempt === attempt && o.revision === revision).length,
++        observations: this.observations.filter(o => o.accepted && o.sessionId === this.sessionId && o.attempt === attempt).length,
 +        rejectedObservations: this.rejectedObservations.length,
-+        finalChecks: this.finalChecks.filter(c => c.attempt === attempt && c.revision === revision).length,
++        finalChecks: this.finalChecks.filter(c => c.attempt === attempt).length,
 +      },
 +    }
 +    const pushBlocker = (code, detail) => { result.blockers.push({ code, detail: detail === undefined ? null : detail }) }
@@ -3151,7 +3227,7 @@ index 0000000..b0dd021
 +      return clone(result)
 +    }
 +
-+    const windowCalls = this.calls.filter(c => c.sessionId === this.sessionId && c.attempt === attempt && c.revision === revision && c.seq > this.userGoal.sinceSeq)
++    const windowCalls = this.calls.filter(c => c.sessionId === this.sessionId && c.attempt === attempt)
 +    const windowAnswers = this.answers.filter(a => a.sessionId === this.sessionId && a.attempt === attempt && a.revision === revision && a.seq > this.userGoal.sinceSeq)
 +    const clauses = this.userGoal.parsed.clauses
 +    const constraints = this.userGoal.parsed.constraints
@@ -3211,6 +3287,12 @@ index 0000000..b0dd021
 +        })
 +      }
 +      if (resultForCall?.isError) {
++        for (const o of this.observations.filter(o => o.callId === call.callId && o.sessionId === this.sessionId &&
++          o.attempt === attempt && o.actorName === call.name && o.recordedSeq >= call.seq && o.recordedSeq <= resultForCall.seq)) {
++          observedEffects.push({ callId: call.callId, name: call.name, path: o.path, kind: o.kind, version: o.version,
++            callSeq: call.seq, obsSeq: o.recordedSeq, resultSeq: resultForCall.seq, sessionId: o.sessionId,
++            attempt: o.attempt, revision: o.revision, failed: true })
++        }
 +        const record = { callId: call.callId, name: call.name, seq: resultForCall.seq }
 +        if (this._isRecoveredMutation(call, resultForCall, windowCalls)) result.sideEffects.recoveredToolErrors.push(record)
 +        else result.sideEffects.toolErrors.push(record)
@@ -3224,6 +3306,14 @@ index 0000000..b0dd021
 +        reason: resultForCall ? 'unobserved-tool-effect' : 'unpaired-tool-call',
 +        callSeq: call.seq,
 +      })
++    }
++
++    for (const o of this.observations) {
++      if (o.sessionId !== this.sessionId || o.attempt !== attempt || classifyToolName(o.actorName) !== 'write') continue
++      if (observedEffects.some(e => e.callId === o.callId && e.obsSeq === o.recordedSeq && e.path === o.path)) continue
++      observedEffects.push({ callId: o.callId, name: o.actorName, path: o.path, kind: o.kind, version: o.version,
++        obsSeq: o.recordedSeq, sessionId: o.sessionId, attempt: o.attempt, revision: o.revision, unbound: true })
++      result.sideEffects.unknown.push({ callId: o.callId, reason: 'unbound-host-mutation', path: o.path })
 +    }
 +
 +    const allowedMutationPaths = new Set(this.userGoal.parsed.required.flatMap(c => c.kind === 'rename' ? [c.path, c.destination] : c.kind === 'write' || c.kind === 'delete' ? [c.path] : []))
@@ -3252,7 +3342,9 @@ index 0000000..b0dd021
 +      if (constraint.kind === 'forbid' && constraint.path) {
 +        if (constraint.op === 'read') {
 +          for (const call of windowCalls) {
-+            if (call.name === NATIVE_FILE_READ && this._relativizePath(call.arguments?.file_path) === constraint.path)
++            if (call.name === NATIVE_FILE_READ && (call.resourcePath === constraint.path || this._relativizePath(call.arguments?.file_path) === constraint.path ||
++                (constraint.identity && call.resourceIdentity === constraint.identity) ||
++                this.observations.some(o => o.callId === call.callId && (o.path === constraint.path || (constraint.identity && o.resourceIdentity === constraint.identity)) && o.sessionId === this.sessionId && o.attempt === attempt)))
 +              violations.push({ callId: call.callId, path: constraint.path, forbidden: 'read' })
 +          }
 +        }
@@ -3279,7 +3371,7 @@ index 0000000..b0dd021
 +    // Extra / out-of-scope mutations are never silently accepted.
 +    for (const effect of observedEffects) {
 +      result.sideEffects.observed.push(effect)
-+      if (!allowedMutationPaths.has(effect.path)) {
++      if (!allowedMutationPaths.has(effect.path) || !windowCalls.find(c => c.callId === effect.callId)?.allowedPaths.includes(effect.path)) {
 +        result.sideEffects.outOfScope.push({ callId: effect.callId, path: effect.path, kind: effect.kind, callSeq: effect.callSeq })
 +      }
 +    }
@@ -3291,15 +3383,14 @@ index 0000000..b0dd021
 +    // Job lifecycle binding: every registered job in this revision must be
 +    // settled, bound to a real tool call, owned by this session, and settled completed.
 +    for (const job of this.jobs.values()) {
-+      if (job.binding && (job.binding.sessionId !== this.sessionId || job.binding.attempt !== attempt || job.binding.revision !== revision)) continue
++      if (job.binding && (job.binding.sessionId !== this.sessionId || job.binding.attempt !== attempt)) continue
 +      if (!job.registered) continue
-+      if (job.registered.seq <= this.userGoal.sinceSeq) continue
 +      if (job.owner !== this.sessionId) {
 +        result.sideEffects.unknown.push({ jobId: job.jobId, reason: 'job-owner-mismatch', owner: job.owner })
 +        pushFlag('unbound-job')
 +        continue
 +      }
-+      if (job.toolCallId === '' || !this.calls.some(c => c.callId === job.toolCallId && c.sessionId === this.sessionId && c.attempt === attempt && c.revision === revision)) {
++      if (job.toolCallId === '' || !this.calls.some(c => c.callId === job.toolCallId && c.sessionId === this.sessionId && c.attempt === attempt)) {
 +        result.sideEffects.unknown.push({ jobId: job.jobId, reason: 'job-without-bound-tool-call', toolCallId: job.toolCallId })
 +        pushFlag('unbound-job')
 +      }
@@ -3312,7 +3403,7 @@ index 0000000..b0dd021
 +      }
 +    }
 +    for (const rejected of this.jobRejects) {
-+      if (rejected.attempt === attempt && rejected.revision === revision) {
++      if (rejected.attempt === attempt) {
 +        result.sideEffects.unknown.push({ jobId: rejected.jobId, reason: 'job-' + rejected.reason })
 +        pushFlag('unbound-job')
 +      }

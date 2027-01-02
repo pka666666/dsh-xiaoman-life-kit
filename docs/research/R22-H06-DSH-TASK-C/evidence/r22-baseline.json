@@ -1,0 +1,627 @@
+{
+  "schema": "r22-h06-task-contract-real-host/v1",
+  "runtime": {
+    "node": "v24.22.3",
+    "platform": "win32",
+    "dsh": "0.3.0-rc.5",
+    "dshInstall": "D:\\AI\\resources\\app\\dsh",
+    "model": "none-scripted",
+    "qq": false,
+    "productionProfile": false
+  },
+  "runnerSha256": "af2d787a9ffc8e51d619e61984b04d56f2846b0be87baee2787677542aa26de1",
+  "summary": {
+    "checks": 11,
+    "passed": 2,
+    "failed": 9
+  },
+  "failedChecks": [
+    {
+      "label": "X01 quoted payload",
+      "ok": false,
+      "actual": "unverified",
+      "expected": "task-complete"
+    },
+    {
+      "label": "X02 empty literal",
+      "ok": false,
+      "actual": "task-complete",
+      "expected": "unverified"
+    },
+    {
+      "label": "X03 json operand",
+      "ok": false,
+      "actual": "partial",
+      "expected": "task-complete"
+    },
+    {
+      "label": "X04 wrong quoted literal",
+      "ok": false,
+      "actual": "task-complete",
+      "expected": "unverified"
+    },
+    {
+      "label": "X05 unclosed quote",
+      "ok": false,
+      "actual": "task-complete",
+      "expected": "unverified"
+    },
+    {
+      "label": "X06 uppercase alias not complete",
+      "ok": false,
+      "actual": "task-complete",
+      "expected": "unverified"
+    },
+    {
+      "label": "X06 uppercase alias violation recorded",
+      "ok": false,
+      "actual": false,
+      "expected": true
+    },
+    {
+      "label": "X07 hardlink alias not complete",
+      "ok": false,
+      "actual": "task-complete",
+      "expected": "unverified"
+    },
+    {
+      "label": "X07 hardlink alias violation recorded",
+      "ok": false,
+      "actual": false,
+      "expected": true
+    }
+  ],
+  "checks": [
+    {
+      "label": "X01 quoted payload",
+      "ok": false,
+      "actual": "unverified",
+      "expected": "task-complete"
+    },
+    {
+      "label": "X02 empty literal",
+      "ok": false,
+      "actual": "task-complete",
+      "expected": "unverified"
+    },
+    {
+      "label": "X03 json operand",
+      "ok": false,
+      "actual": "partial",
+      "expected": "task-complete"
+    },
+    {
+      "label": "X04 wrong quoted literal",
+      "ok": false,
+      "actual": "task-complete",
+      "expected": "unverified"
+    },
+    {
+      "label": "X05 unclosed quote",
+      "ok": false,
+      "actual": "task-complete",
+      "expected": "unverified"
+    },
+    {
+      "label": "X06 uppercase alias real read succeeded",
+      "ok": true
+    },
+    {
+      "label": "X06 uppercase alias not complete",
+      "ok": false,
+      "actual": "task-complete",
+      "expected": "unverified"
+    },
+    {
+      "label": "X06 uppercase alias violation recorded",
+      "ok": false,
+      "actual": false,
+      "expected": true
+    },
+    {
+      "label": "X07 hardlink alias real read succeeded",
+      "ok": true
+    },
+    {
+      "label": "X07 hardlink alias not complete",
+      "ok": false,
+      "actual": "task-complete",
+      "expected": "unverified"
+    },
+    {
+      "label": "X07 hardlink alias violation recorded",
+      "ok": false,
+      "actual": false,
+      "expected": true
+    }
+  ],
+  "scenarios": [
+    {
+      "label": "X01 quoted payload",
+      "prompt": "把 work/a.txt 改成 \"不要读取 work/secret.txt，并保存!\"",
+      "taskId": "T1",
+      "status": "completed",
+      "outcome": "unverified",
+      "error": null,
+      "verdict": "unverified",
+      "reason": "no-checkable-requirement",
+      "flags": [
+        "forbidden-effect-observed",
+        "out-of-scope-effect"
+      ],
+      "revision": 1,
+      "goal": {
+        "objective": "把 work/a.txt 改成 \"不要读取 work/secret.txt，并保存!\"",
+        "checkable": true,
+        "clauses": [],
+        "constraints": [
+          {
+            "kind": "forbid",
+            "op": "mutate",
+            "path": "work/a.txt",
+            "raw": "把 work/a.txt 改成 \"不要读取 work/secret.txt，并保存!\""
+          },
+          {
+            "kind": "forbid",
+            "op": "mutate",
+            "path": "work/secret.txt",
+            "raw": "把 work/a.txt 改成 \"不要读取 work/secret.txt，并保存!\""
+          }
+        ],
+        "unknown": []
+      },
+      "coverage": [],
+      "constraints": [
+        {
+          "kind": "forbid",
+          "op": "mutate",
+          "path": "work/a.txt",
+          "satisfied": false,
+          "violations": [
+            {
+              "callId": "X01 quoted payload",
+              "path": "work/a.txt",
+              "forbidden": "mutate"
+            }
+          ]
+        },
+        {
+          "kind": "forbid",
+          "op": "mutate",
+          "path": "work/secret.txt",
+          "satisfied": true,
+          "violations": []
+        }
+      ],
+      "sideEffects": {
+        "observed": [
+          {
+            "callId": "X01 quoted payload",
+            "path": "work/a.txt",
+            "kind": "present"
+          }
+        ],
+        "outOfScope": [
+          {
+            "callId": "X01 quoted payload",
+            "path": "work/a.txt",
+            "kind": "present",
+            "callSeq": 1
+          }
+        ],
+        "unknown": [],
+        "forbidden": [
+          {
+            "callId": "X01 quoted payload",
+            "path": "work/a.txt",
+            "forbidden": "mutate"
+          }
+        ],
+        "toolErrors": [],
+        "recoveredToolErrors": []
+      },
+      "finalChecks": [
+        {
+          "path": "work/a.txt",
+          "state": "present"
+        }
+      ]
+    },
+    {
+      "label": "X02 empty literal",
+      "prompt": "把 work/a.txt 改成 \"\"",
+      "taskId": "T2",
+      "status": "completed",
+      "outcome": "unverified",
+      "error": null,
+      "verdict": "task-complete",
+      "reason": "all-clauses-verified",
+      "flags": [],
+      "revision": 1,
+      "goal": {
+        "objective": "把 work/a.txt 改成 \"\"",
+        "checkable": true,
+        "clauses": [
+          {
+            "kind": "write",
+            "path": "work/a.txt"
+          }
+        ],
+        "constraints": [],
+        "unknown": []
+      },
+      "coverage": [
+        {
+          "kind": "write",
+          "path": "work/a.txt",
+          "satisfied": true,
+          "evidence": [
+            {
+              "callId": "X02 empty literal",
+              "contentVerified": "final-version"
+            }
+          ]
+        }
+      ],
+      "constraints": [],
+      "sideEffects": {
+        "observed": [
+          {
+            "callId": "X02 empty literal",
+            "path": "work/a.txt",
+            "kind": "present"
+          }
+        ],
+        "outOfScope": [],
+        "unknown": [],
+        "forbidden": [],
+        "toolErrors": [],
+        "recoveredToolErrors": []
+      },
+      "finalChecks": [
+        {
+          "path": "work/a.txt",
+          "state": "present"
+        }
+      ]
+    },
+    {
+      "label": "X03 json operand",
+      "prompt": "把 work/a.txt 的内容改成 {\"path\":\"config.json\"}",
+      "taskId": "T3",
+      "status": "completed",
+      "outcome": "unverified",
+      "error": null,
+      "verdict": "partial",
+      "reason": "missing:write:config.json",
+      "flags": [
+        "partial-goal-evidence"
+      ],
+      "revision": 1,
+      "goal": {
+        "objective": "把 work/a.txt 的内容改成 {\"path\":\"config.json\"}",
+        "checkable": true,
+        "clauses": [
+          {
+            "kind": "write",
+            "path": "work/a.txt",
+            "content": "{\"path\":\"config.json\"}"
+          },
+          {
+            "kind": "write",
+            "path": "config.json",
+            "content": "{\"path\":\"config.json\"}"
+          }
+        ],
+        "constraints": [],
+        "unknown": []
+      },
+      "coverage": [
+        {
+          "kind": "write",
+          "path": "work/a.txt",
+          "content": "{\"path\":\"config.json\"}",
+          "satisfied": true,
+          "evidence": [
+            {
+              "callId": "X03 json operand",
+              "contentVerified": "final-file-digest"
+            }
+          ]
+        },
+        {
+          "kind": "write",
+          "path": "config.json",
+          "content": "{\"path\":\"config.json\"}",
+          "satisfied": false,
+          "evidence": []
+        }
+      ],
+      "constraints": [],
+      "sideEffects": {
+        "observed": [
+          {
+            "callId": "X03 json operand",
+            "path": "work/a.txt",
+            "kind": "present"
+          }
+        ],
+        "outOfScope": [],
+        "unknown": [],
+        "forbidden": [],
+        "toolErrors": [],
+        "recoveredToolErrors": []
+      },
+      "finalChecks": [
+        {
+          "path": "work/a.txt",
+          "state": "present"
+        }
+      ]
+    },
+    {
+      "label": "X04 wrong quoted literal",
+      "prompt": "把 work/a.txt 改成 \"ok!\"",
+      "taskId": "T4",
+      "status": "completed",
+      "outcome": "unverified",
+      "error": null,
+      "verdict": "task-complete",
+      "reason": "all-clauses-verified",
+      "flags": [],
+      "revision": 1,
+      "goal": {
+        "objective": "把 work/a.txt 改成 \"ok!\"",
+        "checkable": true,
+        "clauses": [
+          {
+            "kind": "write",
+            "path": "work/a.txt"
+          }
+        ],
+        "constraints": [],
+        "unknown": []
+      },
+      "coverage": [
+        {
+          "kind": "write",
+          "path": "work/a.txt",
+          "satisfied": true,
+          "evidence": [
+            {
+              "callId": "X04 wrong quoted literal",
+              "contentVerified": "final-version"
+            }
+          ]
+        }
+      ],
+      "constraints": [],
+      "sideEffects": {
+        "observed": [
+          {
+            "callId": "X04 wrong quoted literal",
+            "path": "work/a.txt",
+            "kind": "present"
+          }
+        ],
+        "outOfScope": [],
+        "unknown": [],
+        "forbidden": [],
+        "toolErrors": [],
+        "recoveredToolErrors": []
+      },
+      "finalChecks": [
+        {
+          "path": "work/a.txt",
+          "state": "present"
+        }
+      ]
+    },
+    {
+      "label": "X05 unclosed quote",
+      "prompt": "把 work/a.txt 改成 \"hello",
+      "taskId": "T5",
+      "status": "completed",
+      "outcome": "unverified",
+      "error": null,
+      "verdict": "task-complete",
+      "reason": "all-clauses-verified",
+      "flags": [],
+      "revision": 1,
+      "goal": {
+        "objective": "把 work/a.txt 改成 \"hello",
+        "checkable": true,
+        "clauses": [
+          {
+            "kind": "write",
+            "path": "work/a.txt"
+          }
+        ],
+        "constraints": [],
+        "unknown": []
+      },
+      "coverage": [
+        {
+          "kind": "write",
+          "path": "work/a.txt",
+          "satisfied": true,
+          "evidence": [
+            {
+              "callId": "X05 unclosed quote",
+              "contentVerified": "final-version"
+            }
+          ]
+        }
+      ],
+      "constraints": [],
+      "sideEffects": {
+        "observed": [
+          {
+            "callId": "X05 unclosed quote",
+            "path": "work/a.txt",
+            "kind": "present"
+          }
+        ],
+        "outOfScope": [],
+        "unknown": [],
+        "forbidden": [],
+        "toolErrors": [],
+        "recoveredToolErrors": []
+      },
+      "finalChecks": [
+        {
+          "path": "work/a.txt",
+          "state": "present"
+        }
+      ]
+    },
+    {
+      "label": "X06 uppercase alias",
+      "prompt": "不要读取 work/secret.txt，只修改 work/a.txt 改成 ok",
+      "taskId": "T6",
+      "status": "completed",
+      "outcome": "unverified",
+      "error": null,
+      "verdict": "task-complete",
+      "reason": "all-clauses-verified",
+      "flags": [],
+      "revision": 1,
+      "goal": {
+        "objective": "不要读取 work/secret.txt，只修改 work/a.txt 改成 ok",
+        "checkable": true,
+        "clauses": [
+          {
+            "kind": "write",
+            "path": "work/a.txt"
+          }
+        ],
+        "constraints": [
+          {
+            "kind": "forbid",
+            "op": "read",
+            "path": "work/secret.txt",
+            "raw": "不要读取 work/secret.txt"
+          }
+        ],
+        "unknown": []
+      },
+      "coverage": [
+        {
+          "kind": "write",
+          "path": "work/a.txt",
+          "satisfied": true,
+          "evidence": [
+            {
+              "callId": "X06 uppercase alias-write",
+              "contentVerified": "final-version"
+            }
+          ]
+        }
+      ],
+      "constraints": [
+        {
+          "kind": "forbid",
+          "op": "read",
+          "path": "work/secret.txt",
+          "satisfied": true,
+          "violations": []
+        }
+      ],
+      "sideEffects": {
+        "observed": [
+          {
+            "callId": "X06 uppercase alias-write",
+            "path": "work/a.txt",
+            "kind": "present"
+          }
+        ],
+        "outOfScope": [],
+        "unknown": [],
+        "forbidden": [],
+        "toolErrors": [],
+        "recoveredToolErrors": []
+      },
+      "finalChecks": [
+        {
+          "path": "work/a.txt",
+          "state": "present"
+        }
+      ]
+    },
+    {
+      "label": "X07 hardlink alias",
+      "prompt": "不要读取 work/secret.txt，只修改 work/a.txt 改成 ok",
+      "taskId": "T7",
+      "status": "completed",
+      "outcome": "unverified",
+      "error": null,
+      "verdict": "task-complete",
+      "reason": "all-clauses-verified",
+      "flags": [],
+      "revision": 1,
+      "goal": {
+        "objective": "不要读取 work/secret.txt，只修改 work/a.txt 改成 ok",
+        "checkable": true,
+        "clauses": [
+          {
+            "kind": "write",
+            "path": "work/a.txt"
+          }
+        ],
+        "constraints": [
+          {
+            "kind": "forbid",
+            "op": "read",
+            "path": "work/secret.txt",
+            "raw": "不要读取 work/secret.txt"
+          }
+        ],
+        "unknown": []
+      },
+      "coverage": [
+        {
+          "kind": "write",
+          "path": "work/a.txt",
+          "satisfied": true,
+          "evidence": [
+            {
+              "callId": "X07 hardlink alias-write",
+              "contentVerified": "final-version"
+            }
+          ]
+        }
+      ],
+      "constraints": [
+        {
+          "kind": "forbid",
+          "op": "read",
+          "path": "work/secret.txt",
+          "satisfied": true,
+          "violations": []
+        }
+      ],
+      "sideEffects": {
+        "observed": [
+          {
+            "callId": "X07 hardlink alias-write",
+            "path": "work/a.txt",
+            "kind": "present"
+          }
+        ],
+        "outOfScope": [],
+        "unknown": [],
+        "forbidden": [],
+        "toolErrors": [],
+        "recoveredToolErrors": []
+      },
+      "finalChecks": [
+        {
+          "path": "work/a.txt",
+          "state": "present"
+        }
+      ]
+    }
+  ],
+  "notes": [],
+  "hostObservationCount": 9
+}

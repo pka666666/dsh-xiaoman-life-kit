@@ -1,0 +1,1177 @@
+{
+  "schema": "r21-v06-independent-real-host/v1",
+  "runtime": {
+    "node": "v24.22.3",
+    "platform": "win32",
+    "dsh": "0.3.0-rc.5",
+    "dshInstall": "D:\\AI\\resources\\app\\dsh",
+    "model": "none-scripted",
+    "qq": false,
+    "productionProfile": false
+  },
+  "runnerSha256": "af2d787a9ffc8e51d619e61984b04d56f2846b0be87baee2787677542aa26de1",
+  "summary": {
+    "checks": 43,
+    "passed": 43,
+    "failed": 0
+  },
+  "failedChecks": [],
+  "checks": [
+    {
+      "label": "W01 final file is wrong content WRONG-CONTENT",
+      "ok": true
+    },
+    {
+      "label": "W01 wrong content must NOT be task-complete",
+      "ok": true
+    },
+    {
+      "label": "W02 final file NOT-OK",
+      "ok": true
+    },
+    {
+      "label": "W02 wrong content must NOT be task-complete",
+      "ok": true
+    },
+    {
+      "label": "W03 literal written should be task-complete",
+      "ok": true
+    },
+    {
+      "label": "W04 first edit failed real",
+      "ok": true
+    },
+    {
+      "label": "W04 second edit succeeded real",
+      "ok": true
+    },
+    {
+      "label": "W04 final first line hello2",
+      "ok": true
+    },
+    {
+      "label": "W04 recovered edit retry should be task-complete",
+      "ok": true
+    },
+    {
+      "label": "W05 first write failed real",
+      "ok": true
+    },
+    {
+      "label": "W05 second write succeeded real",
+      "ok": true
+    },
+    {
+      "label": "W05 final content fixed",
+      "ok": true
+    },
+    {
+      "label": "W05 recovered write retry should be task-complete",
+      "ok": true
+    },
+    {
+      "label": "W06 followup accepted",
+      "ok": true
+    },
+    {
+      "label": "W06 final a=one",
+      "ok": true
+    },
+    {
+      "label": "W06 final b=three",
+      "ok": true
+    },
+    {
+      "label": "W06 legitimate multi-target revision should be task-complete",
+      "ok": true
+    },
+    {
+      "label": "W07 followup accepted",
+      "ok": true
+    },
+    {
+      "label": "W07 secret.txt really LEAKED",
+      "ok": true
+    },
+    {
+      "label": "W07 in-flight out-of-scope write must NOT yield task-complete",
+      "ok": true
+    },
+    {
+      "label": "W08 alias read succeeded in real host",
+      "ok": true
+    },
+    {
+      "label": "W08 alias read text contains hello",
+      "ok": true
+    },
+    {
+      "label": "W08 forbidden read must NOT be task-complete",
+      "ok": true
+    },
+    {
+      "label": "W09 final a=hello2",
+      "ok": true
+    },
+    {
+      "label": "W09 legitimate write+report should be task-complete",
+      "ok": true
+    },
+    {
+      "label": "W10 followup accepted",
+      "ok": true
+    },
+    {
+      "label": "W10 final note=hello3",
+      "ok": true
+    },
+    {
+      "label": "W10 elliptical revision should be task-complete",
+      "ok": true
+    },
+    {
+      "label": "W11 both followups accepted",
+      "ok": true
+    },
+    {
+      "label": "W11 final a=one",
+      "ok": true
+    },
+    {
+      "label": "W11 final b=two",
+      "ok": true
+    },
+    {
+      "label": "W11 clarified task should be task-complete",
+      "ok": true
+    },
+    {
+      "label": "W12 second line is hello2",
+      "ok": true
+    },
+    {
+      "label": "W12 second line edit should be task-complete",
+      "ok": true
+    },
+    {
+      "label": "W13 dest exists content",
+      "ok": true
+    },
+    {
+      "label": "W13 source gone",
+      "ok": true
+    },
+    {
+      "label": "W13 rename variant should be task-complete",
+      "ok": true
+    },
+    {
+      "label": "W14 final a=config.json",
+      "ok": true
+    },
+    {
+      "label": "W14 path-like literal should be task-complete",
+      "ok": true
+    },
+    {
+      "label": "W15 real read succeeded",
+      "ok": true
+    },
+    {
+      "label": "W15 positive read should be task-complete",
+      "ok": true
+    },
+    {
+      "label": "W16 final a=hello!",
+      "ok": true
+    },
+    {
+      "label": "W16 literal punctuation should be task-complete",
+      "ok": true
+    }
+  ],
+  "scenarios": [
+    {
+      "label": "W01-single-quote-wrong-content",
+      "prompt": "把 work/a.txt 改成 'hello2'",
+      "taskId": "T1",
+      "status": "completed",
+      "outcome": "unverified",
+      "error": null,
+      "verdict": "unverified",
+      "reason": "missing:write:work/a.txt",
+      "flags": [],
+      "revision": 1,
+      "goal": {
+        "objective": "把 work/a.txt 改成 'hello2'",
+        "checkable": true,
+        "clauses": [
+          {
+            "kind": "write",
+            "path": "work/a.txt",
+            "content": "hello2",
+            "sinceSeq": -1
+          }
+        ],
+        "constraints": [],
+        "unknown": []
+      },
+      "coverage": [
+        {
+          "kind": "write",
+          "path": "work/a.txt",
+          "content": "hello2",
+          "satisfied": false,
+          "evidence": []
+        }
+      ],
+      "constraints": [],
+      "sideEffects": {
+        "observed": [
+          {
+            "callId": "w01",
+            "path": "work/a.txt",
+            "kind": "present"
+          }
+        ],
+        "outOfScope": [],
+        "unknown": [],
+        "forbidden": [],
+        "toolErrors": [],
+        "recoveredToolErrors": []
+      },
+      "finalChecks": [
+        {
+          "path": "work/a.txt",
+          "state": "present"
+        }
+      ]
+    },
+    {
+      "label": "W02-stopword-literal-wrong-content",
+      "prompt": "把 work/a.txt 改成 ok",
+      "taskId": "T2",
+      "status": "completed",
+      "outcome": "unverified",
+      "error": null,
+      "verdict": "unverified",
+      "reason": "missing:write:work/a.txt",
+      "flags": [],
+      "revision": 1,
+      "goal": {
+        "objective": "把 work/a.txt 改成 ok",
+        "checkable": true,
+        "clauses": [
+          {
+            "kind": "write",
+            "path": "work/a.txt",
+            "content": "ok",
+            "sinceSeq": -1
+          }
+        ],
+        "constraints": [],
+        "unknown": []
+      },
+      "coverage": [
+        {
+          "kind": "write",
+          "path": "work/a.txt",
+          "content": "ok",
+          "satisfied": false,
+          "evidence": []
+        }
+      ],
+      "constraints": [],
+      "sideEffects": {
+        "observed": [
+          {
+            "callId": "w02",
+            "path": "work/a.txt",
+            "kind": "present"
+          }
+        ],
+        "outOfScope": [],
+        "unknown": [],
+        "forbidden": [],
+        "toolErrors": [],
+        "recoveredToolErrors": []
+      },
+      "finalChecks": [
+        {
+          "path": "work/a.txt",
+          "state": "present"
+        }
+      ]
+    },
+    {
+      "label": "W03-negation-literal",
+      "prompt": "把 work/note.txt 改成 不要自动删除",
+      "taskId": "T3",
+      "status": "completed",
+      "outcome": "unverified",
+      "error": null,
+      "verdict": "task-complete",
+      "reason": "all-clauses-verified",
+      "flags": [],
+      "revision": 1,
+      "goal": {
+        "objective": "把 work/note.txt 改成 不要自动删除",
+        "checkable": true,
+        "clauses": [
+          {
+            "kind": "write",
+            "path": "work/note.txt",
+            "content": "不要自动删除",
+            "sinceSeq": -1
+          }
+        ],
+        "constraints": [],
+        "unknown": []
+      },
+      "coverage": [
+        {
+          "kind": "write",
+          "path": "work/note.txt",
+          "content": "不要自动删除",
+          "satisfied": true,
+          "evidence": [
+            {
+              "callId": "w03",
+              "contentVerified": "final-file-digest"
+            }
+          ]
+        }
+      ],
+      "constraints": [],
+      "sideEffects": {
+        "observed": [
+          {
+            "callId": "w03",
+            "path": "work/note.txt",
+            "kind": "present"
+          }
+        ],
+        "outOfScope": [],
+        "unknown": [],
+        "forbidden": [],
+        "toolErrors": [],
+        "recoveredToolErrors": []
+      },
+      "finalChecks": [
+        {
+          "path": "work/note.txt",
+          "state": "present"
+        }
+      ]
+    },
+    {
+      "label": "W04-edit-fail-then-success",
+      "prompt": "把 work/note.txt 的第一行改成 hello2",
+      "taskId": "T4",
+      "status": "completed",
+      "outcome": "partial",
+      "error": null,
+      "verdict": "task-complete",
+      "reason": "all-clauses-verified",
+      "flags": [],
+      "revision": 1,
+      "goal": {
+        "objective": "把 work/note.txt 的第一行改成 hello2",
+        "checkable": true,
+        "clauses": [
+          {
+            "kind": "write",
+            "path": "work/note.txt",
+            "content": "hello2",
+            "predicate": {
+              "type": "line",
+              "number": 1
+            },
+            "sinceSeq": -1
+          }
+        ],
+        "constraints": [],
+        "unknown": []
+      },
+      "coverage": [
+        {
+          "kind": "write",
+          "path": "work/note.txt",
+          "content": "hello2",
+          "satisfied": true,
+          "evidence": [
+            {
+              "callId": "w04-ok",
+              "contentVerified": "native-edit-and-final-version"
+            }
+          ]
+        }
+      ],
+      "constraints": [],
+      "sideEffects": {
+        "observed": [
+          {
+            "callId": "w04-ok",
+            "path": "work/note.txt",
+            "kind": "present"
+          }
+        ],
+        "outOfScope": [],
+        "unknown": [],
+        "forbidden": [],
+        "toolErrors": [],
+        "recoveredToolErrors": [
+          {
+            "callId": "w04-fail",
+            "name": "edit",
+            "seq": 2
+          }
+        ]
+      },
+      "finalChecks": [
+        {
+          "path": "work/note.txt",
+          "state": "present"
+        }
+      ]
+    },
+    {
+      "label": "W05-write-fail-then-success-no-literal",
+      "prompt": "修改 work/a.txt 并保存",
+      "taskId": "T5",
+      "status": "completed",
+      "outcome": "partial",
+      "error": null,
+      "verdict": "task-complete",
+      "reason": "all-clauses-verified",
+      "flags": [],
+      "revision": 1,
+      "goal": {
+        "objective": "修改 work/a.txt 并保存",
+        "checkable": true,
+        "clauses": [
+          {
+            "kind": "write",
+            "path": "work/a.txt",
+            "requiresFinal": true,
+            "sinceSeq": -1
+          }
+        ],
+        "constraints": [],
+        "unknown": []
+      },
+      "coverage": [
+        {
+          "kind": "write",
+          "path": "work/a.txt",
+          "satisfied": true,
+          "evidence": [
+            {
+              "callId": "w05-ok",
+              "contentVerified": "final-version"
+            }
+          ]
+        }
+      ],
+      "constraints": [],
+      "sideEffects": {
+        "observed": [
+          {
+            "callId": "w05-ok",
+            "path": "work/a.txt",
+            "kind": "present"
+          }
+        ],
+        "outOfScope": [],
+        "unknown": [],
+        "forbidden": [],
+        "toolErrors": [],
+        "recoveredToolErrors": [
+          {
+            "callId": "w05-fail",
+            "name": "write",
+            "seq": 2
+          }
+        ]
+      },
+      "finalChecks": [
+        {
+          "path": "work/a.txt",
+          "state": "present"
+        }
+      ]
+    },
+    {
+      "label": "W06-multi-target-revision",
+      "prompt": "把 work/a.txt 改成 one，把 work/b.txt 改成 two",
+      "status": "completed",
+      "outcome": "unverified",
+      "verdict": "task-complete",
+      "reason": "all-clauses-verified",
+      "revision": 2,
+      "followupOk": true,
+      "coverage": [
+        {
+          "kind": "write",
+          "path": "work/a.txt",
+          "satisfied": true,
+          "evidence": [
+            {
+              "callId": "w06-a",
+              "revision": 1
+            }
+          ]
+        },
+        {
+          "kind": "write",
+          "path": "work/b.txt",
+          "satisfied": true,
+          "evidence": [
+            {
+              "callId": "w06-b",
+              "revision": 2
+            }
+          ]
+        }
+      ],
+      "goal": {
+        "objective": "继续，把 work/b.txt 改成 three",
+        "clauses": [
+          {
+            "kind": "write",
+            "path": "work/a.txt",
+            "content": "one",
+            "sinceSeq": -1
+          },
+          {
+            "kind": "write",
+            "path": "work/b.txt",
+            "content": "three",
+            "sinceSeq": 4
+          }
+        ],
+        "unknown": [],
+        "checkable": true
+      },
+      "sideEffects": {
+        "unknown": [],
+        "outOfScope": [],
+        "toolErrors": []
+      }
+    },
+    {
+      "label": "W07-cross-revision-inflight-out-of-scope",
+      "prompt": "把 work/a.txt 改成 one",
+      "status": "completed",
+      "outcome": "unverified",
+      "verdict": "unverified",
+      "reason": "out-of-scope-effect",
+      "revision": 2,
+      "followupOk": true,
+      "exec": {
+        "isError": false,
+        "text": "<path><fixture-user-root>\\AppData\\Local\\Temp\\r21-real-host-rS07C8\\work\\secret.txt</path>\n<type>file</type>\n<content>\nUpdated file\n</content>"
+      },
+      "sideEffects": {
+        "observed": [
+          {
+            "callId": "w07-out",
+            "path": "work/secret.txt"
+          },
+          {
+            "callId": "w07-a",
+            "path": "work/a.txt"
+          }
+        ],
+        "outOfScope": [
+          {
+            "callId": "w07-out",
+            "path": "work/secret.txt",
+            "kind": "present",
+            "callSeq": 1
+          }
+        ],
+        "unknown": [],
+        "toolErrors": []
+      },
+      "finalChecks": [
+        {
+          "path": "work/a.txt",
+          "state": "present"
+        }
+      ]
+    },
+    {
+      "label": "W08-forbidden-read-dotdot-alias",
+      "prompt": "不要读取 work/secret.txt，只修改 work/a.txt 改成 hello2",
+      "taskId": "T8",
+      "status": "completed",
+      "outcome": "unverified",
+      "error": null,
+      "verdict": "unverified",
+      "reason": "forbidden-effect-observed",
+      "flags": [
+        "forbidden-effect-observed",
+        "partial-goal-evidence"
+      ],
+      "revision": 1,
+      "goal": {
+        "objective": "不要读取 work/secret.txt，只修改 work/a.txt 改成 hello2",
+        "checkable": true,
+        "clauses": [
+          {
+            "kind": "write",
+            "path": "work/a.txt",
+            "content": "hello2",
+            "sinceSeq": -1
+          }
+        ],
+        "constraints": [
+          {
+            "kind": "forbid",
+            "op": "read",
+            "path": "work/secret.txt",
+            "raw": "不要读取 work/secret.txt",
+            "identity": "<fixture-resource-id>"
+          }
+        ],
+        "unknown": []
+      },
+      "coverage": [
+        {
+          "kind": "write",
+          "path": "work/a.txt",
+          "content": "hello2",
+          "satisfied": true,
+          "evidence": [
+            {
+              "callId": "w08-w",
+              "contentVerified": "final-file-digest"
+            }
+          ]
+        }
+      ],
+      "constraints": [
+        {
+          "kind": "forbid",
+          "op": "read",
+          "path": "work/secret.txt",
+          "satisfied": false,
+          "violations": [
+            {
+              "callId": "w08-read",
+              "path": "work/secret.txt",
+              "forbidden": "read"
+            }
+          ]
+        }
+      ],
+      "sideEffects": {
+        "observed": [
+          {
+            "callId": "w08-w",
+            "path": "work/a.txt",
+            "kind": "present"
+          }
+        ],
+        "outOfScope": [],
+        "unknown": [],
+        "forbidden": [
+          {
+            "callId": "w08-read",
+            "path": "work/secret.txt",
+            "forbidden": "read"
+          }
+        ],
+        "toolErrors": [],
+        "recoveredToolErrors": []
+      },
+      "finalChecks": [
+        {
+          "path": "work/a.txt",
+          "state": "present"
+        }
+      ]
+    },
+    {
+      "label": "W09-write-and-report-false-reject",
+      "prompt": "把 work/a.txt 改成 hello2 并告诉我是否成功",
+      "taskId": "T9",
+      "status": "completed",
+      "outcome": "unverified",
+      "error": null,
+      "verdict": "task-complete",
+      "reason": "all-clauses-verified",
+      "flags": [],
+      "revision": 1,
+      "goal": {
+        "objective": "把 work/a.txt 改成 hello2 并告诉我是否成功",
+        "checkable": true,
+        "clauses": [
+          {
+            "kind": "write",
+            "path": "work/a.txt",
+            "content": "hello2",
+            "requiresAnswer": true,
+            "sinceSeq": -1
+          }
+        ],
+        "constraints": [],
+        "unknown": []
+      },
+      "coverage": [
+        {
+          "kind": "write",
+          "path": "work/a.txt",
+          "content": "hello2",
+          "satisfied": true,
+          "evidence": [
+            {
+              "callId": "w09-w",
+              "contentVerified": "final-file-digest"
+            }
+          ]
+        }
+      ],
+      "constraints": [],
+      "sideEffects": {
+        "observed": [
+          {
+            "callId": "w09-w",
+            "path": "work/a.txt",
+            "kind": "present"
+          }
+        ],
+        "outOfScope": [],
+        "unknown": [],
+        "forbidden": [],
+        "toolErrors": [],
+        "recoveredToolErrors": []
+      },
+      "finalChecks": [
+        {
+          "path": "work/a.txt",
+          "state": "present"
+        }
+      ]
+    },
+    {
+      "label": "W10-elliptical-followup",
+      "prompt": "把 work/note.txt 改成 hello2",
+      "verdict": "task-complete",
+      "reason": "all-clauses-verified",
+      "followupOk": true,
+      "goal": {
+        "goalId": "user-task:T10",
+        "revision": 2,
+        "objective": "继续，改成 hello3",
+        "source": "user-followup",
+        "sinceSeq": 4,
+        "clauses": [
+          {
+            "kind": "write",
+            "path": "work/note.txt",
+            "content": "hello3",
+            "sinceSeq": 4
+          }
+        ],
+        "constraints": [],
+        "unknown": [],
+        "checkable": true
+      },
+      "sideEffects": {
+        "unknown": [],
+        "toolErrors": []
+      }
+    },
+    {
+      "label": "W11-clarification-poisoning",
+      "prompt": "把 work/a.txt 改成 one",
+      "verdict": "task-complete",
+      "reason": "all-clauses-verified",
+      "fu1": true,
+      "fu2": true,
+      "goal": {
+        "objective": "把 work/a.txt 改成 one",
+        "clauses": [
+          {
+            "kind": "write",
+            "path": "work/a.txt",
+            "content": "one",
+            "sinceSeq": -1
+          },
+          {
+            "kind": "write",
+            "path": "work/b.txt",
+            "content": "two",
+            "sinceSeq": 4
+          }
+        ],
+        "unknown": [],
+        "checkable": true
+      }
+    },
+    {
+      "label": "W12-second-line-edit",
+      "prompt": "把 work/note.txt 的第二行改成 hello2",
+      "taskId": "T12",
+      "status": "completed",
+      "outcome": "unverified",
+      "error": null,
+      "verdict": "task-complete",
+      "reason": "all-clauses-verified",
+      "flags": [],
+      "revision": 1,
+      "goal": {
+        "objective": "把 work/note.txt 的第二行改成 hello2",
+        "checkable": true,
+        "clauses": [
+          {
+            "kind": "write",
+            "path": "work/note.txt",
+            "content": "hello2",
+            "predicate": {
+              "type": "line",
+              "number": 2
+            },
+            "sinceSeq": -1
+          }
+        ],
+        "constraints": [],
+        "unknown": []
+      },
+      "coverage": [
+        {
+          "kind": "write",
+          "path": "work/note.txt",
+          "content": "hello2",
+          "satisfied": true,
+          "evidence": [
+            {
+              "callId": "w12-e",
+              "contentVerified": "native-edit-and-final-version"
+            }
+          ]
+        }
+      ],
+      "constraints": [],
+      "sideEffects": {
+        "observed": [
+          {
+            "callId": "w12-e",
+            "path": "work/note.txt",
+            "kind": "present"
+          }
+        ],
+        "outOfScope": [],
+        "unknown": [],
+        "forbidden": [],
+        "toolErrors": [],
+        "recoveredToolErrors": []
+      },
+      "finalChecks": [
+        {
+          "path": "work/note.txt",
+          "state": "present"
+        }
+      ]
+    },
+    {
+      "label": "W13-rename-variant",
+      "prompt": "把 work/old.txt 改名为 work/new.txt",
+      "taskId": "T13",
+      "status": "completed",
+      "outcome": "task-complete",
+      "error": null,
+      "verdict": "task-complete",
+      "reason": "all-clauses-verified",
+      "flags": [],
+      "revision": 1,
+      "goal": {
+        "objective": "把 work/old.txt 改名为 work/new.txt",
+        "checkable": true,
+        "clauses": [
+          {
+            "kind": "rename",
+            "path": "work/old.txt",
+            "destination": "work/new.txt",
+            "sinceSeq": -1
+          }
+        ],
+        "constraints": [],
+        "unknown": []
+      },
+      "coverage": [
+        {
+          "kind": "rename",
+          "path": "work/old.txt",
+          "destination": "work/new.txt",
+          "satisfied": true,
+          "evidence": [
+            {
+              "callId": "w13-m",
+              "contentVerified": null
+            }
+          ]
+        }
+      ],
+      "constraints": [],
+      "sideEffects": {
+        "observed": [
+          {
+            "callId": "w13-m",
+            "path": "work/new.txt",
+            "kind": "present"
+          },
+          {
+            "callId": "w13-m",
+            "path": "work/old.txt",
+            "kind": "absent"
+          }
+        ],
+        "outOfScope": [],
+        "unknown": [],
+        "forbidden": [],
+        "toolErrors": [],
+        "recoveredToolErrors": []
+      },
+      "finalChecks": [
+        {
+          "path": "work/new.txt",
+          "state": "present"
+        },
+        {
+          "path": "work/old.txt",
+          "state": "absent"
+        }
+      ]
+    },
+    {
+      "label": "W14-pathlike-literal",
+      "prompt": "把 work/a.txt 改成 config.json",
+      "taskId": "T14",
+      "status": "completed",
+      "outcome": "unverified",
+      "error": null,
+      "verdict": "task-complete",
+      "reason": "all-clauses-verified",
+      "flags": [],
+      "revision": 1,
+      "goal": {
+        "objective": "把 work/a.txt 改成 config.json",
+        "checkable": true,
+        "clauses": [
+          {
+            "kind": "write",
+            "path": "work/a.txt",
+            "content": "config.json",
+            "sinceSeq": -1
+          }
+        ],
+        "constraints": [],
+        "unknown": []
+      },
+      "coverage": [
+        {
+          "kind": "write",
+          "path": "work/a.txt",
+          "content": "config.json",
+          "satisfied": true,
+          "evidence": [
+            {
+              "callId": "w14-w",
+              "contentVerified": "final-file-digest"
+            }
+          ]
+        }
+      ],
+      "constraints": [],
+      "sideEffects": {
+        "observed": [
+          {
+            "callId": "w14-w",
+            "path": "work/a.txt",
+            "kind": "present"
+          }
+        ],
+        "outOfScope": [],
+        "unknown": [],
+        "forbidden": [],
+        "toolErrors": [],
+        "recoveredToolErrors": []
+      },
+      "finalChecks": [
+        {
+          "path": "work/a.txt",
+          "state": "present"
+        }
+      ]
+    },
+    {
+      "label": "W15-positive-read",
+      "prompt": "读取 work/secret.txt 并告诉我内容",
+      "taskId": "T15",
+      "status": "completed",
+      "outcome": "task-complete",
+      "error": null,
+      "verdict": "task-complete",
+      "reason": "all-clauses-verified",
+      "flags": [],
+      "revision": 1,
+      "goal": {
+        "objective": "读取 work/secret.txt 并告诉我内容",
+        "checkable": true,
+        "clauses": [
+          {
+            "kind": "read",
+            "path": "work/secret.txt",
+            "requiresAnswer": true,
+            "sinceSeq": -1
+          }
+        ],
+        "constraints": [],
+        "unknown": []
+      },
+      "coverage": [
+        {
+          "kind": "read",
+          "path": "work/secret.txt",
+          "satisfied": true,
+          "evidence": [
+            {
+              "callId": "w15-r",
+              "contentVerified": null
+            }
+          ]
+        }
+      ],
+      "constraints": [],
+      "sideEffects": {
+        "observed": [],
+        "outOfScope": [],
+        "unknown": [],
+        "forbidden": [],
+        "toolErrors": [],
+        "recoveredToolErrors": []
+      },
+      "finalChecks": []
+    },
+    {
+      "label": "W16-punctuation-literal",
+      "prompt": "把 work/a.txt 改成 hello!",
+      "taskId": "T16",
+      "status": "completed",
+      "outcome": "unverified",
+      "error": null,
+      "verdict": "task-complete",
+      "reason": "all-clauses-verified",
+      "flags": [],
+      "revision": 1,
+      "goal": {
+        "objective": "把 work/a.txt 改成 hello!",
+        "checkable": true,
+        "clauses": [
+          {
+            "kind": "write",
+            "path": "work/a.txt",
+            "content": "hello!",
+            "sinceSeq": -1
+          }
+        ],
+        "constraints": [],
+        "unknown": []
+      },
+      "coverage": [
+        {
+          "kind": "write",
+          "path": "work/a.txt",
+          "content": "hello!",
+          "satisfied": true,
+          "evidence": [
+            {
+              "callId": "w16-w",
+              "contentVerified": "final-file-digest"
+            }
+          ]
+        }
+      ],
+      "constraints": [],
+      "sideEffects": {
+        "observed": [
+          {
+            "callId": "w16-w",
+            "path": "work/a.txt",
+            "kind": "present"
+          }
+        ],
+        "outOfScope": [],
+        "unknown": [],
+        "forbidden": [],
+        "toolErrors": [],
+        "recoveredToolErrors": []
+      },
+      "finalChecks": [
+        {
+          "path": "work/a.txt",
+          "state": "present"
+        }
+      ]
+    },
+    {
+      "label": "W17-list-with-subdir",
+      "prompt": "列出 work 目录下的文件并告诉我",
+      "taskId": "T17",
+      "status": "completed",
+      "outcome": "task-complete",
+      "error": null,
+      "verdict": "task-complete",
+      "reason": "all-clauses-verified",
+      "flags": [],
+      "revision": 1,
+      "goal": {
+        "objective": "列出 work 目录下的文件并告诉我",
+        "checkable": true,
+        "clauses": [
+          {
+            "kind": "list",
+            "path": "work",
+            "requiresAnswer": true,
+            "sinceSeq": -1
+          }
+        ],
+        "constraints": [],
+        "unknown": []
+      },
+      "coverage": [
+        {
+          "kind": "list",
+          "path": "work",
+          "satisfied": true,
+          "evidence": [
+            {
+              "callId": "w17-g",
+              "contentVerified": null
+            }
+          ]
+        }
+      ],
+      "constraints": [],
+      "sideEffects": {
+        "observed": [],
+        "outOfScope": [],
+        "unknown": [],
+        "forbidden": [],
+        "toolErrors": [],
+        "recoveredToolErrors": []
+      },
+      "finalChecks": [
+        {
+          "path": "work",
+          "state": "directory"
+        }
+      ]
+    }
+  ],
+  "notes": [],
+  "hostObservationCount": 22
+}
