@@ -188,6 +188,10 @@ export class ChatBridge {
     asyncTasks;
     /** R18-D02 Phase A: injected default-off native metering shadow (never own values). */
     nativeMeteringShadow = null;
+    /** R20-D02: bounded parent/child metadata for unmapped subagent sessions; hashed rows only. */
+    _sessionParents = new Map();
+    _subagentAgents = new Map();
+    _subagentStreamsByChat = new Map();
     recovery;
     streamEventOff;
     constructor(deps) {
@@ -223,6 +227,7 @@ export class ChatBridge {
             onChatRemoved: chat => {
                 this.foregroundUsage?.forget(chat.chatId);
                 try { this.resolvedNativeMeteringShadow()?.forget(chat.chatId); } catch { /* shadow-only */ }
+                try { this._forgetSubagentShadowStreams(chat.chatId); } catch { /* shadow-only */ }
                 if (chat.chatId.startsWith('private:')) this._qqIngressFence?.forget(chat.chatId.slice(8));
                 this._disposeOwnerAgreementTool(chat.agent?.ctx);
                 this.stopTyping(chat);
@@ -740,6 +745,9 @@ export class ChatBridge {
         this.stopping = true;
         this.foregroundUsage?.dispose();
         try { this.resolvedNativeMeteringShadow()?.dispose(); } catch { /* shadow-only */ }
+        if (this._sessionParents instanceof Map) this._sessionParents.clear();
+        if (this._subagentAgents instanceof Map) this._subagentAgents.clear();
+        if (this._subagentStreamsByChat instanceof Map) this._subagentStreamsByChat.clear();
         this._qqIngressFence?.clear();
         this._disposeAllOwnerAgreementTools();
         if (this.sessionEventOff !== undefined) {
@@ -2063,6 +2071,91 @@ export class ChatBridge {
             log: (level, message) => this.deps.log(level, message),
         };
     }
+    /** Track trusted session header parent metadata in memory (bounded; never emitted). */
+    _rememberSessionParent(session) {
+        if (!(this._sessionParents instanceof Map)) this._sessionParents = new Map();
+        const id = session && typeof session.id === 'string' ? session.id : null;
+        const header = session && typeof session.header === 'object' && session.header !== null ? session.header : null;
+        if (!id || !header) return;
+        const parent = typeof header.parentSession === 'string' && header.parentSession.length > 0 ? header.parentSession : null;
+        if (parent === null) return;
+        if (!this._sessionParents.has(id) && this._sessionParents.size >= 512) {
+            const oldest = this._sessionParents.keys().next().value;
+            if (oldest !== undefined) this._sessionParents.delete(oldest);
+        }
+        this._sessionParents.set(id, parent);
+    }
+    _isSubagentSession(session) {
+        const header = session && typeof session.header === 'object' && session.header !== null ? session.header : null;
+        if (!header) return false;
+        return header.origin === 'subagent'
+            || (Number.isSafeInteger(header.delegationDepth) && header.delegationDepth > 0);
+    }
+    _parentChatIdForSubagent(session) {
+        const header = session && typeof session.header === 'object' && session.header !== null ? session.header : null;
+        let id = header && typeof header.parentSession === 'string' && header.parentSession.length > 0 ? header.parentSession : null;
+        const seen = new Set();
+        for (let depth = 0; depth < 16 && typeof id === 'string' && id.length > 0 && !seen.has(id); depth += 1) {
+            seen.add(id);
+            const mapped = this.bySession.get(id);
+            if (typeof mapped === 'string') return mapped;
+            id = this._sessionParents instanceof Map ? (this._sessionParents.get(id) ?? null) : null;
+        }
+        return null;
+    }
+    _forgetSubagentShadowStreams(chatId) {
+        const shadow = this.resolvedNativeMeteringShadow();
+        const streams = this._subagentStreamsByChat instanceof Map ? this._subagentStreamsByChat.get(chatId) : undefined;
+        if (!streams) return;
+        for (const key of streams) {
+            try { shadow?.forget?.(key); } catch { /* shadow-only */ }
+            this._subagentAgents.delete(key);
+        }
+        this._subagentStreamsByChat.delete(chatId);
+    }
+    /** R20-D02: route unmapped subagent sessions to their own shadow stream; never into a parent chat stream. */
+    _observeUnmappedSubagentShadow(session, event) {
+        const shadow = this.resolvedNativeMeteringShadow();
+        if (!shadow || typeof shadow.observe !== 'function') return false;
+        if (!session || typeof session.id !== 'string' || session.id.length === 0) return false;
+        if (!this._isSubagentSession(session)) return false;
+        if (!(this._subagentAgents instanceof Map)) this._subagentAgents = new Map();
+        if (!(this._subagentStreamsByChat instanceof Map)) this._subagentStreamsByChat = new Map();
+        const streamKey = 'subagent:' + session.id;
+        const parentChatId = this._parentChatIdForSubagent(session);
+        let agent = this._subagentAgents.get(streamKey);
+        if (!agent) {
+            if (this._subagentAgents.size >= 256) {
+                const oldest = this._subagentAgents.keys().next().value;
+                if (oldest !== undefined) this._subagentAgents.delete(oldest);
+            }
+            agent = { subagent: true };
+            this._subagentAgents.set(streamKey, agent);
+        }
+        if (parentChatId !== null) {
+            let set = this._subagentStreamsByChat.get(parentChatId);
+            if (!set) {
+                if (this._subagentStreamsByChat.size >= 256) {
+                    const oldest = this._subagentStreamsByChat.keys().next().value;
+                    if (oldest !== undefined) this._subagentStreamsByChat.delete(oldest);
+                }
+                set = new Set();
+                this._subagentStreamsByChat.set(parentChatId, set);
+            }
+            set.add(streamKey);
+        }
+        shadow.observe(streamKey, {
+            account: String(this.deps.connection?.selfId ?? ''),
+            generation: this.deps.connection?.accountGeneration,
+            connected: this.deps.connection?.connected === true,
+            session,
+            agent,
+            role: 'subagent',
+            key: streamKey,
+            ...(parentChatId !== null ? { chat: parentChatId } : {}),
+        }, event);
+        return true;
+    }
     /** Resolve the injected shadow without creating one or touching config. */
     resolvedNativeMeteringShadow() {
         return this.nativeMeteringShadow ?? this.deps?.nativeMeteringShadow ?? null;
@@ -2117,8 +2210,14 @@ export class ChatBridge {
             return;
         // 独立后台任务会话不在 chat 映射里；先交给 /task 执行器收集结果。
         this.asyncTasks?.onSessionEvent(session.id, event);
+        try { this._rememberSessionParent(session); } catch { /* shadow-only metadata */ }
         const chatId = this.bySession.get(session.id);
         if (chatId === undefined) {
+            // R20-D02: subagent sessions are independent host sessions and are
+            // never present in the QQ bySession map. Feed their own shadow stream
+            // from trusted session header metadata before the chat-map early exit;
+            // they are classified as `subagent` and never added to a parent chat.
+            try { this._observeUnmappedSubagentShadow(session, event); } catch { /* shadow-only */ }
             // pipeline-hooks.md #20: non-QQ sessions (web/host) ride this same bus;
             // keep the early exit visible at debug without emitting any trace.
             this.deps.log('debug', 'session 事件早退：无 chat 映射（session=' + session.id + ' type=' + String(event.type) + '）');

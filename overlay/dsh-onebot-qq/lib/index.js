@@ -36,6 +36,12 @@ let configureNapcatApi;
 let DEFAULT_NAPCAT_API_ALLOW;
 let resolveUserQuestions;
 let releaseStaleOnebotFibers;
+let NativeMeteringShadow;
+let loadNativeTokenMeterClient;
+let PROJECTION_KEY;
+let createNativeMeteringShadowAssemblyImpl;
+let isNativeMeteringShadowRequestedImpl;
+let resolveNativeMeteringRuntimeRootImpl;
 try {
     ;
     ({ default: z } = await import('@deepseek-ai/schemastery'));
@@ -51,6 +57,9 @@ try {
     ({ configureNapcatApi, DEFAULT_NAPCAT_API_ALLOW } = await import('./napcat-api.js'));
     ({ resolveUserQuestions } = await import('./ask-tool.js'));
     ({ releaseStaleOnebotFibers } = await import('./reload-doctor.js'));
+    // R20-D02: default-off native metering assembly; loads @deepseek-ai/dsh-token-meter/client
+    // only when an isolated environment explicitly opts in via env/helper options.
+    ({ NativeMeteringShadow, loadNativeTokenMeterClient, PROJECTION_KEY, createNativeMeteringShadowAssembly: createNativeMeteringShadowAssemblyImpl, isNativeMeteringShadowRequested: isNativeMeteringShadowRequestedImpl, resolveNativeMeteringRuntimeRoot: resolveNativeMeteringRuntimeRootImpl } = await import('./native-metering-shadow.js'));
 }
 catch (error) {
     console.error('[dsh-onebot] 挂载失败：peer 依赖解析失败或关键模块缺失 —— 部署副本必须带完整 node_modules 链接集（scripts/link-host.sh 产物），只复制 lib/ 不够。原始错误：' + (error instanceof Error ? error.message : String(error)));
@@ -439,6 +448,29 @@ export function logMetaEvent(selfId, event, minLevel = 'info') {
         return;
     console.log('[dsh-onebot] meta event; bot QQ: ' + selfId + '; ' + metaType);
 }
+/** Explicit isolated opt-in only: no production config key and default off. */
+export function isNativeMeteringShadowRequested(env = process.env) {
+    return typeof isNativeMeteringShadowRequestedImpl === 'function'
+        ? isNativeMeteringShadowRequestedImpl(env)
+        : false;
+}
+export function resolveNativeMeteringRuntimeRoot(env = process.env) {
+    return typeof resolveNativeMeteringRuntimeRootImpl === 'function'
+        ? resolveNativeMeteringRuntimeRootImpl(env)
+        : null;
+}
+/**
+ * Build the real DSH rc.5 native metering shadow for isolated host verification.
+ * Default returns null. Enable only with { enabled: true } or the explicit
+ * isolated environment flag XIAOMAN_NATIVE_METERING_SHADOW=1 plus
+ * DSH_RUNTIME_ROOT pointing at an installed 0.3.0-rc.5 runtime. Uses the public
+ * @deepseek-ai/dsh-token-meter/client export and ctx.sessionProjections read.
+ */
+export function createNativeMeteringShadowAssembly(ctx, options = {}) {
+    return typeof createNativeMeteringShadowAssemblyImpl === 'function'
+        ? createNativeMeteringShadowAssemblyImpl(ctx, options)
+        : null;
+}
 /** Mount the plugin. */
 export function apply(ctx, config) {
     // D4a: honor the deprecated config names before any consumer reads them.
@@ -613,6 +645,8 @@ export function apply(ctx, config) {
         outboundDefenseEnabled: config.outboundDefenseEnabled,
         asideOnlySilentEnabled: config.asideOnlySilentEnabled,
     };
+    // R20-D02: explicit isolated assembly only; default env absent leaves this null.
+    const nativeMeteringShadow = createNativeMeteringShadowAssembly(ctx, { log });
     // 是否需要先回一句、让不让对方等，由主模型结合当前消息自行决定；
     // 插件不再用独立轻量模型评估处理时长，也不按固定条件补发任务回执。
     const bridge = new ChatBridge({
@@ -758,6 +792,8 @@ export function apply(ctx, config) {
             inject: injectChannel,
         },
         policy,
+        // R20-D02: default-off shadow instance; null unless isolated env opted in.
+        nativeMeteringShadow,
         // W1/T5 health: the config snapshot is redacted at the source — secrets
         // (token/password/apikey…) never leave this closure in the clear.
         configSnapshot: () => redactIdentityConfig(config),

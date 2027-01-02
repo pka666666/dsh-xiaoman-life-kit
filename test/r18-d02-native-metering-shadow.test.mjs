@@ -234,7 +234,7 @@ test('session analysis separates provable turns, projection, compaction, auxilia
   assert.equal(analysis.session.hasParent, true)
   assert.match(analysis.session.sessionRef, /^[0-9a-f]{12}$/)
   assert.equal(analysis.session.inheritedEventCount, 1)
-  assert.equal(analysis.session.inheritedTurnPrefix, 1)
+  assert.equal(analysis.session.inheritedTurnPrefix, 0, 'one inherited event only starts turn 1; no complete turn lies wholly inside the prefix')
   assert.equal(analysis.turns.length, 1)
   assert.equal(analysis.turns[0].kind, 'native-turn-usage')
   assert.equal(analysis.turns[0].coverage, TURN_COVERAGE)

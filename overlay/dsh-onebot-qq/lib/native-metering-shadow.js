@@ -296,9 +296,18 @@ function sanitizeHeader(header, sessionId) {
         origin,
         delegationDepth: depth,
         hasParent: typeof header?.parentSession === 'string' && header.parentSession.length > 0,
+        parentSessionRef: typeof header?.parentSession === 'string' && header.parentSession.length > 0
+            ? hashSessionRef(header.parentSession) : null,
         agentPreset: preset,
         subagent: origin === 'subagent' || (depth !== null && depth > 0),
     };
+}
+
+function parentSessionRefOf(scope) {
+    const header = isObject(scope?.session?.header) ? scope.session.header : null;
+    const parent = header && typeof header.parentSession === 'string' && header.parentSession.length > 0
+        ? header.parentSession : null;
+    return parent === null ? null : hashSessionRef(parent);
 }
 
 function resolveCategory(role, subagent) {
@@ -351,7 +360,7 @@ function bindingValid(scope) {
  * Build one turn row from a sanitized turn slice. Native deriveTurnTokenUsage is
  * the only source of provable usage; projection deltas are never substituted.
  */
-function evaluateTurnRow({ slice, turn, sessionRef, category, closed, interrupted = false, outcome = 'unknown', deriveTurnTokenUsage }) {
+function evaluateTurnRow({ slice, turn, sessionRef, category, closed, interrupted = false, outcome = 'unknown', deriveTurnTokenUsage, parentSessionRef = null }) {
     const stats = attemptStats(slice);
     const retries = countType(slice, 'llm/retry');
     const row = {
@@ -366,6 +375,7 @@ function evaluateTurnRow({ slice, turn, sessionRef, category, closed, interrupte
         outcome,
         retries,
         attempts: stats,
+        ...(parentSessionRef ? { parentSessionRef } : {}),
         ...COST_FIELDS,
     };
     if (closed) {
@@ -426,7 +436,7 @@ export function normalizeCompactionUsage(sample) {
     return usage;
 }
 
-function compactionRow(event, index, sessionRef, category) {
+function compactionRow(event, index, sessionRef, category, parentSessionRef = null) {
     const route = normalizeRoute({ provider: event?.data?.provider, model: event?.data?.model });
     const usage = normalizeCompactionUsage(event?.data?.usage);
     if (usage !== null) {
@@ -439,6 +449,7 @@ function compactionRow(event, index, sessionRef, category) {
             status: 'provable',
             usage,
             reason: null,
+            ...(parentSessionRef ? { parentSessionRef } : {}),
             ...(route ? { routes: [route] } : {}),
             ...COST_FIELDS,
         };
@@ -453,6 +464,7 @@ function compactionRow(event, index, sessionRef, category) {
         status: 'unknown',
         usage: null,
         reason: hasUsage ? 'compaction-usage-invalid' : 'compaction-usage-missing',
+        ...(parentSessionRef ? { parentSessionRef } : {}),
         ...(route ? { routes: [route] } : {}),
         ...COST_FIELDS,
     };
@@ -543,8 +555,9 @@ export function analyzeSessionEvents({
     }
     const session = sanitizeHeader(header, sessionId);
     const category = resolveCategory(role, session.subagent);
-    const sanitized = events.map(sanitizeEvent).filter(Boolean);
+    const sanitized = [];
     const turns = [];
+    const turnRanges = [];
     const compaction = [];
     let titleLlmRequests = 0;
     let webSearchLlmRequests = 0;
@@ -552,7 +565,8 @@ export function analyzeSessionEvents({
     const unattributed = { assistantEvents: 0, withUsage: 0, withoutUsage: 0 };
     let open = null;
 
-    const closeTurn = (slice, turn, { closed, interrupted = false, outcome = 'unknown' }) => {
+    const closeTurn = (slice, turn, { closed, interrupted = false, outcome = 'unknown', startIndex = -1, endIndex = -1 }) => {
+        turnRanges.push({ startIndex, endIndex });
         turns.push(evaluateTurnRow({
             slice,
             turn,
@@ -562,12 +576,16 @@ export function analyzeSessionEvents({
             interrupted,
             outcome,
             deriveTurnTokenUsage,
+            parentSessionRef: session.parentSessionRef,
         }));
     };
 
-    for (const event of sanitized) {
+    for (let index = 0; index < events.length; index += 1) {
+        const event = sanitizeEvent(events[index]);
+        if (!event) continue;
+        sanitized.push(event);
         if (event.type === 'compaction/summary') {
-            const row = compactionRow(event, compaction.length + 1, session.sessionRef, category);
+            const row = compactionRow(event, compaction.length + 1, session.sessionRef, category, session.parentSessionRef);
             if (row.status === 'unknown') compactionUnknown += 1;
             compaction.push(row);
             continue;
@@ -578,15 +596,20 @@ export function analyzeSessionEvents({
             continue;
         }
         if (event.type === 'turn/start') {
-            if (open) closeTurn(open.slice, open.turn, { closed: false, interrupted: true });
-            open = { turn: event.data?.turn, slice: [event] };
+            if (open) closeTurn(open.slice, open.turn, {
+                closed: false, interrupted: true, startIndex: open.startIndex, endIndex: open.endIndex,
+            });
+            open = { turn: event.data?.turn, slice: [event], startIndex: index, endIndex: index };
             continue;
         }
         if (event.type === 'turn/end') {
             if (open) {
                 open.slice.push(event);
+                open.endIndex = index;
                 const outcome = normalizeOutcome(event.data?.reason?.kind);
-                closeTurn(open.slice, open.turn, { closed: true, outcome });
+                closeTurn(open.slice, open.turn, {
+                    closed: true, outcome, startIndex: open.startIndex, endIndex: open.endIndex,
+                });
                 open = null;
             }
             continue;
@@ -600,17 +623,23 @@ export function analyzeSessionEvents({
             continue;
         }
         open.slice.push(event);
+        open.endIndex = index;
     }
-    if (open) closeTurn(open.slice, open.turn, { closed: false });
+    if (open) closeTurn(open.slice, open.turn, {
+        closed: false, startIndex: open.startIndex, endIndex: open.endIndex,
+    });
 
     const projection = projectionSnapshot === undefined
         ? defaultProjectionRecord({ sessionRef: session.sessionRef, category, source: projectionSource, reason: 'projection-unavailable' })
         : projectionRowFromSnapshot(projectionSnapshot, { sessionRef: session.sessionRef, category, source: projectionSource, projectionKey });
 
-    // Inherited prefix marker helps consumers avoid double-attributing fork seeds;
-    // native projection/turn folds still cover the complete log.
+    // Inherited prefix marker is derived from raw event intervals: a turn belongs
+    // to the inherited fork seed only when its whole [start,end] range is inside
+    // the first inheritedEventCount raw events. A partially copied turn is never
+    // reported as inherited. Native projection/turn folds still cover the log.
     const inheritedTurns = isCount(inheritedEventCount) && inheritedEventCount > 0
-        ? Math.min(turns.length, inheritedEventCount) : 0;
+        ? turnRanges.filter(range => range.startIndex >= 0 && range.endIndex >= range.startIndex
+            && range.endIndex < inheritedEventCount).length: 0;
 
     return {
         kind: 'native-session-analysis',
@@ -682,22 +711,33 @@ export function summarizeTurnRows(rows) {
 /** Build a task-session view: provable turn subtotal + explicit completeness; never projection as task usage. */
 export function buildTaskSessionUsage(analysis, { category = 'background-task' } = {}) {
     const summary = summarizeTurnRows(analysis?.turns ?? []);
-    const complete = analysis?.status === 'ok'
+    const status = typeof analysis?.status === 'string' ? analysis.status : 'unknown';
+    const empty = status === 'ok' && summary.samples === 0;
+    const complete = status === 'ok'
+        && summary.samples > 0
         && summary.unknownTurns === 0
         && summary.provableTurns === summary.samples
         && analysis?.tornTail !== true;
+    const completenessReason = complete ? null
+        : status !== 'ok' ? (typeof analysis?.reason === 'string' ? analysis.reason : 'analysis-unavailable')
+            : analysis?.tornTail === true ? 'torn-tail'
+                : summary.samples === 0 ? 'no-turns'
+                    : summary.unknownTurns > 0 ? 'unknown-turns-present'
+                        : 'incomplete';
     return {
         kind: 'task-session-usage',
         schema: NATIVE_SHADOW_SCHEMA,
         category: analysis?.category === 'subagent' ? 'subagent' : category,
         sessionRef: analysis?.session?.sessionRef ?? null,
         complete,
+        empty,
+        completenessReason,
         provableTurns: summary.provableTurns,
         unknownTurns: summary.unknownTurns,
         unknownReasons: summary.unknownReasons,
         provableSubtotal: summary.provableSubtotal,
         sessionCumulativeSeparate: analysis?.sessionProjection ?? null,
-        note: 'provableSubtotal covers complete provable turns only; sessionCumulativeSeparate is never task usage',
+        note: 'complete requires at least one provable turn and no unknown/torn turns; empty events are never complete and usage remains null, not zero; provableSubtotal covers complete provable turns only; sessionCumulativeSeparate is never task usage',
         cost: null,
         costStatus: 'price-not-provided-by-dsh',
     };
@@ -743,6 +783,79 @@ export function loadNativeTokenMeterClient({ runtimeRoot } = {}) {
         version: manifest.version,
         deriveTurnTokenUsage: client.deriveTurnTokenUsage,
     });
+}
+
+const NATIVE_METERING_SHADOW_ENV = 'XIAOMAN_NATIVE_METERING_SHADOW';
+/** Explicit isolated opt-in only: no production config key and default off. */
+export function isNativeMeteringShadowRequested(env = process.env) {
+    return env?.[NATIVE_METERING_SHADOW_ENV] === '1'
+        || env?.XIAOMAN_DSH_NATIVE_METERING_SHADOW === '1'
+        || env?.DSH_NATIVE_METERING_SHADOW === '1';
+}
+
+export function resolveNativeMeteringRuntimeRoot(env = process.env) {
+    const root = env?.DSH_RUNTIME_ROOT ?? env?.XIAOMAN_DSH_RUNTIME_ROOT ?? '';
+    return typeof root === 'string' && root.trim() !== '' ? root.trim() : null;
+}
+
+/**
+ * Build the real DSH rc.5 native metering shadow for isolated host verification.
+ * Default returns null. Enable only with { enabled: true } or the explicit
+ * isolated environment flag XIAOMAN_NATIVE_METERING_SHADOW=1 plus
+ * DSH_RUNTIME_ROOT pointing at an installed 0.3.0-rc.5 runtime. Uses the public
+ * @deepseek-ai/dsh-token-meter/client export and ctx.sessionProjections read.
+ */
+export function createNativeMeteringShadowAssembly(ctx, { env = process.env, enabled, runtimeRoot, log = () => {} } = {}) {
+    const requested = enabled === true || (enabled !== false && isNativeMeteringShadowRequested(env));
+    if (!requested) return null;
+    const root = typeof runtimeRoot === 'string' && runtimeRoot.trim() !== '' ? runtimeRoot.trim() : resolveNativeMeteringRuntimeRoot(env);
+    if (root === null) {
+        log('warn', 'native metering shadow requested but DSH_RUNTIME_ROOT is missing; staying disabled');
+        return null;
+    }
+    try {
+        const client = loadNativeTokenMeterClient({ runtimeRoot: root });
+        const resolveProjections = source => {
+            if (!source || typeof source !== 'object') return null;
+            const candidates = [source];
+            try {
+                const parent = source.ctx;
+                if (parent && typeof parent === 'object' && parent !== source) candidates.push(parent);
+            } catch { /* scoped context .ctx needs inject; get() below still works */ }
+            for (const candidate of candidates) {
+                try {
+                    if (typeof candidate.get === 'function') {
+                        const viaGet = candidate.get('sessionProjections');
+                        if (viaGet && typeof viaGet.getProjections === 'function') return viaGet;
+                    }
+                } catch { /* scoped ctx property reads require inject; ctx.get remains available */ }
+                try {
+                    const direct = candidate.sessionProjections;
+                    if (direct && typeof direct.getProjections === 'function') return direct;
+                } catch { /* projection lookup is best effort */ }
+            }
+            return null;
+        };
+        const readProjection = ({ agent, session } = {}) => {
+            if (!session || typeof session !== 'object') return null;
+            const service = resolveProjections(agent) ?? resolveProjections(ctx);
+            if (!service) return null;
+            try {
+                const snapshot = service.getProjections(session, [PROJECTION_KEY]);
+                return snapshot && typeof snapshot === 'object' ? snapshot : null;
+            } catch { return null; }
+        };
+        const shadow = new NativeMeteringShadow({
+            enabled: true,
+            deriveTurnTokenUsage: client.deriveTurnTokenUsage,
+            readProjection,
+        });
+        log('info', 'native metering shadow enabled (isolated explicit opt-in, rc.5 client ' + client.version + ')');
+        return shadow;
+    } catch {
+        log('warn', 'native metering shadow unavailable: rc.5 client/projection assembly failed; staying disabled');
+        return null;
+    }
 }
 
 /** Life host-model-call remains the existing producer-observed single source; never copied into sessions. */
@@ -802,7 +915,15 @@ export async function analyzePersistedSession({
         } catch {
             projectionSnapshot = null;
         } finally {
-            try { observation?.dispose?.(); } catch { /* observation cleanup is best effort */ }
+            // DSH rc.5 SessionObservation implements only [Symbol.dispose] (no .dispose method).
+            // Release exactly once through the real disposable protocol; keep .dispose fallback for older doubles.
+            try {
+                if (observation !== null && observation !== undefined) {
+                    const symbolDispose = observation[Symbol.dispose];
+                    if (typeof symbolDispose === 'function') symbolDispose.call(observation);
+                    else if (typeof observation.dispose === 'function') observation.dispose();
+                }
+            } catch { /* observation cleanup is best effort */ }
         }
     } else {
         projectionSnapshot = null;
@@ -991,6 +1112,8 @@ export class NativeMeteringShadow {
     #aux = [];
     #rejectedEvents = 0;
     #droppedRows = 0;
+    #sequenceGaps = 0;
+    #lastSequenceGap = null;
 
     constructor({
         enabled = false,
@@ -1022,6 +1145,8 @@ export class NativeMeteringShadow {
             retainedAuxiliary: this.#aux.length,
             rejectedEvents: this.#rejectedEvents,
             droppedRows: this.#droppedRows,
+            sequenceGaps: this.#sequenceGaps,
+            lastSequenceGap: this.#lastSequenceGap === null ? null : { ...this.#lastSequenceGap },
         };
     }
 
@@ -1038,11 +1163,12 @@ export class NativeMeteringShadow {
         }
     }
 
-    #pushAux(chatId, scope, type) {
+    #pushAux(chatId, scope, type, category = 'other') {
         this.#aux.push({
             chat: typeof scope.chat === 'string' ? scope.chat : chatId,
             account: scope.account,
             generation: scope.generation,
+            category,
             type,
         });
         if (this.#aux.length > 2048) this.#aux.shift();
@@ -1064,6 +1190,7 @@ export class NativeMeteringShadow {
         const header = isObject(record.scope.session?.header) ? record.scope.session.header : {};
         const subagent = header.origin === 'subagent' || (isCount(header.delegationDepth) && header.delegationDepth > 0);
         const category = resolveCategory(record.role, subagent);
+        const parentSessionRef = parentSessionRefOf(record.scope);
         let row;
         if (override.reason) {
             row = {
@@ -1078,6 +1205,7 @@ export class NativeMeteringShadow {
                 outcome: override.outcome ?? 'unknown',
                 retries: countType(record.slice, 'llm/retry'),
                 attempts: attemptStats(record.slice),
+                ...(parentSessionRef ? { parentSessionRef } : {}),
                 ...COST_FIELDS,
             };
         } else {
@@ -1090,11 +1218,56 @@ export class NativeMeteringShadow {
                 interrupted: override.interrupted === true,
                 outcome: override.outcome ?? 'unknown',
                 deriveTurnTokenUsage: this.#derive,
+                parentSessionRef,
             });
         }
         this.#pushRow(chatId, record.scope, row);
         if (override.captureProjection === true) this.#captureProjection(chatId, record, category);
         return row;
+    }
+
+    #resolveFilter(scope) {
+        if (scope === undefined || scope === null) {
+            const keys = new Set();
+            let sample = null;
+            for (const entry of this.#rows) {
+                if (sample === null) sample = entry;
+                keys.add(String(entry.account) + '\0' + String(entry.generation));
+            }
+            for (const entry of this.#aux) {
+                if (sample === null) sample = entry;
+                keys.add(String(entry.account) + '\0' + String(entry.generation));
+            }
+            if (keys.size === 0) return { match: () => false, scopeRequired: false };
+            if (keys.size > 1) return null;
+            const account = sample.account;
+            const generation = sample.generation;
+            return {
+                scopeRequired: false,
+                match: entry => entry.account === account && entry.generation === generation,
+            };
+        }
+        if (!isObject(scope)
+            || typeof scope.account !== 'string' || scope.account.length === 0
+            || !Number.isSafeInteger(scope.generation) || scope.generation <= 0) {
+            return null;
+        }
+        const wantsChat = typeof scope.chat === 'string';
+        return {
+            scopeRequired: false,
+            match: entry => entry.account === scope.account
+                && entry.generation === scope.generation
+                && (!wantsChat || entry.chat === scope.chat),
+        };
+    }
+
+    #filtered(scope, { includeAux = false } = {}) {
+        const filter = this.#resolveFilter(scope);
+        if (filter === null) return { rows: [], aux: [], scopeRequired: true };
+        const rows = this.#rows.filter(filter.match).map(entry => cloneRow(entry.row));
+        if (!includeAux) return { rows, aux: [], scopeRequired: false };
+        const aux = this.#aux.filter(filter.match).map(entry => ({ ...entry }));
+        return { rows, aux, scopeRequired: false };
     }
 
     observe(chatId, scope, event) {
@@ -1103,7 +1276,9 @@ export class NativeMeteringShadow {
         let streamKey = chatId;
         try {
             const type = event.type;
-            const relevant = TURN_EVENT_TYPES.has(type) || type === 'compaction/summary' || own(AUX_EVENT_TYPES, type);
+            const isCompaction = type === 'compaction/summary';
+            const isAux = own(AUX_EVENT_TYPES, type);
+            const relevant = TURN_EVENT_TYPES.has(type) || isCompaction || isAux;
             if (!relevant) return { recorded: false, status: this.status };
             const snapshotScope = contextScope(scope);
             if (typeof snapshotScope.key === 'string' && snapshotScope.key.length > 0) streamKey = snapshotScope.key;
@@ -1112,38 +1287,76 @@ export class NativeMeteringShadow {
             let record = this.#active.get(streamKey);
 
             if (record && !sameBinding(record.scope, snapshotScope)) {
+                const staleGeneration = record.scope?.account === snapshotScope.account
+                    && isCount(record.scope?.generation) && isCount(snapshotScope.generation)
+                    && snapshotScope.generation < record.scope.generation;
+                if (staleGeneration) {
+                    this.#rejectedEvents += 1;
+                    return { recorded: false, status: 'stale-generation' };
+                }
                 this.#finish(streamKey, record, { reason: 'scope-changed' });
                 record = this.#active.get(streamKey);
                 if (type !== 'turn/start') return { recorded: true, status: 'scope-changed' };
             }
 
-            if (valid && (type === 'compaction/summary' || own(AUX_EVENT_TYPES, type))) {
-                if (type === 'compaction/summary') {
-                    const sanitized = sanitizeEvent(event);
-                    const header = isObject(scope.session?.header) ? scope.session.header : {};
-                    const session = sanitizeHeader(header, sessionIdentity(scope.session));
-                    const category = resolveCategory(scope.role, session.subagent);
-                    const sequence = this.#rows.filter(entry =>
-                        entry.chat === rowChat && (entry.row.kind === 'native-compaction-usage' || entry.row.kind === 'native-compaction-usage-unknown')).length + 1;
-                    this.#pushRow(streamKey, snapshotScope, compactionRow(sanitized, sequence, session.sessionRef, category));
-                } else {
-                    this.#pushAux(streamKey, snapshotScope, AUX_EVENT_TYPES[type]);
-                }
-                return { recorded: true, status: 'auxiliary' };
+            if (!valid) {
+                this.#rejectedEvents += 1;
+                return { recorded: false, status: 'rejected-scope-or-sequence' };
             }
 
             const seq = isCount(event.seq) ? event.seq : null;
-            if (seq !== null) {
-                const latest = this.#latestSeq.get(streamKey);
-                if (latest && sameBinding(latest.scope, snapshotScope) && seq <= latest.seq) {
-                    return { recorded: false, status: 'stale-sequence' };
+            if (seq === null) {
+                if (record && type !== 'turn/start' && !isCompaction && !isAux) {
+                    record.invalid = true;
+                    if (type === 'turn/end') {
+                        this.#finish(streamKey, record, { reason: 'invalid-event-sequence' });
+                        return { recorded: true, status: 'unknown' };
+                    }
+                    return { recorded: true, status: 'invalid-sequence' };
                 }
-                if (valid) this.#latestSeq.set(streamKey, { scope: snapshotScope, seq });
+                this.#rejectedEvents += 1;
+                return { recorded: false, status: 'rejected-scope-or-sequence' };
+            }
+
+            let sequenceGap = 0;
+            const latest = this.#latestSeq.get(streamKey);
+            if (latest) {
+                if (sameBinding(latest.scope, snapshotScope)) {
+                    if (seq <= latest.seq) return { recorded: false, status: 'stale-sequence' };
+                    sequenceGap = seq - latest.seq - 1;
+                    if (sequenceGap > 0) {
+                        this.#sequenceGaps += sequenceGap;
+                        this.#lastSequenceGap = { streamKey, fromSeq: latest.seq, toSeq: seq, missing: sequenceGap };
+                    }
+                } else if (latest.scope?.account === snapshotScope.account
+                    && isCount(latest.scope?.generation) && isCount(snapshotScope.generation)
+                    && snapshotScope.generation < latest.scope.generation) {
+                    this.#rejectedEvents += 1;
+                    return { recorded: false, status: 'stale-generation' };
+                }
+            }
+            // Unified sequence admission for every classified event (turn, compaction, auxiliary).
+            this.#latestSeq.set(streamKey, { scope: snapshotScope, seq });
+            const withGap = result => sequenceGap > 0 ? { ...result, sequenceGap } : result;
+
+            if (isCompaction || isAux) {
+                const header = isObject(scope.session?.header) ? scope.session.header : {};
+                const session = sanitizeHeader(header, sessionIdentity(scope.session));
+                const category = resolveCategory(scope.role, session.subagent);
+                if (isCompaction) {
+                    const sanitized = sanitizeEvent(event);
+                    const sequence = this.#rows.filter(entry =>
+                        entry.chat === rowChat && (entry.row.kind === 'native-compaction-usage' || entry.row.kind === 'native-compaction-usage-unknown')).length + 1;
+                    this.#pushRow(streamKey, snapshotScope, compactionRow(sanitized, sequence, session.sessionRef, category, session.parentSessionRef));
+                } else {
+                    this.#pushAux(streamKey, snapshotScope, AUX_EVENT_TYPES[type], category);
+                }
+                return withGap({ recorded: true, status: 'auxiliary' });
             }
 
             if (type === 'turn/start') {
                 if (record) this.#finish(streamKey, record, { reason: 'interrupted-turn' });
-                if (!valid || seq === null || !isCount(event.data?.turn) || event.data.turn <= 0) {
+                if (!isCount(event.data?.turn) || event.data.turn <= 0) {
                     this.#rejectedEvents += 1;
                     return { recorded: false, status: 'rejected-scope-or-sequence' };
                 }
@@ -1153,6 +1366,10 @@ export class NativeMeteringShadow {
                     return { recorded: false, status: 'active-capacity' };
                 }
                 const sanitized = sanitizeEvent(event);
+                if (!sanitized) {
+                    this.#rejectedEvents += 1;
+                    return { recorded: false, status: 'rejected-scope-or-sequence' };
+                }
                 const sessionRef = hashSessionRef(sessionIdentity(scope.session));
                 this.#active.set(streamKey, {
                     scope: snapshotScope,
@@ -1164,11 +1381,11 @@ export class NativeMeteringShadow {
                     startedAt: this.#now(),
                     sessionRef,
                 });
-                return { recorded: true, status: 'turn-started' };
+                return withGap({ recorded: true, status: 'turn-started' });
             }
 
             if (!record) return { recorded: false, status: 'no-active-turn' };
-            if (seq === null || seq <= record.lastSeq) {
+            if (seq <= record.lastSeq) {
                 record.invalid = true;
                 if (type === 'turn/end') {
                     this.#finish(streamKey, record, { reason: 'invalid-event-sequence' });
@@ -1186,9 +1403,9 @@ export class NativeMeteringShadow {
                     outcome,
                     captureProjection: valid,
                 });
-                return { recorded: true, status: row.status, row: cloneRow(row) };
+                return withGap({ recorded: true, status: row.status, row: cloneRow(row) });
             }
-            return { recorded: true, status: 'buffered' };
+            return withGap({ recorded: true, status: 'buffered' });
         } catch {
             this.#active.delete(streamKey);
             this.#rejectedEvents += 1;
@@ -1214,18 +1431,6 @@ export class NativeMeteringShadow {
         this.#latestSeq.clear();
     }
 
-    #filtered(scope, { includeAux = false } = {}) {
-        const wantsChat = typeof scope?.chat === 'string';
-        const match = entry => (!scope || (
-            entry.account === scope.account
-            && entry.generation === scope.generation
-            && (!wantsChat || entry.chat === scope.chat)
-        ));
-        const rows = this.#rows.filter(match).map(entry => cloneRow(entry.row));
-        if (!includeAux) return { rows, aux: [] };
-        return { rows, aux: this.#aux.filter(match).map(entry => ({ ...entry })) };
-    }
-
     snapshot(scope) {
         if (!this.#enabled) return [];
         return this.#filtered(scope).rows;
@@ -1240,26 +1445,61 @@ export class NativeMeteringShadow {
             costStatus: 'price-not-provided-by-dsh',
         };
         if (!this.#enabled) return { ...base, samples: 0 };
-        const { rows, aux } = this.#filtered(scope, { includeAux: true });
+        const emptyTurnSummary = summarizeTurnRows([]);
+        const emptyByCategory = () => Object.fromEntries(CATEGORIES.map(category => [category, summarizeTurnRows([])]));
+        const { rows, aux, scopeRequired } = this.#filtered(scope, { includeAux: true });
+        if (scopeRequired) {
+            return {
+                ...base,
+                scopeRequired: true,
+                scopeError: 'scope-required',
+                samples: 0,
+                turns: emptyTurnSummary,
+                byCategory: emptyByCategory(),
+                subagent: emptyTurnSummary,
+                subagentCompaction: { ...emptyTurnSummary, unknownBilling: 0 },
+                subagentSessionProjections: [],
+                sessionProjections: [],
+                compaction: { ...emptyTurnSummary, unknownBilling: 0 },
+                auxiliary: { titleLlmRequests: 0, webSearchLlmRequests: 0, unknownBilling: 0 },
+                subagentAuxiliary: { titleLlmRequests: 0, webSearchLlmRequests: 0, unknownBilling: 0 },
+                neverMerged: 'scope account+generation is required when multiple account/generation partitions exist; rows are never cross-summed',
+            };
+        }
         const turnRows = rows.filter(row => row.kind === 'native-turn-usage' || row.kind === 'native-turn-usage-unknown');
         const compactionRows = rows.filter(row => row.kind.startsWith('native-compaction'));
         const projectionRows = rows.filter(row => row.kind.startsWith('native-session-projection'));
+        const subagentTurnRows = turnRows.filter(row => row.category === 'subagent');
+        const parentTurnRows = turnRows.filter(row => row.category !== 'subagent');
+        const subagentCompactionRows = compactionRows.filter(row => row.category === 'subagent');
+        const parentCompactionRows = compactionRows.filter(row => row.category !== 'subagent');
+        const subagentProjectionRows = projectionRows.filter(row => row.category === 'subagent');
+        const parentProjectionRows = projectionRows.filter(row => row.category !== 'subagent');
         const byCategory = {};
         for (const category of CATEGORIES) {
             byCategory[category] = summarizeTurnRows(turnRows.filter(row => row.category === category));
         }
         const auxCounts = { titleLlmRequests: 0, webSearchLlmRequests: 0 };
+        const subagentAuxCounts = { titleLlmRequests: 0, webSearchLlmRequests: 0 };
         for (const entry of aux) {
-            if (entry.type === 'titleLlmRequests') auxCounts.titleLlmRequests += 1;
-            else if (entry.type === 'webSearchLlmRequests') auxCounts.webSearchLlmRequests += 1;
+            const target = entry.category === 'subagent' ? subagentAuxCounts : auxCounts;
+            if (entry.type === 'titleLlmRequests') target.titleLlmRequests += 1;
+            else if (entry.type === 'webSearchLlmRequests') target.webSearchLlmRequests += 1;
         }
-        const compactionSummary = summarizeTurnRows(compactionRows);
+        const compactionSummary = summarizeTurnRows(parentCompactionRows);
+        const subagentCompactionSummary = summarizeTurnRows(subagentCompactionRows);
         return {
             ...base,
-            samples: turnRows.length,
-            turns: summarizeTurnRows(turnRows),
+            samples: parentTurnRows.length,
+            turns: summarizeTurnRows(parentTurnRows),
             byCategory,
-            sessionProjections: projectionRows,
+            subagent: summarizeTurnRows(subagentTurnRows),
+            subagentCompaction: {
+                ...subagentCompactionSummary,
+                unknownBilling: subagentCompactionSummary.unknownTurns,
+            },
+            subagentSessionProjections: subagentProjectionRows,
+            sessionProjections: parentProjectionRows,
             compaction: {
                 ...compactionSummary,
                 unknownBilling: compactionSummary.unknownTurns,
@@ -1268,7 +1508,11 @@ export class NativeMeteringShadow {
                 ...auxCounts,
                 unknownBilling: auxCounts.titleLlmRequests + auxCounts.webSearchLlmRequests + compactionSummary.unknownTurns,
             },
-            neverMerged: 'turn rows, session cumulative projection, compaction, auxiliary requests and Life host journal are kept separate',
+            subagentAuxiliary: {
+                ...subagentAuxCounts,
+                unknownBilling: subagentAuxCounts.titleLlmRequests + subagentAuxCounts.webSearchLlmRequests + subagentCompactionSummary.unknownTurns,
+            },
+            neverMerged: 'turn rows, session cumulative projection, compaction, auxiliary requests, subagent streams and Life host journal are kept separate',
         };
     }
 }
