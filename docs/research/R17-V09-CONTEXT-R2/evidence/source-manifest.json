@@ -1,0 +1,68 @@
+{
+  "task": "R17-V09-CONTEXT-R2",
+  "repository": "pka666666/dsh-xiaoman-life-kit",
+  "candidatePr": 80,
+  "candidateCommit": "4de33be04d5559d7aacbbd5c75ae373e1c668edd",
+  "candidateCodeCommit": "c9f6c3de036215cd9bc4cf76605fd126794979fe",
+  "baselinePr": 75,
+  "baselineCommit": "eaa3df9eb372ab896e611686a3d610e16cba44d1",
+  "priorReportCommit": "983bf3da718f86e4669ee2fbac5d2297c966bf91",
+  "mainAtAcceptance": "4a5143fd6176dbcc0b86119107a9f566186d3b60",
+  "managementStatusAtAcceptance": "f57be7a8321764da7306c2657ad444a0a2ddc4e7",
+  "files": {
+    "overlay/dsh-onebot-qq/lib/group-topic.js": {
+      "bytes": 17670,
+      "baselineGitBlob": "98ee662ae21b2e69f8fcc6c6a1c9a135ae7045a3",
+      "candidateGitBlob": "5cc55a267dab1fd50a5460c606f0de84abc8b7a8",
+      "sha256": "55d24e91b0cd3be9e889e4d984416525991cf06a255fb13661f4e2d6ad081bff"
+    },
+    "overlay/dsh-onebot-qq/lib/inbound.js": {
+      "bytes": 62177,
+      "baselineGitBlob": "737a671663362d3fb8e35515ccf14eb6bec23054",
+      "candidateGitBlob": "f5cfb586348149676f2d2591aae00afad322607a",
+      "sha256": "314b7cf0ca04263538a8331effd7d65976627d58a9f13a3d77e2f508fc9854d9"
+    },
+    "overlay/dsh-onebot-qq/lib/bridge.js": {
+      "bytes": 164142,
+      "baselineGitBlob": "a86b6a637cf68d840be3c5f3e4d75908ee4cdc26",
+      "candidateGitBlob": "7ef8d2604e2e2299b3b4bb434f054fde12750658",
+      "sha256": "dc2819cb06d0450d2010e62f0dd5b758920a3b172cfefd6d8bd190f383eedfcc"
+    },
+    "overlay/dsh-dafeiyu-life/lib/qq-owner-bridge.mjs": {
+      "bytes": 37155,
+      "baselineGitBlob": "bd908e22a1407e4ec4f56aabc7ba6838319de649",
+      "candidateGitBlob": "f8cc4103514dc82ea602b9bc20a48e69b3885cb3",
+      "sha256": "127f7944542bd77d4808df26a8f6bcc80f2fbaa7002af404d2813eea800aa1a6"
+    },
+    "overlay/dsh-dafeiyu-life/lib/qq-durable-store.mjs": {
+      "bytes": 20934,
+      "baselineGitBlob": "2c02b0586a4d72ac8afd98ebc9535ebce09d3a5c",
+      "candidateGitBlob": "65ff7e567ea2d7a832ea9fc48ecc07d986e79b13",
+      "sha256": "e94b26bf5ee4092216280f71973a4d8a87a8d09ae5a2026fb7db8ac0e9586e3b"
+    }
+  },
+  "releaseArchivesSha256": {
+    "life-2.8.7.tgz": "c7d3a617d450776254d546051e471721d45ef1eb1a277c1439e0c8f9fb357b87",
+    "onebot-0.12.1.tgz": "6d7ca869d77ffda63c2eb1f014ee807a3944def36bc666938e5a9d8fc600aad3"
+  },
+  "ciRuns": [
+    {
+      "id": 53099035291, "idNote": "公开 CI 示例",
+      "event": "pull_request",
+      "headSha": "c9f6c3de036215cd9bc4cf76605fd126794979fe",
+      "status": "completed",
+      "conclusion": "success",
+      "job": "check-all (windows-latest)",
+      "jobId": 164427576734, "jobIdNote": "公开 CI 示例"
+    },
+    {
+      "id": 53099285080, "idNote": "公开 CI 示例",
+      "event": "pull_request",
+      "headSha": "4de33be04d5559d7aacbbd5c75ae373e1c668edd",
+      "status": "completed",
+      "conclusion": "success",
+      "job": "check-all (windows-latest)",
+      "jobId": 164428371089, "jobIdNote": "公开 CI 示例"
+    }
+  ]
+}

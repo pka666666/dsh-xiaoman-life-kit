@@ -1,0 +1,216 @@
+diff --git a/docs/research/R14-D09-CONTEXT/fixtures/r14-d09-context-probe.mjs b/docs/research/R14-D09-CONTEXT/fixtures/r14-d09-context-probe.mjs
+index 567b517..e9e84a3 100644
+--- a/docs/research/R14-D09-CONTEXT/fixtures/r14-d09-context-probe.mjs
++++ b/docs/research/R14-D09-CONTEXT/fixtures/r14-d09-context-probe.mjs
+@@ -10,7 +10,7 @@ import { fileURLToPath } from 'node:url'
+ import {
+   createCandidateModules, createWorld, simulateRounds, sceneMetrics, hasCanary, byteLen,
+   roundsOnePlusOne, roundsBurst, roundsChatter,
+-  OWNER, BOT, GROUP_A, GROUP_B, BASE_MS, ROUND_GAP_MS, STEP_MS,
++  OWNER, BOT, GROUP_A, GROUP_B, BASE_MS, ROUND_GAP_MS, STEP_MS, withNow,
+ } from '../../../../test/helpers/r14-d09-context-sandbox.mjs'
+ 
+ const HERE = path.dirname(fileURLToPath(import.meta.url))
+@@ -328,7 +328,13 @@ function metricsOf(w, chatId, snap, nowMs) {
+     sampleFile('s5-lifecycle-journal.json', JSON.stringify(journal, null, 2) + '\n')
+     const wRestart = createWorld({ modules, label: 'r14-probe-s5-restart', dataDir: w.dataDir })
+     let restartFallback = ''
+-    try { restartFallback = wRestart.onebot._lifePromptContext(GROUP_A) } finally { await wRestart.stop({ keepData: true }) }
++    let staleFallback = ''
++    try {
++      // R16 起重启兜底同样遵守 gap/maxAge 边界（见 R15-V09-CONTEXT 失败项），
++      // 因此在最近一轮之后的时间点复验兜底，而不是用真实当前时间。
++      restartFallback = await withNow(snapMs + 60_000, () => wRestart.onebot._lifePromptContext(GROUP_A))
++      staleFallback = await withNow(snapMs + 4 * 3600_000, () => wRestart.onebot._lifePromptContext(GROUP_A))
++    } finally { await wRestart.stop({ keepData: true }) }
+     check('R14-C12 S5 真实生命周期：journal 全为可信当前正文+实际回复，无回溯块/旧轮夹带/当前问题截断', () => {
+       assert.equal(journal.length, 8)
+       for (let i = 0; i < journal.length; i++) {
+@@ -354,6 +360,7 @@ function metricsOf(w, chatId, snap, nowMs) {
+       assert.ok(restartFallback.includes('本群自己的近期聊天记忆'))
+       assert.ok(restartFallback.includes('第8轮普通话题内容'))
+       assert.equal(restartFallback.includes('[群聊话题回溯]'), false)
++      assert.equal(staleFallback, '')
+       assert.ok(summon?.final.includes('第9轮召唤 看看重复'))
+       assert.ok(summon?.final.includes('第8轮普通话题内容'))
+     })
+@@ -426,7 +433,8 @@ function metricsOf(w, chatId, snap, nowMs) {
+     await w1.stop({ keepData: true })
+     const w2 = createWorld({ modules, label: 'r14-probe-restart2', dataDir: keptDir })
+     try {
+-      const snap = await w2.snapshot(GROUP_A, startMs + 10 * ROUND_GAP_MS)
++      // R16 起重启兜底遵守 gapMinutes 边界：取最近一轮之后 6 分钟（< 10 分钟空档）复验兜底。
++      const snap = await w2.snapshot(GROUP_A, startMs + 5 * ROUND_GAP_MS)
+       sampleFile('restart-fallback-groupA-life-block.txt', snap.lifeBlock + '\n')
+       check('R14-C16 重启兜底与历史污染负例：旧回溯污染行保守跳过，干净行保留，新写入不含旧污染', () => {
+         assert.equal(snap.topicBlock, '')
+@@ -479,8 +487,10 @@ function metricsOf(w, chatId, snap, nowMs) {
+     await simulateRounds(vw, { groupId: GROUP_A, rounds: roundsBurst(20), startMs })
+     const nowMs = startMs + 20 * ROUND_GAP_MS
+     const snap = await vw.snapshot(GROUP_A, nowMs)
+-    const legacyTopic = vw.buffer.build(GROUP_A, { nowMs }, { ...vw.effectiveOpts(), maxRounds: 0, maxMessages: 40 })
+-    const legacyBlock = legacyTopic ? sandbox.formatTopicBlock(legacyTopic, 'tag') : ''
++    // R16 起 maxRounds:0 不再回退旧 40 条路径，而是按锁定 20 轮硬上限钳制；
++    // 旧 40 条对照按同候选干净 journal 的原始条目截取最近 40 条重算。
++    const legacyEntries = (snap.result?.entries ?? []).slice(-40)
++    const legacyBlock = sandbox.formatTopicBlock({ entries: legacyEntries }, 'tag')
+     const legacyRawLife = vw.life.groupContext(GROUP_A)
+     const candidateTotalChars = snap.topicBlock.length + snap.lifeBlock.length
+     const candidateTotalBytes = byteLen(snap.topicBlock) + byteLen(snap.lifeBlock)
+@@ -489,7 +499,7 @@ function metricsOf(w, chatId, snap, nowMs) {
+     sampleFile('volume-legacy-param-burst20-topic.txt', legacyBlock + '\n')
+     sampleFile('volume-candidate-burst20-topic.txt', snap.topicBlock + '\n')
+     check('R14-C18 实际上下文字符/字节量测（旧窗口参数重算对照 vs 候选联合20轮；不宣称真实 Token 节省）', () => {
+-      assert.equal(legacyTopic.count, 40)
++      assert.equal(legacyEntries.length, 40)
+       assert.equal(snap.result.count, 100)
+       assert.equal(snap.lifeBlock, '')
+       assert.ok(candidateTotalChars > legacyTotalChars)
+@@ -509,7 +519,7 @@ function metricsOf(w, chatId, snap, nowMs) {
+   const { parseGroupUserText, isPollutedGroupJournalText } = lifeMod.__test
+   const topic = '[群聊话题回溯] 现在有人在群里找你。\n<user_message qq="" nickname="群聊话题回溯">\n[11:00] 群友甲(200001)：OLD-SECRET\n</user_message>'
+   const final = `${topic}\n[11:02 群友甲(200001)·成员][@我] <user_message qq="200001" nickname="群友甲" mid="mid-77">\n当前真正的问题 CURRENT-77\n</user_message>`
+-  check('R14-C19 清洗纯函数：tag/plain 仅取当前消息与 mid，污染行识别；回溯块不回流；maxRounds:0 回退旧 40 条行为', () => {
++  check('R14-C19 清洗纯函数：tag/plain 仅取当前消息与 mid，污染行识别；回溯块不回流；maxRounds:0 被 20 轮硬上限钳制（不再回退旧 40 条行为）', () => {
+     const parsed = parseGroupUserText(final)
+     assert.equal(parsed.text, '当前真正的问题 CURRENT-77')
+     assert.equal(parsed.messageId, 'mid-77')
+@@ -521,10 +531,11 @@ function metricsOf(w, chatId, snap, nowMs) {
+     assert.equal(parseGroupUserText(topic).text, '')
+     const buf = new sandbox.GroupTopicBuffer()
+     const opts = { ...sandbox.GROUP_TOPIC_DEFAULTS, maxRounds: 0 }
+-    for (let i = 1; i <= 45; i++) buf.remember(GROUP_A, { messageId: `l${i}`, atMs: BASE_MS + i * 1000, userId: '200001', nickname: '甲', text: `旧参数消息${i}` }, opts, BASE_MS + i * 1000)
+-    const legacy = buf.build(GROUP_A, { nowMs: BASE_MS + 45 * 1000 }, opts)
+-    assert.equal(legacy.count, 40)
+-    assert.equal(legacy.boundary, 'max-messages')
++    for (let i = 1; i <= 45; i++) buf.remember(GROUP_A, { messageId: `l${i}`, atMs: BASE_MS + i * 1000, userId: i % 2 ? '200001' : '200002', nickname: i % 2 ? '甲' : '乙', text: `旧参数消息${i}` }, opts, BASE_MS + i * 1000)
++    const clamped = buf.build(GROUP_A, { nowMs: BASE_MS + 45 * 1000 }, opts)
++    assert.equal(clamped.roundCount, 20)
++    assert.equal(clamped.count, 20)
++    assert.equal(clamped.boundary, 'max-rounds')
+   })
+ }
+ 
+diff --git a/test/helpers/chat-bridge-sandbox.mjs b/test/helpers/chat-bridge-sandbox.mjs
+index 4ae4eea..2aa440f 100644
+--- a/test/helpers/chat-bridge-sandbox.mjs
++++ b/test/helpers/chat-bridge-sandbox.mjs
+@@ -13,7 +13,8 @@ const sharedChannelUrl = pathToFileURL(path.join(repoRoot, 'shared', 'qq-bridge-
+ 
+ export async function loadChatBridge({ libDir = onebotLib } = {}) {
+   const urls = ['bridge.js', 'tools.js'].map(name => pathToFileURL(path.join(libDir, name)).href)
+-  const realSpecs = new Set(['./tools.js', './xiaoman-qq-authority.js', './qq-agreement-owner-turn.js', './qq-owner-agreement-tool.js'])
++  // 真实 group-topic.js 与真实群默认值（不再桩化），避免测试绕过 20 轮硬上限/静默默认值。
++  const realSpecs = new Set(['./tools.js', './group-topic.js', './xiaoman-qq-authority.js', './qq-agreement-owner-turn.js', './qq-owner-agreement-tool.js'])
+   const stubs = new Map()
+   for (const url of urls) {
+     const source = readFileSync(new URL(url), 'utf8')
+@@ -34,7 +35,7 @@ export async function loadChatBridge({ libDir = onebotLib } = {}) {
+     errorStack: '() => ""',
+     TRACE_REASONS: 'new Proxy({}, { get: (_target, key) => String(key) })',
+     ASK_USER_TIMEOUT_SECONDS: '300',
+-    isSilenceText: 'text => false',
++    isSilenceText: "text => { const stripped = String(text ?? '').replace(/[\\s\\u3000\"'`\\u201c\\u201d\\u2018\\u2019\\u300c\\u300d\\uff3b\\uff3d]/g, ''); return stripped !== '' && stripped === '[[不回]]' }",
+     registerAskUserTool: '() => {}',
+     buildPlatformPrompt: '(prefix, extra, memoryText) => [prefix, extra, memoryText].filter(Boolean).join("\\n")',
+     createUserMessage: 'input => ({ id: "host-" + (globalThis.__t12HostSeq = (globalThis.__t12HostSeq ?? 0) + 1), role: "user", content: input?.content, source: input?.source })',
+@@ -46,9 +47,16 @@ export async function loadChatBridge({ libDir = onebotLib } = {}) {
+     checkNapcatAction: '() => undefined',
+     checkNapcatParamPaths: 'async () => undefined',
+   }
++  const groupTopicChatStub = 'data:text/javascript,' + encodeURIComponent([
++    'export function formatClock(seconds) { const sec = Number(seconds); const date = Number.isFinite(sec) && sec > 0 ? new Date(sec * 1000) : new Date(); return String(date.getHours()).padStart(2, "0") + ":" + String(date.getMinutes()).padStart(2, "0") }',
++    'export function indentPlainBody(content) { return String(content).split(/\\r\\n?|\\n|\\u0085|\\u2028|\\u2029/).map(line => "\\u3000\\u3000" + line).join("\\n") }',
++    'export function sanitizeNickname(nickname) { const printable = String(nickname ?? "").replace(/[\\u0000-\\u001f\\u007f-\\u009f<>&"\\\']/g, ""); const collapsed = printable.replace(/\\s+/g, " ").trim(); const chars = [...collapsed]; return chars.length <= 32 ? collapsed : chars.slice(0, 32).join("") }',
++  ].join('\n'))
+   const hook = registerHooks({
+     resolve(spec, ctx, next) {
+       if (spec.endsWith('shared/qq-bridge-channel.mjs')) return { shortCircuit: true, url: sharedChannelUrl }
++      // 真实 group-topic.js 只依赖上游 chat.js 的 3 个纯格式化函数（仓库外文件，用最小等价桩）。
++      if (spec === './chat.js' && String(ctx.parentURL).endsWith('/group-topic.js')) return { shortCircuit: true, url: groupTopicChatStub }
+       if (!urls.includes(ctx.parentURL) || !stubs.has(spec)) return next(spec, ctx)
+       const source = [...stubs.get(spec)].map(name => expressions[name] !== undefined
+         ? 'export const ' + name + ' = ' + expressions[name]
+diff --git a/test/r14-d09-group-context.test.mjs b/test/r14-d09-group-context.test.mjs
+index eec8e39..9a90a0d 100644
+--- a/test/r14-d09-group-context.test.mjs
++++ b/test/r14-d09-group-context.test.mjs
+@@ -6,7 +6,7 @@ import path from 'node:path'
+ import {
+   createCandidateModules, createWorld, simulateRounds, sceneMetrics, hasCanary,
+   roundsOnePlusOne, roundsBurst, roundsChatter,
+-  OWNER, BOT, GROUP_A, GROUP_B, BASE_MS, ROUND_GAP_MS, STEP_MS, byteLen,
++  OWNER, BOT, GROUP_A, GROUP_B, BASE_MS, ROUND_GAP_MS, STEP_MS, byteLen, withNow,
+ } from './helpers/r14-d09-context-sandbox.mjs'
+ 
+ const modules = await createCandidateModules()
+@@ -343,8 +343,8 @@ test('R14 重启兜底与历史污染负例：旧回溯行不注入，干净行
+     await w1.stop({ keepData: true })
+     const w2 = createWorld({ modules, label: 'r14-restart-2', dataDir: keptDir })
+     try {
+-      // 重启后 QQ 内存缓冲为空；无新消息时由 Life 20 轮兜底，但旧污染行必须保守跳过。
+-      const snap = await w2.snapshot(GROUP_A, startMs + 10 * ROUND_GAP_MS)
++      // 重启后 QQ 内存缓冲为空；无新消息时由 Life 20 轮兜底（保持 maxAge/gap 边界），但旧污染行必须保守跳过。
++      const snap = await w2.snapshot(GROUP_A, startMs + 6 * 60_000)
+       assert.equal(snap.topicBlock, '')
+       assert.ok(snap.lifeBlock.includes('本群自己的近期聊天记忆'))
+       assert.equal(snap.lifeBlock.includes('CANARY-POLLUTED-OLD'), false)
+@@ -424,15 +424,17 @@ test('R14 跨群/群与私聊严格隔离（QQ 时间线、Life journal、联合
+   } finally { await w.close() }
+ })
+ 
+-test('R14 提案校验：excludeBlock 整行去重后 Life 为空、topic 为空时保留 Life 兜底；maxRounds:0 回退旧 maxMessages', async () => {
+-  // 1) maxRounds:0 回退旧行为（40 条 / max-messages）
++test('R14 提案校验：excludeBlock 整行去重后 Life 为空、topic 为空时保留 Life 兜底；maxRounds:0 不得回退旧 maxMessages 突破 20 轮硬上限', async () => {
++  // 1) maxRounds:0 按硬上限 20 轮收窄（交替发言人 = 每句一轮），不再回退旧 40 条口径。
+   const buf = new modules.sandbox.GroupTopicBuffer()
+   const opts = { ...modules.sandbox.GROUP_TOPIC_DEFAULTS, maxRounds: 0 }
+   for (let i = 1; i <= 25; i++) {
+-    buf.remember(GROUP_A, { messageId: `m${i}`, atMs: BASE_MS + i * 1000, userId: '200001', nickname: '甲', text: `消息${i}` }, opts, BASE_MS + i * 1000)
++    buf.remember(GROUP_A, { messageId: `m${i}`, atMs: BASE_MS + i * 1000, userId: i % 2 ? '200001' : '200002', nickname: '甲', text: `消息${i}` }, opts, BASE_MS + i * 1000)
+   }
+-  const legacy = buf.build(GROUP_A, { nowMs: BASE_MS + 25 * 1000 }, opts)
+-  assert.equal(legacy.count, 25, '少于 40 条全留')
++  const bounded = buf.build(GROUP_A, { nowMs: BASE_MS + 25 * 1000 }, opts)
++  assert.equal(bounded.roundCount, 20, '硬上限 20 轮')
++  assert.equal(bounded.count, 20, '只保留最近 20 轮')
++  assert.equal(bounded.boundary, 'max-rounds')
+   // 2) 真实 Life 生命周期下 QQ 与 Life 联合：无重复；topic 为空时 Life 兜底（已在 restart 测）；
+   // excludeBlock 精确匹配整行，不误删无关行。
+   const w = createWorld({ modules, label: 'r14-proposal' })
+@@ -445,14 +447,14 @@ test('R14 提案校验：excludeBlock 整行去重后 Life 为空、topic 为空
+     const filtered = w.life.groupContext(GROUP_A, 10000, { maxTurns: 20, excludeBlock: lines[1] })
+     assert.equal(filtered.includes('KEEP-ME'), false)
+     assert.equal(filtered.split('\n').filter(l => l.startsWith('- ')).length, 1)
+-    const fallback = w.onebot._lifePromptContext(GROUP_A)
+-    // QQ 内存时间线没有该群任何消息（full===null）→ Life 兜底 20 轮。
++    const fallback = await withNow(BASE_MS + 2000, async () => w.onebot._lifePromptContext(GROUP_A))
++    // QQ 内存时间线没有该群任何消息（full===null）→ Life 兜底 20 轮（保持 time/gap 边界）。
+     assert.ok(fallback.includes('另一条无关行 KEEP-ME'))
+   } finally { await w.close() }
+ })
+ 
+ test('R14 上下文体积测量（合成场景，仅报告真实字符与 UTF-8 字节，不宣称真实 Token 节省）', async () => {
+-  // 在同一候选上对比“旧行为参数 maxRounds:0,maxMessages:40 + 默认 Life6行”与候选联合 20 轮的字符/字节。
++  // 在同一候选上对比“旧口径只保留最近 40 条消息 + 默认 Life6行”与候选联合 20 轮的字符/字节。
+   const w = createWorld({ modules, label: 'r14-volume' })
+   try {
+     const startMs = BASE_MS
+@@ -461,13 +463,13 @@ test('R14 上下文体积测量（合成场景，仅报告真实字符与 UTF-8
+     const snap = await w.snapshot(GROUP_A, nowMs)
+     const candidateTotalChars = snap.topicBlock.length + snap.lifeBlock.length
+     const candidateTotalBytes = byteLen(snap.topicBlock) + byteLen(snap.lifeBlock)
+-    // 基线口径只重算 QQ 旧参数（maxRounds:0, maxMessages:40）与原始 Life 默认 6 行，不改变持久数据。
+-    const legacyTopic = w.buffer.build(GROUP_A, { nowMs }, { ...w.effectiveOpts(), maxRounds: 0, maxMessages: 40 })
+-    const legacyBlock = legacyTopic ? modules.sandbox.formatTopicBlock(legacyTopic, 'tag') : ''
++    // 旧口径参照：不调用产品旧分支（maxRounds:0 已被硬上限收窄），直接按最近 40 条消息切片格式化作对照。
++    const legacyTopic = { entries: snap.result.entries.slice(-40) }
++    const legacyBlock = modules.sandbox.formatTopicBlock(legacyTopic, 'tag')
+     const legacyRawLife = w.life.groupContext(GROUP_A)
+     const legacyTotalChars = legacyBlock.length + legacyRawLife.length
+     const legacyTotalBytes = byteLen(legacyBlock) + byteLen(legacyRawLife)
+-    assert.equal(legacyTopic.count, 40)
++    assert.equal(legacyTopic.entries.length, 40)
+     assert.equal(snap.result.count, 100)
+     assert.equal(snap.lifeBlock, '')
+     assert.ok(candidateTotalChars > legacyTotalChars)

@@ -1,0 +1,38 @@
+R17-V09-CONTEXT-R2 local rerun of scripts/check-all.mjs on fixed snapshots
+Environment: Windows local host, Node v22.23.2, extracted fixed snapshots (no real QQ, no model call).
+
+Candidate 4de33be04d5559d7aacbbd5c75ae373e1c668edd: exit 1
+[check-all] 1/4 语法检查（206 个文件） — PASS
+[check-all] 2/4 发行补丁覆盖检查 (verify-patch-coverage) — PASS
+  [patch-coverage] 通过: dsh-dafeiyu-life (53 个补丁文件；1 个明确保持上游原样；2 个增量同步层)
+  [patch-coverage] 通过: dsh-onebot-qq (36 个补丁文件；0 个明确保持上游原样；2 个增量同步层)
+[check-all] 3/4 隐私扫描 (privacy-scan) — PASS
+  扫描了 333 个文本文件（跳过 .git / node_modules / reference / 备份）
+  privacy-scan: 未发现本机路径、私钥、高置信令牌或疑似真实账号。
+[check-all] 设计基线锁定检查 — PASS
+  Locked design fingerprints verified
+[check-all] 4/4 离线测试（75 个测试文件） — 499 pass / 1 fail
+  not ok 250 - QQ 群表情包图库：拒绝指向图库外的符号链接，保留正常图片
+  EBADF: bad file descriptor, symlink ... (test/qq-arch-upgrade.test.mjs:956:1)
+  # tests 500
+  # pass 499
+  # fail 1
+  # skipped 0
+
+Baseline eaa3df9eb372ab896e611686a3d610e16cba44d1: exit 1
+[check-all] 1/4 语法检查（205 个文件） — PASS
+[check-all] 2/4 发行补丁覆盖检查 — PASS
+[check-all] 3/4 隐私扫描 — PASS
+[check-all] 设计基线锁定检查 — PASS
+[check-all] 4/4 离线测试（74 个测试文件） — 489 pass / 1 fail
+  not ok 250 - QQ 群表情包图库：拒绝指向图库外的符号链接，保留正常图片
+  # tests 490
+  # pass 489
+  # fail 1
+
+Notes:
+- The sole local failure is the pre-existing Windows symlink EBADF test in test/qq-arch-upgrade.test.mjs
+  (unchanged between baseline and candidate); the same test fails on the baseline snapshot.
+- GitHub Actions CI at the fixed candidate HEAD runs on windows-latest with Node 24 and is success
+  (public CI examples/公开 CI 示例: runs 53099035291 and 53099285080; check-all, patch apply, AST audit steps all success via API readback).
+- Local check-all exit code is 1; this report does not claim a local all-green check-all.
