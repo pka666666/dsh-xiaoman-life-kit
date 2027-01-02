@@ -1,0 +1,76 @@
+{
+  "schema": "r19-v06-dsh-task-a-gate-summary/v1",
+  "candidate": {
+    "pr": 84,
+    "sha": "0966e28ea054e307e1993f434994f9539fbfc584",
+    "branch": "codex/r18-d06-dsh-task-a-20270102",
+    "base_sha": "c7df01cfa42c6daee4b0750f3b48dd66b392c4f8",
+    "base_branch": "codex/r15-d06-task-evidence-r2-20270101",
+    "draft": true,
+    "state": "open",
+    "merged": false,
+    "commits": 3,
+    "files_changed": 16
+  },
+  "hashes": {
+    "candidate_runner_sha256": "890731b161925f8dca0eaf8ee32dcdc854cca961eed2f006a5126e11d2ae5a56",
+    "base_runner_sha256": "4ba002fbe53d28627b1b549ab0799ee9fdb26009de59af9d3b8118dc6dd278ba",
+    "candidate_task_goal_shadow_sha256": "7a66e1e3568dd5a0059d07f98e714704550d14367d8f3fc9d75dc1cad870bbe8",
+    "candidate_bridge_sha256": "a7e3073533cf36b38aeeb21dbf8d649b9304dabb4ffd281b80a4241a37c2cb07",
+    "candidate_index_sha256": "3cf542499c790eb51b8a6595c0759a976a4112545254feebb04c6278555b6343",
+    "candidate_final_sync_patch_sha256": "a857621d6e6fdeca23f9daf41b76122a6541874097ca24fb7c123d49b3063b28",
+    "candidate_unit_test_sha256": "9cfad2698a57619522742473eb969921b33fb1cb4475076bf5dbf51cc7dac51a",
+    "r16_original_probe_sha256": "9df5093d3387dc7e411a9317ba2f89a2a37be5156b786d32c40ce5c4d131c0ef",
+    "derived_shadow_matrix_probe_sha256": "631fadc2ba8a02b2b0ee1dc904ef4976f424b736b99cfc390f3d14f27f47fe72",
+    "candidate_real_host_probe_sha256": "96755c8a9831f585fd048c03c93dbe827cc504f2a4bb049ee8148b5c73c3b959",
+    "independent_runner_probe_sha256": "0e8da16022ae3bd5bfe0c90919044e77c4c2655b7022d5f6c21fe92aadfdfef8",
+    "independent_real_host_probe_sha256": "a8a6a62d16c3932bbdfad345704456755d136b9e569dfb2c2fbecd12a8139d99"
+  },
+  "probe_reruns": {
+    "r13_original_28": { "candidate": { "total": 28, "passed": 28, "failed": 0 }, "base": { "total": 28, "passed": 28, "failed": 0 } },
+    "r14_original_32": { "candidate": { "total": 32, "passed": 32, "failed": 0 }, "base": { "total": 32, "passed": 32, "failed": 0 } },
+    "r16_original_44": {
+      "candidate": { "total": 44, "passed": 26, "failed": 18, "errored": 0 },
+      "base": { "total": 44, "passed": 26, "failed": 18, "errored": 0 },
+      "failed_cases": [
+        "B01-kw-synonym-换成-readonly", "B02-kw-synonym-重写-applypatch-noreceipt", "B03-kw-synonym-删掉-readonly",
+        "B04-kw-mixed-language-换成", "B05-kw-english-rewrite-applypatch", "B06-kw-negation-readonly",
+        "B07-kw-compound-partial-a-only", "B09-kw-unknown-goal-readonly-success", "B10-kw-unknown-goal-pwsh",
+        "B11-kw-readonly-keyword-plus-synonym", "C01-goalchange-midturn-old-receipt", "C02-cross-turn-same-callid-old-receipt",
+        "C06-goalchange-clear-stale-objective", "D01-receipt-wrong-path", "D02-receipt-wrong-content",
+        "D04-readonly-wrong-target", "D05-readonly-no-answer-text", "D11-receipt-before-call-premature"
+      ]
+    },
+    "r18_derived_shadow_matrix_44": {
+      "note": "derived probe enables shadowLedger and defers applyReceipt until matching tool/call for all cases except D11; expectations are hardcoded in probe",
+      "total": 44, "shadow_matched": 44, "shadow_mismatched": 0,
+      "verdicts": { "unverified": 35, "task-complete": 6, "partial": 3 },
+      "old_formal_checks": { "passed": 26, "failed": 18 }
+    },
+    "r18_derived_shadow_matrix_44_original_timing": {
+      "note": "same derived probe with receipt deferral disabled (original R16 fixture timing)",
+      "total": 44, "shadow_matched": 39, "shadow_mismatched": 5,
+      "mismatched_cases": ["B07-kw-compound-partial-a-only", "B12-kw-negation-mutating-control", "C04-partial-same-goal-preserved", "D03-no-text-real-artifact-valid", "E03-duplicate-result-no-inflation"]
+    },
+    "r18_real_host_rc5_probe_rerun": { "checks_total": 29, "checks_passed": 29, "checks_failed": 0, "scenarios": 5 },
+    "unit_test_r18": { "total": 12, "passed": 12 },
+    "existing_task_tests_8_suites": { "total": 40, "passed": 40 },
+    "combined_task_tests": { "total": 52, "passed": 52, "failed": 0 },
+    "independent_runner_probe": { "total_scenarios": 42, "passed": 30, "failed": 12, "errored": 0 },
+    "independent_real_host_probe": { "scenarios": 13, "checks_total": 29, "checks_passed": 25, "checks_failed": 4 }
+  },
+  "gates": {
+    "verify_patch_coverage": "pass (dsh-dafeiyu-life 56 files; dsh-onebot-qq 37 files)",
+    "verify_patch_apply": "pass (exit 0; built-in test 1/1)",
+    "ast_audit": "not re-run locally; PR CI step 'Verify real AST extraction' and 'Audit patched release dependency graph with AST' success",
+    "windows_ci": {
+      "run_id": 53263640122,
+      "workflow": "CI",
+      "event": "pull_request",
+      "head_sha": "0966e28ea054e307e1993f434994f9539fbfc584",
+      "conclusion": "success",
+      "job": "check-all (windows-latest) success",
+      "steps": ["Checkout success", "Setup Node.js 24 success", "Syntax, patch coverage, privacy scan, offline tests success", "Apply pinned upstream patches and compare to overlay success", "Install isolated AST audit parser success", "Verify real AST extraction success", "Audit patched release dependency graph with AST success", "Preserve dependency inventory evidence success"]
+    }
+  }
+}

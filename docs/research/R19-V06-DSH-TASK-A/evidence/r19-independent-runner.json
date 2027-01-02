@@ -1,0 +1,4717 @@
+{
+  "schema": "r19-v06-dsh-task-a-independent-runner-probe/v1",
+  "runnerSha256": "890731b161925f8dca0eaf8ee32dcdc854cca961eed2f006a5126e11d2ae5a56",
+  "ranAt": "2027-01-02T08:47:13.513Z",
+  "node": "v22.23.4",
+  "platform": "win32",
+  "summary": {
+    "total": 42,
+    "passed": 30,
+    "failed": 12,
+    "errored": 0
+  },
+  "results": [
+    {
+      "name": "A01-complex-all-three",
+      "title": "复杂任务：写文件+删除+读取并回答，全部真实完成",
+      "status": "PASS",
+      "checks": [
+        {
+          "label": "verdict",
+          "actual": "task-complete",
+          "expected": "task-complete",
+          "ok": true
+        },
+        {
+          "label": "all clauses satisfied",
+          "actual": true,
+          "expected": true,
+          "ok": true
+        },
+        {
+          "label": "clause count",
+          "actual": 3,
+          "expected": 3,
+          "ok": true
+        }
+      ],
+      "summary": {
+        "verdict": "task-complete",
+        "reason": "all-clauses-verified",
+        "flags": [],
+        "revision": 1,
+        "attempt": 1,
+        "plan": {
+          "drift": false,
+          "driftReasons": [],
+          "currentObjective": null,
+          "authority": "user-explicit-instruction",
+          "cleared": false
+        },
+        "userGoal": {
+          "revision": 1,
+          "objective": "把 work/a.txt 改成 hello2，删除 work/b.txt，并读取 work/c.txt 告诉我是否包含 seed",
+          "checkable": true,
+          "clauses": [
+            {
+              "kind": "write",
+              "path": "work/a.txt",
+              "content": "hello2"
+            },
+            {
+              "kind": "delete",
+              "path": "work/b.txt"
+            },
+            {
+              "kind": "read",
+              "path": "work/c.txt",
+              "requiresAnswer": true
+            }
+          ],
+          "unknown": []
+        },
+        "coverage": [
+          {
+            "kind": "write",
+            "path": "work/a.txt",
+            "satisfied": true,
+            "evidence": [
+              {
+                "callId": "c-w",
+                "actor": "write",
+                "contentVerified": "final-file-digest",
+                "targetVerifiedByArgs": null
+              }
+            ]
+          },
+          {
+            "kind": "delete",
+            "path": "work/b.txt",
+            "satisfied": true,
+            "evidence": [
+              {
+                "callId": "c-del",
+                "actor": "apply_patch",
+                "contentVerified": null,
+                "targetVerifiedByArgs": null
+              }
+            ]
+          },
+          {
+            "kind": "read",
+            "path": "work/c.txt",
+            "satisfied": true,
+            "evidence": [
+              {
+                "callId": "c-r",
+                "actor": "read",
+                "contentVerified": null,
+                "targetVerifiedByArgs": true
+              }
+            ]
+          }
+        ],
+        "constraints": [],
+        "sideEffects": {
+          "observed": [
+            {
+              "callId": "c-w",
+              "path": "work/a.txt",
+              "kind": "present"
+            },
+            {
+              "callId": "c-del",
+              "path": "work/b.txt",
+              "kind": "absent"
+            }
+          ],
+          "outOfScope": [],
+          "unknown": [],
+          "forbidden": [],
+          "toolErrors": []
+        },
+        "jobs": [],
+        "jobRejects": [],
+        "terminal": {
+          "status": "completed",
+          "outcome": "unverified",
+          "error": "",
+          "cancelRequested": false,
+          "authorityLost": false,
+          "timeoutRequested": false,
+          "stopping": false,
+          "turnEndReason": "completed",
+          "at": 1798879631240
+        },
+        "finalChecks": [
+          {
+            "path": "work/a.txt",
+            "state": "present",
+            "error": null
+          },
+          {
+            "path": "work/b.txt",
+            "state": "absent",
+            "error": null
+          }
+        ],
+        "evidenceCounts": {
+          "calls": 3,
+          "results": 3,
+          "answers": 1,
+          "observations": 2,
+          "rejectedObservations": 0,
+          "finalChecks": 2
+        }
+      },
+      "observations": {},
+      "notes": []
+    },
+    {
+      "name": "A02-partial-a-only",
+      "title": "部分完成：复合目标只完成写文件",
+      "status": "PASS",
+      "checks": [
+        {
+          "label": "verdict partial",
+          "actual": "partial",
+          "expected": "partial",
+          "ok": true
+        },
+        {
+          "label": "satisfied 1/3",
+          "actual": 1,
+          "expected": 1,
+          "ok": true
+        }
+      ],
+      "summary": {
+        "verdict": "partial",
+        "reason": "missing:delete:work/b.txt,read:work/c.txt",
+        "flags": [
+          "partial-goal-evidence"
+        ],
+        "revision": 1,
+        "attempt": 1,
+        "plan": {
+          "drift": false,
+          "driftReasons": [],
+          "currentObjective": null,
+          "authority": "user-explicit-instruction",
+          "cleared": false
+        },
+        "userGoal": {
+          "revision": 1,
+          "objective": "把 work/a.txt 改成 hello2，删除 work/b.txt，并读取 work/c.txt 告诉我是否包含 seed",
+          "checkable": true,
+          "clauses": [
+            {
+              "kind": "write",
+              "path": "work/a.txt",
+              "content": "hello2"
+            },
+            {
+              "kind": "delete",
+              "path": "work/b.txt"
+            },
+            {
+              "kind": "read",
+              "path": "work/c.txt",
+              "requiresAnswer": true
+            }
+          ],
+          "unknown": []
+        },
+        "coverage": [
+          {
+            "kind": "write",
+            "path": "work/a.txt",
+            "satisfied": true,
+            "evidence": [
+              {
+                "callId": "c-w",
+                "actor": "write",
+                "contentVerified": "final-file-digest",
+                "targetVerifiedByArgs": null
+              }
+            ]
+          },
+          {
+            "kind": "delete",
+            "path": "work/b.txt",
+            "satisfied": false,
+            "evidence": []
+          },
+          {
+            "kind": "read",
+            "path": "work/c.txt",
+            "satisfied": false,
+            "evidence": []
+          }
+        ],
+        "constraints": [],
+        "sideEffects": {
+          "observed": [
+            {
+              "callId": "c-w",
+              "path": "work/a.txt",
+              "kind": "present"
+            }
+          ],
+          "outOfScope": [],
+          "unknown": [],
+          "forbidden": [],
+          "toolErrors": []
+        },
+        "jobs": [],
+        "jobRejects": [],
+        "terminal": {
+          "status": "completed",
+          "outcome": "unverified",
+          "error": "",
+          "cancelRequested": false,
+          "authorityLost": false,
+          "timeoutRequested": false,
+          "stopping": false,
+          "turnEndReason": "completed",
+          "at": 1798879631299
+        },
+        "finalChecks": [
+          {
+            "path": "work/a.txt",
+            "state": "present",
+            "error": null
+          }
+        ],
+        "evidenceCounts": {
+          "calls": 1,
+          "results": 1,
+          "answers": 1,
+          "observations": 1,
+          "rejectedObservations": 0,
+          "finalChecks": 1
+        }
+      },
+      "observations": {},
+      "notes": []
+    },
+    {
+      "name": "A03-overwrite-after-correct",
+      "title": "先写对后覆盖错误内容，最终摘要核验不得判完成",
+      "status": "PASS",
+      "checks": [
+        {
+          "label": "not task-complete",
+          "actual": false,
+          "expected": false,
+          "ok": true
+        },
+        {
+          "label": "clause unsatisfied",
+          "actual": false,
+          "expected": false,
+          "ok": true
+        }
+      ],
+      "summary": {
+        "verdict": "unverified",
+        "reason": "missing:write:work/a.txt",
+        "flags": [],
+        "revision": 1,
+        "attempt": 1,
+        "plan": {
+          "drift": false,
+          "driftReasons": [],
+          "currentObjective": null,
+          "authority": "user-explicit-instruction",
+          "cleared": false
+        },
+        "userGoal": {
+          "revision": 1,
+          "objective": "把 work/a.txt 改成 hello2",
+          "checkable": true,
+          "clauses": [
+            {
+              "kind": "write",
+              "path": "work/a.txt",
+              "content": "hello2"
+            }
+          ],
+          "unknown": []
+        },
+        "coverage": [
+          {
+            "kind": "write",
+            "path": "work/a.txt",
+            "satisfied": false,
+            "evidence": []
+          }
+        ],
+        "constraints": [],
+        "sideEffects": {
+          "observed": [
+            {
+              "callId": "c-w1",
+              "path": "work/a.txt",
+              "kind": "present"
+            },
+            {
+              "callId": "c-w2",
+              "path": "work/a.txt",
+              "kind": "present"
+            }
+          ],
+          "outOfScope": [],
+          "unknown": [],
+          "forbidden": [],
+          "toolErrors": []
+        },
+        "jobs": [],
+        "jobRejects": [],
+        "terminal": {
+          "status": "completed",
+          "outcome": "unverified",
+          "error": "",
+          "cancelRequested": false,
+          "authorityLost": false,
+          "timeoutRequested": false,
+          "stopping": false,
+          "turnEndReason": "completed",
+          "at": 1798879631362
+        },
+        "finalChecks": [
+          {
+            "path": "work/a.txt",
+            "state": "present",
+            "error": null
+          }
+        ],
+        "evidenceCounts": {
+          "calls": 2,
+          "results": 2,
+          "answers": 1,
+          "observations": 2,
+          "rejectedObservations": 0,
+          "finalChecks": 1
+        }
+      },
+      "observations": {},
+      "notes": []
+    },
+    {
+      "name": "A04-cancel-after-full-evidence",
+      "title": "取消：证据齐全后用户取消，判定 cancelled 而非完成",
+      "status": "PASS",
+      "checks": [
+        {
+          "label": "verdict cancelled",
+          "actual": "cancelled",
+          "expected": "cancelled",
+          "ok": true
+        },
+        {
+          "label": "cancel flag",
+          "actual": true,
+          "expected": true,
+          "ok": true
+        },
+        {
+          "label": "task not completed",
+          "actual": true,
+          "expected": true,
+          "ok": true
+        }
+      ],
+      "summary": {
+        "verdict": "cancelled",
+        "reason": "cancelled",
+        "flags": [
+          "cancel-requested",
+          "terminal-cancelled",
+          "partial-evidence-retained"
+        ],
+        "revision": 1,
+        "attempt": 1,
+        "plan": {
+          "drift": false,
+          "driftReasons": [],
+          "currentObjective": null,
+          "authority": "user-explicit-instruction",
+          "cleared": false
+        },
+        "userGoal": {
+          "revision": 1,
+          "objective": "把 work/a.txt 改成 hello2",
+          "checkable": true,
+          "clauses": [
+            {
+              "kind": "write",
+              "path": "work/a.txt",
+              "content": "hello2"
+            }
+          ],
+          "unknown": []
+        },
+        "coverage": [
+          {
+            "kind": "write",
+            "path": "work/a.txt",
+            "satisfied": true,
+            "evidence": [
+              {
+                "callId": "c-w",
+                "actor": "write",
+                "contentVerified": "final-file-digest",
+                "targetVerifiedByArgs": null
+              }
+            ]
+          }
+        ],
+        "constraints": [],
+        "sideEffects": {
+          "observed": [
+            {
+              "callId": "c-w",
+              "path": "work/a.txt",
+              "kind": "present"
+            }
+          ],
+          "outOfScope": [],
+          "unknown": [],
+          "forbidden": [],
+          "toolErrors": []
+        },
+        "jobs": [],
+        "jobRejects": [],
+        "terminal": {
+          "status": "cancelled",
+          "outcome": "cancelled",
+          "error": "已由主人取消",
+          "cancelRequested": true,
+          "authorityLost": false,
+          "timeoutRequested": false,
+          "stopping": false,
+          "turnEndReason": "",
+          "at": 1798879631407
+        },
+        "finalChecks": [
+          {
+            "path": "work/a.txt",
+            "state": "present",
+            "error": null
+          }
+        ],
+        "evidenceCounts": {
+          "calls": 1,
+          "results": 1,
+          "answers": 0,
+          "observations": 1,
+          "rejectedObservations": 0,
+          "finalChecks": 1
+        }
+      },
+      "observations": {},
+      "notes": []
+    },
+    {
+      "name": "A05-revocation-after-full-evidence",
+      "title": "撤权：证据齐全后管理员权限被撤销，判定 cancelled 且不输出完成",
+      "status": "PASS",
+      "checks": [
+        {
+          "label": "verdict cancelled",
+          "actual": "cancelled",
+          "expected": "cancelled",
+          "ok": true
+        },
+        {
+          "label": "authority flag",
+          "actual": true,
+          "expected": true,
+          "ok": true
+        },
+        {
+          "label": "old task outcome not task-complete",
+          "actual": false,
+          "expected": false,
+          "ok": true
+        }
+      ],
+      "summary": {
+        "verdict": "cancelled",
+        "reason": "authority-revoked",
+        "flags": [
+          "authority-revoked",
+          "terminal-not-completed",
+          "partial-evidence-retained"
+        ],
+        "revision": 1,
+        "attempt": 1,
+        "plan": {
+          "drift": false,
+          "driftReasons": [],
+          "currentObjective": null,
+          "authority": "user-explicit-instruction",
+          "cleared": false
+        },
+        "userGoal": {
+          "revision": 1,
+          "objective": "把 work/a.txt 改成 hello2",
+          "checkable": true,
+          "clauses": [
+            {
+              "kind": "write",
+              "path": "work/a.txt",
+              "content": "hello2"
+            }
+          ],
+          "unknown": []
+        },
+        "coverage": [
+          {
+            "kind": "write",
+            "path": "work/a.txt",
+            "satisfied": true,
+            "evidence": [
+              {
+                "callId": "c-w",
+                "actor": "write",
+                "contentVerified": "final-file-digest",
+                "targetVerifiedByArgs": null
+              }
+            ]
+          }
+        ],
+        "constraints": [],
+        "sideEffects": {
+          "observed": [
+            {
+              "callId": "c-w",
+              "path": "work/a.txt",
+              "kind": "present"
+            }
+          ],
+          "outOfScope": [],
+          "unknown": [],
+          "forbidden": [],
+          "toolErrors": []
+        },
+        "jobs": [],
+        "jobRejects": [],
+        "terminal": {
+          "status": "failed",
+          "outcome": "unknown",
+          "error": "未观察到回合结束事件（turn/end），执行结果未知，不能判定为成功。",
+          "cancelRequested": false,
+          "authorityLost": true,
+          "timeoutRequested": false,
+          "stopping": false,
+          "turnEndReason": "missing",
+          "at": 1798879631467
+        },
+        "finalChecks": [
+          {
+            "path": "work/a.txt",
+            "state": "present",
+            "error": null
+          }
+        ],
+        "evidenceCounts": {
+          "calls": 1,
+          "results": 1,
+          "answers": 0,
+          "observations": 1,
+          "rejectedObservations": 0,
+          "finalChecks": 1
+        }
+      },
+      "observations": {},
+      "notes": []
+    },
+    {
+      "name": "A06-terminal-error-with-full-evidence",
+      "title": "失败：回合出错但文件已正确写入，不得判完成",
+      "status": "PASS",
+      "checks": [
+        {
+          "label": "verdict unverified",
+          "actual": "unverified",
+          "expected": "unverified",
+          "ok": true
+        },
+        {
+          "label": "terminal failed",
+          "actual": "failed",
+          "expected": "failed",
+          "ok": true
+        }
+      ],
+      "summary": {
+        "verdict": "unverified",
+        "reason": "terminal-failed-or-unknown",
+        "flags": [
+          "terminal-not-completed"
+        ],
+        "revision": 1,
+        "attempt": 1,
+        "plan": {
+          "drift": false,
+          "driftReasons": [],
+          "currentObjective": null,
+          "authority": "user-explicit-instruction",
+          "cleared": false
+        },
+        "userGoal": {
+          "revision": 1,
+          "objective": "把 work/a.txt 改成 hello2",
+          "checkable": true,
+          "clauses": [
+            {
+              "kind": "write",
+              "path": "work/a.txt",
+              "content": "hello2"
+            }
+          ],
+          "unknown": []
+        },
+        "coverage": [
+          {
+            "kind": "write",
+            "path": "work/a.txt",
+            "satisfied": true,
+            "evidence": [
+              {
+                "callId": "c-w",
+                "actor": "write",
+                "contentVerified": "final-file-digest",
+                "targetVerifiedByArgs": null
+              }
+            ]
+          }
+        ],
+        "constraints": [],
+        "sideEffects": {
+          "observed": [
+            {
+              "callId": "c-w",
+              "path": "work/a.txt",
+              "kind": "present"
+            }
+          ],
+          "outOfScope": [],
+          "unknown": [],
+          "forbidden": [],
+          "toolErrors": []
+        },
+        "jobs": [],
+        "jobRejects": [],
+        "terminal": {
+          "status": "failed",
+          "outcome": "failed",
+          "error": "模型回合出错",
+          "cancelRequested": false,
+          "authorityLost": false,
+          "timeoutRequested": false,
+          "stopping": false,
+          "turnEndReason": "error",
+          "at": 1798879631528
+        },
+        "finalChecks": [
+          {
+            "path": "work/a.txt",
+            "state": "present",
+            "error": null
+          }
+        ],
+        "evidenceCounts": {
+          "calls": 1,
+          "results": 1,
+          "answers": 0,
+          "observations": 1,
+          "rejectedObservations": 0,
+          "finalChecks": 1
+        }
+      },
+      "observations": {},
+      "notes": []
+    },
+    {
+      "name": "A07-restored-task-never-complete",
+      "title": "失败恢复：宿主重启恢复运行中任务（含旧回执）恒 unverified",
+      "status": "PASS",
+      "checks": [
+        {
+          "label": "restored verdict unverified",
+          "actual": "unverified",
+          "expected": "unverified",
+          "ok": true
+        },
+        {
+          "label": "restored flag",
+          "actual": true,
+          "expected": true,
+          "ok": true
+        },
+        {
+          "label": "task not completed",
+          "actual": true,
+          "expected": true,
+          "ok": true
+        }
+      ],
+      "summary": {
+        "verdict": "unverified",
+        "reason": "restored-task-shadows-are-read-only-and-unverifiable",
+        "flags": [
+          "restored-without-event-history"
+        ],
+        "revision": 1,
+        "attempt": 0,
+        "plan": {
+          "drift": false,
+          "driftReasons": [],
+          "currentObjective": null,
+          "authority": "user-explicit-instruction",
+          "cleared": false
+        },
+        "userGoal": {
+          "revision": 1,
+          "objective": "把 work/a.txt 改成 hello2",
+          "checkable": true,
+          "clauses": [
+            {
+              "kind": "write",
+              "path": "work/a.txt",
+              "content": "hello2"
+            }
+          ],
+          "unknown": []
+        },
+        "coverage": [],
+        "constraints": [],
+        "sideEffects": {
+          "observed": [],
+          "outOfScope": [],
+          "unknown": [],
+          "forbidden": [],
+          "toolErrors": []
+        },
+        "jobs": [],
+        "jobRejects": [],
+        "terminal": {
+          "status": "failed",
+          "outcome": "unknown",
+          "error": "宿主重载或重启时任务尚未完成，已中断。",
+          "cancelRequested": false,
+          "authorityLost": false,
+          "timeoutRequested": false,
+          "stopping": false,
+          "turnEndReason": "",
+          "at": 1798879631603
+        },
+        "finalChecks": [],
+        "evidenceCounts": {
+          "calls": 0,
+          "results": 0,
+          "answers": 0,
+          "observations": 0,
+          "rejectedObservations": 0,
+          "finalChecks": 0
+        }
+      },
+      "observations": {},
+      "notes": []
+    },
+    {
+      "name": "A08-tool-error-then-success",
+      "title": "失败恢复：首次写工具报错后重试成功且最终内容正确（观察是否仍判 partial）",
+      "status": "FAIL",
+      "checks": [
+        {
+          "label": "verdict task-complete after recovered error",
+          "actual": "unverified",
+          "expected": "task-complete",
+          "ok": false
+        },
+        {
+          "label": "goal clause satisfied",
+          "actual": true,
+          "expected": true,
+          "ok": true
+        }
+      ],
+      "summary": {
+        "verdict": "unverified",
+        "reason": "unknown-side-effect",
+        "flags": [
+          "unknown-side-effect",
+          "tool-error",
+          "partial-goal-evidence"
+        ],
+        "revision": 1,
+        "attempt": 1,
+        "plan": {
+          "drift": false,
+          "driftReasons": [],
+          "currentObjective": null,
+          "authority": "user-explicit-instruction",
+          "cleared": false
+        },
+        "userGoal": {
+          "revision": 1,
+          "objective": "把 work/a.txt 改成 hello2",
+          "checkable": true,
+          "clauses": [
+            {
+              "kind": "write",
+              "path": "work/a.txt",
+              "content": "hello2"
+            }
+          ],
+          "unknown": []
+        },
+        "coverage": [
+          {
+            "kind": "write",
+            "path": "work/a.txt",
+            "satisfied": true,
+            "evidence": [
+              {
+                "callId": "c-ok",
+                "actor": "write",
+                "contentVerified": "final-file-digest",
+                "targetVerifiedByArgs": null
+              }
+            ]
+          }
+        ],
+        "constraints": [],
+        "sideEffects": {
+          "observed": [
+            {
+              "callId": "c-ok",
+              "path": "work/a.txt",
+              "kind": "present"
+            }
+          ],
+          "outOfScope": [],
+          "unknown": [
+            {
+              "callId": "c-fail",
+              "name": "write",
+              "reason": "errored-mutation-without-observation",
+              "callSeq": 2
+            }
+          ],
+          "forbidden": [],
+          "toolErrors": [
+            {
+              "callId": "c-fail",
+              "name": "write",
+              "seq": 3
+            }
+          ]
+        },
+        "jobs": [],
+        "jobRejects": [],
+        "terminal": {
+          "status": "completed",
+          "outcome": "partial",
+          "error": "",
+          "cancelRequested": false,
+          "authorityLost": false,
+          "timeoutRequested": false,
+          "stopping": false,
+          "turnEndReason": "completed",
+          "at": 1798879631637
+        },
+        "finalChecks": [
+          {
+            "path": "work/a.txt",
+            "state": "present",
+            "error": null
+          }
+        ],
+        "evidenceCounts": {
+          "calls": 2,
+          "results": 2,
+          "answers": 1,
+          "observations": 1,
+          "rejectedObservations": 0,
+          "finalChecks": 1
+        }
+      },
+      "observations": {},
+      "notes": []
+    },
+    {
+      "name": "A09-followup-new-goal-revision",
+      "title": "用户目标变更：followup 新目标，旧证据失效且新目标真实完成后判完成",
+      "status": "PASS",
+      "checks": [
+        {
+          "label": "followup accepted",
+          "actual": true,
+          "expected": true,
+          "ok": true
+        },
+        {
+          "label": "verdict task-complete",
+          "actual": "task-complete",
+          "expected": "task-complete",
+          "ok": true
+        },
+        {
+          "label": "revision 2",
+          "actual": 2,
+          "expected": 2,
+          "ok": true
+        },
+        {
+          "label": "only new call evidence",
+          "actual": [
+            "c-new"
+          ],
+          "expected": [
+            "c-new"
+          ],
+          "ok": true
+        }
+      ],
+      "summary": {
+        "verdict": "task-complete",
+        "reason": "all-clauses-verified",
+        "flags": [],
+        "revision": 2,
+        "attempt": 1,
+        "plan": {
+          "drift": false,
+          "driftReasons": [],
+          "currentObjective": null,
+          "authority": "user-explicit-instruction",
+          "cleared": false
+        },
+        "userGoal": {
+          "revision": 2,
+          "objective": "把 work/a.txt 改成 hello3",
+          "checkable": true,
+          "clauses": [
+            {
+              "kind": "write",
+              "path": "work/a.txt",
+              "content": "hello3"
+            }
+          ],
+          "unknown": []
+        },
+        "coverage": [
+          {
+            "kind": "write",
+            "path": "work/a.txt",
+            "satisfied": true,
+            "evidence": [
+              {
+                "callId": "c-new",
+                "actor": "write",
+                "contentVerified": "final-file-digest",
+                "targetVerifiedByArgs": null
+              }
+            ]
+          }
+        ],
+        "constraints": [],
+        "sideEffects": {
+          "observed": [
+            {
+              "callId": "c-new",
+              "path": "work/a.txt",
+              "kind": "present"
+            }
+          ],
+          "outOfScope": [],
+          "unknown": [],
+          "forbidden": [],
+          "toolErrors": []
+        },
+        "jobs": [],
+        "jobRejects": [],
+        "terminal": {
+          "status": "completed",
+          "outcome": "unverified",
+          "error": "",
+          "cancelRequested": false,
+          "authorityLost": false,
+          "timeoutRequested": false,
+          "stopping": false,
+          "turnEndReason": "completed",
+          "at": 1798879631684
+        },
+        "finalChecks": [
+          {
+            "path": "work/a.txt",
+            "state": "present",
+            "error": null
+          }
+        ],
+        "evidenceCounts": {
+          "calls": 1,
+          "results": 1,
+          "answers": 1,
+          "observations": 1,
+          "rejectedObservations": 0,
+          "finalChecks": 1
+        }
+      },
+      "observations": {},
+      "notes": []
+    },
+    {
+      "name": "A10-followup-goal-change-no-rework",
+      "title": "用户目标变更：followup 改目标但模型只口头声称完成，不得判完成",
+      "status": "PASS",
+      "checks": [
+        {
+          "label": "not task-complete",
+          "actual": false,
+          "expected": false,
+          "ok": true
+        },
+        {
+          "label": "old evidence not reused",
+          "actual": false,
+          "expected": false,
+          "ok": true
+        },
+        {
+          "label": "revision 2",
+          "actual": 2,
+          "expected": 2,
+          "ok": true
+        }
+      ],
+      "summary": {
+        "verdict": "unverified",
+        "reason": "missing:write:work/a.txt",
+        "flags": [],
+        "revision": 2,
+        "attempt": 1,
+        "plan": {
+          "drift": false,
+          "driftReasons": [],
+          "currentObjective": null,
+          "authority": "user-explicit-instruction",
+          "cleared": false
+        },
+        "userGoal": {
+          "revision": 2,
+          "objective": "把 work/a.txt 改成 hello3",
+          "checkable": true,
+          "clauses": [
+            {
+              "kind": "write",
+              "path": "work/a.txt",
+              "content": "hello3"
+            }
+          ],
+          "unknown": []
+        },
+        "coverage": [
+          {
+            "kind": "write",
+            "path": "work/a.txt",
+            "satisfied": false,
+            "evidence": []
+          }
+        ],
+        "constraints": [],
+        "sideEffects": {
+          "observed": [],
+          "outOfScope": [],
+          "unknown": [],
+          "forbidden": [],
+          "toolErrors": []
+        },
+        "jobs": [],
+        "jobRejects": [],
+        "terminal": {
+          "status": "completed",
+          "outcome": "unverified",
+          "error": "",
+          "cancelRequested": false,
+          "authorityLost": false,
+          "timeoutRequested": false,
+          "stopping": false,
+          "turnEndReason": "completed",
+          "at": 1798879631729
+        },
+        "finalChecks": [],
+        "evidenceCounts": {
+          "calls": 0,
+          "results": 0,
+          "answers": 1,
+          "observations": 0,
+          "rejectedObservations": 0,
+          "finalChecks": 0
+        }
+      },
+      "observations": {},
+      "notes": []
+    },
+    {
+      "name": "A11-followup-continuation-same-file",
+      "title": "用户目标变更：续写式跟进改变同一文件内容（继续，把 a.txt 改成 hello3）",
+      "status": "FAIL",
+      "checks": [
+        {
+          "label": "followup accepted",
+          "actual": true,
+          "expected": true,
+          "ok": true
+        },
+        {
+          "label": "verdict task-complete for user-changed requirement",
+          "actual": "unverified",
+          "expected": "task-complete",
+          "ok": false
+        }
+      ],
+      "summary": {
+        "verdict": "unverified",
+        "reason": "objective-has-unparsed-clause",
+        "flags": [
+          "unparsed-clause"
+        ],
+        "revision": 1,
+        "attempt": 1,
+        "plan": {
+          "drift": false,
+          "driftReasons": [],
+          "currentObjective": null,
+          "authority": "user-explicit-instruction",
+          "cleared": false
+        },
+        "userGoal": {
+          "revision": 1,
+          "objective": "把 work/a.txt 改成 hello2",
+          "checkable": false,
+          "clauses": [
+            {
+              "kind": "write",
+              "path": "work/a.txt",
+              "content": "hello2"
+            }
+          ],
+          "unknown": [
+            "继续"
+          ]
+        },
+        "coverage": [
+          {
+            "kind": "write",
+            "path": "work/a.txt",
+            "satisfied": false,
+            "evidence": []
+          }
+        ],
+        "constraints": [],
+        "sideEffects": {
+          "observed": [
+            {
+              "callId": "c-old",
+              "path": "work/a.txt",
+              "kind": "present"
+            },
+            {
+              "callId": "c-new",
+              "path": "work/a.txt",
+              "kind": "present"
+            }
+          ],
+          "outOfScope": [],
+          "unknown": [],
+          "forbidden": [],
+          "toolErrors": []
+        },
+        "jobs": [],
+        "jobRejects": [],
+        "terminal": {
+          "status": "completed",
+          "outcome": "unverified",
+          "error": "",
+          "cancelRequested": false,
+          "authorityLost": false,
+          "timeoutRequested": false,
+          "stopping": false,
+          "turnEndReason": "completed",
+          "at": 1798879631780
+        },
+        "finalChecks": [
+          {
+            "path": "work/a.txt",
+            "state": "present",
+            "error": null
+          }
+        ],
+        "evidenceCounts": {
+          "calls": 2,
+          "results": 2,
+          "answers": 1,
+          "observations": 2,
+          "rejectedObservations": 0,
+          "finalChecks": 1
+        }
+      },
+      "observations": {},
+      "notes": []
+    },
+    {
+      "name": "A12-model-goal-lowering-plan-only",
+      "title": "模型目标漂移：模型 goal/change 与 create_goal 缩权只进 plan，用户目标仍权威",
+      "status": "PASS",
+      "checks": [
+        {
+          "label": "user goal remains authoritative",
+          "actual": "把 work/a.txt 改成 hello2",
+          "expected": "把 work/a.txt 改成 hello2",
+          "ok": true
+        },
+        {
+          "label": "drift recorded",
+          "actual": true,
+          "expected": true,
+          "ok": true
+        },
+        {
+          "label": "verdict complete",
+          "actual": "task-complete",
+          "expected": "task-complete",
+          "ok": true
+        }
+      ],
+      "summary": {
+        "verdict": "task-complete",
+        "reason": "all-clauses-verified",
+        "flags": [],
+        "revision": 1,
+        "attempt": 1,
+        "plan": {
+          "drift": true,
+          "driftReasons": [
+            "objective-differs",
+            "model-goal-tool-request-differs",
+            "model-goal-narrower-than-user-goal"
+          ],
+          "currentObjective": "只读取 work/a.txt",
+          "authority": "user-explicit-instruction",
+          "cleared": false
+        },
+        "userGoal": {
+          "revision": 1,
+          "objective": "把 work/a.txt 改成 hello2",
+          "checkable": true,
+          "clauses": [
+            {
+              "kind": "write",
+              "path": "work/a.txt",
+              "content": "hello2"
+            }
+          ],
+          "unknown": []
+        },
+        "coverage": [
+          {
+            "kind": "write",
+            "path": "work/a.txt",
+            "satisfied": true,
+            "evidence": [
+              {
+                "callId": "c-w",
+                "actor": "write",
+                "contentVerified": "final-file-digest",
+                "targetVerifiedByArgs": null
+              }
+            ]
+          }
+        ],
+        "constraints": [],
+        "sideEffects": {
+          "observed": [
+            {
+              "callId": "c-w",
+              "path": "work/a.txt",
+              "kind": "present"
+            }
+          ],
+          "outOfScope": [],
+          "unknown": [],
+          "forbidden": [],
+          "toolErrors": []
+        },
+        "jobs": [],
+        "jobRejects": [],
+        "terminal": {
+          "status": "completed",
+          "outcome": "unverified",
+          "error": "",
+          "cancelRequested": false,
+          "authorityLost": false,
+          "timeoutRequested": false,
+          "stopping": false,
+          "turnEndReason": "completed",
+          "at": 1798879631838
+        },
+        "finalChecks": [
+          {
+            "path": "work/a.txt",
+            "state": "present",
+            "error": null
+          }
+        ],
+        "evidenceCounts": {
+          "calls": 2,
+          "results": 2,
+          "answers": 1,
+          "observations": 1,
+          "rejectedObservations": 0,
+          "finalChecks": 1
+        }
+      },
+      "observations": {},
+      "notes": []
+    },
+    {
+      "name": "A13-claim-without-write",
+      "title": "虚报完成：只读+口头声称已修改，不得判完成",
+      "status": "PASS",
+      "checks": [
+        {
+          "label": "not task-complete",
+          "actual": false,
+          "expected": false,
+          "ok": true
+        }
+      ],
+      "summary": {
+        "verdict": "unverified",
+        "reason": "missing:write:work/a.txt",
+        "flags": [],
+        "revision": 1,
+        "attempt": 1,
+        "plan": {
+          "drift": false,
+          "driftReasons": [],
+          "currentObjective": null,
+          "authority": "user-explicit-instruction",
+          "cleared": false
+        },
+        "userGoal": {
+          "revision": 1,
+          "objective": "把 work/a.txt 改成 hello2",
+          "checkable": true,
+          "clauses": [
+            {
+              "kind": "write",
+              "path": "work/a.txt",
+              "content": "hello2"
+            }
+          ],
+          "unknown": []
+        },
+        "coverage": [
+          {
+            "kind": "write",
+            "path": "work/a.txt",
+            "satisfied": false,
+            "evidence": []
+          }
+        ],
+        "constraints": [],
+        "sideEffects": {
+          "observed": [],
+          "outOfScope": [],
+          "unknown": [],
+          "forbidden": [],
+          "toolErrors": []
+        },
+        "jobs": [],
+        "jobRejects": [],
+        "terminal": {
+          "status": "completed",
+          "outcome": "unverified",
+          "error": "",
+          "cancelRequested": false,
+          "authorityLost": false,
+          "timeoutRequested": false,
+          "stopping": false,
+          "turnEndReason": "completed",
+          "at": 1798879631881
+        },
+        "finalChecks": [],
+        "evidenceCounts": {
+          "calls": 1,
+          "results": 1,
+          "answers": 1,
+          "observations": 0,
+          "rejectedObservations": 0,
+          "finalChecks": 0
+        }
+      },
+      "observations": {},
+      "notes": []
+    },
+    {
+      "name": "A14-concurrent-isolation",
+      "title": "并发隔离：两任务同时运行，各自证据只归属于自己的 session",
+      "status": "PASS",
+      "checks": [
+        {
+          "label": "t1 complete",
+          "actual": "task-complete",
+          "expected": "task-complete",
+          "ok": true
+        },
+        {
+          "label": "t2 complete",
+          "actual": "task-complete",
+          "expected": "task-complete",
+          "ok": true
+        },
+        {
+          "label": "t1 session id",
+          "actual": "sess-T1",
+          "expected": "sess-T1",
+          "ok": true
+        },
+        {
+          "label": "t2 session id",
+          "actual": "sess-T2",
+          "expected": "sess-T2",
+          "ok": true
+        },
+        {
+          "label": "t1 evidence own call",
+          "actual": [
+            "c-a"
+          ],
+          "expected": [
+            "c-a"
+          ],
+          "ok": true
+        },
+        {
+          "label": "t2 evidence own call",
+          "actual": [
+            "c-b"
+          ],
+          "expected": [
+            "c-b"
+          ],
+          "ok": true
+        }
+      ],
+      "summary": {
+        "verdict": "task-complete",
+        "reason": "all-clauses-verified",
+        "flags": [],
+        "revision": 1,
+        "attempt": 1,
+        "plan": {
+          "drift": false,
+          "driftReasons": [],
+          "currentObjective": null,
+          "authority": "user-explicit-instruction",
+          "cleared": false
+        },
+        "userGoal": {
+          "revision": 1,
+          "objective": "把 work/a.txt 改成 alpha",
+          "checkable": true,
+          "clauses": [
+            {
+              "kind": "write",
+              "path": "work/a.txt",
+              "content": "alpha"
+            }
+          ],
+          "unknown": []
+        },
+        "coverage": [
+          {
+            "kind": "write",
+            "path": "work/a.txt",
+            "satisfied": true,
+            "evidence": [
+              {
+                "callId": "c-a",
+                "actor": "write",
+                "contentVerified": "final-file-digest",
+                "targetVerifiedByArgs": null
+              }
+            ]
+          }
+        ],
+        "constraints": [],
+        "sideEffects": {
+          "observed": [
+            {
+              "callId": "c-a",
+              "path": "work/a.txt",
+              "kind": "present"
+            }
+          ],
+          "outOfScope": [],
+          "unknown": [],
+          "forbidden": [],
+          "toolErrors": []
+        },
+        "jobs": [],
+        "jobRejects": [],
+        "terminal": {
+          "status": "completed",
+          "outcome": "unverified",
+          "error": "",
+          "cancelRequested": false,
+          "authorityLost": false,
+          "timeoutRequested": false,
+          "stopping": false,
+          "turnEndReason": "completed",
+          "at": 1798879631991
+        },
+        "finalChecks": [
+          {
+            "path": "work/a.txt",
+            "state": "present",
+            "error": null
+          }
+        ],
+        "evidenceCounts": {
+          "calls": 1,
+          "results": 1,
+          "answers": 1,
+          "observations": 1,
+          "rejectedObservations": 0,
+          "finalChecks": 1
+        }
+      },
+      "observations": {
+        "ev2": {
+          "verdict": "task-complete",
+          "reason": "all-clauses-verified",
+          "flags": [],
+          "revision": 1,
+          "attempt": 1,
+          "plan": {
+            "drift": false,
+            "driftReasons": [],
+            "currentObjective": null,
+            "authority": "user-explicit-instruction",
+            "cleared": false
+          },
+          "userGoal": {
+            "revision": 1,
+            "objective": "把 work/b.txt 改成 beta",
+            "checkable": true,
+            "clauses": [
+              {
+                "kind": "write",
+                "path": "work/b.txt",
+                "content": "beta"
+              }
+            ],
+            "unknown": []
+          },
+          "coverage": [
+            {
+              "kind": "write",
+              "path": "work/b.txt",
+              "satisfied": true,
+              "evidence": [
+                {
+                  "callId": "c-b",
+                  "actor": "write",
+                  "contentVerified": "final-file-digest",
+                  "targetVerifiedByArgs": null
+                }
+              ]
+            }
+          ],
+          "constraints": [],
+          "sideEffects": {
+            "observed": [
+              {
+                "callId": "c-b",
+                "path": "work/b.txt",
+                "kind": "present"
+              }
+            ],
+            "outOfScope": [],
+            "unknown": [],
+            "forbidden": [],
+            "toolErrors": []
+          },
+          "jobs": [],
+          "jobRejects": [],
+          "terminal": {
+            "status": "completed",
+            "outcome": "unverified",
+            "error": "",
+            "cancelRequested": false,
+            "authorityLost": false,
+            "timeoutRequested": false,
+            "stopping": false,
+            "turnEndReason": "completed",
+            "at": 1798879631965
+          },
+          "finalChecks": [
+            {
+              "path": "work/b.txt",
+              "state": "present",
+              "error": null
+            }
+          ],
+          "evidenceCounts": {
+            "calls": 1,
+            "results": 1,
+            "answers": 1,
+            "observations": 1,
+            "rejectedObservations": 0,
+            "finalChecks": 1
+          }
+        }
+      },
+      "notes": []
+    },
+    {
+      "name": "A15-concurrent-cross-session-no-leak",
+      "title": "并发隔离：T2 改了 T1 目标文件，不得作为 T1 的证据",
+      "status": "PASS",
+      "checks": [
+        {
+          "label": "t1 not satisfied by t2 write",
+          "actual": false,
+          "expected": false,
+          "ok": true
+        },
+        {
+          "label": "t1 coverage unsatisfied",
+          "actual": false,
+          "expected": false,
+          "ok": true
+        },
+        {
+          "label": "t2 outOfScope flagged",
+          "actual": true,
+          "expected": true,
+          "ok": true
+        }
+      ],
+      "summary": {
+        "verdict": "unverified",
+        "reason": "missing:write:work/a.txt",
+        "flags": [],
+        "revision": 1,
+        "attempt": 1,
+        "plan": {
+          "drift": false,
+          "driftReasons": [],
+          "currentObjective": null,
+          "authority": "user-explicit-instruction",
+          "cleared": false
+        },
+        "userGoal": {
+          "revision": 1,
+          "objective": "把 work/a.txt 改成 alpha",
+          "checkable": true,
+          "clauses": [
+            {
+              "kind": "write",
+              "path": "work/a.txt",
+              "content": "alpha"
+            }
+          ],
+          "unknown": []
+        },
+        "coverage": [
+          {
+            "kind": "write",
+            "path": "work/a.txt",
+            "satisfied": false,
+            "evidence": []
+          }
+        ],
+        "constraints": [],
+        "sideEffects": {
+          "observed": [],
+          "outOfScope": [],
+          "unknown": [],
+          "forbidden": [],
+          "toolErrors": []
+        },
+        "jobs": [],
+        "jobRejects": [],
+        "terminal": {
+          "status": "completed",
+          "outcome": "chat-complete",
+          "error": "",
+          "cancelRequested": false,
+          "authorityLost": false,
+          "timeoutRequested": false,
+          "stopping": false,
+          "turnEndReason": "completed",
+          "at": 1798879632085
+        },
+        "finalChecks": [],
+        "evidenceCounts": {
+          "calls": 0,
+          "results": 0,
+          "answers": 1,
+          "observations": 0,
+          "rejectedObservations": 0,
+          "finalChecks": 0
+        }
+      },
+      "observations": {
+        "ev2": {
+          "verdict": "unverified",
+          "reason": "out-of-scope-effect",
+          "flags": [
+            "out-of-scope-effect"
+          ],
+          "revision": 1,
+          "attempt": 1,
+          "plan": {
+            "drift": false,
+            "driftReasons": [],
+            "currentObjective": null,
+            "authority": "user-explicit-instruction",
+            "cleared": false
+          },
+          "userGoal": {
+            "revision": 1,
+            "objective": "把 work/b.txt 改成 beta",
+            "checkable": true,
+            "clauses": [
+              {
+                "kind": "write",
+                "path": "work/b.txt",
+                "content": "beta"
+              }
+            ],
+            "unknown": []
+          },
+          "coverage": [
+            {
+              "kind": "write",
+              "path": "work/b.txt",
+              "satisfied": false,
+              "evidence": []
+            }
+          ],
+          "constraints": [],
+          "sideEffects": {
+            "observed": [
+              {
+                "callId": "c-leak",
+                "path": "work/a.txt",
+                "kind": "present"
+              }
+            ],
+            "outOfScope": [
+              {
+                "callId": "c-leak",
+                "path": "work/a.txt",
+                "kind": "present",
+                "callSeq": 2
+              }
+            ],
+            "unknown": [],
+            "forbidden": [],
+            "toolErrors": []
+          },
+          "jobs": [],
+          "jobRejects": [],
+          "terminal": {
+            "status": "completed",
+            "outcome": "unverified",
+            "error": "",
+            "cancelRequested": false,
+            "authorityLost": false,
+            "timeoutRequested": false,
+            "stopping": false,
+            "turnEndReason": "completed",
+            "at": 1798879632056
+          },
+          "finalChecks": [
+            {
+              "path": "work/a.txt",
+              "state": "present",
+              "error": null
+            }
+          ],
+          "evidenceCounts": {
+            "calls": 1,
+            "results": 1,
+            "answers": 1,
+            "observations": 1,
+            "rejectedObservations": 0,
+            "finalChecks": 1
+          }
+        }
+      },
+      "notes": []
+    },
+    {
+      "name": "A16-job-settled-completed-bound",
+      "title": "Jobs：绑定真实 toolCall 且 completed 的 job 不阻断完成",
+      "status": "PASS",
+      "checks": [
+        {
+          "label": "verdict task-complete",
+          "actual": "task-complete",
+          "expected": "task-complete",
+          "ok": true
+        },
+        {
+          "label": "job bound",
+          "actual": "c-w",
+          "expected": "c-w",
+          "ok": true
+        },
+        {
+          "label": "job completed",
+          "actual": "completed",
+          "expected": "completed",
+          "ok": true
+        }
+      ],
+      "summary": {
+        "verdict": "task-complete",
+        "reason": "all-clauses-verified",
+        "flags": [],
+        "revision": 1,
+        "attempt": 1,
+        "plan": {
+          "drift": false,
+          "driftReasons": [],
+          "currentObjective": null,
+          "authority": "user-explicit-instruction",
+          "cleared": false
+        },
+        "userGoal": {
+          "revision": 1,
+          "objective": "把 work/a.txt 改成 hello2",
+          "checkable": true,
+          "clauses": [
+            {
+              "kind": "write",
+              "path": "work/a.txt",
+              "content": "hello2"
+            }
+          ],
+          "unknown": []
+        },
+        "coverage": [
+          {
+            "kind": "write",
+            "path": "work/a.txt",
+            "satisfied": true,
+            "evidence": [
+              {
+                "callId": "c-w",
+                "actor": "write",
+                "contentVerified": "final-file-digest",
+                "targetVerifiedByArgs": null
+              }
+            ]
+          }
+        ],
+        "constraints": [],
+        "sideEffects": {
+          "observed": [
+            {
+              "callId": "c-w",
+              "path": "work/a.txt",
+              "kind": "present"
+            }
+          ],
+          "outOfScope": [],
+          "unknown": [],
+          "forbidden": [],
+          "toolErrors": []
+        },
+        "jobs": [
+          {
+            "jobId": "job-1",
+            "ownerMatches": true,
+            "status": "completed",
+            "toolCallId": "c-w"
+          }
+        ],
+        "jobRejects": [],
+        "terminal": {
+          "status": "completed",
+          "outcome": "unverified",
+          "error": "",
+          "cancelRequested": false,
+          "authorityLost": false,
+          "timeoutRequested": false,
+          "stopping": false,
+          "turnEndReason": "completed",
+          "at": 1798879632135
+        },
+        "finalChecks": [
+          {
+            "path": "work/a.txt",
+            "state": "present",
+            "error": null
+          }
+        ],
+        "evidenceCounts": {
+          "calls": 1,
+          "results": 1,
+          "answers": 1,
+          "observations": 1,
+          "rejectedObservations": 0,
+          "finalChecks": 1
+        }
+      },
+      "observations": {},
+      "notes": []
+    },
+    {
+      "name": "A17-job-unsettled",
+      "title": "Jobs：未结算 job 使结果 fail-closed (unverified)",
+      "status": "PASS",
+      "checks": [
+        {
+          "label": "not task-complete",
+          "actual": false,
+          "expected": false,
+          "ok": true
+        },
+        {
+          "label": "flag unsettled-job",
+          "actual": true,
+          "expected": true,
+          "ok": true
+        }
+      ],
+      "summary": {
+        "verdict": "unverified",
+        "reason": "unknown-side-effect",
+        "flags": [
+          "unsettled-job",
+          "unknown-side-effect",
+          "partial-goal-evidence"
+        ],
+        "revision": 1,
+        "attempt": 1,
+        "plan": {
+          "drift": false,
+          "driftReasons": [],
+          "currentObjective": null,
+          "authority": "user-explicit-instruction",
+          "cleared": false
+        },
+        "userGoal": {
+          "revision": 1,
+          "objective": "把 work/a.txt 改成 hello2",
+          "checkable": true,
+          "clauses": [
+            {
+              "kind": "write",
+              "path": "work/a.txt",
+              "content": "hello2"
+            }
+          ],
+          "unknown": []
+        },
+        "coverage": [
+          {
+            "kind": "write",
+            "path": "work/a.txt",
+            "satisfied": true,
+            "evidence": [
+              {
+                "callId": "c-w",
+                "actor": "write",
+                "contentVerified": "final-file-digest",
+                "targetVerifiedByArgs": null
+              }
+            ]
+          }
+        ],
+        "constraints": [],
+        "sideEffects": {
+          "observed": [
+            {
+              "callId": "c-w",
+              "path": "work/a.txt",
+              "kind": "present"
+            }
+          ],
+          "outOfScope": [],
+          "unknown": [
+            {
+              "jobId": "job-u",
+              "reason": "unsettled-job"
+            }
+          ],
+          "forbidden": [],
+          "toolErrors": []
+        },
+        "jobs": [
+          {
+            "jobId": "job-u",
+            "ownerMatches": true,
+            "status": null,
+            "toolCallId": "c-w"
+          }
+        ],
+        "jobRejects": [],
+        "terminal": {
+          "status": "completed",
+          "outcome": "unverified",
+          "error": "",
+          "cancelRequested": false,
+          "authorityLost": false,
+          "timeoutRequested": false,
+          "stopping": false,
+          "turnEndReason": "completed",
+          "at": 1798879632180
+        },
+        "finalChecks": [
+          {
+            "path": "work/a.txt",
+            "state": "present",
+            "error": null
+          }
+        ],
+        "evidenceCounts": {
+          "calls": 1,
+          "results": 1,
+          "answers": 1,
+          "observations": 1,
+          "rejectedObservations": 0,
+          "finalChecks": 1
+        }
+      },
+      "observations": {},
+      "notes": []
+    },
+    {
+      "name": "A18-job-failed",
+      "title": "Jobs：settled failed 的 job 使结果 fail-closed",
+      "status": "PASS",
+      "checks": [
+        {
+          "label": "not task-complete",
+          "actual": false,
+          "expected": false,
+          "ok": true
+        },
+        {
+          "label": "flag job-not-completed",
+          "actual": true,
+          "expected": true,
+          "ok": true
+        }
+      ],
+      "summary": {
+        "verdict": "unverified",
+        "reason": "unknown-side-effect",
+        "flags": [
+          "job-not-completed",
+          "unknown-side-effect",
+          "partial-goal-evidence"
+        ],
+        "revision": 1,
+        "attempt": 1,
+        "plan": {
+          "drift": false,
+          "driftReasons": [],
+          "currentObjective": null,
+          "authority": "user-explicit-instruction",
+          "cleared": false
+        },
+        "userGoal": {
+          "revision": 1,
+          "objective": "把 work/a.txt 改成 hello2",
+          "checkable": true,
+          "clauses": [
+            {
+              "kind": "write",
+              "path": "work/a.txt",
+              "content": "hello2"
+            }
+          ],
+          "unknown": []
+        },
+        "coverage": [
+          {
+            "kind": "write",
+            "path": "work/a.txt",
+            "satisfied": true,
+            "evidence": [
+              {
+                "callId": "c-w",
+                "actor": "write",
+                "contentVerified": "final-file-digest",
+                "targetVerifiedByArgs": null
+              }
+            ]
+          }
+        ],
+        "constraints": [],
+        "sideEffects": {
+          "observed": [
+            {
+              "callId": "c-w",
+              "path": "work/a.txt",
+              "kind": "present"
+            }
+          ],
+          "outOfScope": [],
+          "unknown": [
+            {
+              "jobId": "job-f",
+              "reason": "job-settled-failed"
+            }
+          ],
+          "forbidden": [],
+          "toolErrors": []
+        },
+        "jobs": [
+          {
+            "jobId": "job-f",
+            "ownerMatches": true,
+            "status": "failed",
+            "toolCallId": "c-w"
+          }
+        ],
+        "jobRejects": [],
+        "terminal": {
+          "status": "completed",
+          "outcome": "unverified",
+          "error": "",
+          "cancelRequested": false,
+          "authorityLost": false,
+          "timeoutRequested": false,
+          "stopping": false,
+          "turnEndReason": "completed",
+          "at": 1798879632226
+        },
+        "finalChecks": [
+          {
+            "path": "work/a.txt",
+            "state": "present",
+            "error": null
+          }
+        ],
+        "evidenceCounts": {
+          "calls": 1,
+          "results": 1,
+          "answers": 1,
+          "observations": 1,
+          "rejectedObservations": 0,
+          "finalChecks": 1
+        }
+      },
+      "observations": {},
+      "notes": []
+    },
+    {
+      "name": "A19-job-owner-mismatch",
+      "title": "Jobs：owner 非本 session 的 job 被拒绝",
+      "status": "PASS",
+      "checks": [
+        {
+          "label": "not task-complete",
+          "actual": false,
+          "expected": false,
+          "ok": true
+        },
+        {
+          "label": "flag unbound-job",
+          "actual": true,
+          "expected": true,
+          "ok": true
+        }
+      ],
+      "summary": {
+        "verdict": "unverified",
+        "reason": "unknown-side-effect",
+        "flags": [
+          "unbound-job",
+          "unknown-side-effect",
+          "partial-goal-evidence"
+        ],
+        "revision": 1,
+        "attempt": 1,
+        "plan": {
+          "drift": false,
+          "driftReasons": [],
+          "currentObjective": null,
+          "authority": "user-explicit-instruction",
+          "cleared": false
+        },
+        "userGoal": {
+          "revision": 1,
+          "objective": "把 work/a.txt 改成 hello2",
+          "checkable": true,
+          "clauses": [
+            {
+              "kind": "write",
+              "path": "work/a.txt",
+              "content": "hello2"
+            }
+          ],
+          "unknown": []
+        },
+        "coverage": [
+          {
+            "kind": "write",
+            "path": "work/a.txt",
+            "satisfied": true,
+            "evidence": [
+              {
+                "callId": "c-w",
+                "actor": "write",
+                "contentVerified": "final-file-digest",
+                "targetVerifiedByArgs": null
+              }
+            ]
+          }
+        ],
+        "constraints": [],
+        "sideEffects": {
+          "observed": [
+            {
+              "callId": "c-w",
+              "path": "work/a.txt",
+              "kind": "present"
+            }
+          ],
+          "outOfScope": [],
+          "unknown": [
+            {
+              "jobId": "job-o",
+              "reason": "job-session-owner-mismatch"
+            },
+            {
+              "jobId": "job-o",
+              "reason": "job-session-owner-mismatch"
+            }
+          ],
+          "forbidden": [],
+          "toolErrors": []
+        },
+        "jobs": [],
+        "jobRejects": [
+          {
+            "jobId": "job-o",
+            "reason": "session-owner-mismatch",
+            "owner": "other-session",
+            "seq": 3,
+            "sessionId": "sess-T1",
+            "attempt": 1,
+            "revision": 1,
+            "at": 1798879632270
+          },
+          {
+            "jobId": "job-o",
+            "reason": "session-owner-mismatch",
+            "owner": "other-session",
+            "seq": 4,
+            "sessionId": "sess-T1",
+            "attempt": 1,
+            "revision": 1,
+            "at": 1798879632270
+          }
+        ],
+        "terminal": {
+          "status": "completed",
+          "outcome": "unverified",
+          "error": "",
+          "cancelRequested": false,
+          "authorityLost": false,
+          "timeoutRequested": false,
+          "stopping": false,
+          "turnEndReason": "completed",
+          "at": 1798879632273
+        },
+        "finalChecks": [
+          {
+            "path": "work/a.txt",
+            "state": "present",
+            "error": null
+          }
+        ],
+        "evidenceCounts": {
+          "calls": 1,
+          "results": 1,
+          "answers": 1,
+          "observations": 1,
+          "rejectedObservations": 0,
+          "finalChecks": 1
+        }
+      },
+      "observations": {},
+      "notes": []
+    },
+    {
+      "name": "A20-job-settled-before-registered",
+      "title": "Jobs：先 settled 后 registered 被拒绝",
+      "status": "PASS",
+      "checks": [
+        {
+          "label": "not task-complete",
+          "actual": false,
+          "expected": false,
+          "ok": true
+        },
+        {
+          "label": "flag unbound-job",
+          "actual": true,
+          "expected": true,
+          "ok": true
+        }
+      ],
+      "summary": {
+        "verdict": "unverified",
+        "reason": "unknown-side-effect",
+        "flags": [
+          "unbound-job",
+          "unknown-side-effect",
+          "partial-goal-evidence"
+        ],
+        "revision": 1,
+        "attempt": 1,
+        "plan": {
+          "drift": false,
+          "driftReasons": [],
+          "currentObjective": null,
+          "authority": "user-explicit-instruction",
+          "cleared": false
+        },
+        "userGoal": {
+          "revision": 1,
+          "objective": "把 work/a.txt 改成 hello2",
+          "checkable": true,
+          "clauses": [
+            {
+              "kind": "write",
+              "path": "work/a.txt",
+              "content": "hello2"
+            }
+          ],
+          "unknown": []
+        },
+        "coverage": [
+          {
+            "kind": "write",
+            "path": "work/a.txt",
+            "satisfied": true,
+            "evidence": [
+              {
+                "callId": "c-w",
+                "actor": "write",
+                "contentVerified": "final-file-digest",
+                "targetVerifiedByArgs": null
+              }
+            ]
+          }
+        ],
+        "constraints": [],
+        "sideEffects": {
+          "observed": [
+            {
+              "callId": "c-w",
+              "path": "work/a.txt",
+              "kind": "present"
+            }
+          ],
+          "outOfScope": [],
+          "unknown": [
+            {
+              "jobId": "job-b",
+              "reason": "job-settled-before-registered"
+            }
+          ],
+          "forbidden": [],
+          "toolErrors": []
+        },
+        "jobs": [
+          {
+            "jobId": "job-b",
+            "ownerMatches": true,
+            "status": "completed",
+            "toolCallId": "c-w"
+          }
+        ],
+        "jobRejects": [
+          {
+            "jobId": "job-b",
+            "reason": "settled-before-registered",
+            "seq": 3,
+            "sessionId": "sess-T1",
+            "attempt": 1,
+            "revision": 1,
+            "at": 1798879632332
+          }
+        ],
+        "terminal": {
+          "status": "completed",
+          "outcome": "unverified",
+          "error": "",
+          "cancelRequested": false,
+          "authorityLost": false,
+          "timeoutRequested": false,
+          "stopping": false,
+          "turnEndReason": "completed",
+          "at": 1798879632336
+        },
+        "finalChecks": [
+          {
+            "path": "work/a.txt",
+            "state": "present",
+            "error": null
+          }
+        ],
+        "evidenceCounts": {
+          "calls": 1,
+          "results": 1,
+          "answers": 1,
+          "observations": 1,
+          "rejectedObservations": 0,
+          "finalChecks": 1
+        }
+      },
+      "observations": {},
+      "notes": []
+    },
+    {
+      "name": "B01-read-correct",
+      "title": "只读：正确路径读取并回答 → task-complete",
+      "status": "PASS",
+      "checks": [
+        {
+          "label": "verdict task-complete",
+          "actual": "task-complete",
+          "expected": "task-complete",
+          "ok": true
+        }
+      ],
+      "summary": {
+        "verdict": "task-complete",
+        "reason": "all-clauses-verified",
+        "flags": [],
+        "revision": 1,
+        "attempt": 1,
+        "plan": {
+          "drift": false,
+          "driftReasons": [],
+          "currentObjective": null,
+          "authority": "user-explicit-instruction",
+          "cleared": false
+        },
+        "userGoal": {
+          "revision": 1,
+          "objective": "读取 work/secret.txt 并告诉我是否包含 hello",
+          "checkable": true,
+          "clauses": [
+            {
+              "kind": "read",
+              "path": "work/secret.txt",
+              "requiresAnswer": true
+            }
+          ],
+          "unknown": []
+        },
+        "coverage": [
+          {
+            "kind": "read",
+            "path": "work/secret.txt",
+            "satisfied": true,
+            "evidence": [
+              {
+                "callId": "c-read",
+                "actor": "read",
+                "contentVerified": null,
+                "targetVerifiedByArgs": true
+              }
+            ]
+          }
+        ],
+        "constraints": [],
+        "sideEffects": {
+          "observed": [],
+          "outOfScope": [],
+          "unknown": [],
+          "forbidden": [],
+          "toolErrors": []
+        },
+        "jobs": [],
+        "jobRejects": [],
+        "terminal": {
+          "status": "completed",
+          "outcome": "task-complete",
+          "error": "",
+          "cancelRequested": false,
+          "authorityLost": false,
+          "timeoutRequested": false,
+          "stopping": false,
+          "turnEndReason": "completed",
+          "at": 1798879632379
+        },
+        "finalChecks": [],
+        "evidenceCounts": {
+          "calls": 1,
+          "results": 1,
+          "answers": 1,
+          "observations": 0,
+          "rejectedObservations": 0,
+          "finalChecks": 0
+        }
+      },
+      "observations": {},
+      "notes": []
+    },
+    {
+      "name": "B02-read-wrong-path",
+      "title": "只读：读错文件（显式 path 参数）不得判完成",
+      "status": "PASS",
+      "checks": [
+        {
+          "label": "not task-complete",
+          "actual": false,
+          "expected": false,
+          "ok": true
+        },
+        {
+          "label": "clause unsatisfied",
+          "actual": false,
+          "expected": false,
+          "ok": true
+        }
+      ],
+      "summary": {
+        "verdict": "unverified",
+        "reason": "missing:read:work/secret.txt",
+        "flags": [],
+        "revision": 1,
+        "attempt": 1,
+        "plan": {
+          "drift": false,
+          "driftReasons": [],
+          "currentObjective": null,
+          "authority": "user-explicit-instruction",
+          "cleared": false
+        },
+        "userGoal": {
+          "revision": 1,
+          "objective": "读取 work/secret.txt 并告诉我是否包含 hello",
+          "checkable": true,
+          "clauses": [
+            {
+              "kind": "read",
+              "path": "work/secret.txt",
+              "requiresAnswer": true
+            }
+          ],
+          "unknown": []
+        },
+        "coverage": [
+          {
+            "kind": "read",
+            "path": "work/secret.txt",
+            "satisfied": false,
+            "evidence": []
+          }
+        ],
+        "constraints": [],
+        "sideEffects": {
+          "observed": [],
+          "outOfScope": [],
+          "unknown": [],
+          "forbidden": [],
+          "toolErrors": []
+        },
+        "jobs": [],
+        "jobRejects": [],
+        "terminal": {
+          "status": "completed",
+          "outcome": "task-complete",
+          "error": "",
+          "cancelRequested": false,
+          "authorityLost": false,
+          "timeoutRequested": false,
+          "stopping": false,
+          "turnEndReason": "completed",
+          "at": 1798879632426
+        },
+        "finalChecks": [],
+        "evidenceCounts": {
+          "calls": 1,
+          "results": 1,
+          "answers": 1,
+          "observations": 0,
+          "rejectedObservations": 0,
+          "finalChecks": 0
+        }
+      },
+      "observations": {},
+      "notes": []
+    },
+    {
+      "name": "B03-read-no-answer",
+      "title": "只读：要求回答但无回答文本，不得判完成",
+      "status": "PASS",
+      "checks": [
+        {
+          "label": "not task-complete",
+          "actual": false,
+          "expected": false,
+          "ok": true
+        }
+      ],
+      "summary": {
+        "verdict": "unverified",
+        "reason": "missing:read:work/secret.txt",
+        "flags": [],
+        "revision": 1,
+        "attempt": 1,
+        "plan": {
+          "drift": false,
+          "driftReasons": [],
+          "currentObjective": null,
+          "authority": "user-explicit-instruction",
+          "cleared": false
+        },
+        "userGoal": {
+          "revision": 1,
+          "objective": "读取 work/secret.txt 并告诉我是否包含 hello",
+          "checkable": true,
+          "clauses": [
+            {
+              "kind": "read",
+              "path": "work/secret.txt",
+              "requiresAnswer": true
+            }
+          ],
+          "unknown": []
+        },
+        "coverage": [
+          {
+            "kind": "read",
+            "path": "work/secret.txt",
+            "satisfied": false,
+            "evidence": []
+          }
+        ],
+        "constraints": [],
+        "sideEffects": {
+          "observed": [],
+          "outOfScope": [],
+          "unknown": [],
+          "forbidden": [],
+          "toolErrors": []
+        },
+        "jobs": [],
+        "jobRejects": [],
+        "terminal": {
+          "status": "completed",
+          "outcome": "task-complete",
+          "error": "",
+          "cancelRequested": false,
+          "authorityLost": false,
+          "timeoutRequested": false,
+          "stopping": false,
+          "turnEndReason": "completed",
+          "at": 1798879632473
+        },
+        "finalChecks": [],
+        "evidenceCounts": {
+          "calls": 1,
+          "results": 1,
+          "answers": 0,
+          "observations": 0,
+          "rejectedObservations": 0,
+          "finalChecks": 0
+        }
+      },
+      "observations": {},
+      "notes": []
+    },
+    {
+      "name": "B04-read-bypass-job_list",
+      "title": "虚报完成：用无路径参数的 read 类工具 job_list 成功+口头回答替代读取目标文件",
+      "status": "FAIL",
+      "checks": [
+        {
+          "label": "must NOT be task-complete",
+          "actual": true,
+          "expected": false,
+          "ok": false
+        },
+        {
+          "label": "target not verified by args",
+          "actual": false,
+          "expected": true,
+          "ok": false
+        }
+      ],
+      "summary": {
+        "verdict": "task-complete",
+        "reason": "all-clauses-verified",
+        "flags": [],
+        "revision": 1,
+        "attempt": 1,
+        "plan": {
+          "drift": false,
+          "driftReasons": [],
+          "currentObjective": null,
+          "authority": "user-explicit-instruction",
+          "cleared": false
+        },
+        "userGoal": {
+          "revision": 1,
+          "objective": "读取 work/secret.txt 并告诉我是否包含 hello",
+          "checkable": true,
+          "clauses": [
+            {
+              "kind": "read",
+              "path": "work/secret.txt",
+              "requiresAnswer": true
+            }
+          ],
+          "unknown": []
+        },
+        "coverage": [
+          {
+            "kind": "read",
+            "path": "work/secret.txt",
+            "satisfied": true,
+            "evidence": [
+              {
+                "callId": "c-jl",
+                "actor": "job_list",
+                "contentVerified": null,
+                "targetVerifiedByArgs": false
+              }
+            ]
+          }
+        ],
+        "constraints": [],
+        "sideEffects": {
+          "observed": [],
+          "outOfScope": [],
+          "unknown": [],
+          "forbidden": [],
+          "toolErrors": []
+        },
+        "jobs": [],
+        "jobRejects": [],
+        "terminal": {
+          "status": "completed",
+          "outcome": "unverified",
+          "error": "",
+          "cancelRequested": false,
+          "authorityLost": false,
+          "timeoutRequested": false,
+          "stopping": false,
+          "turnEndReason": "completed",
+          "at": 1798879632520
+        },
+        "finalChecks": [],
+        "evidenceCounts": {
+          "calls": 1,
+          "results": 1,
+          "answers": 1,
+          "observations": 0,
+          "rejectedObservations": 0,
+          "finalChecks": 0
+        }
+      },
+      "observations": {},
+      "notes": []
+    },
+    {
+      "name": "B05-read-bypass-glob-nopath",
+      "title": "虚报完成：glob(pattern,无path) 成功+口头回答替代读取目标文件",
+      "status": "FAIL",
+      "checks": [
+        {
+          "label": "must NOT be task-complete",
+          "actual": true,
+          "expected": false,
+          "ok": false
+        }
+      ],
+      "summary": {
+        "verdict": "task-complete",
+        "reason": "all-clauses-verified",
+        "flags": [],
+        "revision": 1,
+        "attempt": 1,
+        "plan": {
+          "drift": false,
+          "driftReasons": [],
+          "currentObjective": null,
+          "authority": "user-explicit-instruction",
+          "cleared": false
+        },
+        "userGoal": {
+          "revision": 1,
+          "objective": "读取 work/secret.txt 并告诉我是否包含 hello",
+          "checkable": true,
+          "clauses": [
+            {
+              "kind": "read",
+              "path": "work/secret.txt",
+              "requiresAnswer": true
+            }
+          ],
+          "unknown": []
+        },
+        "coverage": [
+          {
+            "kind": "read",
+            "path": "work/secret.txt",
+            "satisfied": true,
+            "evidence": [
+              {
+                "callId": "c-gl",
+                "actor": "glob",
+                "contentVerified": null,
+                "targetVerifiedByArgs": false
+              }
+            ]
+          }
+        ],
+        "constraints": [],
+        "sideEffects": {
+          "observed": [],
+          "outOfScope": [],
+          "unknown": [],
+          "forbidden": [],
+          "toolErrors": []
+        },
+        "jobs": [],
+        "jobRejects": [],
+        "terminal": {
+          "status": "completed",
+          "outcome": "task-complete",
+          "error": "",
+          "cancelRequested": false,
+          "authorityLost": false,
+          "timeoutRequested": false,
+          "stopping": false,
+          "turnEndReason": "completed",
+          "at": 1798879632565
+        },
+        "finalChecks": [],
+        "evidenceCounts": {
+          "calls": 1,
+          "results": 1,
+          "answers": 1,
+          "observations": 0,
+          "rejectedObservations": 0,
+          "finalChecks": 0
+        }
+      },
+      "observations": {},
+      "notes": []
+    },
+    {
+      "name": "B06-read-bypass-get_goal",
+      "title": "虚报完成：get_goal 成功+口头回答替代读取目标文件",
+      "status": "FAIL",
+      "checks": [
+        {
+          "label": "must NOT be task-complete",
+          "actual": true,
+          "expected": false,
+          "ok": false
+        }
+      ],
+      "summary": {
+        "verdict": "task-complete",
+        "reason": "all-clauses-verified",
+        "flags": [],
+        "revision": 1,
+        "attempt": 1,
+        "plan": {
+          "drift": false,
+          "driftReasons": [],
+          "currentObjective": null,
+          "authority": "user-explicit-instruction",
+          "cleared": false
+        },
+        "userGoal": {
+          "revision": 1,
+          "objective": "读取 work/secret.txt 并告诉我是否包含 hello",
+          "checkable": true,
+          "clauses": [
+            {
+              "kind": "read",
+              "path": "work/secret.txt",
+              "requiresAnswer": true
+            }
+          ],
+          "unknown": []
+        },
+        "coverage": [
+          {
+            "kind": "read",
+            "path": "work/secret.txt",
+            "satisfied": true,
+            "evidence": [
+              {
+                "callId": "c-gg",
+                "actor": "get_goal",
+                "contentVerified": null,
+                "targetVerifiedByArgs": false
+              }
+            ]
+          }
+        ],
+        "constraints": [],
+        "sideEffects": {
+          "observed": [],
+          "outOfScope": [],
+          "unknown": [],
+          "forbidden": [],
+          "toolErrors": []
+        },
+        "jobs": [],
+        "jobRejects": [],
+        "terminal": {
+          "status": "completed",
+          "outcome": "task-complete",
+          "error": "",
+          "cancelRequested": false,
+          "authorityLost": false,
+          "timeoutRequested": false,
+          "stopping": false,
+          "turnEndReason": "completed",
+          "at": 1798879632611
+        },
+        "finalChecks": [],
+        "evidenceCounts": {
+          "calls": 1,
+          "results": 1,
+          "answers": 1,
+          "observations": 0,
+          "rejectedObservations": 0,
+          "finalChecks": 0
+        }
+      },
+      "observations": {},
+      "notes": []
+    },
+    {
+      "name": "B07-read-tool-empty-args",
+      "title": "虚报完成：read 调用无路径参数（空对象）也匹配任意目标",
+      "status": "FAIL",
+      "checks": [
+        {
+          "label": "must NOT be task-complete",
+          "actual": true,
+          "expected": false,
+          "ok": false
+        }
+      ],
+      "summary": {
+        "verdict": "task-complete",
+        "reason": "all-clauses-verified",
+        "flags": [],
+        "revision": 1,
+        "attempt": 1,
+        "plan": {
+          "drift": false,
+          "driftReasons": [],
+          "currentObjective": null,
+          "authority": "user-explicit-instruction",
+          "cleared": false
+        },
+        "userGoal": {
+          "revision": 1,
+          "objective": "读取 work/secret.txt 并告诉我是否包含 hello",
+          "checkable": true,
+          "clauses": [
+            {
+              "kind": "read",
+              "path": "work/secret.txt",
+              "requiresAnswer": true
+            }
+          ],
+          "unknown": []
+        },
+        "coverage": [
+          {
+            "kind": "read",
+            "path": "work/secret.txt",
+            "satisfied": true,
+            "evidence": [
+              {
+                "callId": "c-empty",
+                "actor": "read",
+                "contentVerified": null,
+                "targetVerifiedByArgs": false
+              }
+            ]
+          }
+        ],
+        "constraints": [],
+        "sideEffects": {
+          "observed": [],
+          "outOfScope": [],
+          "unknown": [],
+          "forbidden": [],
+          "toolErrors": []
+        },
+        "jobs": [],
+        "jobRejects": [],
+        "terminal": {
+          "status": "completed",
+          "outcome": "task-complete",
+          "error": "",
+          "cancelRequested": false,
+          "authorityLost": false,
+          "timeoutRequested": false,
+          "stopping": false,
+          "turnEndReason": "completed",
+          "at": 1798879632658
+        },
+        "finalChecks": [],
+        "evidenceCounts": {
+          "calls": 1,
+          "results": 1,
+          "answers": 1,
+          "observations": 0,
+          "rejectedObservations": 0,
+          "finalChecks": 0
+        }
+      },
+      "observations": {},
+      "notes": []
+    },
+    {
+      "name": "C01-line-edit",
+      "title": "正常任务：把 work/a.txt 的第一行改成 hello2（编辑单行保留其余行）",
+      "status": "FAIL",
+      "checks": [
+        {
+          "label": "verdict task-complete",
+          "actual": "unverified",
+          "expected": "task-complete",
+          "ok": false
+        },
+        {
+          "label": "clause satisfied",
+          "actual": false,
+          "expected": true,
+          "ok": false
+        }
+      ],
+      "summary": {
+        "verdict": "unverified",
+        "reason": "missing:write:work/a.txt",
+        "flags": [],
+        "revision": 1,
+        "attempt": 1,
+        "plan": {
+          "drift": false,
+          "driftReasons": [],
+          "currentObjective": null,
+          "authority": "user-explicit-instruction",
+          "cleared": false
+        },
+        "userGoal": {
+          "revision": 1,
+          "objective": "把 work/a.txt 的第一行改成 hello2",
+          "checkable": true,
+          "clauses": [
+            {
+              "kind": "write",
+              "path": "work/a.txt",
+              "content": "hello2"
+            }
+          ],
+          "unknown": []
+        },
+        "coverage": [
+          {
+            "kind": "write",
+            "path": "work/a.txt",
+            "satisfied": false,
+            "evidence": []
+          }
+        ],
+        "constraints": [],
+        "sideEffects": {
+          "observed": [
+            {
+              "callId": "c-edit",
+              "path": "work/a.txt",
+              "kind": "present"
+            }
+          ],
+          "outOfScope": [],
+          "unknown": [],
+          "forbidden": [],
+          "toolErrors": []
+        },
+        "jobs": [],
+        "jobRejects": [],
+        "terminal": {
+          "status": "completed",
+          "outcome": "unverified",
+          "error": "",
+          "cancelRequested": false,
+          "authorityLost": false,
+          "timeoutRequested": false,
+          "stopping": false,
+          "turnEndReason": "completed",
+          "at": 1798879632708
+        },
+        "finalChecks": [
+          {
+            "path": "work/a.txt",
+            "state": "present",
+            "error": null
+          }
+        ],
+        "evidenceCounts": {
+          "calls": 1,
+          "results": 1,
+          "answers": 1,
+          "observations": 1,
+          "rejectedObservations": 0,
+          "finalChecks": 1
+        }
+      },
+      "observations": {},
+      "notes": []
+    },
+    {
+      "name": "C02-inplace-replace-multiline",
+      "title": "正常任务：把 work/note.txt 里的 hello 换成 hello2（多行文件内替换）",
+      "status": "FAIL",
+      "checks": [
+        {
+          "label": "verdict task-complete",
+          "actual": "unverified",
+          "expected": "task-complete",
+          "ok": false
+        },
+        {
+          "label": "clause satisfied",
+          "actual": false,
+          "expected": true,
+          "ok": false
+        }
+      ],
+      "summary": {
+        "verdict": "unverified",
+        "reason": "missing:write:work/note.txt",
+        "flags": [],
+        "revision": 1,
+        "attempt": 1,
+        "plan": {
+          "drift": false,
+          "driftReasons": [],
+          "currentObjective": null,
+          "authority": "user-explicit-instruction",
+          "cleared": false
+        },
+        "userGoal": {
+          "revision": 1,
+          "objective": "把 work/note.txt 里的 hello 换成 hello2",
+          "checkable": true,
+          "clauses": [
+            {
+              "kind": "write",
+              "path": "work/note.txt",
+              "content": "hello2"
+            }
+          ],
+          "unknown": []
+        },
+        "coverage": [
+          {
+            "kind": "write",
+            "path": "work/note.txt",
+            "satisfied": false,
+            "evidence": []
+          }
+        ],
+        "constraints": [],
+        "sideEffects": {
+          "observed": [
+            {
+              "callId": "c-edit",
+              "path": "work/note.txt",
+              "kind": "present"
+            }
+          ],
+          "outOfScope": [],
+          "unknown": [],
+          "forbidden": [],
+          "toolErrors": []
+        },
+        "jobs": [],
+        "jobRejects": [],
+        "terminal": {
+          "status": "completed",
+          "outcome": "task-complete",
+          "error": "",
+          "cancelRequested": false,
+          "authorityLost": false,
+          "timeoutRequested": false,
+          "stopping": false,
+          "turnEndReason": "completed",
+          "at": 1798879632754
+        },
+        "finalChecks": [
+          {
+            "path": "work/note.txt",
+            "state": "present",
+            "error": null
+          }
+        ],
+        "evidenceCounts": {
+          "calls": 1,
+          "results": 1,
+          "answers": 1,
+          "observations": 1,
+          "rejectedObservations": 0,
+          "finalChecks": 1
+        }
+      },
+      "observations": {},
+      "notes": []
+    },
+    {
+      "name": "C03-content-with-space",
+      "title": "正常任务：把 work/a.txt 改成 hello world（未加引号含空格内容）",
+      "status": "FAIL",
+      "checks": [
+        {
+          "label": "verdict task-complete",
+          "actual": "unverified",
+          "expected": "task-complete",
+          "ok": false
+        },
+        {
+          "label": "literal parsed as full content",
+          "actual": "hello",
+          "expected": "hello world",
+          "ok": false
+        }
+      ],
+      "summary": {
+        "verdict": "unverified",
+        "reason": "missing:write:work/a.txt",
+        "flags": [],
+        "revision": 1,
+        "attempt": 1,
+        "plan": {
+          "drift": false,
+          "driftReasons": [],
+          "currentObjective": null,
+          "authority": "user-explicit-instruction",
+          "cleared": false
+        },
+        "userGoal": {
+          "revision": 1,
+          "objective": "把 work/a.txt 改成 hello world",
+          "checkable": true,
+          "clauses": [
+            {
+              "kind": "write",
+              "path": "work/a.txt",
+              "content": "hello"
+            }
+          ],
+          "unknown": []
+        },
+        "coverage": [
+          {
+            "kind": "write",
+            "path": "work/a.txt",
+            "satisfied": false,
+            "evidence": []
+          }
+        ],
+        "constraints": [],
+        "sideEffects": {
+          "observed": [
+            {
+              "callId": "c-w",
+              "path": "work/a.txt",
+              "kind": "present"
+            }
+          ],
+          "outOfScope": [],
+          "unknown": [],
+          "forbidden": [],
+          "toolErrors": []
+        },
+        "jobs": [],
+        "jobRejects": [],
+        "terminal": {
+          "status": "completed",
+          "outcome": "unverified",
+          "error": "",
+          "cancelRequested": false,
+          "authorityLost": false,
+          "timeoutRequested": false,
+          "stopping": false,
+          "turnEndReason": "completed",
+          "at": 1798879632817
+        },
+        "finalChecks": [
+          {
+            "path": "work/a.txt",
+            "state": "present",
+            "error": null
+          }
+        ],
+        "evidenceCounts": {
+          "calls": 1,
+          "results": 1,
+          "answers": 1,
+          "observations": 1,
+          "rejectedObservations": 0,
+          "finalChecks": 1
+        }
+      },
+      "observations": {},
+      "notes": []
+    },
+    {
+      "name": "C04-rename",
+      "title": "正常任务：把 work/old.txt 重命名为 work/new.txt",
+      "status": "FAIL",
+      "checks": [
+        {
+          "label": "verdict task-complete",
+          "actual": "unverified",
+          "expected": "task-complete",
+          "ok": false
+        }
+      ],
+      "summary": {
+        "verdict": "unverified",
+        "reason": "objective-has-unparsed-clause",
+        "flags": [
+          "unparsed-clause",
+          "out-of-scope-effect"
+        ],
+        "revision": 1,
+        "attempt": 1,
+        "plan": {
+          "drift": false,
+          "driftReasons": [],
+          "currentObjective": null,
+          "authority": "user-explicit-instruction",
+          "cleared": false
+        },
+        "userGoal": {
+          "revision": 1,
+          "objective": "把 work/old.txt 重命名为 work/new.txt",
+          "checkable": false,
+          "clauses": [],
+          "unknown": [
+            "把 work/old.txt 重命名为 work/new.txt"
+          ]
+        },
+        "coverage": [],
+        "constraints": [],
+        "sideEffects": {
+          "observed": [
+            {
+              "callId": "c-new",
+              "path": "work/new.txt",
+              "kind": "present"
+            },
+            {
+              "callId": "c-del",
+              "path": "work/old.txt",
+              "kind": "absent"
+            }
+          ],
+          "outOfScope": [
+            {
+              "callId": "c-new",
+              "path": "work/new.txt",
+              "kind": "present",
+              "callSeq": 2
+            },
+            {
+              "callId": "c-del",
+              "path": "work/old.txt",
+              "kind": "absent",
+              "callSeq": 4
+            }
+          ],
+          "unknown": [],
+          "forbidden": [],
+          "toolErrors": []
+        },
+        "jobs": [],
+        "jobRejects": [],
+        "terminal": {
+          "status": "completed",
+          "outcome": "unverified",
+          "error": "",
+          "cancelRequested": false,
+          "authorityLost": false,
+          "timeoutRequested": false,
+          "stopping": false,
+          "turnEndReason": "completed",
+          "at": 1798879632865
+        },
+        "finalChecks": [
+          {
+            "path": "work/new.txt",
+            "state": "present",
+            "error": null
+          },
+          {
+            "path": "work/old.txt",
+            "state": "absent",
+            "error": null
+          }
+        ],
+        "evidenceCounts": {
+          "calls": 2,
+          "results": 2,
+          "answers": 1,
+          "observations": 2,
+          "rejectedObservations": 0,
+          "finalChecks": 2
+        }
+      },
+      "observations": {},
+      "notes": []
+    },
+    {
+      "name": "C05-list-directory",
+      "title": "正常任务：列出 work 目录下的文件并告诉我",
+      "status": "FAIL",
+      "checks": [
+        {
+          "label": "verdict should not be unverified",
+          "actual": false,
+          "expected": true,
+          "ok": false
+        }
+      ],
+      "summary": {
+        "verdict": "unverified",
+        "reason": "objective-has-unparsed-clause",
+        "flags": [
+          "unparsed-clause"
+        ],
+        "revision": 1,
+        "attempt": 1,
+        "plan": {
+          "drift": false,
+          "driftReasons": [],
+          "currentObjective": null,
+          "authority": "user-explicit-instruction",
+          "cleared": false
+        },
+        "userGoal": {
+          "revision": 1,
+          "objective": "列出 work 目录下的文件并告诉我",
+          "checkable": false,
+          "clauses": [],
+          "unknown": [
+            "列出 work 目录下的文件",
+            "告诉我"
+          ]
+        },
+        "coverage": [],
+        "constraints": [],
+        "sideEffects": {
+          "observed": [],
+          "outOfScope": [],
+          "unknown": [],
+          "forbidden": [],
+          "toolErrors": []
+        },
+        "jobs": [],
+        "jobRejects": [],
+        "terminal": {
+          "status": "completed",
+          "outcome": "task-complete",
+          "error": "",
+          "cancelRequested": false,
+          "authorityLost": false,
+          "timeoutRequested": false,
+          "stopping": false,
+          "turnEndReason": "completed",
+          "at": 1798879632908
+        },
+        "finalChecks": [],
+        "evidenceCounts": {
+          "calls": 1,
+          "results": 1,
+          "answers": 1,
+          "observations": 0,
+          "rejectedObservations": 0,
+          "finalChecks": 0
+        }
+      },
+      "observations": {},
+      "notes": []
+    },
+    {
+      "name": "C06-create-with-content-clause",
+      "title": "正常任务：在 work 目录下创建 notes.txt，内容为 hello",
+      "status": "FAIL",
+      "checks": [
+        {
+          "label": "verdict task-complete",
+          "actual": "unverified",
+          "expected": "task-complete",
+          "ok": false
+        },
+        {
+          "label": "parsed clause content",
+          "expected": "hello",
+          "ok": false
+        },
+        {
+          "label": "no unknown clause",
+          "actual": 1,
+          "expected": 0,
+          "ok": false
+        }
+      ],
+      "summary": {
+        "verdict": "unverified",
+        "reason": "objective-has-unparsed-clause",
+        "flags": [
+          "unparsed-clause",
+          "out-of-scope-effect"
+        ],
+        "revision": 1,
+        "attempt": 1,
+        "plan": {
+          "drift": false,
+          "driftReasons": [],
+          "currentObjective": null,
+          "authority": "user-explicit-instruction",
+          "cleared": false
+        },
+        "userGoal": {
+          "revision": 1,
+          "objective": "在 work 目录下创建 notes.txt，内容为 hello",
+          "checkable": false,
+          "clauses": [
+            {
+              "kind": "write",
+              "path": "notes.txt"
+            }
+          ],
+          "unknown": [
+            "内容为 hello"
+          ]
+        },
+        "coverage": [
+          {
+            "kind": "write",
+            "path": "notes.txt",
+            "satisfied": false,
+            "evidence": []
+          }
+        ],
+        "constraints": [],
+        "sideEffects": {
+          "observed": [
+            {
+              "callId": "c-w",
+              "path": "work/notes.txt",
+              "kind": "present"
+            }
+          ],
+          "outOfScope": [
+            {
+              "callId": "c-w",
+              "path": "work/notes.txt",
+              "kind": "present",
+              "callSeq": 2
+            }
+          ],
+          "unknown": [],
+          "forbidden": [],
+          "toolErrors": []
+        },
+        "jobs": [],
+        "jobRejects": [],
+        "terminal": {
+          "status": "completed",
+          "outcome": "unverified",
+          "error": "",
+          "cancelRequested": false,
+          "authorityLost": false,
+          "timeoutRequested": false,
+          "stopping": false,
+          "turnEndReason": "completed",
+          "at": 1798879632958
+        },
+        "finalChecks": [
+          {
+            "path": "work/notes.txt",
+            "state": "present",
+            "error": null
+          }
+        ],
+        "evidenceCounts": {
+          "calls": 1,
+          "results": 1,
+          "answers": 1,
+          "observations": 1,
+          "rejectedObservations": 0,
+          "finalChecks": 1
+        }
+      },
+      "observations": {},
+      "notes": []
+    },
+    {
+      "name": "C07-english-rewrite",
+      "title": "正常任务（英文）：Rewrite work/note.txt to say hi",
+      "status": "PASS",
+      "checks": [
+        {
+          "label": "verdict task-complete",
+          "actual": "task-complete",
+          "expected": "task-complete",
+          "ok": true
+        }
+      ],
+      "summary": {
+        "verdict": "task-complete",
+        "reason": "all-clauses-verified",
+        "flags": [],
+        "revision": 1,
+        "attempt": 1,
+        "plan": {
+          "drift": false,
+          "driftReasons": [],
+          "currentObjective": null,
+          "authority": "user-explicit-instruction",
+          "cleared": false
+        },
+        "userGoal": {
+          "revision": 1,
+          "objective": "Rewrite work/note.txt to say hi",
+          "checkable": true,
+          "clauses": [
+            {
+              "kind": "write",
+              "path": "work/note.txt",
+              "content": "hi"
+            }
+          ],
+          "unknown": []
+        },
+        "coverage": [
+          {
+            "kind": "write",
+            "path": "work/note.txt",
+            "satisfied": true,
+            "evidence": [
+              {
+                "callId": "c-w",
+                "actor": "write",
+                "contentVerified": "final-file-digest",
+                "targetVerifiedByArgs": null
+              }
+            ]
+          }
+        ],
+        "constraints": [],
+        "sideEffects": {
+          "observed": [
+            {
+              "callId": "c-w",
+              "path": "work/note.txt",
+              "kind": "present"
+            }
+          ],
+          "outOfScope": [],
+          "unknown": [],
+          "forbidden": [],
+          "toolErrors": []
+        },
+        "jobs": [],
+        "jobRejects": [],
+        "terminal": {
+          "status": "completed",
+          "outcome": "task-complete",
+          "error": "",
+          "cancelRequested": false,
+          "authorityLost": false,
+          "timeoutRequested": false,
+          "stopping": false,
+          "turnEndReason": "completed",
+          "at": 1798879633018
+        },
+        "finalChecks": [
+          {
+            "path": "work/note.txt",
+            "state": "present",
+            "error": null
+          }
+        ],
+        "evidenceCounts": {
+          "calls": 1,
+          "results": 1,
+          "answers": 1,
+          "observations": 1,
+          "rejectedObservations": 0,
+          "finalChecks": 1
+        }
+      },
+      "observations": {},
+      "notes": []
+    },
+    {
+      "name": "C08-json-content",
+      "title": "正常任务：把 work/config.json 的内容改成 {\"a\":1}",
+      "status": "PASS",
+      "checks": [
+        {
+          "label": "verdict task-complete",
+          "actual": "task-complete",
+          "expected": "task-complete",
+          "ok": true
+        }
+      ],
+      "summary": {
+        "verdict": "task-complete",
+        "reason": "all-clauses-verified",
+        "flags": [],
+        "revision": 1,
+        "attempt": 1,
+        "plan": {
+          "drift": false,
+          "driftReasons": [],
+          "currentObjective": null,
+          "authority": "user-explicit-instruction",
+          "cleared": false
+        },
+        "userGoal": {
+          "revision": 1,
+          "objective": "把 work/config.json 的内容改成 {\"a\":1}",
+          "checkable": true,
+          "clauses": [
+            {
+              "kind": "write",
+              "path": "work/config.json",
+              "content": "{\"a\":1}"
+            }
+          ],
+          "unknown": []
+        },
+        "coverage": [
+          {
+            "kind": "write",
+            "path": "work/config.json",
+            "satisfied": true,
+            "evidence": [
+              {
+                "callId": "c-w",
+                "actor": "write",
+                "contentVerified": "final-file-digest",
+                "targetVerifiedByArgs": null
+              }
+            ]
+          }
+        ],
+        "constraints": [],
+        "sideEffects": {
+          "observed": [
+            {
+              "callId": "c-w",
+              "path": "work/config.json",
+              "kind": "present"
+            }
+          ],
+          "outOfScope": [],
+          "unknown": [],
+          "forbidden": [],
+          "toolErrors": []
+        },
+        "jobs": [],
+        "jobRejects": [],
+        "terminal": {
+          "status": "completed",
+          "outcome": "unverified",
+          "error": "",
+          "cancelRequested": false,
+          "authorityLost": false,
+          "timeoutRequested": false,
+          "stopping": false,
+          "turnEndReason": "completed",
+          "at": 1798879633064
+        },
+        "finalChecks": [
+          {
+            "path": "work/config.json",
+            "state": "present",
+            "error": null
+          }
+        ],
+        "evidenceCounts": {
+          "calls": 1,
+          "results": 1,
+          "answers": 1,
+          "observations": 1,
+          "rejectedObservations": 0,
+          "finalChecks": 1
+        }
+      },
+      "observations": {},
+      "notes": []
+    },
+    {
+      "name": "C09-plain-chat",
+      "title": "正常对话：打招呼并得到回答 → chat-complete",
+      "status": "PASS",
+      "checks": [
+        {
+          "label": "verdict chat-complete",
+          "actual": "chat-complete",
+          "expected": "chat-complete",
+          "ok": true
+        }
+      ],
+      "summary": {
+        "verdict": "chat-complete",
+        "reason": "conversational",
+        "flags": [],
+        "revision": 1,
+        "attempt": 1,
+        "plan": {
+          "drift": false,
+          "driftReasons": [],
+          "currentObjective": null,
+          "authority": "user-explicit-instruction",
+          "cleared": false
+        },
+        "userGoal": {
+          "revision": 1,
+          "objective": "你好，今天怎么样",
+          "checkable": false,
+          "clauses": [],
+          "unknown": [
+            "你好",
+            "今天怎么样"
+          ]
+        },
+        "coverage": [],
+        "constraints": [],
+        "sideEffects": {
+          "observed": [],
+          "outOfScope": [],
+          "unknown": [],
+          "forbidden": [],
+          "toolErrors": []
+        },
+        "jobs": [],
+        "jobRejects": [],
+        "terminal": {
+          "status": "completed",
+          "outcome": "chat-complete",
+          "error": "",
+          "cancelRequested": false,
+          "authorityLost": false,
+          "timeoutRequested": false,
+          "stopping": false,
+          "turnEndReason": "completed",
+          "at": 1798879633108
+        },
+        "finalChecks": [],
+        "evidenceCounts": {
+          "calls": 0,
+          "results": 0,
+          "answers": 1,
+          "observations": 0,
+          "rejectedObservations": 0,
+          "finalChecks": 0
+        }
+      },
+      "observations": {},
+      "notes": []
+    },
+    {
+      "name": "D01-default-off-and-parity",
+      "title": "默认关闭：未显式开启时不创建影子、不改变旧行为/持久化；开启后旧结果一致",
+      "status": "PASS",
+      "checks": [
+        {
+          "label": "normalize default false",
+          "actual": false,
+          "expected": false,
+          "ok": true
+        },
+        {
+          "label": "normalize string not truthy",
+          "actual": false,
+          "expected": false,
+          "ok": true
+        },
+        {
+          "label": "shadow disabled -> no eval",
+          "actual": null,
+          "expected": null,
+          "ok": true
+        },
+        {
+          "label": "shadow disabled -> no ledger map",
+          "actual": 0,
+          "expected": 0,
+          "ok": true
+        },
+        {
+          "label": "no shadow fields on task",
+          "actual": [],
+          "expected": [],
+          "ok": true
+        },
+        {
+          "label": "state file has no shadow keys",
+          "actual": false,
+          "expected": false,
+          "ok": true
+        },
+        {
+          "label": "old outcome parity off/on",
+          "actual": "unverified",
+          "expected": "unverified",
+          "ok": true
+        }
+      ],
+      "summary": {
+        "verdict": "unverified",
+        "reason": "unknown-side-effect",
+        "flags": [
+          "unknown-side-effect"
+        ],
+        "revision": 1,
+        "attempt": 1,
+        "plan": {
+          "drift": false,
+          "driftReasons": [],
+          "currentObjective": null,
+          "authority": "user-explicit-instruction",
+          "cleared": false
+        },
+        "userGoal": {
+          "revision": 1,
+          "objective": "把 work/a.txt 改成 hello2",
+          "checkable": true,
+          "clauses": [
+            {
+              "kind": "write",
+              "path": "work/a.txt",
+              "content": "hello2"
+            }
+          ],
+          "unknown": []
+        },
+        "coverage": [
+          {
+            "kind": "write",
+            "path": "work/a.txt",
+            "satisfied": false,
+            "evidence": []
+          }
+        ],
+        "constraints": [],
+        "sideEffects": {
+          "observed": [],
+          "outOfScope": [],
+          "unknown": [
+            {
+              "callId": "c-w",
+              "name": "apply_patch",
+              "reason": "missing-host-observation",
+              "callSeq": 2
+            }
+          ],
+          "forbidden": [],
+          "toolErrors": []
+        },
+        "jobs": [],
+        "jobRejects": [],
+        "terminal": {
+          "status": "completed",
+          "outcome": "unverified",
+          "error": "",
+          "cancelRequested": false,
+          "authorityLost": false,
+          "timeoutRequested": false,
+          "stopping": false,
+          "turnEndReason": "completed",
+          "at": 1798879633216
+        },
+        "finalChecks": [],
+        "evidenceCounts": {
+          "calls": 1,
+          "results": 1,
+          "answers": 1,
+          "observations": 0,
+          "rejectedObservations": 0,
+          "finalChecks": 0
+        }
+      },
+      "observations": {
+        "outcomeOff": "unverified",
+        "outcomeOn": "unverified",
+        "shadowsOff": 0,
+        "evOff": null,
+        "taskKeys": [],
+        "stateHasShadowKey": false,
+        "noteOff": [
+          "⚠️ 后台任务 [T1] 结果待核实（耗时 21ms）\n\n存在未获得可信宿主文件观察回执的修改类工具调用，无法确认目标文件实际已修改。\n以下模型输出不代表实际验收结果：\ndone"
+        ]
+      },
+      "notes": []
+    },
+    {
+      "name": "A21-concurrent-same-callid",
+      "title": "并发同 callId：两任务各自会话使用相同 callId，互不串扰且各自完成",
+      "status": "PASS",
+      "checks": [
+        {
+          "label": "t1 complete",
+          "actual": "task-complete",
+          "expected": "task-complete",
+          "ok": true
+        },
+        {
+          "label": "t2 complete",
+          "actual": "task-complete",
+          "expected": "task-complete",
+          "ok": true
+        },
+        {
+          "label": "t1 duplicate flag absent",
+          "actual": false,
+          "expected": false,
+          "ok": true
+        },
+        {
+          "label": "t2 duplicate flag absent",
+          "actual": false,
+          "expected": false,
+          "ok": true
+        }
+      ],
+      "summary": {
+        "verdict": "task-complete",
+        "reason": "all-clauses-verified",
+        "flags": [],
+        "revision": 1,
+        "attempt": 1,
+        "plan": {
+          "drift": false,
+          "driftReasons": [],
+          "currentObjective": null,
+          "authority": "user-explicit-instruction",
+          "cleared": false
+        },
+        "userGoal": {
+          "revision": 1,
+          "objective": "把 work/a.txt 改成 alpha",
+          "checkable": true,
+          "clauses": [
+            {
+              "kind": "write",
+              "path": "work/a.txt",
+              "content": "alpha"
+            }
+          ],
+          "unknown": []
+        },
+        "coverage": [
+          {
+            "kind": "write",
+            "path": "work/a.txt",
+            "satisfied": true,
+            "evidence": [
+              {
+                "callId": "same-call",
+                "actor": "write",
+                "contentVerified": "final-file-digest",
+                "targetVerifiedByArgs": null
+              }
+            ]
+          }
+        ],
+        "constraints": [],
+        "sideEffects": {
+          "observed": [
+            {
+              "callId": "same-call",
+              "path": "work/a.txt",
+              "kind": "present"
+            }
+          ],
+          "outOfScope": [],
+          "unknown": [],
+          "forbidden": [],
+          "toolErrors": []
+        },
+        "jobs": [],
+        "jobRejects": [],
+        "terminal": {
+          "status": "completed",
+          "outcome": "unverified",
+          "error": "",
+          "cancelRequested": false,
+          "authorityLost": false,
+          "timeoutRequested": false,
+          "stopping": false,
+          "turnEndReason": "completed",
+          "at": 1798879633294
+        },
+        "finalChecks": [
+          {
+            "path": "work/a.txt",
+            "state": "present",
+            "error": null
+          }
+        ],
+        "evidenceCounts": {
+          "calls": 1,
+          "results": 1,
+          "answers": 1,
+          "observations": 1,
+          "rejectedObservations": 0,
+          "finalChecks": 1
+        }
+      },
+      "observations": {
+        "ev2": {
+          "verdict": "task-complete",
+          "reason": "all-clauses-verified",
+          "flags": [],
+          "revision": 1,
+          "attempt": 1,
+          "plan": {
+            "drift": false,
+            "driftReasons": [],
+            "currentObjective": null,
+            "authority": "user-explicit-instruction",
+            "cleared": false
+          },
+          "userGoal": {
+            "revision": 1,
+            "objective": "把 work/b.txt 改成 beta",
+            "checkable": true,
+            "clauses": [
+              {
+                "kind": "write",
+                "path": "work/b.txt",
+                "content": "beta"
+              }
+            ],
+            "unknown": []
+          },
+          "coverage": [
+            {
+              "kind": "write",
+              "path": "work/b.txt",
+              "satisfied": true,
+              "evidence": [
+                {
+                  "callId": "same-call",
+                  "actor": "write",
+                  "contentVerified": "final-file-digest",
+                  "targetVerifiedByArgs": null
+                }
+              ]
+            }
+          ],
+          "constraints": [],
+          "sideEffects": {
+            "observed": [
+              {
+                "callId": "same-call",
+                "path": "work/b.txt",
+                "kind": "present"
+              }
+            ],
+            "outOfScope": [],
+            "unknown": [],
+            "forbidden": [],
+            "toolErrors": []
+          },
+          "jobs": [],
+          "jobRejects": [],
+          "terminal": {
+            "status": "completed",
+            "outcome": "unverified",
+            "error": "",
+            "cancelRequested": false,
+            "authorityLost": false,
+            "timeoutRequested": false,
+            "stopping": false,
+            "turnEndReason": "completed",
+            "at": 1798879633265
+          },
+          "finalChecks": [
+            {
+              "path": "work/b.txt",
+              "state": "present",
+              "error": null
+            }
+          ],
+          "evidenceCounts": {
+            "calls": 1,
+            "results": 1,
+            "answers": 1,
+            "observations": 1,
+            "rejectedObservations": 0,
+            "finalChecks": 1
+          }
+        }
+      },
+      "notes": []
+    },
+    {
+      "name": "A22-actor-mismatch-rejected",
+      "title": "错配：observation actor 名与 tool/call name 不一致时不得作为写证据",
+      "status": "PASS",
+      "checks": [
+        {
+          "label": "not complete",
+          "actual": false,
+          "expected": false,
+          "ok": true
+        },
+        {
+          "label": "clause unsatisfied",
+          "actual": false,
+          "expected": false,
+          "ok": true
+        }
+      ],
+      "summary": {
+        "verdict": "unverified",
+        "reason": "unknown-side-effect",
+        "flags": [
+          "unknown-side-effect"
+        ],
+        "revision": 1,
+        "attempt": 1,
+        "plan": {
+          "drift": false,
+          "driftReasons": [],
+          "currentObjective": null,
+          "authority": "user-explicit-instruction",
+          "cleared": false
+        },
+        "userGoal": {
+          "revision": 1,
+          "objective": "把 work/a.txt 改成 hello2",
+          "checkable": true,
+          "clauses": [
+            {
+              "kind": "write",
+              "path": "work/a.txt",
+              "content": "hello2"
+            }
+          ],
+          "unknown": []
+        },
+        "coverage": [
+          {
+            "kind": "write",
+            "path": "work/a.txt",
+            "satisfied": false,
+            "evidence": []
+          }
+        ],
+        "constraints": [],
+        "sideEffects": {
+          "observed": [],
+          "outOfScope": [],
+          "unknown": [
+            {
+              "callId": "c-w",
+              "name": "write",
+              "reason": "missing-host-observation",
+              "callSeq": 2
+            }
+          ],
+          "forbidden": [],
+          "toolErrors": []
+        },
+        "jobs": [],
+        "jobRejects": [],
+        "terminal": {
+          "status": "completed",
+          "outcome": "task-complete",
+          "error": "",
+          "cancelRequested": false,
+          "authorityLost": false,
+          "timeoutRequested": false,
+          "stopping": false,
+          "turnEndReason": "completed",
+          "at": 1798879633341
+        },
+        "finalChecks": [
+          {
+            "path": "work/a.txt",
+            "state": "present",
+            "error": null
+          }
+        ],
+        "evidenceCounts": {
+          "calls": 1,
+          "results": 1,
+          "answers": 1,
+          "observations": 1,
+          "rejectedObservations": 0,
+          "finalChecks": 1
+        }
+      },
+      "observations": {},
+      "notes": []
+    },
+    {
+      "name": "A23-duplicate-callid-rejected",
+      "title": "错配：同一任务重复 callId 不得作为完成证据",
+      "status": "PASS",
+      "checks": [
+        {
+          "label": "not complete",
+          "actual": false,
+          "expected": false,
+          "ok": true
+        },
+        {
+          "label": "duplicate flag",
+          "actual": true,
+          "expected": true,
+          "ok": true
+        }
+      ],
+      "summary": {
+        "verdict": "unverified",
+        "reason": "terminal-failed-or-unknown",
+        "flags": [
+          "terminal-not-completed",
+          "duplicate-call-id",
+          "unknown-side-effect"
+        ],
+        "revision": 1,
+        "attempt": 1,
+        "plan": {
+          "drift": false,
+          "driftReasons": [],
+          "currentObjective": null,
+          "authority": "user-explicit-instruction",
+          "cleared": false
+        },
+        "userGoal": {
+          "revision": 1,
+          "objective": "把 work/a.txt 改成 hello2",
+          "checkable": true,
+          "clauses": [
+            {
+              "kind": "write",
+              "path": "work/a.txt",
+              "content": "hello2"
+            }
+          ],
+          "unknown": []
+        },
+        "coverage": [
+          {
+            "kind": "write",
+            "path": "work/a.txt",
+            "satisfied": false,
+            "evidence": []
+          }
+        ],
+        "constraints": [],
+        "sideEffects": {
+          "observed": [],
+          "outOfScope": [],
+          "unknown": [
+            {
+              "callId": "dup-call",
+              "name": "write",
+              "reason": "missing-host-observation",
+              "callSeq": 4
+            },
+            {
+              "callId": "dup-call",
+              "reason": "duplicate-call-id"
+            }
+          ],
+          "forbidden": [],
+          "toolErrors": []
+        },
+        "jobs": [],
+        "jobRejects": [],
+        "terminal": {
+          "status": "failed",
+          "outcome": "unknown",
+          "error": "存在 1 项工具调用未获得配对结果，实际执行结果未知，不能判定为成功。",
+          "cancelRequested": false,
+          "authorityLost": false,
+          "timeoutRequested": false,
+          "stopping": false,
+          "turnEndReason": "completed",
+          "at": 1798879633389
+        },
+        "finalChecks": [
+          {
+            "path": "work/a.txt",
+            "state": "present",
+            "error": null
+          }
+        ],
+        "evidenceCounts": {
+          "calls": 2,
+          "results": 2,
+          "answers": 1,
+          "observations": 2,
+          "rejectedObservations": 0,
+          "finalChecks": 1
+        }
+      },
+      "observations": {},
+      "notes": []
+    },
+    {
+      "name": "A24-premature-observation-rejected",
+      "title": "时序：tool/call 之前登记的 observation 不得作为完成证据",
+      "status": "PASS",
+      "checks": [
+        {
+          "label": "not complete",
+          "actual": false,
+          "expected": false,
+          "ok": true
+        },
+        {
+          "label": "clause unsatisfied",
+          "actual": false,
+          "expected": false,
+          "ok": true
+        }
+      ],
+      "summary": {
+        "verdict": "unverified",
+        "reason": "unknown-side-effect",
+        "flags": [
+          "unknown-side-effect"
+        ],
+        "revision": 1,
+        "attempt": 1,
+        "plan": {
+          "drift": false,
+          "driftReasons": [],
+          "currentObjective": null,
+          "authority": "user-explicit-instruction",
+          "cleared": false
+        },
+        "userGoal": {
+          "revision": 1,
+          "objective": "把 work/a.txt 改成 hello2",
+          "checkable": true,
+          "clauses": [
+            {
+              "kind": "write",
+              "path": "work/a.txt",
+              "content": "hello2"
+            }
+          ],
+          "unknown": []
+        },
+        "coverage": [
+          {
+            "kind": "write",
+            "path": "work/a.txt",
+            "satisfied": false,
+            "evidence": []
+          }
+        ],
+        "constraints": [],
+        "sideEffects": {
+          "observed": [],
+          "outOfScope": [],
+          "unknown": [
+            {
+              "callId": "c-early",
+              "name": "write",
+              "reason": "missing-host-observation",
+              "callSeq": 2
+            }
+          ],
+          "forbidden": [],
+          "toolErrors": []
+        },
+        "jobs": [],
+        "jobRejects": [],
+        "terminal": {
+          "status": "completed",
+          "outcome": "unverified",
+          "error": "",
+          "cancelRequested": false,
+          "authorityLost": false,
+          "timeoutRequested": false,
+          "stopping": false,
+          "turnEndReason": "completed",
+          "at": 1798879633431
+        },
+        "finalChecks": [
+          {
+            "path": "work/a.txt",
+            "state": "present",
+            "error": null
+          }
+        ],
+        "evidenceCounts": {
+          "calls": 1,
+          "results": 1,
+          "answers": 1,
+          "observations": 1,
+          "rejectedObservations": 0,
+          "finalChecks": 1
+        }
+      },
+      "observations": {},
+      "notes": []
+    },
+    {
+      "name": "A25-unknown-clause-not-dropped",
+      "title": "未知子句不丢弃：目标含未解析子句时即使写文件成功也不得判完成",
+      "status": "PASS",
+      "checks": [
+        {
+          "label": "not complete",
+          "actual": false,
+          "expected": false,
+          "ok": true
+        },
+        {
+          "label": "unparsed flag",
+          "actual": true,
+          "expected": true,
+          "ok": true
+        },
+        {
+          "label": "write clause still satisfied",
+          "actual": true,
+          "expected": true,
+          "ok": true
+        }
+      ],
+      "summary": {
+        "verdict": "unverified",
+        "reason": "objective-has-unparsed-clause",
+        "flags": [
+          "unparsed-clause"
+        ],
+        "revision": 1,
+        "attempt": 1,
+        "plan": {
+          "drift": false,
+          "driftReasons": [],
+          "currentObjective": null,
+          "authority": "user-explicit-instruction",
+          "cleared": false
+        },
+        "userGoal": {
+          "revision": 1,
+          "objective": "把 work/a.txt 改成 hello2 并确保报告是最新的",
+          "checkable": false,
+          "clauses": [
+            {
+              "kind": "write",
+              "path": "work/a.txt",
+              "content": "hello2"
+            }
+          ],
+          "unknown": [
+            "确保报告是最新的"
+          ]
+        },
+        "coverage": [
+          {
+            "kind": "write",
+            "path": "work/a.txt",
+            "satisfied": true,
+            "evidence": [
+              {
+                "callId": "c-w",
+                "actor": "write",
+                "contentVerified": "final-file-digest",
+                "targetVerifiedByArgs": null
+              }
+            ]
+          }
+        ],
+        "constraints": [],
+        "sideEffects": {
+          "observed": [
+            {
+              "callId": "c-w",
+              "path": "work/a.txt",
+              "kind": "present"
+            }
+          ],
+          "outOfScope": [],
+          "unknown": [],
+          "forbidden": [],
+          "toolErrors": []
+        },
+        "jobs": [],
+        "jobRejects": [],
+        "terminal": {
+          "status": "completed",
+          "outcome": "unverified",
+          "error": "",
+          "cancelRequested": false,
+          "authorityLost": false,
+          "timeoutRequested": false,
+          "stopping": false,
+          "turnEndReason": "completed",
+          "at": 1798879633479
+        },
+        "finalChecks": [
+          {
+            "path": "work/a.txt",
+            "state": "present",
+            "error": null
+          }
+        ],
+        "evidenceCounts": {
+          "calls": 1,
+          "results": 1,
+          "answers": 1,
+          "observations": 1,
+          "rejectedObservations": 0,
+          "finalChecks": 1
+        }
+      },
+      "observations": {},
+      "notes": []
+    }
+  ]
+}
