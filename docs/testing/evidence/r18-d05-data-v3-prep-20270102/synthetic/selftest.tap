@@ -1,0 +1,42 @@
+TAP version 13
+# R18-D05 V3 synthetic self-test
+# pass=38 fail=0
+ok 1 - parseWav duration ~2s
+ok 2 - parseWav duration ~10s
+ok 3 - parseWav duration ~11s
+ok 4 - fit threshold separates synthetic samples
+ok 5 - fit confusion perfect
+ok 6 - confusionAt P/R
+ok 7 - uncertain excluded from confusion
+ok 8 - rowScore max-window
+ok 9 - scenario solo
+ok 10 - scenario full
+ok 11 - scenario insert
+ok 12 - scenario cross
+ok 13 - prepare CLI exits 0
+ok 14 - no 101-row cap: 130 manifest rows
+ok 15 - manifest row strict keys
+ok 16 - mapping 130 unique new ids
+ok 17 - new ids do not contain old ids
+ok 18 - scenario counts present
+ok 19 - short inserts mapped
+ok 20 - cross mixes mapped
+ok 21 - hard clip detected
+ok 22 - near full scale detected
+ok 23 - defective mix detected
+ok 24 - defective row excluded
+ok 25 - weak-gain music stays present label
+ok 26 - mechanical axis independent
+ok 27 - other never auto-absent
+ok 28 - uncertain exists and is not negative
+ok 29 - fit CLI exits 0
+ok 30 - report CLI exits 0
+ok 31 - music test perfect on separable fixture
+ok 32 - music verdict pass
+ok 33 - mechanical unsupported
+ok 34 - wind insufficient (no labels)
+ok 35 - unknown masked on music
+ok 36 - music tier slice present
+ok 37 - joint mixed scene computed
+ok 38 - test row accounting balances (excluded+unknown+evaluated)
+1..38

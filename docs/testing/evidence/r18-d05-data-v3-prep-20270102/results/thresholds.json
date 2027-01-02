@@ -1,0 +1,463 @@
+{
+  "schema": "r18-d05.thresholds.v1",
+  "fitSplit": "calibration",
+  "candidates": {
+    "ced-mini-int8": {
+      "wind": {
+        "threshold": 0.00006676,
+        "fit": {
+          "tp": 9,
+          "fp": 6,
+          "fn": 0,
+          "tn": 7,
+          "precision": 0.6,
+          "recall": 1,
+          "f1": 0.7499999999999999
+        },
+        "presentRows": 9,
+        "absentRows": 13,
+        "presentGroups": 2,
+        "absentGroups": 8,
+        "maskedUnknown": 79,
+        "excludedQuality": 0,
+        "missingScore": 0,
+        "fitEligible": true
+      },
+      "rain": {
+        "threshold": 0.10445204,
+        "fit": {
+          "tp": 25,
+          "fp": 0,
+          "fn": 0,
+          "tn": 13,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "presentRows": 25,
+        "absentRows": 13,
+        "presentGroups": 6,
+        "absentGroups": 8,
+        "maskedUnknown": 63,
+        "excludedQuality": 0,
+        "missingScore": 0,
+        "fitEligible": true
+      },
+      "water": {
+        "threshold": 0.07683757,
+        "fit": {
+          "tp": 22,
+          "fp": 0,
+          "fn": 4,
+          "tn": 10,
+          "precision": 1,
+          "recall": 0.8461538461538461,
+          "f1": 0.9166666666666666
+        },
+        "presentRows": 26,
+        "absentRows": 10,
+        "presentGroups": 7,
+        "absentGroups": 6,
+        "maskedUnknown": 65,
+        "excludedQuality": 0,
+        "missingScore": 0,
+        "fitEligible": true
+      },
+      "speech": {
+        "threshold": 0.49903402,
+        "fit": {
+          "tp": 12,
+          "fp": 0,
+          "fn": 0,
+          "tn": 8,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "presentRows": 12,
+        "absentRows": 8,
+        "presentGroups": 3,
+        "absentGroups": 5,
+        "maskedUnknown": 81,
+        "excludedQuality": 0,
+        "missingScore": 0,
+        "fitEligible": true
+      },
+      "music": {
+        "threshold": 0.01752648,
+        "fit": {
+          "tp": 49,
+          "fp": 5,
+          "fn": 1,
+          "tn": 43,
+          "precision": 0.9074074074074074,
+          "recall": 0.98,
+          "f1": 0.9423076923076924
+        },
+        "presentRows": 50,
+        "absentRows": 48,
+        "presentGroups": 6,
+        "absentGroups": 22,
+        "maskedUnknown": 3,
+        "excludedQuality": 0,
+        "missingScore": 0,
+        "fitEligible": true
+      },
+      "other": {
+        "threshold": null,
+        "fit": null,
+        "presentRows": 14,
+        "absentRows": 0,
+        "presentGroups": 5,
+        "absentGroups": 0,
+        "maskedUnknown": 87,
+        "excludedQuality": 0,
+        "missingScore": 0,
+        "fitEligible": false
+      }
+    },
+    "ced-small-int8": {
+      "wind": {
+        "threshold": 0.00106007,
+        "fit": {
+          "tp": 9,
+          "fp": 4,
+          "fn": 0,
+          "tn": 9,
+          "precision": 0.6923076923076923,
+          "recall": 1,
+          "f1": 0.8181818181818181
+        },
+        "presentRows": 9,
+        "absentRows": 13,
+        "presentGroups": 2,
+        "absentGroups": 8,
+        "maskedUnknown": 79,
+        "excludedQuality": 0,
+        "missingScore": 0,
+        "fitEligible": true
+      },
+      "rain": {
+        "threshold": 0.07258546,
+        "fit": {
+          "tp": 25,
+          "fp": 0,
+          "fn": 0,
+          "tn": 13,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "presentRows": 25,
+        "absentRows": 13,
+        "presentGroups": 6,
+        "absentGroups": 8,
+        "maskedUnknown": 63,
+        "excludedQuality": 0,
+        "missingScore": 0,
+        "fitEligible": true
+      },
+      "water": {
+        "threshold": 0.09227908,
+        "fit": {
+          "tp": 22,
+          "fp": 0,
+          "fn": 4,
+          "tn": 10,
+          "precision": 1,
+          "recall": 0.8461538461538461,
+          "f1": 0.9166666666666666
+        },
+        "presentRows": 26,
+        "absentRows": 10,
+        "presentGroups": 7,
+        "absentGroups": 6,
+        "maskedUnknown": 65,
+        "excludedQuality": 0,
+        "missingScore": 0,
+        "fitEligible": true
+      },
+      "speech": {
+        "threshold": 0.51120776,
+        "fit": {
+          "tp": 12,
+          "fp": 0,
+          "fn": 0,
+          "tn": 8,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "presentRows": 12,
+        "absentRows": 8,
+        "presentGroups": 3,
+        "absentGroups": 5,
+        "maskedUnknown": 81,
+        "excludedQuality": 0,
+        "missingScore": 0,
+        "fitEligible": true
+      },
+      "music": {
+        "threshold": 0.02842003,
+        "fit": {
+          "tp": 48,
+          "fp": 4,
+          "fn": 2,
+          "tn": 44,
+          "precision": 0.9230769230769231,
+          "recall": 0.96,
+          "f1": 0.9411764705882353
+        },
+        "presentRows": 50,
+        "absentRows": 48,
+        "presentGroups": 6,
+        "absentGroups": 22,
+        "maskedUnknown": 3,
+        "excludedQuality": 0,
+        "missingScore": 0,
+        "fitEligible": true
+      },
+      "other": {
+        "threshold": null,
+        "fit": null,
+        "presentRows": 14,
+        "absentRows": 0,
+        "presentGroups": 5,
+        "absentGroups": 0,
+        "maskedUnknown": 87,
+        "excludedQuality": 0,
+        "missingScore": 0,
+        "fitEligible": false
+      }
+    },
+    "ced-tiny-int8": {
+      "wind": {
+        "threshold": 0.00100324,
+        "fit": {
+          "tp": 9,
+          "fp": 4,
+          "fn": 0,
+          "tn": 9,
+          "precision": 0.6923076923076923,
+          "recall": 1,
+          "f1": 0.8181818181818181
+        },
+        "presentRows": 9,
+        "absentRows": 13,
+        "presentGroups": 2,
+        "absentGroups": 8,
+        "maskedUnknown": 79,
+        "excludedQuality": 0,
+        "missingScore": 0,
+        "fitEligible": true
+      },
+      "rain": {
+        "threshold": 0.05759272,
+        "fit": {
+          "tp": 25,
+          "fp": 0,
+          "fn": 0,
+          "tn": 13,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "presentRows": 25,
+        "absentRows": 13,
+        "presentGroups": 6,
+        "absentGroups": 8,
+        "maskedUnknown": 63,
+        "excludedQuality": 0,
+        "missingScore": 0,
+        "fitEligible": true
+      },
+      "water": {
+        "threshold": 0.07826015,
+        "fit": {
+          "tp": 22,
+          "fp": 0,
+          "fn": 4,
+          "tn": 10,
+          "precision": 1,
+          "recall": 0.8461538461538461,
+          "f1": 0.9166666666666666
+        },
+        "presentRows": 26,
+        "absentRows": 10,
+        "presentGroups": 7,
+        "absentGroups": 6,
+        "maskedUnknown": 65,
+        "excludedQuality": 0,
+        "missingScore": 0,
+        "fitEligible": true
+      },
+      "speech": {
+        "threshold": 0.5958541,
+        "fit": {
+          "tp": 12,
+          "fp": 0,
+          "fn": 0,
+          "tn": 8,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "presentRows": 12,
+        "absentRows": 8,
+        "presentGroups": 3,
+        "absentGroups": 5,
+        "maskedUnknown": 81,
+        "excludedQuality": 0,
+        "missingScore": 0,
+        "fitEligible": true
+      },
+      "music": {
+        "threshold": 0.01633751,
+        "fit": {
+          "tp": 49,
+          "fp": 6,
+          "fn": 1,
+          "tn": 42,
+          "precision": 0.8909090909090909,
+          "recall": 0.98,
+          "f1": 0.9333333333333333
+        },
+        "presentRows": 50,
+        "absentRows": 48,
+        "presentGroups": 6,
+        "absentGroups": 22,
+        "maskedUnknown": 3,
+        "excludedQuality": 0,
+        "missingScore": 0,
+        "fitEligible": true
+      },
+      "other": {
+        "threshold": null,
+        "fit": null,
+        "presentRows": 14,
+        "absentRows": 0,
+        "presentGroups": 5,
+        "absentGroups": 0,
+        "maskedUnknown": 87,
+        "excludedQuality": 0,
+        "missingScore": 0,
+        "fitEligible": false
+      }
+    },
+    "zipformer-small-int8": {
+      "wind": {
+        "threshold": 0.00172576,
+        "fit": {
+          "tp": 9,
+          "fp": 6,
+          "fn": 0,
+          "tn": 7,
+          "precision": 0.6,
+          "recall": 1,
+          "f1": 0.7499999999999999
+        },
+        "presentRows": 9,
+        "absentRows": 13,
+        "presentGroups": 2,
+        "absentGroups": 8,
+        "maskedUnknown": 79,
+        "excludedQuality": 0,
+        "missingScore": 0,
+        "fitEligible": true
+      },
+      "rain": {
+        "threshold": 0.00641343,
+        "fit": {
+          "tp": 25,
+          "fp": 1,
+          "fn": 0,
+          "tn": 12,
+          "precision": 0.9615384615384616,
+          "recall": 1,
+          "f1": 0.9803921568627451
+        },
+        "presentRows": 25,
+        "absentRows": 13,
+        "presentGroups": 6,
+        "absentGroups": 8,
+        "maskedUnknown": 63,
+        "excludedQuality": 0,
+        "missingScore": 0,
+        "fitEligible": true
+      },
+      "water": {
+        "threshold": 0.00018805,
+        "fit": {
+          "tp": 26,
+          "fp": 5,
+          "fn": 0,
+          "tn": 5,
+          "precision": 0.8387096774193549,
+          "recall": 1,
+          "f1": 0.9122807017543859
+        },
+        "presentRows": 26,
+        "absentRows": 10,
+        "presentGroups": 7,
+        "absentGroups": 6,
+        "maskedUnknown": 65,
+        "excludedQuality": 0,
+        "missingScore": 0,
+        "fitEligible": true
+      },
+      "speech": {
+        "threshold": 0.95254469,
+        "fit": {
+          "tp": 12,
+          "fp": 0,
+          "fn": 0,
+          "tn": 8,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "presentRows": 12,
+        "absentRows": 8,
+        "presentGroups": 3,
+        "absentGroups": 5,
+        "maskedUnknown": 81,
+        "excludedQuality": 0,
+        "missingScore": 0,
+        "fitEligible": true
+      },
+      "music": {
+        "threshold": 0.01468268,
+        "fit": {
+          "tp": 44,
+          "fp": 2,
+          "fn": 6,
+          "tn": 46,
+          "precision": 0.9565217391304348,
+          "recall": 0.88,
+          "f1": 0.9166666666666666
+        },
+        "presentRows": 50,
+        "absentRows": 48,
+        "presentGroups": 6,
+        "absentGroups": 22,
+        "maskedUnknown": 3,
+        "excludedQuality": 0,
+        "missingScore": 0,
+        "fitEligible": true
+      },
+      "other": {
+        "threshold": null,
+        "fit": null,
+        "presentRows": 14,
+        "absentRows": 0,
+        "presentGroups": 5,
+        "absentGroups": 0,
+        "maskedUnknown": 87,
+        "excludedQuality": 0,
+        "missingScore": 0,
+        "fitEligible": false
+      }
+    }
+  },
+  "truthSha256": "19ca7821082789fbd0ceb27891b5c1e134c992b1559f4f331824ff73311dbfe0"
+}

@@ -1,0 +1,224 @@
+{
+  "schema": "r18-d05.prepare-summary.v1",
+  "generatedAt": "2027-01-02T07:09:18.226Z",
+  "fixedRefs": {
+    "auditCommit": "4bc45804b125e3e3abb38657d2b35d2eedce22d4",
+    "dataV2Commit": "97df2f4fee6f6172238bf0424227223bae11257e",
+    "windowsCommit": "136382801f670335d798210fc445be0136987138",
+    "evaluatorCommit": "a8f86219a4c9a31839b541a5dac46c6b242206c7"
+  },
+  "fingerprints": {
+    "v2BlindInputsSha256": "bc618c3f05b510fc177c0523e485089170dfb2fb35fe3b42a181c542b5a18e4b",
+    "v2GroupManifestSha256": "12d85e6bccd33c77d1a859af2d89beb26e0bcc6f0b96f6918361042edd25f32c",
+    "v2LicenseLedgerSha256": "a730a515da6d24dfa5fdacd6f3a6c2173b7d9fb39843e8f5b72aa57bd8ee0f56",
+    "v2TruthSha256": "ffb4b451fe5519250bf815ea725c3e2fa7d03f5bc3a1a6242101867f2ae0d172",
+    "v3TruthSha256": "19ca7821082789fbd0ceb27891b5c1e134c992b1559f4f331824ff73311dbfe0",
+    "runManifestSha256": "8308c15a0c488f4cbdd88ace1662b7f583214aa56890b4f5b2768c61b368b447",
+    "idMappingSha256": "f4c4489008baad17bf399701e910fdd60b691be3c838a794d21f46173b810a2a"
+  },
+  "rows": 227,
+  "splits": {
+    "calibration": 101,
+    "test": 126
+  },
+  "scenarios": {
+    "calibration:solo-source": 66,
+    "test:solo-source": 75,
+    "test:music-full-mix": 33,
+    "test:music-short-insert": 14,
+    "calibration:music-full-mix": 35,
+    "test:env-cross-mix": 4
+  },
+  "musicTiers": {
+    "calibration:none": 66,
+    "test:none": 79,
+    "test:-18": 27,
+    "test:-24": 10,
+    "test:-30": 10,
+    "calibration:-6": 10,
+    "calibration:-12": 15,
+    "calibration:-18": 10
+  },
+  "quality": {
+    "hardClip": 18,
+    "nearFullScale": 25,
+    "shortClip": 13,
+    "duplicateClusters": 1,
+    "duplicateRows": 3,
+    "defectiveMixes": 2,
+    "primaryExcluded": 25,
+    "primaryEligible": 202,
+    "allQualityFlags": {
+      "hard-clip": 18,
+      "near-full-scale": 25,
+      "short-clip": 13,
+      "duplicate-content-cluster": 3,
+      "defective-mix-no-music-render": 2
+    },
+    "exclusionReasonCounts": {
+      "hard-clip": 18,
+      "near-full-scale": 25,
+      "short-clip": 5,
+      "duplicate-content-cluster": 3,
+      "defective-mix-no-music-render": 2
+    },
+    "peakManifestMismatches": 0
+  },
+  "labels": {
+    "calibration": {
+      "wind": {
+        "present": 9,
+        "absent": 13,
+        "uncertain": 79
+      },
+      "rain": {
+        "present": 25,
+        "absent": 13,
+        "uncertain": 63
+      },
+      "water": {
+        "present": 26,
+        "absent": 10,
+        "uncertain": 65
+      },
+      "speech": {
+        "present": 12,
+        "absent": 8,
+        "uncertain": 81
+      },
+      "music": {
+        "present": 50,
+        "absent": 48,
+        "uncertain": 3
+      },
+      "other": {
+        "present": 14,
+        "absent": 0,
+        "uncertain": 87
+      },
+      "mechanical": {
+        "present": 11,
+        "absent": 8,
+        "uncertain": 82
+      }
+    },
+    "test": {
+      "wind": {
+        "present": 7,
+        "absent": 13,
+        "uncertain": 106
+      },
+      "rain": {
+        "present": 47,
+        "absent": 13,
+        "uncertain": 66
+      },
+      "water": {
+        "present": 30,
+        "absent": 10,
+        "uncertain": 86
+      },
+      "speech": {
+        "present": 21,
+        "absent": 5,
+        "uncertain": 100
+      },
+      "music": {
+        "present": 60,
+        "absent": 64,
+        "uncertain": 2
+      },
+      "other": {
+        "present": 12,
+        "absent": 0,
+        "uncertain": 114
+      },
+      "mechanical": {
+        "present": 10,
+        "absent": 11,
+        "uncertain": 105
+      }
+    }
+  },
+  "groupSupport": {
+    "calibration": {
+      "rain": {
+        "presentGroups": 6,
+        "absentGroups": 8
+      },
+      "music": {
+        "presentGroups": 6,
+        "absentGroups": 22
+      },
+      "wind": {
+        "presentGroups": 2,
+        "absentGroups": 8
+      },
+      "water": {
+        "presentGroups": 7,
+        "absentGroups": 6
+      },
+      "speech": {
+        "presentGroups": 3,
+        "absentGroups": 5
+      },
+      "mechanical": {
+        "presentGroups": 4,
+        "absentGroups": 5
+      },
+      "other": {
+        "presentGroups": 5,
+        "absentGroups": 0
+      }
+    },
+    "test": {
+      "rain": {
+        "presentGroups": 11,
+        "absentGroups": 7
+      },
+      "music": {
+        "presentGroups": 5,
+        "absentGroups": 29
+      },
+      "wind": {
+        "presentGroups": 2,
+        "absentGroups": 7
+      },
+      "water": {
+        "presentGroups": 8,
+        "absentGroups": 5
+      },
+      "speech": {
+        "presentGroups": 4,
+        "absentGroups": 3
+      },
+      "mechanical": {
+        "presentGroups": 4,
+        "absentGroups": 6
+      },
+      "other": {
+        "presentGroups": 5,
+        "absentGroups": 0
+      }
+    }
+  },
+  "domainOverlap": {
+    "crossSplitArchives": 2,
+    "crossSplitArtists": 5
+  },
+  "r17CrossCheck": {
+    "r17Commit": "4bc45804b125e3e3abb38657d2b35d2eedce22d4",
+    "expectedNearFullScale": 25,
+    "actualNearFullScale": 25,
+    "idSetMatch": true,
+    "expectedHardClip": 18,
+    "actualHardClip": 18,
+    "duplicateClusterMatch": true
+  },
+  "notes": [
+    "Absence labels are source/construction verified, not human listening; residual incidental-content risk is disclosed per provenance.",
+    "G-O catch-all groups and nature field recordings are not used for cross-class absence claims.",
+    "Mechanical is tracked as its own axis; v2 other labels are preserved without aliasing.",
+    "Short clips are flagged but remain metric-eligible; the runner plans partial windows without padding."
+  ]
+}

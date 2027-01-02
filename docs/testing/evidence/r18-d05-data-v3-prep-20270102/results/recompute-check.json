@@ -1,0 +1,50 @@
+{
+  "schema": "r18-d05.recompute-check.v1",
+  "generatedAt": "2027-01-02T07:09:18.555Z",
+  "independentImplementation": true,
+  "truthSha256": "19ca7821082789fbd0ceb27891b5c1e134c992b1559f4f331824ff73311dbfe0",
+  "thresholdsSha256": "dd3b5aabde30ab84d17ae7ae49111691221102257ac45f6c4154ef2c2ea7d4e3",
+  "metricsSha256": "3194e023690410936721b59de04a2523bdc28cff4530603973b2d805af3a7bd9",
+  "scoreArtifacts": {
+    "ced-mini-int8": {
+      "scoreRows": 227,
+      "scoreFiles": [
+        {
+          "file": "scores-ced-mini-int8-t1-w10.jsonl",
+          "sha256": "f105fa8850b213c91d4f87dc6bd4b94688e2bd47217ebc636c4daee6f94fa36a"
+        }
+      ]
+    },
+    "ced-small-int8": {
+      "scoreRows": 227,
+      "scoreFiles": [
+        {
+          "file": "scores-ced-small-int8-t1-w10.jsonl",
+          "sha256": "93b5c3b0626b608d197f1b90e75cd4f60e666993207f365d5af6c53d0b07c2d5"
+        }
+      ]
+    },
+    "ced-tiny-int8": {
+      "scoreRows": 227,
+      "scoreFiles": [
+        {
+          "file": "scores-ced-tiny-int8-t1-w10.jsonl",
+          "sha256": "deeecb71f661ca53262db2944e18223388bec87a1e1614abd7be1c42d580297d"
+        }
+      ]
+    },
+    "zipformer-small-int8": {
+      "scoreRows": 227,
+      "scoreFiles": [
+        {
+          "file": "scores-zipformer-small-int8-t1-w10.jsonl",
+          "sha256": "02a7645003b7a0aa1251175c650c96a7b157613a895bfd3db5d4377d0ab2203b"
+        }
+      ]
+    }
+  },
+  "totalChecks": 228,
+  "failedChecks": 0,
+  "allMatch": true,
+  "failures": []
+}

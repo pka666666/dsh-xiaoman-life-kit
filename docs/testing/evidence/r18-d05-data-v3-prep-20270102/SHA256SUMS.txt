@@ -1,0 +1,16 @@
+774e9d7d2416019a4d17ca6aee76d788868bbd8c31c1d50ba7e7dec172514f65  docs/testing/R18_D05_DATA_V3_PREP_20270102.md
+75f88fc56dc1faeaa6e36895e675e3109d1fca6747b4901ac6be5f5e48f66205  docs/testing/evidence/r18-d05-data-v3-prep-20270102/logs/windows-scoring-summary.json
+006ba3d8d351fcd0fc4441837656d47aeb1fb6f4b7028a94e05a3f5b767a1122  docs/testing/evidence/r18-d05-data-v3-prep-20270102/results/metrics.json
+8848004e2adbacce66e98f2b6f1038d0be20dac18d184503a778769d303e963b  docs/testing/evidence/r18-d05-data-v3-prep-20270102/results/model-runtime-fingerprints.json
+ef1255323b320bbb92dcc99b447bfab1b265bdba3c997b68f79fa169aa3634da  docs/testing/evidence/r18-d05-data-v3-prep-20270102/results/prepare-summary.json
+025a003b3d801de11d1bb890a6abf250ac4d8de1714a185b59a7fe8d6b64413f  docs/testing/evidence/r18-d05-data-v3-prep-20270102/results/recompute-check.json
+ceabdc704d10eb628ead0f2c1fbbe99f349ee1675da6cedc8f8d450ae3b4e84b  docs/testing/evidence/r18-d05-data-v3-prep-20270102/results/thresholds.json
+4cfdf8068a0da901c680552de65802c7baa8dfaf058dff6c6d21848cfa2e744d  docs/testing/evidence/r18-d05-data-v3-prep-20270102/synthetic/selftest.tap
+f650ffb1e5096880c441a0c68d0fb42e07d57763533483ecc0f0c3840b8e9a82  docs/testing/evidence/r18-d05-data-v3-prep-20270102/synthetic/synthetic-metrics.example.json
+744d3e226cb3bdfc33360aaf66105cf336aa9df53b872639d6d385a89aa519e6  docs/testing/evidence/r18-d05-data-v3-prep-20270102/synthetic/synthetic-thresholds.example.json
+cba61e5375b1ebaa3a3a415fb96859f8984b52f4b173d9f102ab24a8cf418f02  docs/testing/evidence/r18-d05-data-v3-prep-20270102/tools/package-evidence.mjs
+28940e236484656ca452dc90dc23ad4d5f271543079e04d15c27c0f5ff523baf  docs/testing/evidence/r18-d05-data-v3-prep-20270102/tools/run-windows-scoring.ps1
+d034f1f5f7919f34e60d67ac1e1eebf271e5bb22289a4e99fa061362e71f400f  docs/testing/evidence/r18-d05-data-v3-prep-20270102/tools/v3-evaluate.mjs
+126162c0b85ecd719a6e220dffbc4ec422c1ec986de7aa65c0e874f36c8e7d15  docs/testing/evidence/r18-d05-data-v3-prep-20270102/tools/v3-prepare.mjs
+1683fb52fbcecb6cef97e5f6d589500ce123a3ebafd703f6e35dc20084b730c5  docs/testing/evidence/r18-d05-data-v3-prep-20270102/tools/v3-recompute.mjs
+0771356eec0ea86c3389decc0527776af9c2467e7a67e7c3bce70980c45a6b47  docs/testing/evidence/r18-d05-data-v3-prep-20270102/tools/v3-selftest.mjs

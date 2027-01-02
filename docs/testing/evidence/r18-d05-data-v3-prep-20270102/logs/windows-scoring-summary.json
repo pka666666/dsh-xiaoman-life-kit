@@ -1,0 +1,110 @@
+{
+  "schema": "r18-d05.run-resources.v1",
+  "runnerCommit": "a8f86219a4c9a31839b541a5dac46c6b242206c7",
+  "candidates": {
+    "ced-mini-int8": {
+      "complete": true,
+      "plannedWindowCalls": 229,
+      "host": {
+        "platform": "win32",
+        "node": "v22.23.2",
+        "cpus": 20,
+        "totalMemGiB": 31.8
+      },
+      "runs": [
+        {
+          "tag": "ced-mini-int8-t1-w10",
+          "complete": true,
+          "rowsScored": 227,
+          "rowsRequested": 227,
+          "elapsedMs": 8299.7,
+          "parentRssGrowthMiB": 0.54,
+          "workerRssEndMiB": 299.5,
+          "workerRssPeakMiB": 299.5,
+          "computeCalls": 229,
+          "coldMs": 71.3,
+          "outputErrors": [],
+          "stderrTail": ""
+        }
+      ]
+    },
+    "ced-small-int8": {
+      "complete": true,
+      "plannedWindowCalls": 229,
+      "host": {
+        "platform": "win32",
+        "node": "v22.23.2",
+        "cpus": 20,
+        "totalMemGiB": 31.8
+      },
+      "runs": [
+        {
+          "tag": "ced-small-int8-t1-w10",
+          "complete": true,
+          "rowsScored": 227,
+          "rowsRequested": 227,
+          "elapsedMs": 12715.9,
+          "parentRssGrowthMiB": -0.07,
+          "workerRssEndMiB": 315.2,
+          "workerRssPeakMiB": 315.2,
+          "computeCalls": 229,
+          "coldMs": 77.8,
+          "outputErrors": [],
+          "stderrTail": ""
+        }
+      ]
+    },
+    "ced-tiny-int8": {
+      "complete": true,
+      "plannedWindowCalls": 229,
+      "host": {
+        "platform": "win32",
+        "node": "v22.23.2",
+        "cpus": 20,
+        "totalMemGiB": 31.8
+      },
+      "runs": [
+        {
+          "tag": "ced-tiny-int8-t1-w10",
+          "complete": true,
+          "rowsScored": 227,
+          "rowsRequested": 227,
+          "elapsedMs": 6507.9,
+          "parentRssGrowthMiB": 1.38,
+          "workerRssEndMiB": 293.9,
+          "workerRssPeakMiB": 293.9,
+          "computeCalls": 229,
+          "coldMs": 68,
+          "outputErrors": [],
+          "stderrTail": ""
+        }
+      ]
+    },
+    "zipformer-small-int8": {
+      "complete": true,
+      "plannedWindowCalls": 229,
+      "host": {
+        "platform": "win32",
+        "node": "v22.23.2",
+        "cpus": 20,
+        "totalMemGiB": 31.8
+      },
+      "runs": [
+        {
+          "tag": "zipformer-small-int8-t1-w10",
+          "complete": true,
+          "rowsScored": 227,
+          "rowsRequested": 227,
+          "elapsedMs": 29789.1,
+          "parentRssGrowthMiB": 1.35,
+          "workerRssEndMiB": 471.5,
+          "workerRssPeakMiB": 471.5,
+          "computeCalls": 229,
+          "coldMs": 434.3,
+          "outputErrors": [],
+          "stderrTail": ""
+        }
+      ]
+    }
+  }
+}

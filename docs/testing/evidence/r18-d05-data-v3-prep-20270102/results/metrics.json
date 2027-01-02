@@ -1,0 +1,2329 @@
+{
+  "schema": "r18-d05.metrics.v1",
+  "generatedAt": "2027-01-02T07:09:18.413Z",
+  "fixedRefs": {
+    "auditCommit": "4bc45804b125e3e3abb38657d2b35d2eedce22d4",
+    "dataV2Commit": "97df2f4fee6f6172238bf0424227223bae11257e",
+    "windowsCommit": "136382801f670335d798210fc445be0136987138",
+    "evaluatorCommit": "a8f86219a4c9a31839b541a5dac46c6b242206c7"
+  },
+  "policy": {
+    "nearFullScaleDbfsGte": -0.05,
+    "shortClipSecondsLt": 9.5,
+    "primaryExclusions": [
+      "hard-clip",
+      "near-full-scale",
+      "defective-mix-no-music-render",
+      "duplicate-content-cluster"
+    ],
+    "musicGateTiersDb": [
+      -6,
+      -12,
+      -18,
+      -24
+    ],
+    "musicDescriptiveTiersDb": [
+      -30,
+      -36
+    ],
+    "minIndependentGroupsPerPolarity": 2,
+    "unknownIsNeverNegative": true,
+    "mechanicalNotAliasedToOther": true,
+    "splitPolicy": "retain frozen calibration/test assignment; no score-based relabeling"
+  },
+  "gateTargets": {
+    "env": {
+      "precision": 0.8,
+      "recall": 0.7
+    },
+    "music": {
+      "precision": 0.8,
+      "recall": 0.8
+    },
+    "minGroupsPerPolarity": 2
+  },
+  "candidates": {
+    "ced-mini-int8": {
+      "axes": {
+        "wind": {
+          "threshold": 0.00006676,
+          "thresholdFit": {
+            "tp": 9,
+            "fp": 6,
+            "fn": 0,
+            "tn": 7,
+            "precision": 0.6,
+            "recall": 1,
+            "f1": 0.7499999999999999
+          },
+          "support": {
+            "enough": true,
+            "calibrationPresentGroups": 2,
+            "calibrationAbsentGroups": 8,
+            "testPresentGroups": 2,
+            "testAbsentGroups": 4
+          },
+          "test": {
+            "tp": 7,
+            "fp": 2,
+            "fn": 0,
+            "tn": 4,
+            "precision": 0.7777777777777778,
+            "recall": 1,
+            "f1": 0.8750000000000001,
+            "presentGroups": 2,
+            "absentGroups": 4,
+            "presentRows": 7,
+            "absentRows": 6
+          },
+          "calibrationInSample": {
+            "tp": 9,
+            "fp": 6,
+            "fn": 0,
+            "tn": 7,
+            "precision": 0.6,
+            "recall": 1,
+            "f1": 0.7499999999999999,
+            "presentGroups": 2,
+            "absentGroups": 8,
+            "presentRows": 9,
+            "absentRows": 13
+          },
+          "testSensitivityIncludeQualityFlagged": {
+            "tp": 7,
+            "fp": 9,
+            "fn": 0,
+            "tn": 4,
+            "precision": 0.4375,
+            "recall": 1,
+            "f1": 0.6086956521739131,
+            "presentGroups": 2,
+            "absentGroups": 7,
+            "presentRows": 7,
+            "absentRows": 13
+          },
+          "testMaskedUnknown": 88,
+          "testExcludedQuality": 25,
+          "testMissingScore": 0,
+          "verdict": {
+            "status": "FAIL-LIGHTWEIGHT-SCREEN",
+            "gate": {
+              "precision": 0.8,
+              "recall": 0.7
+            },
+            "precision": 0.7777777777777778,
+            "recall": 1,
+            "note": "small-sample engineering screen only; not a statistical certification or generalization claim",
+            "rowSupportWarning": "VERY-SMALL-ROW-N: 7 positive / 6 negative eligible rows; group minimum met but estimate is unstable"
+          }
+        },
+        "rain": {
+          "threshold": 0.10445204,
+          "thresholdFit": {
+            "tp": 25,
+            "fp": 0,
+            "fn": 0,
+            "tn": 13,
+            "precision": 1,
+            "recall": 1,
+            "f1": 1
+          },
+          "support": {
+            "enough": true,
+            "calibrationPresentGroups": 6,
+            "calibrationAbsentGroups": 8,
+            "testPresentGroups": 11,
+            "testAbsentGroups": 4
+          },
+          "test": {
+            "tp": 34,
+            "fp": 0,
+            "fn": 9,
+            "tn": 6,
+            "precision": 1,
+            "recall": 0.7906976744186046,
+            "f1": 0.8831168831168831,
+            "presentGroups": 11,
+            "absentGroups": 4,
+            "presentRows": 43,
+            "absentRows": 6
+          },
+          "calibrationInSample": {
+            "tp": 25,
+            "fp": 0,
+            "fn": 0,
+            "tn": 13,
+            "precision": 1,
+            "recall": 1,
+            "f1": 1,
+            "presentGroups": 6,
+            "absentGroups": 8,
+            "presentRows": 25,
+            "absentRows": 13
+          },
+          "testSensitivityIncludeQualityFlagged": {
+            "tp": 35,
+            "fp": 0,
+            "fn": 12,
+            "tn": 13,
+            "precision": 1,
+            "recall": 0.7446808510638298,
+            "f1": 0.8536585365853657,
+            "presentGroups": 11,
+            "absentGroups": 7,
+            "presentRows": 47,
+            "absentRows": 13
+          },
+          "testMaskedUnknown": 52,
+          "testExcludedQuality": 25,
+          "testMissingScore": 0,
+          "verdict": {
+            "status": "PASS-LIGHTWEIGHT-SCREEN",
+            "gate": {
+              "precision": 0.8,
+              "recall": 0.7
+            },
+            "precision": 1,
+            "recall": 0.7906976744186046,
+            "note": "small-sample engineering screen only; not a statistical certification or generalization claim",
+            "rowSupportWarning": "VERY-SMALL-ROW-N: 43 positive / 6 negative eligible rows; group minimum met but estimate is unstable"
+          }
+        },
+        "water": {
+          "threshold": 0.07683757,
+          "thresholdFit": {
+            "tp": 22,
+            "fp": 0,
+            "fn": 4,
+            "tn": 10,
+            "precision": 1,
+            "recall": 0.8461538461538461,
+            "f1": 0.9166666666666666
+          },
+          "support": {
+            "enough": true,
+            "calibrationPresentGroups": 7,
+            "calibrationAbsentGroups": 6,
+            "testPresentGroups": 8,
+            "testAbsentGroups": 3
+          },
+          "test": {
+            "tp": 16,
+            "fp": 0,
+            "fn": 8,
+            "tn": 4,
+            "precision": 1,
+            "recall": 0.6666666666666666,
+            "f1": 0.8,
+            "presentGroups": 8,
+            "absentGroups": 3,
+            "presentRows": 24,
+            "absentRows": 4
+          },
+          "calibrationInSample": {
+            "tp": 22,
+            "fp": 0,
+            "fn": 4,
+            "tn": 10,
+            "precision": 1,
+            "recall": 0.8461538461538461,
+            "f1": 0.9166666666666666,
+            "presentGroups": 7,
+            "absentGroups": 6,
+            "presentRows": 26,
+            "absentRows": 10
+          },
+          "testSensitivityIncludeQualityFlagged": {
+            "tp": 20,
+            "fp": 0,
+            "fn": 8,
+            "tn": 10,
+            "precision": 1,
+            "recall": 0.7142857142857143,
+            "f1": 0.8333333333333333,
+            "presentGroups": 8,
+            "absentGroups": 5,
+            "presentRows": 28,
+            "absentRows": 10
+          },
+          "testMaskedUnknown": 73,
+          "testExcludedQuality": 25,
+          "testMissingScore": 0,
+          "verdict": {
+            "status": "FAIL-LIGHTWEIGHT-SCREEN",
+            "gate": {
+              "precision": 0.8,
+              "recall": 0.7
+            },
+            "precision": 1,
+            "recall": 0.6666666666666666,
+            "note": "small-sample engineering screen only; not a statistical certification or generalization claim",
+            "rowSupportWarning": "VERY-SMALL-ROW-N: 24 positive / 4 negative eligible rows; group minimum met but estimate is unstable"
+          }
+        },
+        "speech": {
+          "threshold": 0.49903402,
+          "thresholdFit": {
+            "tp": 12,
+            "fp": 0,
+            "fn": 0,
+            "tn": 8,
+            "precision": 1,
+            "recall": 1,
+            "f1": 1
+          },
+          "support": {
+            "enough": true,
+            "calibrationPresentGroups": 3,
+            "calibrationAbsentGroups": 5,
+            "testPresentGroups": 2,
+            "testAbsentGroups": 2
+          },
+          "test": {
+            "tp": 2,
+            "fp": 0,
+            "fn": 1,
+            "tn": 4,
+            "precision": 1,
+            "recall": 0.6666666666666666,
+            "f1": 0.8,
+            "presentGroups": 2,
+            "absentGroups": 2,
+            "presentRows": 3,
+            "absentRows": 4
+          },
+          "calibrationInSample": {
+            "tp": 12,
+            "fp": 0,
+            "fn": 0,
+            "tn": 8,
+            "precision": 1,
+            "recall": 1,
+            "f1": 1,
+            "presentGroups": 3,
+            "absentGroups": 5,
+            "presentRows": 12,
+            "absentRows": 8
+          },
+          "testSensitivityIncludeQualityFlagged": {
+            "tp": 20,
+            "fp": 0,
+            "fn": 1,
+            "tn": 5,
+            "precision": 1,
+            "recall": 0.9523809523809523,
+            "f1": 0.975609756097561,
+            "presentGroups": 4,
+            "absentGroups": 3,
+            "presentRows": 21,
+            "absentRows": 5
+          },
+          "testMaskedUnknown": 94,
+          "testExcludedQuality": 25,
+          "testMissingScore": 0,
+          "verdict": {
+            "status": "FAIL-LIGHTWEIGHT-SCREEN",
+            "gate": {
+              "precision": 0.8,
+              "recall": 0.7
+            },
+            "precision": 1,
+            "recall": 0.6666666666666666,
+            "note": "small-sample engineering screen only; not a statistical certification or generalization claim",
+            "rowSupportWarning": "VERY-SMALL-ROW-N: 3 positive / 4 negative eligible rows; group minimum met but estimate is unstable"
+          }
+        },
+        "music": {
+          "threshold": 0.01752648,
+          "thresholdFit": {
+            "tp": 49,
+            "fp": 5,
+            "fn": 1,
+            "tn": 43,
+            "precision": 0.9074074074074074,
+            "recall": 0.98,
+            "f1": 0.9423076923076924
+          },
+          "support": {
+            "enough": true,
+            "calibrationPresentGroups": 6,
+            "calibrationAbsentGroups": 22,
+            "testPresentGroups": 5,
+            "testAbsentGroups": 26
+          },
+          "test": {
+            "tp": 36,
+            "fp": 9,
+            "fn": 10,
+            "tn": 44,
+            "precision": 0.8,
+            "recall": 0.782608695652174,
+            "f1": 0.7912087912087912,
+            "presentGroups": 5,
+            "absentGroups": 26,
+            "presentRows": 46,
+            "absentRows": 53
+          },
+          "calibrationInSample": {
+            "tp": 49,
+            "fp": 5,
+            "fn": 1,
+            "tn": 43,
+            "precision": 0.9074074074074074,
+            "recall": 0.98,
+            "f1": 0.9423076923076924,
+            "presentGroups": 6,
+            "absentGroups": 22,
+            "presentRows": 50,
+            "absentRows": 48
+          },
+          "testSensitivityIncludeQualityFlagged": {
+            "tp": 46,
+            "fp": 10,
+            "fn": 12,
+            "tn": 54,
+            "precision": 0.8214285714285714,
+            "recall": 0.7931034482758621,
+            "f1": 0.8070175438596492,
+            "presentGroups": 5,
+            "absentGroups": 29,
+            "presentRows": 58,
+            "absentRows": 64
+          },
+          "testMaskedUnknown": 2,
+          "testExcludedQuality": 25,
+          "testMissingScore": 0,
+          "musicGate": {
+            "target": {
+              "precision": 0.8,
+              "recall": 0.8
+            },
+            "pooledEvidencedTiers": {
+              "scope": "cal+test full mixes -6/-12/-18/-24 dB + verified negatives",
+              "tp": 46,
+              "fp": 14,
+              "fn": 7,
+              "tn": 87,
+              "precision": 0.7666666666666667,
+              "recall": 0.8679245283018868,
+              "f1": 0.8141592920353983,
+              "presentGroups": 11,
+              "absentGroups": 48,
+              "presentRows": 53,
+              "absentRows": 101
+            },
+            "heldOutTest": {
+              "scope": "test full mixes -18/-24 dB + verified negatives",
+              "tp": 12,
+              "fp": 9,
+              "fn": 6,
+              "tn": 44,
+              "precision": 0.5714285714285714,
+              "recall": 0.6666666666666666,
+              "f1": 0.6153846153846153,
+              "presentGroups": 5,
+              "absentGroups": 26,
+              "presentRows": 18,
+              "absentRows": 53
+            },
+            "sensitivityIncludeQualityFlagged": {
+              "scope": "same held-out scope, clipped/loud rows retained except invalid renders",
+              "tp": 17,
+              "fp": 10,
+              "fn": 6,
+              "tn": 54,
+              "precision": 0.6296296296296297,
+              "recall": 0.7391304347826086,
+              "f1": 0.68,
+              "presentGroups": 5,
+              "absentGroups": 29,
+              "presentRows": 23,
+              "absentRows": 64
+            }
+          },
+          "verdict": {
+            "status": "FAIL-LIGHTWEIGHT-SCREEN",
+            "gate": {
+              "precision": 0.8,
+              "recall": 0.8
+            },
+            "precision": 0.7666666666666667,
+            "recall": 0.8679245283018868,
+            "heldOutPrecision": 0.5714285714285714,
+            "heldOutRecall": 0.6666666666666666,
+            "rowSupportWarning": null,
+            "note": "pooled owner gate plus held-out confirmation; inserts and -30/-36 dB are descriptive only"
+          }
+        },
+        "other": {
+          "threshold": null,
+          "thresholdFit": null,
+          "support": {
+            "enough": false,
+            "calibrationPresentGroups": 5,
+            "calibrationAbsentGroups": 0,
+            "testPresentGroups": 5,
+            "testAbsentGroups": 0
+          },
+          "test": null,
+          "calibrationInSample": null,
+          "testSensitivityIncludeQualityFlagged": null,
+          "testMaskedUnknown": 89,
+          "testExcludedQuality": 25,
+          "testMissingScore": 0,
+          "verdict": {
+            "status": "INSUFFICIENT",
+            "reason": "fewer than 2 independent source groups per polarity in calibration/test or no fitted threshold",
+            "support": {
+              "enough": false,
+              "calibrationPresentGroups": 5,
+              "calibrationAbsentGroups": 0,
+              "testPresentGroups": 5,
+              "testAbsentGroups": 0
+            }
+          }
+        },
+        "mechanical": {
+          "support": null,
+          "verdict": {
+            "status": "UNSUPPORTED-NO-MODEL-HEAD",
+            "reason": "pinned AudioSet group scorer has no mechanical output; labels retained separately, no P/R claim"
+          },
+          "note": "mechanical labels are preserved on a separate axis; pinned scorer has no mechanical head"
+        }
+      },
+      "musicSlices": {
+        "test": {
+          "-18dB-full-mix": {
+            "rows": 11,
+            "tp": 9,
+            "fp": 0,
+            "fn": 2,
+            "tn": 0,
+            "precision": 1,
+            "recall": 0.8181818181818182,
+            "f1": 0.9,
+            "presentGroups": 5,
+            "absentGroups": 0,
+            "presentRows": 11,
+            "absentRows": 0
+          },
+          "-18dB-short-insert": {
+            "rows": 8,
+            "tp": 8,
+            "fp": 0,
+            "fn": 0,
+            "tn": 0,
+            "precision": 1,
+            "recall": 1,
+            "f1": 1,
+            "presentGroups": 2,
+            "absentGroups": 0,
+            "presentRows": 8,
+            "absentRows": 0
+          },
+          "-24dB-full-mix": {
+            "rows": 7,
+            "tp": 3,
+            "fp": 0,
+            "fn": 4,
+            "tn": 0,
+            "precision": 1,
+            "recall": 0.42857142857142855,
+            "f1": 0.6,
+            "presentGroups": 5,
+            "absentGroups": 0,
+            "presentRows": 7,
+            "absentRows": 0
+          },
+          "-30dB-full-mix": {
+            "rows": 7,
+            "tp": 3,
+            "fp": 0,
+            "fn": 4,
+            "tn": 0,
+            "precision": 1,
+            "recall": 0.42857142857142855,
+            "f1": 0.6,
+            "presentGroups": 5,
+            "absentGroups": 0,
+            "presentRows": 7,
+            "absentRows": 0
+          }
+        },
+        "pooledEvidencedTiers": {
+          "tp": 46,
+          "fp": 14,
+          "fn": 7,
+          "tn": 87,
+          "precision": 0.7666666666666667,
+          "recall": 0.8679245283018868,
+          "f1": 0.8141592920353983,
+          "presentGroups": 11,
+          "absentGroups": 48,
+          "presentRows": 53,
+          "absentRows": 101
+        }
+      },
+      "mixedScenes": {
+        "test": {
+          "evaluableRows": 1,
+          "jointRecall": 0,
+          "jointHits": 0,
+          "detail": [
+            {
+              "scenario": "env-cross-mix",
+              "required": [
+                "rain",
+                "water"
+              ],
+              "allDetected": false,
+              "hits": {
+                "rain": false,
+                "water": false
+              }
+            }
+          ]
+        }
+      },
+      "runner": {
+        "complete": true,
+        "plannedWindowCalls": 229,
+        "host": {
+          "platform": "win32",
+          "node": "v22.23.2",
+          "cpus": 20,
+          "totalMemGiB": 31.8
+        },
+        "runs": [
+          {
+            "tag": "ced-mini-int8-t1-w10",
+            "complete": true,
+            "rowsScored": 227,
+            "rowsRequested": 227,
+            "elapsedMs": 8299.7,
+            "parentRssGrowthMiB": 0.54,
+            "workerRssEndMiB": 299.5,
+            "workerRssPeakMiB": 299.5,
+            "computeCalls": 229,
+            "coldMs": 71.3,
+            "outputErrors": [],
+            "stderrTail": ""
+          }
+        ]
+      }
+    },
+    "ced-small-int8": {
+      "axes": {
+        "wind": {
+          "threshold": 0.00106007,
+          "thresholdFit": {
+            "tp": 9,
+            "fp": 4,
+            "fn": 0,
+            "tn": 9,
+            "precision": 0.6923076923076923,
+            "recall": 1,
+            "f1": 0.8181818181818181
+          },
+          "support": {
+            "enough": true,
+            "calibrationPresentGroups": 2,
+            "calibrationAbsentGroups": 8,
+            "testPresentGroups": 2,
+            "testAbsentGroups": 4
+          },
+          "test": {
+            "tp": 7,
+            "fp": 1,
+            "fn": 0,
+            "tn": 5,
+            "precision": 0.875,
+            "recall": 1,
+            "f1": 0.9333333333333333,
+            "presentGroups": 2,
+            "absentGroups": 4,
+            "presentRows": 7,
+            "absentRows": 6
+          },
+          "calibrationInSample": {
+            "tp": 9,
+            "fp": 4,
+            "fn": 0,
+            "tn": 9,
+            "precision": 0.6923076923076923,
+            "recall": 1,
+            "f1": 0.8181818181818181,
+            "presentGroups": 2,
+            "absentGroups": 8,
+            "presentRows": 9,
+            "absentRows": 13
+          },
+          "testSensitivityIncludeQualityFlagged": {
+            "tp": 7,
+            "fp": 5,
+            "fn": 0,
+            "tn": 8,
+            "precision": 0.5833333333333334,
+            "recall": 1,
+            "f1": 0.7368421052631579,
+            "presentGroups": 2,
+            "absentGroups": 7,
+            "presentRows": 7,
+            "absentRows": 13
+          },
+          "testMaskedUnknown": 88,
+          "testExcludedQuality": 25,
+          "testMissingScore": 0,
+          "verdict": {
+            "status": "PASS-LIGHTWEIGHT-SCREEN",
+            "gate": {
+              "precision": 0.8,
+              "recall": 0.7
+            },
+            "precision": 0.875,
+            "recall": 1,
+            "note": "small-sample engineering screen only; not a statistical certification or generalization claim",
+            "rowSupportWarning": "VERY-SMALL-ROW-N: 7 positive / 6 negative eligible rows; group minimum met but estimate is unstable"
+          }
+        },
+        "rain": {
+          "threshold": 0.07258546,
+          "thresholdFit": {
+            "tp": 25,
+            "fp": 0,
+            "fn": 0,
+            "tn": 13,
+            "precision": 1,
+            "recall": 1,
+            "f1": 1
+          },
+          "support": {
+            "enough": true,
+            "calibrationPresentGroups": 6,
+            "calibrationAbsentGroups": 8,
+            "testPresentGroups": 11,
+            "testAbsentGroups": 4
+          },
+          "test": {
+            "tp": 34,
+            "fp": 0,
+            "fn": 9,
+            "tn": 6,
+            "precision": 1,
+            "recall": 0.7906976744186046,
+            "f1": 0.8831168831168831,
+            "presentGroups": 11,
+            "absentGroups": 4,
+            "presentRows": 43,
+            "absentRows": 6
+          },
+          "calibrationInSample": {
+            "tp": 25,
+            "fp": 0,
+            "fn": 0,
+            "tn": 13,
+            "precision": 1,
+            "recall": 1,
+            "f1": 1,
+            "presentGroups": 6,
+            "absentGroups": 8,
+            "presentRows": 25,
+            "absentRows": 13
+          },
+          "testSensitivityIncludeQualityFlagged": {
+            "tp": 36,
+            "fp": 0,
+            "fn": 11,
+            "tn": 13,
+            "precision": 1,
+            "recall": 0.7659574468085106,
+            "f1": 0.8674698795180723,
+            "presentGroups": 11,
+            "absentGroups": 7,
+            "presentRows": 47,
+            "absentRows": 13
+          },
+          "testMaskedUnknown": 52,
+          "testExcludedQuality": 25,
+          "testMissingScore": 0,
+          "verdict": {
+            "status": "PASS-LIGHTWEIGHT-SCREEN",
+            "gate": {
+              "precision": 0.8,
+              "recall": 0.7
+            },
+            "precision": 1,
+            "recall": 0.7906976744186046,
+            "note": "small-sample engineering screen only; not a statistical certification or generalization claim",
+            "rowSupportWarning": "VERY-SMALL-ROW-N: 43 positive / 6 negative eligible rows; group minimum met but estimate is unstable"
+          }
+        },
+        "water": {
+          "threshold": 0.09227908,
+          "thresholdFit": {
+            "tp": 22,
+            "fp": 0,
+            "fn": 4,
+            "tn": 10,
+            "precision": 1,
+            "recall": 0.8461538461538461,
+            "f1": 0.9166666666666666
+          },
+          "support": {
+            "enough": true,
+            "calibrationPresentGroups": 7,
+            "calibrationAbsentGroups": 6,
+            "testPresentGroups": 8,
+            "testAbsentGroups": 3
+          },
+          "test": {
+            "tp": 16,
+            "fp": 0,
+            "fn": 8,
+            "tn": 4,
+            "precision": 1,
+            "recall": 0.6666666666666666,
+            "f1": 0.8,
+            "presentGroups": 8,
+            "absentGroups": 3,
+            "presentRows": 24,
+            "absentRows": 4
+          },
+          "calibrationInSample": {
+            "tp": 22,
+            "fp": 0,
+            "fn": 4,
+            "tn": 10,
+            "precision": 1,
+            "recall": 0.8461538461538461,
+            "f1": 0.9166666666666666,
+            "presentGroups": 7,
+            "absentGroups": 6,
+            "presentRows": 26,
+            "absentRows": 10
+          },
+          "testSensitivityIncludeQualityFlagged": {
+            "tp": 19,
+            "fp": 0,
+            "fn": 9,
+            "tn": 10,
+            "precision": 1,
+            "recall": 0.6785714285714286,
+            "f1": 0.8085106382978724,
+            "presentGroups": 8,
+            "absentGroups": 5,
+            "presentRows": 28,
+            "absentRows": 10
+          },
+          "testMaskedUnknown": 73,
+          "testExcludedQuality": 25,
+          "testMissingScore": 0,
+          "verdict": {
+            "status": "FAIL-LIGHTWEIGHT-SCREEN",
+            "gate": {
+              "precision": 0.8,
+              "recall": 0.7
+            },
+            "precision": 1,
+            "recall": 0.6666666666666666,
+            "note": "small-sample engineering screen only; not a statistical certification or generalization claim",
+            "rowSupportWarning": "VERY-SMALL-ROW-N: 24 positive / 4 negative eligible rows; group minimum met but estimate is unstable"
+          }
+        },
+        "speech": {
+          "threshold": 0.51120776,
+          "thresholdFit": {
+            "tp": 12,
+            "fp": 0,
+            "fn": 0,
+            "tn": 8,
+            "precision": 1,
+            "recall": 1,
+            "f1": 1
+          },
+          "support": {
+            "enough": true,
+            "calibrationPresentGroups": 3,
+            "calibrationAbsentGroups": 5,
+            "testPresentGroups": 2,
+            "testAbsentGroups": 2
+          },
+          "test": {
+            "tp": 3,
+            "fp": 0,
+            "fn": 0,
+            "tn": 4,
+            "precision": 1,
+            "recall": 1,
+            "f1": 1,
+            "presentGroups": 2,
+            "absentGroups": 2,
+            "presentRows": 3,
+            "absentRows": 4
+          },
+          "calibrationInSample": {
+            "tp": 12,
+            "fp": 0,
+            "fn": 0,
+            "tn": 8,
+            "precision": 1,
+            "recall": 1,
+            "f1": 1,
+            "presentGroups": 3,
+            "absentGroups": 5,
+            "presentRows": 12,
+            "absentRows": 8
+          },
+          "testSensitivityIncludeQualityFlagged": {
+            "tp": 21,
+            "fp": 0,
+            "fn": 0,
+            "tn": 5,
+            "precision": 1,
+            "recall": 1,
+            "f1": 1,
+            "presentGroups": 4,
+            "absentGroups": 3,
+            "presentRows": 21,
+            "absentRows": 5
+          },
+          "testMaskedUnknown": 94,
+          "testExcludedQuality": 25,
+          "testMissingScore": 0,
+          "verdict": {
+            "status": "PASS-LIGHTWEIGHT-SCREEN",
+            "gate": {
+              "precision": 0.8,
+              "recall": 0.7
+            },
+            "precision": 1,
+            "recall": 1,
+            "note": "small-sample engineering screen only; not a statistical certification or generalization claim",
+            "rowSupportWarning": "VERY-SMALL-ROW-N: 3 positive / 4 negative eligible rows; group minimum met but estimate is unstable"
+          }
+        },
+        "music": {
+          "threshold": 0.02842003,
+          "thresholdFit": {
+            "tp": 48,
+            "fp": 4,
+            "fn": 2,
+            "tn": 44,
+            "precision": 0.9230769230769231,
+            "recall": 0.96,
+            "f1": 0.9411764705882353
+          },
+          "support": {
+            "enough": true,
+            "calibrationPresentGroups": 6,
+            "calibrationAbsentGroups": 22,
+            "testPresentGroups": 5,
+            "testAbsentGroups": 26
+          },
+          "test": {
+            "tp": 34,
+            "fp": 3,
+            "fn": 12,
+            "tn": 50,
+            "precision": 0.918918918918919,
+            "recall": 0.7391304347826086,
+            "f1": 0.8192771084337348,
+            "presentGroups": 5,
+            "absentGroups": 26,
+            "presentRows": 46,
+            "absentRows": 53
+          },
+          "calibrationInSample": {
+            "tp": 48,
+            "fp": 4,
+            "fn": 2,
+            "tn": 44,
+            "precision": 0.9230769230769231,
+            "recall": 0.96,
+            "f1": 0.9411764705882353,
+            "presentGroups": 6,
+            "absentGroups": 22,
+            "presentRows": 50,
+            "absentRows": 48
+          },
+          "testSensitivityIncludeQualityFlagged": {
+            "tp": 43,
+            "fp": 4,
+            "fn": 15,
+            "tn": 60,
+            "precision": 0.9148936170212766,
+            "recall": 0.7413793103448276,
+            "f1": 0.819047619047619,
+            "presentGroups": 5,
+            "absentGroups": 29,
+            "presentRows": 58,
+            "absentRows": 64
+          },
+          "testMaskedUnknown": 2,
+          "testExcludedQuality": 25,
+          "testMissingScore": 0,
+          "musicGate": {
+            "target": {
+              "precision": 0.8,
+              "recall": 0.8
+            },
+            "pooledEvidencedTiers": {
+              "scope": "cal+test full mixes -6/-12/-18/-24 dB + verified negatives",
+              "tp": 43,
+              "fp": 7,
+              "fn": 10,
+              "tn": 94,
+              "precision": 0.86,
+              "recall": 0.8113207547169812,
+              "f1": 0.8349514563106797,
+              "presentGroups": 11,
+              "absentGroups": 48,
+              "presentRows": 53,
+              "absentRows": 101
+            },
+            "heldOutTest": {
+              "scope": "test full mixes -18/-24 dB + verified negatives",
+              "tp": 10,
+              "fp": 3,
+              "fn": 8,
+              "tn": 50,
+              "precision": 0.7692307692307693,
+              "recall": 0.5555555555555556,
+              "f1": 0.6451612903225806,
+              "presentGroups": 5,
+              "absentGroups": 26,
+              "presentRows": 18,
+              "absentRows": 53
+            },
+            "sensitivityIncludeQualityFlagged": {
+              "scope": "same held-out scope, clipped/loud rows retained except invalid renders",
+              "tp": 14,
+              "fp": 4,
+              "fn": 9,
+              "tn": 60,
+              "precision": 0.7777777777777778,
+              "recall": 0.6086956521739131,
+              "f1": 0.6829268292682927,
+              "presentGroups": 5,
+              "absentGroups": 29,
+              "presentRows": 23,
+              "absentRows": 64
+            }
+          },
+          "verdict": {
+            "status": "FAIL-LIGHTWEIGHT-SCREEN",
+            "gate": {
+              "precision": 0.8,
+              "recall": 0.8
+            },
+            "precision": 0.86,
+            "recall": 0.8113207547169812,
+            "heldOutPrecision": 0.7692307692307693,
+            "heldOutRecall": 0.5555555555555556,
+            "rowSupportWarning": null,
+            "note": "pooled owner gate plus held-out confirmation; inserts and -30/-36 dB are descriptive only"
+          }
+        },
+        "other": {
+          "threshold": null,
+          "thresholdFit": null,
+          "support": {
+            "enough": false,
+            "calibrationPresentGroups": 5,
+            "calibrationAbsentGroups": 0,
+            "testPresentGroups": 5,
+            "testAbsentGroups": 0
+          },
+          "test": null,
+          "calibrationInSample": null,
+          "testSensitivityIncludeQualityFlagged": null,
+          "testMaskedUnknown": 89,
+          "testExcludedQuality": 25,
+          "testMissingScore": 0,
+          "verdict": {
+            "status": "INSUFFICIENT",
+            "reason": "fewer than 2 independent source groups per polarity in calibration/test or no fitted threshold",
+            "support": {
+              "enough": false,
+              "calibrationPresentGroups": 5,
+              "calibrationAbsentGroups": 0,
+              "testPresentGroups": 5,
+              "testAbsentGroups": 0
+            }
+          }
+        },
+        "mechanical": {
+          "support": null,
+          "verdict": {
+            "status": "UNSUPPORTED-NO-MODEL-HEAD",
+            "reason": "pinned AudioSet group scorer has no mechanical output; labels retained separately, no P/R claim"
+          },
+          "note": "mechanical labels are preserved on a separate axis; pinned scorer has no mechanical head"
+        }
+      },
+      "musicSlices": {
+        "test": {
+          "-18dB-full-mix": {
+            "rows": 11,
+            "tp": 7,
+            "fp": 0,
+            "fn": 4,
+            "tn": 0,
+            "precision": 1,
+            "recall": 0.6363636363636364,
+            "f1": 0.7777777777777778,
+            "presentGroups": 5,
+            "absentGroups": 0,
+            "presentRows": 11,
+            "absentRows": 0
+          },
+          "-18dB-short-insert": {
+            "rows": 8,
+            "tp": 8,
+            "fp": 0,
+            "fn": 0,
+            "tn": 0,
+            "precision": 1,
+            "recall": 1,
+            "f1": 1,
+            "presentGroups": 2,
+            "absentGroups": 0,
+            "presentRows": 8,
+            "absentRows": 0
+          },
+          "-24dB-full-mix": {
+            "rows": 7,
+            "tp": 3,
+            "fp": 0,
+            "fn": 4,
+            "tn": 0,
+            "precision": 1,
+            "recall": 0.42857142857142855,
+            "f1": 0.6,
+            "presentGroups": 5,
+            "absentGroups": 0,
+            "presentRows": 7,
+            "absentRows": 0
+          },
+          "-30dB-full-mix": {
+            "rows": 7,
+            "tp": 3,
+            "fp": 0,
+            "fn": 4,
+            "tn": 0,
+            "precision": 1,
+            "recall": 0.42857142857142855,
+            "f1": 0.6,
+            "presentGroups": 5,
+            "absentGroups": 0,
+            "presentRows": 7,
+            "absentRows": 0
+          }
+        },
+        "pooledEvidencedTiers": {
+          "tp": 43,
+          "fp": 7,
+          "fn": 10,
+          "tn": 94,
+          "precision": 0.86,
+          "recall": 0.8113207547169812,
+          "f1": 0.8349514563106797,
+          "presentGroups": 11,
+          "absentGroups": 48,
+          "presentRows": 53,
+          "absentRows": 101
+        }
+      },
+      "mixedScenes": {
+        "test": {
+          "evaluableRows": 1,
+          "jointRecall": 0,
+          "jointHits": 0,
+          "detail": [
+            {
+              "scenario": "env-cross-mix",
+              "required": [
+                "rain",
+                "water"
+              ],
+              "allDetected": false,
+              "hits": {
+                "rain": false,
+                "water": false
+              }
+            }
+          ]
+        }
+      },
+      "runner": {
+        "complete": true,
+        "plannedWindowCalls": 229,
+        "host": {
+          "platform": "win32",
+          "node": "v22.23.2",
+          "cpus": 20,
+          "totalMemGiB": 31.8
+        },
+        "runs": [
+          {
+            "tag": "ced-small-int8-t1-w10",
+            "complete": true,
+            "rowsScored": 227,
+            "rowsRequested": 227,
+            "elapsedMs": 12715.9,
+            "parentRssGrowthMiB": -0.07,
+            "workerRssEndMiB": 315.2,
+            "workerRssPeakMiB": 315.2,
+            "computeCalls": 229,
+            "coldMs": 77.8,
+            "outputErrors": [],
+            "stderrTail": ""
+          }
+        ]
+      }
+    },
+    "ced-tiny-int8": {
+      "axes": {
+        "wind": {
+          "threshold": 0.00100324,
+          "thresholdFit": {
+            "tp": 9,
+            "fp": 4,
+            "fn": 0,
+            "tn": 9,
+            "precision": 0.6923076923076923,
+            "recall": 1,
+            "f1": 0.8181818181818181
+          },
+          "support": {
+            "enough": true,
+            "calibrationPresentGroups": 2,
+            "calibrationAbsentGroups": 8,
+            "testPresentGroups": 2,
+            "testAbsentGroups": 4
+          },
+          "test": {
+            "tp": 7,
+            "fp": 1,
+            "fn": 0,
+            "tn": 5,
+            "precision": 0.875,
+            "recall": 1,
+            "f1": 0.9333333333333333,
+            "presentGroups": 2,
+            "absentGroups": 4,
+            "presentRows": 7,
+            "absentRows": 6
+          },
+          "calibrationInSample": {
+            "tp": 9,
+            "fp": 4,
+            "fn": 0,
+            "tn": 9,
+            "precision": 0.6923076923076923,
+            "recall": 1,
+            "f1": 0.8181818181818181,
+            "presentGroups": 2,
+            "absentGroups": 8,
+            "presentRows": 9,
+            "absentRows": 13
+          },
+          "testSensitivityIncludeQualityFlagged": {
+            "tp": 7,
+            "fp": 6,
+            "fn": 0,
+            "tn": 7,
+            "precision": 0.5384615384615384,
+            "recall": 1,
+            "f1": 0.7000000000000001,
+            "presentGroups": 2,
+            "absentGroups": 7,
+            "presentRows": 7,
+            "absentRows": 13
+          },
+          "testMaskedUnknown": 88,
+          "testExcludedQuality": 25,
+          "testMissingScore": 0,
+          "verdict": {
+            "status": "PASS-LIGHTWEIGHT-SCREEN",
+            "gate": {
+              "precision": 0.8,
+              "recall": 0.7
+            },
+            "precision": 0.875,
+            "recall": 1,
+            "note": "small-sample engineering screen only; not a statistical certification or generalization claim",
+            "rowSupportWarning": "VERY-SMALL-ROW-N: 7 positive / 6 negative eligible rows; group minimum met but estimate is unstable"
+          }
+        },
+        "rain": {
+          "threshold": 0.05759272,
+          "thresholdFit": {
+            "tp": 25,
+            "fp": 0,
+            "fn": 0,
+            "tn": 13,
+            "precision": 1,
+            "recall": 1,
+            "f1": 1
+          },
+          "support": {
+            "enough": true,
+            "calibrationPresentGroups": 6,
+            "calibrationAbsentGroups": 8,
+            "testPresentGroups": 11,
+            "testAbsentGroups": 4
+          },
+          "test": {
+            "tp": 35,
+            "fp": 0,
+            "fn": 8,
+            "tn": 6,
+            "precision": 1,
+            "recall": 0.813953488372093,
+            "f1": 0.8974358974358974,
+            "presentGroups": 11,
+            "absentGroups": 4,
+            "presentRows": 43,
+            "absentRows": 6
+          },
+          "calibrationInSample": {
+            "tp": 25,
+            "fp": 0,
+            "fn": 0,
+            "tn": 13,
+            "precision": 1,
+            "recall": 1,
+            "f1": 1,
+            "presentGroups": 6,
+            "absentGroups": 8,
+            "presentRows": 25,
+            "absentRows": 13
+          },
+          "testSensitivityIncludeQualityFlagged": {
+            "tp": 36,
+            "fp": 0,
+            "fn": 11,
+            "tn": 13,
+            "precision": 1,
+            "recall": 0.7659574468085106,
+            "f1": 0.8674698795180723,
+            "presentGroups": 11,
+            "absentGroups": 7,
+            "presentRows": 47,
+            "absentRows": 13
+          },
+          "testMaskedUnknown": 52,
+          "testExcludedQuality": 25,
+          "testMissingScore": 0,
+          "verdict": {
+            "status": "PASS-LIGHTWEIGHT-SCREEN",
+            "gate": {
+              "precision": 0.8,
+              "recall": 0.7
+            },
+            "precision": 1,
+            "recall": 0.813953488372093,
+            "note": "small-sample engineering screen only; not a statistical certification or generalization claim",
+            "rowSupportWarning": "VERY-SMALL-ROW-N: 43 positive / 6 negative eligible rows; group minimum met but estimate is unstable"
+          }
+        },
+        "water": {
+          "threshold": 0.07826015,
+          "thresholdFit": {
+            "tp": 22,
+            "fp": 0,
+            "fn": 4,
+            "tn": 10,
+            "precision": 1,
+            "recall": 0.8461538461538461,
+            "f1": 0.9166666666666666
+          },
+          "support": {
+            "enough": true,
+            "calibrationPresentGroups": 7,
+            "calibrationAbsentGroups": 6,
+            "testPresentGroups": 8,
+            "testAbsentGroups": 3
+          },
+          "test": {
+            "tp": 16,
+            "fp": 0,
+            "fn": 8,
+            "tn": 4,
+            "precision": 1,
+            "recall": 0.6666666666666666,
+            "f1": 0.8,
+            "presentGroups": 8,
+            "absentGroups": 3,
+            "presentRows": 24,
+            "absentRows": 4
+          },
+          "calibrationInSample": {
+            "tp": 22,
+            "fp": 0,
+            "fn": 4,
+            "tn": 10,
+            "precision": 1,
+            "recall": 0.8461538461538461,
+            "f1": 0.9166666666666666,
+            "presentGroups": 7,
+            "absentGroups": 6,
+            "presentRows": 26,
+            "absentRows": 10
+          },
+          "testSensitivityIncludeQualityFlagged": {
+            "tp": 19,
+            "fp": 0,
+            "fn": 9,
+            "tn": 10,
+            "precision": 1,
+            "recall": 0.6785714285714286,
+            "f1": 0.8085106382978724,
+            "presentGroups": 8,
+            "absentGroups": 5,
+            "presentRows": 28,
+            "absentRows": 10
+          },
+          "testMaskedUnknown": 73,
+          "testExcludedQuality": 25,
+          "testMissingScore": 0,
+          "verdict": {
+            "status": "FAIL-LIGHTWEIGHT-SCREEN",
+            "gate": {
+              "precision": 0.8,
+              "recall": 0.7
+            },
+            "precision": 1,
+            "recall": 0.6666666666666666,
+            "note": "small-sample engineering screen only; not a statistical certification or generalization claim",
+            "rowSupportWarning": "VERY-SMALL-ROW-N: 24 positive / 4 negative eligible rows; group minimum met but estimate is unstable"
+          }
+        },
+        "speech": {
+          "threshold": 0.5958541,
+          "thresholdFit": {
+            "tp": 12,
+            "fp": 0,
+            "fn": 0,
+            "tn": 8,
+            "precision": 1,
+            "recall": 1,
+            "f1": 1
+          },
+          "support": {
+            "enough": true,
+            "calibrationPresentGroups": 3,
+            "calibrationAbsentGroups": 5,
+            "testPresentGroups": 2,
+            "testAbsentGroups": 2
+          },
+          "test": {
+            "tp": 1,
+            "fp": 0,
+            "fn": 2,
+            "tn": 4,
+            "precision": 1,
+            "recall": 0.3333333333333333,
+            "f1": 0.5,
+            "presentGroups": 2,
+            "absentGroups": 2,
+            "presentRows": 3,
+            "absentRows": 4
+          },
+          "calibrationInSample": {
+            "tp": 12,
+            "fp": 0,
+            "fn": 0,
+            "tn": 8,
+            "precision": 1,
+            "recall": 1,
+            "f1": 1,
+            "presentGroups": 3,
+            "absentGroups": 5,
+            "presentRows": 12,
+            "absentRows": 8
+          },
+          "testSensitivityIncludeQualityFlagged": {
+            "tp": 19,
+            "fp": 0,
+            "fn": 2,
+            "tn": 5,
+            "precision": 1,
+            "recall": 0.9047619047619048,
+            "f1": 0.9500000000000001,
+            "presentGroups": 4,
+            "absentGroups": 3,
+            "presentRows": 21,
+            "absentRows": 5
+          },
+          "testMaskedUnknown": 94,
+          "testExcludedQuality": 25,
+          "testMissingScore": 0,
+          "verdict": {
+            "status": "FAIL-LIGHTWEIGHT-SCREEN",
+            "gate": {
+              "precision": 0.8,
+              "recall": 0.7
+            },
+            "precision": 1,
+            "recall": 0.3333333333333333,
+            "note": "small-sample engineering screen only; not a statistical certification or generalization claim",
+            "rowSupportWarning": "VERY-SMALL-ROW-N: 3 positive / 4 negative eligible rows; group minimum met but estimate is unstable"
+          }
+        },
+        "music": {
+          "threshold": 0.01633751,
+          "thresholdFit": {
+            "tp": 49,
+            "fp": 6,
+            "fn": 1,
+            "tn": 42,
+            "precision": 0.8909090909090909,
+            "recall": 0.98,
+            "f1": 0.9333333333333333
+          },
+          "support": {
+            "enough": true,
+            "calibrationPresentGroups": 6,
+            "calibrationAbsentGroups": 22,
+            "testPresentGroups": 5,
+            "testAbsentGroups": 26
+          },
+          "test": {
+            "tp": 36,
+            "fp": 8,
+            "fn": 10,
+            "tn": 45,
+            "precision": 0.8181818181818182,
+            "recall": 0.782608695652174,
+            "f1": 0.8,
+            "presentGroups": 5,
+            "absentGroups": 26,
+            "presentRows": 46,
+            "absentRows": 53
+          },
+          "calibrationInSample": {
+            "tp": 49,
+            "fp": 6,
+            "fn": 1,
+            "tn": 42,
+            "precision": 0.8909090909090909,
+            "recall": 0.98,
+            "f1": 0.9333333333333333,
+            "presentGroups": 6,
+            "absentGroups": 22,
+            "presentRows": 50,
+            "absentRows": 48
+          },
+          "testSensitivityIncludeQualityFlagged": {
+            "tp": 46,
+            "fp": 9,
+            "fn": 12,
+            "tn": 55,
+            "precision": 0.8363636363636363,
+            "recall": 0.7931034482758621,
+            "f1": 0.8141592920353982,
+            "presentGroups": 5,
+            "absentGroups": 29,
+            "presentRows": 58,
+            "absentRows": 64
+          },
+          "testMaskedUnknown": 2,
+          "testExcludedQuality": 25,
+          "testMissingScore": 0,
+          "musicGate": {
+            "target": {
+              "precision": 0.8,
+              "recall": 0.8
+            },
+            "pooledEvidencedTiers": {
+              "scope": "cal+test full mixes -6/-12/-18/-24 dB + verified negatives",
+              "tp": 46,
+              "fp": 14,
+              "fn": 7,
+              "tn": 87,
+              "precision": 0.7666666666666667,
+              "recall": 0.8679245283018868,
+              "f1": 0.8141592920353983,
+              "presentGroups": 11,
+              "absentGroups": 48,
+              "presentRows": 53,
+              "absentRows": 101
+            },
+            "heldOutTest": {
+              "scope": "test full mixes -18/-24 dB + verified negatives",
+              "tp": 12,
+              "fp": 8,
+              "fn": 6,
+              "tn": 45,
+              "precision": 0.6,
+              "recall": 0.6666666666666666,
+              "f1": 0.631578947368421,
+              "presentGroups": 5,
+              "absentGroups": 26,
+              "presentRows": 18,
+              "absentRows": 53
+            },
+            "sensitivityIncludeQualityFlagged": {
+              "scope": "same held-out scope, clipped/loud rows retained except invalid renders",
+              "tp": 17,
+              "fp": 9,
+              "fn": 6,
+              "tn": 55,
+              "precision": 0.6538461538461539,
+              "recall": 0.7391304347826086,
+              "f1": 0.693877551020408,
+              "presentGroups": 5,
+              "absentGroups": 29,
+              "presentRows": 23,
+              "absentRows": 64
+            }
+          },
+          "verdict": {
+            "status": "FAIL-LIGHTWEIGHT-SCREEN",
+            "gate": {
+              "precision": 0.8,
+              "recall": 0.8
+            },
+            "precision": 0.7666666666666667,
+            "recall": 0.8679245283018868,
+            "heldOutPrecision": 0.6,
+            "heldOutRecall": 0.6666666666666666,
+            "rowSupportWarning": null,
+            "note": "pooled owner gate plus held-out confirmation; inserts and -30/-36 dB are descriptive only"
+          }
+        },
+        "other": {
+          "threshold": null,
+          "thresholdFit": null,
+          "support": {
+            "enough": false,
+            "calibrationPresentGroups": 5,
+            "calibrationAbsentGroups": 0,
+            "testPresentGroups": 5,
+            "testAbsentGroups": 0
+          },
+          "test": null,
+          "calibrationInSample": null,
+          "testSensitivityIncludeQualityFlagged": null,
+          "testMaskedUnknown": 89,
+          "testExcludedQuality": 25,
+          "testMissingScore": 0,
+          "verdict": {
+            "status": "INSUFFICIENT",
+            "reason": "fewer than 2 independent source groups per polarity in calibration/test or no fitted threshold",
+            "support": {
+              "enough": false,
+              "calibrationPresentGroups": 5,
+              "calibrationAbsentGroups": 0,
+              "testPresentGroups": 5,
+              "testAbsentGroups": 0
+            }
+          }
+        },
+        "mechanical": {
+          "support": null,
+          "verdict": {
+            "status": "UNSUPPORTED-NO-MODEL-HEAD",
+            "reason": "pinned AudioSet group scorer has no mechanical output; labels retained separately, no P/R claim"
+          },
+          "note": "mechanical labels are preserved on a separate axis; pinned scorer has no mechanical head"
+        }
+      },
+      "musicSlices": {
+        "test": {
+          "-18dB-full-mix": {
+            "rows": 11,
+            "tp": 9,
+            "fp": 0,
+            "fn": 2,
+            "tn": 0,
+            "precision": 1,
+            "recall": 0.8181818181818182,
+            "f1": 0.9,
+            "presentGroups": 5,
+            "absentGroups": 0,
+            "presentRows": 11,
+            "absentRows": 0
+          },
+          "-18dB-short-insert": {
+            "rows": 8,
+            "tp": 8,
+            "fp": 0,
+            "fn": 0,
+            "tn": 0,
+            "precision": 1,
+            "recall": 1,
+            "f1": 1,
+            "presentGroups": 2,
+            "absentGroups": 0,
+            "presentRows": 8,
+            "absentRows": 0
+          },
+          "-24dB-full-mix": {
+            "rows": 7,
+            "tp": 3,
+            "fp": 0,
+            "fn": 4,
+            "tn": 0,
+            "precision": 1,
+            "recall": 0.42857142857142855,
+            "f1": 0.6,
+            "presentGroups": 5,
+            "absentGroups": 0,
+            "presentRows": 7,
+            "absentRows": 0
+          },
+          "-30dB-full-mix": {
+            "rows": 7,
+            "tp": 3,
+            "fp": 0,
+            "fn": 4,
+            "tn": 0,
+            "precision": 1,
+            "recall": 0.42857142857142855,
+            "f1": 0.6,
+            "presentGroups": 5,
+            "absentGroups": 0,
+            "presentRows": 7,
+            "absentRows": 0
+          }
+        },
+        "pooledEvidencedTiers": {
+          "tp": 46,
+          "fp": 14,
+          "fn": 7,
+          "tn": 87,
+          "precision": 0.7666666666666667,
+          "recall": 0.8679245283018868,
+          "f1": 0.8141592920353983,
+          "presentGroups": 11,
+          "absentGroups": 48,
+          "presentRows": 53,
+          "absentRows": 101
+        }
+      },
+      "mixedScenes": {
+        "test": {
+          "evaluableRows": 1,
+          "jointRecall": 0,
+          "jointHits": 0,
+          "detail": [
+            {
+              "scenario": "env-cross-mix",
+              "required": [
+                "rain",
+                "water"
+              ],
+              "allDetected": false,
+              "hits": {
+                "rain": false,
+                "water": false
+              }
+            }
+          ]
+        }
+      },
+      "runner": {
+        "complete": true,
+        "plannedWindowCalls": 229,
+        "host": {
+          "platform": "win32",
+          "node": "v22.23.2",
+          "cpus": 20,
+          "totalMemGiB": 31.8
+        },
+        "runs": [
+          {
+            "tag": "ced-tiny-int8-t1-w10",
+            "complete": true,
+            "rowsScored": 227,
+            "rowsRequested": 227,
+            "elapsedMs": 6507.9,
+            "parentRssGrowthMiB": 1.38,
+            "workerRssEndMiB": 293.9,
+            "workerRssPeakMiB": 293.9,
+            "computeCalls": 229,
+            "coldMs": 68,
+            "outputErrors": [],
+            "stderrTail": ""
+          }
+        ]
+      }
+    },
+    "zipformer-small-int8": {
+      "axes": {
+        "wind": {
+          "threshold": 0.00172576,
+          "thresholdFit": {
+            "tp": 9,
+            "fp": 6,
+            "fn": 0,
+            "tn": 7,
+            "precision": 0.6,
+            "recall": 1,
+            "f1": 0.7499999999999999
+          },
+          "support": {
+            "enough": true,
+            "calibrationPresentGroups": 2,
+            "calibrationAbsentGroups": 8,
+            "testPresentGroups": 2,
+            "testAbsentGroups": 4
+          },
+          "test": {
+            "tp": 7,
+            "fp": 3,
+            "fn": 0,
+            "tn": 3,
+            "precision": 0.7,
+            "recall": 1,
+            "f1": 0.8235294117647058,
+            "presentGroups": 2,
+            "absentGroups": 4,
+            "presentRows": 7,
+            "absentRows": 6
+          },
+          "calibrationInSample": {
+            "tp": 9,
+            "fp": 6,
+            "fn": 0,
+            "tn": 7,
+            "precision": 0.6,
+            "recall": 1,
+            "f1": 0.7499999999999999,
+            "presentGroups": 2,
+            "absentGroups": 8,
+            "presentRows": 9,
+            "absentRows": 13
+          },
+          "testSensitivityIncludeQualityFlagged": {
+            "tp": 7,
+            "fp": 4,
+            "fn": 0,
+            "tn": 9,
+            "precision": 0.6363636363636364,
+            "recall": 1,
+            "f1": 0.7777777777777778,
+            "presentGroups": 2,
+            "absentGroups": 7,
+            "presentRows": 7,
+            "absentRows": 13
+          },
+          "testMaskedUnknown": 88,
+          "testExcludedQuality": 25,
+          "testMissingScore": 0,
+          "verdict": {
+            "status": "FAIL-LIGHTWEIGHT-SCREEN",
+            "gate": {
+              "precision": 0.8,
+              "recall": 0.7
+            },
+            "precision": 0.7,
+            "recall": 1,
+            "note": "small-sample engineering screen only; not a statistical certification or generalization claim",
+            "rowSupportWarning": "VERY-SMALL-ROW-N: 7 positive / 6 negative eligible rows; group minimum met but estimate is unstable"
+          }
+        },
+        "rain": {
+          "threshold": 0.00641343,
+          "thresholdFit": {
+            "tp": 25,
+            "fp": 1,
+            "fn": 0,
+            "tn": 12,
+            "precision": 0.9615384615384616,
+            "recall": 1,
+            "f1": 0.9803921568627451
+          },
+          "support": {
+            "enough": true,
+            "calibrationPresentGroups": 6,
+            "calibrationAbsentGroups": 8,
+            "testPresentGroups": 11,
+            "testAbsentGroups": 4
+          },
+          "test": {
+            "tp": 35,
+            "fp": 0,
+            "fn": 8,
+            "tn": 6,
+            "precision": 1,
+            "recall": 0.813953488372093,
+            "f1": 0.8974358974358974,
+            "presentGroups": 11,
+            "absentGroups": 4,
+            "presentRows": 43,
+            "absentRows": 6
+          },
+          "calibrationInSample": {
+            "tp": 25,
+            "fp": 1,
+            "fn": 0,
+            "tn": 12,
+            "precision": 0.9615384615384616,
+            "recall": 1,
+            "f1": 0.9803921568627451,
+            "presentGroups": 6,
+            "absentGroups": 8,
+            "presentRows": 25,
+            "absentRows": 13
+          },
+          "testSensitivityIncludeQualityFlagged": {
+            "tp": 37,
+            "fp": 1,
+            "fn": 10,
+            "tn": 12,
+            "precision": 0.9736842105263158,
+            "recall": 0.7872340425531915,
+            "f1": 0.8705882352941177,
+            "presentGroups": 11,
+            "absentGroups": 7,
+            "presentRows": 47,
+            "absentRows": 13
+          },
+          "testMaskedUnknown": 52,
+          "testExcludedQuality": 25,
+          "testMissingScore": 0,
+          "verdict": {
+            "status": "PASS-LIGHTWEIGHT-SCREEN",
+            "gate": {
+              "precision": 0.8,
+              "recall": 0.7
+            },
+            "precision": 1,
+            "recall": 0.813953488372093,
+            "note": "small-sample engineering screen only; not a statistical certification or generalization claim",
+            "rowSupportWarning": "VERY-SMALL-ROW-N: 43 positive / 6 negative eligible rows; group minimum met but estimate is unstable"
+          }
+        },
+        "water": {
+          "threshold": 0.00018805,
+          "thresholdFit": {
+            "tp": 26,
+            "fp": 5,
+            "fn": 0,
+            "tn": 5,
+            "precision": 0.8387096774193549,
+            "recall": 1,
+            "f1": 0.9122807017543859
+          },
+          "support": {
+            "enough": true,
+            "calibrationPresentGroups": 7,
+            "calibrationAbsentGroups": 6,
+            "testPresentGroups": 8,
+            "testAbsentGroups": 3
+          },
+          "test": {
+            "tp": 18,
+            "fp": 1,
+            "fn": 6,
+            "tn": 3,
+            "precision": 0.9473684210526315,
+            "recall": 0.75,
+            "f1": 0.8372093023255814,
+            "presentGroups": 8,
+            "absentGroups": 3,
+            "presentRows": 24,
+            "absentRows": 4
+          },
+          "calibrationInSample": {
+            "tp": 26,
+            "fp": 5,
+            "fn": 0,
+            "tn": 5,
+            "precision": 0.8387096774193549,
+            "recall": 1,
+            "f1": 0.9122807017543859,
+            "presentGroups": 7,
+            "absentGroups": 6,
+            "presentRows": 26,
+            "absentRows": 10
+          },
+          "testSensitivityIncludeQualityFlagged": {
+            "tp": 22,
+            "fp": 1,
+            "fn": 6,
+            "tn": 9,
+            "precision": 0.9565217391304348,
+            "recall": 0.7857142857142857,
+            "f1": 0.8627450980392156,
+            "presentGroups": 8,
+            "absentGroups": 5,
+            "presentRows": 28,
+            "absentRows": 10
+          },
+          "testMaskedUnknown": 73,
+          "testExcludedQuality": 25,
+          "testMissingScore": 0,
+          "verdict": {
+            "status": "PASS-LIGHTWEIGHT-SCREEN",
+            "gate": {
+              "precision": 0.8,
+              "recall": 0.7
+            },
+            "precision": 0.9473684210526315,
+            "recall": 0.75,
+            "note": "small-sample engineering screen only; not a statistical certification or generalization claim",
+            "rowSupportWarning": "VERY-SMALL-ROW-N: 24 positive / 4 negative eligible rows; group minimum met but estimate is unstable"
+          }
+        },
+        "speech": {
+          "threshold": 0.95254469,
+          "thresholdFit": {
+            "tp": 12,
+            "fp": 0,
+            "fn": 0,
+            "tn": 8,
+            "precision": 1,
+            "recall": 1,
+            "f1": 1
+          },
+          "support": {
+            "enough": true,
+            "calibrationPresentGroups": 3,
+            "calibrationAbsentGroups": 5,
+            "testPresentGroups": 2,
+            "testAbsentGroups": 2
+          },
+          "test": {
+            "tp": 1,
+            "fp": 0,
+            "fn": 2,
+            "tn": 4,
+            "precision": 1,
+            "recall": 0.3333333333333333,
+            "f1": 0.5,
+            "presentGroups": 2,
+            "absentGroups": 2,
+            "presentRows": 3,
+            "absentRows": 4
+          },
+          "calibrationInSample": {
+            "tp": 12,
+            "fp": 0,
+            "fn": 0,
+            "tn": 8,
+            "precision": 1,
+            "recall": 1,
+            "f1": 1,
+            "presentGroups": 3,
+            "absentGroups": 5,
+            "presentRows": 12,
+            "absentRows": 8
+          },
+          "testSensitivityIncludeQualityFlagged": {
+            "tp": 18,
+            "fp": 0,
+            "fn": 3,
+            "tn": 5,
+            "precision": 1,
+            "recall": 0.8571428571428571,
+            "f1": 0.923076923076923,
+            "presentGroups": 4,
+            "absentGroups": 3,
+            "presentRows": 21,
+            "absentRows": 5
+          },
+          "testMaskedUnknown": 94,
+          "testExcludedQuality": 25,
+          "testMissingScore": 0,
+          "verdict": {
+            "status": "FAIL-LIGHTWEIGHT-SCREEN",
+            "gate": {
+              "precision": 0.8,
+              "recall": 0.7
+            },
+            "precision": 1,
+            "recall": 0.3333333333333333,
+            "note": "small-sample engineering screen only; not a statistical certification or generalization claim",
+            "rowSupportWarning": "VERY-SMALL-ROW-N: 3 positive / 4 negative eligible rows; group minimum met but estimate is unstable"
+          }
+        },
+        "music": {
+          "threshold": 0.01468268,
+          "thresholdFit": {
+            "tp": 44,
+            "fp": 2,
+            "fn": 6,
+            "tn": 46,
+            "precision": 0.9565217391304348,
+            "recall": 0.88,
+            "f1": 0.9166666666666666
+          },
+          "support": {
+            "enough": true,
+            "calibrationPresentGroups": 6,
+            "calibrationAbsentGroups": 22,
+            "testPresentGroups": 5,
+            "testAbsentGroups": 26
+          },
+          "test": {
+            "tp": 37,
+            "fp": 7,
+            "fn": 9,
+            "tn": 46,
+            "precision": 0.8409090909090909,
+            "recall": 0.8043478260869565,
+            "f1": 0.8222222222222223,
+            "presentGroups": 5,
+            "absentGroups": 26,
+            "presentRows": 46,
+            "absentRows": 53
+          },
+          "calibrationInSample": {
+            "tp": 44,
+            "fp": 2,
+            "fn": 6,
+            "tn": 46,
+            "precision": 0.9565217391304348,
+            "recall": 0.88,
+            "f1": 0.9166666666666666,
+            "presentGroups": 6,
+            "absentGroups": 22,
+            "presentRows": 50,
+            "absentRows": 48
+          },
+          "testSensitivityIncludeQualityFlagged": {
+            "tp": 47,
+            "fp": 8,
+            "fn": 11,
+            "tn": 56,
+            "precision": 0.8545454545454545,
+            "recall": 0.8103448275862069,
+            "f1": 0.831858407079646,
+            "presentGroups": 5,
+            "absentGroups": 29,
+            "presentRows": 58,
+            "absentRows": 64
+          },
+          "testMaskedUnknown": 2,
+          "testExcludedQuality": 25,
+          "testMissingScore": 0,
+          "musicGate": {
+            "target": {
+              "precision": 0.8,
+              "recall": 0.8
+            },
+            "pooledEvidencedTiers": {
+              "scope": "cal+test full mixes -6/-12/-18/-24 dB + verified negatives",
+              "tp": 40,
+              "fp": 9,
+              "fn": 13,
+              "tn": 92,
+              "precision": 0.8163265306122449,
+              "recall": 0.7547169811320755,
+              "f1": 0.7843137254901962,
+              "presentGroups": 11,
+              "absentGroups": 48,
+              "presentRows": 53,
+              "absentRows": 101
+            },
+            "heldOutTest": {
+              "scope": "test full mixes -18/-24 dB + verified negatives",
+              "tp": 11,
+              "fp": 7,
+              "fn": 7,
+              "tn": 46,
+              "precision": 0.6111111111111112,
+              "recall": 0.6111111111111112,
+              "f1": 0.6111111111111112,
+              "presentGroups": 5,
+              "absentGroups": 26,
+              "presentRows": 18,
+              "absentRows": 53
+            },
+            "sensitivityIncludeQualityFlagged": {
+              "scope": "same held-out scope, clipped/loud rows retained except invalid renders",
+              "tp": 16,
+              "fp": 8,
+              "fn": 7,
+              "tn": 56,
+              "precision": 0.6666666666666666,
+              "recall": 0.6956521739130435,
+              "f1": 0.6808510638297872,
+              "presentGroups": 5,
+              "absentGroups": 29,
+              "presentRows": 23,
+              "absentRows": 64
+            }
+          },
+          "verdict": {
+            "status": "FAIL-LIGHTWEIGHT-SCREEN",
+            "gate": {
+              "precision": 0.8,
+              "recall": 0.8
+            },
+            "precision": 0.8163265306122449,
+            "recall": 0.7547169811320755,
+            "heldOutPrecision": 0.6111111111111112,
+            "heldOutRecall": 0.6111111111111112,
+            "rowSupportWarning": null,
+            "note": "pooled owner gate plus held-out confirmation; inserts and -30/-36 dB are descriptive only"
+          }
+        },
+        "other": {
+          "threshold": null,
+          "thresholdFit": null,
+          "support": {
+            "enough": false,
+            "calibrationPresentGroups": 5,
+            "calibrationAbsentGroups": 0,
+            "testPresentGroups": 5,
+            "testAbsentGroups": 0
+          },
+          "test": null,
+          "calibrationInSample": null,
+          "testSensitivityIncludeQualityFlagged": null,
+          "testMaskedUnknown": 89,
+          "testExcludedQuality": 25,
+          "testMissingScore": 0,
+          "verdict": {
+            "status": "INSUFFICIENT",
+            "reason": "fewer than 2 independent source groups per polarity in calibration/test or no fitted threshold",
+            "support": {
+              "enough": false,
+              "calibrationPresentGroups": 5,
+              "calibrationAbsentGroups": 0,
+              "testPresentGroups": 5,
+              "testAbsentGroups": 0
+            }
+          }
+        },
+        "mechanical": {
+          "support": null,
+          "verdict": {
+            "status": "UNSUPPORTED-NO-MODEL-HEAD",
+            "reason": "pinned AudioSet group scorer has no mechanical output; labels retained separately, no P/R claim"
+          },
+          "note": "mechanical labels are preserved on a separate axis; pinned scorer has no mechanical head"
+        }
+      },
+      "musicSlices": {
+        "test": {
+          "-18dB-full-mix": {
+            "rows": 11,
+            "tp": 7,
+            "fp": 0,
+            "fn": 4,
+            "tn": 0,
+            "precision": 1,
+            "recall": 0.6363636363636364,
+            "f1": 0.7777777777777778,
+            "presentGroups": 5,
+            "absentGroups": 0,
+            "presentRows": 11,
+            "absentRows": 0
+          },
+          "-18dB-short-insert": {
+            "rows": 8,
+            "tp": 8,
+            "fp": 0,
+            "fn": 0,
+            "tn": 0,
+            "precision": 1,
+            "recall": 1,
+            "f1": 1,
+            "presentGroups": 2,
+            "absentGroups": 0,
+            "presentRows": 8,
+            "absentRows": 0
+          },
+          "-24dB-full-mix": {
+            "rows": 7,
+            "tp": 4,
+            "fp": 0,
+            "fn": 3,
+            "tn": 0,
+            "precision": 1,
+            "recall": 0.5714285714285714,
+            "f1": 0.7272727272727273,
+            "presentGroups": 5,
+            "absentGroups": 0,
+            "presentRows": 7,
+            "absentRows": 0
+          },
+          "-30dB-full-mix": {
+            "rows": 7,
+            "tp": 5,
+            "fp": 0,
+            "fn": 2,
+            "tn": 0,
+            "precision": 1,
+            "recall": 0.7142857142857143,
+            "f1": 0.8333333333333333,
+            "presentGroups": 5,
+            "absentGroups": 0,
+            "presentRows": 7,
+            "absentRows": 0
+          }
+        },
+        "pooledEvidencedTiers": {
+          "tp": 40,
+          "fp": 9,
+          "fn": 13,
+          "tn": 92,
+          "precision": 0.8163265306122449,
+          "recall": 0.7547169811320755,
+          "f1": 0.7843137254901962,
+          "presentGroups": 11,
+          "absentGroups": 48,
+          "presentRows": 53,
+          "absentRows": 101
+        }
+      },
+      "mixedScenes": {
+        "test": {
+          "evaluableRows": 1,
+          "jointRecall": 0,
+          "jointHits": 0,
+          "detail": [
+            {
+              "scenario": "env-cross-mix",
+              "required": [
+                "rain",
+                "water"
+              ],
+              "allDetected": false,
+              "hits": {
+                "rain": false,
+                "water": true
+              }
+            }
+          ]
+        }
+      },
+      "runner": {
+        "complete": true,
+        "plannedWindowCalls": 229,
+        "host": {
+          "platform": "win32",
+          "node": "v22.23.2",
+          "cpus": 20,
+          "totalMemGiB": 31.8
+        },
+        "runs": [
+          {
+            "tag": "zipformer-small-int8-t1-w10",
+            "complete": true,
+            "rowsScored": 227,
+            "rowsRequested": 227,
+            "elapsedMs": 29789.1,
+            "parentRssGrowthMiB": 1.35,
+            "workerRssEndMiB": 471.5,
+            "workerRssPeakMiB": 471.5,
+            "computeCalls": 229,
+            "coldMs": 434.3,
+            "outputErrors": [],
+            "stderrTail": ""
+          }
+        ]
+      }
+    }
+  },
+  "truthSha256": "19ca7821082789fbd0ceb27891b5c1e134c992b1559f4f331824ff73311dbfe0",
+  "thresholdsSha256": "dd3b5aabde30ab84d17ae7ae49111691221102257ac45f6c4154ef2c2ea7d4e3"
+}

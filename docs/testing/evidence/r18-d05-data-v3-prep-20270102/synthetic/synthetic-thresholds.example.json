@@ -1,0 +1,113 @@
+{
+  "schema": "r18-d05.thresholds.v1",
+  "fitSplit": "calibration",
+  "candidates": {
+    "synth-model": {
+      "wind": {
+        "threshold": null,
+        "fit": null,
+        "presentRows": 0,
+        "absentRows": 33,
+        "presentGroups": 0,
+        "absentGroups": 6,
+        "maskedUnknown": 27,
+        "excludedQuality": 2,
+        "missingScore": 0,
+        "fitEligible": false
+      },
+      "rain": {
+        "threshold": 0.9,
+        "fit": {
+          "tp": 21,
+          "fp": 0,
+          "fn": 0,
+          "tn": 33,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "presentRows": 21,
+        "absentRows": 33,
+        "presentGroups": 3,
+        "absentGroups": 6,
+        "maskedUnknown": 6,
+        "excludedQuality": 2,
+        "missingScore": 0,
+        "fitEligible": true
+      },
+      "water": {
+        "threshold": 0.9,
+        "fit": {
+          "tp": 21,
+          "fp": 0,
+          "fn": 0,
+          "tn": 12,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "presentRows": 21,
+        "absentRows": 12,
+        "presentGroups": 2,
+        "absentGroups": 4,
+        "maskedUnknown": 27,
+        "excludedQuality": 2,
+        "missingScore": 0,
+        "fitEligible": true
+      },
+      "speech": {
+        "threshold": 0.9,
+        "fit": {
+          "tp": 6,
+          "fp": 0,
+          "fn": 0,
+          "tn": 27,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "presentRows": 6,
+        "absentRows": 27,
+        "presentGroups": 2,
+        "absentGroups": 4,
+        "maskedUnknown": 27,
+        "excludedQuality": 2,
+        "missingScore": 0,
+        "fitEligible": true
+      },
+      "music": {
+        "threshold": 0.9,
+        "fit": {
+          "tp": 18,
+          "fp": 0,
+          "fn": 0,
+          "tn": 42,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "presentRows": 18,
+        "absentRows": 42,
+        "presentGroups": 2,
+        "absentGroups": 9,
+        "maskedUnknown": 0,
+        "excludedQuality": 2,
+        "missingScore": 0,
+        "fitEligible": true
+      },
+      "other": {
+        "threshold": null,
+        "fit": null,
+        "presentRows": 0,
+        "absentRows": 0,
+        "presentGroups": 0,
+        "absentGroups": 0,
+        "maskedUnknown": 60,
+        "excludedQuality": 2,
+        "missingScore": 0,
+        "fitEligible": false
+      }
+    }
+  },
+  "truthSha256": "a91ce225132cff0aee61ffca9c175e1ba20787984c6a75efc77ca4fb45d19337"
+}

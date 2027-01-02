@@ -1,0 +1,47 @@
+{
+  "schema": "r18-d05.model-runtime-fingerprints.v1",
+  "runnerCommit": "a8f86219a4c9a31839b541a5dac46c6b242206c7",
+  "sherpaOnnxNode": "1.13.8",
+  "models": {
+    "ced-mini-int8": {
+      "class_labels_indices.csv": {
+        "bytes": 14675,
+        "sha256": "cdd1049833c4b86127c2773ac0d14a2754b6a6d0d1798002ed5c66e699708429"
+      },
+      "model.int8.onnx": {
+        "bytes": 10451715,
+        "sha256": "ff29f39f9fbe637f72535160e9d006d61d872fdab0fce838672265b9b38cf946"
+      }
+    },
+    "ced-small-int8": {
+      "class_labels_indices.csv": {
+        "bytes": 14675,
+        "sha256": "cdd1049833c4b86127c2773ac0d14a2754b6a6d0d1798002ed5c66e699708429"
+      },
+      "model.int8.onnx": {
+        "bytes": 22626947,
+        "sha256": "ccb9f661014c047e5878a140eda1d816b5579a9ac32a196f062240872e32f489"
+      }
+    },
+    "ced-tiny-int8": {
+      "class_labels_indices.csv": {
+        "bytes": 14675,
+        "sha256": "cdd1049833c4b86127c2773ac0d14a2754b6a6d0d1798002ed5c66e699708429"
+      },
+      "model.int8.onnx": {
+        "bytes": 6133417,
+        "sha256": "73aa22e783115f6a4ae169b36089907e07d0fd44795595eddea9c1bfc74cc945"
+      }
+    },
+    "zipformer-small-int8": {
+      "class_labels_indices.csv": {
+        "bytes": 14675,
+        "sha256": "cdd1049833c4b86127c2773ac0d14a2754b6a6d0d1798002ed5c66e699708429"
+      },
+      "model.int8.onnx": {
+        "bytes": 27038066,
+        "sha256": "69304b8a1b96bbe6b7d16c24079f0732c65faf3568a14cb82a8238c709afe76c"
+      }
+    }
+  }
+}

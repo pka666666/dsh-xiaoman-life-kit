@@ -1,0 +1,543 @@
+{
+  "schema": "r18-d05.metrics.v1",
+  "generatedAt": "2027-01-02T07:09:19.166Z",
+  "fixedRefs": {
+    "auditCommit": "4bc45804b125e3e3abb38657d2b35d2eedce22d4",
+    "dataV2Commit": "97df2f4fee6f6172238bf0424227223bae11257e",
+    "windowsCommit": "136382801f670335d798210fc445be0136987138",
+    "evaluatorCommit": "a8f86219a4c9a31839b541a5dac46c6b242206c7"
+  },
+  "policy": {
+    "nearFullScaleDbfsGte": -0.05,
+    "shortClipSecondsLt": 9.5,
+    "primaryExclusions": [
+      "hard-clip",
+      "near-full-scale",
+      "defective-mix-no-music-render",
+      "duplicate-content-cluster"
+    ],
+    "musicGateTiersDb": [
+      -6,
+      -12,
+      -18,
+      -24
+    ],
+    "musicDescriptiveTiersDb": [
+      -30,
+      -36
+    ],
+    "minIndependentGroupsPerPolarity": 2,
+    "unknownIsNeverNegative": true,
+    "mechanicalNotAliasedToOther": true,
+    "splitPolicy": "retain frozen calibration/test assignment; no score-based relabeling"
+  },
+  "gateTargets": {
+    "env": {
+      "precision": 0.8,
+      "recall": 0.7
+    },
+    "music": {
+      "precision": 0.8,
+      "recall": 0.8
+    },
+    "minGroupsPerPolarity": 2
+  },
+  "candidates": {
+    "synth-model": {
+      "axes": {
+        "wind": {
+          "threshold": null,
+          "thresholdFit": null,
+          "support": {
+            "enough": false,
+            "calibrationPresentGroups": 0,
+            "calibrationAbsentGroups": 6,
+            "testPresentGroups": 0,
+            "testAbsentGroups": 6
+          },
+          "test": null,
+          "calibrationInSample": null,
+          "testSensitivityIncludeQualityFlagged": null,
+          "testMaskedUnknown": 33,
+          "testExcludedQuality": 2,
+          "testMissingScore": 0,
+          "verdict": {
+            "status": "INSUFFICIENT",
+            "reason": "fewer than 2 independent source groups per polarity in calibration/test or no fitted threshold",
+            "support": {
+              "enough": false,
+              "calibrationPresentGroups": 0,
+              "calibrationAbsentGroups": 6,
+              "testPresentGroups": 0,
+              "testAbsentGroups": 6
+            }
+          }
+        },
+        "rain": {
+          "threshold": 0.9,
+          "thresholdFit": {
+            "tp": 21,
+            "fp": 0,
+            "fn": 0,
+            "tn": 33,
+            "precision": 1,
+            "recall": 1,
+            "f1": 1
+          },
+          "support": {
+            "enough": true,
+            "calibrationPresentGroups": 3,
+            "calibrationAbsentGroups": 6,
+            "testPresentGroups": 3,
+            "testAbsentGroups": 6
+          },
+          "test": {
+            "tp": 21,
+            "fp": 0,
+            "fn": 0,
+            "tn": 33,
+            "precision": 1,
+            "recall": 1,
+            "f1": 1,
+            "presentGroups": 3,
+            "absentGroups": 6,
+            "presentRows": 21,
+            "absentRows": 33
+          },
+          "calibrationInSample": {
+            "tp": 21,
+            "fp": 0,
+            "fn": 0,
+            "tn": 33,
+            "precision": 1,
+            "recall": 1,
+            "f1": 1,
+            "presentGroups": 3,
+            "absentGroups": 6,
+            "presentRows": 21,
+            "absentRows": 33
+          },
+          "testSensitivityIncludeQualityFlagged": {
+            "tp": 22,
+            "fp": 0,
+            "fn": 0,
+            "tn": 33,
+            "precision": 1,
+            "recall": 1,
+            "f1": 1,
+            "presentGroups": 3,
+            "absentGroups": 6,
+            "presentRows": 22,
+            "absentRows": 33
+          },
+          "testMaskedUnknown": 12,
+          "testExcludedQuality": 2,
+          "testMissingScore": 0,
+          "verdict": {
+            "status": "PASS-LIGHTWEIGHT-SCREEN",
+            "gate": {
+              "precision": 0.8,
+              "recall": 0.7
+            },
+            "precision": 1,
+            "recall": 1,
+            "note": "small-sample engineering screen only; not a statistical certification or generalization claim"
+          }
+        },
+        "water": {
+          "threshold": 0.9,
+          "thresholdFit": {
+            "tp": 21,
+            "fp": 0,
+            "fn": 0,
+            "tn": 12,
+            "precision": 1,
+            "recall": 1,
+            "f1": 1
+          },
+          "support": {
+            "enough": true,
+            "calibrationPresentGroups": 2,
+            "calibrationAbsentGroups": 4,
+            "testPresentGroups": 2,
+            "testAbsentGroups": 4
+          },
+          "test": {
+            "tp": 21,
+            "fp": 0,
+            "fn": 0,
+            "tn": 12,
+            "precision": 1,
+            "recall": 1,
+            "f1": 1,
+            "presentGroups": 2,
+            "absentGroups": 4,
+            "presentRows": 21,
+            "absentRows": 12
+          },
+          "calibrationInSample": {
+            "tp": 21,
+            "fp": 0,
+            "fn": 0,
+            "tn": 12,
+            "precision": 1,
+            "recall": 1,
+            "f1": 1,
+            "presentGroups": 2,
+            "absentGroups": 4,
+            "presentRows": 21,
+            "absentRows": 12
+          },
+          "testSensitivityIncludeQualityFlagged": {
+            "tp": 21,
+            "fp": 0,
+            "fn": 0,
+            "tn": 12,
+            "precision": 1,
+            "recall": 1,
+            "f1": 1,
+            "presentGroups": 2,
+            "absentGroups": 4,
+            "presentRows": 21,
+            "absentRows": 12
+          },
+          "testMaskedUnknown": 33,
+          "testExcludedQuality": 2,
+          "testMissingScore": 0,
+          "verdict": {
+            "status": "PASS-LIGHTWEIGHT-SCREEN",
+            "gate": {
+              "precision": 0.8,
+              "recall": 0.7
+            },
+            "precision": 1,
+            "recall": 1,
+            "note": "small-sample engineering screen only; not a statistical certification or generalization claim"
+          }
+        },
+        "speech": {
+          "threshold": 0.9,
+          "thresholdFit": {
+            "tp": 6,
+            "fp": 0,
+            "fn": 0,
+            "tn": 27,
+            "precision": 1,
+            "recall": 1,
+            "f1": 1
+          },
+          "support": {
+            "enough": true,
+            "calibrationPresentGroups": 2,
+            "calibrationAbsentGroups": 4,
+            "testPresentGroups": 2,
+            "testAbsentGroups": 4
+          },
+          "test": {
+            "tp": 13,
+            "fp": 0,
+            "fn": 0,
+            "tn": 27,
+            "precision": 1,
+            "recall": 1,
+            "f1": 1,
+            "presentGroups": 2,
+            "absentGroups": 4,
+            "presentRows": 13,
+            "absentRows": 27
+          },
+          "calibrationInSample": {
+            "tp": 6,
+            "fp": 0,
+            "fn": 0,
+            "tn": 27,
+            "precision": 1,
+            "recall": 1,
+            "f1": 1,
+            "presentGroups": 2,
+            "absentGroups": 4,
+            "presentRows": 6,
+            "absentRows": 27
+          },
+          "testSensitivityIncludeQualityFlagged": {
+            "tp": 13,
+            "fp": 0,
+            "fn": 0,
+            "tn": 27,
+            "precision": 1,
+            "recall": 1,
+            "f1": 1,
+            "presentGroups": 2,
+            "absentGroups": 4,
+            "presentRows": 13,
+            "absentRows": 27
+          },
+          "testMaskedUnknown": 26,
+          "testExcludedQuality": 2,
+          "testMissingScore": 0,
+          "verdict": {
+            "status": "PASS-LIGHTWEIGHT-SCREEN",
+            "gate": {
+              "precision": 0.8,
+              "recall": 0.7
+            },
+            "precision": 1,
+            "recall": 1,
+            "note": "small-sample engineering screen only; not a statistical certification or generalization claim"
+          }
+        },
+        "music": {
+          "threshold": 0.9,
+          "thresholdFit": {
+            "tp": 18,
+            "fp": 0,
+            "fn": 0,
+            "tn": 42,
+            "precision": 1,
+            "recall": 1,
+            "f1": 1
+          },
+          "support": {
+            "enough": true,
+            "calibrationPresentGroups": 2,
+            "calibrationAbsentGroups": 9,
+            "testPresentGroups": 2,
+            "testAbsentGroups": 9
+          },
+          "test": {
+            "tp": 22,
+            "fp": 0,
+            "fn": 0,
+            "tn": 44,
+            "precision": 1,
+            "recall": 1,
+            "f1": 1,
+            "presentGroups": 2,
+            "absentGroups": 9,
+            "presentRows": 22,
+            "absentRows": 44
+          },
+          "calibrationInSample": {
+            "tp": 18,
+            "fp": 0,
+            "fn": 0,
+            "tn": 42,
+            "precision": 1,
+            "recall": 1,
+            "f1": 1,
+            "presentGroups": 2,
+            "absentGroups": 9,
+            "presentRows": 18,
+            "absentRows": 42
+          },
+          "testSensitivityIncludeQualityFlagged": {
+            "tp": 22,
+            "fp": 0,
+            "fn": 0,
+            "tn": 45,
+            "precision": 1,
+            "recall": 1,
+            "f1": 1,
+            "presentGroups": 2,
+            "absentGroups": 9,
+            "presentRows": 22,
+            "absentRows": 45
+          },
+          "testMaskedUnknown": 0,
+          "testExcludedQuality": 2,
+          "testMissingScore": 0,
+          "musicGate": {
+            "target": {
+              "precision": 0.8,
+              "recall": 0.8
+            },
+            "pooledEvidencedTiers": {
+              "scope": "cal+test full mixes -6/-12/-18/-24 dB + verified negatives",
+              "tp": 22,
+              "fp": 0,
+              "fn": 0,
+              "tn": 86,
+              "precision": 1,
+              "recall": 1,
+              "f1": 1,
+              "presentGroups": 4,
+              "absentGroups": 18,
+              "presentRows": 22,
+              "absentRows": 86
+            },
+            "heldOutTest": {
+              "scope": "test full mixes -18/-24 dB + verified negatives",
+              "tp": 10,
+              "fp": 0,
+              "fn": 0,
+              "tn": 44,
+              "precision": 1,
+              "recall": 1,
+              "f1": 1,
+              "presentGroups": 2,
+              "absentGroups": 9,
+              "presentRows": 10,
+              "absentRows": 44
+            },
+            "sensitivityIncludeQualityFlagged": {
+              "scope": "same held-out scope, clipped/loud rows retained except invalid renders",
+              "tp": 10,
+              "fp": 0,
+              "fn": 0,
+              "tn": 45,
+              "precision": 1,
+              "recall": 1,
+              "f1": 1,
+              "presentGroups": 2,
+              "absentGroups": 9,
+              "presentRows": 10,
+              "absentRows": 45
+            }
+          },
+          "verdict": {
+            "status": "PASS-LIGHTWEIGHT-SCREEN",
+            "gate": {
+              "precision": 0.8,
+              "recall": 0.8
+            },
+            "precision": 1,
+            "recall": 1,
+            "heldOutPrecision": 1,
+            "heldOutRecall": 1,
+            "rowSupportWarning": null,
+            "note": "pooled owner gate plus held-out confirmation; inserts and -30/-36 dB are descriptive only"
+          }
+        },
+        "other": {
+          "threshold": null,
+          "thresholdFit": null,
+          "support": {
+            "enough": false,
+            "calibrationPresentGroups": 0,
+            "calibrationAbsentGroups": 0,
+            "testPresentGroups": 0,
+            "testAbsentGroups": 0
+          },
+          "test": null,
+          "calibrationInSample": null,
+          "testSensitivityIncludeQualityFlagged": null,
+          "testMaskedUnknown": 66,
+          "testExcludedQuality": 2,
+          "testMissingScore": 0,
+          "verdict": {
+            "status": "INSUFFICIENT",
+            "reason": "fewer than 2 independent source groups per polarity in calibration/test or no fitted threshold",
+            "support": {
+              "enough": false,
+              "calibrationPresentGroups": 0,
+              "calibrationAbsentGroups": 0,
+              "testPresentGroups": 0,
+              "testAbsentGroups": 0
+            }
+          }
+        },
+        "mechanical": {
+          "support": null,
+          "verdict": {
+            "status": "UNSUPPORTED-NO-MODEL-HEAD",
+            "reason": "pinned AudioSet group scorer has no mechanical output; labels retained separately, no P/R claim"
+          },
+          "note": "mechanical labels are preserved on a separate axis; pinned scorer has no mechanical head"
+        }
+      },
+      "musicSlices": {
+        "test": {
+          "-18dB-full-mix": {
+            "rows": 5,
+            "tp": 5,
+            "fp": 0,
+            "fn": 0,
+            "tn": 0,
+            "precision": 1,
+            "recall": 1,
+            "f1": 1,
+            "presentGroups": 2,
+            "absentGroups": 0,
+            "presentRows": 5,
+            "absentRows": 0
+          },
+          "-18dB-short-insert": {
+            "rows": 6,
+            "tp": 6,
+            "fp": 0,
+            "fn": 0,
+            "tn": 0,
+            "precision": 1,
+            "recall": 1,
+            "f1": 1,
+            "presentGroups": 2,
+            "absentGroups": 0,
+            "presentRows": 6,
+            "absentRows": 0
+          },
+          "-24dB-full-mix": {
+            "rows": 5,
+            "tp": 5,
+            "fp": 0,
+            "fn": 0,
+            "tn": 0,
+            "precision": 1,
+            "recall": 1,
+            "f1": 1,
+            "presentGroups": 2,
+            "absentGroups": 0,
+            "presentRows": 5,
+            "absentRows": 0
+          }
+        },
+        "pooledEvidencedTiers": {
+          "tp": 22,
+          "fp": 0,
+          "fn": 0,
+          "tn": 86,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1,
+          "presentGroups": 4,
+          "absentGroups": 18,
+          "presentRows": 22,
+          "absentRows": 86
+        }
+      },
+      "mixedScenes": {
+        "test": {
+          "evaluableRows": 2,
+          "jointRecall": 1,
+          "jointHits": 2,
+          "detail": [
+            {
+              "scenario": "env-cross-mix",
+              "required": [
+                "rain",
+                "speech"
+              ],
+              "allDetected": true,
+              "hits": {
+                "rain": true,
+                "speech": true
+              }
+            },
+            {
+              "scenario": "env-cross-mix",
+              "required": [
+                "rain"
+              ],
+              "allDetected": true,
+              "hits": {
+                "rain": true
+              }
+            }
+          ]
+        }
+      },
+      "runner": null
+    }
+  },
+  "truthSha256": "a91ce225132cff0aee61ffca9c175e1ba20787984c6a75efc77ca4fb45d19337",
+  "thresholdsSha256": "744d3e226cb3bdfc33360aaf66105cf336aa9df53b872639d6d385a89aa519e6"
+}
