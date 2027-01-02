@@ -1,0 +1,123 @@
+{
+  "task": "R21-V09-CONTEXT-R4",
+  "delivery_branch_prefix": "codex/r21-v09-context-r4",
+  "delivery_date": "2027-01-02",
+  "repository": "pka666666/dsh-xiaoman-life-kit",
+  "acceptance_date": "2027-01-02",
+  "candidate": {
+    "pull_request": 89,
+    "fixed_head_sha": "83bd39f6860bf7b58d59c1fa1a175eb4dd7074b4",
+    "base_sha": "bf3e7536049b8c5e750109740dbefd0c1fc0bc1c",
+    "code_commit_sha": "6e8c92698841d8edc085b7262da84c1fa12fa32a",
+    "report_baseline_main": "4a5143fd6176dbcc0b86119107a9f566186d3b60",
+    "changed_files": 21,
+    "additions": 4933,
+    "deletions": 51,
+    "product_files": {
+      "overlay/dsh-onebot-qq/lib/bridge.js": {
+        "bytes": 171975,
+        "sha256": "6d3cc88d8e1af965b515256e053208ba8a783a34f8e90cc7c135c9b827d67485",
+        "git_blob": "7e81e7e0e8ac0c8afaabcc8479a88843d23001ae"
+      },
+      "overlay/dsh-onebot-qq/lib/commands.js": {
+        "bytes": 74183,
+        "sha256": "eed32372a2dc79ec625decfeafa0a6883e641de5bb9890ad8f37346a6d2210c3",
+        "git_blob": "c36f4a6a5937d4efcd260aa011ea736db45d74bc"
+      },
+      "overlay/dsh-onebot-qq/lib/group-topic.js": {
+        "bytes": 19179,
+        "sha256": "df889bf3708eec86606b20389b01a21e2a40e9aa8015b0fd9cdc89b1bec0689f",
+        "git_blob": "0b35f931cd7ad52eab47137a0167c0d576c39693"
+      },
+      "patches/dsh-onebot-qq-final-sync.patch": {
+        "bytes": 113213,
+        "sha256": "08a613e96c6a02785632e6bb4e6d411ae516bac08b95e1c7def7a91c818aef6e",
+        "git_blob": "f426ddeb55805dbae1677a2a88e14ab2b5e85a29"
+      },
+      "test/r20-d09-group-context-r4.test.mjs": {
+        "bytes": 6737,
+        "sha256": "d1af14ef9f12dafa533e57154ced142e3d3867b86c1878b75417420237055024",
+        "git_blob": "cad37520e47430dab56c8abca6f3698edaf273a6"
+      }
+    }
+  },
+  "upstream_release_packages": {
+    "dsh-dafeiyu-life@2.8.7": "c7d3a617d450776254d546051e471721d45ef1eb1a277c1439e0c8f9fb357b87",
+    "dsh-onebot-qq@0.12.1": "6d7ca869d77ffda63c2eb1f014ee807a3944def36bc666938e5a9d8fc600aad3"
+  },
+  "fixed_host_packages": {
+    "dsh-llm": "0.3.0-rc.5",
+    "dsh-session": "0.3.0-rc.5",
+    "dsh-session-store": "0.3.0-rc.5",
+    "dsh-session-data": "0.3.0-rc.5",
+    "dsh-agent-loop": "0.3.0-rc.5"
+  },
+  "report_files": {
+    "R21-V09-CONTEXT-R4.md": {
+      "bytes": 19971,
+      "sha256": "2b07450a5cf5baf28cd783f17efa501bc09fba2e37b4167ad1caf627d4ae0b9d"
+    },
+    "evidence/ci-summary.json": {
+      "bytes": 1977,
+      "sha256": "f42366b5bde1007faf553411ffa4efffaee3e072984ff37651eb08790e8fed63"
+    },
+    "evidence/local-gates-summary.json": {
+      "bytes": 2251,
+      "sha256": "4469787ec5af68169a40b07891fc778766ff06f22d630de1c70c5626ab3e9c0d"
+    },
+    "evidence/prior-probes-summary.json": {
+      "bytes": 1112,
+      "sha256": "90e5e5179698b33a9350b26939db9f2a8f96aed7f1e4c6c6143b2ad8d8a80aa0"
+    },
+    "evidence/r21-host-output.txt": {
+      "bytes": 1120,
+      "sha256": "8616051344ebb3f13a6b93c1427b1649839e430fafbe825522a9449cd82e3e64"
+    },
+    "evidence/r21-host-results.json": {
+      "bytes": 1804,
+      "sha256": "5607281c5e8368268ff1abee33ed80f4dc3006669a49d4be415a0c2ba9945a96"
+    },
+    "evidence/r21-ind-base-results.json": {
+      "bytes": 4997,
+      "sha256": "6a62911113780d5465a53cbabfc9d8aaea2a2d7e14bb904f12209e156a547ebe"
+    },
+    "evidence/r21-ind-candidate-output.txt": {
+      "bytes": 2545,
+      "sha256": "02f7d650ad86609ef57d90ea37e92a912ace6fc63400f3063ae759aaf58aecca"
+    },
+    "evidence/r21-ind-candidate-results.json": {
+      "bytes": 4600,
+      "sha256": "701525e298857f5e234c938eaa9a82c944465176ddad17e102056aa02ed0bfbc"
+    },
+    "fixtures/r21-v09-context-r4-verify.mjs": {
+      "bytes": 59987,
+      "sha256": "2764f773072aafe3d71e759bb5a89b9a17b06aab656ad02e72bf7937ea15a5d0"
+    },
+    "fixtures/r21-v09-host-source-verify.mjs": {
+      "bytes": 9625,
+      "sha256": "70f799691779d30faa84be57ad2cef4321fe9cd84a161db0bf7e5313c6c8ce8d"
+    }
+  },
+  "independent_probe_summary": {
+    "r21_ind_candidate": {
+      "total": 14,
+      "pass": 14,
+      "fail": 0,
+      "networkCalls": 0,
+      "modelCalls": 0
+    },
+    "r21_ind_base": {
+      "total": 14,
+      "pass": 5,
+      "fail": 9,
+      "networkCalls": 0,
+      "modelCalls": 0
+    },
+    "r21_host": {
+      "total": 4,
+      "pass": 4,
+      "fail": 0
+    }
+  },
+  "verdict": "GO with documented pre-upgrade legacy steer compatibility boundary (non-blocking)"
+}

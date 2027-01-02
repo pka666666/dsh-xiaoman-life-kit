@@ -1,0 +1,69 @@
+{
+  "repository": "pka666666/dsh-xiaoman-life-kit",
+  "pull_request": 89,
+  "fixed_head_sha": "83bd39f6860bf7b58d59c1fa1a175eb4dd7074b4",
+  "base_sha": "bf3e7536049b8c5e750109740dbefd0c1fc0bc1c",
+  "code_commit_sha": "6e8c92698841d8edc085b7262da84c1fa12fa32a",
+  "pr_merge_ref_sha": "80ef89f4198aef26abde24f93b48a70037ab13a0",
+  "pr_state": {
+    "state": "open",
+    "merged": false,
+    "mergeable": true,
+    "mergeable_state": "clean",
+    "changed_files": 21,
+    "additions": 4933,
+    "deletions": 51
+  },
+  "checks": [
+    {
+      "head_sha": "83bd39f6860bf7b58d59c1fa1a175eb4dd7074b4",
+      "name": "check-all (windows-latest)",
+      "status": "completed",
+      "conclusion": "success",
+      "started_at": "2027-01-02T09:59:29Z",
+      "completed_at": "2027-01-02T10:00:25Z"
+    },
+    {
+      "head_sha": "6e8c92698841d8edc085b7262da84c1fa12fa32a",
+      "name": "check-all (windows-latest)",
+      "status": "completed",
+      "conclusion": "success",
+      "started_at": "2027-01-02T09:56:18Z",
+      "completed_at": "2027-01-02T09:57:15Z"
+    }
+  ],
+  "windows_ci_log_facts": {
+    "checked_out_merge_ref": "80ef89f4198aef26abde24f93b48a70037ab13a0",
+    "merge_ref_message": "Merge 83bd39f6860bf7b58d59c1fa1a175eb4dd7074b4 into bf3e7536049b8c5e750109740dbefd0c1fc0bc1c",
+    "base_is_ancestor_of_fixed_head": true,
+    "check_all_offline_tests": {
+      "files": 77,
+      "tests": 514,
+      "pass": 514,
+      "fail": 0
+    },
+    "patch_apply_life": {
+      "version": "2.8.7",
+      "files": 54,
+      "result": "byte-identical LF-normalized"
+    },
+    "patch_apply_onebot": {
+      "version": "0.12.1",
+      "files": 36,
+      "result": "byte-identical LF-normalized"
+    },
+    "ast_inventory": {
+      "nodes": 440,
+      "edges": 1109,
+      "unresolved": 0,
+      "external": 666,
+      "dynamic": 4,
+      "cycles": 2
+    },
+    "ast_regressions": {
+      "forbidden": [],
+      "expandedCycles": []
+    },
+    "architecture_boundaries": []
+  }
+}

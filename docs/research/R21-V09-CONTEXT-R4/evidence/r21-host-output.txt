@@ -1,0 +1,5 @@
+PASS R21-HOST-01 fixed host packages are all 0.3.0-rc.5 :: {"dsh-llm":"0.3.0-rc.5","dsh-session":"0.3.0-rc.5","dsh-session-store":"0.3.0-rc.5","dsh-session-data":"0.3.0-rc.5","dsh-agent-loop":"0.3.0-rc.5"}
+PASS R21-HOST-02 dsh-llm createUserMessage preserves nested source.qqDispatch verbatim and freezes it :: [{"journalable":false,"source":"qq-steer"},{"journalable":true,"source":"qq-group-inbound"}]
+PASS R21-HOST-03 real Session.append(user/message) + JSON snapshot + checkSessionLog restore keeps source.qqDispatch :: {"events":3,"steerPreserved":true,"inboundPreserved":true,"oldPreserved":true}
+PASS R21-HOST-04 fixed host code paths append the message/inbox unchanged (static corroboration) :: {"createUserMessageSpread":true,"createMessageClone":true,"validationKeepsExtraMetadata":true,"agentLoopAppendsUserMessage":true,"agentLoopInboxSplice":true,"agentLoopSteerNextStep":true,"sessionStoreSnapshotsData":true}
+SUMMARY {"total":4,"pass":4,"fail":0,"versions":{"dsh-llm":"0.3.0-rc.5","dsh-session":"0.3.0-rc.5","dsh-session-store":"0.3.0-rc.5","dsh-session-data":"0.3.0-rc.5","dsh-agent-loop":"0.3.0-rc.5"}}

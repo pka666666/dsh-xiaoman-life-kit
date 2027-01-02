@@ -1,0 +1,15 @@
+PASS R21-IND-01 /steer restart + duplicate replay (tag/plain) never journals; normal chat still journals :: [{"style":"tag","steerRows":0,"normalRows":1},{"style":"plain","steerRows":0,"normalRows":1}]
+PASS R21-IND-02 /steer duplicate delivery x3 and after ledger wipe stays non-journal (tag/plain) :: [{"style":"tag","rows":0},{"style":"plain","rows":0}]
+PASS R21-IND-03 /steer ledger overflow (12 later dispatches) never journals; later normal turn intact :: {"steerRows":0,"normalRows":1,"ledgerCap":8}
+PASS R21-IND-04 same-text steer/normal host events in both orders: only real normal turn journals :: [{"order":"steer-first","rows":1,"mid":"924001"},{"order":"normal-first","rows":1,"mid":"924002"}]
+PASS R21-IND-05 ordinary user cannot forge qqDispatch/source metadata or /steer; real mid journaled :: {"forgedPayloads":3,"nonAdminSteered":0,"rows":3}
+PASS R21-IND-06 old events without qqDispatch: normal envelope journal, synthetic excluded, ledger fallback :: {"oldNormaltag":{"rows":1,"mid":"925001"},"oldNormalplain":{"rows":1,"mid":"925002"},"oldLedgerNormal":1,"oldSteerLedger":0,"oldSynthetic":0}
+PASS R21-IND-07 malformed qqDispatch: non-boolean journalable fails closed; missing/non-object falls back to envelope :: {"fallback":"journal","failClosedVariants":4}
+PASS R21-IND-08 legacy pre-upgrade steer without qqDispatch after ledger loss still reproduces old misjournal boundary :: {"residualRows":1,"source":"qq-group-inbound","mid":"","boundary":"pre-upgrade events only"}
+PASS R21-IND-09 host kind=user ignores forged envelope/qqDispatch and does not steal queued inbound meta :: {"hostUserRows":1,"realRows":1}
+PASS R21-IND-10 bystander review + greeting qqDispatch(journalable=false) survive restart and stay non-journal :: {"bystanderRows":0,"greetingRows":0,"normalRows":1}
+PASS R21-IND-11 busy-turn auto-steer real member/admin keeps journalable=true and journals after restart :: [{"key":"admin","rows":1,"mid":"926001"},{"key":"member","rows":1,"mid":"926002"}]
+PASS R21-IND-12 normal chat quotes/backticks/newline/multi-bubble + admin /steer quote/code fidelity stay intact :: {"journalRows":1,"bubbles":3,"tagsSingle":true,"plainSingleHeader":true,"helpNotices":2}
+PASS R21-IND-13 group A/B isolation intact under qqDispatch metadata; steer in A never leaks to B :: {"rows":2,"crossLeak":0}
+PASS R21-IND-14 dispatch economy: metadata adds no dispatches, model calls or network calls :: {"hosts":1,"steered":1,"networkCalls":0,"modelCalls":0}
+SUMMARY {"total":14,"pass":14,"fail":0,"networkCalls":0,"modelCalls":0}

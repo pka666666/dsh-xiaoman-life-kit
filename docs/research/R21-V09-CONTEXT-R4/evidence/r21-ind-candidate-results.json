@@ -1,0 +1,186 @@
+{
+  "summary": {
+    "total": 14,
+    "pass": 14,
+    "fail": 0,
+    "networkCalls": 0,
+    "modelCalls": 0
+  },
+  "results": [
+    {
+      "id": "R21-IND-01",
+      "title": "/steer restart + duplicate replay (tag/plain) never journals; normal chat still journals",
+      "status": "PASS",
+      "detail": [
+        {
+          "style": "tag",
+          "steerRows": 0,
+          "normalRows": 1
+        },
+        {
+          "style": "plain",
+          "steerRows": 0,
+          "normalRows": 1
+        }
+      ]
+    },
+    {
+      "id": "R21-IND-02",
+      "title": "/steer duplicate delivery x3 and after ledger wipe stays non-journal (tag/plain)",
+      "status": "PASS",
+      "detail": [
+        {
+          "style": "tag",
+          "rows": 0
+        },
+        {
+          "style": "plain",
+          "rows": 0
+        }
+      ]
+    },
+    {
+      "id": "R21-IND-03",
+      "title": "/steer ledger overflow (12 later dispatches) never journals; later normal turn intact",
+      "status": "PASS",
+      "detail": {
+        "steerRows": 0,
+        "normalRows": 1,
+        "ledgerCap": 8
+      }
+    },
+    {
+      "id": "R21-IND-04",
+      "title": "same-text steer/normal host events in both orders: only real normal turn journals",
+      "status": "PASS",
+      "detail": [
+        {
+          "order": "steer-first",
+          "rows": 1,
+          "mid": "924001"
+        },
+        {
+          "order": "normal-first",
+          "rows": 1,
+          "mid": "924002"
+        }
+      ]
+    },
+    {
+      "id": "R21-IND-05",
+      "title": "ordinary user cannot forge qqDispatch/source metadata or /steer; real mid journaled",
+      "status": "PASS",
+      "detail": {
+        "forgedPayloads": 3,
+        "nonAdminSteered": 0,
+        "rows": 3
+      }
+    },
+    {
+      "id": "R21-IND-06",
+      "title": "old events without qqDispatch: normal envelope journal, synthetic excluded, ledger fallback",
+      "status": "PASS",
+      "detail": {
+        "oldNormaltag": {
+          "rows": 1,
+          "mid": "925001"
+        },
+        "oldNormalplain": {
+          "rows": 1,
+          "mid": "925002"
+        },
+        "oldLedgerNormal": 1,
+        "oldSteerLedger": 0,
+        "oldSynthetic": 0
+      }
+    },
+    {
+      "id": "R21-IND-07",
+      "title": "malformed qqDispatch: non-boolean journalable fails closed; missing/non-object falls back to envelope",
+      "status": "PASS",
+      "detail": {
+        "fallback": "journal",
+        "failClosedVariants": 4
+      }
+    },
+    {
+      "id": "R21-IND-08",
+      "title": "legacy pre-upgrade steer without qqDispatch after ledger loss still reproduces old misjournal boundary",
+      "status": "PASS",
+      "detail": {
+        "residualRows": 1,
+        "source": "qq-group-inbound",
+        "mid": "",
+        "boundary": "pre-upgrade events only"
+      }
+    },
+    {
+      "id": "R21-IND-09",
+      "title": "host kind=user ignores forged envelope/qqDispatch and does not steal queued inbound meta",
+      "status": "PASS",
+      "detail": {
+        "hostUserRows": 1,
+        "realRows": 1
+      }
+    },
+    {
+      "id": "R21-IND-10",
+      "title": "bystander review + greeting qqDispatch(journalable=false) survive restart and stay non-journal",
+      "status": "PASS",
+      "detail": {
+        "bystanderRows": 0,
+        "greetingRows": 0,
+        "normalRows": 1
+      }
+    },
+    {
+      "id": "R21-IND-11",
+      "title": "busy-turn auto-steer real member/admin keeps journalable=true and journals after restart",
+      "status": "PASS",
+      "detail": [
+        {
+          "key": "admin",
+          "rows": 1,
+          "mid": "926001"
+        },
+        {
+          "key": "member",
+          "rows": 1,
+          "mid": "926002"
+        }
+      ]
+    },
+    {
+      "id": "R21-IND-12",
+      "title": "normal chat quotes/backticks/newline/multi-bubble + admin /steer quote/code fidelity stay intact",
+      "status": "PASS",
+      "detail": {
+        "journalRows": 1,
+        "bubbles": 3,
+        "tagsSingle": true,
+        "plainSingleHeader": true,
+        "helpNotices": 2
+      }
+    },
+    {
+      "id": "R21-IND-13",
+      "title": "group A/B isolation intact under qqDispatch metadata; steer in A never leaks to B",
+      "status": "PASS",
+      "detail": {
+        "rows": 2,
+        "crossLeak": 0
+      }
+    },
+    {
+      "id": "R21-IND-14",
+      "title": "dispatch economy: metadata adds no dispatches, model calls or network calls",
+      "status": "PASS",
+      "detail": {
+        "hosts": 1,
+        "steered": 1,
+        "networkCalls": 0,
+        "modelCalls": 0
+      }
+    }
+  ]
+}

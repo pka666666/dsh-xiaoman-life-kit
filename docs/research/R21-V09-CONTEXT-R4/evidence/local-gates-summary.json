@@ -1,0 +1,76 @@
+{
+  "local_environment": "Linux Node 22.24.0 offline synthetic candidate snapshot",
+  "candidate_check_all_linux": {
+    "syntax_files": 209,
+    "syntax": "pass",
+    "patch_coverage": {
+      "life_patch_files": 53,
+      "life_upstream_untouched": 1,
+      "life_layers": 2,
+      "onebot_patch_files": 36,
+      "onebot_upstream_untouched": 0,
+      "onebot_layers": 2,
+      "result": "pass"
+    },
+    "privacy_scan": "pass (365 text files scanned)",
+    "design_baseline": "pass",
+    "offline_tests": {
+      "files": 77,
+      "tests": 514,
+      "pass": 512,
+      "fail": 2
+    },
+    "failures": [
+      {
+        "test": "计划任务 wrapper：带引号调用 node/脚本/配置并把输出追加到日志",
+        "reason": "Windows cmd.exe quoting fixture expects D:\\data path; Linux path normalization differs; untouched file"
+      },
+      {
+        "test": "buildLifeMemoryFilesBackupConfig：空目录报错；合法设置生成可执行配置",
+        "reason": "Windows absolute path fixture rejected on POSIX; untouched file"
+      }
+    ]
+  },
+  "targeted_group_context_tests": {
+    "files": [
+      "test/r20-d09-group-context-r4.test.mjs",
+      "test/r18-d09-group-context-r3.test.mjs",
+      "test/r16-d09-group-context-r2.test.mjs",
+      "test/r14-d09-group-context.test.mjs"
+    ],
+    "tests": 39,
+    "pass": 39,
+    "fail": 0
+  },
+  "patch_apply_local_archives": {
+    "life": {
+      "version": "2.8.7",
+      "sha256": "c7d3a617d450776254d546051e471721d45ef1eb1a277c1439e0c8f9fb357b87",
+      "files": 54,
+      "result": "byte-identical"
+    },
+    "onebot": {
+      "version": "0.12.1",
+      "sha256": "6d7ca869d77ffda63c2eb1f014ee807a3944def36bc666938e5a9d8fc600aad3",
+      "files": 36,
+      "result": "byte-identical"
+    }
+  },
+  "ast_audit": {
+    "verify_extraction_fixtures": "pass",
+    "graph_integration_fixtures": "pass",
+    "inventory": {
+      "nodes": 440,
+      "edges": 1109,
+      "unresolved": 0,
+      "external": 666,
+      "dynamic": 4
+    },
+    "regressions": {
+      "forbidden": [],
+      "expandedCycles": []
+    },
+    "architecture_boundaries": []
+  },
+  "candidate_report_manifest_consistency": "all 5 changed file sha256/git_blob values match actual fixed candidate files"
+}

@@ -1,0 +1,49 @@
+{
+  "candidate": "83bd39f6860bf7b58d59c1fa1a175eb4dd7074b4",
+  "base_for_discrimination": "bf3e7536049b8c5e750109740dbefd0c1fc0bc1c",
+  "probes": [
+    {
+      "id": "R15-V09-CONTEXT",
+      "candidate": {
+        "total": 27,
+        "pass": 27,
+        "fail": 0,
+        "networkCalls": 0,
+        "modelCalls": 0
+      }
+    },
+    {
+      "id": "R17-V09-CONTEXT-R2",
+      "candidate": {
+        "total": 27,
+        "pass": 27,
+        "fail": 0,
+        "networkCalls": 0,
+        "modelCalls": 0
+      }
+    },
+    {
+      "id": "R19-V09-CONTEXT-R3",
+      "candidate": {
+        "total": 12,
+        "pass": 12,
+        "fail": 0,
+        "networkCalls": 0,
+        "modelCalls": 0
+      },
+      "base_pr85_head": {
+        "total": 12,
+        "pass": 9,
+        "fail": 3,
+        "networkCalls": 0,
+        "modelCalls": 0
+      },
+      "base_failed_cases": [
+        "R19-IND-04",
+        "R19-IND-05",
+        "R19-IND-06"
+      ]
+    }
+  ],
+  "note": "Prior public probes rerun unmodified against fixed candidate 83bd39f. R19 base column is PR #85 head bf3e753 (pre-fix discrimination only)."
+}
