@@ -263,10 +263,11 @@ async function handleSteerCommand(ctx, chatId, arg, sender) {
     const raw = arg.trim();
     let text = '';
     if (raw !== '') {
-        // 管理员 /steer 也是不可信正文进入框架信封：尖括号/直引号统一转义，
-        // 两种 promptStyle 都不能从正文伪造 </user_message>、<user_message ...>
-        // 或 mid="..." 属性；plain 的换行缩进仍由 chat.wrapPlainMessage 负责。
-        const safe = escapeEnvelopeText(raw, { quotes: true });
+        // 管理员 /steer 也是不可信正文进入框架信封：只需转义尖括号，防止
+        // 两种 promptStyle 从正文伪造 </user_message>、<user_message ...>；
+        // 正文尖括号已替换后，直引号不再具备标签/属性语义，保留 " ' ` 等
+        // 原字符以保持管理员指令与代码片段保真（plain 换行缩进由 wrapPlainMessage 负责）。
+        const safe = escapeEnvelopeText(raw);
         if (ctx.config.promptStyle === 'plain') {
             const header = splitChatId(chatId).kind === 'group'
                 ? buildPlainGroupHeader(sender.nickname, sender.userId, false, 'admin', false, 0)

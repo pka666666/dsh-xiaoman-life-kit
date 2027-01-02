@@ -1054,13 +1054,14 @@ export class ChatBridge {
         // - 旁观回顾：非真实群友轮，绝不写群 journal；
         // - 问候等内部提示（recordTail=false）：内部轮，绝不写群 journal；
         // - /retry 等重新派发：按原入站文本归属（仍受正文转义与身份规则约束）。
-        this._noteGroupDispatchMeta(chatId, final, isBystander
+        const dispatchMeta = isBystander
             ? { journalable: false, source: 'qq-bystander-review' }
             : (options?.message !== undefined
                 ? { journalable: true, source: 'qq-group-inbound' }
                 : (options?.recordTail === false
                     ? { journalable: false, source: 'internal-prompt' }
-                    : { journalable: true, source: 'qq-group-inbound' })));
+                    : { journalable: true, source: 'qq-group-inbound' }));
+        this._noteGroupDispatchMeta(chatId, final, dispatchMeta);
         const fallback = this.chats.get(chatId)?.lastNickname ?? '';
         const chat = await this.ensureChat(chatId, nickname ?? fallback);
         // T04: reconcile the owner-private agreement tool with the current Life
@@ -1110,10 +1111,13 @@ export class ChatBridge {
         }
         // Plugin-originated user message: the session log attributes QQ inbound
         // messages to this plugin's own producer-owned source kind, keeping them
-        // distinguishable from host/web UI inputs.
+        // distinguishable from host/web UI inputs. The structured qqDispatch
+        // provenance rides the host message source, so it survives hot reload,
+        // restart and replay without relying on a volatile in-memory ledger or
+        // user-forgeable body markers.
         const hostMessage = createUserMessage({
             content: [{ type: 'text', text: final }],
-            source: { kind: 'plugin:dsh-onebot' },
+            source: this._groupDispatchSource(dispatchMeta),
         });
         const tracker = this._agreementTurnTrackers?.get(chat.agent.ctx);
         tracker?.clear();
@@ -1895,13 +1899,16 @@ export class ChatBridge {
         // （source=qq-steer），宿主若为该 createUserMessage 发 user/message 事件
         // 也不能把它当成真实群消息写进 group journal；忙回合自动 steer 的入站
         // 文本由 interceptBusyTurn 显式标记为真实入站（并带可信 meta）。
-        this._noteGroupDispatchMeta(chatId, text, {
+        const dispatchMeta = {
             journalable: options?.journalable === true,
             source: options?.source || 'qq-steer',
-        });
+        };
+        this._noteGroupDispatchMeta(chatId, text, dispatchMeta);
+        // 结构化来源元数据随宿主消息持久化：账本丢失、宿主事件重复投递或
+        // 账本溢出时，Life 仍按这份可信 source 归属，不靠正文标记/关键词。
         chat.agent.steer(createUserMessage({
             content: [{ type: 'text', text }],
-            source: { kind: 'plugin:dsh-onebot' },
+            source: this._groupDispatchSource(dispatchMeta),
         }));
         return true;
     }
@@ -2709,6 +2716,32 @@ export class ChatBridge {
             map.delete(chatId);
         return item;
     }
+    /** 构造宿主消息 source：kind 维持既有插件归属，qqDispatch 是随会话事件
+     *  持久化的结构化派发归属（非正文标记，用户正文无法改写它）。 */
+    _groupDispatchSource(meta = {}) {
+        return {
+            kind: 'plugin:dsh-onebot',
+            qqDispatch: {
+                journalable: meta?.journalable !== false,
+                source: String(meta?.source || 'qq-group-inbound'),
+            },
+        };
+    }
+    /** 从宿主消息 source 读取结构化派发归属；只信任本插件的 plugin source。 */
+    _groupDispatchMetaFromSource(source) {
+        if (source === null || typeof source !== 'object' || source.kind !== 'plugin:dsh-onebot')
+            return null;
+        const raw = source.qqDispatch;
+        if (raw === null || typeof raw !== 'object')
+            return null;
+        const journalable = raw.journalable === true;
+        const rawSource = typeof raw.source === 'string' ? raw.source : '';
+        const normalizedSource = journalable
+            ? 'qq-group-inbound'
+            : (rawSource === 'qq-steer' || rawSource === 'qq-bystander-review' || rawSource === 'internal-prompt'
+                ? rawSource : 'internal-prompt');
+        return { journalable, source: normalizedSource };
+    }
     /** 派发账本：内存态、按 exact final 文本消费；记录本次派发的 journal 归属。 */
     _noteGroupDispatchMeta(chatId, finalText, meta = {}) {
         if (typeof chatId !== 'string' || !chatId.startsWith('group:'))
@@ -2795,11 +2828,16 @@ export class ChatBridge {
         const messageId = String(data.id ?? data.message?.id ?? '');
         const turnId = messageId || 'qq-turn-' + String((this._lifeTurnSequence = (this._lifeTurnSequence ?? 0) + 1));
         const isGroup = typeof chatId === 'string' && chatId.startsWith('group:');
-        // 统一可信传输归属：只有 plugin:dsh-onebot 派发且未被账本标成内部轮
-        // （旁观回顾/问候/steer）的文本才按真实群友入站记录；host user 来源
-        // （Web/本地会话）不属于 QQ 群入站，绝不从字面信封/抬头解析 message_id。
-        const dispatchMeta = isGroup && kind === 'plugin:dsh-onebot'
+        // 统一可信传输归属：优先读取宿主消息 source 上的结构化派发元数据
+        // （随会话事件持久化，热重载/重复投递/账本溢出仍可靠）；其次回退既有
+        // 派发账本。只有 plugin:dsh-onebot 派发且未标成内部轮（旁观回顾/问候/
+        // steer）的文本才按真实群友入站记录；host user 来源（Web/本地会话）
+        // 不属于 QQ 群入站，绝不从字面信封/抬头解析 message_id。
+        const sourceDispatchMeta = isGroup && kind === 'plugin:dsh-onebot'
+            ? this._groupDispatchMetaFromSource(data.source) : null;
+        const ledgerDispatchMeta = isGroup && kind === 'plugin:dsh-onebot'
             ? this._takeGroupDispatchMeta(chatId, text) : null;
+        const dispatchMeta = sourceDispatchMeta ?? ledgerDispatchMeta;
         let journalable = true;
         let turnSource = '';
         let qqMessageId = '';
