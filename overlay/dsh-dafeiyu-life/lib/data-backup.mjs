@@ -876,7 +876,7 @@ function adaptLegacyIdentityBackupFiles(files,names){
 // Historical exports could write an exact empty placeholder canonical file
 // alongside raw legacy sessions; only that explicit placeholder is replaced by
 // the legacy adapter. A real store-written empty ledger stays authoritative.
-function identityBackupFiles(files,{entry='restore'}={}){
+function identityBackupFiles(files){
   const names=legacyIdentitySourceNames(files)
   if(!Object.hasOwn(files,IDENTITY_BACKUP_NAME))return adaptLegacyIdentityBackupFiles(files,names)||files
   const canonical=validateIdentityBackupContent(files[IDENTITY_BACKUP_NAME])
@@ -890,16 +890,14 @@ function identityBackupFiles(files,{entry='restore'}={}){
   if(isAuthoritativeEmptyIdentityLedger(canonical))return files
   // An empty canonical that is neither the exact historical export placeholder
   // nor an authoritative store-written empty ledger is ambiguous. The
-  // classification is identical with and without legacy sources: every
-  // restore entry (ordinary restore, cold rollback and the public facade)
-  // refuses it in both cases, because without legacy sources silently
-  // accepting it as empty would wipe legitimate live memory before any
-  // meaningful write. The export path only inspects the profile and never
-  // rewrites live memory; it keeps the pre-existing pass-through for the
-  // legacy-free ambiguous form so the exported bundle stays byte-faithful,
-  // and every restore entry refuses that bundle before any write anyway.
-  if(entry!=='export'||names.length)throw Error('长期记忆备份中的空 canonical 账本格式无法判定为历史导出占位或权威空账本，拒绝恢复或回退，避免静默丢失或复活记忆')
-  return files
+  // classification is identical with and without legacy sources, and shared by
+  // every entry that runs it (ordinary restore, cold rollback, the public
+  // facade and both real export entries): refusing it before any write
+  // prevents silently wiping legitimate live memory, and refusing it at
+  // export prevents presenting a bundle that every restore entry would
+  // reject as a valid, sha256-verified backup. There is exactly one
+  // classification and no export-side pass-through.
+  throw Error('长期记忆备份中的空 canonical 账本格式无法判定为历史导出占位或权威空账本，拒绝恢复或回退，避免静默丢失或复活记忆')
 }
 // Both maintenance entry points obtain exactly the same read-only state as the
 // facade. The current reader checks canonical/legacy input before any repair.
@@ -1131,9 +1129,13 @@ export async function createLifeMemoryBackupWithProgress(root,progress){
   return buildLifeMemoryBackup(all)
 }
 function buildLifeMemoryBackup(all){
-  // Export never rewrites live memory, so the legacy-free ambiguous empty
-  // canonical passes through unchanged here; restore entries refuse it.
-  const files=identityBackupFiles(Object.fromEntries(Object.entries(all).filter(([name])=>memoryItem(name))),{entry:'export'})
+  // Export shares the exact same classification as every restore entry: a
+  // healthy empty ledger, the exact historical placeholder (adapted with
+  // legacy sources or passed through without) and tombstone-only ledgers
+  // export unchanged, while an ambiguous empty canonical throws here so
+  // neither createLifeMemoryBackup nor createLifeMemoryBackupWithProgress
+  // ever emits a bundle that no restore entry could recover.
+  const files=identityBackupFiles(Object.fromEntries(Object.entries(all).filter(([name])=>memoryItem(name))))
   if(!files['life-memory/episodic.json'])files['life-memory/episodic.json']=JSON.stringify({version:1,episodes:[],archiveKeys:[],updatedAt:0})
   if(!files['long-term-memory/dafeiyu.json'])files['long-term-memory/dafeiyu.json']=emptyIdentityMemorySnapshot()
   const bundle={format:'dafeiyu-life-memory-backup',schema:2,createdAt:new Date().toISOString(),files,

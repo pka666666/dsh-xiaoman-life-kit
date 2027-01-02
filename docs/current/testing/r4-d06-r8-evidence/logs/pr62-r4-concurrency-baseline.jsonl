@@ -1,0 +1,4 @@
+(node:5628) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+{"label":"baseline","writer":{"restore":{"ok":721,"threw":41,"errors":{"EPERM":41}},"peer":{"role":"writer","ok":2888,"threw":42,"errors":{"EPERM":42}},"finalCanonicalParses":true,"memories":347,"deletedIds":["gone"],"goneResurrected":false,"concurrentWritesSurviving":346,"leftovers":[]},"reader":{"restore":{"ok":666,"threw":8,"errors":{"EPERM":8}},"peer":{"role":"reader","ok":32481,"threw":0,"errors":{}},"finalCanonicalParses":true,"memories":1,"deletedIds":["gone"],"goneResurrected":false,"concurrentWritesSurviving":0,"leftovers":[]}}
+{"label":"baseline","summary":{"cases":2,"noCorruptionNoResurrectionNoResidue":true}}

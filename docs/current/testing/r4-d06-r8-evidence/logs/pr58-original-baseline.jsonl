@@ -1,0 +1,9 @@
+PASS legacy deletion replay precedes dedupe; canonical takes precedence thereafter
+PASS aggregate legacy capacity checked before mutation; normal read also fails closed
+PASS exact deletion capacity accepted, overflow remove and normal repair fail without dropping tombstones
+PASS successful recovery repairs deterministic fact only in candidate image, same deletion across entries
+PASS legacy-only backup adapted before recovery, archived sources unchanged in detached target
+PASS injected facade rename and ordinary stage/commit failures preserve bytes and directory shape
+{"total":6,"passed":6,"failed":0}
+(node:32080) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)

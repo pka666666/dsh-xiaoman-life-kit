@@ -1,0 +1,11 @@
+file:///<stage-candidate>/profiles/acceptance/node_modules/dsh-dafeiyu-life/lib/data-backup.mjs:900
+  throw Error('长期记忆备份中的空 canonical 账本格式无法判定为历史导出占位或权威空账本，拒绝恢复或回退，避免静默丢失或复活记忆')
+        ^
+
+Error: 长期记忆备份中的空 canonical 账本格式无法判定为历史导出占位或权威空账本，拒绝恢复或回退，避免静默丢失或复活记忆
+    at identityBackupFiles (file:///<stage-candidate>/profiles/acceptance/node_modules/dsh-dafeiyu-life/lib/data-backup.mjs:900:9)
+    at buildLifeMemoryBackup (file:///<stage-candidate>/profiles/acceptance/node_modules/dsh-dafeiyu-life/lib/data-backup.mjs:1138:15)
+    at Module.createLifeMemoryBackup (file:///<stage-candidate>/profiles/acceptance/node_modules/dsh-dafeiyu-life/lib/data-backup.mjs:1124:10)
+    at file:///<kit-root>/docs/current/testing/r4-d06-r7-evidence/probes/reference-r4-v06-r5-independent.mjs:41:29
+
+Node.js v22.23.4
