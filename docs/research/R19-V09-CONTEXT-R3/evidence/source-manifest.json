@@ -1,0 +1,93 @@
+{
+  "task": "R19-V09-CONTEXT-R3",
+  "date": "2027-01-02",
+  "verdict": "NO-GO",
+  "pr": 85,
+  "candidate_head": "bf3e7536049b8c5e750109740dbefd0c1fc0bc1c",
+  "candidate_parent_pr80": "4de33be04d5559d7aacbbd5c75ae373e1c668edd",
+  "r15_fixed_base": "eaa3df9eb372ab896e611686a3d610e16cba44d1",
+  "main_base": "4a5143fd6176dbcc0b86119107a9f566186d3b60",
+  "report_branch": "codex/r19-v09-context-r3-20270102",
+  "release_archives": {
+    "dsh-dafeiyu-life@2.8.7": "c7d3a617d450776254d546051e471721d45ef1eb1a277c1439e0c8f9fb357b87",
+    "dsh-onebot-qq@0.12.1": "6d7ca869d77ffda63c2eb1f014ee807a3944def36bc666938e5a9d8fc600aad3"
+  },
+  "candidate_files_sha256": {
+    "overlay/dsh-onebot-qq/lib/group-topic.js": "ce1a55097eb1c55ede02bc9af25802233e0ecc5b80d7cd23bc36504453cc44c4",
+    "overlay/dsh-onebot-qq/lib/inbound.js": "c75c385e08b073bf3b90765edf03438e19a14b2a95adc85c5f6378787fd0d510",
+    "overlay/dsh-onebot-qq/lib/commands.js": "c225b27cceb152d757ec130a478e305ac7d4b5dc528f37eee5a2ecde1290f1a7",
+    "overlay/dsh-onebot-qq/lib/bystander.js": "39973a8a47ff77f643b3563cfd168a43c02b6086c816e3a7c7346b975a777e2a",
+    "overlay/dsh-onebot-qq/lib/bridge.js": "610eab9d55051a98ba60df2e4c1e9565491dda3d6c0773ec7a965764d8e619f7",
+    "overlay/dsh-dafeiyu-life/lib/qq-owner-bridge.mjs": "2def70548c57e8c6a5b50c69c05e397f5c998b3cd303a42e71551301a0c955d5",
+    "test/r18-d09-group-context-r3.test.mjs": "665ecab0f436bba46c56c8dff788585c23df132d2b978f25dd3f6cad6a75cb54"
+  },
+  "probe_sha256": "a938b9448fe9a7cd12a01ab5f8673a65dd0db6cbc40706fd736c42b19e997924",
+  "results": {
+    "r15_candidate": {
+      "total": 27,
+      "pass": 27,
+      "fail": 0,
+      "networkCalls": 0,
+      "modelCalls": 0
+    },
+    "r15_baseline": {
+      "total": 27,
+      "pass": 27,
+      "fail": 0,
+      "networkCalls": 0,
+      "modelCalls": 0
+    },
+    "r17_candidate": {
+      "total": 27,
+      "pass": 27,
+      "fail": 0,
+      "networkCalls": 0,
+      "modelCalls": 0
+    },
+    "r17_baseline": {
+      "total": 27,
+      "pass": 22,
+      "fail": 5,
+      "failed_ids": [
+        "R17-12",
+        "R17-13",
+        "R17-14",
+        "R17-26",
+        "R17-27"
+      ]
+    },
+    "r18_candidate_tests": {
+      "total": 10,
+      "pass": 10,
+      "fail": 0
+    },
+    "r16_r14_candidate_tests": {
+      "total": 25,
+      "pass": 25,
+      "fail": 0
+    },
+    "r19_ind_candidate": {
+      "total": 12,
+      "pass": 9,
+      "fail": 3,
+      "failed_ids": [
+        "R19-IND-04",
+        "R19-IND-05",
+        "R19-IND-06"
+      ]
+    },
+    "r19_ind_baseline": {
+      "total": 12,
+      "pass": 6,
+      "fail": 6
+    },
+    "ci_fixed_head": {
+      "job_id": 164950820550,
+      "conclusion": "success",
+      "tests": 510,
+      "pass": 510,
+      "fail": 0
+    }
+  },
+  "notes": "Candidate was not modified or merged; tests use synthetic data with fetch disabled; no real QQ host was run."
+}

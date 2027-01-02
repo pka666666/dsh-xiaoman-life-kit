@@ -1,0 +1,15 @@
+R19-V09-CONTEXT-R3 固定头远端状态（GitHub API readback）
+repo: pka666666/dsh-xiaoman-life-kit
+PR: #85 (state=open, draft=true, mergeable=true)
+candidate head: bf3e7536049b8c5e750109740dbefd0c1fc0bc1c
+candidate parent / PR80 head: 4de33be04d5559d7aacbbd5c75ae373e1c668edd
+main at report base: 4a5143fd6176dbcc0b86119107a9f566186d3b60
+PR85 commits:
+  bf3e7536049b8c5e750109740dbefd0c1fc0bc1c R18-D09-CONTEXT-R3: 旁观/问候/steer 内部提示不写群 journal；锚点轮计入 20 轮硬上限
+  97445833402076b59eda2982eb054313c6bfcfde docs(R18-D09-CONTEXT-R3): 候选验收报告与证据
+PR85 changed files: 6 product files (5 onebot + 1 life) + test/r18-d09-group-context-r3.test.mjs + docs/research/R18-D09-CONTEXT-R3/*
+PR85 review comments: 0; issue comments: 0; reviews: 0 (at inspection time)
+CI check-run: check-all (windows-latest) id=164950820550 status=completed conclusion=success head_sha=bf3e7536049b8c5e750109740dbefd0c1fc0bc1c
+CI workflow run: 53264515235 (event=pull_request, status=completed, conclusion=success)
+CI log facts: syntax 208 files; patch coverage; privacy scan; design lock; 76 test files 510 tests / 510 pass / 0 fail; patch-apply life@2.8.7 54 files + onebot@0.12.1 36 files; AST audit 440 nodes / 1109 edges / 0 unresolved; pass 1 / fail 0.
+Prior report commits: R15 983bf3da718f86e4669ee2fbac5d2297c966bf91 (codex/r15-v09-context-20270101); R17 f7fe68b6c86e3f4616ff5f7fbcb8267ac3049d73 (codex/r17-v09-context-r2-20270102).

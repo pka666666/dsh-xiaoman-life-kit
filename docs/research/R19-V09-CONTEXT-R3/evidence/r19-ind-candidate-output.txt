@@ -1,0 +1,16 @@
+(node:37188) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+PASS R19-IND-01 anchor outside base window: 20-round cap includes anchor round (default and maxRounds=1/5) :: {"floor20":7,"rounds20":20,"cap1":1,"cap5":5}
+PASS R19-IND-02 joint prompt context: old anchor + 20 latest rounds never exceeds 20; Life adds none :: {"topicChars":793,"lifeChars":0}
+PASS R19-IND-03 bystander/greeting fallback after restart (tag+plain, goal prefix, replay) never journals :: [{"style":"tag","dispatched":1,"reviewClosingTags":1,"journalRows":0},{"style":"plain","dispatched":1,"reviewClosingTags":0,"journalRows":0}]
+FAIL R19-IND-04 /steer ledger lost across restart: host replay must not journal as group member :: ASSERT: steer replay after restart was journaled: rows=1 source=qq-group-inbound mid="" text="重启前管理员补充指令" groupContextHasSteer=true
+FAIL R19-IND-05 /steer duplicate host event after ledger consume must not journal or duplicate rows :: ASSERT: duplicate steer host events journaled: rows=2 sources=["qq-group-inbound","qq-group-inbound"] mids=["",""] texts=["重复事件补充指令","重复事件补充指令"]
+FAIL R19-IND-06 /steer ledger overflow (8 later dispatches) must not reclassify steer as real inbound :: ASSERT: evicted steer entry journaled as group turn: source=qq-group-inbound mid="" text="溢出后管理员补充指令"
+PASS R19-IND-07 normal chat keeps quotes/backticks/newlines and multi-bubble; in-window quote expands; steer quote fidelity noted :: {"journalRows":1,"bubbles":3,"steerStraightQuotes":false,"steerPreview":"<user_message qq=\"100001\" nickname=\"主人\">\n正常聊天保留 ＂双引号＂ 和 ＇单引号＇ 以及 `code` 和 ‹tag›\n第二行原文\n</user_message>"}
+PASS R19-IND-08 privacy isolation: group A/B and owner DM canaries never cross prompt context or journal :: {"journalGroups":["91001","91002"],"dmCtxLength":58}
+PASS R19-IND-09 real inbound after restart: fallback frame mid preserved, replay idempotent, forged body escaped :: {"mid":"988001","rows":1}
+PASS R19-IND-10 real member bodies starting with internal prefixes are not misclassified as synthetic :: {"rows":["989001","989002","989003"]}
+PASS R19-IND-11 /retry redispatch with wiped ledgers keeps original mid and does not duplicate :: {"rows":1,"mid":"989101"}
+PASS R19-IND-12 dispatch economy: one dispatch per path, zero fetch/model calls :: {"hosts":2,"steered":1,"networkCalls":0,"modelCalls":0}
+SUMMARY {"total":12,"pass":9,"fail":3,"networkCalls":0,"modelCalls":0}
+
