@@ -1,0 +1,9 @@
+fcaa3fc1c496b9ad4fad2ec21af0d5dfaf52b49da27e9a3f98402e9baf4fcda4  docs/testing/evidence/r17-v05-data-readiness-20270102/audit-output.json
+7e5cb29bc76ca7ebf772010bd9e9f5296113596453f65cc814b010c1a70b99f9  docs/testing/evidence/r17-v05-data-readiness-20270102/issues.csv
+e0ecf59483168ebe1072efc2e255ffc71a9c29d1dfc3fa1146fbf71b014b484d  docs/testing/evidence/r17-v05-data-readiness-20270102/templates/arbitration-decisions.template.csv
+f0d97dd9b80013050f38be1d90a6ee0c402f4e2024d6fbf1972c1ca1f9e845ff  docs/testing/evidence/r17-v05-data-readiness-20270102/templates/listener-response.template.csv
+f6caa7afe3d0575a2ce0273954bc3a35ad257c1c8c3099406d7e8105ddc2ca1d  docs/testing/evidence/r17-v05-data-readiness-20270102/tools/adjudicate-reviews.mjs
+01e37d14eb4758a2d35cd1810116516829d598eb3b66ce83c33023d340616cad  docs/testing/evidence/r17-v05-data-readiness-20270102/tools/audit-readiness.mjs
+f29e2582bf1b8f4fbc4c67b5dab273e762c087ccc2cf93dbcd784dc95d74d82d  docs/testing/evidence/r17-v05-data-readiness-20270102/tools/build-listening-packet.mjs
+633bcbdd92585fd438592dfcbe181d7562cfc5f942e14753dbd6e2e50cec9e44  docs/testing/R17_V05_DATA_READINESS_AUDIT_20270102.md
+1b98fa76f3b7f02065558287f51a1d58f01db12893505f1ab276ae7b9cae20e0  docs/testing/R17_V05_LISTENING_PROTOCOL_20270102.md

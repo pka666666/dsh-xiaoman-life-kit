@@ -1,0 +1,854 @@
+{
+  "schema": "r17-v05.data-readiness-audit.v1",
+  "generatedAt": "2027-01-02T05:50:12.771Z",
+  "fixedRefs": {
+    "latestMaterialReport": "97df2f4fee6f6172238bf0424227223bae11257e",
+    "windowsReport": "136382801f670335d798210fc445be0136987138",
+    "experimentPlan": "dc8236dcc07a5d983556d7629c601521afd68f4b",
+    "v1DataFreeze": "dbfd282b531c76f2461cf20a946e9ee14f59c155"
+  },
+  "fingerprints": {
+    "freeze": "85a1f63d796926974ada87c9b2b63731695ad4e605d2942dcae1110b495e8ca7",
+    "groupManifest": "12d85e6bccd33c77d1a859af2d89beb26e0bcc6f0b96f6918361042edd25f32c",
+    "blindInputs": "bc618c3f05b510fc177c0523e485089170dfb2fb35fe3b42a181c542b5a18e4b",
+    "licenseLedger": "a730a515da6d24dfa5fdacd6f3a6c2173b7d9fb39843e8f5b72aa57bd8ee0f56",
+    "blindTruthLocalOnly": "ffb4b451fe5519250bf815ea725c3e2fa7d03f5bc3a1a6242101867f2ae0d172",
+    "v1BlindTruthLocalOnly": "8b0078977d361df61116b2c3176d4fe922cd64c6fd25bfafe689eeb62988196d"
+  },
+  "counts": {
+    "freeze": {
+      "sourceGroups": 64,
+      "addedSourceGroups": 45,
+      "derivedInputs": 227,
+      "addedDerivedInputs": 126,
+      "addedRealSourceDerived": 94,
+      "addedControlledMixes": 32,
+      "controlledMixes": 86,
+      "realSourceDerived": 141,
+      "synthetic": 5,
+      "bySplit": {
+        "calibration": 101,
+        "test": 126
+      },
+      "byClass": {
+        "rain": {
+          "calibration": 6,
+          "test": 11,
+          "total": 17
+        },
+        "water": {
+          "calibration": 7,
+          "test": 8,
+          "total": 15
+        },
+        "speech": {
+          "calibration": 3,
+          "test": 4,
+          "total": 7
+        },
+        "mechanical": {
+          "calibration": 4,
+          "test": 4,
+          "total": 8
+        },
+        "music": {
+          "calibration": 6,
+          "test": 5,
+          "total": 11
+        },
+        "wind": {
+          "calibration": 2,
+          "test": 2,
+          "total": 4
+        },
+        "other": {
+          "calibration": 1,
+          "test": 1,
+          "total": 2
+        }
+      }
+    },
+    "actual": {
+      "sourceGroups": 64,
+      "derivedInputs": 227,
+      "truthRows": 227,
+      "licenseEntries": 143,
+      "bySplit": {
+        "calibration": 101,
+        "test": 126
+      },
+      "byClassGroups": {
+        "wind": {
+          "calibration": 2,
+          "test": 2
+        },
+        "rain": {
+          "calibration": 6,
+          "test": 11
+        },
+        "water": {
+          "calibration": 7,
+          "test": 8
+        },
+        "speech": {
+          "calibration": 3,
+          "test": 4
+        },
+        "mechanical": {
+          "calibration": 4,
+          "test": 4
+        },
+        "music": {
+          "calibration": 6,
+          "test": 5
+        },
+        "other": {
+          "calibration": 1,
+          "test": 1
+        }
+      }
+    },
+    "audio": {
+      "nearFullScaleRows": 25,
+      "hardClippedInt16Rows": 18,
+      "duplicateHashClusters": 1,
+      "shortClipsUnder9_5s": 13,
+      "durationBins": {
+        "under2s": 4,
+        "s2to6": 7,
+        "s6to9_5": 2,
+        "s9_5to9_9": 0,
+        "approx10s": 214
+      },
+      "shortClipIds": [
+        "B65ed6254e8",
+        "Be79ec2fd39",
+        "B5e1f2c409d",
+        "B46a5c6e830",
+        "Be1d54cf021",
+        "B1ff0ac807e",
+        "Bc434838f80",
+        "Be6e6507ac3",
+        "Bf182d3cc94",
+        "B0fe50eea9f",
+        "Bd9e0f98721",
+        "B100b2d6e25",
+        "B1bac2a844d"
+      ]
+    },
+    "domainOverlap": {
+      "crossSplitArchives": 2,
+      "crossSplitArtists": 5
+    },
+    "licenses": {
+      "Public domain": 8,
+      "CC BY-SA 4.0": 5,
+      "CC BY-SA 3.0": 1,
+      "CC BY 4.0": 7,
+      "CC0 1.0": 90,
+      "CC-BY 3.0": 15,
+      "CC-BY-SA 4.0": 12,
+      "CC-BY 4.0": 5
+    },
+    "truth": {
+      "recordingTypes": {
+        "real-source-derived": 141,
+        "real-controlled-mix": 86
+      },
+      "reviewStates": {
+        "reviewA": {
+          "pending-human-listener-1": 227
+        },
+        "reviewB": {
+          "not-assigned-second-listener": 227
+        },
+        "adjudication": {
+          "pending-two-listener-review": 227
+        }
+      },
+      "absentCells": 0,
+      "humanConfirmedRows": 0,
+      "musicGainTiers": {
+        "-18": 37,
+        "-24": 10,
+        "-30": 10,
+        "-6": 10,
+        "-12": 15
+      },
+      "shortInsertRows": 22,
+      "constructiveMusicRowsPendingReview": 82,
+      "vocabulary": [
+        "music",
+        "other",
+        "rain",
+        "speech",
+        "water",
+        "wind"
+      ],
+      "mechanicalLineageRows": 21,
+      "otherLabeledMechanicalLineage": 21
+    }
+  },
+  "checks": [
+    {
+      "id": "freeze-hash.groupManifest",
+      "status": "PASS",
+      "expected": "12d85e6bccd33c77d1a859af2d89beb26e0bcc6f0b96f6918361042edd25f32c",
+      "actual": "12d85e6bccd33c77d1a859af2d89beb26e0bcc6f0b96f6918361042edd25f32c"
+    },
+    {
+      "id": "freeze-hash.blindInputs",
+      "status": "PASS",
+      "expected": "bc618c3f05b510fc177c0523e485089170dfb2fb35fe3b42a181c542b5a18e4b",
+      "actual": "bc618c3f05b510fc177c0523e485089170dfb2fb35fe3b42a181c542b5a18e4b"
+    },
+    {
+      "id": "freeze-hash.licenseLedger",
+      "status": "PASS",
+      "expected": "a730a515da6d24dfa5fdacd6f3a6c2173b7d9fb39843e8f5b72aa57bd8ee0f56",
+      "actual": "a730a515da6d24dfa5fdacd6f3a6c2173b7d9fb39843e8f5b72aa57bd8ee0f56"
+    },
+    {
+      "id": "freeze-hash.blindTruthLocalOnly",
+      "status": "PASS",
+      "expected": "ffb4b451fe5519250bf815ea725c3e2fa7d03f5bc3a1a6242101867f2ae0d172",
+      "actual": "ffb4b451fe5519250bf815ea725c3e2fa7d03f5bc3a1a6242101867f2ae0d172"
+    },
+    {
+      "id": "counts.freeze-vs-actual",
+      "status": "PASS",
+      "mismatches": []
+    },
+    {
+      "id": "audio.sha256",
+      "status": "PASS",
+      "checked": 227,
+      "mismatches": 0
+    },
+    {
+      "id": "audio.format",
+      "status": "PASS",
+      "bad": 0
+    },
+    {
+      "id": "audio.levels-recompute",
+      "status": "PASS",
+      "mismatches": 0
+    },
+    {
+      "id": "audio.full-scale",
+      "status": "WARN",
+      "nearFullScaleGteMinus0_05dB": 25,
+      "hardClippedInt16Rows": 18,
+      "historicalClaim": 25
+    },
+    {
+      "id": "audio.duplicate-content",
+      "status": "WARN",
+      "clusters": 1
+    },
+    {
+      "id": "audio.short-clips",
+      "status": "WARN",
+      "count": 13
+    },
+    {
+      "id": "groups.schema-unique",
+      "status": "PASS",
+      "problems": 0
+    },
+    {
+      "id": "groups.source-hash-cross-group",
+      "status": "PASS",
+      "overlaps": 0
+    },
+    {
+      "id": "license.group-coverage",
+      "status": "PASS",
+      "groupsWithoutLicense": []
+    },
+    {
+      "id": "license.fields",
+      "status": "WARN",
+      "problems": 0,
+      "attributionRequired": 45,
+      "attributionTextMissing": 13,
+      "evidenceMissing": 0,
+      "licenseUrlMissing": 8
+    },
+    {
+      "id": "license.music-rights",
+      "status": "PASS",
+      "licenses": [
+        "Public domain",
+        "CC0 1.0"
+      ]
+    },
+    {
+      "id": "truth.id-set",
+      "status": "PASS",
+      "missingTruth": 0,
+      "extraTruth": 0
+    },
+    {
+      "id": "truth.split-consistency",
+      "status": "PASS",
+      "mismatches": 0
+    },
+    {
+      "id": "truth.lineage-isolation",
+      "status": "PASS",
+      "missingGroups": 0,
+      "crossSplit": 0
+    },
+    {
+      "id": "truth.value-domain",
+      "status": "PASS",
+      "invalidCells": 0,
+      "vocabInconsistentRows": 0,
+      "vocabulary": [
+        "music",
+        "other",
+        "rain",
+        "speech",
+        "water",
+        "wind"
+      ]
+    },
+    {
+      "id": "truth.label-taxonomy",
+      "status": "BLOCKED",
+      "frozenTruthVocabulary": [
+        "music",
+        "other",
+        "rain",
+        "speech",
+        "water",
+        "wind"
+      ],
+      "evaluatorVocabulary": [
+        "wind",
+        "rain",
+        "water",
+        "speech",
+        "mechanical",
+        "music"
+      ],
+      "mechanicalLineageRows": 21,
+      "mechanicalKeyPresent": 0,
+      "otherLabeledMechanicalLineage": 21
+    },
+    {
+      "id": "truth.human-review",
+      "status": "BLOCKED",
+      "humanConfirmedRows": 0,
+      "absentCells": 0,
+      "reviewStates": {
+        "reviewA": {
+          "pending-human-listener-1": 227
+        },
+        "reviewB": {
+          "not-assigned-second-listener": 227
+        },
+        "adjudication": {
+          "pending-two-listener-review": 227
+        }
+      }
+    },
+    {
+      "id": "base.v1-preservation",
+      "status": "PASS",
+      "v1Inputs": 101,
+      "missingInputs": 0,
+      "changedInputs": 0,
+      "v1Groups": 19,
+      "missingGroups": 0,
+      "changedGroups": 0
+    },
+    {
+      "id": "base.v1-truth-hash",
+      "status": "PASS",
+      "expectedFromWinReport": "8b0078977d361df61116b2c3176d4fe922cd64c6fd25bfafe689eeb62988196d"
+    },
+    {
+      "id": "anonymization.public-json-truth-leak",
+      "status": "PASS",
+      "scannedFiles": 4,
+      "leaks": [],
+      "leakCount": 0
+    }
+  ],
+  "findings": [
+    {
+      "severity": "MAJOR",
+      "area": "audio-quality",
+      "message": "25 inputs at/near 0 dBFS full scale (known v1 defect; preserve frozen files; assess before scoring)",
+      "count": 25
+    },
+    {
+      "severity": "MAJOR",
+      "area": "duplicates",
+      "message": "1 byte-identical audio cluster(s); includes the two v1 mixes that contain no music stem (quarantine before metrics; do not rewrite frozen evidence)",
+      "clusters": 1
+    },
+    {
+      "severity": "MINOR",
+      "area": "audio-quality",
+      "message": "13 inputs shorter than 9.5 s; runner handles partial windows, but they deviate from the 10 s target and should be disclosed",
+      "count": 13
+    },
+    {
+      "severity": "MINOR",
+      "area": "derivation",
+      "message": "28 source URL(s) referenced by multiple group ids; verify intentional multi-file collection vs duplicate group",
+      "sample": [
+        {
+          "url": "https://opengameart.org/sites/default/files/stream-waterfall.zip",
+          "groups": [
+            "G-W06",
+            "G-W07"
+          ]
+        },
+        {
+          "url": "https://opengameart.org/sites/default/files/stream-waterfall.zip",
+          "groups": [
+            "G-W06",
+            "G-W07"
+          ]
+        },
+        {
+          "url": "https://opengameart.org/sites/default/files/stream-waterfall.zip",
+          "groups": [
+            "G-W06",
+            "G-W07"
+          ]
+        },
+        {
+          "url": "https://opengameart.org/sites/default/files/australwaves_cc0_ambience_pack.zip",
+          "groups": [
+            "G-R14",
+            "G-W14"
+          ]
+        },
+        {
+          "url": "https://opengameart.org/sites/default/files/australwaves_cc0_ambience_pack.zip",
+          "groups": [
+            "G-R14",
+            "G-W15"
+          ]
+        }
+      ]
+    },
+    {
+      "severity": "MAJOR",
+      "area": "isolation-domain",
+      "message": "2 archive URL(s) and 5 artist(s)/uploader(s) appear in both calibration and test. File hashes and group ids do not cross, but author/session/collection-domain independence is incomplete; owner must explicitly accept different recordings from same source domain or re-split before formal test.",
+      "archives": [
+        {
+          "url": "https://opengameart.org/sites/default/files/ambient%20machinery%202.zip",
+          "groups": [
+            "G-M12",
+            "G-M13",
+            "G-M14"
+          ],
+          "splits": [
+            "calibration",
+            "test"
+          ]
+        },
+        {
+          "url": "https://opengameart.org/sites/default/files/Voiceover%20Pack.zip",
+          "groups": [
+            "G-S09",
+            "G-S10"
+          ],
+          "splits": [
+            "test",
+            "calibration"
+          ]
+        }
+      ],
+      "artists": [
+        {
+          "artist": "ezwa",
+          "splits": [
+            "test",
+            "calibration"
+          ],
+          "groups": [
+            "G-R03",
+            "G-R05",
+            "G-R04"
+          ]
+        },
+        {
+          "artist": "Gravity Sound",
+          "splits": [
+            "calibration",
+            "test"
+          ],
+          "groups": [
+            "G-W01",
+            "G-W04",
+            "G-M01",
+            "G-W02",
+            "G-W03"
+          ]
+        },
+        {
+          "artist": "Nicholas Moreau",
+          "splits": [
+            "calibration",
+            "test"
+          ],
+          "groups": [
+            "G-S01",
+            "G-S06"
+          ]
+        },
+        {
+          "artist": "Dr. Richard Boulanger / OLPC archive (submitted by bart)",
+          "splits": [
+            "calibration",
+            "test"
+          ],
+          "groups": [
+            "G-M12",
+            "G-M14",
+            "G-M13"
+          ]
+        },
+        {
+          "artist": "Kenney (Voiceover Pack)",
+          "splits": [
+            "test",
+            "calibration"
+          ],
+          "groups": [
+            "G-S09",
+            "G-S10"
+          ]
+        }
+      ]
+    },
+    {
+      "severity": "MAJOR",
+      "area": "license",
+      "message": "13 attribution-required entries lack attributionText"
+    },
+    {
+      "severity": "MINOR",
+      "area": "license",
+      "message": "8 entries lack licenseUrl (historical v1 entries; descUrl/terms retained; do not backfill silently in frozen file)"
+    },
+    {
+      "severity": "MINOR",
+      "area": "license-schema",
+      "message": "143/143 attributionRequired values are strings (\"true\"/\"false\"), not booleans; normalize in a future schema version, preserve frozen file for now"
+    },
+    {
+      "severity": "MINOR",
+      "area": "license-schema",
+      "message": "license naming not normalized (\"CC BY 4.0\" vs \"CC-BY 4.0\", \"CC BY-SA\" vs \"CC-BY-SA\"); normalize in future ledger version for automated checks"
+    },
+    {
+      "severity": "BLOCKER",
+      "area": "interface",
+      "message": "label vocabulary divergence: frozen truth uses [music,other,rain,speech,water,wind] while pinned evaluator expects [wind,rain,water,speech,mechanical,music]; 21 mechanical-lineage rows are encoded as \"other\". Requires explicit taxonomy decision; do not silently alias because \"other\" also contains non-mechanical material."
+    },
+    {
+      "severity": "BLOCKER",
+      "area": "human-review",
+      "message": "0/227 rows have completed two-listener review and adjudication; all labels remain constructive/pending; no formal blind-test metric is valid"
+    },
+    {
+      "severity": "BLOCKER",
+      "area": "label-support",
+      "message": "0 verified absent labels across all classes; precision/calibration thresholds cannot be fitted without converting uncertainty into negatives (forbidden)"
+    },
+    {
+      "severity": "MAJOR",
+      "area": "sample-gap",
+      "message": "no -36 dB music-to-background tier exists; plan B2 lists -6/-12/-18/-24/-30/-36"
+    },
+    {
+      "severity": "BLOCKER",
+      "area": "sample-gap",
+      "message": "wind: 2/12 calibration groups and 2/30 test groups (short 10/28)"
+    },
+    {
+      "severity": "BLOCKER",
+      "area": "sample-gap",
+      "message": "rain: 6/12 calibration groups and 11/30 test groups (short 6/19)"
+    },
+    {
+      "severity": "BLOCKER",
+      "area": "sample-gap",
+      "message": "water: 7/12 calibration groups and 8/30 test groups (short 5/22)"
+    },
+    {
+      "severity": "BLOCKER",
+      "area": "sample-gap",
+      "message": "speech: 3/12 calibration groups and 4/30 test groups (short 9/26)"
+    },
+    {
+      "severity": "BLOCKER",
+      "area": "sample-gap",
+      "message": "mechanical: 4/12 calibration groups and 4/30 test groups (short 8/26)"
+    },
+    {
+      "severity": "BLOCKER",
+      "area": "sample-gap",
+      "message": "music: 6/12 calibration groups and 5/30 test groups (short 6/25)"
+    },
+    {
+      "severity": "INFO",
+      "area": "sample-gap",
+      "message": "other/catch-all has 1 calibration and 1 test groups; B2 numeric minima target the six detection classes, so no 12/30 quota is auto-applied until owner confirms other scope"
+    },
+    {
+      "severity": "BLOCKER",
+      "area": "interface",
+      "message": "v2 truth/input manifests are not directly compatible with the pinned runner/evaluator; adapter and unknown-masking semantics required before any metric run"
+    }
+  ],
+  "gaps": {
+    "groupTargets": {
+      "wind": {
+        "calibration": {
+          "have": 2,
+          "target": 12,
+          "short": 10
+        },
+        "test": {
+          "have": 2,
+          "target": 30,
+          "short": 28
+        }
+      },
+      "rain": {
+        "calibration": {
+          "have": 6,
+          "target": 12,
+          "short": 6
+        },
+        "test": {
+          "have": 11,
+          "target": 30,
+          "short": 19
+        }
+      },
+      "water": {
+        "calibration": {
+          "have": 7,
+          "target": 12,
+          "short": 5
+        },
+        "test": {
+          "have": 8,
+          "target": 30,
+          "short": 22
+        }
+      },
+      "speech": {
+        "calibration": {
+          "have": 3,
+          "target": 12,
+          "short": 9
+        },
+        "test": {
+          "have": 4,
+          "target": 30,
+          "short": 26
+        }
+      },
+      "mechanical": {
+        "calibration": {
+          "have": 4,
+          "target": 12,
+          "short": 8
+        },
+        "test": {
+          "have": 4,
+          "target": 30,
+          "short": 26
+        }
+      },
+      "music": {
+        "calibration": {
+          "have": 6,
+          "target": 12,
+          "short": 6
+        },
+        "test": {
+          "have": 5,
+          "target": 30,
+          "short": 25
+        }
+      },
+      "other": {
+        "calibration": {
+          "have": 1,
+          "target": null
+        },
+        "test": {
+          "have": 1,
+          "target": null
+        },
+        "note": "catch-all; B2 12/30 minima apply to six detection classes pending taxonomy decision"
+      }
+    },
+    "controlledMixUniquePairPerTier": {
+      "all": {
+        "-18": 23,
+        "-24": 10,
+        "-30": 10,
+        "-6": 10,
+        "-12": 14
+      },
+      "calibration": {
+        "-6": 10,
+        "-12": 14,
+        "-18": 10
+      },
+      "test": {
+        "-18": 13,
+        "-24": 10,
+        "-30": 10
+      }
+    },
+    "controlledMixTargetPerTier": {
+      "independentPairsPerTier": 60,
+      "plannedTiersDb": [
+        -6,
+        -12,
+        -18,
+        -24,
+        -30,
+        -36
+      ],
+      "note": "unique source-pair per gain tier; repeated windows of the same pair are not independent N. Task card B2 target wording applies to the formal test matrix; owner must confirm split allocation."
+    },
+    "verifiedNoMusicGroups": {
+      "have": 0,
+      "targetTestGroups": 30
+    },
+    "musicPositiveCombinationsTest": {
+      "constructiveOnly": true,
+      "verifiedByHuman": 0,
+      "target": 60
+    }
+  },
+  "interfaceCompatibility": {
+    "pinnedCandidateCommit": "a8f86219a4c9a31839b541a5dac46c6b242206c7",
+    "runnerChunkManifest": {
+      "expectedSchema": "h05-r5.blind-input.v1",
+      "topKeys": [
+        "schema",
+        "note?",
+        "rows"
+      ],
+      "rowKeys": [
+        "blindId",
+        "file",
+        "sha256",
+        "durationMs"
+      ],
+      "v2DirectlyAccepted": false,
+      "reason": "v2 file uses schema h05-r6-data.blind-inputs.v2, top key \"inputs\", 6 row keys (adds split/rmsDbfs/peakDbfs); needs local adaptation and WAV-derived durationMs."
+    },
+    "pilotOrchestrator": {
+      "file": "tools/run-blind-pilot.mjs @1363828",
+      "blockersFor227": [
+        "hard-codes inputs.length === 101",
+        "hard-codes exact 6-key row allowlist (matches v2 keys, but count guard fails)",
+        "chunk size <=32 planned calls/worker and 1-thread budget remain reusable"
+      ]
+    },
+    "evaluatorTruth": {
+      "expectedRowKeys": [
+        "blindId",
+        "split",
+        "expectedLabels[]",
+        "scenario"
+      ],
+      "optionalKeys": [
+        "musicToBackgroundDb"
+      ],
+      "v2DirectlyAccepted": false,
+      "missingFields": [
+        "expectedLabels",
+        "scenario"
+      ],
+      "semanticBlocker": "evaluate-blind.mjs/independent-recompute.py treat expectedLabels membership as binary truth and every unlisted class as negative; v2 classTruth is tri-state with 0 verified absent and all rows pending. An adapter that omits uncertain labels would silently count unknown as negative and is forbidden.",
+      "taxonomyBlocker": "frozen truth keys are wind/rain/water/speech/music/other; evaluator GROUPS are wind/rain/water/speech/mechanical/music. Mechanical source groups (and possibly non-mechanical \"other\" material) require an explicit owner taxonomy decision and a versioned mapping; do not hard-code other=mechanical."
+    },
+    "scoreQcTool": {
+      "file": "tools/analyze_scores.py @1363828",
+      "compatible": true,
+      "note": "reads blind-inputs and frozen scores only, never truth; reusable for structural/descriptive QC, not metrics."
+    },
+    "requiredBeforeMetrics": [
+      "two-listener review + arbitration producing confirmed present and verified-absent labels (or explicit per-class unknown masking in a NEW evaluator)",
+      "scenario mapping from recordingType/construction metadata (real-source-derived / real-controlled-mix / equal-gain-cross-mix / short-insert)",
+      "quarantine of defective mixes and full-scale quality decisions",
+      "new frozen data version; do not rewrite v2 freeze or reuse locked test scores as independent confirmation after label changes"
+    ],
+    "syntheticProbe": {
+      "v2TruthRow": "REJECTED truth-labels-invalid (expectedLabels missing) — same code path as interface-compatibility.json @1363828",
+      "adaptedRunnerRow": "ACCEPTED shape {blindId,file,sha256,durationMs} (synthetic only; no real audio/truth used)"
+    }
+  },
+  "overall": {
+    "readiness": "INSUFFICIENT",
+    "formalBlindTest": "NO-GO",
+    "blockers": 10,
+    "statement": "Data quality review completed without model runs or human listening. Formal blind test, threshold fitting and metric evaluation remain blocked by: incomplete two-listener adjudication, zero verified negatives, source-group shortfalls vs B2, known defective mixes/full-scale audio, and evaluator schema/semantic incompatibility. Historical frozen evidence is preserved; no old file was modified.",
+    "necessaryConditions": [
+      "Complete independent reviewA/reviewB for all 227 rows by two real listeners and arbitration; keep uncertain when criteria for verified absent are unmet.",
+      "Quarantine (do not delete/rewrite) the two no-music rendered mixes and assess/re-derive the 25 full-scale rows in a new data version/freeze.",
+      "Reach B2 minimum group/pair targets or obtain explicit owner-approved revised targets; do not silently lower N.",
+      "Ship reviewed truth v3 with expectedLabels/scenario adapter or a new unknown-masking evaluator; re-freeze and re-run only on newly locked scores.",
+      "Verify license attribution packaging for redistribution if ever shared beyond local isolated use."
+    ]
+  },
+  "qualityIssueIds": {
+    "fullScale": [
+      "Bfc72710ffa",
+      "Be79ec2fd39",
+      "B62e451dfdb",
+      "B4966d3fdb9",
+      "Bc6445c9a47",
+      "B1308bf869b",
+      "B2f02da4627",
+      "Be862d0c5cf",
+      "Bc434838f80",
+      "Be6e6507ac3",
+      "Bf182d3cc94",
+      "B0fe50eea9f",
+      "B4a866cf38a",
+      "B7c4ae13c0a",
+      "B84a36d0f54",
+      "Bce0f5a96df",
+      "B3122c2763f",
+      "B915b6dc65b",
+      "B5e1fa1dc16",
+      "B022f7ba765",
+      "B0a458fafcb",
+      "B6457f3db94",
+      "Bbb3f1630c2",
+      "Bdd891f6d2a",
+      "Bb6edba7dd2"
+    ],
+    "duplicateClusters": [
+      {
+        "sha256": "27e1557520d370f3345624608a28e747268fccafa5119a4291e9bd438139221e",
+        "blindIds": [
+          "Be79ec2fd39",
+          "Bf182d3cc94",
+          "B0fe50eea9f"
+        ]
+      }
+    ]
+  }
+}
