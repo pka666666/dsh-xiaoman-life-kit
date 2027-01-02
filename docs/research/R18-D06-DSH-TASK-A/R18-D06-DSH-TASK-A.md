@@ -128,7 +128,7 @@
 - 44 场景 shadow 重放为派生探针，并对非 D11 场景采用“等待匹配 `tool/call` 后登记观察”的排队重放以模拟真实时序（原 R16 夹具先登记后发 tool/call）；D11 保留提前回执反例。原探针未改并单独复验默认关闭行为；真实宿主与离线测试另行覆盖正确时序。
 - Linux 全量测试仍有 2 个与 Windows 路径相关的既有基线失败；Windows CI 结果以 PR 检查记录为准。
 - 未修改 `management/status`；未发 PR 评论、未 @ 用户、未请求 reviewer、未发邮件；未合并、未部署、未升级生产 DSH。
-- PR 链接、候选固定提交 SHA 与 Windows CI 最终结论以交付回执及 GitHub PR 检查记录为准。
+- 隔离 Draft PR：https://github.com/pka666666/dsh-xiaoman-life-kit/pull/84 （base 为 PR #76 的隔离基线分支 `codex/r15-d06-task-evidence-r2-20270101`，基线提交 `c7df01cfa42c6daee4b0750f3b48dd66b392c4f8`）；候选固定提交 SHA 与 Windows CI 最终结论以交付回执及 GitHub PR #84 检查记录为准。
 
 ## 6. 证据与探针清单
 
