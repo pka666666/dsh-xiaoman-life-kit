@@ -77,6 +77,7 @@ test('群聊主动插话：小时额度、档位与兴趣触发模式都已接�
 async function loadBystander() {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'xiaoman-bystander-'))
   fs.copyFileSync(path.join(repoRoot, 'overlay/dsh-onebot-qq/lib/bystander.js'), path.join(dir, 'bystander.js'))
+  fs.copyFileSync(path.join(repoRoot, 'overlay/dsh-onebot-qq/lib/group-topic.js'), path.join(dir, 'group-topic.js'))
   fs.writeFileSync(path.join(dir, 'chat.js'), [
     'export const formatClock = t => { const d = new Date(t * 1000); return String(d.getUTCHours()).padStart(2, "0") + ":" + String(d.getUTCMinutes()).padStart(2, "0"); };',
     'export const indentPlainBody = s => String(s).split("\\n").map(line => "　　" + line).join("\\n");',

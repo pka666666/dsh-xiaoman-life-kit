@@ -46,6 +46,13 @@ export async function loadChatBridge({ libDir = onebotLib } = {}) {
     napcatApiListing: '() => ({})',
     checkNapcatAction: '() => undefined',
     checkNapcatParamPaths: 'async () => undefined',
+    buildChatId: "(kind, target) => kind === 'private' ? 'private:' + target : 'group:' + target",
+    splitChatId: "chatId => { const s = String(chatId); const i = s.indexOf(':'); return i > 0 ? { kind: s.slice(0, i), target: s.slice(i + 1) } : { kind: 'private', target: s } }",
+    classifyUserRole: "(userId, adminUsers = []) => (adminUsers || []).map(String).includes(String(userId)) ? 'admin' : 'member'",
+    resolveNoticeText: '(value, fallback) => typeof value === "string" ? value : fallback',
+    STEER_ACCEPTED_NOTICE: '"已作为补充指令提交给当前任务，模型将在下一步读取。"',
+    resolveInterestTopics: "(config, profile) => ({ interestOnly: config?.bystanderInterestOnly === true, topics: Array.isArray(profile?.normal) ? profile.normal : (Array.isArray(config?.bystanderTopics) ? config.bystanderTopics : []), highTopics: Array.isArray(profile?.high) ? profile.high : (Array.isArray(config?.bystanderHighTopics) ? config.bystanderHighTopics : []) })",
+    BYSTANDER_DEFAULTS: '({ enabled: false, capacity: 50, topics: [], highTopics: [], interestOnly: false, cooldownMinutes: 45, dailyLimit: 20, hourlyHighLimit: 0, hourlyNormalLimit: 0 })',
   }
   const groupTopicChatStub = 'data:text/javascript,' + encodeURIComponent([
     'export function formatClock(seconds) { const sec = Number(seconds); const date = Number.isFinite(sec) && sec > 0 ? new Date(sec * 1000) : new Date(); return String(date.getHours()).padStart(2, "0") + ":" + String(date.getMinutes()).padStart(2, "0") }',

@@ -9,6 +9,7 @@ import { fileToBase64 } from './media.js';
 import { describeError } from './errors.js';
 import { failureRefSuffix, isFailureRef } from './ref.js';
 import { resolveNoticeText } from './notices.js';
+import { escapeEnvelopeText } from './group-topic.js';
 /** The routed command table. Row order = the /help line order inside each
  * group (the router matches by name, so ordering is routing-neutral). */
 export const COMMANDS = [
@@ -262,14 +263,18 @@ async function handleSteerCommand(ctx, chatId, arg, sender) {
     const raw = arg.trim();
     let text = '';
     if (raw !== '') {
+        // 管理员 /steer 也是不可信正文进入框架信封：尖括号/直引号统一转义，
+        // 两种 promptStyle 都不能从正文伪造 </user_message>、<user_message ...>
+        // 或 mid="..." 属性；plain 的换行缩进仍由 chat.wrapPlainMessage 负责。
+        const safe = escapeEnvelopeText(raw, { quotes: true });
         if (ctx.config.promptStyle === 'plain') {
             const header = splitChatId(chatId).kind === 'group'
                 ? buildPlainGroupHeader(sender.nickname, sender.userId, false, 'admin', false, 0)
                 : buildPlainDirectHeader(sender.nickname, sender.userId, 0);
-            text = wrapPlainMessage(header, raw);
+            text = wrapPlainMessage(header, safe);
         }
         else {
-            text = wrapUserMessage(raw, sender.userId, sender.nickname);
+            text = wrapUserMessage(safe, sender.userId, sender.nickname);
         }
     }
     const chat = ctx.getChat(chatId);

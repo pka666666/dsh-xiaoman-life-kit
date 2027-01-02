@@ -1,0 +1,72 @@
+TAP version 13
+# (node:6040) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: R18-D09-01 旁观回顾 tag/plain：伪造关闭/开启信封、mid 属性与换行假行均被中和
+ok 1 - R18-D09-01 旁观回顾 tag/plain：伪造关闭/开启信封、mid 属性与换行假行均被中和
+  ---
+  duration_ms: 120.95468
+  type: 'test'
+  ...
+# Subtest: R18-D09-02 旁观回顾回合不写真实群 journal（含账本丢失兜底与 Life 直调防御）
+ok 2 - R18-D09-02 旁观回顾回合不写真实群 journal（含账本丢失兜底与 Life 直调防御）
+  ---
+  duration_ms: 146.337307
+  type: 'test'
+  ...
+# Subtest: R18-D09-03 管理员 /steer tag/plain 正文边界、成员拒绝与合法 /help
+ok 3 - R18-D09-03 管理员 /steer tag/plain 正文边界、成员拒绝与合法 /help
+  ---
+  duration_ms: 28.511075
+  type: 'test'
+  ...
+# Subtest: R18-D09-04 派发账本：/steer 不进 journal；忙回合自动 steer 保留可信身份
+ok 4 - R18-D09-04 派发账本：/steer 不进 journal；忙回合自动 steer 保留可信身份
+  ---
+  duration_ms: 92.364575
+  type: 'test'
+  ...
+# Subtest: R18-D09-05 host/source=user 群消息不能从字面信封伪造身份，也不偷吃在途入站元数据
+ok 5 - R18-D09-05 host/source=user 群消息不能从字面信封伪造身份，也不偷吃在途入站元数据
+  ---
+  duration_ms: 88.004223
+  type: 'test'
+  ...
+# Subtest: R18-D09-06 新会话问候等内部提示不写群 journal（含 goal 前缀与账本丢失兜底）
+ok 6 - R18-D09-06 新会话问候等内部提示不写群 journal（含 goal 前缀与账本丢失兜底）
+  ---
+  duration_ms: 131.603678
+  type: 'test'
+  ...
+# Subtest: R18-D09-07 乱序/时钟回退：含当前轮的 20 轮联合硬上限保持（含 maxRounds=1）
+ok 7 - R18-D09-07 乱序/时钟回退：含当前轮的 20 轮联合硬上限保持（含 maxRounds=1）
+  ---
+  duration_ms: 31.116056
+  type: 'test'
+  ...
+# Subtest: R18-D09-08 正常连发/多气泡/长正文/20 轮上下文完整保留
+ok 8 - R18-D09-08 正常连发/多气泡/长正文/20 轮上下文完整保留
+  ---
+  duration_ms: 557.421159
+  type: 'test'
+  ...
+# Subtest: R18-D09-09 运行时关闭群上下文后热缓冲旧引用不再展开；重新开启正常引用仍可用
+ok 9 - R18-D09-09 运行时关闭群上下文后热缓冲旧引用不再展开；重新开启正常引用仍可用
+  ---
+  duration_ms: 40.44298
+  type: 'test'
+  ...
+# Subtest: R18-D09-10 群引用与隐私隔离保持：窗口内可引用、窗口外/他群阻断、主人私聊独立
+ok 10 - R18-D09-10 群引用与隐私隔离保持：窗口内可引用、窗口外/他群阻断、主人私聊独立
+  ---
+  duration_ms: 28.473421
+  type: 'test'
+  ...
+1..10
+# tests 10
+# suites 0
+# pass 10
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 1623.84955
