@@ -44,7 +44,7 @@ export function normalizeTopicText(raw, maxChars = 600) {
 
 /**
  * 统一不可信正文的信封安全转义：尖括号替换为不可闭合边界的全角字符；
- * quotes=true 时同时替换直引号（用于旁观回顾、/steer 等外层含属性的可信
+ * quotes=true 时同时替换直引号（用于旁观回顾等外层含属性/行边界的可信
  * 信封正文，避免正文里出现 mid="..." 之类可被文本解析误认的片段）；
  * collapse=true 时把换行/控制行分隔符折叠为单空格（防止伪造额外回顾行）。
  */

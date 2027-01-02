@@ -1,0 +1,90 @@
+{
+  "task": "R20-D09-CONTEXT-R4",
+  "baseline": {
+    "pr": 85,
+    "commit": "bf3e7536049b8c5e750109740dbefd0c1fc0bc1c",
+    "branch": "codex/r18-d09-context-r3-20270102",
+    "tree": "386aea2ccd8ca065604f7696ba4c30e4242227eb"
+  },
+  "independent_report": {
+    "commit": "fb2a59cc018196e117b000c4f5bb2c588c92b016",
+    "branch": "codex/r19-v09-context-r3-20270102"
+  },
+  "candidate": {
+    "branch": "codex/r20-d09-context-r4-20270102",
+    "code_commit": "6e8c92698841d8edc085b7262da84c1fa12fa32a",
+    "pr": 89
+  },
+  "upstream_archives": {
+    "dsh-dafeiyu-life@2.8.7": {
+      "sha256": "c7d3a617d450776254d546051e471721d45ef1eb1a277c1439e0c8f9fb357b87"
+    },
+    "dsh-onebot-qq@0.12.1": {
+      "sha256": "6d7ca869d77ffda63c2eb1f014ee807a3944def36bc666938e5a9d8fc600aad3"
+    }
+  },
+  "probes": {
+    "r15-v09-context-verify.mjs": {
+      "sha256": "ba79f90445023ddb733478ffe528a3ba900a659247f27218d776e7ab3ae05076"
+    },
+    "r17-v09-context-r2-verify.mjs": {
+      "sha256": "08bd24b149b7fbb89442e1a7bff9428f54f96f7b079fadb2bb3bc3e129b8982d"
+    },
+    "r19-v09-context-r3-verify.mjs": {
+      "sha256": "a938b9448fe9a7cd12a01ab5f8673a65dd0db6cbc40706fd736c42b19e997924"
+    },
+    "r20-d09-group-context-r4.test.mjs": {
+      "sha256": "d1af14ef9f12dafa533e57154ced142e3d3867b86c1878b75417420237055024"
+    }
+  },
+  "changed_files": {
+    "overlay/dsh-onebot-qq/lib/bridge.js": {
+      "bytes": 171975,
+      "sha256": "6d3cc88d8e1af965b515256e053208ba8a783a34f8e90cc7c135c9b827d67485",
+      "git_blob": "7e81e7e0e8ac0c8afaabcc8479a88843d23001ae"
+    },
+    "overlay/dsh-onebot-qq/lib/commands.js": {
+      "bytes": 74183,
+      "sha256": "eed32372a2dc79ec625decfeafa0a6883e641de5bb9890ad8f37346a6d2210c3",
+      "git_blob": "c36f4a6a5937d4efcd260aa011ea736db45d74bc"
+    },
+    "overlay/dsh-onebot-qq/lib/group-topic.js": {
+      "bytes": 19179,
+      "sha256": "df889bf3708eec86606b20389b01a21e2a40e9aa8015b0fd9cdc89b1bec0689f",
+      "git_blob": "0b35f931cd7ad52eab47137a0167c0d576c39693"
+    },
+    "patches/dsh-onebot-qq-final-sync.patch": {
+      "bytes": 113213,
+      "sha256": "08a613e96c6a02785632e6bb4e6d411ae516bac08b95e1c7def7a91c818aef6e",
+      "git_blob": "f426ddeb55805dbae1677a2a88e14ab2b5e85a29"
+    },
+    "test/r20-d09-group-context-r4.test.mjs": {
+      "bytes": 6737,
+      "sha256": "d1af14ef9f12dafa533e57154ced142e3d3867b86c1878b75417420237055024",
+      "git_blob": "cad37520e47430dab56c8abca6f3698edaf273a6"
+    }
+  },
+  "baseline_blobs": {
+    "overlay/dsh-onebot-qq/lib/bridge.js": "98f32ceb2bf30789e05068867e2c9d60d24c2a5f",
+    "overlay/dsh-onebot-qq/lib/commands.js": "f8a9554cbf5cd49689e953c170f92bcdf3773221",
+    "overlay/dsh-onebot-qq/lib/group-topic.js": "fbe3e3eefca4547cf4f19bec20454947c9c49c2c",
+    "patches/dsh-onebot-qq-final-sync.patch": "2c47be8a101b1b3346b99e89289d63b3241c6a6c"
+  },
+  "results": {
+    "r15_candidate": "27/27 PASS",
+    "r17_candidate": "27/27 PASS",
+    "r19_ind_baseline": "9/12 PASS (FAIL R19-IND-04/05/06)",
+    "r19_ind_candidate": "12/12 PASS",
+    "r20_regression_tests": "4/4 PASS",
+    "check_all_local_windows_node22": "514/514 PASS (77 test files)",
+    "patch_coverage": "PASS (life 53 + onebot 36)",
+    "patch_apply_ast": "PASS (440 nodes / 1109 edges / unresolved 0)",
+    "ast_verify": "PASS",
+    "windows_ci": {
+      "run_url": "https://github.com/pka666666/dsh-xiaoman-life-kit/actions/runs/53281321987",
+      "conclusion": "success"
+    }
+  },
+  "networkCalls": 0,
+  "modelCalls": 0
+}

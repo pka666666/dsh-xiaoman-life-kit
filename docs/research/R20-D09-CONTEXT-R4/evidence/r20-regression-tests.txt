@@ -1,0 +1,36 @@
+TAP version 13
+# (node:28528) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: R20-D09-01 /steer 结构化 source 元数据跨重启保留：账本丢失后重放不落 journal
+ok 1 - R20-D09-01 /steer 结构化 source 元数据跨重启保留：账本丢失后重放不落 journal
+  ---
+  duration_ms: 199.0102
+  type: 'test'
+  ...
+# Subtest: R20-D09-02 /steer 宿主事件重复投递：账本首次消费后重复事件仍不写 journal
+ok 2 - R20-D09-02 /steer 宿主事件重复投递：账本首次消费后重复事件仍不写 journal
+  ---
+  duration_ms: 315.4049
+  type: 'test'
+  ...
+# Subtest: R20-D09-03 /steer 账本被 8 条后续派发挤出后，宿主事件仍按结构化来源判为非群友轮
+ok 3 - R20-D09-03 /steer 账本被 8 条后续派发挤出后，宿主事件仍按结构化来源判为非群友轮
+  ---
+  duration_ms: 125.3814
+  type: 'test'
+  ...
+# Subtest: R20-D09-04 管理员 /steer 保留引号与代码内容，尖括号仍转义且不能伪造标签/身份
+ok 4 - R20-D09-04 管理员 /steer 保留引号与代码内容，尖括号仍转义且不能伪造标签/身份
+  ---
+  duration_ms: 152.6623
+  type: 'test'
+  ...
+1..4
+# tests 4
+# suites 0
+# pass 4
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 928.2808

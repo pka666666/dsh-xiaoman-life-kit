@@ -61,6 +61,7 @@ index ce63126..36bb95b 100644
                  sendOptions.expectedAccountId = task.accountId;
              const ids = await this.sendToChat(chatId, this._notificationText(task), sendOptions);
 diff --git a/lib/bridge.js b/lib/bridge.js
+index 67eb2f9..7e81e7e 100644
 --- a/lib/bridge.js
 +++ b/lib/bridge.js
 @@ -7,7 +7,7 @@
@@ -178,7 +179,7 @@ diff --git a/lib/bridge.js b/lib/bridge.js
              });
          }
          if (this.inboundQueue !== undefined)
-@@ -1022,8 +1045,27 @@ export class ChatBridge {
+@@ -1022,8 +1045,28 @@ export class ChatBridge {
              }
          }
          const final = this.prefixTurn(chatId, text);
@@ -191,13 +192,14 @@ diff --git a/lib/bridge.js b/lib/bridge.js
 +        // - 旁观回顾：非真实群友轮，绝不写群 journal；
 +        // - 问候等内部提示（recordTail=false）：内部轮，绝不写群 journal；
 +        // - /retry 等重新派发：按原入站文本归属（仍受正文转义与身份规则约束）。
-+        this._noteGroupDispatchMeta(chatId, final, isBystander
++        const dispatchMeta = isBystander
 +            ? { journalable: false, source: 'qq-bystander-review' }
 +            : (options?.message !== undefined
 +                ? { journalable: true, source: 'qq-group-inbound' }
 +                : (options?.recordTail === false
 +                    ? { journalable: false, source: 'internal-prompt' }
-+                    : { journalable: true, source: 'qq-group-inbound' })));
++                    : { journalable: true, source: 'qq-group-inbound' }));
++        this._noteGroupDispatchMeta(chatId, final, dispatchMeta);
          const fallback = this.chats.get(chatId)?.lastNickname ?? '';
          const chat = await this.ensureChat(chatId, nickname ?? fallback);
 +        // T04: reconcile the owner-private agreement tool with the current Life
@@ -206,7 +208,7 @@ diff --git a/lib/bridge.js b/lib/bridge.js
          if (nickname !== undefined && nickname !== '')
              chat.lastNickname = nickname;
          // 是否需要先回一句由主模型根据上下文自行决定：它若决定先说一声，
-@@ -1031,7 +1073,6 @@ export class ChatBridge {
+@@ -1031,7 +1074,6 @@ export class ChatBridge {
          // 机制立刻发出；插件不再另起一次“耗时评估”预发固定回执。
          // #58 旁观回合不是用户发言：不写 lastFollowup（/retry 基底不被旁听
          // 回顾文本顶掉）、不记尾巴、不触发标题同步；队列/interim/followup 照常。
@@ -214,7 +216,23 @@ diff --git a/lib/bridge.js b/lib/bridge.js
          if (isBystander) {
              this.proactiveTiers.set(chatId, options?.tier === 'high' ? 'high' : 'normal');
          }
-@@ -1082,15 +1123,23 @@ export class ChatBridge {
+@@ -1069,10 +1111,13 @@ export class ChatBridge {
+         }
+         // Plugin-originated user message: the session log attributes QQ inbound
+         // messages to this plugin's own producer-owned source kind, keeping them
+-        // distinguishable from host/web UI inputs.
++        // distinguishable from host/web UI inputs. The structured qqDispatch
++        // provenance rides the host message source, so it survives hot reload,
++        // restart and replay without relying on a volatile in-memory ledger or
++        // user-forgeable body markers.
+         const hostMessage = createUserMessage({
+             content: [{ type: 'text', text: final }],
+-            source: { kind: 'plugin:dsh-onebot' },
++            source: this._groupDispatchSource(dispatchMeta),
+         });
+         const tracker = this._agreementTurnTrackers?.get(chat.agent.ctx);
+         tracker?.clear();
+@@ -1082,15 +1127,23 @@ export class ChatBridge {
                  generation: this.deps.connection?.accountGeneration,
              }) : null;
          if (source && tracker) {
@@ -243,7 +261,7 @@ diff --git a/lib/bridge.js b/lib/bridge.js
          }
          try { chat.agent.followup(hostMessage); }
          catch (error) { tracker?.clear(); throw error; }
-@@ -1306,6 +1355,7 @@ export class ChatBridge {
+@@ -1306,6 +1359,7 @@ export class ChatBridge {
          const c = this.deps.config;
          return {
              enabled: c.groupTopicContextEnabled !== false,
@@ -251,7 +269,7 @@ diff --git a/lib/bridge.js b/lib/bridge.js
              maxMessages: c.groupTopicMaxMessages ?? GROUP_TOPIC_DEFAULTS.maxMessages,
              maxChars: c.groupTopicMaxChars ?? GROUP_TOPIC_DEFAULTS.maxChars,
              gapMinutes: c.groupTopicGapMinutes ?? GROUP_TOPIC_DEFAULTS.gapMinutes,
-@@ -1327,14 +1377,29 @@ export class ChatBridge {
+@@ -1327,14 +1381,29 @@ export class ChatBridge {
          if (typeof chatId !== 'string' || !chatId.startsWith('group:'))
              return;
          this.rememberGroupMessage(chatId, {
@@ -282,7 +300,7 @@ diff --git a/lib/bridge.js b/lib/bridge.js
      /** 被 @/引用/唤醒/戳一戳时：从当前这句往上回溯到边界，拼成给模型看的话题上下文。 */
      getGroupTopicContext(chatId, { excludeMessageId = '', nowMs = Date.now() } = {}) {
          if (typeof chatId !== 'string' || !chatId.startsWith('group:'))
-@@ -1347,11 +1412,11 @@ export class ChatBridge {
+@@ -1347,11 +1416,11 @@ export class ChatBridge {
              return '';
          const style = this.deps.config.promptStyle === 'plain' ? 'plain' : 'tag';
          const block = formatTopicBlock(result, style);
@@ -296,7 +314,7 @@ diff --git a/lib/bridge.js b/lib/bridge.js
          });
          return block;
      }
-@@ -1712,7 +1777,7 @@ export class ChatBridge {
+@@ -1712,7 +1781,7 @@ export class ChatBridge {
              stopDeferredTracking: chatId => bridge.deferred.cancelChat(chatId),
              // T2 (P1): /steer — the bridge-owned steer core keeps the createUserMessage
              // source write point in bridge.ts (producer-owned kind, session-v4 guard).
@@ -305,7 +323,7 @@ diff --git a/lib/bridge.js b/lib/bridge.js
              effectiveCwd: chatId => bridge.effectiveCwd(chatId),
              sessionIdFromMapping: chatId => bridge.sessionIdFromMapping(chatId),
              resolvePresetId: chatId => bridge.resolvePresetId(chatId),
-@@ -1764,6 +1829,7 @@ export class ChatBridge {
+@@ -1764,6 +1833,7 @@ export class ChatBridge {
              dshHome: bridge.deps.dshHome,
              // W1/T5: the healthcheck command renders/packs through the bridge.
              healthReport: () => bridge.buildHealthReport(),
@@ -313,7 +331,7 @@ diff --git a/lib/bridge.js b/lib/bridge.js
              // T4 (P3): export takes an optional trigger reference (file-name stamp).
              exportDiagnostics: triggerRef => bridge.exportDiagnosticsPackage(triggerRef),
              // T4 (P3): command-plane failures (/retry) mint an MF- reference through
-@@ -1820,11 +1886,19 @@ export class ChatBridge {
+@@ -1820,14 +1890,25 @@ export class ChatBridge {
       * the producer-owned source kind (the session-v4 guard counts the source
       * write points; this and dispatchFollowup are the only two). Shared by the 'steer' policy and /steer.
       * Returns false when the chat has no live agent (nothing was steered). */
@@ -327,14 +345,21 @@ diff --git a/lib/bridge.js b/lib/bridge.js
 +        // （source=qq-steer），宿主若为该 createUserMessage 发 user/message 事件
 +        // 也不能把它当成真实群消息写进 group journal；忙回合自动 steer 的入站
 +        // 文本由 interceptBusyTurn 显式标记为真实入站（并带可信 meta）。
-+        this._noteGroupDispatchMeta(chatId, text, {
++        const dispatchMeta = {
 +            journalable: options?.journalable === true,
 +            source: options?.source || 'qq-steer',
-+        });
++        };
++        this._noteGroupDispatchMeta(chatId, text, dispatchMeta);
++        // 结构化来源元数据随宿主消息持久化：账本丢失、宿主事件重复投递或
++        // 账本溢出时，Life 仍按这份可信 source 归属，不靠正文标记/关键词。
          chat.agent.steer(createUserMessage({
              content: [{ type: 'text', text }],
-             source: { kind: 'plugin:dsh-onebot' },
-@@ -1867,7 +1941,10 @@ export class ChatBridge {
+-            source: { kind: 'plugin:dsh-onebot' },
++            source: this._groupDispatchSource(dispatchMeta),
+         }));
+         return true;
+     }
+@@ -1867,7 +1948,10 @@ export class ChatBridge {
          // untouched.
          const autoSteerAllowed = (this.deps.config.autoSteerPolicy ?? 'admin') === 'all' || role === 'admin';
          if ((this.deps.config.newMessagePolicy ?? 'queue') === 'steer' && plain && !restricted && autoSteerAllowed) {
@@ -346,7 +371,7 @@ diff --git a/lib/bridge.js b/lib/bridge.js
              currentTrace()?.emit('dispatch', { ok: true, reason: TRACE_REASONS.busyTurnSteered });
              // T8/#27: the auto receipt is switchable and customizable
              // (notices.steerAccepted); the steer itself always happens.
-@@ -1985,6 +2062,27 @@ export class ChatBridge {
+@@ -1985,6 +2069,27 @@ export class ChatBridge {
              log: (level, message) => this.deps.log(level, message),
          };
      }
@@ -374,7 +399,7 @@ diff --git a/lib/bridge.js b/lib/bridge.js
      /** /healthcheck: render the health summary. */
      async buildHealthReport() {
          return healthReport(this.healthDeps());
-@@ -2024,10 +2122,22 @@ export class ChatBridge {
+@@ -2024,10 +2129,22 @@ export class ChatBridge {
          const chat = this.chats.get(chatId);
          if (chat === undefined || chat.sessionId !== session.id)
              return;
@@ -397,7 +422,7 @@ diff --git a/lib/bridge.js b/lib/bridge.js
              // T2-B2: a user-question-reply user message (this bridge's settled
              // answer, or a Web-side answer) means the outstanding batch is settled —
              // drop it so later plain text stops being intercepted as answers.
-@@ -2041,6 +2151,9 @@ export class ChatBridge {
+@@ -2041,6 +2158,9 @@ export class ChatBridge {
              // 本机补丁：把本轮绑定到之前签发的首泡票据，并清理上一轮的中间态。
              this.streamReply?.onTurnStart(chatId, session.id, event);
              this._lifeActivateTurn(chatId);
@@ -407,7 +432,7 @@ diff --git a/lib/bridge.js b/lib/bridge.js
              // B8: a new turn begins — prune the previous turn's recalled-id
              // residue (see InterimTracker.onTurnStart for the safety analysis).
              this.interim.onTurnStart(chat);
-@@ -2282,10 +2395,19 @@ export class ChatBridge {
+@@ -2282,10 +2402,19 @@ export class ChatBridge {
              (this._agreementTurnTrackers ??= new WeakMap()).set(agentCtx, tracker);
              agentCtx.on('agent/inbox/inserted', payload => { tracker.inserted(payload); });
              agentCtx.on('agent/inbox/claimed', payload => { tracker.claim(payload); });
@@ -430,7 +455,7 @@ diff --git a/lib/bridge.js b/lib/bridge.js
          }
  
          // T03 P0: guard the complete DSH execution pipeline for this QQ Agent,
-@@ -2341,6 +2463,88 @@ export class ChatBridge {
+@@ -2341,6 +2470,88 @@ export class ChatBridge {
          }
          catch { return null; }
      }
@@ -519,7 +544,7 @@ diff --git a/lib/bridge.js b/lib/bridge.js
      _maybeCancelByCorrection(event) {
          return applyExplicitCorrectionCancel({
              event,
-@@ -2353,32 +2557,61 @@ export class ChatBridge {
+@@ -2353,32 +2564,61 @@ export class ChatBridge {
              log: (level, message) => this.deps.log(level, message),
          });
      }
@@ -587,7 +612,7 @@ diff --git a/lib/bridge.js b/lib/bridge.js
      }
      _isLifeTrackedChat(chatId) {
          if (this._isOwnerLifePrivateChat(chatId)) return true;
-@@ -2390,9 +2623,165 @@ export class ChatBridge {
+@@ -2390,9 +2630,191 @@ export class ChatBridge {
          const active = this._lifeActiveTurns?.get(chatId);
          const pending = this._lifePendingTurns?.get(chatId)?.[0];
          const state = active ?? pending;
@@ -678,6 +703,32 @@ diff --git a/lib/bridge.js b/lib/bridge.js
 +            map.delete(chatId);
 +        return item;
 +    }
++    /** 构造宿主消息 source：kind 维持既有插件归属，qqDispatch 是随会话事件
++     *  持久化的结构化派发归属（非正文标记，用户正文无法改写它）。 */
++    _groupDispatchSource(meta = {}) {
++        return {
++            kind: 'plugin:dsh-onebot',
++            qqDispatch: {
++                journalable: meta?.journalable !== false,
++                source: String(meta?.source || 'qq-group-inbound'),
++            },
++        };
++    }
++    /** 从宿主消息 source 读取结构化派发归属；只信任本插件的 plugin source。 */
++    _groupDispatchMetaFromSource(source) {
++        if (source === null || typeof source !== 'object' || source.kind !== 'plugin:dsh-onebot')
++            return null;
++        const raw = source.qqDispatch;
++        if (raw === null || typeof raw !== 'object')
++            return null;
++        const journalable = raw.journalable === true;
++        const rawSource = typeof raw.source === 'string' ? raw.source : '';
++        const normalizedSource = journalable
++            ? 'qq-group-inbound'
++            : (rawSource === 'qq-steer' || rawSource === 'qq-bystander-review' || rawSource === 'internal-prompt'
++                ? rawSource : 'internal-prompt');
++        return { journalable, source: normalizedSource };
++    }
 +    /** 派发账本：内存态、按 exact final 文本消费；记录本次派发的 journal 归属。 */
 +    _noteGroupDispatchMeta(chatId, finalText, meta = {}) {
 +        if (typeof chatId !== 'string' || !chatId.startsWith('group:'))
@@ -754,17 +805,22 @@ diff --git a/lib/bridge.js b/lib/bridge.js
      _lifeTrackUser(chatId, event) {
          if (!this._isLifeTrackedChat(chatId)) return;
          const data = event?.data ?? {};
-@@ -2405,7 +2794,51 @@ export class ChatBridge {
+@@ -2405,7 +2827,56 @@ export class ChatBridge {
          if (!this._lifeActiveTurns) this._lifeActiveTurns = new Map();
          const messageId = String(data.id ?? data.message?.id ?? '');
          const turnId = messageId || 'qq-turn-' + String((this._lifeTurnSequence = (this._lifeTurnSequence ?? 0) + 1));
 -        const state = { turnId, userText: text, messageId, at: Date.now(), replyParts: [] };
 +        const isGroup = typeof chatId === 'string' && chatId.startsWith('group:');
-+        // 统一可信传输归属：只有 plugin:dsh-onebot 派发且未被账本标成内部轮
-+        // （旁观回顾/问候/steer）的文本才按真实群友入站记录；host user 来源
-+        // （Web/本地会话）不属于 QQ 群入站，绝不从字面信封/抬头解析 message_id。
-+        const dispatchMeta = isGroup && kind === 'plugin:dsh-onebot'
++        // 统一可信传输归属：优先读取宿主消息 source 上的结构化派发元数据
++        // （随会话事件持久化，热重载/重复投递/账本溢出仍可靠）；其次回退既有
++        // 派发账本。只有 plugin:dsh-onebot 派发且未标成内部轮（旁观回顾/问候/
++        // steer）的文本才按真实群友入站记录；host user 来源（Web/本地会话）
++        // 不属于 QQ 群入站，绝不从字面信封/抬头解析 message_id。
++        const sourceDispatchMeta = isGroup && kind === 'plugin:dsh-onebot'
++            ? this._groupDispatchMetaFromSource(data.source) : null;
++        const ledgerDispatchMeta = isGroup && kind === 'plugin:dsh-onebot'
 +            ? this._takeGroupDispatchMeta(chatId, text) : null;
++        const dispatchMeta = sourceDispatchMeta ?? ledgerDispatchMeta;
 +        let journalable = true;
 +        let turnSource = '';
 +        let qqMessageId = '';
@@ -807,7 +863,7 @@ diff --git a/lib/bridge.js b/lib/bridge.js
          const queue = this._lifePendingTurns.get(chatId) ?? [];
          if (this._lifeActiveTurns.has(chatId) || this.chats.get(chatId)?.busy !== true) {
              queue.push(state);
-@@ -2436,19 +2869,34 @@ export class ChatBridge {
+@@ -2436,19 +2907,34 @@ export class ChatBridge {
          if (!text || isSilenceText(text)) return;
          const state = this._lifeActiveTurns?.get(chatId);
          if (!state) return;
@@ -868,6 +924,7 @@ index a0746c1..4a36fc5 100644
                      : null;
          }
 diff --git a/lib/commands.js b/lib/commands.js
+index d872d44..c36f4a6 100644
 --- a/lib/commands.js
 +++ b/lib/commands.js
 @@ -9,6 +9,7 @@ import { fileToBase64 } from './media.js';
@@ -887,14 +944,15 @@ diff --git a/lib/commands.js b/lib/commands.js
      { name: 'retry', adminOnly: true, group: '操作', help: '重跑上一条', handler: (ctx, chatId) => handleRetryCommand(ctx, chatId) },
      { name: 'id', adminOnly: true, group: '查询', help: '会话标识（session/chat）', handler: (ctx, chatId) => handleIdCommand(ctx, chatId) },
      { name: 'ver', adminOnly: true, group: '查询', help: '插件版本', handler: (ctx, chatId) => handleVerCommand(ctx, chatId) },
-@@ -262,14 +263,18 @@ async function handleSteerCommand(ctx, chatId, arg, sender) {
+@@ -262,14 +263,19 @@ async function handleSteerCommand(ctx, chatId, arg, sender) {
      const raw = arg.trim();
      let text = '';
      if (raw !== '') {
-+        // 管理员 /steer 也是不可信正文进入框架信封：尖括号/直引号统一转义，
-+        // 两种 promptStyle 都不能从正文伪造 </user_message>、<user_message ...>
-+        // 或 mid="..." 属性；plain 的换行缩进仍由 chat.wrapPlainMessage 负责。
-+        const safe = escapeEnvelopeText(raw, { quotes: true });
++        // 管理员 /steer 也是不可信正文进入框架信封：只需转义尖括号，防止
++        // 两种 promptStyle 从正文伪造 </user_message>、<user_message ...>；
++        // 正文尖括号已替换后，直引号不再具备标签/属性语义，保留 " ' ` 等
++        // 原字符以保持管理员指令与代码片段保真（plain 换行缩进由 wrapPlainMessage 负责）。
++        const safe = escapeEnvelopeText(raw);
          if (ctx.config.promptStyle === 'plain') {
              const header = splitChatId(chatId).kind === 'group'
                  ? buildPlainGroupHeader(sender.nickname, sender.userId, false, 'admin', false, 0)
@@ -908,7 +966,7 @@ diff --git a/lib/commands.js b/lib/commands.js
          }
      }
      const chat = ctx.getChat(chatId);
-@@ -599,8 +604,14 @@ async function handleStatusCommand(ctx, chatId) {
+@@ -599,8 +605,14 @@ async function handleStatusCommand(ctx, chatId) {
  /** W1/T5 /healthcheck: render the health summary, or pack the redacted
   * diagnostics archive with the `export` argument. Failures are reported to
   * the chat as a ⚠️ line, never thrown past the router. */
@@ -1047,6 +1105,7 @@ index 0000000..a4bc4e2
 +    }
 +}
 diff --git a/lib/group-topic.js b/lib/group-topic.js
+index fd0ff23..0b35f93 100644
 --- a/lib/group-topic.js
 +++ b/lib/group-topic.js
 @@ -6,18 +6,22 @@
@@ -1082,7 +1141,7 @@ diff --git a/lib/group-topic.js b/lib/group-topic.js
  
 +/**
 + * 统一不可信正文的信封安全转义：尖括号替换为不可闭合边界的全角字符；
-+ * quotes=true 时同时替换直引号（用于旁观回顾、/steer 等外层含属性的可信
++ * quotes=true 时同时替换直引号（用于旁观回顾等外层含属性/行边界的可信
 + * 信封正文，避免正文里出现 mid="..." 之类可被文本解析误认的片段）；
 + * collapse=true 时把换行/控制行分隔符折叠为单空格（防止伪造额外回顾行）。
 + */
