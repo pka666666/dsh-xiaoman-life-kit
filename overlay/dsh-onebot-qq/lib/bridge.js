@@ -186,10 +186,14 @@ export class ChatBridge {
     groupAvailability;
     streamReply;
     asyncTasks;
+    /** R18-D02 Phase A: injected default-off native metering shadow (never own values). */
+    nativeMeteringShadow = null;
     recovery;
     streamEventOff;
     constructor(deps) {
         this.deps = deps;
+        // R18-D02 Phase A: default-off shadow; only an explicit injection activates it.
+        this.nativeMeteringShadow = deps.nativeMeteringShadow ?? null;
         // T4 (PR port 提示词文件/上下文尾巴)：两个新域对象（都不碰网络行为）。
         this.prompts = new PromptLoader({ log: (level, message) => deps.log(level, message) });
         this.tails = new ChatTails({ mediaDir: deps.config.mediaDir, log: (level, message) => deps.log(level, message) });
@@ -218,6 +222,7 @@ export class ChatBridge {
             isStopping: () => this.stopping,
             onChatRemoved: chat => {
                 this.foregroundUsage?.forget(chat.chatId);
+                try { this.resolvedNativeMeteringShadow()?.forget(chat.chatId); } catch { /* shadow-only */ }
                 if (chat.chatId.startsWith('private:')) this._qqIngressFence?.forget(chat.chatId.slice(8));
                 this._disposeOwnerAgreementTool(chat.agent?.ctx);
                 this.stopTyping(chat);
@@ -406,6 +411,15 @@ export class ChatBridge {
                 maxResultChars: cfg.asyncTasksMaxResultChars,
             },
             getAdminUsers: () => this.deps.policy?.adminUsers ?? [],
+            nativeMeteringShadow: this.resolvedNativeMeteringShadow(),
+            getShadowBinding: () => {
+                const connection = this.deps.connection;
+                return {
+                    account: String(connection?.selfId ?? ''),
+                    generation: connection?.accountGeneration,
+                    connected: connection?.connected === true,
+                };
+            },
             launchAgent: task => this.launchTaskAgent(task),
             canNotify: () => this.deps.connection.connected === true,
             getAccountId: () => String(this.deps.connection?.selfId ?? this.deps.config?.botQQ ?? '').trim(),
@@ -725,6 +739,7 @@ export class ChatBridge {
     async stop() {
         this.stopping = true;
         this.foregroundUsage?.dispose();
+        try { this.resolvedNativeMeteringShadow()?.dispose(); } catch { /* shadow-only */ }
         this._qqIngressFence?.clear();
         this._disposeAllOwnerAgreementTools();
         if (this.sessionEventOff !== undefined) {
@@ -2048,6 +2063,10 @@ export class ChatBridge {
             log: (level, message) => this.deps.log(level, message),
         };
     }
+    /** Resolve the injected shadow without creating one or touching config. */
+    resolvedNativeMeteringShadow() {
+        return this.nativeMeteringShadow ?? this.deps?.nativeMeteringShadow ?? null;
+    }
     /** Only a verified admin in that administrator's private chat may see current-account metering. */
     async sendForegroundUsageReport(chatId,userId) {
         const account=String(this.deps.connection?.selfId ?? '');
@@ -2116,6 +2135,16 @@ export class ChatBridge {
             connected: this.deps.connection?.connected,
             session, agent:chat.agent,
         },event);
+        // R18-D02 Phase A: read-only shadow sidecar; never changes the line above
+        // or any existing foreground/task values, and stays silent unless injected.
+        try {
+            this.resolvedNativeMeteringShadow()?.observe(chatId,{
+                account: String(this.deps.connection?.selfId ?? ''),
+                generation: this.deps.connection?.accountGeneration,
+                connected: this.deps.connection?.connected === true,
+                session, agent:chat.agent, role:'foreground', chat:chatId,
+            },event);
+        } catch { /* shadow-only */ }
         const trace = this.traceForChat(chatId);
         if (event.type === 'user/message') {
             // 小满 life 共享通道：仅主人私聊，记录本轮主人原文并预取 life 记忆；群聊不进入。

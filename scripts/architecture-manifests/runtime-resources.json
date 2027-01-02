@@ -411,6 +411,15 @@
       "evidence": "foreground-usage.js; bridge.js stop"
     },
     {
+      "id": "qq.native-metering-shadow",
+      "ownerModule": "dsh-onebot-qq/lib/native-metering-shadow.js",
+      "kind": "cache",
+      "registration": "default-off in-memory shadow created only by an explicit caller and injected as deps.nativeMeteringShadow",
+      "release": "nativeMeteringShadow.dispose() in bridge.stop; per-task forget in async-task-runner _finalize; bounded maxChats/maxRows",
+      "status": "paired-static",
+      "evidence": "native-metering-shadow.js; bridge.js stop; async-task-runner.js _finalize"
+    },
+    {
       "id": "qq.reload-doctor-internals",
       "ownerModule": "dsh-onebot-qq/lib/reload-doctor.js",
       "kind": "global-hook",

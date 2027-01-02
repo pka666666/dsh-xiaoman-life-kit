@@ -14,6 +14,7 @@ export const classified = Object.freeze({
  'dsh-onebot-qq/lib/stream-first-reply.js':'channel',
  'dsh-dafeiyu-life/lib/life-evidence-contrast.mjs':'behavior-application',
  'dsh-onebot-qq/lib/foreground-usage.js':'observability',
+ 'dsh-onebot-qq/lib/native-metering-shadow.js':'observability',
  'shared/qq-bridge-channel.mjs':'bridge-protocol',
  'shared/runtime-context.mjs':'runtime-contract',
  'dsh-onebot-qq/lib/qq-bridge-channel.mjs':'bridge-protocol',
