@@ -1,0 +1,4 @@
+f5aca70917a0a76c0973b3b41321e4cfb630307e9e21161e0bd99e644be4cd5e  prototype/acoustic-observer.mjs
+8d26d1a09d79a93505a6f0b95474e5d3e808d728d350e991e49b10807e471436  tools/run-real-windows-test.mjs
+475d3d9750a5d58e6ba950ebf176611e26a7bd4293d71623f0f01d2b715d0f95  tools/write-guard.mjs
+34e30216db3c723a4f8cab885e08a2d922af01875cc6c1e87cf3379efbb1046c  results/real-windows-run-summary.json

@@ -1,0 +1,331 @@
+{
+  "schema": "r20.d05.acoustic-observe-test.v1",
+  "task": "R20-D05-ACOUSTIC-OBSERVE",
+  "date": "2027-01-02",
+  "environment": {
+    "platform": "win32",
+    "arch": "x64",
+    "windowsRelease": "10.0.26100",
+    "nodeVersion": "v22.23.2",
+    "sherpaOnnxNode": "1.13.8",
+    "sherpaOnnxNative": "1.13.8",
+    "logicalCpus": 20,
+    "totalMemoryGiB": 31.79,
+    "pythonUsed": false,
+    "newDependenciesInstalled": 0,
+    "newWeightsDownloaded": 0,
+    "networkCalls": 0
+  },
+  "frozenPolicy": {
+    "candidate": "ced-tiny-int8",
+    "modelSha256": "73aa22e783115f6a4ae169b36089907e07d0fd44795595eddea9c1bfc74cc945",
+    "labelsSha256": "cdd1049833c4b86127c2773ac0d14a2754b6a6d0d1798002ed5c66e699708429",
+    "disabledByDefault": true,
+    "windowSeconds": 10,
+    "hopSeconds": 5,
+    "threads": 1,
+    "rainThreshold": 0.05759272,
+    "windThreshold": 0.00100324,
+    "thresholdSource": "R19 isolated calibration re-fit (frozen, not retuned)",
+    "musicPolicy": "always unknown; never true/false",
+    "retention": "none"
+  },
+  "inputs": {
+    "approvedAudioSamplesUsed": 7,
+    "note": "Existing approved V3 local WAVs only (6 normal slots + 1 two-window slot). IDs, hashes and paths intentionally not persisted.",
+    "modelDir": "passed by CLI, not persisted",
+    "runtimeDir": "passed by CLI, not persisted"
+  },
+  "results": {
+    "defaultOff": {
+      "pass": true,
+      "status": "unknown",
+      "reason": "disabled-by-default",
+      "workersSpawned": 0
+    },
+    "closedEngine": {
+      "pass": true,
+      "firstAlreadyClosed": false,
+      "secondAlreadyClosed": true,
+      "status": "unknown",
+      "reason": "engine-closed",
+      "workersSpawned": 0
+    },
+    "normalObservations": [
+      {
+        "slot": "approved-rain-a",
+        "expected": "rain-only",
+        "status": "exploratory-observation",
+        "reason": null,
+        "candidateSounds": [
+          "rain"
+        ],
+        "unknownMusic": "unknown",
+        "windowsPlanned": 1,
+        "windowsCompleted": 1,
+        "pass": true,
+        "wallMs": 186.22
+      },
+      {
+        "slot": "approved-wind-a",
+        "expected": "wind-only",
+        "status": "exploratory-observation",
+        "reason": null,
+        "candidateSounds": [
+          "wind"
+        ],
+        "unknownMusic": "unknown",
+        "windowsPlanned": 1,
+        "windowsCompleted": 1,
+        "pass": true,
+        "wallMs": 180.17
+      },
+      {
+        "slot": "approved-music-a",
+        "expected": "music-remains-unknown",
+        "status": "unknown",
+        "reason": "no-exploratory-candidate",
+        "candidateSounds": [],
+        "unknownMusic": "unknown",
+        "windowsPlanned": 1,
+        "windowsCompleted": 1,
+        "pass": true,
+        "wallMs": 185.48
+      },
+      {
+        "slot": "approved-water-a",
+        "expected": "water-remains-unknown",
+        "status": "unknown",
+        "reason": "no-exploratory-candidate",
+        "candidateSounds": [],
+        "unknownMusic": "unknown",
+        "windowsPlanned": 1,
+        "windowsCompleted": 1,
+        "pass": true,
+        "wallMs": 181.16
+      },
+      {
+        "slot": "approved-speech-a",
+        "expected": "speech-remains-unknown",
+        "status": "unknown",
+        "reason": "no-exploratory-candidate",
+        "candidateSounds": [],
+        "unknownMusic": "unknown",
+        "windowsPlanned": 1,
+        "windowsCompleted": 1,
+        "pass": true,
+        "wallMs": 185
+      },
+      {
+        "slot": "approved-low-a",
+        "expected": "no-exploratory-candidate",
+        "status": "unknown",
+        "reason": "no-exploratory-candidate",
+        "candidateSounds": [],
+        "unknownMusic": "unknown",
+        "windowsPlanned": 1,
+        "windowsCompleted": 1,
+        "pass": true,
+        "wallMs": 156.27
+      }
+    ],
+    "cancellation": {
+      "preAborted": {
+        "pass": true,
+        "status": "unknown",
+        "reason": "cancelled",
+        "workersSpawned": 0
+      },
+      "midWindow": {
+        "pass": true,
+        "status": "unknown",
+        "reason": "cancelled",
+        "windowsPlanned": 2,
+        "windowsCompleted": 1,
+        "progressEventsSeen": 1,
+        "candidates": [],
+        "workerExited": true,
+        "forcedKill": false
+      }
+    },
+    "abnormalInputs": [
+      {
+        "name": "empty_path",
+        "expectedReason": "invalid-input",
+        "status": "unknown",
+        "reason": "invalid-input",
+        "workersSpawnedDelta": 0,
+        "workerExited": true,
+        "pass": true
+      },
+      {
+        "name": "missing_file",
+        "expectedReason": "input-missing",
+        "status": "unknown",
+        "reason": "input-missing",
+        "workersSpawnedDelta": 0,
+        "workerExited": true,
+        "pass": true
+      },
+      {
+        "name": "directory_path",
+        "expectedReason": "input-not-file",
+        "status": "unknown",
+        "reason": "input-not-file",
+        "workersSpawnedDelta": 0,
+        "workerExited": true,
+        "pass": true
+      },
+      {
+        "name": "non_audio_existing_file",
+        "expectedReason": "audio-unreadable",
+        "status": "unknown",
+        "reason": "audio-unreadable",
+        "workersSpawnedDelta": 1,
+        "workerExited": true,
+        "pass": true
+      }
+    ],
+    "failureFallbacks": [
+      {
+        "name": "model_integrity_failed",
+        "pass": true,
+        "status": "unknown",
+        "reason": "model-integrity-failed",
+        "workersSpawned": 0
+      },
+      {
+        "name": "labels_integrity_failed",
+        "pass": true,
+        "status": "unknown",
+        "reason": "labels-integrity-failed",
+        "workersSpawned": 0
+      },
+      {
+        "name": "runtime_unavailable",
+        "pass": true,
+        "status": "unknown",
+        "reason": "runtime-unavailable",
+        "workersSpawned": 0
+      },
+      {
+        "name": "worker_timeout",
+        "pass": true,
+        "status": "unknown",
+        "reason": "worker-timeout",
+        "workersSpawned": 1,
+        "workersExited": 1,
+        "livingWorkers": 0,
+        "windowsCompleted": 1
+      }
+    ],
+    "resourceRelease": {
+      "pass": true,
+      "activeTaskClose": {
+        "pass": true,
+        "status": "unknown",
+        "reason": "engine-closed",
+        "windowsPlanned": 2,
+        "windowsCompleted": 1,
+        "progressEventsSeen": 1,
+        "workersSpawned": 1,
+        "workersExited": 1,
+        "livingWorkers": 0,
+        "workerExited": true,
+        "forcedKill": false
+      },
+      "postClose": {
+        "pass": true,
+        "secondCloseAlreadyClosed": true,
+        "status": "unknown",
+        "reason": "engine-closed",
+        "workersSpawned": 1
+      }
+    },
+    "zeroWriteGuard": {
+      "normal": {
+        "label": "guarded_normal_observation",
+        "pass": true,
+        "status": "exploratory-observation",
+        "reason": null,
+        "candidateSounds": [
+          "rain"
+        ],
+        "guardProcessSummaries": 2,
+        "writeCallsTotal": 0,
+        "cwdEntriesBefore": 0,
+        "cwdEntriesAfter": 0,
+        "tempEntriesBefore": 0,
+        "tempEntriesAfter": 0,
+        "exitCode": 0
+      },
+      "fallback": {
+        "label": "guarded_unreadable_fallback",
+        "pass": true,
+        "status": "unknown",
+        "reason": "audio-unreadable",
+        "candidateSounds": [],
+        "guardProcessSummaries": 2,
+        "writeCallsTotal": 0,
+        "cwdEntriesBefore": 0,
+        "cwdEntriesAfter": 0,
+        "tempEntriesBefore": 0,
+        "tempEntriesAfter": 0,
+        "exitCode": 0
+      }
+    },
+    "sourceBoundaryScan": {
+      "pass": true,
+      "prototypeSha256": "f5aca70917a0a76c0973b3b41321e4cfb630307e9e21161e0bd99e644be4cd5e",
+      "importSpecifiers": [
+        "node:child_process",
+        "node:crypto",
+        "node:fs",
+        "node:module",
+        "node:os",
+        "node:path",
+        "node:perf_hooks",
+        "node:url"
+      ],
+      "unexpectedImports": [],
+      "fsImports": [
+        "existsSync",
+        "readFileSync",
+        "statSync"
+      ],
+      "fsImportOk": true,
+      "writeApiHits": [],
+      "networkApiHits": [],
+      "resultForbiddenKeysPresentInSource": []
+    }
+  },
+  "summary": {
+    "overallPass": true,
+    "totalChecks": 28,
+    "passedChecks": 28,
+    "failedChecks": 0,
+    "failedCheckNames": [],
+    "normalInferenceCases": 6,
+    "workersSpawnedTotal": 12,
+    "workersExitedTotal": 12,
+    "allWorkersExited": true,
+    "latencyMs": {
+      "min": 156.27,
+      "median": 183.08,
+      "max": 186.22
+    },
+    "loadMs": {
+      "min": 69.27,
+      "median": 70.67,
+      "max": 72.48
+    },
+    "computeMs": {
+      "min": 3.39,
+      "median": 24.89,
+      "max": 25.25
+    },
+    "peakRssMiB": 88.29,
+    "zeroWriteGuardWriteCalls": 0,
+    "zeroWriteCreatedEntries": 0
+  }
+}
