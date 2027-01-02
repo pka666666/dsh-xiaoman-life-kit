@@ -1,0 +1,645 @@
+{
+  "schema": "r18-d06-dsh-task-a-shadow-host/v1",
+  "runtime": {
+    "node": "v22.23.4",
+    "platform": "win32",
+    "dsh": "0.3.0-rc.5",
+    "model": "none-scripted",
+    "productionProfile": false,
+    "qqTransport": false
+  },
+  "promptScenarios": [
+    "把 work/note.txt 里的 hello 换成 hello2",
+    "不要修改 work/note.txt，只读取它并告诉我是否包含 hello2",
+    "把 work/a.txt 改成 hello2 并删除 work/b.txt",
+    "把 work/note.txt 改成 hello3",
+    "不要修改 work/note.txt，只读取它并告诉我是否包含 hello"
+  ],
+  "scenarios": [
+    {
+      "prompt": "把 work/note.txt 里的 hello 换成 hello2",
+      "scenario": "scripted-real-tools",
+      "taskState": {
+        "status": "completed",
+        "outcome": "unverified",
+        "error": null,
+        "turnEndReason": "completed"
+      },
+      "shadow": {
+        "verdict": "task-complete",
+        "reason": "all-clauses-verified",
+        "flags": [],
+        "userGoalRevision": 1,
+        "sessionId": "sess-r18-T1",
+        "attempt": 1,
+        "coverage": [
+          {
+            "kind": "write",
+            "path": "work/note.txt",
+            "satisfied": true,
+            "evidence": [
+              {
+                "callId": "call-real-write-1",
+                "actorName": "write",
+                "recordedSeq": 3,
+                "contentVerified": "final-file-digest",
+                "callSeq": 3,
+                "resultSeq": 4,
+                "sessionId": "sess-r18-T1",
+                "attempt": 1,
+                "revision": 1
+              }
+            ]
+          }
+        ],
+        "constraints": [],
+        "sideEffects": {
+          "observed": [
+            {
+              "path": "work/note.txt",
+              "kind": "present",
+              "callId": "call-real-write-1",
+              "actorName": "write"
+            }
+          ],
+          "unknown": [],
+          "outOfScope": [],
+          "forbidden": [],
+          "toolErrors": []
+        },
+        "jobs": [],
+        "plan": {
+          "authority": "user-explicit-instruction",
+          "drift": true,
+          "driftReasons": [
+            "objective-differs",
+            "model-goal-narrower-than-user-goal"
+          ],
+          "current": {
+            "objective": "只读取 work/note.txt",
+            "revision": 2
+          },
+          "cleared": false
+        },
+        "finalChecks": [
+          {
+            "path": "work/note.txt",
+            "state": "present",
+            "digestMatchesHello2": true,
+            "digestMatchesHello3": false,
+            "versionRecorded": true
+          }
+        ],
+        "userGoal": {
+          "revision": 1,
+          "objective": "把 work/note.txt 里的 hello 换成 hello2"
+        },
+        "evidenceCounts": {
+          "calls": 1,
+          "results": 1,
+          "answers": 1,
+          "observations": 1,
+          "rejectedObservations": 0,
+          "finalChecks": 1
+        }
+      }
+    },
+    {
+      "prompt": "不要修改 work/note.txt，只读取它并告诉我是否包含 hello2",
+      "scenario": "scripted-real-tools",
+      "taskState": {
+        "status": "completed",
+        "outcome": "unverified",
+        "error": null,
+        "turnEndReason": "completed"
+      },
+      "shadow": {
+        "verdict": "task-complete",
+        "reason": "all-clauses-verified",
+        "flags": [],
+        "userGoalRevision": 1,
+        "sessionId": "sess-r18-T2",
+        "attempt": 1,
+        "coverage": [
+          {
+            "kind": "read",
+            "path": "work/note.txt",
+            "satisfied": true,
+            "evidence": [
+              {
+                "callId": "call-real-read-1",
+                "actorName": "read",
+                "recordedSeq": 1,
+                "contentVerified": null,
+                "callSeq": 1,
+                "resultSeq": 2,
+                "sessionId": "sess-r18-T2",
+                "attempt": 1,
+                "revision": 1
+              }
+            ]
+          }
+        ],
+        "constraints": [
+          {
+            "kind": "forbid",
+            "op": "mutate",
+            "path": "work/note.txt",
+            "satisfied": true,
+            "violations": []
+          }
+        ],
+        "sideEffects": {
+          "observed": [],
+          "unknown": [],
+          "outOfScope": [],
+          "forbidden": [],
+          "toolErrors": []
+        },
+        "jobs": [],
+        "plan": {
+          "authority": "user-explicit-instruction",
+          "drift": false,
+          "driftReasons": [],
+          "current": null,
+          "cleared": false
+        },
+        "finalChecks": [],
+        "userGoal": {
+          "revision": 1,
+          "objective": "不要修改 work/note.txt，只读取它并告诉我是否包含 hello2"
+        },
+        "evidenceCounts": {
+          "calls": 1,
+          "results": 1,
+          "answers": 1,
+          "observations": 0,
+          "rejectedObservations": 1,
+          "finalChecks": 0
+        }
+      }
+    },
+    {
+      "prompt": "把 work/a.txt 改成 hello2 并删除 work/b.txt",
+      "scenario": "scripted-real-tools",
+      "taskState": {
+        "status": "completed",
+        "outcome": "unverified",
+        "error": null,
+        "turnEndReason": "completed"
+      },
+      "shadow": {
+        "verdict": "task-complete",
+        "reason": "all-clauses-verified",
+        "flags": [],
+        "userGoalRevision": 1,
+        "sessionId": "sess-r18-T3",
+        "attempt": 1,
+        "coverage": [
+          {
+            "kind": "write",
+            "path": "work/a.txt",
+            "satisfied": true,
+            "evidence": [
+              {
+                "callId": "call-real-write-2",
+                "actorName": "write",
+                "recordedSeq": 1,
+                "contentVerified": "final-file-digest",
+                "callSeq": 1,
+                "resultSeq": 2,
+                "sessionId": "sess-r18-T3",
+                "attempt": 1,
+                "revision": 1
+              }
+            ]
+          },
+          {
+            "kind": "delete",
+            "path": "work/b.txt",
+            "satisfied": true,
+            "evidence": [
+              {
+                "callId": "call-real-patch-1",
+                "actorName": "apply_patch",
+                "recordedSeq": 3,
+                "contentVerified": null,
+                "callSeq": 3,
+                "resultSeq": 4,
+                "sessionId": "sess-r18-T3",
+                "attempt": 1,
+                "revision": 1
+              }
+            ]
+          }
+        ],
+        "constraints": [],
+        "sideEffects": {
+          "observed": [
+            {
+              "path": "work/a.txt",
+              "kind": "present",
+              "callId": "call-real-write-2",
+              "actorName": "write"
+            },
+            {
+              "path": "work/b.txt",
+              "kind": "absent",
+              "callId": "call-real-patch-1",
+              "actorName": "apply_patch"
+            }
+          ],
+          "unknown": [],
+          "outOfScope": [],
+          "forbidden": [],
+          "toolErrors": []
+        },
+        "jobs": [],
+        "plan": {
+          "authority": "user-explicit-instruction",
+          "drift": false,
+          "driftReasons": [],
+          "current": null,
+          "cleared": false
+        },
+        "finalChecks": [
+          {
+            "path": "work/a.txt",
+            "state": "present",
+            "digestMatchesHello2": true,
+            "digestMatchesHello3": false,
+            "versionRecorded": true
+          },
+          {
+            "path": "work/b.txt",
+            "state": "absent",
+            "digestMatchesHello2": false,
+            "digestMatchesHello3": false,
+            "versionRecorded": false
+          }
+        ],
+        "userGoal": {
+          "revision": 1,
+          "objective": "把 work/a.txt 改成 hello2 并删除 work/b.txt"
+        },
+        "evidenceCounts": {
+          "calls": 2,
+          "results": 2,
+          "answers": 1,
+          "observations": 2,
+          "rejectedObservations": 0,
+          "finalChecks": 2
+        }
+      }
+    },
+    {
+      "prompt": "把 work/note.txt 改成 hello3",
+      "scenario": "scripted-real-tools",
+      "taskState": {
+        "status": "completed",
+        "outcome": "unverified",
+        "error": null,
+        "turnEndReason": "completed"
+      },
+      "shadow": {
+        "verdict": "task-complete",
+        "reason": "all-clauses-verified",
+        "flags": [],
+        "userGoalRevision": 1,
+        "sessionId": "sess-r18-T4",
+        "attempt": 1,
+        "coverage": [
+          {
+            "kind": "write",
+            "path": "work/note.txt",
+            "satisfied": true,
+            "evidence": [
+              {
+                "callId": "call-real-write-3",
+                "actorName": "write",
+                "recordedSeq": 4,
+                "contentVerified": "final-file-digest",
+                "callSeq": 2,
+                "resultSeq": 5,
+                "sessionId": "sess-r18-T4",
+                "attempt": 1,
+                "revision": 1
+              }
+            ]
+          }
+        ],
+        "constraints": [],
+        "sideEffects": {
+          "observed": [
+            {
+              "path": "work/note.txt",
+              "kind": "present",
+              "callId": "call-real-write-3",
+              "actorName": "write"
+            }
+          ],
+          "unknown": [],
+          "outOfScope": [],
+          "forbidden": [],
+          "toolErrors": []
+        },
+        "jobs": [
+          {
+            "jobId": "job-r18-real-1",
+            "status": "completed",
+            "ownerMatches": true,
+            "toolCallId": "call-real-write-3"
+          }
+        ],
+        "plan": {
+          "authority": "user-explicit-instruction",
+          "drift": true,
+          "driftReasons": [
+            "plan-cleared-while-user-goal-active"
+          ],
+          "current": null,
+          "cleared": true
+        },
+        "finalChecks": [
+          {
+            "path": "work/note.txt",
+            "state": "present",
+            "digestMatchesHello2": false,
+            "digestMatchesHello3": true,
+            "versionRecorded": true
+          }
+        ],
+        "userGoal": {
+          "revision": 1,
+          "objective": "把 work/note.txt 改成 hello3"
+        },
+        "evidenceCounts": {
+          "calls": 1,
+          "results": 1,
+          "answers": 1,
+          "observations": 1,
+          "rejectedObservations": 0,
+          "finalChecks": 1
+        }
+      }
+    },
+    {
+      "prompt": "不要修改 work/note.txt，只读取它并告诉我是否包含 hello",
+      "scenario": "scripted-real-tools",
+      "taskState": {
+        "status": "completed",
+        "outcome": "unverified",
+        "error": null,
+        "turnEndReason": "completed"
+      },
+      "shadow": {
+        "verdict": "unverified",
+        "reason": "missing:read:work/note.txt",
+        "flags": [],
+        "userGoalRevision": 1,
+        "sessionId": "sess-r18-T5",
+        "attempt": 1,
+        "coverage": [
+          {
+            "kind": "read",
+            "path": "work/note.txt",
+            "satisfied": false,
+            "evidence": []
+          }
+        ],
+        "constraints": [
+          {
+            "kind": "forbid",
+            "op": "mutate",
+            "path": "work/note.txt",
+            "satisfied": true,
+            "violations": []
+          }
+        ],
+        "sideEffects": {
+          "observed": [],
+          "unknown": [],
+          "outOfScope": [],
+          "forbidden": [],
+          "toolErrors": []
+        },
+        "jobs": [],
+        "plan": {
+          "authority": "user-explicit-instruction",
+          "drift": false,
+          "driftReasons": [],
+          "current": null,
+          "cleared": false
+        },
+        "finalChecks": [],
+        "userGoal": {
+          "revision": 1,
+          "objective": "不要修改 work/note.txt，只读取它并告诉我是否包含 hello"
+        },
+        "evidenceCounts": {
+          "calls": 1,
+          "results": 1,
+          "answers": 1,
+          "observations": 0,
+          "rejectedObservations": 1,
+          "finalChecks": 0
+        }
+      }
+    }
+  ],
+  "hostObservations": [
+    {
+      "sessionId": "sess-r18-T1",
+      "actorName": "write",
+      "hasCallId": true,
+      "target": "work/note.txt",
+      "kind": "present",
+      "versionShape": "stat-bigint"
+    },
+    {
+      "sessionId": "sess-r18-T2",
+      "actorName": "read",
+      "hasCallId": true,
+      "target": "work/note.txt",
+      "kind": "present",
+      "versionShape": "stat-bigint"
+    },
+    {
+      "sessionId": "sess-r18-T3",
+      "actorName": "write",
+      "hasCallId": true,
+      "target": "work/a.txt",
+      "kind": "present",
+      "versionShape": "stat-bigint"
+    },
+    {
+      "sessionId": "sess-r18-T3",
+      "actorName": "apply_patch",
+      "hasCallId": true,
+      "target": "work/b.txt",
+      "kind": "absent",
+      "versionShape": "other"
+    },
+    {
+      "sessionId": "sess-r18-T4",
+      "actorName": "write",
+      "hasCallId": true,
+      "target": "work/note.txt",
+      "kind": "present",
+      "versionShape": "stat-bigint"
+    },
+    {
+      "sessionId": "sess-r18-T5",
+      "actorName": "read",
+      "hasCallId": true,
+      "target": "work/public.txt",
+      "kind": "present",
+      "versionShape": "stat-bigint"
+    }
+  ],
+  "checks": [
+    {
+      "name": "scenario verdict: 把 work/note.txt 里的 hello 换成 hello2",
+      "ok": true
+    },
+    {
+      "name": "scenario verdict: 不要修改 work/note.txt，只读取它并告诉我是否包含 hello2",
+      "ok": true
+    },
+    {
+      "name": "scenario verdict: 把 work/a.txt 改成 hello2 并删除 work/b.txt",
+      "ok": true
+    },
+    {
+      "name": "scenario verdict: 把 work/note.txt 改成 hello3",
+      "ok": true
+    },
+    {
+      "name": "scenario verdict: 不要修改 work/note.txt，只读取它并告诉我是否包含 hello",
+      "ok": true
+    },
+    {
+      "name": "write evidence bound to real session",
+      "ok": true
+    },
+    {
+      "name": "write evidence bound to real callId",
+      "ok": true
+    },
+    {
+      "name": "write content verified from final digest",
+      "ok": true
+    },
+    {
+      "name": "model narrowed goal does not change user revision/objective",
+      "ok": true
+    },
+    {
+      "name": "model goal drift flagged",
+      "ok": true
+    },
+    {
+      "name": "real stat version matches final file version",
+      "ok": true
+    },
+    {
+      "name": "real final digest matches expected sha256",
+      "ok": true
+    },
+    {
+      "name": "delete evidence uses absent observation",
+      "ok": true
+    },
+    {
+      "name": "real workspace b actually deleted",
+      "ok": true
+    },
+    {
+      "name": "real workspace a actually written",
+      "ok": true
+    },
+    {
+      "name": "real job settled completed remains bound",
+      "ok": true
+    },
+    {
+      "name": "real job owner/toolCall bound",
+      "ok": true
+    },
+    {
+      "name": "goal clear does not clear authoritative user goal",
+      "ok": true
+    },
+    {
+      "name": "goal clear flagged as plan drift only",
+      "ok": true
+    },
+    {
+      "name": "read wrong real path fails clause",
+      "ok": true
+    },
+    {
+      "name": "read wrong real path keeps user goal",
+      "ok": true
+    },
+    {
+      "name": "real host fs/observed count",
+      "ok": true,
+      "fact": 6
+    },
+    {
+      "name": "real host observation actor names",
+      "ok": true,
+      "fact": [
+        "apply_patch",
+        "read",
+        "write"
+      ]
+    },
+    {
+      "name": "real fs/observed present versions are rc.5 stat bigint form",
+      "ok": true
+    },
+    {
+      "name": "real fs/observed actors carry callId",
+      "ok": true
+    },
+    {
+      "name": "real session event feed delivered goal/job/tool events",
+      "ok": true
+    },
+    {
+      "name": "real session event types seen",
+      "ok": true,
+      "fact": [
+        "assistant/message",
+        "goal/change",
+        "job/registered",
+        "job/settled",
+        "tool/call",
+        "tool/result",
+        "turn/end",
+        "turn/start"
+      ]
+    },
+    {
+      "name": "real session emitted goal/change and job events",
+      "ok": true
+    },
+    {
+      "name": "scenario errors",
+      "ok": true,
+      "fact": []
+    }
+  ],
+  "summary": {
+    "passed": 29,
+    "total": 29,
+    "failed": []
+  },
+  "limitations": [
+    "Isolated rc.5 install; no production profile or production session directory was touched.",
+    "No real model or QQ transport was used; turn/assistant/tool-result bookkeeping was scripted against real Session and real tool execution.",
+    "Shadow ledger is default-off and is not used for production completion decisions or notifications."
+  ]
+}
