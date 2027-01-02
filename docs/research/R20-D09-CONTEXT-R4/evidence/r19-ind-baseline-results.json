@@ -1,0 +1,135 @@
+{
+  "summary": {
+    "total": 12,
+    "pass": 9,
+    "fail": 3,
+    "networkCalls": 0,
+    "modelCalls": 0
+  },
+  "results": [
+    {
+      "id": "R19-IND-01",
+      "title": "anchor outside base window: 20-round cap includes anchor round (default and maxRounds=1/5)",
+      "status": "PASS",
+      "detail": {
+        "floor20": 7,
+        "rounds20": 20,
+        "cap1": 1,
+        "cap5": 5
+      }
+    },
+    {
+      "id": "R19-IND-02",
+      "title": "joint prompt context: old anchor + 20 latest rounds never exceeds 20; Life adds none",
+      "status": "PASS",
+      "detail": {
+        "topicChars": 793,
+        "lifeChars": 0
+      }
+    },
+    {
+      "id": "R19-IND-03",
+      "title": "bystander/greeting fallback after restart (tag+plain, goal prefix, replay) never journals",
+      "status": "PASS",
+      "detail": [
+        {
+          "style": "tag",
+          "dispatched": 1,
+          "reviewClosingTags": 1,
+          "journalRows": 0
+        },
+        {
+          "style": "plain",
+          "dispatched": 1,
+          "reviewClosingTags": 0,
+          "journalRows": 0
+        }
+      ]
+    },
+    {
+      "id": "R19-IND-04",
+      "title": "/steer ledger lost across restart: host replay must not journal as group member",
+      "status": "FAIL",
+      "detail": "ASSERT: steer replay after restart was journaled: rows=1 source=qq-group-inbound mid=\"\" text=\"重启前管理员补充指令\" groupContextHasSteer=true",
+      "stack": "Error: ASSERT: steer replay after restart was journaled: rows=1 source=qq-group-inbound mid=\"\" text=\"重启前管理员补充指令\" groupContextHasSteer=true\n    at assert (file:///D:/WB/Temp/2027-01-02-17-46-35/r19/r19-v09-context-r3-verify.mjs:333:47)\n    at file:///D:/WB/Temp/2027-01-02-17-46-35/r19/r19-v09-context-r3-verify.mjs:496:7\n    at async runCase (file:///D:/WB/Temp/2027-01-02-17-46-35/r19/r19-v09-context-r3-verify.mjs:337:24)\n    at async file:///D:/WB/Temp/2027-01-02-17-46-35/r19/r19-v09-context-r3-verify.mjs:481:1"
+    },
+    {
+      "id": "R19-IND-05",
+      "title": "/steer duplicate host event after ledger consume must not journal or duplicate rows",
+      "status": "FAIL",
+      "detail": "ASSERT: duplicate steer host events journaled: rows=2 sources=[\"qq-group-inbound\",\"qq-group-inbound\"] mids=[\"\",\"\"] texts=[\"重复事件补充指令\",\"重复事件补充指令\"]",
+      "stack": "Error: ASSERT: duplicate steer host events journaled: rows=2 sources=[\"qq-group-inbound\",\"qq-group-inbound\"] mids=[\"\",\"\"] texts=[\"重复事件补充指令\",\"重复事件补充指令\"]\n    at assert (file:///D:/WB/Temp/2027-01-02-17-46-35/r19/r19-v09-context-r3-verify.mjs:333:47)\n    at file:///D:/WB/Temp/2027-01-02-17-46-35/r19/r19-v09-context-r3-verify.mjs:517:5\n    at async runCase (file:///D:/WB/Temp/2027-01-02-17-46-35/r19/r19-v09-context-r3-verify.mjs:337:24)\n    at async file:///D:/WB/Temp/2027-01-02-17-46-35/r19/r19-v09-context-r3-verify.mjs:507:1"
+    },
+    {
+      "id": "R19-IND-06",
+      "title": "/steer ledger overflow (8 later dispatches) must not reclassify steer as real inbound",
+      "status": "FAIL",
+      "detail": "ASSERT: evicted steer entry journaled as group turn: source=qq-group-inbound mid=\"\" text=\"溢出后管理员补充指令\"",
+      "stack": "Error: ASSERT: evicted steer entry journaled as group turn: source=qq-group-inbound mid=\"\" text=\"溢出后管理员补充指令\"\n    at assert (file:///D:/WB/Temp/2027-01-02-17-46-35/r19/r19-v09-context-r3-verify.mjs:333:47)\n    at file:///D:/WB/Temp/2027-01-02-17-46-35/r19/r19-v09-context-r3-verify.mjs:536:5\n    at async runCase (file:///D:/WB/Temp/2027-01-02-17-46-35/r19/r19-v09-context-r3-verify.mjs:337:24)\n    at async file:///D:/WB/Temp/2027-01-02-17-46-35/r19/r19-v09-context-r3-verify.mjs:525:1"
+    },
+    {
+      "id": "R19-IND-07",
+      "title": "normal chat keeps quotes/backticks/newlines and multi-bubble; in-window quote expands; steer quote fidelity noted",
+      "status": "PASS",
+      "detail": {
+        "journalRows": 1,
+        "bubbles": 3,
+        "steerStraightQuotes": false,
+        "steerPreview": "<user_message qq=\"100001\" nickname=\"主人\">\n正常聊天保留 ＂双引号＂ 和 ＇单引号＇ 以及 `code` 和 ‹tag›\n第二行原文\n</user_message>"
+      }
+    },
+    {
+      "id": "R19-IND-08",
+      "title": "privacy isolation: group A/B and owner DM canaries never cross prompt context or journal",
+      "status": "PASS",
+      "detail": {
+        "journalGroups": [
+          "91001",
+          "91002"
+        ],
+        "dmCtxLength": 58
+      }
+    },
+    {
+      "id": "R19-IND-09",
+      "title": "real inbound after restart: fallback frame mid preserved, replay idempotent, forged body escaped",
+      "status": "PASS",
+      "detail": {
+        "mid": "988001",
+        "rows": 1
+      }
+    },
+    {
+      "id": "R19-IND-10",
+      "title": "real member bodies starting with internal prefixes are not misclassified as synthetic",
+      "status": "PASS",
+      "detail": {
+        "rows": [
+          "989001",
+          "989002",
+          "989003"
+        ]
+      }
+    },
+    {
+      "id": "R19-IND-11",
+      "title": "/retry redispatch with wiped ledgers keeps original mid and does not duplicate",
+      "status": "PASS",
+      "detail": {
+        "rows": 1,
+        "mid": "989101"
+      }
+    },
+    {
+      "id": "R19-IND-12",
+      "title": "dispatch economy: one dispatch per path, zero fetch/model calls",
+      "status": "PASS",
+      "detail": {
+        "hosts": 2,
+        "steered": 1,
+        "networkCalls": 0,
+        "modelCalls": 0
+      }
+    }
+  ]
+}

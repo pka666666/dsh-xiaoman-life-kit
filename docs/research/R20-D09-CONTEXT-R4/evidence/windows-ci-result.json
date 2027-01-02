@@ -1,0 +1,96 @@
+{
+  "repository": "pka666666/dsh-xiaoman-life-kit",
+  "run_url": "https://github.com/pka666666/dsh-xiaoman-life-kit/actions/runs/53281321987",
+  "workflow": "CI",
+  "event": "pull_request",
+  "head_sha": "6e8c92698841d8edc085b7262da84c1fa12fa32a",
+  "head_branch": "codex/r20-d09-context-r4-20270102",
+  "status": "completed",
+  "conclusion": "success",
+  "created_at": "2027-01-02T09:56:15Z",
+  "updated_at": "2027-01-02T09:57:16Z",
+  "jobs": [
+    {
+      "name": "check-all (windows-latest)",
+      "status": "completed",
+      "conclusion": "success",
+      "html_url": "https://github.com/pka666666/dsh-xiaoman-life-kit/actions/runs/53281321987/job/165004491090",
+      "started_at": "2027-01-02T09:56:18Z",
+      "completed_at": "2027-01-02T09:57:15Z",
+      "steps": [
+        {
+          "number": 1,
+          "name": "Set up job",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "number": 2,
+          "name": "Checkout",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "number": 3,
+          "name": "Setup Node.js 24",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "number": 4,
+          "name": "Syntax, patch coverage, privacy scan, offline tests",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "number": 5,
+          "name": "Apply pinned upstream patches and compare to overlay",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "number": 6,
+          "name": "Install isolated AST audit parser",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "number": 7,
+          "name": "Verify real AST extraction",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "number": 8,
+          "name": "Audit patched release dependency graph with AST",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "number": 9,
+          "name": "Preserve dependency inventory evidence",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "number": 17,
+          "name": "Post Setup Node.js 24",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "number": 18,
+          "name": "Post Checkout",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "number": 19,
+          "name": "Complete job",
+          "status": "completed",
+          "conclusion": "success"
+        }
+      ]
+    }
+  ]
+}
