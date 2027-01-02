@@ -1,0 +1,228 @@
+(node:10140) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+✖ R4-T1 快照按回退周期绑定：同周期重试复用原快照；reconcile 后新周期新拍当前状态并归档旧快照 (57.976ms)
+✔ R4-T2 同周期崩溃中断重试保留原始快照（快照后崩溃/结算后/闸门武装未授权重跑） (166.9004ms)
+✖ R4-T3 停写探测语义：checkWriteStop 显式声明只证明瞬时写锁；空闲连接存在时 prepare 不冒充旧进程已停止 (33.8089ms)
+✖ R4-T4 停写窗口（快照后新写入）：prepare 拒绝且不装闸门，中止本周期；停写恢复后新周期按当前状态成功 (105.9864ms)
+✖ R4-T5 停写窗口（旧版窗口内外发）：seen/额度/出队变化被识别，拒绝装闸门，不伪造交接 (112.0979ms)
+✖ R4-T6 停写窗口（停写探测与快照之间）：通过 meta 触发器注入写入 → 快照前指纹比对发现并中止 (102.2894ms)
+✖ R4-T7 再升级重开失败安全停留：自动恢复未授权闸门（fail-closed）、保留周期与原快照；修复后可完成 reconcile (157.6553ms)
+✖ R4-T8 再升级核对不一致安全停留：ok=false 时重新武装未授权闸门并保留周期/快照；复核通过后关闭周期 (162.8784ms)
+✖ R4-T9 多周期完整生命周期：v2→v3→旧版→再升级→周期二→周期三，held/unknown/在途语义保持且每周期独立快照 (316.5306ms)
+✖ R4-T11 停写窗口（闸门武装后）：meta 触发器在装闸门时改动额度 → 装闸门后状态比对发现并中止周期（闸门保持武装未授权），修复后新周期成功 (109.16ms)
+✖ R4-T10 真实并发与重复执行：并发 prepare/authorize/reconcile 收敛；跨周期重复执行状态正确 (159.0832ms)
+ℹ tests 11
+ℹ suites 0
+ℹ pass 1
+ℹ fail 10
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1548.27
+
+✖ failing tests:
+
+test at test\acceptance\r4-h08-g3-r4-rollback\rollback-lifecycle.test.mjs:116:1
+✖ R4-T1 快照按回退周期绑定：同周期重试复用原快照；reconcile 后新周期新拍当前状态并归档旧快照 (57.976ms)
+  AssertionError [ERR_ASSERTION]: 拍快照时绑定回退周期
+      at TestContext.<anonymous> (file:///D:/WB/Temp/2027-01-02-13-28-58/work/baseacc/test/acceptance/r4-h08-g3-r4-rollback/rollback-lifecycle.test.mjs:129:12)
+      at Test.runInAsyncScope (node:async_hooks:214:14)
+      at Test.run (node:internal/test_runner/test:1047:25)
+      at Test.start (node:internal/test_runner/test:944:17)
+      at startSubtestAfterBootstrap (node:internal/test_runner/harness:296:17) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at test\acceptance\r4-h08-g3-r4-rollback\rollback-lifecycle.test.mjs:211:1
+✖ R4-T3 停写探测语义：checkWriteStop 显式声明只证明瞬时写锁；空闲连接存在时 prepare 不冒充旧进程已停止 (33.8089ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  + actual - expected
+  
+  + undefined
+  - false
+  
+      at TestContext.<anonymous> (file:///D:/WB/Temp/2027-01-02-13-28-58/work/baseacc/test/acceptance/r4-h08-g3-r4-rollback/rollback-lifecycle.test.mjs:223:14)
+      at Test.runInAsyncScope (node:async_hooks:214:14)
+      at Test.run (node:internal/test_runner/test:1047:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+      at Test.postRun (node:internal/test_runner/test:1173:19)
+      at Test.run (node:internal/test_runner/test:1101:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:744:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: false,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test\acceptance\r4-h08-g3-r4-rollback\rollback-lifecycle.test.mjs:245:1
+✖ R4-T4 停写窗口（快照后新写入）：prepare 拒绝且不装闸门，中止本周期；停写恢复后新周期按当前状态成功 (105.9864ms)
+  AssertionError [ERR_ASSERTION]: expected function to throw
+      at captureThrow (file:///D:/WB/Temp/2027-01-02-13-28-58/work/baseacc/test/acceptance/r4-h08-g3-r4-rollback/rollback-lifecycle.test.mjs:39:10)
+      at TestContext.<anonymous> (file:///D:/WB/Temp/2027-01-02-13-28-58/work/baseacc/test/acceptance/r4-h08-g3-r4-rollback/rollback-lifecycle.test.mjs:255:17)
+      at Test.runInAsyncScope (node:async_hooks:214:14)
+      at Test.run (node:internal/test_runner/test:1047:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+      at Test.postRun (node:internal/test_runner/test:1173:19)
+      at Test.run (node:internal/test_runner/test:1101:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:744:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: undefined,
+    operator: 'fail',
+    diff: 'simple'
+  }
+
+test at test\acceptance\r4-h08-g3-r4-rollback\rollback-lifecycle.test.mjs:290:1
+✖ R4-T5 停写窗口（旧版窗口内外发）：seen/额度/出队变化被识别，拒绝装闸门，不伪造交接 (112.0979ms)
+  AssertionError [ERR_ASSERTION]: expected function to throw
+      at captureThrow (file:///D:/WB/Temp/2027-01-02-13-28-58/work/baseacc/test/acceptance/r4-h08-g3-r4-rollback/rollback-lifecycle.test.mjs:39:10)
+      at TestContext.<anonymous> (file:///D:/WB/Temp/2027-01-02-13-28-58/work/baseacc/test/acceptance/r4-h08-g3-r4-rollback/rollback-lifecycle.test.mjs:301:17)
+      at Test.runInAsyncScope (node:async_hooks:214:14)
+      at Test.run (node:internal/test_runner/test:1047:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+      at Test.postRun (node:internal/test_runner/test:1173:19)
+      at Test.run (node:internal/test_runner/test:1101:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:744:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: undefined,
+    operator: 'fail',
+    diff: 'simple'
+  }
+
+test at test\acceptance\r4-h08-g3-r4-rollback\rollback-lifecycle.test.mjs:349:1
+✖ R4-T6 停写窗口（停写探测与快照之间）：通过 meta 触发器注入写入 → 快照前指纹比对发现并中止 (102.2894ms)
+  AssertionError [ERR_ASSERTION]: expected function to throw
+      at captureThrow (file:///D:/WB/Temp/2027-01-02-13-28-58/work/baseacc/test/acceptance/r4-h08-g3-r4-rollback/rollback-lifecycle.test.mjs:39:10)
+      at TestContext.<anonymous> (file:///D:/WB/Temp/2027-01-02-13-28-58/work/baseacc/test/acceptance/r4-h08-g3-r4-rollback/rollback-lifecycle.test.mjs:359:17)
+      at Test.runInAsyncScope (node:async_hooks:214:14)
+      at Test.run (node:internal/test_runner/test:1047:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+      at Test.postRun (node:internal/test_runner/test:1173:19)
+      at Test.run (node:internal/test_runner/test:1101:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:744:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: undefined,
+    operator: 'fail',
+    diff: 'simple'
+  }
+
+test at test\acceptance\r4-h08-g3-r4-rollback\rollback-lifecycle.test.mjs:378:1
+✖ R4-T7 再升级重开失败安全停留：自动恢复未授权闸门（fail-closed）、保留周期与原快照；修复后可完成 reconcile (157.6553ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  + actual - expected
+  
+  + undefined
+  - true
+  
+      at TestContext.<anonymous> (file:///D:/WB/Temp/2027-01-02-13-28-58/work/baseacc/test/acceptance/r4-h08-g3-r4-rollback/rollback-lifecycle.test.mjs:402:12)
+      at Test.runInAsyncScope (node:async_hooks:214:14)
+      at Test.run (node:internal/test_runner/test:1047:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+      at Test.postRun (node:internal/test_runner/test:1173:19)
+      at Test.run (node:internal/test_runner/test:1101:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:744:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: true,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test\acceptance\r4-h08-g3-r4-rollback\rollback-lifecycle.test.mjs:433:1
+✖ R4-T8 再升级核对不一致安全停留：ok=false 时重新武装未授权闸门并保留周期/快照；复核通过后关闭周期 (162.8784ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  + actual - expected
+  
+  + undefined
+  - true
+  
+      at TestContext.<anonymous> (file:///D:/WB/Temp/2027-01-02-13-28-58/work/baseacc/test/acceptance/r4-h08-g3-r4-rollback/rollback-lifecycle.test.mjs:461:12)
+      at Test.runInAsyncScope (node:async_hooks:214:14)
+      at Test.run (node:internal/test_runner/test:1047:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+      at Test.postRun (node:internal/test_runner/test:1173:19)
+      at Test.run (node:internal/test_runner/test:1101:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:744:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: true,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test\acceptance\r4-h08-g3-r4-rollback\rollback-lifecycle.test.mjs:483:1
+✖ R4-T9 多周期完整生命周期：v2→v3→旧版→再升级→周期二→周期三，held/unknown/在途语义保持且每周期独立快照 (316.5306ms)
+  AssertionError [ERR_ASSERTION]: 周期二必须新拍当前状态
+  
+  true !== false
+  
+      at TestContext.<anonymous> (file:///D:/WB/Temp/2027-01-02-13-28-58/work/baseacc/test/acceptance/r4-h08-g3-r4-rollback/rollback-lifecycle.test.mjs:536:12)
+      at Test.runInAsyncScope (node:async_hooks:214:14)
+      at Test.run (node:internal/test_runner/test:1047:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+      at Test.postRun (node:internal/test_runner/test:1173:19)
+      at Test.run (node:internal/test_runner/test:1101:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:744:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: true,
+    expected: false,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test\acceptance\r4-h08-g3-r4-rollback\rollback-lifecycle.test.mjs:588:1
+✖ R4-T11 停写窗口（闸门武装后）：meta 触发器在装闸门时改动额度 → 装闸门后状态比对发现并中止周期（闸门保持武装未授权），修复后新周期成功 (109.16ms)
+  AssertionError [ERR_ASSERTION]: expected function to throw
+      at captureThrow (file:///D:/WB/Temp/2027-01-02-13-28-58/work/baseacc/test/acceptance/r4-h08-g3-r4-rollback/rollback-lifecycle.test.mjs:39:10)
+      at TestContext.<anonymous> (file:///D:/WB/Temp/2027-01-02-13-28-58/work/baseacc/test/acceptance/r4-h08-g3-r4-rollback/rollback-lifecycle.test.mjs:602:17)
+      at Test.runInAsyncScope (node:async_hooks:214:14)
+      at Test.run (node:internal/test_runner/test:1047:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+      at Test.postRun (node:internal/test_runner/test:1173:19)
+      at Test.run (node:internal/test_runner/test:1101:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:744:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: undefined,
+    operator: 'fail',
+    diff: 'simple'
+  }
+
+test at test\acceptance\r4-h08-g3-r4-rollback\rollback-lifecycle.test.mjs:625:1
+✖ R4-T10 真实并发与重复执行：并发 prepare/authorize/reconcile 收敛；跨周期重复执行状态正确 (159.0832ms)
+  AssertionError [ERR_ASSERTION]: 恰好一个发布新快照、另一个复用
+  + actual - expected
+  
+    [
+      false,
+  +   false
+  -   true
+    ]
+  
+      at TestContext.<anonymous> (file:///D:/WB/Temp/2027-01-02-13-28-58/work/baseacc/test/acceptance/r4-h08-g3-r4-rollback/rollback-lifecycle.test.mjs:642:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+      at async Test.run (node:internal/test_runner/test:1054:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:744:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: [ false, false ],
+    expected: [ false, true ],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }

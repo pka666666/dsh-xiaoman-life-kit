@@ -1,0 +1,81 @@
+{
+  "head_sha": "32d4b02c81aa16b8ec99c9c21ff08af7e8bd60f9",
+  "head_branch": "codex/r4-h08-g3-r4-rollback-20270102",
+  "run_url": "https://github.com/pka666666/dsh-xiaoman-life-kit/actions/runs/53252310079",
+  "name": "CI",
+  "event": "pull_request",
+  "status": "completed",
+  "conclusion": "success",
+  "created_at": "2027-01-02T05:09:22Z",
+  "updated_at": "2027-01-02T05:10:33Z",
+  "job": [
+    {
+      "name": "check-all (windows-latest)",
+      "status": "completed",
+      "conclusion": "success",
+      "runner_name": "GitHub Actions",
+      "steps": [
+        {
+          "name": "Set up job",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "Checkout",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "Setup Node.js 24",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "Syntax, patch coverage, privacy scan, offline tests",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "Apply pinned upstream patches and compare to overlay",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "Install isolated AST audit parser",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "Verify real AST extraction",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "Audit patched release dependency graph with AST",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "Preserve dependency inventory evidence",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "Post Setup Node.js 24",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "Post Checkout",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "Complete job",
+          "status": "completed",
+          "conclusion": "success"
+        }
+      ]
+    }
+  ]
+}

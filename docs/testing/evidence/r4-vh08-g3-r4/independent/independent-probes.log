@@ -1,0 +1,19 @@
+(node:33160) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ IND-01 闸门解除后进程崩溃：数据库停在无闸门态，旧版 C08 可继续写入/外发；重跑 reconcile 仍报 ok (368.0277ms)
+✔ IND-02 重新武装闸门失败：reconcile 如实返回 gateRestored:false，但数据库实际回落为无闸门（旧版可写） (237.5259ms)
+✔ IND-03 周期关闭失败：重新武装未授权闸门 fail-closed、保留周期/快照；移除故障后 reconcile 可完成 (471.1244ms)
+✔ IND-04 装闸门后停写违规中止周期，但 authorize 入口无周期/校验标记约束，可直接授权 (224.2218ms)
+✔ IND-05 停写窗口内仅旧版打开并覆盖 user_version：prepare 不中止，仍返回 ok:true（与报告“覆盖版本痕迹检测”不符） (144.0193ms)
+✔ IND-06 快照归档无保留上限/清理：每周期新增一个完整快照归档文件，失败周期也累积，且不复用旧快照 (1570.8449ms)
+✔ IND-07 两轮真实旧版 C08 桥完整回退：多周期快照归档、held/unknown/seen/额度/日志连续、迟到回执拒绝且不复活 (640.4315ms)
+✔ IND-08 中断恢复：快照后已迁移+结算但未装闸门（精确中间态）重跑 prepare 复用原快照并成功武装授权 (245.4315ms)
+✔ IND-09 旧进程边界（真实 C08 桥）：空闲旧桥保持打开时 checkWriteStop/prepare 仍通过；武装未授权时旧桥写入被拒，授权后同一旧桥可发 (248.1827ms)
+ℹ tests 9
+ℹ suites 0
+ℹ pass 9
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 4219.4423

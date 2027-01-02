@@ -1,0 +1,21 @@
+(node:27980) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ R4-T1 快照按回退周期绑定：同周期重试复用原快照；reconcile 后新周期新拍当前状态并归档旧快照 (323.3398ms)
+✔ R4-T2 同周期崩溃中断重试保留原始快照（快照后崩溃/结算后/闸门武装未授权重跑） (206.2224ms)
+✔ R4-T3 停写探测语义：checkWriteStop 显式声明只证明瞬时写锁；空闲连接存在时 prepare 不冒充旧进程已停止 (233.3641ms)
+✔ R4-T4 停写窗口（快照后新写入）：prepare 拒绝且不装闸门，中止本周期；停写恢复后新周期按当前状态成功 (240.5222ms)
+✔ R4-T5 停写窗口（旧版窗口内外发）：seen/额度/出队变化被识别，拒绝装闸门，不伪造交接 (258.6595ms)
+✔ R4-T6 停写窗口（停写探测与快照之间）：通过 meta 触发器注入写入 → 快照前指纹比对发现并中止 (240.948ms)
+✔ R4-T7 再升级重开失败安全停留：自动恢复未授权闸门（fail-closed）、保留周期与原快照；修复后可完成 reconcile (247.8646ms)
+✔ R4-T8 再升级核对不一致安全停留：ok=false 时重新武装未授权闸门并保留周期/快照；复核通过后关闭周期 (291.4696ms)
+✔ R4-T9 多周期完整生命周期：v2→v3→旧版→再升级→周期二→周期三，held/unknown/在途语义保持且每周期独立快照 (688.9234ms)
+✔ R4-T11 停写窗口（闸门武装后）：meta 触发器在装闸门时改动额度 → 装闸门后状态比对发现并中止周期（闸门保持武装未授权），修复后新周期成功 (264.1593ms)
+✔ R4-T10 真实并发与重复执行：并发 prepare/authorize/reconcile 收敛；跨周期重复执行状态正确 (686.6598ms)
+ℹ tests 11
+ℹ suites 0
+ℹ pass 11
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 3746.0318

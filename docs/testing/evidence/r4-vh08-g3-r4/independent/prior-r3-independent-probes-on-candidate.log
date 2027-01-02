@@ -1,0 +1,59 @@
+(node:25348) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ VP-01 全链路：普通/反思均不盲重发；未授权闸门拒写；授权后 C08 只发合法普通；删除/撤回不复活；额度/seen/日志连续 (556.0499ms)
+✔ VP-02 settleInflightForHandover 全状态矩阵/幂等；迟到回执不改写；failOutbox 守卫拒绝非在途与已发起行 (104.0386ms)
+✔ VP-04 旧版 v1 库直迁：sending 无发起标记→unknown 清正文不重发；pending 普通保留；迁移/结算幂等 (246.6736ms)
+✖ VP-05 未授权闸门拒绝真实 C08 写入/发送与 SQL；旧版提前启动污染版本→授权拒绝；重跑准备恢复后可授权 (255.5212ms)
+✔ VP-06 分阶段崩溃后重跑幂等；重复授权/重复解除闸门/重复 reconcile 状态连续 (565.3947ms)
+✖ VP-07 停写边界：空闲连接/空闲旧进程不被 checkWriteStop 发现；停写后窗口内仍有写入且 prepare 可返回 ok；空闲 C08 可在准备窗口外发 (312.2151ms)
+✖ VP-08 快照复用边界：同一路径只校验完整性即复用；跨回退周期会静默复用旧周期快照（不包含当前库数据） (149.5128ms)
+✔ VP-09 撤回约定：完整回退/恢复流程不改写约定存储，已撤回约定保持 revoked 且不可重放复活 (215.1131ms)
+✔ VP-10 未迁移旧库绕过工具直接启动旧版：协议无法拦截其发送；风险扫描列出全部缺口；reconcile 拒绝冒领 (128.7132ms)
+✔ VP-12 失败路径：快照/结算/闸门失败不交接且事务回滚；修复后重跑成功 (477.0907ms)
+ℹ tests 10
+ℹ suites 0
+ℹ pass 7
+ℹ fail 3
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 3081.5305
+
+✖ failing tests:
+
+test at test\acceptance\r4-vh08-g3-r3-independent-probes.test.mjs:590:1
+✖ VP-05 未授权闸门拒绝真实 C08 写入/发送与 SQL；旧版提前启动污染版本→授权拒绝；重跑准备恢复后可授权 (255.5212ms)
+  Error [RollbackError]: 停写窗口被破坏：快照之后检测到协议外的写入/状态变化，禁止安装闸门与交接（已中止本回退周期）
+      at prepareRollback (file:///D:/WB/Temp/2027-01-02-13-28-58/work/acc/scripts/rollback-prepare.mjs:644:11)
+      at TestContext.<anonymous> (file:///D:/WB/Temp/2027-01-02-13-28-58/work/acc/test/acceptance/r4-vh08-g3-r3-independent-probes.test.mjs:623:17)
+      at async Test.run (node:internal/test_runner/test:1054:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:744:7) {
+    phase: 'stop-write',
+    details: { stage: 'after-settlement', differences: { outbox: [Object], seen: [Object], quotaChanged: [Array], journalsChanged: false }, error: null, snapshot: { path: 'C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\vh08-g3-r3-vp-JdPiBR\\snap5\\qq-bridge.sqlite.rollback-snapshot.sqlite', sha256: '21878e0795b3b664673bd46f8cfff0fc5b9ce8c7e0f39e9887737d4d7f9d863e', cycleId: 'rc-mydzpafu-3be64a2a' }, cycleAborted: true, cycleAbortError: null }
+  }
+
+test at test\acceptance\r4-vh08-g3-r3-independent-probes.test.mjs:766:1
+✖ VP-07 停写边界：空闲连接/空闲旧进程不被 checkWriteStop 发现；停写后窗口内仍有写入且 prepare 可返回 ok；空闲 C08 可在准备窗口外发 (312.2151ms)
+  Error [RollbackError]: 停写窗口被破坏：快照之后检测到协议外的写入/状态变化，禁止安装闸门与交接（已中止本回退周期）
+      at prepareRollback (file:///D:/WB/Temp/2027-01-02-13-28-58/work/acc/scripts/rollback-prepare.mjs:644:11)
+      at TestContext.<anonymous> (file:///D:/WB/Temp/2027-01-02-13-28-58/work/acc/test/acceptance/r4-vh08-g3-r3-independent-probes.test.mjs:789:17)
+      at async Test.run (node:internal/test_runner/test:1054:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:744:7) {
+    phase: 'stop-write',
+    details: { stage: 'after-settlement', differences: { outbox: [Object], seen: [Object], quotaChanged: [], journalsChanged: false }, error: null, snapshot: { path: 'C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\vh08-g3-r3-vp07b-BxikLs\\snap7b\\qq-bridge.sqlite.rollback-snapshot.sqlite', sha256: '1ef062bafbc6d1fa8dfcc4687431173e0d6ce5daaabeefcf3ad23a6a8ce9238d', cycleId: 'rc-mydzpb6r-a513946e' }, cycleAborted: true, cycleAbortError: null }
+  }
+
+test at test\acceptance\r4-vh08-g3-r3-independent-probes.test.mjs:884:1
+✖ VP-08 快照复用边界：同一路径只校验完整性即复用；跨回退周期会静默复用旧周期快照（不包含当前库数据） (149.5128ms)
+  Error [RollbackError]: 停写窗口被破坏：快照之后检测到协议外的写入/状态变化，禁止安装闸门与交接（已中止本回退周期）
+      at prepareRollback (file:///D:/WB/Temp/2027-01-02-13-28-58/work/acc/scripts/rollback-prepare.mjs:644:11)
+      at TestContext.<anonymous> (file:///D:/WB/Temp/2027-01-02-13-28-58/work/acc/test/acceptance/r4-vh08-g3-r3-independent-probes.test.mjs:912:17)
+      at Test.runInAsyncScope (node:async_hooks:214:14)
+      at Test.run (node:internal/test_runner/test:1047:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+      at Test.postRun (node:internal/test_runner/test:1173:19)
+      at Test.run (node:internal/test_runner/test:1101:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:744:7) {
+    phase: 'stop-write',
+    details: { stage: 'after-settlement', differences: { outbox: [Object], seen: [Object], quotaChanged: [], journalsChanged: false }, error: null, snapshot: { path: 'C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\vh08-g3-r3-vp08-fjFten\\snapshots\\qq-bridge.sqlite.rollback-snapshot.sqlite', sha256: 'bcaf077f06db101f322b8bb828822e9d7a673d51a6754edf43d140eaa0309d9d', cycleId: 'rc-mydzpbat-c5e37ac0' }, cycleAborted: true, cycleAbortError: null }
+  }

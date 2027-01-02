@@ -1,0 +1,30 @@
+(node:12792) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ R3-L1 全链路（真实 C08 生产桥）：v3 停写→prepare/authorize→C08 仅发普通分享→reconcile 再升级→删除/撤回反思退役、有效反思恰好一次、unknown 不重发 (609.1541ms)
+✔ R3-L2 明确边界（RED by design）：从未迁移/未建闸门的旧库直接启动 C08，新版代码无法阻止其发送 (127.6856ms)
+(node:33152) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ R3-T11 failOutbox 非 uncertain 在途守卫：已发起/未领取/已隔离行一律拒绝，不重置 dispatched_at，不退回待发 (48.533ms)
+✔ R3-T12 settleInflightForHandover：已发起→unknown（保留发起标记清正文）、未发起→退避、未领取 held 不动；幂等且不重发 (42.9421ms)
+✔ R3-T13 settleInflightForHandover 是单一事务：后续语句失败时已执行的隔离更新一并回滚 (97.1148ms)
+✔ R3-T14 stats 显式暴露回退字段：fresh 库 reopenedByOldCode=false / legacyInFlightQuarantined=0；旧版重开后可读 (62.2396ms)
+(node:33220) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ R3-T1 prepare（v2→v3）：快照先于迁移；held 保留；旧版在途隔离 unknown；风险清零；闸门未授权拒绝旧版写入；授权幂等 (279.6414ms)
+✔ R3-T2 快照失败不交接；修复后重跑幂等（复用快照）；授权后重复 prepare 不改状态 (287.0953ms)
+✔ R3-T3 迁移失败不交接（不装闸门/不授权）；移除冲突后重跑可完成 (213.3095ms)
+✔ R3-T4 结算落库失败不交接（不装闸门/不授权、在途行原样保留）；修复后重跑隔离 unknown (208.057ms)
+✔ R3-T5 闸门建立失败不交接（事务回滚不留半套闸门/标志）；移除冲突后重跑成功 (208.6608ms)
+✔ R3-T6 中途崩溃停点不交接：只在闸门武装后才可授权；武装未授权期间旧版写入仍被拒绝；解除闸门幂等 (255.7887ms)
+✔ R3-T7 旧版运行痕迹与再升级核对：legacy seen/额度连续、迟到回执拒绝、核对幂等 (332.7116ms)
+✔ R3-T8 旧版运行中途崩溃（遗留 sending）：再升级保守隔离 unknown，不重发、不静默丢行 (280.227ms)
+✔ R3-T9 v1（旧版 C08 形状）库直迁：additive 列/重建 held；风险清零后闸门与授权可用 (212.4304ms)
+✔ R3-T10 停写检查：另一连接持有写事务时拒绝进入准备，不产生快照/迁移/闸门 (272.0991ms)
+ℹ tests 16
+ℹ suites 0
+ℹ pass 16
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 3719.1385

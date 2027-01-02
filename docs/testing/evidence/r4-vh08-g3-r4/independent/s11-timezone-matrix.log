@@ -1,0 +1,25 @@
+Node v22.23.4 | Windows x64 | shell Git Bash | default TZ offset -480
+=== TZ=UTC0 offset=0 ===
+ok 1 - S11 跨午夜静默窗口：窗口外 0 模型调用 0 发送；模型思考期间跨入静默时段也在发送前拦截
+# tests 1
+# pass 1
+# fail 0
+# skipped 0
+=== TZ=GMT+8 offset=-480 ===
+ok 1 - S11 跨午夜静默窗口：窗口外 0 模型调用 0 发送；模型思考期间跨入静默时段也在发送前拦截
+# tests 1
+# pass 1
+# fail 0
+# skipped 0
+=== TZ=EST5EDT offset=300 ===
+ok 1 - S11 跨午夜静默窗口：窗口外 0 模型调用 0 发送；模型思考期间跨入静默时段也在发送前拦截
+# tests 1
+# pass 1
+# fail 0
+# skipped 0
+=== TZ=GMT+14 offset=-840 ===
+ok 1 - S11 跨午夜静默窗口：窗口外 0 模型调用 0 发送；模型思考期间跨入静默时段也在发送前拦截
+# tests 1
+# pass 1
+# fail 0
+# skipped 0
