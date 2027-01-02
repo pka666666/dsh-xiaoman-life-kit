@@ -1,0 +1,13 @@
+Original historical probes (unchanged in candidate tree):
+bbb037c178a34d2514140c4238811bdc5da95ee82d781a1c94f4c2093e1d79f9 *work/candidate/docs/current/testing/r4-d06-r6-evidence/probes/reference-r4-v06-r5-independent.mjs
+1c1127deeb574499715db61af8c47c9efd19bfc842fd6b1c0a78ea09da4728e8 *work/candidate/docs/current/testing/r4-d06-r6-evidence/probes/r6-h05-boundary.mjs
+16c5111cbe4b5972f16efdfb727e2f61a4d566dbfdd95ce7394d59dcdbcd355a *work/candidate/docs/current/testing/r4-d06-r6-evidence/probes/r6-historical-placeholder-probe.mjs
+623e57886b20e53d14fc6df2400f33ea5e8e49cd8ec27e597a88b9c6c27e811a *indep/pr58-original.mjs
+39793f6e3c8ef8fbc855e01042970edf4adf5f2b6caada5922b81e352f4504f2 *work/candidate/docs/current/testing/r4-d06-r7-evidence/probes/reference-r4-v06-r6-independent-boundary.mjs
+
+Adjusted copies in candidate evidence:
+a5d61ec64fa2494b37964f3708689868087fc032ca90ae14b6be836944354345 *work/candidate/docs/current/testing/r4-d06-r8-evidence/probes/pr58-consistency-healthy-seed-r8.mjs
+08a7ca0b5615ef2b30750b1baf34f32d3c3666e3d164adc47302007e6528c45c *work/candidate/docs/current/testing/r4-d06-r8-evidence/probes/r4-d06-r8-export-reject.mjs
+edba1d73f93e51bc8b4aee437a91a94f6f357e401d2204cf6e6a0523b031d81a *work/candidate/docs/current/testing/r4-d06-r8-evidence/probes/r6-h05-boundary-healthy-seed-r8.mjs
+b0d09f2c89c871aac4dbdf40ade5b8fbfd83f078064d5a7f29ebed86a6b6a65b *work/candidate/docs/current/testing/r4-d06-r8-evidence/probes/r6-historical-placeholder-probe-healthy-seed-r8.mjs
+0678143c24abc9808042dbcc1c696f0d52ecd92bd1af73c8a014f0274d353686 *work/candidate/docs/current/testing/r4-d06-r8-evidence/probes/reference-r4-v06-r5-independent-healthy-seed-r8.mjs

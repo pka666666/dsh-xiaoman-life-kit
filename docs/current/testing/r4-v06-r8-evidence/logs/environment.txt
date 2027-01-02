@@ -1,0 +1,7 @@
+platform: win32 10.0.26100 x64
+node: v22.23.4 python: Python 3.13.14 git: git version 2.55.0.windows.3
+c7d3a617d450776254d546051e471721d45ef1eb1a277c1439e0c8f9fb357b87 *archives/dsh-dafeiyu-life-2.8.7.tgz
+6d7ca869d77ffda63c2eb1f014ee807a3944def36bc666938e5a9d8fc600aad3 *archives/dsh-onebot-qq-0.12.1.tgz
+906126000beb050f7a7125e7a0807c2c53b19c7604e8d17190612ab665b50d10 *stages/baseline/profiles/acceptance/node_modules/dsh-dafeiyu-life/lib/data-backup.mjs
+b53d3ff6affa06b66a92cc9047b7f2640c9ff335ed16db2643fa6f5529d51305 *stages/candidate/profiles/acceptance/node_modules/dsh-dafeiyu-life/lib/data-backup.mjs
+b53d3ff6affa06b66a92cc9047b7f2640c9ff335ed16db2643fa6f5529d51305 *work/candidate/overlay/dsh-dafeiyu-life/lib/data-backup.mjs

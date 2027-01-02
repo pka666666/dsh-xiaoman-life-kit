@@ -1,0 +1,82 @@
+=== reference-r4-v06-r5-independent -> reference-r4-v06-r5-independent-healthy-seed-r8
+--- work/candidate/docs/current/testing/r4-d06-r6-evidence/probes/reference-r4-v06-r5-independent.mjs	2027-01-02 14:31:50.604359500 +0800
++++ work/candidate/docs/current/testing/r4-d06-r8-evidence/probes/reference-r4-v06-r5-independent-healthy-seed-r8.mjs	2027-01-02 14:31:50.647729700 +0800
+@@ -14,6 +14,7 @@
+ const lib = path.join(stage, 'profiles', 'acceptance', 'node_modules', 'dsh-dafeiyu-life', 'lib')
+ const dataBackup = await import(pathToFileURL(path.join(lib, 'data-backup.mjs')).href)
+ const { createLongTermMemory } = await import(pathToFileURL(path.join(lib, 'long-term-memory.mjs')).href)
++const store = await import(pathToFileURL(path.join(lib, 'identity-memory-store.mjs')).href)
+ const { createMainSessionRecovery } = await import(pathToFileURL(path.join(lib, 'main-session-recovery.mjs')).href)
+ 
+ const root = fs.mkdtempSync(path.join(os.tmpdir(), 'r4v06r5-ind-'))
+@@ -36,7 +37,7 @@
+ const runtime = d => createLongTermMemory({ dataDir: d, agents: new Map(), getConfig: () => ({ mainSessionId: 'session-r4v06r5', dmOwnerUid: 'synthetic-owner' }), getSessionIntegration: () => ({ mode: 'autonomous-life', revision: 1 }), getSessionCapabilities: () => ({ persona: true, automaticMemory: true }), defineTool: s => s, logger: { warn() {}, info() {} } })
+ 
+ // Bundle template starts from a real exported bundle; only identity files vary.
+-const seed = mkdir('seed'); writeIdentity(seed, identity([])); fs.mkdirSync(path.join(seed, 'life-memory'))
++const seed = mkdir('seed'); writeIdentity(seed, { ...identity([]), policy: { ...store.DEFAULT_MEMORY_POLICY } }); fs.mkdirSync(path.join(seed, 'life-memory'))
+ fs.writeFileSync(path.join(seed, 'life-memory', 'episodic.json'), text({ version: 1, episodes: [], archiveKeys: [], updatedAt: 1 }))
+ const TEMPLATE = dataBackup.createLifeMemoryBackup(seed)
+ const bundleWith = files => { const f = { ...TEMPLATE.files, ...files }; return { ...TEMPLATE, files: f, hashes: Object.fromEntries(Object.entries(f).map(([k, v]) => [k, digest(v)])) } }
+=== r6-h05-boundary -> r6-h05-boundary-healthy-seed-r8
+--- work/candidate/docs/current/testing/r4-d06-r6-evidence/probes/r6-h05-boundary.mjs	2027-01-02 14:31:50.602158000 +0800
++++ work/candidate/docs/current/testing/r4-d06-r8-evidence/probes/r6-h05-boundary-healthy-seed-r8.mjs	2027-01-02 14:31:50.646111200 +0800
+@@ -15,6 +15,7 @@
+ const lib = path.join(stage, 'profiles', 'acceptance', 'node_modules', 'dsh-dafeiyu-life', 'lib')
+ const dataBackup = await import(pathToFileURL(path.join(lib, 'data-backup.mjs')).href)
+ const memory = await import(pathToFileURL(path.join(lib, 'long-term-memory.mjs')).href)
++const store = await import(pathToFileURL(path.join(lib, 'identity-memory-store.mjs')).href)
+ const { createLongTermMemory, normalizeLegacyIdentityMemory, listLegacyIdentityMemoryFiles } = memory
+ const root = fs.mkdtempSync(path.join(os.tmpdir(), 'r4d06r6-h05-'))
+ let seq = 0
+@@ -30,7 +31,7 @@
+ const snap = d => fs.readdirSync(path.join(d, 'long-term-memory')).sort().map(f => f + ':' + crypto.createHash('sha256').update(fs.readFileSync(path.join(d, 'long-term-memory', f))).digest('hex'))
+ const tryCall = fn => { try { return { threw: false, value: fn() } } catch (e) { return { threw: true, error: String(e?.message || e) } } }
+ const runtime = d => createLongTermMemory({ dataDir: d, agents: new Map(), getConfig: () => ({ mainSessionId: 'session-r4d06r6', dmOwnerUid: 'synthetic-owner' }), getSessionIntegration: () => ({ mode: 'autonomous-life', revision: 1 }), getSessionCapabilities: () => ({ persona: true, automaticMemory: true }), defineTool: s => s, logger: { warn() {}, info() {} } })
+-const seed = mkdir('seed'); writeIdentity(seed, identity([])); fs.mkdirSync(path.join(seed, 'life-memory'))
++const seed = mkdir('seed'); writeIdentity(seed, { ...identity([]), policy: { ...store.DEFAULT_MEMORY_POLICY } }); fs.mkdirSync(path.join(seed, 'life-memory'))
+ fs.writeFileSync(path.join(seed, 'life-memory', 'episodic.json'), text({ version: 1, episodes: [], archiveKeys: [], updatedAt: 1 }))
+ const TEMPLATE = dataBackup.createLifeMemoryBackup(seed)
+ const bundleWith = files => { const f = { ...TEMPLATE.files, ...files }; return { ...TEMPLATE, files: f, hashes: Object.fromEntries(Object.entries(f).map(([k, v]) => [k, digest(v)])) } }
+=== r6-historical-placeholder-probe -> r6-historical-placeholder-probe-healthy-seed-r8
+--- work/candidate/docs/current/testing/r4-d06-r6-evidence/probes/r6-historical-placeholder-probe.mjs	2027-01-02 14:31:50.603163300 +0800
++++ work/candidate/docs/current/testing/r4-d06-r8-evidence/probes/r6-historical-placeholder-probe-healthy-seed-r8.mjs	2027-01-02 14:31:50.647112200 +0800
+@@ -35,7 +35,7 @@
+ const tryCall = fn => { try { return { threw: false, value: fn() } } catch (e) { return { threw: true, error: String(e?.message || e) } } }
+ const runtime = d => createLongTermMemory({ dataDir: d, agents: new Map(), getConfig: () => ({ mainSessionId: 'session-r4d06r6', dmOwnerUid: 'synthetic-owner' }), getSessionIntegration: () => ({ mode: 'autonomous-life', revision: 1 }), getSessionCapabilities: () => ({ persona: true, automaticMemory: true }), defineTool: s => s, logger: { warn() {}, info() {} } })
+ 
+-const seed = mkdir('seed'); writeIdentity(seed, identity([])); fs.mkdirSync(path.join(seed, 'life-memory'))
++const seed = mkdir('seed'); writeIdentity(seed, identity([], [], { policy: { ...DEFAULT_POLICY } })); fs.mkdirSync(path.join(seed, 'life-memory'))
+ fs.writeFileSync(path.join(seed, 'life-memory', 'episodic.json'), text({ version: 1, episodes: [], archiveKeys: [], updatedAt: 1 }))
+ const TEMPLATE = dataBackup.createLifeMemoryBackup(seed)
+ const bundleWith = files => { const f = { ...TEMPLATE.files, ...files }; return { ...TEMPLATE, files: f, hashes: Object.fromEntries(Object.entries(f).map(([k, v]) => [k, digest(v)])) } }
+=== pr58-consistency -> pr58-consistency-healthy-seed-r8
+--- indep/pr58-original.mjs	2027-01-02 14:33:41.611120100 +0800
++++ work/candidate/docs/current/testing/r4-d06-r8-evidence/probes/pr58-consistency-healthy-seed-r8.mjs	2027-01-02 14:31:50.644084500 +0800
+@@ -1,3 +1,6 @@
++// R4-D06-R8 regression copy of PR #62 pr58-consistency.mjs (original kept byte-identical
++// as historical evidence; only the bundle-template seed is made healthy because the
++// export entry now refuses an ambiguous empty canonical). All assertions unchanged.
+ // R4-D06-R4 isolated adversarial supplement. Pass a disposable release stage,
+ // never a user profile. All memory data below is generated under os.tmpdir().
+ import assert from 'node:assert/strict'
+@@ -12,6 +15,7 @@
+ const lib=path.resolve(process.argv[2],'profiles/acceptance/node_modules/dsh-dafeiyu-life/lib')
+ const {createLongTermMemory,readIdentityMemoryRecoveryState}=await import(pathToFileURL(path.join(lib,'long-term-memory.mjs')))
+ const backup=await import(pathToFileURL(path.join(lib,'data-backup.mjs')))
++const {DEFAULT_MEMORY_POLICY}=await import(pathToFileURL(path.join(lib,'identity-memory-store.mjs')))
+ const {createMainSessionRecovery}=await import(pathToFileURL(path.join(lib,'main-session-recovery.mjs')))
+ const root=fs.mkdtempSync(path.join(os.tmpdir(),'r4-d06-r4-'))
+ const name='long-term-memory/dafeiyu.json'
+@@ -32,7 +36,10 @@
+ const write=(d,v,filename='dafeiyu.json')=>{fs.mkdirSync(dir(d),{recursive:true});fs.writeFileSync(path.join(dir(d),filename),text(v))}
+ const read=d=>JSON.parse(fs.readFileSync(file(d),'utf8'))
+ const facade=d=>createLongTermMemory({dataDir:d,getConfig:()=>({}),defineTool:x=>x,logger:{warn(){}}})
+-const seed=make('backup');write(seed,state())
++// Bundle template seeds from an authoritative store-written empty ledger: the
++// export entry now shares the restore classification and refuses an ambiguous
++// empty canonical (policy:{} with no legacy sources) instead of emitting it.
++const seed=make('backup');write(seed,{version:3,scope:'dafeiyu-identity',policy:{...DEFAULT_MEMORY_POLICY},memories:[],traces:[],deleted:[],migration:{legacySessionFiles:[]},pendingCandidates:[]})
+ const template=backup.createLifeMemoryBackup(seed)
+ const bundle=files=>({...template,files,hashes:Object.fromEntries(Object.entries(files).map(([k,v])=>[k,hash(v)]))})
+ const input=v=>bundle({...template.files,[name]:text(v)})
