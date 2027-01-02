@@ -1,0 +1,36 @@
+✔ spec constants and normalizers keep absent optional buckets absent and reject contradictions (1.2612ms)
+✔ unknown reason classifier explains every proof failure without inventing zero (0.6381ms)
+✔ projection rows stay session-cumulative and mark unavailable, error and invalid states unknown (0.3351ms)
+✔ session analysis separates provable turns, projection, compaction, auxiliary and unattributed events (1.4678ms)
+✔ unknown turns are never zero-filled and projection is never substituted for turn usage (0.6999ms)
+✔ classifies subagent, background task, incomplete turns, torn tail and malformed inputs (0.4072ms)
+✔ analyzePersistedSession is read-only, disposes observations and degrades failures to unknown (0.5386ms)
+✔ token-meter client loader resolves only the public rc.5 client export and rejects mismatches (52.5559ms)
+✔ life host boundary remains the sole existing producer and never enters session facts (0.1741ms)
+✔ row comparison classifies equal, value, bucket-coverage and unknown asymmetries without replacing legacy (0.4433ms)
+✔ shadow stays disabled by default, needs a fold function, and bounds retained rows (0.9589ms)
+✔ shadow observes complete turns, captures projection separately, and keeps unknown/zero distinct (0.5159ms)
+✔ shadow scope changes, stale sequences, interrupts, removal and disposal never mix data (0.4119ms)
+✔ shadow isolates concurrent chats, compaction, auxiliary calls, subagents and task streams (0.5496ms)
+✔ shadow observer faults and unsafe route labels never escape or leak (0.2522ms)
+✔ bridge injects the default-off shadow as a read-only sidecar and isolates its failures (6.639ms)
+✔ background task runner feeds the injected shadow without changing task.tokenUsage or receipts (4.9118ms)
+✔ old and new meters observe the same session in parallel without changing legacy values (0.6342ms)
+✔ restart drops volatile shadow state without inventing history; durable sessions stay re-readable (0.1818ms)
+✔ rc.5 public client: real fold proves complete turns and keeps retry limitations explicit (0.7299ms)
+✔ R20 B1: analyzePersistedSession releases an rc.5 Symbol.dispose-only observation exactly once (1.9565ms)
+✔ R20 B2: compaction and auxiliary events share monotonic seq admission and cannot be double counted (1.6204ms)
+✔ R20 I1: unscoped snapshot/summary never cross-sums multiple account or generation partitions (0.3992ms)
+✔ R20 I1: a single partition may be read without an explicit scope (0.2261ms)
+✔ R20 I2: inheritedTurnPrefix counts only turns wholly inside the inherited raw event prefix (0.3896ms)
+✔ R20 I3: empty sessions and missing usage are never reported complete or zero-filled (0.4457ms)
+✔ R20 B4: unmapped subagent session events reach their own shadow stream and never enter the parent chat totals (7.4718ms)
+✔ R20 B3: isolated shadow assembly stays default-off and only enables with explicit env or option plus rc.5 runtime (23.1174ms)
+ℹ tests 28
+ℹ suites 0
+ℹ pass 28
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 152.6452

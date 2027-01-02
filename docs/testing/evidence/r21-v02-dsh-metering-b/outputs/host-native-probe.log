@@ -1,0 +1,101 @@
+[dsh-onebot] starting (mode=reverse, media=<TEMP>\xiaoman-r21-host-dcih4y\media-off, admins=1, trace=off)
+[dsh-onebot] mounted (mode=reverse, media=<TEMP>\xiaoman-r21-host-dcih4y\media-off, admins=1, trace=off)
+[dsh-onebot] OneBot disconnected
+[dsh-onebot] starting (mode=reverse, media=<TEMP>\xiaoman-r21-host-dcih4y\media-on, admins=1, trace=off)
+[dsh-onebot] mounted (mode=reverse, media=<TEMP>\xiaoman-r21-host-dcih4y\media-on, admins=1, trace=off)
+{
+  "defaultOff": {
+    "shadowIsNull": true
+  },
+  "realHost": {
+    "shadowStatus": "active",
+    "parentSessionId": "r21-parent-on",
+    "childSessionId": "r21-native-subagent-on",
+    "childNativeHeader": {
+      "origin": "subagent",
+      "parentSession": "r21-parent-on",
+      "delegationDepth": 1
+    },
+    "childNotMappedToChat": true,
+    "parentTurns": [
+      {
+        "status": "provable",
+        "usage": 110,
+        "outcome": "completed"
+      },
+      {
+        "status": "provable",
+        "usage": 55,
+        "outcome": "completed"
+      }
+    ],
+    "childTurn": {
+      "status": "provable",
+      "usage": 220,
+      "outcome": "completed",
+      "category": "subagent",
+      "parentSessionRef": "24d46862a729"
+    },
+    "parentSessionRefMatches": true,
+    "parentProjectionCount": 2,
+    "childProjection": {
+      "status": "provable",
+      "asOfSeq": 4
+    },
+    "summary": {
+      "samples": 2,
+      "turnsTotal": 165,
+      "subagentSamples": 1,
+      "subagentTotal": 220,
+      "foregroundTotal": 165,
+      "subagentCategoryTotal": 220
+    },
+    "diagnostics": {
+      "status": "active",
+      "activeChats": 0,
+      "retainedRows": 6,
+      "retainedAuxiliary": 0,
+      "rejectedEvents": 0,
+      "droppedRows": 0,
+      "sequenceGaps": 1,
+      "lastSequenceGap": {
+        "streamKey": "private:100001",
+        "fromSeq": 5,
+        "toSeq": 7,
+        "missing": 1
+      }
+    },
+    "rawIdsLeaked": false,
+    "liveSubagentObserved": true
+  },
+  "realObservationLease": {
+    "leaseObserved": true,
+    "leaseSource": "live",
+    "hasOwnDisposeMethod": false,
+    "hasSymbolDispose": true,
+    "analysisTurnKinds": [
+      {
+        "kind": "native-turn-usage",
+        "status": "provable",
+        "total": 110
+      },
+      {
+        "kind": "native-turn-usage",
+        "status": "provable",
+        "total": 55
+      }
+    ],
+    "retainAfterAnalysis": "session observation \"r21-parent-on\" is disposed",
+    "released": true
+  },
+  "abnormalExit": {
+    "activeBeforeExit": 1,
+    "bridgeStopping": true,
+    "activeAfterExit": 0,
+    "interruptedSubagentRowWritten": true,
+    "sessionListenerRemoved": true,
+    "parentMapsCleared": true,
+    "lateEventIgnored": true
+  }
+}
+[dsh-onebot] final send failed: OneBot action send_msg timed out after 30000ms

@@ -1,0 +1,53 @@
+{
+  "foreground": {
+    "contiguousRawSeqRange": [
+      0,
+      13
+    ],
+    "requestedRawEventCount": 14,
+    "meteredTurnSamples": 2,
+    "meteredTotalTokens": 110,
+    "diagnostics": {
+      "status": "active",
+      "activeChats": 0,
+      "retainedRows": 4,
+      "retainedAuxiliary": 0,
+      "rejectedEvents": 0,
+      "droppedRows": 0,
+      "sequenceGaps": 3,
+      "lastSequenceGap": {
+        "streamKey": "private:100001",
+        "fromSeq": 7,
+        "toSeq": 9,
+        "missing": 1
+      }
+    },
+    "expectedGapsForFullyContiguousLog": 0,
+    "falseGapCount": 3,
+    "diagnosticsExposesRawChatId": true
+  },
+  "subagent": {
+    "childRawSessionId": "r21-gap-child-session-secret",
+    "childStreamContiguousRawSeqRange": [
+      0,
+      6
+    ],
+    "diagnostics": {
+      "status": "active",
+      "activeChats": 1,
+      "retainedRows": 2,
+      "retainedAuxiliary": 0,
+      "rejectedEvents": 0,
+      "droppedRows": 0,
+      "sequenceGaps": 1,
+      "lastSequenceGap": {
+        "streamKey": "subagent:r21-gap-child-session-secret",
+        "fromSeq": 4,
+        "toSeq": 6,
+        "missing": 1
+      }
+    },
+    "diagnosticsExposesRawChildSessionId": true,
+    "snapshotExposesRawChildSessionId": false
+  }
+}

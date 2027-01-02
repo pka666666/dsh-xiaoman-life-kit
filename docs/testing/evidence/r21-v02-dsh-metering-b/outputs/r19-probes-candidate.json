@@ -1,0 +1,330 @@
+{
+  "wiring": {
+    "productionFilesReferencingShadow": [
+      "async-task-runner.js",
+      "bridge.js",
+      "index.js",
+      "native-metering-shadow.js"
+    ],
+    "indexAssemblesShadow": true,
+    "indexLoadsClient": true,
+    "bridgeCreatesShadow": false,
+    "runnerCreatesShadow": false,
+    "testConstructsShadow": true,
+    "defaultBridgeSeamNull": true,
+    "configKeysTouched": false,
+    "defaultOffDisabledObserve": {
+      "enabled": false,
+      "status": "disabled",
+      "observe": {
+        "recorded": false,
+        "status": "disabled"
+      },
+      "snapshotLen": 0,
+      "summaryStatus": "disabled"
+    }
+  },
+  "duplicateCompactionAux": {
+    "compactionFirst": "auxiliary",
+    "compactionSecond": "stale-sequence",
+    "compactionRowsStored": 1,
+    "compactionUsageTotalTokensStored": 34,
+    "titleFirst": "auxiliary",
+    "titleSecond": "stale-sequence",
+    "searchFirst": "auxiliary",
+    "searchSecond": "stale-sequence",
+    "summaryAuxiliary": {
+      "titleLlmRequests": 1,
+      "webSearchLlmRequests": 1,
+      "unknownBilling": 2
+    },
+    "staleTurnEndStatus": "stale-sequence",
+    "turnRowsStored": 1,
+    "duplicateAccepted": false
+  },
+  "crossAccountNoScope": {
+    "scopedA": {
+      "samples": 1,
+      "total": 110
+    },
+    "scopedB": {
+      "samples": 1,
+      "total": 110
+    },
+    "unscoped": {
+      "samples": 0,
+      "total": null
+    },
+    "unscopedSnapshotRows": 0,
+    "crossAccountAggregatedWhenScopeOmitted": false
+  },
+  "inheritedTurnPrefix": {
+    "turnCount": 2,
+    "inheritedEventCount5ExpectedInheritedTurns1": 1,
+    "inheritedEventCount2ExpectedInheritedTurns0": 0,
+    "inheritedEventCount10ExpectedInheritedTurns2": 2
+  },
+  "subagentLiveWiring": {
+    "unmappedSessionEventsDeliveredToShadow": 5,
+    "mappedObserved": 6,
+    "mappedCategoryCandidate": "subagent",
+    "categoryWhenAnalyzed": "subagent"
+  },
+  "persistedObservationDispose": {
+    "observationHasDisposeMethod": "undefined",
+    "observationHasSymbolDispose": "function",
+    "symbolDisposeCallsAfterAnalyze": 1,
+    "leaseReleased": true,
+    "analysisTurns": 1
+  },
+  "realRc5Integration": {
+    "zeroTurn": {
+      "kind": "native-turn-usage",
+      "status": "provable",
+      "usage": {
+        "uncachedInputTokens": 0,
+        "outputTokens": 0,
+        "totalTokens": 0,
+        "cacheReadTokens": 0,
+        "cacheWriteTokens": 0
+      },
+      "projectionStatus": "provable",
+      "projectionUsage": {
+        "uncachedInputTokens": 0,
+        "outputTokens": 0,
+        "cacheReadTokens": 0,
+        "cacheWriteTokens": 0
+      },
+      "equal": true
+    },
+    "zeroOptionalAbsent": {
+      "kind": "native-turn-usage",
+      "usage": {
+        "uncachedInputTokens": 0,
+        "outputTokens": 0,
+        "totalTokens": 0
+      },
+      "summary": {
+        "uncachedInputTokens": 0,
+        "outputTokens": 0,
+        "totalTokens": 0,
+        "cacheReadTokens": null,
+        "cacheWriteTokens": null,
+        "reasoningTokens": null
+      }
+    },
+    "missingUsage": {
+      "kind": "native-turn-usage-unknown",
+      "status": "unknown",
+      "usage": null,
+      "reason": "assistant-without-usage"
+    },
+    "realProjectionStateVersion": 2,
+    "projectionTurnTotals": {
+      "uncachedInputTokens": 100,
+      "outputTokens": 10,
+      "cacheReadTokens": 0,
+      "cacheWriteTokens": 0
+    },
+    "projectionRetryBothTotals": {
+      "uncachedInputTokens": 120,
+      "outputTokens": 13,
+      "cacheReadTokens": 0,
+      "cacheWriteTokens": 0
+    },
+    "projectionRetryMissingTotals": {
+      "uncachedInputTokens": 70,
+      "outputTokens": 8,
+      "cacheReadTokens": 0,
+      "cacheWriteTokens": 0
+    },
+    "projectionZeroTotals": {
+      "uncachedInputTokens": 0,
+      "outputTokens": 0,
+      "cacheReadTokens": 0,
+      "cacheWriteTokens": 0
+    },
+    "projectionMixedWithCompactionTotals": {
+      "uncachedInputTokens": 100,
+      "outputTokens": 10,
+      "cacheReadTokens": 0,
+      "cacheWriteTokens": 0
+    },
+    "projectionRow": {
+      "kind": "native-session-projection",
+      "status": "provable",
+      "usage": {
+        "uncachedInputTokens": 100,
+        "outputTokens": 10,
+        "cacheReadTokens": 0,
+        "cacheWriteTokens": 0
+      },
+      "stateVersion": 2,
+      "source": "sessionProjections.getProjections"
+    },
+    "retryMissingAnalyzed": {
+      "turnKind": "native-turn-usage-unknown",
+      "turnUsage": null,
+      "reason": "retry-attempt-without-usage",
+      "projectionTotal": {
+        "uncachedInputTokens": 70,
+        "outputTokens": 8,
+        "cacheReadTokens": 0,
+        "cacheWriteTokens": 0
+      },
+      "compare": {
+        "kind": "projection-turn-comparison",
+        "schema": 1,
+        "comparable": false,
+        "equal": null,
+        "reason": "unknown-turns-present",
+        "projection": {
+          "uncachedInputTokens": 70,
+          "outputTokens": 8,
+          "cacheReadTokens": 0,
+          "cacheWriteTokens": 0
+        },
+        "provableTurns": 0,
+        "unknownTurns": 1,
+        "neverAdded": true
+      }
+    }
+  },
+  "concurrencyStress": {
+    "streams": 16,
+    "stressOk": true,
+    "mismatches": [],
+    "beforeDispose": {
+      "status": "active",
+      "activeChats": 0,
+      "retainedRows": 64,
+      "retainedAuxiliary": 0,
+      "rejectedEvents": 0,
+      "droppedRows": 0,
+      "sequenceGaps": 0,
+      "lastSequenceGap": null
+    },
+    "afterDispose": {
+      "status": "active",
+      "activeChats": 0,
+      "retainedRows": 64,
+      "retainedAuxiliary": 0,
+      "rejectedEvents": 0,
+      "droppedRows": 0,
+      "sequenceGaps": 0,
+      "lastSequenceGap": null
+    }
+  },
+  "reuseAndRelease": {
+    "activeAfterDispose": 0,
+    "afterDisposeRows": [
+      "interrupted-turn"
+    ],
+    "restartSameSeqStatus": "turn-started",
+    "forgetRowReason": "interrupted-turn",
+    "activeBeforeForget": 2,
+    "beforeForgetStatus": "turn-started",
+    "activeAfterForget": 1,
+    "ccRemainingActive": [
+      "interrupted-turn"
+    ]
+  },
+  "taskEmptySemantics": {
+    "emptyAnalysisStatus": "ok",
+    "emptyTaskUsage": {
+      "kind": "task-session-usage",
+      "schema": 1,
+      "category": "background-task",
+      "sessionRef": "766ea0e66194",
+      "complete": false,
+      "empty": true,
+      "completenessReason": "no-turns",
+      "provableTurns": 0,
+      "unknownTurns": 0,
+      "unknownReasons": {},
+      "provableSubtotal": {
+        "uncachedInputTokens": null,
+        "outputTokens": null,
+        "totalTokens": null,
+        "cacheReadTokens": null,
+        "cacheWriteTokens": null,
+        "reasoningTokens": null
+      },
+      "sessionCumulativeSeparate": {
+        "kind": "native-session-projection-unknown",
+        "sessionRef": "766ea0e66194",
+        "category": "other",
+        "coverage": "native-session-cumulative",
+        "status": "unknown",
+        "usage": null,
+        "reason": "projection-unavailable",
+        "source": "sessionProjections.getProjections",
+        "asOfSeq": null,
+        "stateVersion": null,
+        "note": "session-cumulative-only; never a per-turn amount and never added to turn totals",
+        "cost": null,
+        "costStatus": "price-not-provided-by-dsh"
+      },
+      "note": "complete requires at least one provable turn and no unknown/torn turns; empty events are never complete and usage remains null, not zero; provableSubtotal covers complete provable turns only; sessionCumulativeSeparate is never task usage",
+      "cost": null,
+      "costStatus": "price-not-provided-by-dsh"
+    },
+    "unknownAnalysisStatus": "unknown",
+    "unknownTaskUsage": {
+      "kind": "task-session-usage",
+      "schema": 1,
+      "category": "background-task",
+      "sessionRef": "8419478cc73e",
+      "complete": false,
+      "empty": false,
+      "completenessReason": "events-unavailable",
+      "provableTurns": 0,
+      "unknownTurns": 0,
+      "unknownReasons": {},
+      "provableSubtotal": {
+        "uncachedInputTokens": null,
+        "outputTokens": null,
+        "totalTokens": null,
+        "cacheReadTokens": null,
+        "cacheWriteTokens": null,
+        "reasoningTokens": null
+      },
+      "sessionCumulativeSeparate": {
+        "kind": "native-session-projection-unknown",
+        "sessionRef": "8419478cc73e",
+        "category": "background-task",
+        "coverage": "native-session-cumulative",
+        "status": "unknown",
+        "usage": null,
+        "reason": "projection-unavailable",
+        "source": "sessionProjections.getProjections",
+        "asOfSeq": null,
+        "stateVersion": null,
+        "note": "session-cumulative-only; never a per-turn amount and never added to turn totals",
+        "cost": null,
+        "costStatus": "price-not-provided-by-dsh"
+      },
+      "note": "complete requires at least one provable turn and no unknown/torn turns; empty events are never complete and usage remains null, not zero; provableSubtotal covers complete provable turns only; sessionCumulativeSeparate is never task usage",
+      "cost": null,
+      "costStatus": "price-not-provided-by-dsh"
+    }
+  },
+  "zeroComparison": {
+    "counts": {
+      "legacy": 1,
+      "native": 1,
+      "matched": 1,
+      "unmatchedLegacy": 0,
+      "unmatchedNative": 0,
+      "equal": 1,
+      "value-diff": 0,
+      "bucket-coverage-diff": 0,
+      "native-unknown-legacy-reported": 0,
+      "legacy-unknown-native-reported": 0,
+      "both-unknown": 0,
+      "other": 0
+    },
+    "differences": [],
+    "legacyUnchanged": true
+  }
+}

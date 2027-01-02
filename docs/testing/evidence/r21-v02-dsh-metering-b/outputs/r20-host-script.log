@@ -1,0 +1,6 @@
+[dsh-onebot] starting (mode=reverse, media=<TEMP>\xiaoman-r20-host-jU7haf\media-0, admins=1, trace=off)
+[dsh-onebot] mounted (mode=reverse, media=<TEMP>\xiaoman-r20-host-jU7haf\media-0, admins=1, trace=off)
+[dsh-onebot] OneBot disconnected
+[dsh-onebot] starting (mode=reverse, media=<TEMP>\xiaoman-r20-host-jU7haf\media-1, admins=1, trace=off)
+[dsh-onebot] mounted (mode=reverse, media=<TEMP>\xiaoman-r20-host-jU7haf\media-1, admins=1, trace=off)
+[r20-native-metering-host] PASS: default off; explicit isolated opt-in active on real DSH rc.5; real session turn produced provable native-turn-usage 110 and provable native-session-projection asOfSeq=4 stateVersion=2.

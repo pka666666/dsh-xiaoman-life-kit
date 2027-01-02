@@ -1,0 +1,37 @@
+{
+  "pr92": {
+    "number": 92,
+    "title": "R20-D02-DSH-METERING-B｜原生计量修复",
+    "state": "open",
+    "draft": true,
+    "head_sha": "09e6cfe237107fb3f8c681e44cf6bbc5f4367d6e",
+    "head_ref": "codex/r20-d02-dsh-metering-b-20270102",
+    "base_sha": "b6a672894bb78751324780428972d141a0b14702",
+    "commits": 1,
+    "changed_files": 9,
+    "html_url": "https://github.com/pka666666/dsh-xiaoman-life-kit/pull/92"
+  },
+  "workflow_runs": [
+    {
+      "id": 53284061022,
+      "name": "CI",
+      "event": "pull_request",
+      "status": "completed",
+      "conclusion": "success",
+      "html_url": "https://github.com/pka666666/dsh-xiaoman-life-kit/actions/runs/53284061022",
+      "head_sha": "09e6cfe237107fb3f8c681e44cf6bbc5f4367d6e",
+      "updated_at": "2027-01-02T10:27:06Z"
+    }
+  ],
+  "check_runs": [
+    {
+      "id": 165014524479,
+      "name": "check-all (windows-latest)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "09e6cfe237107fb3f8c681e44cf6bbc5f4367d6e",
+      "html_url": "https://github.com/pka666666/dsh-xiaoman-life-kit/actions/runs/53284061022/job/165014524479",
+      "completed_at": "2027-01-02T10:27:05Z"
+    }
+  ]
+}
