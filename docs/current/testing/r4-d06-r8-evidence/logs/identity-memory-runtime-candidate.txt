@@ -1,0 +1,4 @@
+[agreement-runtime] controlled main-session registration, real plan lock, restart, revision, revocation, identity handover passed
+[memory-runtime] native ESM facade/kernel/adapter integration passed
+(node:11500) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)

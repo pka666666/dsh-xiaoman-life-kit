@@ -1,0 +1,5 @@
+# R4-D06-R8 补交环境记录（原开发会话 environment.txt 未入库，2027-01-02 由工作区现场补录，口径与报告 §0 一致）
+OS: MINGW64_NT-10.0-26100 (Windows build 26100, real NTFS)
+Node: v22.23.4
+Git: git version 2.55.0.windows.3
+Candidate HEAD: 587198cd049c38e5b7ba503389d7804fee7277b6
