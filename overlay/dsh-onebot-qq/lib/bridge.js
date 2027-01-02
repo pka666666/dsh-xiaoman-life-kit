@@ -404,6 +404,7 @@ export class ChatBridge {
                 timeoutMs: cfg.asyncTasksTimeoutMs,
                 maxPromptChars: cfg.asyncTasksMaxPromptChars,
                 maxResultChars: cfg.asyncTasksMaxResultChars,
+                shadowLedger: cfg.asyncTasksShadowLedgerEnabled === true,
             },
             getAdminUsers: () => this.deps.policy?.adminUsers ?? [],
             launchAgent: task => this.launchTaskAgent(task),

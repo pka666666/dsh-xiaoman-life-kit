@@ -8,6 +8,7 @@
 import { mkdir, readFile, rename, writeFile } from 'node:fs/promises';
 import { dirname } from 'node:path';
 import { classifyTaskComplexity } from './task-profile.js';
+import { TaskGoalShadow } from './task-goal-shadow.js';
 
 const MAX_EFFECT_RECEIPTS = 64;
 const MAX_EFFECT_RECEIPT_PATH = 1024;
@@ -218,6 +219,7 @@ export const ASYNC_TASK_DEFAULTS = Object.freeze({
     maxPromptChars: 8000,
     maxResultChars: 3500,
     maxHistory: 80,
+    shadowLedger: false,
 });
 
 export function normalizeAsyncTaskSettings(raw = {}) {
@@ -231,6 +233,7 @@ export function normalizeAsyncTaskSettings(raw = {}) {
         maxPromptChars: boundedInt(s.maxPromptChars, 16, 20000, ASYNC_TASK_DEFAULTS.maxPromptChars),
         maxResultChars: boundedInt(s.maxResultChars, 100, 10000, ASYNC_TASK_DEFAULTS.maxResultChars),
         maxHistory: boundedInt(s.maxHistory, 10, 500, ASYNC_TASK_DEFAULTS.maxHistory),
+        shadowLedger: s.shadowLedger === true,
     };
 }
 
@@ -285,6 +288,90 @@ export class AsyncTaskRunner {
         this.startPromise = null;
         this.stopping = false;
         this.writeChain = Promise.resolve();
+        this.shadowEnabled = this.cfg.shadowLedger === true;
+        this.shadows = new Map();
+    }
+    _initShadow(task, restored = false) {
+        if (!this.shadowEnabled || !task || this.shadows.has(task.id)) return this.shadows.get(task?.id);
+        try {
+            const ledger = new TaskGoalShadow({ taskId: task.id, ownerId: task.ownerId, restored: restored === true, now: this.now });
+            if (typeof task.prompt === 'string') ledger.bindInitialInstruction(task.prompt);
+            const entry = { ledger, cwd: '', evaluation: null };
+            this.shadows.set(task.id, entry);
+            return entry;
+        } catch { return undefined; }
+    }
+    _bindShadowAttempt(task, handle) {
+        if (!this.shadowEnabled) return;
+        const entry = this.shadows.get(task.id) || this._initShadow(task, false);
+        if (!entry) return;
+        const handleSession = handle?.agent?.session && typeof handle.agent.session === 'object' ? handle.agent.session : null;
+        const cwd = typeof handleSession?.header?.cwd === 'string' && handleSession.header.cwd.trim() !== ''
+            ? handleSession.header.cwd.trim() : '';
+        entry.cwd = cwd;
+        try {
+            entry.ledger.bindAttempt({ sessionId: typeof task.sessionId === 'string' ? task.sessionId : '', attempt: task.attempts || 1, handleSessionRef: handleSession, cwd });
+        } catch {}
+    }
+    _shadowRecordObservation(target, observation, actor) {
+        if (!this.shadowEnabled) return;
+        try {
+            let task;
+            const actorSession = actor?.agent?.session;
+            if (actorSession && typeof actorSession === 'object') {
+                for (const [id, live] of this.active) {
+                    if (live?.handle?.agent?.session === actorSession) { task = this.tasks.get(id); break; }
+                }
+                if (!task) {
+                    const sid = String(actorSession.id ?? '');
+                    const id = sid === '' ? undefined : this.bySession.get(sid);
+                    if (id !== undefined) task = this.tasks.get(id);
+                }
+            }
+            if (!task) return;
+            const entry = this.shadows.get(task.id);
+            if (!entry || entry.evaluation) return;
+            entry.ledger.recordObservation(target, observation, actor, { recordedAt: this.now() });
+        } catch {}
+    }
+    async _finalizeShadow(task, status, { error, outcome, turnEndReason } = {}) {
+        if (!this.shadowEnabled) return;
+        const entry = this.shadows.get(task.id);
+        if (!entry) return;
+        try {
+            if (entry.cwd) {
+                try { await entry.ledger.captureFinalState(entry.cwd, { checkedAt: this.now() }); } catch {}
+            }
+            entry.ledger.markTerminal({
+                status, outcome: outcome ?? task.outcome ?? '', error: typeof error === 'string' ? error : (task.error ?? ''),
+                cancelRequested: task.cancelRequested === true,
+                authorityLost: task.authorityLost === true || !this.isAdminPrivate(task.chatId, task.ownerId) || !this._accountAllows(task),
+                timeoutRequested: task.timeoutRequested === true,
+                stopping: this.stopping,
+                turnEndReason: turnEndReason ?? task.turnEndReason ?? '',
+            });
+            entry.evaluation = entry.ledger.evaluate({ terminal: entry.ledger.terminal });
+        } catch (e) {
+            this.log('debug', '后台任务影子核验失败 ' + task.id + ': ' + this._err(e));
+        }
+    }
+    getShadowEvaluation(taskId) {
+        if (!this.shadowEnabled) return null;
+        const entry = this.shadows.get(String(taskId ?? ''));
+        if (!entry) return null;
+        if (entry.evaluation) return JSON.parse(JSON.stringify(entry.evaluation));
+        const task = this.tasks.get(String(taskId ?? ''));
+        const terminal = {
+            status: task?.status ?? '', outcome: task?.outcome ?? '',
+            error: typeof task?.error === 'string' ? task.error : '',
+            cancelRequested: task?.cancelRequested === true,
+            authorityLost: task?.authorityLost === true,
+            timeoutRequested: task?.timeoutRequested === true,
+            stopping: this.stopping,
+            turnEndReason: typeof task?.turnEndReason === 'string' ? task.turnEndReason : '',
+        };
+        entry.ledger.markTerminal(terminal);
+        return entry.ledger.evaluate({ terminal: entry.ledger.terminal });
     }
     _transitionContext(task, nextLifecycle) {
         if (!task?.runtimeContext) return;
@@ -301,6 +388,7 @@ export class AsyncTaskRunner {
      * permission escalation, or retry is introduced here.
      */
     recordFsObservation(target, observation, actor) {
+        if (this.shadowEnabled) this._shadowRecordObservation(target, observation, actor);
         try {
             if (actor?.name !== 'apply_patch' || typeof actor.callId !== 'string' || actor.callId.trim() === '') return false;
             const actorSession = actor?.agent?.session;
@@ -488,6 +576,7 @@ export class AsyncTaskRunner {
             if (task.status === 'cancelled' && task.outcome === undefined) task.outcome = 'cancelled';
             if (['failed', 'cancelled'].includes(task.status)) task.effectStatus = interruptedEffect(task);
             this.tasks.set(id, task);
+            if (this.shadowEnabled) this._initShadow(task, true);
             const seq = Number(id.slice(1));
             if (Number.isSafeInteger(seq) && seq >= this.nextSeq) this.nextSeq = seq + 1;
         }
@@ -641,6 +730,7 @@ export class AsyncTaskRunner {
         const task = { id, chatId, ownerId: String(userId), prompt, executionMode: classifyTaskComplexity(prompt), status: 'queued', createdAt: this.now(), updatedAt: this.now(), notified: false, delivery: 'none', attempts: 0, turnsStarted: 0, modelSteps: 0, toolCalls: 0, toolResults: 0, toolErrors: 0, hasVisibleText: false, toolPaired: 0, toolUnpaired: 0, toolNotStarted: 0, ...(account.enforced ? { accountId: account.id } : {}) };
         setDelivery(task, 'pending');
         this.tasks.set(id, task);
+        if (this.shadowEnabled) this._initShadow(task, false);
         const receipt = '已接单 ' + id + '，后台处理中。完成后结果会发到这里；/task status ' + id + ' 可查看进度。';
         await this._persistNow();
         const sent = await this._send(chatId, receipt);
@@ -750,6 +840,12 @@ export class AsyncTaskRunner {
         if (!accepted) return { ok: false, reason: 'followup-rejected' };
         task.followupCount = Math.min(1000, (Number(task.followupCount) || 0) + 1);
         task._followupInstruction = text;
+        if (this.shadowEnabled) {
+            const shadowEntry = this.shadows.get(task.id);
+            if (shadowEntry && !shadowEntry.evaluation) {
+                try { shadowEntry.ledger.applyUserFollowup(text); } catch {}
+            }
+        }
         task.updatedAt = this.now();
         await this._persistNow();
         return { ok: true, taskId: task.id, followupCount: task.followupCount };
@@ -927,6 +1023,7 @@ export class AsyncTaskRunner {
             }
             const entry = { handle, acceptingFollowup: false };
             this.active.set(task.id, entry);
+            if (this.shadowEnabled) this._bindShadowAttempt(task, handle);
             this.log('info', '后台任务 ' + task.id + ' 开始执行' + (sid ? ' (session ' + sid + ')' : ''));
             const readPromptTokens = async () => {
                 if (typeof handle.readPromptTokens !== 'function') return null;
@@ -1108,6 +1205,13 @@ export class AsyncTaskRunner {
         const id = this.bySession.get(String(sessionId));
         if (id === undefined) return;
         const task = this.tasks.get(id);
+        if (this.shadowEnabled && task && task.status === 'running' && event && typeof event.type === 'string') {
+            const shadowEntry = this.shadows.get(task.id);
+            if (shadowEntry && !shadowEntry.evaluation && shadowEntry.ledger.terminal === null &&
+                String(sessionId) === String(task.sessionId ?? '')) {
+                try { shadowEntry.ledger.ingest(event); } catch {}
+            }
+        }
         if (!task || task.status !== 'running' || task.cancelRequested || task.authorityLost || this.stopping || !this.isAdminPrivate(task.chatId, task.ownerId) || !this._accountAllows(task)) return;
         const context = task.runtimeContext;
         if (this.validateEventContext) {
@@ -1454,6 +1558,7 @@ export class AsyncTaskRunner {
         task.updatedAt = task.finishedAt;
         if (result !== undefined) task.result = truncate(result, Math.max(this.cfg.maxResultChars * 2, 8000));
         if (error !== undefined) task.error = truncate(error, 2000);
+        if (this.shadowEnabled) await this._finalizeShadow(task, status, { error, outcome: task.outcome, turnEndReason });
         delete task.cancelRequested;
         delete task.timeoutRequested;
         this._clearRuntime(task);
