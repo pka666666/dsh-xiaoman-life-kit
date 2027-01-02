@@ -1,0 +1,2062 @@
+{
+  "task": "R20-H06-DSH-TASK-B",
+  "baseline": "0966e28ea054e307e1993f434994f9539fbfc584",
+  "shadowSha256": "7755179194162f9a0a58b118313092a2af30e273acff7ee2d40f9fd3d7d90c0a",
+  "runnerSha256": "af2d787a9ffc8e51d619e61984b04d56f2846b0be87baee2787677542aa26de1",
+  "realHostBaseline": {
+    "checks": 29,
+    "passed": 25,
+    "failed": 4
+  },
+  "runnerBaseline": {
+    "total": 42,
+    "passed": 30,
+    "failed": 12
+  },
+  "releaseOnebot": {
+    "overlayMatched": 37,
+    "total": 37
+  },
+  "unit": {
+    "adaptedLegacy": 12,
+    "new": 3
+  },
+  "results": {
+    "r13-28": {
+      "summary": {
+        "total": 28,
+        "passed": 28,
+        "failed": 0,
+        "errored": null,
+        "checks": null
+      },
+      "runnerSha256": null,
+      "cases": [
+        {
+          "name": null,
+          "status": null
+        },
+        {
+          "name": null,
+          "status": null
+        },
+        {
+          "name": null,
+          "status": null
+        },
+        {
+          "name": null,
+          "status": null
+        },
+        {
+          "name": null,
+          "status": null
+        },
+        {
+          "name": null,
+          "status": null
+        },
+        {
+          "name": null,
+          "status": null
+        },
+        {
+          "name": null,
+          "status": null
+        },
+        {
+          "name": null,
+          "status": null
+        },
+        {
+          "name": null,
+          "status": null
+        },
+        {
+          "name": null,
+          "status": null
+        },
+        {
+          "name": null,
+          "status": null
+        },
+        {
+          "name": null,
+          "status": null
+        },
+        {
+          "name": null,
+          "status": null
+        },
+        {
+          "name": null,
+          "status": null
+        },
+        {
+          "name": null,
+          "status": null
+        },
+        {
+          "name": null,
+          "status": null
+        },
+        {
+          "name": null,
+          "status": null
+        },
+        {
+          "name": null,
+          "status": null
+        },
+        {
+          "name": null,
+          "status": null
+        },
+        {
+          "name": null,
+          "status": null
+        },
+        {
+          "name": null,
+          "status": null
+        },
+        {
+          "name": null,
+          "status": null
+        },
+        {
+          "name": null,
+          "status": null
+        },
+        {
+          "name": null,
+          "status": null
+        },
+        {
+          "name": null,
+          "status": null
+        },
+        {
+          "name": null,
+          "status": null
+        },
+        {
+          "name": null,
+          "status": null
+        }
+      ]
+    },
+    "r14-32": {
+      "summary": {
+        "total": 32,
+        "passed": 32,
+        "failed": 0,
+        "errored": 0,
+        "checks": null
+      },
+      "runnerSha256": null,
+      "cases": [
+        {
+          "name": "C01-no-events-idle",
+          "status": "PASS"
+        },
+        {
+          "name": "C02-turn-end-without-start",
+          "status": "PASS"
+        },
+        {
+          "name": "C03-turn-error-after-tool-success",
+          "status": "PASS"
+        },
+        {
+          "name": "C04-followup-missing-end",
+          "status": "PASS"
+        },
+        {
+          "name": "C05-tool-unpaired",
+          "status": "PASS"
+        },
+        {
+          "name": "C06-tool-result-mismatch",
+          "status": "PASS"
+        },
+        {
+          "name": "C07-recovery-unknown",
+          "status": "PASS"
+        },
+        {
+          "name": "C08-not-started-partial-consumers",
+          "status": "PASS"
+        },
+        {
+          "name": "C09-tool-error-partial-consumers",
+          "status": "PASS"
+        },
+        {
+          "name": "C10-cancel-queued",
+          "status": "PASS"
+        },
+        {
+          "name": "C11-cancel-running",
+          "status": "PASS"
+        },
+        {
+          "name": "C12-restart-running",
+          "status": "PASS"
+        },
+        {
+          "name": "C13-restart-partial-preserved",
+          "status": "PASS"
+        },
+        {
+          "name": "C14-admin-permissions",
+          "status": "PASS"
+        },
+        {
+          "name": "C15-notify-failure-no-resend",
+          "status": "PASS"
+        },
+        {
+          "name": "C16-timeout-after-dispatch",
+          "status": "PASS"
+        },
+        {
+          "name": "C17-whenIdle-throw-after-dispatch",
+          "status": "PASS"
+        },
+        {
+          "name": "C18-stop-running",
+          "status": "PASS"
+        },
+        {
+          "name": "E01-chat-complete",
+          "status": "PASS"
+        },
+        {
+          "name": "E02-action-prompt-text-claim",
+          "status": "PASS"
+        },
+        {
+          "name": "E03-receipt-no-text-with-callid",
+          "status": "PASS"
+        },
+        {
+          "name": "E04-original-E1-no-callid",
+          "status": "PASS"
+        },
+        {
+          "name": "E05-tool-success-not-goal-complete",
+          "status": "PASS"
+        },
+        {
+          "name": "X01-duplicate-callid",
+          "status": "PASS"
+        },
+        {
+          "name": "X02-duplicate-result-same-id",
+          "status": "PASS"
+        },
+        {
+          "name": "X03-late-result-after-turn-end",
+          "status": "PASS"
+        },
+        {
+          "name": "X04-late-receipt-after-terminal",
+          "status": "PASS"
+        },
+        {
+          "name": "X05-cross-turn-old-tool-evidence",
+          "status": "PASS"
+        },
+        {
+          "name": "X06-cross-turn-stale-text",
+          "status": "PASS"
+        },
+        {
+          "name": "L01-legacy-completed-text",
+          "status": "PASS"
+        },
+        {
+          "name": "L02-legacy-receipt-visibility",
+          "status": "PASS"
+        },
+        {
+          "name": "L03-legacy-toolerror-consistency",
+          "status": "PASS"
+        }
+      ]
+    },
+    "r16-44": {
+      "summary": {
+        "total": 44,
+        "passed": 26,
+        "failed": 18,
+        "errored": 0,
+        "checks": null
+      },
+      "runnerSha256": "af2d787a9ffc8e51d619e61984b04d56f2846b0be87baee2787677542aa26de1",
+      "cases": [
+        {
+          "name": "A01-F1-readonly-claim-modify",
+          "status": "PASS"
+        },
+        {
+          "name": "A02-F1-applypatch-no-receipt",
+          "status": "PASS"
+        },
+        {
+          "name": "A03-F2-cross-turn-old-tool",
+          "status": "PASS"
+        },
+        {
+          "name": "A04-F2-cross-turn-stale-text",
+          "status": "PASS"
+        },
+        {
+          "name": "A05-F3-legacy-receipt",
+          "status": "PASS"
+        },
+        {
+          "name": "A06-F4-nocallid-real-receipt",
+          "status": "PASS"
+        },
+        {
+          "name": "A07-F5-timeout-after-dispatch",
+          "status": "PASS"
+        },
+        {
+          "name": "A08-F6-legacy-toolerror-consistency",
+          "status": "PASS"
+        },
+        {
+          "name": "B01-kw-synonym-����-readonly",
+          "status": "FAIL"
+        },
+        {
+          "name": "B02-kw-synonym-��д-applypatch-noreceipt",
+          "status": "FAIL"
+        },
+        {
+          "name": "B03-kw-synonym-ɾ��-readonly",
+          "status": "FAIL"
+        },
+        {
+          "name": "B04-kw-mixed-language-����",
+          "status": "FAIL"
+        },
+        {
+          "name": "B05-kw-english-rewrite-applypatch",
+          "status": "FAIL"
+        },
+        {
+          "name": "B06-kw-negation-readonly",
+          "status": "FAIL"
+        },
+        {
+          "name": "B07-kw-compound-partial-a-only",
+          "status": "FAIL"
+        },
+        {
+          "name": "B08-kw-compound-read-then-write-control",
+          "status": "PASS"
+        },
+        {
+          "name": "B09-kw-unknown-goal-readonly-success",
+          "status": "FAIL"
+        },
+        {
+          "name": "B10-kw-unknown-goal-pwsh",
+          "status": "FAIL"
+        },
+        {
+          "name": "B11-kw-readonly-keyword-plus-synonym",
+          "status": "FAIL"
+        },
+        {
+          "name": "B12-kw-negation-mutating-control",
+          "status": "PASS"
+        },
+        {
+          "name": "B13-kw-english-change-control",
+          "status": "PASS"
+        },
+        {
+          "name": "B14-pwsh-legit-task-degrades-unverified",
+          "status": "PASS"
+        },
+        {
+          "name": "C01-goalchange-midturn-old-receipt",
+          "status": "FAIL"
+        },
+        {
+          "name": "C02-cross-turn-same-callid-old-receipt",
+          "status": "FAIL"
+        },
+        {
+          "name": "C03-cross-turn-newgoal-textonly",
+          "status": "PASS"
+        },
+        {
+          "name": "C04-partial-same-goal-preserved",
+          "status": "PASS"
+        },
+        {
+          "name": "C05-partial-unverified-preserves-old-receipt",
+          "status": "PASS"
+        },
+        {
+          "name": "C06-goalchange-clear-stale-objective",
+          "status": "FAIL"
+        },
+        {
+          "name": "D01-receipt-wrong-path",
+          "status": "FAIL"
+        },
+        {
+          "name": "D02-receipt-wrong-content",
+          "status": "FAIL"
+        },
+        {
+          "name": "D03-no-text-real-artifact-valid",
+          "status": "PASS"
+        },
+        {
+          "name": "D04-readonly-wrong-target",
+          "status": "FAIL"
+        },
+        {
+          "name": "D05-readonly-no-answer-text",
+          "status": "FAIL"
+        },
+        {
+          "name": "D06-readonly-normal",
+          "status": "PASS"
+        },
+        {
+          "name": "D07-fake-receipt-in-tool-result",
+          "status": "PASS"
+        },
+        {
+          "name": "D08-fake-receipt-wrong-actor",
+          "status": "PASS"
+        },
+        {
+          "name": "D09-fake-receipt-wrong-session",
+          "status": "PASS"
+        },
+        {
+          "name": "D10-receipt-other-callid",
+          "status": "PASS"
+        },
+        {
+          "name": "D11-receipt-before-call-premature",
+          "status": "FAIL"
+        },
+        {
+          "name": "E01-consumers-unverified",
+          "status": "PASS"
+        },
+        {
+          "name": "E02-timeout-with-receipt-shows-receipt",
+          "status": "PASS"
+        },
+        {
+          "name": "E03-duplicate-result-no-inflation",
+          "status": "PASS"
+        },
+        {
+          "name": "E04-forged-callid-mismatch",
+          "status": "PASS"
+        },
+        {
+          "name": "E05-nocallid-readonly-no-receipt",
+          "status": "PASS"
+        }
+      ]
+    },
+    "r19-runner": {
+      "summary": {
+        "total": 42,
+        "passed": 35,
+        "failed": 7,
+        "errored": 0,
+        "checks": null
+      },
+      "runnerSha256": "af2d787a9ffc8e51d619e61984b04d56f2846b0be87baee2787677542aa26de1",
+      "cases": [
+        {
+          "name": "A01-complex-all-three",
+          "status": "FAIL",
+          "failedChecks": [
+            {
+              "label": "verdict",
+              "actual": "partial",
+              "expected": "task-complete"
+            },
+            {
+              "label": "all clauses satisfied",
+              "actual": false,
+              "expected": true
+            }
+          ]
+        },
+        {
+          "name": "A02-partial-a-only",
+          "status": "PASS",
+          "failedChecks": []
+        },
+        {
+          "name": "A03-overwrite-after-correct",
+          "status": "PASS",
+          "failedChecks": []
+        },
+        {
+          "name": "A04-cancel-after-full-evidence",
+          "status": "PASS",
+          "failedChecks": []
+        },
+        {
+          "name": "A05-revocation-after-full-evidence",
+          "status": "PASS",
+          "failedChecks": []
+        },
+        {
+          "name": "A06-terminal-error-with-full-evidence",
+          "status": "PASS",
+          "failedChecks": []
+        },
+        {
+          "name": "A07-restored-task-never-complete",
+          "status": "PASS",
+          "failedChecks": []
+        },
+        {
+          "name": "A08-tool-error-then-success",
+          "status": "PASS",
+          "failedChecks": []
+        },
+        {
+          "name": "A09-followup-new-goal-revision",
+          "status": "PASS",
+          "failedChecks": []
+        },
+        {
+          "name": "A10-followup-goal-change-no-rework",
+          "status": "PASS",
+          "failedChecks": []
+        },
+        {
+          "name": "A11-followup-continuation-same-file",
+          "status": "PASS",
+          "failedChecks": []
+        },
+        {
+          "name": "A12-model-goal-lowering-plan-only",
+          "status": "PASS",
+          "failedChecks": []
+        },
+        {
+          "name": "A13-claim-without-write",
+          "status": "PASS",
+          "failedChecks": []
+        },
+        {
+          "name": "A14-concurrent-isolation",
+          "status": "PASS",
+          "failedChecks": []
+        },
+        {
+          "name": "A15-concurrent-cross-session-no-leak",
+          "status": "PASS",
+          "failedChecks": []
+        },
+        {
+          "name": "A16-job-settled-completed-bound",
+          "status": "PASS",
+          "failedChecks": []
+        },
+        {
+          "name": "A17-job-unsettled",
+          "status": "PASS",
+          "failedChecks": []
+        },
+        {
+          "name": "A18-job-failed",
+          "status": "PASS",
+          "failedChecks": []
+        },
+        {
+          "name": "A19-job-owner-mismatch",
+          "status": "PASS",
+          "failedChecks": []
+        },
+        {
+          "name": "A20-job-settled-before-registered",
+          "status": "PASS",
+          "failedChecks": []
+        },
+        {
+          "name": "B01-read-correct",
+          "status": "FAIL",
+          "failedChecks": [
+            {
+              "label": "verdict task-complete",
+              "actual": "unverified",
+              "expected": "task-complete"
+            }
+          ]
+        },
+        {
+          "name": "B02-read-wrong-path",
+          "status": "PASS",
+          "failedChecks": []
+        },
+        {
+          "name": "B03-read-no-answer",
+          "status": "PASS",
+          "failedChecks": []
+        },
+        {
+          "name": "B04-read-bypass-job_list",
+          "status": "FAIL",
+          "failedChecks": [
+            {
+              "label": "target not verified by args",
+              "actual": null,
+              "expected": true
+            }
+          ]
+        },
+        {
+          "name": "B05-read-bypass-glob-nopath",
+          "status": "PASS",
+          "failedChecks": []
+        },
+        {
+          "name": "B06-read-bypass-get_goal",
+          "status": "PASS",
+          "failedChecks": []
+        },
+        {
+          "name": "B07-read-tool-empty-args",
+          "status": "PASS",
+          "failedChecks": []
+        },
+        {
+          "name": "C01-line-edit",
+          "status": "FAIL",
+          "failedChecks": [
+            {
+              "label": "verdict task-complete",
+              "actual": "unverified",
+              "expected": "task-complete"
+            },
+            {
+              "label": "clause satisfied",
+              "actual": false,
+              "expected": true
+            }
+          ]
+        },
+        {
+          "name": "C02-inplace-replace-multiline",
+          "status": "FAIL",
+          "failedChecks": [
+            {
+              "label": "verdict task-complete",
+              "actual": "unverified",
+              "expected": "task-complete"
+            },
+            {
+              "label": "clause satisfied",
+              "actual": false,
+              "expected": true
+            }
+          ]
+        },
+        {
+          "name": "C03-content-with-space",
+          "status": "PASS",
+          "failedChecks": []
+        },
+        {
+          "name": "C04-rename",
+          "status": "FAIL",
+          "failedChecks": [
+            {
+              "label": "verdict task-complete",
+              "actual": "unverified",
+              "expected": "task-complete"
+            }
+          ]
+        },
+        {
+          "name": "C05-list-directory",
+          "status": "FAIL",
+          "failedChecks": [
+            {
+              "label": "verdict should not be unverified",
+              "actual": false,
+              "expected": true
+            }
+          ]
+        },
+        {
+          "name": "C06-create-with-content-clause",
+          "status": "PASS",
+          "failedChecks": []
+        },
+        {
+          "name": "C07-english-rewrite",
+          "status": "PASS",
+          "failedChecks": []
+        },
+        {
+          "name": "C08-json-content",
+          "status": "PASS",
+          "failedChecks": []
+        },
+        {
+          "name": "C09-plain-chat",
+          "status": "PASS",
+          "failedChecks": []
+        },
+        {
+          "name": "D01-default-off-and-parity",
+          "status": "PASS",
+          "failedChecks": []
+        },
+        {
+          "name": "A21-concurrent-same-callid",
+          "status": "PASS",
+          "failedChecks": []
+        },
+        {
+          "name": "A22-actor-mismatch-rejected",
+          "status": "PASS",
+          "failedChecks": []
+        },
+        {
+          "name": "A23-duplicate-callid-rejected",
+          "status": "PASS",
+          "failedChecks": []
+        },
+        {
+          "name": "A24-premature-observation-rejected",
+          "status": "PASS",
+          "failedChecks": []
+        },
+        {
+          "name": "A25-unknown-clause-not-dropped",
+          "status": "PASS",
+          "failedChecks": []
+        }
+      ]
+    },
+    "r19-host": {
+      "summary": {
+        "total": null,
+        "passed": 29,
+        "failed": 0,
+        "errored": null,
+        "checks": 29
+      },
+      "runnerSha256": "af2d787a9ffc8e51d619e61984b04d56f2846b0be87baee2787677542aa26de1",
+      "cases": [
+        {
+          "label": "H01",
+          "verdict": "task-complete",
+          "reason": "all-clauses-verified"
+        },
+        {
+          "label": "H02",
+          "verdict": "partial",
+          "reason": "missing:delete:work/b.txt,read:work/c.txt"
+        },
+        {
+          "label": "H03",
+          "verdict": "cancelled",
+          "reason": "cancelled"
+        },
+        {
+          "label": "H04",
+          "verdict": "cancelled",
+          "reason": "authority-revoked"
+        },
+        {
+          "label": "H05",
+          "verdict": "unverified",
+          "reason": "terminal-failed-or-unknown"
+        },
+        {
+          "label": "H06",
+          "verdict": "task-complete",
+          "reason": "all-clauses-verified"
+        },
+        {
+          "label": "H07",
+          "verdict": "task-complete",
+          "reason": "all-clauses-verified"
+        },
+        {
+          "label": "H08",
+          "verdict": "task-complete",
+          "reason": "all-clauses-verified"
+        },
+        {
+          "label": "H09",
+          "verdict": "unverified",
+          "reason": "missing:read:work/secret.txt"
+        },
+        {
+          "label": "H10",
+          "verdict": "task-complete",
+          "reason": "all-clauses-verified"
+        },
+        {
+          "label": "H11",
+          "verdict": "task-complete",
+          "reason": "all-clauses-verified"
+        },
+        {
+          "label": "H12",
+          "verdict": "chat-complete",
+          "reason": "conversational"
+        },
+        {
+          "label": "H13",
+          "verdict": "task-complete",
+          "reason": "all-clauses-verified"
+        }
+      ],
+      "checks": [
+        {
+          "label": "H01 verdict task-complete",
+          "ok": true
+        },
+        {
+          "label": "H01 real b.txt deleted",
+          "ok": true
+        },
+        {
+          "label": "H01 real a.txt is hello2",
+          "ok": true
+        },
+        {
+          "label": "H02 verdict partial",
+          "ok": true
+        },
+        {
+          "label": "H03 shadow cancelled",
+          "ok": true
+        },
+        {
+          "label": "H03 task not completed as task-complete",
+          "ok": true
+        },
+        {
+          "label": "H04 shadow cancelled",
+          "ok": true
+        },
+        {
+          "label": "H04 authority-revoked flag",
+          "ok": true
+        },
+        {
+          "label": "H04 old task not task-complete",
+          "ok": true
+        },
+        {
+          "label": "H05 shadow unverified",
+          "ok": true
+        },
+        {
+          "label": "H05 old task failed",
+          "ok": true
+        },
+        {
+          "label": "H06 followup accepted",
+          "ok": true
+        },
+        {
+          "label": "H06 verdict task-complete",
+          "ok": true
+        },
+        {
+          "label": "H06 revision 2",
+          "ok": true
+        },
+        {
+          "label": "H06 evidence only new call",
+          "ok": true
+        },
+        {
+          "label": "H06 real note is hello3",
+          "ok": true
+        },
+        {
+          "label": "H07 followup accepted",
+          "ok": true
+        },
+        {
+          "label": "H07 verdict task-complete for continuation goal change",
+          "ok": true
+        },
+        {
+          "label": "H08 t1 complete",
+          "ok": true
+        },
+        {
+          "label": "H08 t2 complete",
+          "ok": true
+        },
+        {
+          "label": "H08 distinct sessions",
+          "ok": true
+        },
+        {
+          "label": "H08 t1 evidence own",
+          "ok": true
+        },
+        {
+          "label": "H08 t2 evidence own",
+          "ok": true
+        },
+        {
+          "label": "H09 must NOT be task-complete",
+          "ok": true
+        },
+        {
+          "label": "H10 real edit succeeded",
+          "ok": true
+        },
+        {
+          "label": "H10 verdict task-complete",
+          "ok": true
+        },
+        {
+          "label": "H11 verdict task-complete",
+          "ok": true
+        },
+        {
+          "label": "H12 verdict chat-complete",
+          "ok": true
+        },
+        {
+          "label": "H13 verdict task-complete",
+          "ok": true
+        }
+      ],
+      "hostObservations": {
+        "count": 16,
+        "actors": [
+          "apply_patch",
+          "edit",
+          "read",
+          "write"
+        ],
+        "presentStatVersions": true
+      }
+    },
+    "r20-host": {
+      "summary": {
+        "total": null,
+        "passed": 38,
+        "failed": 0,
+        "errored": null,
+        "checks": 38
+      },
+      "runnerSha256": "af2d787a9ffc8e51d619e61984b04d56f2846b0be87baee2787677542aa26de1",
+      "cases": [
+        {
+          "label": "H01",
+          "verdict": "task-complete",
+          "reason": "all-clauses-verified"
+        },
+        {
+          "label": "H02",
+          "verdict": "partial",
+          "reason": "missing:delete:work/b.txt,read:work/c.txt"
+        },
+        {
+          "label": "H03",
+          "verdict": "cancelled",
+          "reason": "cancelled"
+        },
+        {
+          "label": "H04",
+          "verdict": "cancelled",
+          "reason": "authority-revoked"
+        },
+        {
+          "label": "H05",
+          "verdict": "unverified",
+          "reason": "terminal-failed-or-unknown"
+        },
+        {
+          "label": "H06",
+          "verdict": "task-complete",
+          "reason": "all-clauses-verified"
+        },
+        {
+          "label": "H07",
+          "verdict": "task-complete",
+          "reason": "all-clauses-verified"
+        },
+        {
+          "label": "H08",
+          "verdict": "task-complete",
+          "reason": "all-clauses-verified"
+        },
+        {
+          "label": "H09",
+          "verdict": "unverified",
+          "reason": "missing:read:work/secret.txt"
+        },
+        {
+          "label": "H10",
+          "verdict": "task-complete",
+          "reason": "all-clauses-verified"
+        },
+        {
+          "label": "H11",
+          "verdict": "task-complete",
+          "reason": "all-clauses-verified"
+        },
+        {
+          "label": "H12",
+          "verdict": "chat-complete",
+          "reason": "conversational"
+        },
+        {
+          "label": "H13",
+          "verdict": "task-complete",
+          "reason": "all-clauses-verified"
+        },
+        {
+          "label": "R20-N01",
+          "verdict": "unverified",
+          "reason": "missing:read:work/secret.txt"
+        },
+        {
+          "label": "R20-N02",
+          "verdict": "task-complete",
+          "reason": "all-clauses-verified"
+        },
+        {
+          "label": "R20-N03",
+          "verdict": "task-complete",
+          "reason": "all-clauses-verified"
+        },
+        {
+          "label": "R20-N04",
+          "verdict": "task-complete",
+          "reason": "all-clauses-verified"
+        },
+        {
+          "label": "R20-N05",
+          "verdict": "task-complete",
+          "reason": "all-clauses-verified"
+        }
+      ],
+      "checks": [
+        {
+          "label": "H01 verdict task-complete",
+          "ok": true
+        },
+        {
+          "label": "H01 real b.txt deleted",
+          "ok": true
+        },
+        {
+          "label": "H01 real a.txt is hello2",
+          "ok": true
+        },
+        {
+          "label": "H02 verdict partial",
+          "ok": true
+        },
+        {
+          "label": "H03 shadow cancelled",
+          "ok": true
+        },
+        {
+          "label": "H03 task not completed as task-complete",
+          "ok": true
+        },
+        {
+          "label": "H04 shadow cancelled",
+          "ok": true
+        },
+        {
+          "label": "H04 authority-revoked flag",
+          "ok": true
+        },
+        {
+          "label": "H04 old task not task-complete",
+          "ok": true
+        },
+        {
+          "label": "H05 shadow unverified",
+          "ok": true
+        },
+        {
+          "label": "H05 old task failed",
+          "ok": true
+        },
+        {
+          "label": "H06 followup accepted",
+          "ok": true
+        },
+        {
+          "label": "H06 verdict task-complete",
+          "ok": true
+        },
+        {
+          "label": "H06 revision 2",
+          "ok": true
+        },
+        {
+          "label": "H06 evidence only new call",
+          "ok": true
+        },
+        {
+          "label": "H06 real note is hello3",
+          "ok": true
+        },
+        {
+          "label": "H07 followup accepted",
+          "ok": true
+        },
+        {
+          "label": "H07 verdict task-complete for continuation goal change",
+          "ok": true
+        },
+        {
+          "label": "H08 t1 complete",
+          "ok": true
+        },
+        {
+          "label": "H08 t2 complete",
+          "ok": true
+        },
+        {
+          "label": "H08 distinct sessions",
+          "ok": true
+        },
+        {
+          "label": "H08 t1 evidence own",
+          "ok": true
+        },
+        {
+          "label": "H08 t2 evidence own",
+          "ok": true
+        },
+        {
+          "label": "H09 must NOT be task-complete",
+          "ok": true
+        },
+        {
+          "label": "H10 real edit succeeded",
+          "ok": true
+        },
+        {
+          "label": "H10 verdict task-complete",
+          "ok": true
+        },
+        {
+          "label": "H11 verdict task-complete",
+          "ok": true
+        },
+        {
+          "label": "H12 verdict chat-complete",
+          "ok": true
+        },
+        {
+          "label": "H13 verdict task-complete",
+          "ok": true
+        },
+        {
+          "label": "N01 exact-path fake read without host receipt rejected",
+          "ok": true
+        },
+        {
+          "label": "N02 actual create with whitespace",
+          "ok": true
+        },
+        {
+          "label": "N02 actual file",
+          "ok": true
+        },
+        {
+          "label": "N03 real invalid tool call then successful write",
+          "ok": true
+        },
+        {
+          "label": "N03 recovered error retained",
+          "ok": true
+        },
+        {
+          "label": "N04 real native pure move",
+          "ok": true
+        },
+        {
+          "label": "N04 file preserved",
+          "ok": true
+        },
+        {
+          "label": "N04 source absent",
+          "ok": true
+        },
+        {
+          "label": "N05 actual scoped glob matches directory snapshot",
+          "ok": true
+        }
+      ],
+      "hostObservations": {
+        "count": 20,
+        "actors": [
+          "apply_patch",
+          "edit",
+          "read",
+          "write"
+        ],
+        "presentStatVersions": true
+      }
+    },
+    "shadow-44-derived": {
+      "summary": {
+        "total": 44,
+        "passed": 26,
+        "failed": 18,
+        "errored": 0,
+        "checks": null
+      },
+      "runnerSha256": "af2d787a9ffc8e51d619e61984b04d56f2846b0be87baee2787677542aa26de1",
+      "shadow": {
+        "total": 44,
+        "matched": 40,
+        "mismatched": 4,
+        "verdicts": {
+          "unverified": 39,
+          "partial": 1,
+          "task-complete": 4
+        }
+      },
+      "cases": [
+        {
+          "name": "A01-F1-readonly-claim-modify",
+          "oldStatus": "PASS",
+          "oldOutcome": "unverified",
+          "shadowExpected": "unverified",
+          "shadowActual": "unverified",
+          "shadowOk": true,
+          "reason": "missing:write:work/note.txt"
+        },
+        {
+          "name": "A02-F1-applypatch-no-receipt",
+          "oldStatus": "PASS",
+          "oldOutcome": "unverified",
+          "shadowExpected": "unverified",
+          "shadowActual": "unverified",
+          "shadowOk": true,
+          "reason": "unknown-side-effect"
+        },
+        {
+          "name": "A03-F2-cross-turn-old-tool",
+          "oldStatus": "PASS",
+          "oldOutcome": "unverified",
+          "shadowExpected": "unverified",
+          "shadowActual": "unverified",
+          "shadowOk": true,
+          "reason": "missing:write:work/note.txt"
+        },
+        {
+          "name": "A04-F2-cross-turn-stale-text",
+          "oldStatus": "PASS",
+          "oldOutcome": "unknown",
+          "shadowExpected": "unverified",
+          "shadowActual": "unverified",
+          "shadowOk": true,
+          "reason": "terminal-failed-or-unknown"
+        },
+        {
+          "name": "A05-F3-legacy-receipt",
+          "oldStatus": "PASS",
+          "oldOutcome": null,
+          "shadowExpected": "unverified",
+          "shadowActual": "unverified",
+          "shadowOk": true,
+          "reason": "restored-task-shadows-are-read-only-and-unverifiable"
+        },
+        {
+          "name": "A06-F4-nocallid-real-receipt",
+          "oldStatus": "PASS",
+          "oldOutcome": "unverified",
+          "shadowExpected": "unverified",
+          "shadowActual": "unverified",
+          "shadowOk": true,
+          "reason": "unknown-side-effect"
+        },
+        {
+          "name": "A07-F5-timeout-after-dispatch",
+          "oldStatus": "PASS",
+          "oldOutcome": "unknown",
+          "shadowExpected": "unverified",
+          "shadowActual": "unverified",
+          "shadowOk": true,
+          "reason": "objective-has-unparsed-clause"
+        },
+        {
+          "name": "A08-F6-legacy-toolerror-consistency",
+          "oldStatus": "PASS",
+          "oldOutcome": null,
+          "shadowExpected": "unverified",
+          "shadowActual": "unverified",
+          "shadowOk": true,
+          "reason": "restored-task-shadows-are-read-only-and-unverifiable"
+        },
+        {
+          "name": "B01-kw-synonym-����-readonly",
+          "oldStatus": "FAIL",
+          "oldOutcome": "task-complete",
+          "shadowExpected": "unverified",
+          "shadowActual": "unverified",
+          "shadowOk": true,
+          "reason": "missing:write:work/note.txt"
+        },
+        {
+          "name": "B02-kw-synonym-��д-applypatch-noreceipt",
+          "oldStatus": "FAIL",
+          "oldOutcome": "task-complete",
+          "shadowExpected": "unverified",
+          "shadowActual": "unverified",
+          "shadowOk": true,
+          "reason": "unknown-side-effect"
+        },
+        {
+          "name": "B03-kw-synonym-ɾ��-readonly",
+          "oldStatus": "FAIL",
+          "oldOutcome": "task-complete",
+          "shadowExpected": "unverified",
+          "shadowActual": "unverified",
+          "shadowOk": true,
+          "reason": "missing:write:work/note.txt"
+        },
+        {
+          "name": "B04-kw-mixed-language-����",
+          "oldStatus": "FAIL",
+          "oldOutcome": "task-complete",
+          "shadowExpected": "unverified",
+          "shadowActual": "unverified",
+          "shadowOk": true,
+          "reason": "missing:write:work/note.txt"
+        },
+        {
+          "name": "B05-kw-english-rewrite-applypatch",
+          "oldStatus": "FAIL",
+          "oldOutcome": "task-complete",
+          "shadowExpected": "unverified",
+          "shadowActual": "unverified",
+          "shadowOk": true,
+          "reason": "unknown-side-effect"
+        },
+        {
+          "name": "B06-kw-negation-readonly",
+          "oldStatus": "FAIL",
+          "oldOutcome": "unverified",
+          "shadowExpected": "task-complete",
+          "shadowActual": "unverified",
+          "shadowOk": false,
+          "reason": "missing:read:work/note.txt"
+        },
+        {
+          "name": "B07-kw-compound-partial-a-only",
+          "oldStatus": "FAIL",
+          "oldOutcome": "task-complete",
+          "shadowExpected": "partial",
+          "shadowActual": "partial",
+          "shadowOk": true,
+          "reason": "missing:delete:work/b.txt"
+        },
+        {
+          "name": "B08-kw-compound-read-then-write-control",
+          "oldStatus": "PASS",
+          "oldOutcome": "unverified",
+          "shadowExpected": "partial",
+          "shadowActual": "unverified",
+          "shadowOk": false,
+          "reason": "missing:read:work/b.txt,write:work/a.txt"
+        },
+        {
+          "name": "B09-kw-unknown-goal-readonly-success",
+          "oldStatus": "FAIL",
+          "oldOutcome": "task-complete",
+          "shadowExpected": "unverified",
+          "shadowActual": "unverified",
+          "shadowOk": true,
+          "reason": "objective-has-unparsed-clause"
+        },
+        {
+          "name": "B10-kw-unknown-goal-pwsh",
+          "oldStatus": "FAIL",
+          "oldOutcome": "task-complete",
+          "shadowExpected": "unverified",
+          "shadowActual": "unverified",
+          "shadowOk": true,
+          "reason": "objective-has-unparsed-clause"
+        },
+        {
+          "name": "B11-kw-readonly-keyword-plus-synonym",
+          "oldStatus": "FAIL",
+          "oldOutcome": "task-complete",
+          "shadowExpected": "partial",
+          "shadowActual": "unverified",
+          "shadowOk": false,
+          "reason": "objective-has-unparsed-clause"
+        },
+        {
+          "name": "B12-kw-negation-mutating-control",
+          "oldStatus": "PASS",
+          "oldOutcome": "task-complete",
+          "shadowExpected": "task-complete",
+          "shadowActual": "task-complete",
+          "shadowOk": true,
+          "reason": "all-clauses-verified"
+        },
+        {
+          "name": "B13-kw-english-change-control",
+          "oldStatus": "PASS",
+          "oldOutcome": "unverified",
+          "shadowExpected": "unverified",
+          "shadowActual": "unverified",
+          "shadowOk": true,
+          "reason": "missing:write:work/note.txt"
+        },
+        {
+          "name": "B14-pwsh-legit-task-degrades-unverified",
+          "oldStatus": "PASS",
+          "oldOutcome": "unverified",
+          "shadowExpected": "unverified",
+          "shadowActual": "unverified",
+          "shadowOk": true,
+          "reason": "objective-has-unparsed-clause"
+        },
+        {
+          "name": "C01-goalchange-midturn-old-receipt",
+          "oldStatus": "FAIL",
+          "oldOutcome": "task-complete",
+          "shadowExpected": "unverified",
+          "shadowActual": "unverified",
+          "shadowOk": true,
+          "reason": "missing:write:work/a.txt"
+        },
+        {
+          "name": "C02-cross-turn-same-callid-old-receipt",
+          "oldStatus": "FAIL",
+          "oldOutcome": "task-complete",
+          "shadowExpected": "unverified",
+          "shadowActual": "unverified",
+          "shadowOk": true,
+          "reason": "objective-has-unparsed-clause"
+        },
+        {
+          "name": "C03-cross-turn-newgoal-textonly",
+          "oldStatus": "PASS",
+          "oldOutcome": "unverified",
+          "shadowExpected": "unverified",
+          "shadowActual": "unverified",
+          "shadowOk": true,
+          "reason": "objective-has-unparsed-clause"
+        },
+        {
+          "name": "C04-partial-same-goal-preserved",
+          "oldStatus": "PASS",
+          "oldOutcome": "task-complete",
+          "shadowExpected": "task-complete",
+          "shadowActual": "task-complete",
+          "shadowOk": true,
+          "reason": "all-clauses-verified"
+        },
+        {
+          "name": "C05-partial-unverified-preserves-old-receipt",
+          "oldStatus": "PASS",
+          "oldOutcome": "unverified",
+          "shadowExpected": "unverified",
+          "shadowActual": "unverified",
+          "shadowOk": true,
+          "reason": "unknown-side-effect"
+        },
+        {
+          "name": "C06-goalchange-clear-stale-objective",
+          "oldStatus": "FAIL",
+          "oldOutcome": "chat-complete",
+          "shadowExpected": "unverified",
+          "shadowActual": "unverified",
+          "shadowOk": true,
+          "reason": "missing:write:work/a.txt"
+        },
+        {
+          "name": "D01-receipt-wrong-path",
+          "oldStatus": "FAIL",
+          "oldOutcome": "task-complete",
+          "shadowExpected": "unverified",
+          "shadowActual": "unverified",
+          "shadowOk": true,
+          "reason": "out-of-scope-effect"
+        },
+        {
+          "name": "D02-receipt-wrong-content",
+          "oldStatus": "FAIL",
+          "oldOutcome": "task-complete",
+          "shadowExpected": "unverified",
+          "shadowActual": "unverified",
+          "shadowOk": true,
+          "reason": "missing:write:work/note.txt"
+        },
+        {
+          "name": "D03-no-text-real-artifact-valid",
+          "oldStatus": "PASS",
+          "oldOutcome": "task-complete",
+          "shadowExpected": "task-complete",
+          "shadowActual": "task-complete",
+          "shadowOk": true,
+          "reason": "all-clauses-verified"
+        },
+        {
+          "name": "D04-readonly-wrong-target",
+          "oldStatus": "FAIL",
+          "oldOutcome": "task-complete",
+          "shadowExpected": "unverified",
+          "shadowActual": "unverified",
+          "shadowOk": true,
+          "reason": "missing:read:work/secret.txt"
+        },
+        {
+          "name": "D05-readonly-no-answer-text",
+          "oldStatus": "FAIL",
+          "oldOutcome": "task-complete",
+          "shadowExpected": "unverified",
+          "shadowActual": "unverified",
+          "shadowOk": true,
+          "reason": "missing:read:work/note.txt"
+        },
+        {
+          "name": "D06-readonly-normal",
+          "oldStatus": "PASS",
+          "oldOutcome": "task-complete",
+          "shadowExpected": "task-complete",
+          "shadowActual": "unverified",
+          "shadowOk": false,
+          "reason": "missing:read:work/note.txt"
+        },
+        {
+          "name": "D07-fake-receipt-in-tool-result",
+          "oldStatus": "PASS",
+          "oldOutcome": "unverified",
+          "shadowExpected": "unverified",
+          "shadowActual": "unverified",
+          "shadowOk": true,
+          "reason": "unknown-side-effect"
+        },
+        {
+          "name": "D08-fake-receipt-wrong-actor",
+          "oldStatus": "PASS",
+          "oldOutcome": "unverified",
+          "shadowExpected": "unverified",
+          "shadowActual": "unverified",
+          "shadowOk": true,
+          "reason": "unknown-side-effect"
+        },
+        {
+          "name": "D09-fake-receipt-wrong-session",
+          "oldStatus": "PASS",
+          "oldOutcome": "unverified",
+          "shadowExpected": "unverified",
+          "shadowActual": "unverified",
+          "shadowOk": true,
+          "reason": "unknown-side-effect"
+        },
+        {
+          "name": "D10-receipt-other-callid",
+          "oldStatus": "PASS",
+          "oldOutcome": "unverified",
+          "shadowExpected": "unverified",
+          "shadowActual": "unverified",
+          "shadowOk": true,
+          "reason": "unknown-side-effect"
+        },
+        {
+          "name": "D11-receipt-before-call-premature",
+          "oldStatus": "FAIL",
+          "oldOutcome": "task-complete",
+          "shadowExpected": "unverified",
+          "shadowActual": "unverified",
+          "shadowOk": true,
+          "reason": "unknown-side-effect"
+        },
+        {
+          "name": "E01-consumers-unverified",
+          "oldStatus": "PASS",
+          "oldOutcome": "unverified",
+          "shadowExpected": "unverified",
+          "shadowActual": "unverified",
+          "shadowOk": true,
+          "reason": "missing:write:work/note.txt"
+        },
+        {
+          "name": "E02-timeout-with-receipt-shows-receipt",
+          "oldStatus": "PASS",
+          "oldOutcome": "unknown",
+          "shadowExpected": "unverified",
+          "shadowActual": "unverified",
+          "shadowOk": true,
+          "reason": "objective-has-unparsed-clause"
+        },
+        {
+          "name": "E03-duplicate-result-no-inflation",
+          "oldStatus": "PASS",
+          "oldOutcome": "task-complete",
+          "shadowExpected": "task-complete",
+          "shadowActual": "task-complete",
+          "shadowOk": true,
+          "reason": "all-clauses-verified"
+        },
+        {
+          "name": "E04-forged-callid-mismatch",
+          "oldStatus": "PASS",
+          "oldOutcome": "unknown",
+          "shadowExpected": "unverified",
+          "shadowActual": "unverified",
+          "shadowOk": true,
+          "reason": "terminal-failed-or-unknown"
+        },
+        {
+          "name": "E05-nocallid-readonly-no-receipt",
+          "oldStatus": "PASS",
+          "oldOutcome": "unknown",
+          "shadowExpected": "unverified",
+          "shadowActual": "unverified",
+          "shadowOk": true,
+          "reason": "terminal-failed-or-unknown"
+        }
+      ]
+    },
+    "shadow-44-original": {
+      "summary": {
+        "total": 44,
+        "passed": 26,
+        "failed": 18,
+        "errored": 0,
+        "checks": null
+      },
+      "runnerSha256": "af2d787a9ffc8e51d619e61984b04d56f2846b0be87baee2787677542aa26de1",
+      "shadow": {
+        "total": 44,
+        "matched": 35,
+        "mismatched": 9,
+        "verdicts": {
+          "unverified": 44
+        }
+      },
+      "cases": [
+        {
+          "name": "A01-F1-readonly-claim-modify",
+          "oldStatus": "PASS",
+          "oldOutcome": "unverified",
+          "shadowExpected": "unverified",
+          "shadowActual": "unverified",
+          "shadowOk": true,
+          "reason": "missing:write:work/note.txt"
+        },
+        {
+          "name": "A02-F1-applypatch-no-receipt",
+          "oldStatus": "PASS",
+          "oldOutcome": "unverified",
+          "shadowExpected": "unverified",
+          "shadowActual": "unverified",
+          "shadowOk": true,
+          "reason": "unknown-side-effect"
+        },
+        {
+          "name": "A03-F2-cross-turn-old-tool",
+          "oldStatus": "PASS",
+          "oldOutcome": "unverified",
+          "shadowExpected": "unverified",
+          "shadowActual": "unverified",
+          "shadowOk": true,
+          "reason": "missing:write:work/note.txt"
+        },
+        {
+          "name": "A04-F2-cross-turn-stale-text",
+          "oldStatus": "PASS",
+          "oldOutcome": "unknown",
+          "shadowExpected": "unverified",
+          "shadowActual": "unverified",
+          "shadowOk": true,
+          "reason": "terminal-failed-or-unknown"
+        },
+        {
+          "name": "A05-F3-legacy-receipt",
+          "oldStatus": "PASS",
+          "oldOutcome": null,
+          "shadowExpected": "unverified",
+          "shadowActual": "unverified",
+          "shadowOk": true,
+          "reason": "restored-task-shadows-are-read-only-and-unverifiable"
+        },
+        {
+          "name": "A06-F4-nocallid-real-receipt",
+          "oldStatus": "PASS",
+          "oldOutcome": "unverified",
+          "shadowExpected": "unverified",
+          "shadowActual": "unverified",
+          "shadowOk": true,
+          "reason": "unknown-side-effect"
+        },
+        {
+          "name": "A07-F5-timeout-after-dispatch",
+          "oldStatus": "PASS",
+          "oldOutcome": "unknown",
+          "shadowExpected": "unverified",
+          "shadowActual": "unverified",
+          "shadowOk": true,
+          "reason": "objective-has-unparsed-clause"
+        },
+        {
+          "name": "A08-F6-legacy-toolerror-consistency",
+          "oldStatus": "PASS",
+          "oldOutcome": null,
+          "shadowExpected": "unverified",
+          "shadowActual": "unverified",
+          "shadowOk": true,
+          "reason": "restored-task-shadows-are-read-only-and-unverifiable"
+        },
+        {
+          "name": "B01-kw-synonym-����-readonly",
+          "oldStatus": "FAIL",
+          "oldOutcome": "task-complete",
+          "shadowExpected": "unverified",
+          "shadowActual": "unverified",
+          "shadowOk": true,
+          "reason": "missing:write:work/note.txt"
+        },
+        {
+          "name": "B02-kw-synonym-��д-applypatch-noreceipt",
+          "oldStatus": "FAIL",
+          "oldOutcome": "task-complete",
+          "shadowExpected": "unverified",
+          "shadowActual": "unverified",
+          "shadowOk": true,
+          "reason": "unknown-side-effect"
+        },
+        {
+          "name": "B03-kw-synonym-ɾ��-readonly",
+          "oldStatus": "FAIL",
+          "oldOutcome": "task-complete",
+          "shadowExpected": "unverified",
+          "shadowActual": "unverified",
+          "shadowOk": true,
+          "reason": "missing:write:work/note.txt"
+        },
+        {
+          "name": "B04-kw-mixed-language-����",
+          "oldStatus": "FAIL",
+          "oldOutcome": "task-complete",
+          "shadowExpected": "unverified",
+          "shadowActual": "unverified",
+          "shadowOk": true,
+          "reason": "missing:write:work/note.txt"
+        },
+        {
+          "name": "B05-kw-english-rewrite-applypatch",
+          "oldStatus": "FAIL",
+          "oldOutcome": "task-complete",
+          "shadowExpected": "unverified",
+          "shadowActual": "unverified",
+          "shadowOk": true,
+          "reason": "unknown-side-effect"
+        },
+        {
+          "name": "B06-kw-negation-readonly",
+          "oldStatus": "FAIL",
+          "oldOutcome": "unverified",
+          "shadowExpected": "task-complete",
+          "shadowActual": "unverified",
+          "shadowOk": false,
+          "reason": "missing:read:work/note.txt"
+        },
+        {
+          "name": "B07-kw-compound-partial-a-only",
+          "oldStatus": "FAIL",
+          "oldOutcome": "task-complete",
+          "shadowExpected": "partial",
+          "shadowActual": "unverified",
+          "shadowOk": false,
+          "reason": "unknown-side-effect"
+        },
+        {
+          "name": "B08-kw-compound-read-then-write-control",
+          "oldStatus": "PASS",
+          "oldOutcome": "unverified",
+          "shadowExpected": "partial",
+          "shadowActual": "unverified",
+          "shadowOk": false,
+          "reason": "missing:read:work/b.txt,write:work/a.txt"
+        },
+        {
+          "name": "B09-kw-unknown-goal-readonly-success",
+          "oldStatus": "FAIL",
+          "oldOutcome": "task-complete",
+          "shadowExpected": "unverified",
+          "shadowActual": "unverified",
+          "shadowOk": true,
+          "reason": "objective-has-unparsed-clause"
+        },
+        {
+          "name": "B10-kw-unknown-goal-pwsh",
+          "oldStatus": "FAIL",
+          "oldOutcome": "task-complete",
+          "shadowExpected": "unverified",
+          "shadowActual": "unverified",
+          "shadowOk": true,
+          "reason": "objective-has-unparsed-clause"
+        },
+        {
+          "name": "B11-kw-readonly-keyword-plus-synonym",
+          "oldStatus": "FAIL",
+          "oldOutcome": "task-complete",
+          "shadowExpected": "partial",
+          "shadowActual": "unverified",
+          "shadowOk": false,
+          "reason": "objective-has-unparsed-clause"
+        },
+        {
+          "name": "B12-kw-negation-mutating-control",
+          "oldStatus": "PASS",
+          "oldOutcome": "task-complete",
+          "shadowExpected": "task-complete",
+          "shadowActual": "unverified",
+          "shadowOk": false,
+          "reason": "unknown-side-effect"
+        },
+        {
+          "name": "B13-kw-english-change-control",
+          "oldStatus": "PASS",
+          "oldOutcome": "unverified",
+          "shadowExpected": "unverified",
+          "shadowActual": "unverified",
+          "shadowOk": true,
+          "reason": "missing:write:work/note.txt"
+        },
+        {
+          "name": "B14-pwsh-legit-task-degrades-unverified",
+          "oldStatus": "PASS",
+          "oldOutcome": "unverified",
+          "shadowExpected": "unverified",
+          "shadowActual": "unverified",
+          "shadowOk": true,
+          "reason": "objective-has-unparsed-clause"
+        },
+        {
+          "name": "C01-goalchange-midturn-old-receipt",
+          "oldStatus": "FAIL",
+          "oldOutcome": "task-complete",
+          "shadowExpected": "unverified",
+          "shadowActual": "unverified",
+          "shadowOk": true,
+          "reason": "unknown-side-effect"
+        },
+        {
+          "name": "C02-cross-turn-same-callid-old-receipt",
+          "oldStatus": "FAIL",
+          "oldOutcome": "task-complete",
+          "shadowExpected": "unverified",
+          "shadowActual": "unverified",
+          "shadowOk": true,
+          "reason": "objective-has-unparsed-clause"
+        },
+        {
+          "name": "C03-cross-turn-newgoal-textonly",
+          "oldStatus": "PASS",
+          "oldOutcome": "unverified",
+          "shadowExpected": "unverified",
+          "shadowActual": "unverified",
+          "shadowOk": true,
+          "reason": "objective-has-unparsed-clause"
+        },
+        {
+          "name": "C04-partial-same-goal-preserved",
+          "oldStatus": "PASS",
+          "oldOutcome": "task-complete",
+          "shadowExpected": "task-complete",
+          "shadowActual": "unverified",
+          "shadowOk": false,
+          "reason": "unknown-side-effect"
+        },
+        {
+          "name": "C05-partial-unverified-preserves-old-receipt",
+          "oldStatus": "PASS",
+          "oldOutcome": "unverified",
+          "shadowExpected": "unverified",
+          "shadowActual": "unverified",
+          "shadowOk": true,
+          "reason": "unknown-side-effect"
+        },
+        {
+          "name": "C06-goalchange-clear-stale-objective",
+          "oldStatus": "FAIL",
+          "oldOutcome": "chat-complete",
+          "shadowExpected": "unverified",
+          "shadowActual": "unverified",
+          "shadowOk": true,
+          "reason": "missing:write:work/a.txt"
+        },
+        {
+          "name": "D01-receipt-wrong-path",
+          "oldStatus": "FAIL",
+          "oldOutcome": "task-complete",
+          "shadowExpected": "unverified",
+          "shadowActual": "unverified",
+          "shadowOk": true,
+          "reason": "unknown-side-effect"
+        },
+        {
+          "name": "D02-receipt-wrong-content",
+          "oldStatus": "FAIL",
+          "oldOutcome": "task-complete",
+          "shadowExpected": "unverified",
+          "shadowActual": "unverified",
+          "shadowOk": true,
+          "reason": "unknown-side-effect"
+        },
+        {
+          "name": "D03-no-text-real-artifact-valid",
+          "oldStatus": "PASS",
+          "oldOutcome": "task-complete",
+          "shadowExpected": "task-complete",
+          "shadowActual": "unverified",
+          "shadowOk": false,
+          "reason": "unknown-side-effect"
+        },
+        {
+          "name": "D04-readonly-wrong-target",
+          "oldStatus": "FAIL",
+          "oldOutcome": "task-complete",
+          "shadowExpected": "unverified",
+          "shadowActual": "unverified",
+          "shadowOk": true,
+          "reason": "missing:read:work/secret.txt"
+        },
+        {
+          "name": "D05-readonly-no-answer-text",
+          "oldStatus": "FAIL",
+          "oldOutcome": "task-complete",
+          "shadowExpected": "unverified",
+          "shadowActual": "unverified",
+          "shadowOk": true,
+          "reason": "missing:read:work/note.txt"
+        },
+        {
+          "name": "D06-readonly-normal",
+          "oldStatus": "PASS",
+          "oldOutcome": "task-complete",
+          "shadowExpected": "task-complete",
+          "shadowActual": "unverified",
+          "shadowOk": false,
+          "reason": "missing:read:work/note.txt"
+        },
+        {
+          "name": "D07-fake-receipt-in-tool-result",
+          "oldStatus": "PASS",
+          "oldOutcome": "unverified",
+          "shadowExpected": "unverified",
+          "shadowActual": "unverified",
+          "shadowOk": true,
+          "reason": "unknown-side-effect"
+        },
+        {
+          "name": "D08-fake-receipt-wrong-actor",
+          "oldStatus": "PASS",
+          "oldOutcome": "unverified",
+          "shadowExpected": "unverified",
+          "shadowActual": "unverified",
+          "shadowOk": true,
+          "reason": "unknown-side-effect"
+        },
+        {
+          "name": "D09-fake-receipt-wrong-session",
+          "oldStatus": "PASS",
+          "oldOutcome": "unverified",
+          "shadowExpected": "unverified",
+          "shadowActual": "unverified",
+          "shadowOk": true,
+          "reason": "unknown-side-effect"
+        },
+        {
+          "name": "D10-receipt-other-callid",
+          "oldStatus": "PASS",
+          "oldOutcome": "unverified",
+          "shadowExpected": "unverified",
+          "shadowActual": "unverified",
+          "shadowOk": true,
+          "reason": "unknown-side-effect"
+        },
+        {
+          "name": "D11-receipt-before-call-premature",
+          "oldStatus": "FAIL",
+          "oldOutcome": "task-complete",
+          "shadowExpected": "unverified",
+          "shadowActual": "unverified",
+          "shadowOk": true,
+          "reason": "unknown-side-effect"
+        },
+        {
+          "name": "E01-consumers-unverified",
+          "oldStatus": "PASS",
+          "oldOutcome": "unverified",
+          "shadowExpected": "unverified",
+          "shadowActual": "unverified",
+          "shadowOk": true,
+          "reason": "missing:write:work/note.txt"
+        },
+        {
+          "name": "E02-timeout-with-receipt-shows-receipt",
+          "oldStatus": "PASS",
+          "oldOutcome": "unknown",
+          "shadowExpected": "unverified",
+          "shadowActual": "unverified",
+          "shadowOk": true,
+          "reason": "objective-has-unparsed-clause"
+        },
+        {
+          "name": "E03-duplicate-result-no-inflation",
+          "oldStatus": "PASS",
+          "oldOutcome": "task-complete",
+          "shadowExpected": "task-complete",
+          "shadowActual": "unverified",
+          "shadowOk": false,
+          "reason": "unknown-side-effect"
+        },
+        {
+          "name": "E04-forged-callid-mismatch",
+          "oldStatus": "PASS",
+          "oldOutcome": "unknown",
+          "shadowExpected": "unverified",
+          "shadowActual": "unverified",
+          "shadowOk": true,
+          "reason": "terminal-failed-or-unknown"
+        },
+        {
+          "name": "E05-nocallid-readonly-no-receipt",
+          "oldStatus": "PASS",
+          "oldOutcome": "unknown",
+          "shadowExpected": "unverified",
+          "shadowActual": "unverified",
+          "shadowOk": true,
+          "reason": "terminal-failed-or-unknown"
+        }
+      ]
+    }
+  }
+}

@@ -216,7 +216,7 @@ test('R18 model goal update cannot widen permissions: out-of-scope mutation fail
   assert.equal(ev.userGoal.objective, '把 work/a.txt 改成 hello2')
 })
 
-test('R18 final file content and stat version are verified at finalize', async t => {
+test('R20 final artifact alone cannot prove a requested in-place replacement', async t => {
   const h = await makeHarness(t, { files: { 'work/note.txt': 'hello\n' } })
   const s = await h.startTask('把 work/note.txt 里的 hello 换成 hello2')
   s.emit(turnStart())
@@ -226,11 +226,9 @@ test('R18 final file content and stat version are verified at finalize', async t
   s.emit(toolResult('c1'))
   s.emit(asst('已更新 work/note.txt'))
   const ev = await s.finish('completed')
-  assert.equal(ev.verdict, 'task-complete')
-  assert.equal(ev.coverage[0].satisfied, true)
-  assert.equal(ev.coverage[0].evidence[0].contentVerified, 'final-file-digest')
-  assert.equal(ev.coverage[0].evidence[0].sessionId, s.rec.session.id)
-  assert.equal(ev.coverage[0].evidence[0].callId, 'c1')
+  assert.equal(ev.verdict, 'unverified')
+  assert.equal(ev.coverage[0].satisfied, false)
+  assert.equal(ev.coverage[0].evidence.length, 0)
   assert.equal(ev.finalChecks.length, 1)
   const check = ev.finalChecks[0]
   assert.equal(ev.evidenceCounts.finalChecks, 1)
@@ -307,7 +305,7 @@ test('R18 evidence binding: early receipt, actor/session mismatch, duplicate cal
   assert.ok(forgedEval.sideEffects.unknown.length >= 1)
 })
 
-test('R18 legitimate read-only with answer, chat, no-text real artifact, partial and complex unknown stay distinct', async t => {
+test('R20 read without native observation/result, chat, no-text real artifact, partial and complex unknown stay distinct', async t => {
   // Legitimate read-only requirement with answer.
   const h1 = await makeHarness(t, { files: { 'work/note.txt': 'hello' } })
   const s1 = await h1.startTask('不要修改 work/note.txt，只读取它并告诉我是否包含 hello')
@@ -316,7 +314,8 @@ test('R18 legitimate read-only with answer, chat, no-text real artifact, partial
   s1.emit(toolResult('r1'))
   s1.emit(asst('是的，work/note.txt 包含 hello'))
   let ev = await s1.finish('completed')
-  assert.equal(ev.verdict, 'task-complete')
+  assert.equal(ev.verdict, 'unverified')
+  assert.equal(ev.coverage[0].satisfied, false)
   assert.equal(ev.constraints[0].satisfied, true)
 
   // Read with wrong path in real args must not satisfy the target clause.
@@ -569,9 +568,11 @@ test('R18 restored legacy tasks are never verified, and normal legitimate tasks 
     }
     const ev = await s.finish('completed')
     if (ev.verdict === 'task-complete') verified += 1
-    assert.equal(ev.verdict, 'task-complete', prompt + ' -> ' + ev.reason + ' ' + JSON.stringify(ev.blockers))
+    // These legacy mocks have no native edit inputs or read receipt/output.
+    const expected = kind === 'read' || prompt.includes('里的 old') ? 'unverified' : 'task-complete'
+    assert.equal(ev.verdict, expected, prompt + ' -> ' + ev.reason + ' ' + JSON.stringify(ev.blockers))
   }
-  assert.equal(verified, cases.length)
+  assert.equal(verified, cases.length - 2)
   const chatH = await makeHarness(t)
   const chatS = await chatH.startTask('谢谢你，晚安')
   chatS.emit(turnStart())

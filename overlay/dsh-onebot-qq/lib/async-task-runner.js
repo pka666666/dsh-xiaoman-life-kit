@@ -339,8 +339,8 @@ export class AsyncTaskRunner {
         const entry = this.shadows.get(task.id);
         if (!entry) return;
         try {
-            if (entry.cwd) {
-                try { await entry.ledger.captureFinalState(entry.cwd, { checkedAt: this.now() }); } catch {}
+            if (entry.cwd && !task.authorityLost && this.isAdminPrivate(task.chatId, task.ownerId) && this._accountAllows(task)) {
+                try { await entry.ledger.captureFinalState(entry.cwd, { checkedAt: this.now(), isAuthorized: () => !task.authorityLost && this.isAdminPrivate(task.chatId, task.ownerId) && this._accountAllows(task) }); } catch {}
             }
             entry.ledger.markTerminal({
                 status, outcome: outcome ?? task.outcome ?? '', error: typeof error === 'string' ? error : (task.error ?? ''),
