@@ -19,7 +19,7 @@
 | 发行补丁覆盖 | — | 通过（Life 53 + 1 上游原样；OneBot 36；各 2 个增量同步层） |
 | 发行补丁重放（固定 npm 归档） | — | Life 54 文件 + OneBot 36 文件逐字节 LF 归一一致；runtime 检查通过 |
 | AST 审计（`XIAOMAN_AST_AUDIT=1`） | 440 节点 / 1107 边（R16 记录） | **440 节点 / 1109 边 / unresolved 0 / forbidden [] / expandedCycles []**（新增 2 条 overlay 内部 import 边） |
-| Windows CI（`check-all (windows-latest)`） | — | 待推送后回读（见 §6） |
+| Windows CI（`check-all (windows-latest)`） | — | **success**（2027-01-02 回读，run/job 链接见 §6） |
 
 **修复思路（不改锁定口径、不新增能力）**：
 - 所有不可信正文进入外层可信信封前统一经 `escapeEnvelopeText`：入站正文只转义尖括号；旁观回顾与管理员 `/steer` 额外转义直引号（旁观回顾还折叠换行/控制行分隔符），tag/plain 两种样式同一处理。
@@ -143,11 +143,14 @@ R15 原 27 项探针（`ctx-*`）固定基线 27/27 PASS，候选复跑仍 **27/
 
 ## 6. 远端交付与回读
 
-- 隔离 Draft PR：待推送后回读并更新（占位）。
-- 候选代码提交：待提交并回读（占位）。
-- 报告提交：待提交并回读（占位）。
-- Windows CI（`check-all (windows-latest)`）：待推送后回读并更新（占位）。
-- 约束执行：未修改 `management/status`；未合并、未部署；未新增评论/@/reviewer/邮件；未运行真实 QQ；所有证据来自本地固定基线/候选工作树与上述 Windows CI 回读。
+- 隔离 Draft PR：[PR #85](https://github.com/pka666666/dsh-xiaoman-life-kit/pull/85)，`draft=true`、`open`，base 为固定开发基线分支 `codex/r16-d09-context-r2-20270101`（PR #80 head `4de33be04d5559d7aacbbd5c75ae373e1c668edd`），head 分支 `codex/r18-d09-context-r3-20270102`。
+- 候选代码提交：`97445833402076b59eda2982eb054313c6bfcfde`（parent `4de33be04d5559d7aacbbd5c75ae373e1c668edd`，tree `f81cee827914834159dc9c2edcacdc4b35dc281e`，28 个文件；远端分支回读一致）。
+- 报告提交：本文件的后续 docs 提交（见 PR #85 head 最新提交）。
+- Windows CI（实际回读，2027-01-02）：
+  - [CI run](https://github.com/pka666666/dsh-xiaoman-life-kit/actions/runs/53264188908)：`event=pull_request`、`head_sha=97445833402076b59eda2982eb054313c6bfcfde`、`status=completed`、`conclusion=success`。
+  - [check-all (windows-latest) job](https://github.com/pka666666/dsh-xiaoman-life-kit/actions/runs/53264188908/job/164949790671)：`success`；步骤依次为 Set up job / Checkout / Setup Node.js 24 / Syntax, patch coverage, privacy scan, offline tests / Apply pinned upstream patches and compare to overlay / Install isolated AST audit parser / Verify real AST extraction / Audit patched release dependency graph with AST / Preserve dependency inventory evidence / Post Setup Node.js 24 / Post Checkout / Complete job，全部 `success`（`evidence/windows-ci-result.json`）。
+- 回读 PR 正文与报告文件：见 PR #85 页面与本分支 `docs/research/R18-D09-CONTEXT-R3/R18-D09-CONTEXT-R3.md`；无重复评论、无 @、无 reviewer 请求、无邮件。
+- 约束执行：未修改 `management/status`；未合并、未部署；未新增评论/@/reviewer/邮件；未运行真实 QQ；所有证据来自本地固定基线/候选工作树与上述 Windows CI 实际回读。
 
 ## 7. 风险与未发生事项
 

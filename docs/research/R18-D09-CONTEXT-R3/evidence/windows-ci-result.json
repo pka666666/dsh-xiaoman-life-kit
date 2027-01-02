@@ -1,0 +1,65 @@
+{
+  "event": "pull_request",
+  "headSha": "97445833402076b59eda2982eb054313c6bfcfde",
+  "headBranch": "codex/r18-d09-context-r3-20270102",
+  "status": "completed",
+  "conclusion": "success",
+  "url": "https://github.com/pka666666/dsh-xiaoman-life-kit/actions/runs/53264188908",
+  "job": {
+    "name": "check-all (windows-latest)",
+    "status": "completed",
+    "conclusion": "success",
+    "url": "https://github.com/pka666666/dsh-xiaoman-life-kit/actions/runs/53264188908/job/164949790671",
+    "headSha": "97445833402076b59eda2982eb054313c6bfcfde",
+    "steps": [
+      {
+        "name": "Set up job",
+        "conclusion": "success"
+      },
+      {
+        "name": "Checkout",
+        "conclusion": "success"
+      },
+      {
+        "name": "Setup Node.js 24",
+        "conclusion": "success"
+      },
+      {
+        "name": "Syntax, patch coverage, privacy scan, offline tests",
+        "conclusion": "success"
+      },
+      {
+        "name": "Apply pinned upstream patches and compare to overlay",
+        "conclusion": "success"
+      },
+      {
+        "name": "Install isolated AST audit parser",
+        "conclusion": "success"
+      },
+      {
+        "name": "Verify real AST extraction",
+        "conclusion": "success"
+      },
+      {
+        "name": "Audit patched release dependency graph with AST",
+        "conclusion": "success"
+      },
+      {
+        "name": "Preserve dependency inventory evidence",
+        "conclusion": "success"
+      },
+      {
+        "name": "Post Setup Node.js 24",
+        "conclusion": "success"
+      },
+      {
+        "name": "Post Checkout",
+        "conclusion": "success"
+      },
+      {
+        "name": "Complete job",
+        "conclusion": "success"
+      }
+    ]
+  }
+}
