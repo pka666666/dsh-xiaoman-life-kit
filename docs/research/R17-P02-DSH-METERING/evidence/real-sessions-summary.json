@@ -1,0 +1,183 @@
+{
+  "task": "R17-P02-DSH-METERING",
+  "generatedAt": "2027-01-02T05:41:36.182Z",
+  "source": {
+    "kind": "dsh-durable-session-log",
+    "rootLabel": "<DSH_HOME>/sessions",
+    "files": 103,
+    "decodeErrors": 0,
+    "mode": "read-only, aggregate only, no session ids"
+  },
+  "native": {
+    "package": "@deepseek-ai/dsh-token-meter",
+    "version": "0.3.0-rc.5",
+    "projectionKey": "tokenUsage",
+    "projectionStateVersion": 2,
+    "projectionWireKeys": [
+      "uncachedInputTokens",
+      "outputTokens",
+      "cacheReadTokens",
+      "cacheWriteTokens"
+    ]
+  },
+  "sessions": 103,
+  "sessionKinds": {
+    "zstd": 103,
+    "jsonl": 0,
+    "tornTail": 0
+  },
+  "events": 79042,
+  "eventTypes": {
+    "tool/result": 11930,
+    "tool/call": 11780,
+    "step/start": 9769,
+    "step/end": 9769,
+    "assistant/message": 9763,
+    "job/registered": 6760,
+    "job/settled": 6759,
+    "session-log-deepseek/delivery-accepted": 5699,
+    "agent/inbox/spliced": 1332,
+    "user/message": 1296,
+    "turn/start": 465,
+    "turn/end": 465,
+    "tool/ptc-dispatch-start": 436,
+    "tool/ptc-dispatch": 436,
+    "system/message": 311,
+    "web/deepseek-search-llm-request": 298,
+    "request/header": 214,
+    "compaction/prune": 149,
+    "permission/preset": 114,
+    "sandbox/mode": 114,
+    "approval/policy": 114,
+    "request/context": 96,
+    "workspace/changes": 95,
+    "todo/write": 94,
+    "session/end-seed": 81,
+    "session/title": 77,
+    "model/selection": 67,
+    "developer/message": 65,
+    "agent-preset/selected": 63,
+    "subagent/descriptor": 58,
+    "subagent/catalog": 58,
+    "assistant/attempt": 48,
+    "llm/retry": 45,
+    "llm/retry-started": 45,
+    "session/title-llm-request": 34,
+    "deliverables/presented": 34,
+    "compaction/start": 15,
+    "compaction/summary": 14,
+    "compaction/end": 14,
+    "approval/asked": 13,
+    "approval/decided": 13,
+    "goal/change": 13,
+    "command/run": 11,
+    "command/done": 11,
+    "action-cards/decision": 5
+  },
+  "turns": {
+    "started": 465,
+    "ended": 465,
+    "provable": 438,
+    "unknown": 27,
+    "incomplete": 0,
+    "unknownReasons": {
+      "assistant-without-usage": 8,
+      "retry-attempt-without-usage": 13,
+      "empty-turn": 2,
+      "no-assistant-attempt": 4
+    },
+    "retries": 45,
+    "retryStarted": 45
+  },
+  "attempts": {
+    "withUsage": 9757,
+    "withoutUsage": 54
+  },
+  "provableTurnTotals": {
+    "uncachedInputTokens": 30489176,
+    "outputTokens": 7736070,
+    "totalTokens": 2314099422,
+    "cacheReadTokens": 2275874176,
+    "cacheWriteTokens": 0,
+    "reasoningTokens": null,
+    "cacheReadTurns": 438,
+    "cacheWriteTurns": 438,
+    "reasoningTurns": 0,
+    "turns": 438
+  },
+  "projectionTotals": {
+    "uncachedInputTokens": 32067508,
+    "outputTokens": 8408510,
+    "cacheReadTokens": 2432876928,
+    "cacheWriteTokens": 0
+  },
+  "projectionMinusProvableTurns": {
+    "uncachedInputTokens": 1578332,
+    "outputTokens": 672440,
+    "cacheReadTokens": 157002752,
+    "cacheWriteTokens": 0
+  },
+  "compaction": {
+    "count": 14,
+    "withUsage": 14,
+    "withoutUsage": 0,
+    "usage": {
+      "uncachedInputTokens": 575075,
+      "outputTokens": 51170,
+      "cacheReadTokens": 2996480,
+      "cacheWriteTokens": 0,
+      "totalTokens": 3622725
+    },
+    "routes": [
+      {
+        "provider": "deepseek-account",
+        "model": "deepseek-flash"
+      }
+    ]
+  },
+  "auxiliary": {
+    "titleLlmRequests": 34,
+    "webSearchLlmRequests": 298,
+    "unknownBilling": 332
+  },
+  "orphanUsage": {
+    "count": 0,
+    "buckets": {
+      "uncachedInputTokens": 0,
+      "outputTokens": 0,
+      "cacheReadTokens": 0,
+      "cacheWriteTokens": 0
+    }
+  },
+  "sessionsAllTurnsProvable": 77,
+  "sessionsWithUnknownTurns": 24,
+  "sessionsNoTurns": 2,
+  "sessionsProjectionEqualsProvableTurns": 77,
+  "sessionsProjectionDiffersFromProvableTurns": 0,
+  "sessionsWithRetry": 11,
+  "sessionsWithAuxiliaryOnly": 0,
+  "headerKinds": {
+    "agentPreset": {
+      "standard": 45,
+      "unrestricted-child-b5beb73b2d": 47,
+      "xiaoman-worker": 5,
+      "chat": 1,
+      "unrestricted": 2
+    },
+    "delegationDepth": {
+      "0": 45,
+      "1": 58
+    },
+    "origin": {
+      "subagent": 58
+    },
+    "hasParent": 58
+  },
+  "allTurnsProvable": false,
+  "billingNote": "provableTurnTotals covers complete turns only; projectionTotals is the native session fold (assistant/message+attempt); they must not be added together. Costs are not provided by DSH.",
+  "scanStats": {
+    "files": 103,
+    "decoded": 103,
+    "decodeErrors": 0
+  }
+}

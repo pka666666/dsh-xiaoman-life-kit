@@ -1,0 +1,282 @@
+{
+  "task": "R17-P02-DSH-METERING",
+  "probe": "r17-p02-native-usage-probe.mjs --selftest",
+  "generatedAt": "2027-01-02T05:41:30.227Z",
+  "native": {
+    "package": "@deepseek-ai/dsh-token-meter",
+    "version": "0.3.0-rc.5",
+    "projectionKey": "tokenUsage",
+    "projectionStateVersion": 2,
+    "projectionWireKeys": [
+      "uncachedInputTokens",
+      "outputTokens",
+      "cacheReadTokens",
+      "cacheWriteTokens"
+    ]
+  },
+  "summary": {
+    "total": 18,
+    "pass": 18,
+    "fail": 0
+  },
+  "results": [
+    {
+      "name": "native-imports-and-baseline",
+      "status": "PASS",
+      "detail": {
+        "package": "@deepseek-ai/dsh-token-meter",
+        "version": "0.3.0-rc.5",
+        "projectionKey": "tokenUsage",
+        "projectionStateVersion": 2,
+        "projectionWireKeys": [
+          "uncachedInputTokens",
+          "outputTokens",
+          "cacheReadTokens",
+          "cacheWriteTokens"
+        ]
+      }
+    },
+    {
+      "name": "T02-complete-turn-two-steps",
+      "status": "PASS",
+      "detail": {
+        "usage": {
+          "uncachedInputTokens": 300,
+          "outputTokens": 50,
+          "totalTokens": 3350,
+          "cacheReadTokens": 3000,
+          "cacheWriteTokens": 0
+        },
+        "projection": {
+          "uncachedInputTokens": 300,
+          "outputTokens": 50,
+          "cacheReadTokens": 3000,
+          "cacheWriteTokens": 0
+        },
+        "remainder": {
+          "uncachedInputTokens": 0,
+          "outputTokens": 0,
+          "cacheReadTokens": 0,
+          "cacheWriteTokens": 0
+        }
+      }
+    },
+    {
+      "name": "T03-optional-cache-fields-only-when-all-attempts-report",
+      "status": "PASS",
+      "detail": {
+        "usage": {
+          "uncachedInputTokens": 50,
+          "outputTokens": 10,
+          "totalTokens": 60
+        },
+        "projection": {
+          "uncachedInputTokens": 50,
+          "outputTokens": 10,
+          "cacheReadTokens": 0,
+          "cacheWriteTokens": 0
+        }
+      }
+    },
+    {
+      "name": "T04-retry-with-usage-on-both-attempts-is-provable",
+      "status": "PASS",
+      "detail": {
+        "usage": {
+          "uncachedInputTokens": 200,
+          "outputTokens": 13,
+          "totalTokens": 213,
+          "cacheReadTokens": 0,
+          "cacheWriteTokens": 0
+        },
+        "projection": {
+          "uncachedInputTokens": 200,
+          "outputTokens": 13,
+          "cacheReadTokens": 0,
+          "cacheWriteTokens": 0
+        }
+      }
+    },
+    {
+      "name": "T05-retry-attempt-without-usage-is-unknown-and-projection-not-ledger",
+      "status": "PASS",
+      "detail": {
+        "reason": "retry-attempt-without-usage",
+        "projection": {
+          "uncachedInputTokens": 100,
+          "outputTokens": 8,
+          "cacheReadTokens": 0,
+          "cacheWriteTokens": 0
+        },
+        "provableTurns": 0
+      }
+    },
+    {
+      "name": "T06-message-without-usage-is-unknown",
+      "status": "PASS",
+      "detail": {
+        "reason": "assistant-without-usage"
+      }
+    },
+    {
+      "name": "T07-empty-turn-and-no-assistant-attempt",
+      "status": "PASS",
+      "detail": {
+        "empty-turn": 1,
+        "no-assistant-attempt": 1
+      }
+    },
+    {
+      "name": "T08-incomplete-turn-crash-tail-and-torn-jsonl",
+      "status": "PASS",
+      "detail": {
+        "turns": [
+          [
+            "unknown",
+            "incomplete-turn"
+          ]
+        ],
+        "tornTailEvents": 1
+      }
+    },
+    {
+      "name": "T09-restart-recovery-closers-equivalence",
+      "status": "PASS",
+      "detail": {
+        "restartedUsage": {
+          "uncachedInputTokens": 400,
+          "outputTokens": 40,
+          "totalTokens": 440,
+          "cacheReadTokens": 0,
+          "cacheWriteTokens": 0
+        }
+      }
+    },
+    {
+      "name": "T10-interrupted-turn-overlap-stays-unknown",
+      "status": "PASS",
+      "detail": {
+        "turns": [
+          [
+            1,
+            "unknown",
+            "interrupted-turn"
+          ],
+          [
+            2,
+            "provable",
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "name": "T11-compaction-and-auxiliary-usage-are-separate-and-unknown-billing",
+      "status": "PASS",
+      "detail": {
+        "compaction": {
+          "uncachedInputTokens": 5000,
+          "outputTokens": 300,
+          "cacheReadTokens": 0,
+          "cacheWriteTokens": 0,
+          "totalTokens": 5300
+        },
+        "auxiliary": {
+          "titleLlmRequests": 1,
+          "webSearchLlmRequests": 3,
+          "unknownBilling": 5
+        },
+        "projection": {
+          "uncachedInputTokens": 100,
+          "outputTokens": 10,
+          "cacheReadTokens": 0,
+          "cacheWriteTokens": 0
+        }
+      }
+    },
+    {
+      "name": "T12-foreground-and-task-views-never-fill-unknown-or-sum-projection",
+      "status": "PASS",
+      "detail": {
+        "task": {
+          "kind": "task-session-usage",
+          "scope": "qq-task",
+          "sessionKey": "3bd751ecd20a",
+          "complete": false,
+          "provableTurns": 2,
+          "unknownTurns": 1,
+          "unknownReasons": {
+            "retry-attempt-without-usage": 1
+          },
+          "provableSubtotal": {
+            "uncachedInputTokens": 300,
+            "outputTokens": 30,
+            "totalTokens": 330,
+            "cacheReadTokens": 0,
+            "cacheWriteTokens": 0
+          }
+        },
+        "aggregate": {
+          "provable": 440,
+          "projectionUncachedInput": 700,
+          "remainderUncachedInput": 300
+        }
+      }
+    },
+    {
+      "name": "T13-scope-generation-admission",
+      "status": "PASS",
+      "detail": {
+        "admissionTable": "exact=true; stale-generation/disconnected/empty-account/other-session/other-agent/missing-generation/missing-expected=false"
+      }
+    },
+    {
+      "name": "T14-privacy-canary-and-whitelist",
+      "status": "PASS",
+      "detail": {
+        "outputBytes": 2514,
+        "canaryLeaked": false
+      }
+    },
+    {
+      "name": "T15-zstd-multiframe-and-plain-jsonl-roundtrip",
+      "status": "PASS",
+      "detail": {
+        "frames": 3,
+        "events": 5
+      }
+    },
+    {
+      "name": "T16-read-only-fold-creates-no-files",
+      "status": "PASS",
+      "detail": {
+        "filesCreated": 0
+      }
+    },
+    {
+      "name": "T17-life-host-model-call-native-gap-marked",
+      "status": "PASS",
+      "detail": {
+        "kind": "life-host-model-call",
+        "nativeDurableSource": false,
+        "reason": "host-model-call invokes llm.stream without a session; DSH emits no durable session usage event",
+        "existingProducer": "model-invocation-journal (overlay/dsh-dafeiyu-life) observes the stream usage chunk itself",
+        "recommendation": "keep producer-observed rows tagged coverage=host-model-call; never merge with session turnovers, do not rebuild session ledger"
+      }
+    },
+    {
+      "name": "T18-real-log-shape-regression",
+      "status": "PASS",
+      "detail": {
+        "status": "unknown",
+        "reason": "retry-attempt-without-usage",
+        "remainder": {
+          "uncachedInputTokens": 1000,
+          "outputTokens": 100,
+          "cacheReadTokens": 9000,
+          "cacheWriteTokens": 0
+        }
+      }
+    }
+  ]
+}

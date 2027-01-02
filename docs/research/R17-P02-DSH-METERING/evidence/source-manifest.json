@@ -1,0 +1,187 @@
+{
+  "task": "R17-P02-DSH-METERING",
+  "generatedAt": "2027-01-02T05:41:59.509Z",
+  "scope": "read-only fingerprint of the installed DSH runtime and pinned upstream refs used for this research; no secrets, no local user paths",
+  "installedDesktop": {
+    "name": "@deepseek-ai/dsh-desktop",
+    "version": "0.3.0-rc.5",
+    "dshBuildCommit": "2166715e06e8545311716ac63f070f8ee8edcb19",
+    "dshBuildDirty": false
+  },
+  "installedRuntime": {
+    "desktopVersion": "0.3.0-rc.5",
+    "platform": "win32",
+    "arch": "x64",
+    "node": "24.22.3",
+    "payloadDigest": "2b3f001d2591893b2ccf7980ade3a400f93f972e9d0337cc1227bb89546fb74a"
+  },
+  "installedPackages": {
+    "dsh-token-meter": {
+      "version": "0.3.0-rc.5",
+      "license": "MIT"
+    },
+    "dsh-llm": {
+      "version": "0.3.0-rc.5",
+      "license": "MIT"
+    },
+    "dsh-llm-deepseek": {
+      "version": "0.3.0-rc.5",
+      "license": "MIT"
+    },
+    "dsh-llm-retry": {
+      "version": "0.3.0-rc.5",
+      "license": "MIT"
+    },
+    "dsh-agent-loop": {
+      "version": "0.3.0-rc.5",
+      "license": "MIT"
+    },
+    "dsh-compaction-basic": {
+      "version": "0.3.0-rc.5",
+      "license": "MIT"
+    },
+    "dsh-session-title-llm": {
+      "version": "0.3.0-rc.5",
+      "license": "MIT"
+    },
+    "dsh-session-stats": {
+      "version": "0.3.0-rc.5",
+      "license": "MIT"
+    },
+    "dsh-session-projection": {
+      "version": "0.3.0-rc.5",
+      "license": "MIT"
+    },
+    "dsh-session-persistence-jsonl": {
+      "version": "0.3.0-rc.5",
+      "license": "MIT"
+    },
+    "dsh-session-persistence-sqlite": {
+      "version": "0.3.0-rc.5",
+      "license": "MIT"
+    },
+    "dsh-session-query": {
+      "version": "0.3.0-rc.5",
+      "license": "MIT"
+    },
+    "dsh-session-query-sqlite": {
+      "version": "0.3.0-rc.5",
+      "license": "MIT"
+    },
+    "dsh-session-log-export": {
+      "version": "0.3.0-rc.5",
+      "license": "MIT"
+    },
+    "dsh-session-telemetry": {
+      "version": "0.3.0-rc.5",
+      "license": "MIT"
+    },
+    "dsh-session-telemetry-otel": {
+      "version": "0.3.0-rc.5",
+      "license": "MIT"
+    },
+    "dsh-jobs": {
+      "version": "0.3.0-rc.5",
+      "license": "MIT"
+    },
+    "dsh-jobs-local": {
+      "version": "0.3.0-rc.5",
+      "license": "MIT"
+    },
+    "dsh-tool-jobs": {
+      "version": "0.3.0-rc.5",
+      "license": "MIT"
+    },
+    "dsh-deepseek-account": {
+      "version": "0.3.0-rc.5",
+      "license": "MIT"
+    },
+    "dsh-session-format-v4": null,
+    "dsh-base": {
+      "version": "0.3.0-rc.5",
+      "license": "MIT"
+    }
+  },
+  "keyInstalledFiles": {
+    "<DSH_INSTALL_ROOT>/dsh/node_modules/@deepseek-ai/dsh-token-meter/package.json": {
+      "bytes": 2237,
+      "sha256": "ab0fa02d57ad25735a4e564773c324b5228dbef666be559ca305a5a8aa9bf3b6"
+    },
+    "<DSH_INSTALL_ROOT>/dsh/node_modules/@deepseek-ai/dsh-token-meter/lib/types/client.js": {
+      "bytes": 230,
+      "sha256": "79f8481851ed25977ee6a89c855c2f88ee6975e880b5394b678e7e6473761bc8"
+    },
+    "<DSH_INSTALL_ROOT>/dsh/node_modules/@deepseek-ai/dsh-token-meter/lib/types/turn-usage.js": {
+      "bytes": 9196,
+      "sha256": "6cee2c03747d47abdc191568a445efe128a85a1b06f86c8be7a9d55b94d3d9b8"
+    },
+    "<DSH_INSTALL_ROOT>/dsh/node_modules/@deepseek-ai/dsh-token-meter/lib/types/usage-projection.js": {
+      "bytes": 8824,
+      "sha256": "e41a9aaf4d48bb120136f5094c21b186eabe5382e85390dce5ab36785ce5423b"
+    },
+    "<DSH_INSTALL_ROOT>/dsh/node_modules/@deepseek-ai/dsh-llm/lib/types/assistant-stream.js": {
+      "bytes": 19887,
+      "sha256": "7e0cc96a4d60aed34381b552f9cb4549d70df36dbd28c0630da4cd93fa44b7a1"
+    },
+    "<DSH_INSTALL_ROOT>/dsh/node_modules/@deepseek-ai/dsh-llm-deepseek/src/translate.ts": {
+      "bytes": 9589,
+      "sha256": "5a4a7493cc57cac1c04140f8277dccff3129520d93ba3e518edef9a4c3a4c9c9"
+    },
+    "<DSH_INSTALL_ROOT>/dsh/node_modules/@deepseek-ai/dsh-session-persistence-sqlite/src/derivations.ts": {
+      "bytes": 4620,
+      "sha256": "c7087f944387dbed933add832d99de9f6968b6bc63fe7482247a3c9129e7b430"
+    },
+    "<DSH_INSTALL_ROOT>/dsh/node_modules/@deepseek-ai/dsh-session-persistence-sqlite/resources/sql/schema/v3.sql": {
+      "bytes": 6906,
+      "sha256": "edbe0365a4ef38c21d0fe5457cd6c44eb51573ca3e4b702c8ec1a87dc419a72a"
+    },
+    "<DSH_INSTALL_ROOT>/dsh/node_modules/@deepseek-ai/dsh-session-persistence-jsonl/README.md": {
+      "bytes": 20753,
+      "sha256": "cb0160b249c811f32e540cf80ae705441934f0622678796e2ecb8bdc60e6b179"
+    },
+    "<DSH_INSTALL_ROOT>/dsh/node_modules/@deepseek-ai/dsh-base/cordis.patch.yml": {
+      "bytes": 22803,
+      "sha256": "846fdee7e4847b661d906fdd6fc08c0d267bdade2826da06679a91c91ad7e3fb"
+    },
+    "<DSH_INSTALL_ROOT>/dsh/node_modules/@deepseek-ai/dsh-deepseek-account/src/index.ts": {
+      "bytes": 46596,
+      "sha256": "41be68fd8731ae70a6f111a330cca447ba0b2abb75b2d24487b65408a737fc73"
+    }
+  },
+  "upstreamRefs": {
+    "repo": "deepseek-ai/deepseek-harness",
+    "defaultBranch": "master",
+    "pinned": {
+      "dsh-v0.3.0-rc.5": "42235f1263a2e7bd2e07617d27f498dcbb77a261",
+      "dsh-v0.4.0-rc.2": "29eacede0b60be1d4943f53ab40854d55a207ffd",
+      "dsh-v0.4.1-alpha.2": "361c7c02f1cdfd9afb63042cbbdf7f909d127754"
+    },
+    "fixCommitNotInRc5": {
+      "sha": "7b4ae17a317d628dcecaeb0bd56f94994f9de380",
+      "date": "2026-12-14T06:14:04Z",
+      "note": "compare rc.5...fix reports status diverged, ahead_by 530, behind_by 7; rc.5 usage-projection stateVersion=2, 0.4.0-rc.2 stateVersion=3"
+    }
+  },
+  "upstreamFilesRead": {
+    "dsh-v0.3.0-rc.5:packages/llm/token-meter/src/usage-projection.ts": {
+      "bytes": 9207,
+      "sha256": "9cddaced1ce9efab8ace727e7d6b7de74b59c2efb4daaec14db0e79ad738437e"
+    },
+    "dsh-v0.4.0-rc.2:packages/llm/token-meter/src/usage-projection.ts": {
+      "bytes": 9462,
+      "sha256": "664b2c33b6b94872fa59d25cb75957a2d4fc9fbb5c7b0b614bbab31c75761629"
+    },
+    "dsh-v0.4.1-alpha.2:packages/llm/token-meter/package.json": {
+      "bytes": 2273,
+      "sha256": "0d20ee9f3554d510bccdaf96c08f881d9aed2e8185c949925aa425760b00197b"
+    },
+    "dsh-v0.4.1-alpha.2:packages/llm/token-meter/src/client.ts": {
+      "bytes": 308,
+      "sha256": "7f011c9fe730aeb01013ce695132a1b1c7282c4208ec4a92a6b08dbd189473f8"
+    },
+    "dsh-v0.3.0-rc.5:docs/subsystems/token-meter.md": {
+      "bytes": 8089,
+      "sha256": "d284e102ddc834fe25acc45d613cdbdb6c11ec59ce9d9fca951e5a4c843c5490"
+    }
+  }
+}

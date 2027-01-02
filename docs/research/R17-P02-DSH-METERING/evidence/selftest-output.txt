@@ -1,0 +1,21 @@
+R17-P02 native usage probe selftest
+native: {"package":"@deepseek-ai/dsh-token-meter","version":"0.3.0-rc.5","projectionKey":"tokenUsage","projectionStateVersion":2,"projectionWireKeys":["uncachedInputTokens","outputTokens","cacheReadTokens","cacheWriteTokens"]}
+PASS  native-imports-and-baseline
+PASS  T02-complete-turn-two-steps
+PASS  T03-optional-cache-fields-only-when-all-attempts-report
+PASS  T04-retry-with-usage-on-both-attempts-is-provable
+PASS  T05-retry-attempt-without-usage-is-unknown-and-projection-not-ledger
+PASS  T06-message-without-usage-is-unknown
+PASS  T07-empty-turn-and-no-assistant-attempt
+PASS  T08-incomplete-turn-crash-tail-and-torn-jsonl
+PASS  T09-restart-recovery-closers-equivalence
+PASS  T10-interrupted-turn-overlap-stays-unknown
+PASS  T11-compaction-and-auxiliary-usage-are-separate-and-unknown-billing
+PASS  T12-foreground-and-task-views-never-fill-unknown-or-sum-projection
+PASS  T13-scope-generation-admission
+PASS  T14-privacy-canary-and-whitelist
+PASS  T15-zstd-multiframe-and-plain-jsonl-roundtrip
+PASS  T16-read-only-fold-creates-no-files
+PASS  T17-life-host-model-call-native-gap-marked
+PASS  T18-real-log-shape-regression
+TOTAL 18  PASS 18  FAIL 0

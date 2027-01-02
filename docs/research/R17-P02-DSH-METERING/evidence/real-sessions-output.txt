@@ -1,0 +1,96 @@
+{
+  "native": {
+    "package": "@deepseek-ai/dsh-token-meter",
+    "version": "0.3.0-rc.5",
+    "projectionKey": "tokenUsage",
+    "projectionStateVersion": 2,
+    "projectionWireKeys": [
+      "uncachedInputTokens",
+      "outputTokens",
+      "cacheReadTokens",
+      "cacheWriteTokens"
+    ]
+  },
+  "scanStats": {
+    "files": 103,
+    "decoded": 103,
+    "decodeErrors": 0
+  },
+  "sessions": 103,
+  "events": 79042,
+  "turns": {
+    "started": 465,
+    "ended": 465,
+    "provable": 438,
+    "unknown": 27,
+    "incomplete": 0,
+    "unknownReasons": {
+      "assistant-without-usage": 8,
+      "retry-attempt-without-usage": 13,
+      "empty-turn": 2,
+      "no-assistant-attempt": 4
+    },
+    "retries": 45,
+    "retryStarted": 45
+  },
+  "provableTurnTotals": {
+    "uncachedInputTokens": 30489176,
+    "outputTokens": 7736070,
+    "totalTokens": 2314099422,
+    "cacheReadTokens": 2275874176,
+    "cacheWriteTokens": 0,
+    "reasoningTokens": null,
+    "cacheReadTurns": 438,
+    "cacheWriteTurns": 438,
+    "reasoningTurns": 0,
+    "turns": 438
+  },
+  "projectionTotals": {
+    "uncachedInputTokens": 32067508,
+    "outputTokens": 8408510,
+    "cacheReadTokens": 2432876928,
+    "cacheWriteTokens": 0
+  },
+  "projectionMinusProvableTurns": {
+    "uncachedInputTokens": 1578332,
+    "outputTokens": 672440,
+    "cacheReadTokens": 157002752,
+    "cacheWriteTokens": 0
+  },
+  "compaction": {
+    "count": 14,
+    "withUsage": 14,
+    "withoutUsage": 0,
+    "usage": {
+      "uncachedInputTokens": 575075,
+      "outputTokens": 51170,
+      "cacheReadTokens": 2996480,
+      "cacheWriteTokens": 0,
+      "totalTokens": 3622725
+    },
+    "routes": [
+      {
+        "provider": "deepseek-account",
+        "model": "deepseek-flash"
+      }
+    ]
+  },
+  "auxiliary": {
+    "titleLlmRequests": 34,
+    "webSearchLlmRequests": 298,
+    "unknownBilling": 332
+  },
+  "orphanUsage": {
+    "count": 0,
+    "buckets": {
+      "uncachedInputTokens": 0,
+      "outputTokens": 0,
+      "cacheReadTokens": 0,
+      "cacheWriteTokens": 0
+    }
+  },
+  "sessionsAllTurnsProvable": 77,
+  "sessionsWithUnknownTurns": 24,
+  "sessionsProjectionEqualsProvableTurns": 77,
+  "sessionsProjectionDiffersFromProvableTurns": 0
+}
