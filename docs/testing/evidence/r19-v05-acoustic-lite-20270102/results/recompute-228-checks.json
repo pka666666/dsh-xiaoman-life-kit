@@ -1,0 +1,1604 @@
+{
+  "schema": "r19-v05.recompute-228.v1",
+  "totalChecks": 228,
+  "failedChecks": 0,
+  "allMatch": true,
+  "checks": [
+    {
+      "group": "ced-mini-int8/wind",
+      "name": "tp",
+      "ok": true,
+      "actual": 7,
+      "expected": 7
+    },
+    {
+      "group": "ced-mini-int8/wind",
+      "name": "fp",
+      "ok": true,
+      "actual": 2,
+      "expected": 2
+    },
+    {
+      "group": "ced-mini-int8/wind",
+      "name": "fn",
+      "ok": true,
+      "actual": 0,
+      "expected": 0
+    },
+    {
+      "group": "ced-mini-int8/wind",
+      "name": "tn",
+      "ok": true,
+      "actual": 4,
+      "expected": 4
+    },
+    {
+      "group": "ced-mini-int8/wind",
+      "name": "presentRows",
+      "ok": true,
+      "actual": 7,
+      "expected": 7
+    },
+    {
+      "group": "ced-mini-int8/wind",
+      "name": "absentRows",
+      "ok": true,
+      "actual": 6,
+      "expected": 6
+    },
+    {
+      "group": "ced-mini-int8/wind",
+      "name": "presentGroups",
+      "ok": true,
+      "actual": 2,
+      "expected": 2
+    },
+    {
+      "group": "ced-mini-int8/wind",
+      "name": "absentGroups",
+      "ok": true,
+      "actual": 4,
+      "expected": 4
+    },
+    {
+      "group": "ced-mini-int8/wind",
+      "name": "precision",
+      "ok": true,
+      "actual": 0.7777777777777778,
+      "expected": 0.7777777777777778
+    },
+    {
+      "group": "ced-mini-int8/wind",
+      "name": "recall",
+      "ok": true,
+      "actual": 1,
+      "expected": 1
+    },
+    {
+      "group": "ced-mini-int8/rain",
+      "name": "tp",
+      "ok": true,
+      "actual": 34,
+      "expected": 34
+    },
+    {
+      "group": "ced-mini-int8/rain",
+      "name": "fp",
+      "ok": true,
+      "actual": 0,
+      "expected": 0
+    },
+    {
+      "group": "ced-mini-int8/rain",
+      "name": "fn",
+      "ok": true,
+      "actual": 9,
+      "expected": 9
+    },
+    {
+      "group": "ced-mini-int8/rain",
+      "name": "tn",
+      "ok": true,
+      "actual": 6,
+      "expected": 6
+    },
+    {
+      "group": "ced-mini-int8/rain",
+      "name": "presentRows",
+      "ok": true,
+      "actual": 43,
+      "expected": 43
+    },
+    {
+      "group": "ced-mini-int8/rain",
+      "name": "absentRows",
+      "ok": true,
+      "actual": 6,
+      "expected": 6
+    },
+    {
+      "group": "ced-mini-int8/rain",
+      "name": "presentGroups",
+      "ok": true,
+      "actual": 11,
+      "expected": 11
+    },
+    {
+      "group": "ced-mini-int8/rain",
+      "name": "absentGroups",
+      "ok": true,
+      "actual": 4,
+      "expected": 4
+    },
+    {
+      "group": "ced-mini-int8/rain",
+      "name": "precision",
+      "ok": true,
+      "actual": 1,
+      "expected": 1
+    },
+    {
+      "group": "ced-mini-int8/rain",
+      "name": "recall",
+      "ok": true,
+      "actual": 0.7906976744186046,
+      "expected": 0.7906976744186046
+    },
+    {
+      "group": "ced-mini-int8/water",
+      "name": "tp",
+      "ok": true,
+      "actual": 16,
+      "expected": 16
+    },
+    {
+      "group": "ced-mini-int8/water",
+      "name": "fp",
+      "ok": true,
+      "actual": 0,
+      "expected": 0
+    },
+    {
+      "group": "ced-mini-int8/water",
+      "name": "fn",
+      "ok": true,
+      "actual": 8,
+      "expected": 8
+    },
+    {
+      "group": "ced-mini-int8/water",
+      "name": "tn",
+      "ok": true,
+      "actual": 4,
+      "expected": 4
+    },
+    {
+      "group": "ced-mini-int8/water",
+      "name": "presentRows",
+      "ok": true,
+      "actual": 24,
+      "expected": 24
+    },
+    {
+      "group": "ced-mini-int8/water",
+      "name": "absentRows",
+      "ok": true,
+      "actual": 4,
+      "expected": 4
+    },
+    {
+      "group": "ced-mini-int8/water",
+      "name": "presentGroups",
+      "ok": true,
+      "actual": 8,
+      "expected": 8
+    },
+    {
+      "group": "ced-mini-int8/water",
+      "name": "absentGroups",
+      "ok": true,
+      "actual": 3,
+      "expected": 3
+    },
+    {
+      "group": "ced-mini-int8/water",
+      "name": "precision",
+      "ok": true,
+      "actual": 1,
+      "expected": 1
+    },
+    {
+      "group": "ced-mini-int8/water",
+      "name": "recall",
+      "ok": true,
+      "actual": 0.6666666666666666,
+      "expected": 0.6666666666666666
+    },
+    {
+      "group": "ced-mini-int8/speech",
+      "name": "tp",
+      "ok": true,
+      "actual": 2,
+      "expected": 2
+    },
+    {
+      "group": "ced-mini-int8/speech",
+      "name": "fp",
+      "ok": true,
+      "actual": 0,
+      "expected": 0
+    },
+    {
+      "group": "ced-mini-int8/speech",
+      "name": "fn",
+      "ok": true,
+      "actual": 1,
+      "expected": 1
+    },
+    {
+      "group": "ced-mini-int8/speech",
+      "name": "tn",
+      "ok": true,
+      "actual": 4,
+      "expected": 4
+    },
+    {
+      "group": "ced-mini-int8/speech",
+      "name": "presentRows",
+      "ok": true,
+      "actual": 3,
+      "expected": 3
+    },
+    {
+      "group": "ced-mini-int8/speech",
+      "name": "absentRows",
+      "ok": true,
+      "actual": 4,
+      "expected": 4
+    },
+    {
+      "group": "ced-mini-int8/speech",
+      "name": "presentGroups",
+      "ok": true,
+      "actual": 2,
+      "expected": 2
+    },
+    {
+      "group": "ced-mini-int8/speech",
+      "name": "absentGroups",
+      "ok": true,
+      "actual": 2,
+      "expected": 2
+    },
+    {
+      "group": "ced-mini-int8/speech",
+      "name": "precision",
+      "ok": true,
+      "actual": 1,
+      "expected": 1
+    },
+    {
+      "group": "ced-mini-int8/speech",
+      "name": "recall",
+      "ok": true,
+      "actual": 0.6666666666666666,
+      "expected": 0.6666666666666666
+    },
+    {
+      "group": "ced-mini-int8/music",
+      "name": "tp",
+      "ok": true,
+      "actual": 36,
+      "expected": 36
+    },
+    {
+      "group": "ced-mini-int8/music",
+      "name": "fp",
+      "ok": true,
+      "actual": 9,
+      "expected": 9
+    },
+    {
+      "group": "ced-mini-int8/music",
+      "name": "fn",
+      "ok": true,
+      "actual": 10,
+      "expected": 10
+    },
+    {
+      "group": "ced-mini-int8/music",
+      "name": "tn",
+      "ok": true,
+      "actual": 44,
+      "expected": 44
+    },
+    {
+      "group": "ced-mini-int8/music",
+      "name": "presentRows",
+      "ok": true,
+      "actual": 46,
+      "expected": 46
+    },
+    {
+      "group": "ced-mini-int8/music",
+      "name": "absentRows",
+      "ok": true,
+      "actual": 53,
+      "expected": 53
+    },
+    {
+      "group": "ced-mini-int8/music",
+      "name": "presentGroups",
+      "ok": true,
+      "actual": 5,
+      "expected": 5
+    },
+    {
+      "group": "ced-mini-int8/music",
+      "name": "absentGroups",
+      "ok": true,
+      "actual": 26,
+      "expected": 26
+    },
+    {
+      "group": "ced-mini-int8/music",
+      "name": "precision",
+      "ok": true,
+      "actual": 0.8,
+      "expected": 0.8
+    },
+    {
+      "group": "ced-mini-int8/music",
+      "name": "recall",
+      "ok": true,
+      "actual": 0.782608695652174,
+      "expected": 0.782608695652174
+    },
+    {
+      "group": "ced-mini-int8/music",
+      "name": "held tp",
+      "ok": true,
+      "actual": 12,
+      "expected": 12
+    },
+    {
+      "group": "ced-mini-int8/music",
+      "name": "held fn",
+      "ok": true,
+      "actual": 6,
+      "expected": 6
+    },
+    {
+      "group": "ced-mini-int8/music",
+      "name": "held fp",
+      "ok": true,
+      "actual": 9,
+      "expected": 9
+    },
+    {
+      "group": "ced-mini-int8/music",
+      "name": "pooled tp",
+      "ok": true,
+      "actual": 46,
+      "expected": 46
+    },
+    {
+      "group": "ced-mini-int8/music",
+      "name": "pooled fp",
+      "ok": true,
+      "actual": 14,
+      "expected": 14
+    },
+    {
+      "group": "ced-mini-int8/music",
+      "name": "pooled fn",
+      "ok": true,
+      "actual": 7,
+      "expected": 7
+    },
+    {
+      "group": "ced-mini-int8/music",
+      "name": "pooled tn",
+      "ok": true,
+      "actual": 87,
+      "expected": 87
+    },
+    {
+      "group": "ced-small-int8/wind",
+      "name": "tp",
+      "ok": true,
+      "actual": 7,
+      "expected": 7
+    },
+    {
+      "group": "ced-small-int8/wind",
+      "name": "fp",
+      "ok": true,
+      "actual": 1,
+      "expected": 1
+    },
+    {
+      "group": "ced-small-int8/wind",
+      "name": "fn",
+      "ok": true,
+      "actual": 0,
+      "expected": 0
+    },
+    {
+      "group": "ced-small-int8/wind",
+      "name": "tn",
+      "ok": true,
+      "actual": 5,
+      "expected": 5
+    },
+    {
+      "group": "ced-small-int8/wind",
+      "name": "presentRows",
+      "ok": true,
+      "actual": 7,
+      "expected": 7
+    },
+    {
+      "group": "ced-small-int8/wind",
+      "name": "absentRows",
+      "ok": true,
+      "actual": 6,
+      "expected": 6
+    },
+    {
+      "group": "ced-small-int8/wind",
+      "name": "presentGroups",
+      "ok": true,
+      "actual": 2,
+      "expected": 2
+    },
+    {
+      "group": "ced-small-int8/wind",
+      "name": "absentGroups",
+      "ok": true,
+      "actual": 4,
+      "expected": 4
+    },
+    {
+      "group": "ced-small-int8/wind",
+      "name": "precision",
+      "ok": true,
+      "actual": 0.875,
+      "expected": 0.875
+    },
+    {
+      "group": "ced-small-int8/wind",
+      "name": "recall",
+      "ok": true,
+      "actual": 1,
+      "expected": 1
+    },
+    {
+      "group": "ced-small-int8/rain",
+      "name": "tp",
+      "ok": true,
+      "actual": 34,
+      "expected": 34
+    },
+    {
+      "group": "ced-small-int8/rain",
+      "name": "fp",
+      "ok": true,
+      "actual": 0,
+      "expected": 0
+    },
+    {
+      "group": "ced-small-int8/rain",
+      "name": "fn",
+      "ok": true,
+      "actual": 9,
+      "expected": 9
+    },
+    {
+      "group": "ced-small-int8/rain",
+      "name": "tn",
+      "ok": true,
+      "actual": 6,
+      "expected": 6
+    },
+    {
+      "group": "ced-small-int8/rain",
+      "name": "presentRows",
+      "ok": true,
+      "actual": 43,
+      "expected": 43
+    },
+    {
+      "group": "ced-small-int8/rain",
+      "name": "absentRows",
+      "ok": true,
+      "actual": 6,
+      "expected": 6
+    },
+    {
+      "group": "ced-small-int8/rain",
+      "name": "presentGroups",
+      "ok": true,
+      "actual": 11,
+      "expected": 11
+    },
+    {
+      "group": "ced-small-int8/rain",
+      "name": "absentGroups",
+      "ok": true,
+      "actual": 4,
+      "expected": 4
+    },
+    {
+      "group": "ced-small-int8/rain",
+      "name": "precision",
+      "ok": true,
+      "actual": 1,
+      "expected": 1
+    },
+    {
+      "group": "ced-small-int8/rain",
+      "name": "recall",
+      "ok": true,
+      "actual": 0.7906976744186046,
+      "expected": 0.7906976744186046
+    },
+    {
+      "group": "ced-small-int8/water",
+      "name": "tp",
+      "ok": true,
+      "actual": 16,
+      "expected": 16
+    },
+    {
+      "group": "ced-small-int8/water",
+      "name": "fp",
+      "ok": true,
+      "actual": 0,
+      "expected": 0
+    },
+    {
+      "group": "ced-small-int8/water",
+      "name": "fn",
+      "ok": true,
+      "actual": 8,
+      "expected": 8
+    },
+    {
+      "group": "ced-small-int8/water",
+      "name": "tn",
+      "ok": true,
+      "actual": 4,
+      "expected": 4
+    },
+    {
+      "group": "ced-small-int8/water",
+      "name": "presentRows",
+      "ok": true,
+      "actual": 24,
+      "expected": 24
+    },
+    {
+      "group": "ced-small-int8/water",
+      "name": "absentRows",
+      "ok": true,
+      "actual": 4,
+      "expected": 4
+    },
+    {
+      "group": "ced-small-int8/water",
+      "name": "presentGroups",
+      "ok": true,
+      "actual": 8,
+      "expected": 8
+    },
+    {
+      "group": "ced-small-int8/water",
+      "name": "absentGroups",
+      "ok": true,
+      "actual": 3,
+      "expected": 3
+    },
+    {
+      "group": "ced-small-int8/water",
+      "name": "precision",
+      "ok": true,
+      "actual": 1,
+      "expected": 1
+    },
+    {
+      "group": "ced-small-int8/water",
+      "name": "recall",
+      "ok": true,
+      "actual": 0.6666666666666666,
+      "expected": 0.6666666666666666
+    },
+    {
+      "group": "ced-small-int8/speech",
+      "name": "tp",
+      "ok": true,
+      "actual": 3,
+      "expected": 3
+    },
+    {
+      "group": "ced-small-int8/speech",
+      "name": "fp",
+      "ok": true,
+      "actual": 0,
+      "expected": 0
+    },
+    {
+      "group": "ced-small-int8/speech",
+      "name": "fn",
+      "ok": true,
+      "actual": 0,
+      "expected": 0
+    },
+    {
+      "group": "ced-small-int8/speech",
+      "name": "tn",
+      "ok": true,
+      "actual": 4,
+      "expected": 4
+    },
+    {
+      "group": "ced-small-int8/speech",
+      "name": "presentRows",
+      "ok": true,
+      "actual": 3,
+      "expected": 3
+    },
+    {
+      "group": "ced-small-int8/speech",
+      "name": "absentRows",
+      "ok": true,
+      "actual": 4,
+      "expected": 4
+    },
+    {
+      "group": "ced-small-int8/speech",
+      "name": "presentGroups",
+      "ok": true,
+      "actual": 2,
+      "expected": 2
+    },
+    {
+      "group": "ced-small-int8/speech",
+      "name": "absentGroups",
+      "ok": true,
+      "actual": 2,
+      "expected": 2
+    },
+    {
+      "group": "ced-small-int8/speech",
+      "name": "precision",
+      "ok": true,
+      "actual": 1,
+      "expected": 1
+    },
+    {
+      "group": "ced-small-int8/speech",
+      "name": "recall",
+      "ok": true,
+      "actual": 1,
+      "expected": 1
+    },
+    {
+      "group": "ced-small-int8/music",
+      "name": "tp",
+      "ok": true,
+      "actual": 34,
+      "expected": 34
+    },
+    {
+      "group": "ced-small-int8/music",
+      "name": "fp",
+      "ok": true,
+      "actual": 3,
+      "expected": 3
+    },
+    {
+      "group": "ced-small-int8/music",
+      "name": "fn",
+      "ok": true,
+      "actual": 12,
+      "expected": 12
+    },
+    {
+      "group": "ced-small-int8/music",
+      "name": "tn",
+      "ok": true,
+      "actual": 50,
+      "expected": 50
+    },
+    {
+      "group": "ced-small-int8/music",
+      "name": "presentRows",
+      "ok": true,
+      "actual": 46,
+      "expected": 46
+    },
+    {
+      "group": "ced-small-int8/music",
+      "name": "absentRows",
+      "ok": true,
+      "actual": 53,
+      "expected": 53
+    },
+    {
+      "group": "ced-small-int8/music",
+      "name": "presentGroups",
+      "ok": true,
+      "actual": 5,
+      "expected": 5
+    },
+    {
+      "group": "ced-small-int8/music",
+      "name": "absentGroups",
+      "ok": true,
+      "actual": 26,
+      "expected": 26
+    },
+    {
+      "group": "ced-small-int8/music",
+      "name": "precision",
+      "ok": true,
+      "actual": 0.918918918918919,
+      "expected": 0.918918918918919
+    },
+    {
+      "group": "ced-small-int8/music",
+      "name": "recall",
+      "ok": true,
+      "actual": 0.7391304347826086,
+      "expected": 0.7391304347826086
+    },
+    {
+      "group": "ced-small-int8/music",
+      "name": "held tp",
+      "ok": true,
+      "actual": 10,
+      "expected": 10
+    },
+    {
+      "group": "ced-small-int8/music",
+      "name": "held fn",
+      "ok": true,
+      "actual": 8,
+      "expected": 8
+    },
+    {
+      "group": "ced-small-int8/music",
+      "name": "held fp",
+      "ok": true,
+      "actual": 3,
+      "expected": 3
+    },
+    {
+      "group": "ced-small-int8/music",
+      "name": "pooled tp",
+      "ok": true,
+      "actual": 43,
+      "expected": 43
+    },
+    {
+      "group": "ced-small-int8/music",
+      "name": "pooled fp",
+      "ok": true,
+      "actual": 7,
+      "expected": 7
+    },
+    {
+      "group": "ced-small-int8/music",
+      "name": "pooled fn",
+      "ok": true,
+      "actual": 10,
+      "expected": 10
+    },
+    {
+      "group": "ced-small-int8/music",
+      "name": "pooled tn",
+      "ok": true,
+      "actual": 94,
+      "expected": 94
+    },
+    {
+      "group": "ced-tiny-int8/wind",
+      "name": "tp",
+      "ok": true,
+      "actual": 7,
+      "expected": 7
+    },
+    {
+      "group": "ced-tiny-int8/wind",
+      "name": "fp",
+      "ok": true,
+      "actual": 1,
+      "expected": 1
+    },
+    {
+      "group": "ced-tiny-int8/wind",
+      "name": "fn",
+      "ok": true,
+      "actual": 0,
+      "expected": 0
+    },
+    {
+      "group": "ced-tiny-int8/wind",
+      "name": "tn",
+      "ok": true,
+      "actual": 5,
+      "expected": 5
+    },
+    {
+      "group": "ced-tiny-int8/wind",
+      "name": "presentRows",
+      "ok": true,
+      "actual": 7,
+      "expected": 7
+    },
+    {
+      "group": "ced-tiny-int8/wind",
+      "name": "absentRows",
+      "ok": true,
+      "actual": 6,
+      "expected": 6
+    },
+    {
+      "group": "ced-tiny-int8/wind",
+      "name": "presentGroups",
+      "ok": true,
+      "actual": 2,
+      "expected": 2
+    },
+    {
+      "group": "ced-tiny-int8/wind",
+      "name": "absentGroups",
+      "ok": true,
+      "actual": 4,
+      "expected": 4
+    },
+    {
+      "group": "ced-tiny-int8/wind",
+      "name": "precision",
+      "ok": true,
+      "actual": 0.875,
+      "expected": 0.875
+    },
+    {
+      "group": "ced-tiny-int8/wind",
+      "name": "recall",
+      "ok": true,
+      "actual": 1,
+      "expected": 1
+    },
+    {
+      "group": "ced-tiny-int8/rain",
+      "name": "tp",
+      "ok": true,
+      "actual": 35,
+      "expected": 35
+    },
+    {
+      "group": "ced-tiny-int8/rain",
+      "name": "fp",
+      "ok": true,
+      "actual": 0,
+      "expected": 0
+    },
+    {
+      "group": "ced-tiny-int8/rain",
+      "name": "fn",
+      "ok": true,
+      "actual": 8,
+      "expected": 8
+    },
+    {
+      "group": "ced-tiny-int8/rain",
+      "name": "tn",
+      "ok": true,
+      "actual": 6,
+      "expected": 6
+    },
+    {
+      "group": "ced-tiny-int8/rain",
+      "name": "presentRows",
+      "ok": true,
+      "actual": 43,
+      "expected": 43
+    },
+    {
+      "group": "ced-tiny-int8/rain",
+      "name": "absentRows",
+      "ok": true,
+      "actual": 6,
+      "expected": 6
+    },
+    {
+      "group": "ced-tiny-int8/rain",
+      "name": "presentGroups",
+      "ok": true,
+      "actual": 11,
+      "expected": 11
+    },
+    {
+      "group": "ced-tiny-int8/rain",
+      "name": "absentGroups",
+      "ok": true,
+      "actual": 4,
+      "expected": 4
+    },
+    {
+      "group": "ced-tiny-int8/rain",
+      "name": "precision",
+      "ok": true,
+      "actual": 1,
+      "expected": 1
+    },
+    {
+      "group": "ced-tiny-int8/rain",
+      "name": "recall",
+      "ok": true,
+      "actual": 0.813953488372093,
+      "expected": 0.813953488372093
+    },
+    {
+      "group": "ced-tiny-int8/water",
+      "name": "tp",
+      "ok": true,
+      "actual": 16,
+      "expected": 16
+    },
+    {
+      "group": "ced-tiny-int8/water",
+      "name": "fp",
+      "ok": true,
+      "actual": 0,
+      "expected": 0
+    },
+    {
+      "group": "ced-tiny-int8/water",
+      "name": "fn",
+      "ok": true,
+      "actual": 8,
+      "expected": 8
+    },
+    {
+      "group": "ced-tiny-int8/water",
+      "name": "tn",
+      "ok": true,
+      "actual": 4,
+      "expected": 4
+    },
+    {
+      "group": "ced-tiny-int8/water",
+      "name": "presentRows",
+      "ok": true,
+      "actual": 24,
+      "expected": 24
+    },
+    {
+      "group": "ced-tiny-int8/water",
+      "name": "absentRows",
+      "ok": true,
+      "actual": 4,
+      "expected": 4
+    },
+    {
+      "group": "ced-tiny-int8/water",
+      "name": "presentGroups",
+      "ok": true,
+      "actual": 8,
+      "expected": 8
+    },
+    {
+      "group": "ced-tiny-int8/water",
+      "name": "absentGroups",
+      "ok": true,
+      "actual": 3,
+      "expected": 3
+    },
+    {
+      "group": "ced-tiny-int8/water",
+      "name": "precision",
+      "ok": true,
+      "actual": 1,
+      "expected": 1
+    },
+    {
+      "group": "ced-tiny-int8/water",
+      "name": "recall",
+      "ok": true,
+      "actual": 0.6666666666666666,
+      "expected": 0.6666666666666666
+    },
+    {
+      "group": "ced-tiny-int8/speech",
+      "name": "tp",
+      "ok": true,
+      "actual": 1,
+      "expected": 1
+    },
+    {
+      "group": "ced-tiny-int8/speech",
+      "name": "fp",
+      "ok": true,
+      "actual": 0,
+      "expected": 0
+    },
+    {
+      "group": "ced-tiny-int8/speech",
+      "name": "fn",
+      "ok": true,
+      "actual": 2,
+      "expected": 2
+    },
+    {
+      "group": "ced-tiny-int8/speech",
+      "name": "tn",
+      "ok": true,
+      "actual": 4,
+      "expected": 4
+    },
+    {
+      "group": "ced-tiny-int8/speech",
+      "name": "presentRows",
+      "ok": true,
+      "actual": 3,
+      "expected": 3
+    },
+    {
+      "group": "ced-tiny-int8/speech",
+      "name": "absentRows",
+      "ok": true,
+      "actual": 4,
+      "expected": 4
+    },
+    {
+      "group": "ced-tiny-int8/speech",
+      "name": "presentGroups",
+      "ok": true,
+      "actual": 2,
+      "expected": 2
+    },
+    {
+      "group": "ced-tiny-int8/speech",
+      "name": "absentGroups",
+      "ok": true,
+      "actual": 2,
+      "expected": 2
+    },
+    {
+      "group": "ced-tiny-int8/speech",
+      "name": "precision",
+      "ok": true,
+      "actual": 1,
+      "expected": 1
+    },
+    {
+      "group": "ced-tiny-int8/speech",
+      "name": "recall",
+      "ok": true,
+      "actual": 0.3333333333333333,
+      "expected": 0.3333333333333333
+    },
+    {
+      "group": "ced-tiny-int8/music",
+      "name": "tp",
+      "ok": true,
+      "actual": 36,
+      "expected": 36
+    },
+    {
+      "group": "ced-tiny-int8/music",
+      "name": "fp",
+      "ok": true,
+      "actual": 8,
+      "expected": 8
+    },
+    {
+      "group": "ced-tiny-int8/music",
+      "name": "fn",
+      "ok": true,
+      "actual": 10,
+      "expected": 10
+    },
+    {
+      "group": "ced-tiny-int8/music",
+      "name": "tn",
+      "ok": true,
+      "actual": 45,
+      "expected": 45
+    },
+    {
+      "group": "ced-tiny-int8/music",
+      "name": "presentRows",
+      "ok": true,
+      "actual": 46,
+      "expected": 46
+    },
+    {
+      "group": "ced-tiny-int8/music",
+      "name": "absentRows",
+      "ok": true,
+      "actual": 53,
+      "expected": 53
+    },
+    {
+      "group": "ced-tiny-int8/music",
+      "name": "presentGroups",
+      "ok": true,
+      "actual": 5,
+      "expected": 5
+    },
+    {
+      "group": "ced-tiny-int8/music",
+      "name": "absentGroups",
+      "ok": true,
+      "actual": 26,
+      "expected": 26
+    },
+    {
+      "group": "ced-tiny-int8/music",
+      "name": "precision",
+      "ok": true,
+      "actual": 0.8181818181818182,
+      "expected": 0.8181818181818182
+    },
+    {
+      "group": "ced-tiny-int8/music",
+      "name": "recall",
+      "ok": true,
+      "actual": 0.782608695652174,
+      "expected": 0.782608695652174
+    },
+    {
+      "group": "ced-tiny-int8/music",
+      "name": "held tp",
+      "ok": true,
+      "actual": 12,
+      "expected": 12
+    },
+    {
+      "group": "ced-tiny-int8/music",
+      "name": "held fn",
+      "ok": true,
+      "actual": 6,
+      "expected": 6
+    },
+    {
+      "group": "ced-tiny-int8/music",
+      "name": "held fp",
+      "ok": true,
+      "actual": 8,
+      "expected": 8
+    },
+    {
+      "group": "ced-tiny-int8/music",
+      "name": "pooled tp",
+      "ok": true,
+      "actual": 46,
+      "expected": 46
+    },
+    {
+      "group": "ced-tiny-int8/music",
+      "name": "pooled fp",
+      "ok": true,
+      "actual": 14,
+      "expected": 14
+    },
+    {
+      "group": "ced-tiny-int8/music",
+      "name": "pooled fn",
+      "ok": true,
+      "actual": 7,
+      "expected": 7
+    },
+    {
+      "group": "ced-tiny-int8/music",
+      "name": "pooled tn",
+      "ok": true,
+      "actual": 87,
+      "expected": 87
+    },
+    {
+      "group": "zipformer-small-int8/wind",
+      "name": "tp",
+      "ok": true,
+      "actual": 7,
+      "expected": 7
+    },
+    {
+      "group": "zipformer-small-int8/wind",
+      "name": "fp",
+      "ok": true,
+      "actual": 3,
+      "expected": 3
+    },
+    {
+      "group": "zipformer-small-int8/wind",
+      "name": "fn",
+      "ok": true,
+      "actual": 0,
+      "expected": 0
+    },
+    {
+      "group": "zipformer-small-int8/wind",
+      "name": "tn",
+      "ok": true,
+      "actual": 3,
+      "expected": 3
+    },
+    {
+      "group": "zipformer-small-int8/wind",
+      "name": "presentRows",
+      "ok": true,
+      "actual": 7,
+      "expected": 7
+    },
+    {
+      "group": "zipformer-small-int8/wind",
+      "name": "absentRows",
+      "ok": true,
+      "actual": 6,
+      "expected": 6
+    },
+    {
+      "group": "zipformer-small-int8/wind",
+      "name": "presentGroups",
+      "ok": true,
+      "actual": 2,
+      "expected": 2
+    },
+    {
+      "group": "zipformer-small-int8/wind",
+      "name": "absentGroups",
+      "ok": true,
+      "actual": 4,
+      "expected": 4
+    },
+    {
+      "group": "zipformer-small-int8/wind",
+      "name": "precision",
+      "ok": true,
+      "actual": 0.7,
+      "expected": 0.7
+    },
+    {
+      "group": "zipformer-small-int8/wind",
+      "name": "recall",
+      "ok": true,
+      "actual": 1,
+      "expected": 1
+    },
+    {
+      "group": "zipformer-small-int8/rain",
+      "name": "tp",
+      "ok": true,
+      "actual": 35,
+      "expected": 35
+    },
+    {
+      "group": "zipformer-small-int8/rain",
+      "name": "fp",
+      "ok": true,
+      "actual": 0,
+      "expected": 0
+    },
+    {
+      "group": "zipformer-small-int8/rain",
+      "name": "fn",
+      "ok": true,
+      "actual": 8,
+      "expected": 8
+    },
+    {
+      "group": "zipformer-small-int8/rain",
+      "name": "tn",
+      "ok": true,
+      "actual": 6,
+      "expected": 6
+    },
+    {
+      "group": "zipformer-small-int8/rain",
+      "name": "presentRows",
+      "ok": true,
+      "actual": 43,
+      "expected": 43
+    },
+    {
+      "group": "zipformer-small-int8/rain",
+      "name": "absentRows",
+      "ok": true,
+      "actual": 6,
+      "expected": 6
+    },
+    {
+      "group": "zipformer-small-int8/rain",
+      "name": "presentGroups",
+      "ok": true,
+      "actual": 11,
+      "expected": 11
+    },
+    {
+      "group": "zipformer-small-int8/rain",
+      "name": "absentGroups",
+      "ok": true,
+      "actual": 4,
+      "expected": 4
+    },
+    {
+      "group": "zipformer-small-int8/rain",
+      "name": "precision",
+      "ok": true,
+      "actual": 1,
+      "expected": 1
+    },
+    {
+      "group": "zipformer-small-int8/rain",
+      "name": "recall",
+      "ok": true,
+      "actual": 0.813953488372093,
+      "expected": 0.813953488372093
+    },
+    {
+      "group": "zipformer-small-int8/water",
+      "name": "tp",
+      "ok": true,
+      "actual": 18,
+      "expected": 18
+    },
+    {
+      "group": "zipformer-small-int8/water",
+      "name": "fp",
+      "ok": true,
+      "actual": 1,
+      "expected": 1
+    },
+    {
+      "group": "zipformer-small-int8/water",
+      "name": "fn",
+      "ok": true,
+      "actual": 6,
+      "expected": 6
+    },
+    {
+      "group": "zipformer-small-int8/water",
+      "name": "tn",
+      "ok": true,
+      "actual": 3,
+      "expected": 3
+    },
+    {
+      "group": "zipformer-small-int8/water",
+      "name": "presentRows",
+      "ok": true,
+      "actual": 24,
+      "expected": 24
+    },
+    {
+      "group": "zipformer-small-int8/water",
+      "name": "absentRows",
+      "ok": true,
+      "actual": 4,
+      "expected": 4
+    },
+    {
+      "group": "zipformer-small-int8/water",
+      "name": "presentGroups",
+      "ok": true,
+      "actual": 8,
+      "expected": 8
+    },
+    {
+      "group": "zipformer-small-int8/water",
+      "name": "absentGroups",
+      "ok": true,
+      "actual": 3,
+      "expected": 3
+    },
+    {
+      "group": "zipformer-small-int8/water",
+      "name": "precision",
+      "ok": true,
+      "actual": 0.9473684210526315,
+      "expected": 0.9473684210526315
+    },
+    {
+      "group": "zipformer-small-int8/water",
+      "name": "recall",
+      "ok": true,
+      "actual": 0.75,
+      "expected": 0.75
+    },
+    {
+      "group": "zipformer-small-int8/speech",
+      "name": "tp",
+      "ok": true,
+      "actual": 1,
+      "expected": 1
+    },
+    {
+      "group": "zipformer-small-int8/speech",
+      "name": "fp",
+      "ok": true,
+      "actual": 0,
+      "expected": 0
+    },
+    {
+      "group": "zipformer-small-int8/speech",
+      "name": "fn",
+      "ok": true,
+      "actual": 2,
+      "expected": 2
+    },
+    {
+      "group": "zipformer-small-int8/speech",
+      "name": "tn",
+      "ok": true,
+      "actual": 4,
+      "expected": 4
+    },
+    {
+      "group": "zipformer-small-int8/speech",
+      "name": "presentRows",
+      "ok": true,
+      "actual": 3,
+      "expected": 3
+    },
+    {
+      "group": "zipformer-small-int8/speech",
+      "name": "absentRows",
+      "ok": true,
+      "actual": 4,
+      "expected": 4
+    },
+    {
+      "group": "zipformer-small-int8/speech",
+      "name": "presentGroups",
+      "ok": true,
+      "actual": 2,
+      "expected": 2
+    },
+    {
+      "group": "zipformer-small-int8/speech",
+      "name": "absentGroups",
+      "ok": true,
+      "actual": 2,
+      "expected": 2
+    },
+    {
+      "group": "zipformer-small-int8/speech",
+      "name": "precision",
+      "ok": true,
+      "actual": 1,
+      "expected": 1
+    },
+    {
+      "group": "zipformer-small-int8/speech",
+      "name": "recall",
+      "ok": true,
+      "actual": 0.3333333333333333,
+      "expected": 0.3333333333333333
+    },
+    {
+      "group": "zipformer-small-int8/music",
+      "name": "tp",
+      "ok": true,
+      "actual": 37,
+      "expected": 37
+    },
+    {
+      "group": "zipformer-small-int8/music",
+      "name": "fp",
+      "ok": true,
+      "actual": 7,
+      "expected": 7
+    },
+    {
+      "group": "zipformer-small-int8/music",
+      "name": "fn",
+      "ok": true,
+      "actual": 9,
+      "expected": 9
+    },
+    {
+      "group": "zipformer-small-int8/music",
+      "name": "tn",
+      "ok": true,
+      "actual": 46,
+      "expected": 46
+    },
+    {
+      "group": "zipformer-small-int8/music",
+      "name": "presentRows",
+      "ok": true,
+      "actual": 46,
+      "expected": 46
+    },
+    {
+      "group": "zipformer-small-int8/music",
+      "name": "absentRows",
+      "ok": true,
+      "actual": 53,
+      "expected": 53
+    },
+    {
+      "group": "zipformer-small-int8/music",
+      "name": "presentGroups",
+      "ok": true,
+      "actual": 5,
+      "expected": 5
+    },
+    {
+      "group": "zipformer-small-int8/music",
+      "name": "absentGroups",
+      "ok": true,
+      "actual": 26,
+      "expected": 26
+    },
+    {
+      "group": "zipformer-small-int8/music",
+      "name": "precision",
+      "ok": true,
+      "actual": 0.8409090909090909,
+      "expected": 0.8409090909090909
+    },
+    {
+      "group": "zipformer-small-int8/music",
+      "name": "recall",
+      "ok": true,
+      "actual": 0.8043478260869565,
+      "expected": 0.8043478260869565
+    },
+    {
+      "group": "zipformer-small-int8/music",
+      "name": "held tp",
+      "ok": true,
+      "actual": 11,
+      "expected": 11
+    },
+    {
+      "group": "zipformer-small-int8/music",
+      "name": "held fn",
+      "ok": true,
+      "actual": 7,
+      "expected": 7
+    },
+    {
+      "group": "zipformer-small-int8/music",
+      "name": "held fp",
+      "ok": true,
+      "actual": 7,
+      "expected": 7
+    },
+    {
+      "group": "zipformer-small-int8/music",
+      "name": "pooled tp",
+      "ok": true,
+      "actual": 40,
+      "expected": 40
+    },
+    {
+      "group": "zipformer-small-int8/music",
+      "name": "pooled fp",
+      "ok": true,
+      "actual": 9,
+      "expected": 9
+    },
+    {
+      "group": "zipformer-small-int8/music",
+      "name": "pooled fn",
+      "ok": true,
+      "actual": 13,
+      "expected": 13
+    },
+    {
+      "group": "zipformer-small-int8/music",
+      "name": "pooled tn",
+      "ok": true,
+      "actual": 92,
+      "expected": 92
+    }
+  ]
+}

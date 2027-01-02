@@ -1,0 +1,291 @@
+{
+  "schema": "r19-v05.acoustic-lite.music-diagnostic.v1",
+  "note": "Existing 527-class vectors only; no new inference; AUC threshold-free; no threshold tuning. Feasibility diagnostic only.",
+  "labelsFileSha256": "cdd1049833c4b86127c2773ac0d14a2754b6a6d0d1798002ed5c66e699708429",
+  "labelSetSizes": {
+    "frozen10": 10,
+    "coreMusic": 18,
+    "allMusicInstrument": 71,
+    "genresOnly": 49
+  },
+  "alignment": {
+    "ced-tiny-int8": {
+      "rows": 227,
+      "windows": 229,
+      "alignOk": 227,
+      "alignBad": 0,
+      "lenBad": 0
+    },
+    "ced-mini-int8": {
+      "rows": 227,
+      "windows": 229,
+      "alignOk": 227,
+      "alignBad": 0,
+      "lenBad": 0
+    },
+    "ced-small-int8": {
+      "rows": 227,
+      "windows": 229,
+      "alignOk": 227,
+      "alignBad": 0,
+      "lenBad": 0
+    },
+    "zipformer-small-int8": {
+      "rows": 227,
+      "windows": 229,
+      "alignOk": 227,
+      "alignBad": 0,
+      "lenBad": 0
+    }
+  },
+  "candidates": {
+    "ced-tiny-int8": {
+      "testAllEligible": {
+        "n": {
+          "pos": 46,
+          "neg": 53
+        },
+        "auc": {
+          "frozen10": 0.8515,
+          "coreMusic": 0.8515,
+          "allMusicInstrument": 0.8474,
+          "genresOnly": 0.854
+        },
+        "mean": {
+          "frozen10": {
+            "pos": 0.2914,
+            "neg": 0.0149
+          },
+          "coreMusic": {
+            "pos": 0.2914,
+            "neg": 0.0149
+          },
+          "allMusicInstrument": {
+            "pos": 0.2927,
+            "neg": 0.0152
+          },
+          "genresOnly": {
+            "pos": 0.0633,
+            "neg": 0.0013
+          }
+        }
+      },
+      "testIsolated": {
+        "n": {
+          "pos": 28,
+          "neg": 41
+        },
+        "auc": {
+          "frozen10": 0.9129,
+          "coreMusic": 0.9129,
+          "allMusicInstrument": 0.9129,
+          "genresOnly": 0.8615
+        },
+        "mean": {
+          "frozen10": {
+            "pos": 0.3952,
+            "neg": 0.0159
+          },
+          "coreMusic": {
+            "pos": 0.3952,
+            "neg": 0.0159
+          },
+          "allMusicInstrument": {
+            "pos": 0.3974,
+            "neg": 0.0159
+          },
+          "genresOnly": {
+            "pos": 0.0969,
+            "neg": 0.0013
+          }
+        }
+      }
+    },
+    "ced-mini-int8": {
+      "testAllEligible": {
+        "n": {
+          "pos": 46,
+          "neg": 53
+        },
+        "auc": {
+          "frozen10": 0.8466,
+          "coreMusic": 0.8466,
+          "allMusicInstrument": 0.8433,
+          "genresOnly": 0.8148
+        },
+        "mean": {
+          "frozen10": {
+            "pos": 0.2769,
+            "neg": 0.0148
+          },
+          "coreMusic": {
+            "pos": 0.2769,
+            "neg": 0.0148
+          },
+          "allMusicInstrument": {
+            "pos": 0.2799,
+            "neg": 0.0152
+          },
+          "genresOnly": {
+            "pos": 0.0557,
+            "neg": 0.0011
+          }
+        }
+      },
+      "testIsolated": {
+        "n": {
+          "pos": 28,
+          "neg": 41
+        },
+        "auc": {
+          "frozen10": 0.8859,
+          "coreMusic": 0.8859,
+          "allMusicInstrument": 0.8859,
+          "genresOnly": 0.8036
+        },
+        "mean": {
+          "frozen10": {
+            "pos": 0.3799,
+            "neg": 0.0169
+          },
+          "coreMusic": {
+            "pos": 0.3799,
+            "neg": 0.0169
+          },
+          "allMusicInstrument": {
+            "pos": 0.3848,
+            "neg": 0.0169
+          },
+          "genresOnly": {
+            "pos": 0.0857,
+            "neg": 0.0008
+          }
+        }
+      }
+    },
+    "ced-small-int8": {
+      "testAllEligible": {
+        "n": {
+          "pos": 46,
+          "neg": 53
+        },
+        "auc": {
+          "frozen10": 0.8429,
+          "coreMusic": 0.8433,
+          "allMusicInstrument": 0.8445,
+          "genresOnly": 0.8314
+        },
+        "mean": {
+          "frozen10": {
+            "pos": 0.2708,
+            "neg": 0.0111
+          },
+          "coreMusic": {
+            "pos": 0.2708,
+            "neg": 0.0111
+          },
+          "allMusicInstrument": {
+            "pos": 0.2713,
+            "neg": 0.0112
+          },
+          "genresOnly": {
+            "pos": 0.0657,
+            "neg": 0.0006
+          }
+        }
+      },
+      "testIsolated": {
+        "n": {
+          "pos": 28,
+          "neg": 41
+        },
+        "auc": {
+          "frozen10": 0.8972,
+          "coreMusic": 0.899,
+          "allMusicInstrument": 0.899,
+          "genresOnly": 0.8319
+        },
+        "mean": {
+          "frozen10": {
+            "pos": 0.3732,
+            "neg": 0.0117
+          },
+          "coreMusic": {
+            "pos": 0.3732,
+            "neg": 0.0117
+          },
+          "allMusicInstrument": {
+            "pos": 0.374,
+            "neg": 0.0117
+          },
+          "genresOnly": {
+            "pos": 0.102,
+            "neg": 0.0006
+          }
+        }
+      }
+    },
+    "zipformer-small-int8": {
+      "testAllEligible": {
+        "n": {
+          "pos": 46,
+          "neg": 53
+        },
+        "auc": {
+          "frozen10": 0.8942,
+          "coreMusic": 0.8942,
+          "allMusicInstrument": 0.8942,
+          "genresOnly": 0.8134
+        },
+        "mean": {
+          "frozen10": {
+            "pos": 0.5091,
+            "neg": 0.0098
+          },
+          "coreMusic": {
+            "pos": 0.5091,
+            "neg": 0.0098
+          },
+          "allMusicInstrument": {
+            "pos": 0.5091,
+            "neg": 0.0098
+          },
+          "genresOnly": {
+            "pos": 0.0313,
+            "neg": 0.0006
+          }
+        }
+      },
+      "testIsolated": {
+        "n": {
+          "pos": 28,
+          "neg": 41
+        },
+        "auc": {
+          "frozen10": 0.8711,
+          "coreMusic": 0.8711,
+          "allMusicInstrument": 0.8711,
+          "genresOnly": 0.8328
+        },
+        "mean": {
+          "frozen10": {
+            "pos": 0.6081,
+            "neg": 0.011
+          },
+          "coreMusic": {
+            "pos": 0.6081,
+            "neg": 0.011
+          },
+          "allMusicInstrument": {
+            "pos": 0.6081,
+            "neg": 0.011
+          },
+          "genresOnly": {
+            "pos": 0.05,
+            "neg": 0.0005
+          }
+        }
+      }
+    }
+  }
+}

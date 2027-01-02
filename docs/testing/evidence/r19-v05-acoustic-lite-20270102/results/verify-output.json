@@ -1,0 +1,1508 @@
+{
+  "schema": "r19-v05.acoustic-lite.verify.v1",
+  "checks": [
+    {
+      "group": "hash",
+      "name": "truthSha256==recompute-check.truthSha256",
+      "ok": true,
+      "detail": {
+        "local": "19ca7821082789fbd0ceb27891b5c1e134c992b1559f4f331824ff73311dbfe0",
+        "published": "19ca7821082789fbd0ceb27891b5c1e134c992b1559f4f331824ff73311dbfe0"
+      }
+    },
+    {
+      "group": "hash",
+      "name": "thresholdsSha256==recompute-check.thresholdsSha256",
+      "ok": true,
+      "detail": {
+        "local": "dd3b5aabde30ab84d17ae7ae49111691221102257ac45f6c4154ef2c2ea7d4e3",
+        "published": "dd3b5aabde30ab84d17ae7ae49111691221102257ac45f6c4154ef2c2ea7d4e3"
+      }
+    },
+    {
+      "group": "hash",
+      "name": "metricsSha256==recompute-check.metricsSha256",
+      "ok": true,
+      "detail": {
+        "local": "3194e023690410936721b59de04a2523bdc28cff4530603973b2d805af3a7bd9",
+        "published": "3194e023690410936721b59de04a2523bdc28cff4530603973b2d805af3a7bd9"
+      }
+    },
+    {
+      "group": "hash",
+      "name": "published metrics equals local (trimmed)",
+      "ok": true
+    },
+    {
+      "group": "hash",
+      "name": "published thresholds equals local",
+      "ok": true
+    },
+    {
+      "group": "hash",
+      "name": "published prepare-summary equals local minus stripped local-only fields",
+      "ok": true
+    },
+    {
+      "group": "scores",
+      "name": "ced-mini-int8: rows==227",
+      "ok": true,
+      "detail": {
+        "rows": 227,
+        "dup": 0
+      }
+    },
+    {
+      "group": "scores",
+      "name": "ced-mini-int8: published recompute scoreRows & file sha256 match",
+      "ok": true
+    },
+    {
+      "group": "scores",
+      "name": "ced-small-int8: rows==227",
+      "ok": true,
+      "detail": {
+        "rows": 227,
+        "dup": 0
+      }
+    },
+    {
+      "group": "scores",
+      "name": "ced-small-int8: published recompute scoreRows & file sha256 match",
+      "ok": true
+    },
+    {
+      "group": "scores",
+      "name": "ced-tiny-int8: rows==227",
+      "ok": true,
+      "detail": {
+        "rows": 227,
+        "dup": 0
+      }
+    },
+    {
+      "group": "scores",
+      "name": "ced-tiny-int8: published recompute scoreRows & file sha256 match",
+      "ok": true
+    },
+    {
+      "group": "scores",
+      "name": "zipformer-small-int8: rows==227",
+      "ok": true,
+      "detail": {
+        "rows": 227,
+        "dup": 0
+      }
+    },
+    {
+      "group": "scores",
+      "name": "zipformer-small-int8: published recompute scoreRows & file sha256 match",
+      "ok": true
+    },
+    {
+      "group": "scores",
+      "name": "4 candidates present",
+      "ok": true,
+      "detail": [
+        "ced-mini-int8",
+        "ced-small-int8",
+        "ced-tiny-int8",
+        "zipformer-small-int8"
+      ]
+    },
+    {
+      "group": "ced-mini-int8/wind",
+      "name": "testMaskedUnknown",
+      "ok": true
+    },
+    {
+      "group": "ced-mini-int8/wind",
+      "name": "testExcludedQuality",
+      "ok": true
+    },
+    {
+      "group": "ced-mini-int8/wind",
+      "name": "testMissingScore",
+      "ok": true
+    },
+    {
+      "group": "ced-mini-int8/wind",
+      "name": "cal-refit threshold",
+      "ok": true
+    },
+    {
+      "group": "ced-mini-int8/wind",
+      "name": "cal-refit f1",
+      "ok": true
+    },
+    {
+      "group": "ced-mini-int8/wind",
+      "name": "cal-refit tp/fp/fn/tn",
+      "ok": true
+    },
+    {
+      "group": "ced-mini-int8/wind",
+      "name": "sensitivity tp/fp/fn/tn",
+      "ok": true
+    },
+    {
+      "group": "ced-mini-int8/wind",
+      "name": "support.enough",
+      "ok": true
+    },
+    {
+      "group": "ced-mini-int8/rain",
+      "name": "testMaskedUnknown",
+      "ok": true
+    },
+    {
+      "group": "ced-mini-int8/rain",
+      "name": "testExcludedQuality",
+      "ok": true
+    },
+    {
+      "group": "ced-mini-int8/rain",
+      "name": "testMissingScore",
+      "ok": true
+    },
+    {
+      "group": "ced-mini-int8/rain",
+      "name": "cal-refit threshold",
+      "ok": true
+    },
+    {
+      "group": "ced-mini-int8/rain",
+      "name": "cal-refit f1",
+      "ok": true
+    },
+    {
+      "group": "ced-mini-int8/rain",
+      "name": "cal-refit tp/fp/fn/tn",
+      "ok": true
+    },
+    {
+      "group": "ced-mini-int8/rain",
+      "name": "sensitivity tp/fp/fn/tn",
+      "ok": true
+    },
+    {
+      "group": "ced-mini-int8/rain",
+      "name": "support.enough",
+      "ok": true
+    },
+    {
+      "group": "ced-mini-int8/water",
+      "name": "testMaskedUnknown",
+      "ok": true
+    },
+    {
+      "group": "ced-mini-int8/water",
+      "name": "testExcludedQuality",
+      "ok": true
+    },
+    {
+      "group": "ced-mini-int8/water",
+      "name": "testMissingScore",
+      "ok": true
+    },
+    {
+      "group": "ced-mini-int8/water",
+      "name": "cal-refit threshold",
+      "ok": true
+    },
+    {
+      "group": "ced-mini-int8/water",
+      "name": "cal-refit f1",
+      "ok": true
+    },
+    {
+      "group": "ced-mini-int8/water",
+      "name": "cal-refit tp/fp/fn/tn",
+      "ok": true
+    },
+    {
+      "group": "ced-mini-int8/water",
+      "name": "sensitivity tp/fp/fn/tn",
+      "ok": true
+    },
+    {
+      "group": "ced-mini-int8/water",
+      "name": "support.enough",
+      "ok": true
+    },
+    {
+      "group": "ced-mini-int8/speech",
+      "name": "testMaskedUnknown",
+      "ok": true
+    },
+    {
+      "group": "ced-mini-int8/speech",
+      "name": "testExcludedQuality",
+      "ok": true
+    },
+    {
+      "group": "ced-mini-int8/speech",
+      "name": "testMissingScore",
+      "ok": true
+    },
+    {
+      "group": "ced-mini-int8/speech",
+      "name": "cal-refit threshold",
+      "ok": true
+    },
+    {
+      "group": "ced-mini-int8/speech",
+      "name": "cal-refit f1",
+      "ok": true
+    },
+    {
+      "group": "ced-mini-int8/speech",
+      "name": "cal-refit tp/fp/fn/tn",
+      "ok": true
+    },
+    {
+      "group": "ced-mini-int8/speech",
+      "name": "sensitivity tp/fp/fn/tn",
+      "ok": true
+    },
+    {
+      "group": "ced-mini-int8/speech",
+      "name": "support.enough",
+      "ok": true
+    },
+    {
+      "group": "ced-mini-int8/music",
+      "name": "testMaskedUnknown",
+      "ok": true
+    },
+    {
+      "group": "ced-mini-int8/music",
+      "name": "testExcludedQuality",
+      "ok": true
+    },
+    {
+      "group": "ced-mini-int8/music",
+      "name": "testMissingScore",
+      "ok": true
+    },
+    {
+      "group": "ced-mini-int8/music",
+      "name": "cal-refit threshold",
+      "ok": true
+    },
+    {
+      "group": "ced-mini-int8/music",
+      "name": "cal-refit f1",
+      "ok": true
+    },
+    {
+      "group": "ced-mini-int8/music",
+      "name": "cal-refit tp/fp/fn/tn",
+      "ok": true
+    },
+    {
+      "group": "ced-mini-int8/music",
+      "name": "sensitivity tp/fp/fn/tn",
+      "ok": true
+    },
+    {
+      "group": "ced-mini-int8/music",
+      "name": "support.enough",
+      "ok": true
+    },
+    {
+      "group": "ced-small-int8/wind",
+      "name": "testMaskedUnknown",
+      "ok": true
+    },
+    {
+      "group": "ced-small-int8/wind",
+      "name": "testExcludedQuality",
+      "ok": true
+    },
+    {
+      "group": "ced-small-int8/wind",
+      "name": "testMissingScore",
+      "ok": true
+    },
+    {
+      "group": "ced-small-int8/wind",
+      "name": "cal-refit threshold",
+      "ok": true
+    },
+    {
+      "group": "ced-small-int8/wind",
+      "name": "cal-refit f1",
+      "ok": true
+    },
+    {
+      "group": "ced-small-int8/wind",
+      "name": "cal-refit tp/fp/fn/tn",
+      "ok": true
+    },
+    {
+      "group": "ced-small-int8/wind",
+      "name": "sensitivity tp/fp/fn/tn",
+      "ok": true
+    },
+    {
+      "group": "ced-small-int8/wind",
+      "name": "support.enough",
+      "ok": true
+    },
+    {
+      "group": "ced-small-int8/rain",
+      "name": "testMaskedUnknown",
+      "ok": true
+    },
+    {
+      "group": "ced-small-int8/rain",
+      "name": "testExcludedQuality",
+      "ok": true
+    },
+    {
+      "group": "ced-small-int8/rain",
+      "name": "testMissingScore",
+      "ok": true
+    },
+    {
+      "group": "ced-small-int8/rain",
+      "name": "cal-refit threshold",
+      "ok": true
+    },
+    {
+      "group": "ced-small-int8/rain",
+      "name": "cal-refit f1",
+      "ok": true
+    },
+    {
+      "group": "ced-small-int8/rain",
+      "name": "cal-refit tp/fp/fn/tn",
+      "ok": true
+    },
+    {
+      "group": "ced-small-int8/rain",
+      "name": "sensitivity tp/fp/fn/tn",
+      "ok": true
+    },
+    {
+      "group": "ced-small-int8/rain",
+      "name": "support.enough",
+      "ok": true
+    },
+    {
+      "group": "ced-small-int8/water",
+      "name": "testMaskedUnknown",
+      "ok": true
+    },
+    {
+      "group": "ced-small-int8/water",
+      "name": "testExcludedQuality",
+      "ok": true
+    },
+    {
+      "group": "ced-small-int8/water",
+      "name": "testMissingScore",
+      "ok": true
+    },
+    {
+      "group": "ced-small-int8/water",
+      "name": "cal-refit threshold",
+      "ok": true
+    },
+    {
+      "group": "ced-small-int8/water",
+      "name": "cal-refit f1",
+      "ok": true
+    },
+    {
+      "group": "ced-small-int8/water",
+      "name": "cal-refit tp/fp/fn/tn",
+      "ok": true
+    },
+    {
+      "group": "ced-small-int8/water",
+      "name": "sensitivity tp/fp/fn/tn",
+      "ok": true
+    },
+    {
+      "group": "ced-small-int8/water",
+      "name": "support.enough",
+      "ok": true
+    },
+    {
+      "group": "ced-small-int8/speech",
+      "name": "testMaskedUnknown",
+      "ok": true
+    },
+    {
+      "group": "ced-small-int8/speech",
+      "name": "testExcludedQuality",
+      "ok": true
+    },
+    {
+      "group": "ced-small-int8/speech",
+      "name": "testMissingScore",
+      "ok": true
+    },
+    {
+      "group": "ced-small-int8/speech",
+      "name": "cal-refit threshold",
+      "ok": true
+    },
+    {
+      "group": "ced-small-int8/speech",
+      "name": "cal-refit f1",
+      "ok": true
+    },
+    {
+      "group": "ced-small-int8/speech",
+      "name": "cal-refit tp/fp/fn/tn",
+      "ok": true
+    },
+    {
+      "group": "ced-small-int8/speech",
+      "name": "sensitivity tp/fp/fn/tn",
+      "ok": true
+    },
+    {
+      "group": "ced-small-int8/speech",
+      "name": "support.enough",
+      "ok": true
+    },
+    {
+      "group": "ced-small-int8/music",
+      "name": "testMaskedUnknown",
+      "ok": true
+    },
+    {
+      "group": "ced-small-int8/music",
+      "name": "testExcludedQuality",
+      "ok": true
+    },
+    {
+      "group": "ced-small-int8/music",
+      "name": "testMissingScore",
+      "ok": true
+    },
+    {
+      "group": "ced-small-int8/music",
+      "name": "cal-refit threshold",
+      "ok": true
+    },
+    {
+      "group": "ced-small-int8/music",
+      "name": "cal-refit f1",
+      "ok": true
+    },
+    {
+      "group": "ced-small-int8/music",
+      "name": "cal-refit tp/fp/fn/tn",
+      "ok": true
+    },
+    {
+      "group": "ced-small-int8/music",
+      "name": "sensitivity tp/fp/fn/tn",
+      "ok": true
+    },
+    {
+      "group": "ced-small-int8/music",
+      "name": "support.enough",
+      "ok": true
+    },
+    {
+      "group": "ced-tiny-int8/wind",
+      "name": "testMaskedUnknown",
+      "ok": true
+    },
+    {
+      "group": "ced-tiny-int8/wind",
+      "name": "testExcludedQuality",
+      "ok": true
+    },
+    {
+      "group": "ced-tiny-int8/wind",
+      "name": "testMissingScore",
+      "ok": true
+    },
+    {
+      "group": "ced-tiny-int8/wind",
+      "name": "cal-refit threshold",
+      "ok": true
+    },
+    {
+      "group": "ced-tiny-int8/wind",
+      "name": "cal-refit f1",
+      "ok": true
+    },
+    {
+      "group": "ced-tiny-int8/wind",
+      "name": "cal-refit tp/fp/fn/tn",
+      "ok": true
+    },
+    {
+      "group": "ced-tiny-int8/wind",
+      "name": "sensitivity tp/fp/fn/tn",
+      "ok": true
+    },
+    {
+      "group": "ced-tiny-int8/wind",
+      "name": "support.enough",
+      "ok": true
+    },
+    {
+      "group": "ced-tiny-int8/rain",
+      "name": "testMaskedUnknown",
+      "ok": true
+    },
+    {
+      "group": "ced-tiny-int8/rain",
+      "name": "testExcludedQuality",
+      "ok": true
+    },
+    {
+      "group": "ced-tiny-int8/rain",
+      "name": "testMissingScore",
+      "ok": true
+    },
+    {
+      "group": "ced-tiny-int8/rain",
+      "name": "cal-refit threshold",
+      "ok": true
+    },
+    {
+      "group": "ced-tiny-int8/rain",
+      "name": "cal-refit f1",
+      "ok": true
+    },
+    {
+      "group": "ced-tiny-int8/rain",
+      "name": "cal-refit tp/fp/fn/tn",
+      "ok": true
+    },
+    {
+      "group": "ced-tiny-int8/rain",
+      "name": "sensitivity tp/fp/fn/tn",
+      "ok": true
+    },
+    {
+      "group": "ced-tiny-int8/rain",
+      "name": "support.enough",
+      "ok": true
+    },
+    {
+      "group": "ced-tiny-int8/water",
+      "name": "testMaskedUnknown",
+      "ok": true
+    },
+    {
+      "group": "ced-tiny-int8/water",
+      "name": "testExcludedQuality",
+      "ok": true
+    },
+    {
+      "group": "ced-tiny-int8/water",
+      "name": "testMissingScore",
+      "ok": true
+    },
+    {
+      "group": "ced-tiny-int8/water",
+      "name": "cal-refit threshold",
+      "ok": true
+    },
+    {
+      "group": "ced-tiny-int8/water",
+      "name": "cal-refit f1",
+      "ok": true
+    },
+    {
+      "group": "ced-tiny-int8/water",
+      "name": "cal-refit tp/fp/fn/tn",
+      "ok": true
+    },
+    {
+      "group": "ced-tiny-int8/water",
+      "name": "sensitivity tp/fp/fn/tn",
+      "ok": true
+    },
+    {
+      "group": "ced-tiny-int8/water",
+      "name": "support.enough",
+      "ok": true
+    },
+    {
+      "group": "ced-tiny-int8/speech",
+      "name": "testMaskedUnknown",
+      "ok": true
+    },
+    {
+      "group": "ced-tiny-int8/speech",
+      "name": "testExcludedQuality",
+      "ok": true
+    },
+    {
+      "group": "ced-tiny-int8/speech",
+      "name": "testMissingScore",
+      "ok": true
+    },
+    {
+      "group": "ced-tiny-int8/speech",
+      "name": "cal-refit threshold",
+      "ok": true
+    },
+    {
+      "group": "ced-tiny-int8/speech",
+      "name": "cal-refit f1",
+      "ok": true
+    },
+    {
+      "group": "ced-tiny-int8/speech",
+      "name": "cal-refit tp/fp/fn/tn",
+      "ok": true
+    },
+    {
+      "group": "ced-tiny-int8/speech",
+      "name": "sensitivity tp/fp/fn/tn",
+      "ok": true
+    },
+    {
+      "group": "ced-tiny-int8/speech",
+      "name": "support.enough",
+      "ok": true
+    },
+    {
+      "group": "ced-tiny-int8/music",
+      "name": "testMaskedUnknown",
+      "ok": true
+    },
+    {
+      "group": "ced-tiny-int8/music",
+      "name": "testExcludedQuality",
+      "ok": true
+    },
+    {
+      "group": "ced-tiny-int8/music",
+      "name": "testMissingScore",
+      "ok": true
+    },
+    {
+      "group": "ced-tiny-int8/music",
+      "name": "cal-refit threshold",
+      "ok": true
+    },
+    {
+      "group": "ced-tiny-int8/music",
+      "name": "cal-refit f1",
+      "ok": true
+    },
+    {
+      "group": "ced-tiny-int8/music",
+      "name": "cal-refit tp/fp/fn/tn",
+      "ok": true
+    },
+    {
+      "group": "ced-tiny-int8/music",
+      "name": "sensitivity tp/fp/fn/tn",
+      "ok": true
+    },
+    {
+      "group": "ced-tiny-int8/music",
+      "name": "support.enough",
+      "ok": true
+    },
+    {
+      "group": "zipformer-small-int8/wind",
+      "name": "testMaskedUnknown",
+      "ok": true
+    },
+    {
+      "group": "zipformer-small-int8/wind",
+      "name": "testExcludedQuality",
+      "ok": true
+    },
+    {
+      "group": "zipformer-small-int8/wind",
+      "name": "testMissingScore",
+      "ok": true
+    },
+    {
+      "group": "zipformer-small-int8/wind",
+      "name": "cal-refit threshold",
+      "ok": true
+    },
+    {
+      "group": "zipformer-small-int8/wind",
+      "name": "cal-refit f1",
+      "ok": true
+    },
+    {
+      "group": "zipformer-small-int8/wind",
+      "name": "cal-refit tp/fp/fn/tn",
+      "ok": true
+    },
+    {
+      "group": "zipformer-small-int8/wind",
+      "name": "sensitivity tp/fp/fn/tn",
+      "ok": true
+    },
+    {
+      "group": "zipformer-small-int8/wind",
+      "name": "support.enough",
+      "ok": true
+    },
+    {
+      "group": "zipformer-small-int8/rain",
+      "name": "testMaskedUnknown",
+      "ok": true
+    },
+    {
+      "group": "zipformer-small-int8/rain",
+      "name": "testExcludedQuality",
+      "ok": true
+    },
+    {
+      "group": "zipformer-small-int8/rain",
+      "name": "testMissingScore",
+      "ok": true
+    },
+    {
+      "group": "zipformer-small-int8/rain",
+      "name": "cal-refit threshold",
+      "ok": true
+    },
+    {
+      "group": "zipformer-small-int8/rain",
+      "name": "cal-refit f1",
+      "ok": true
+    },
+    {
+      "group": "zipformer-small-int8/rain",
+      "name": "cal-refit tp/fp/fn/tn",
+      "ok": true
+    },
+    {
+      "group": "zipformer-small-int8/rain",
+      "name": "sensitivity tp/fp/fn/tn",
+      "ok": true
+    },
+    {
+      "group": "zipformer-small-int8/rain",
+      "name": "support.enough",
+      "ok": true
+    },
+    {
+      "group": "zipformer-small-int8/water",
+      "name": "testMaskedUnknown",
+      "ok": true
+    },
+    {
+      "group": "zipformer-small-int8/water",
+      "name": "testExcludedQuality",
+      "ok": true
+    },
+    {
+      "group": "zipformer-small-int8/water",
+      "name": "testMissingScore",
+      "ok": true
+    },
+    {
+      "group": "zipformer-small-int8/water",
+      "name": "cal-refit threshold",
+      "ok": true
+    },
+    {
+      "group": "zipformer-small-int8/water",
+      "name": "cal-refit f1",
+      "ok": true
+    },
+    {
+      "group": "zipformer-small-int8/water",
+      "name": "cal-refit tp/fp/fn/tn",
+      "ok": true
+    },
+    {
+      "group": "zipformer-small-int8/water",
+      "name": "sensitivity tp/fp/fn/tn",
+      "ok": true
+    },
+    {
+      "group": "zipformer-small-int8/water",
+      "name": "support.enough",
+      "ok": true
+    },
+    {
+      "group": "zipformer-small-int8/speech",
+      "name": "testMaskedUnknown",
+      "ok": true
+    },
+    {
+      "group": "zipformer-small-int8/speech",
+      "name": "testExcludedQuality",
+      "ok": true
+    },
+    {
+      "group": "zipformer-small-int8/speech",
+      "name": "testMissingScore",
+      "ok": true
+    },
+    {
+      "group": "zipformer-small-int8/speech",
+      "name": "cal-refit threshold",
+      "ok": true
+    },
+    {
+      "group": "zipformer-small-int8/speech",
+      "name": "cal-refit f1",
+      "ok": true
+    },
+    {
+      "group": "zipformer-small-int8/speech",
+      "name": "cal-refit tp/fp/fn/tn",
+      "ok": true
+    },
+    {
+      "group": "zipformer-small-int8/speech",
+      "name": "sensitivity tp/fp/fn/tn",
+      "ok": true
+    },
+    {
+      "group": "zipformer-small-int8/speech",
+      "name": "support.enough",
+      "ok": true
+    },
+    {
+      "group": "zipformer-small-int8/music",
+      "name": "testMaskedUnknown",
+      "ok": true
+    },
+    {
+      "group": "zipformer-small-int8/music",
+      "name": "testExcludedQuality",
+      "ok": true
+    },
+    {
+      "group": "zipformer-small-int8/music",
+      "name": "testMissingScore",
+      "ok": true
+    },
+    {
+      "group": "zipformer-small-int8/music",
+      "name": "cal-refit threshold",
+      "ok": true
+    },
+    {
+      "group": "zipformer-small-int8/music",
+      "name": "cal-refit f1",
+      "ok": true
+    },
+    {
+      "group": "zipformer-small-int8/music",
+      "name": "cal-refit tp/fp/fn/tn",
+      "ok": true
+    },
+    {
+      "group": "zipformer-small-int8/music",
+      "name": "sensitivity tp/fp/fn/tn",
+      "ok": true
+    },
+    {
+      "group": "zipformer-small-int8/music",
+      "name": "support.enough",
+      "ok": true
+    },
+    {
+      "group": "recompute",
+      "name": "228-check list length",
+      "ok": true,
+      "detail": {
+        "count": 228
+      }
+    },
+    {
+      "group": "recompute",
+      "name": "228 independent checks all match",
+      "ok": true,
+      "detail": {
+        "failed": 0,
+        "failures": []
+      }
+    },
+    {
+      "group": "tristate",
+      "name": "test truth includes absent cells (V3 provides verified absence)",
+      "ok": true,
+      "detail": {
+        "wind": {
+          "present": 7,
+          "absent": 13,
+          "uncertain": 106
+        },
+        "rain": {
+          "present": 47,
+          "absent": 13,
+          "uncertain": 66
+        },
+        "water": {
+          "present": 30,
+          "absent": 10,
+          "uncertain": 86
+        },
+        "speech": {
+          "present": 21,
+          "absent": 5,
+          "uncertain": 100
+        },
+        "music": {
+          "present": 60,
+          "absent": 64,
+          "uncertain": 2
+        },
+        "other": {
+          "present": 12,
+          "absent": 0,
+          "uncertain": 114
+        },
+        "mechanical": {
+          "present": 10,
+          "absent": 11,
+          "uncertain": 105
+        }
+      }
+    },
+    {
+      "group": "tristate",
+      "name": "evaluated rows == eligible present+absent; maskedUnknown == eligible uncertain; excludedQuality == quality-excluded rows; missingScore == 0 for all candidate/axis",
+      "ok": true,
+      "detail": []
+    },
+    {
+      "group": "verdict",
+      "name": "ced-mini-int8: mechanical UNSUPPORTED",
+      "ok": true
+    },
+    {
+      "group": "verdict",
+      "name": "ced-mini-int8: other INSUFFICIENT (no absent groups)",
+      "ok": true
+    },
+    {
+      "group": "verdict",
+      "name": "ced-small-int8: mechanical UNSUPPORTED",
+      "ok": true
+    },
+    {
+      "group": "verdict",
+      "name": "ced-small-int8: other INSUFFICIENT (no absent groups)",
+      "ok": true
+    },
+    {
+      "group": "verdict",
+      "name": "ced-tiny-int8: mechanical UNSUPPORTED",
+      "ok": true
+    },
+    {
+      "group": "verdict",
+      "name": "ced-tiny-int8: other INSUFFICIENT (no absent groups)",
+      "ok": true
+    },
+    {
+      "group": "verdict",
+      "name": "zipformer-small-int8: mechanical UNSUPPORTED",
+      "ok": true
+    },
+    {
+      "group": "verdict",
+      "name": "zipformer-small-int8: other INSUFFICIENT (no absent groups)",
+      "ok": true
+    }
+  ],
+  "truthTable": {
+    "calibration": {
+      "wind": {
+        "present": 9,
+        "absent": 13,
+        "uncertain": 79
+      },
+      "rain": {
+        "present": 25,
+        "absent": 13,
+        "uncertain": 63
+      },
+      "water": {
+        "present": 26,
+        "absent": 10,
+        "uncertain": 65
+      },
+      "speech": {
+        "present": 12,
+        "absent": 8,
+        "uncertain": 81
+      },
+      "music": {
+        "present": 50,
+        "absent": 48,
+        "uncertain": 3
+      },
+      "other": {
+        "present": 14,
+        "absent": 0,
+        "uncertain": 87
+      },
+      "mechanical": {
+        "present": 11,
+        "absent": 8,
+        "uncertain": 82
+      }
+    },
+    "test": {
+      "wind": {
+        "present": 7,
+        "absent": 13,
+        "uncertain": 106
+      },
+      "rain": {
+        "present": 47,
+        "absent": 13,
+        "uncertain": 66
+      },
+      "water": {
+        "present": 30,
+        "absent": 10,
+        "uncertain": 86
+      },
+      "speech": {
+        "present": 21,
+        "absent": 5,
+        "uncertain": 100
+      },
+      "music": {
+        "present": 60,
+        "absent": 64,
+        "uncertain": 2
+      },
+      "other": {
+        "present": 12,
+        "absent": 0,
+        "uncertain": 114
+      },
+      "mechanical": {
+        "present": 10,
+        "absent": 11,
+        "uncertain": 105
+      }
+    },
+    "all": {
+      "wind": {
+        "present": 16,
+        "absent": 26,
+        "uncertain": 185
+      },
+      "rain": {
+        "present": 72,
+        "absent": 26,
+        "uncertain": 129
+      },
+      "water": {
+        "present": 56,
+        "absent": 20,
+        "uncertain": 151
+      },
+      "speech": {
+        "present": 33,
+        "absent": 13,
+        "uncertain": 181
+      },
+      "music": {
+        "present": 110,
+        "absent": 112,
+        "uncertain": 5
+      },
+      "other": {
+        "present": 26,
+        "absent": 0,
+        "uncertain": 201
+      },
+      "mechanical": {
+        "present": 21,
+        "absent": 19,
+        "uncertain": 187
+      }
+    }
+  },
+  "truthTableEligible": {
+    "calibration": {
+      "wind": {
+        "present": 9,
+        "absent": 13,
+        "uncertain": 79,
+        "qualityExcluded": 0
+      },
+      "rain": {
+        "present": 25,
+        "absent": 13,
+        "uncertain": 63,
+        "qualityExcluded": 0
+      },
+      "water": {
+        "present": 26,
+        "absent": 10,
+        "uncertain": 65,
+        "qualityExcluded": 0
+      },
+      "speech": {
+        "present": 12,
+        "absent": 8,
+        "uncertain": 81,
+        "qualityExcluded": 0
+      },
+      "music": {
+        "present": 50,
+        "absent": 48,
+        "uncertain": 3,
+        "qualityExcluded": 0
+      },
+      "other": {
+        "present": 14,
+        "absent": 0,
+        "uncertain": 87,
+        "qualityExcluded": 0
+      },
+      "mechanical": {
+        "present": 11,
+        "absent": 8,
+        "uncertain": 82,
+        "qualityExcluded": 0
+      }
+    },
+    "test": {
+      "wind": {
+        "present": 7,
+        "absent": 6,
+        "uncertain": 88,
+        "qualityExcluded": 25
+      },
+      "rain": {
+        "present": 43,
+        "absent": 6,
+        "uncertain": 52,
+        "qualityExcluded": 25
+      },
+      "water": {
+        "present": 24,
+        "absent": 4,
+        "uncertain": 73,
+        "qualityExcluded": 25
+      },
+      "speech": {
+        "present": 3,
+        "absent": 4,
+        "uncertain": 94,
+        "qualityExcluded": 25
+      },
+      "music": {
+        "present": 46,
+        "absent": 53,
+        "uncertain": 2,
+        "qualityExcluded": 25
+      },
+      "other": {
+        "present": 12,
+        "absent": 0,
+        "uncertain": 89,
+        "qualityExcluded": 25
+      },
+      "mechanical": {
+        "present": 10,
+        "absent": 4,
+        "uncertain": 87,
+        "qualityExcluded": 25
+      }
+    },
+    "all": {
+      "wind": {
+        "present": 16,
+        "absent": 19,
+        "uncertain": 167,
+        "qualityExcluded": 25
+      },
+      "rain": {
+        "present": 68,
+        "absent": 19,
+        "uncertain": 115,
+        "qualityExcluded": 25
+      },
+      "water": {
+        "present": 50,
+        "absent": 14,
+        "uncertain": 138,
+        "qualityExcluded": 25
+      },
+      "speech": {
+        "present": 15,
+        "absent": 12,
+        "uncertain": 175,
+        "qualityExcluded": 25
+      },
+      "music": {
+        "present": 96,
+        "absent": 101,
+        "uncertain": 5,
+        "qualityExcluded": 25
+      },
+      "other": {
+        "present": 26,
+        "absent": 0,
+        "uncertain": 176,
+        "qualityExcluded": 25
+      },
+      "mechanical": {
+        "present": 21,
+        "absent": 12,
+        "uncertain": 169,
+        "qualityExcluded": 25
+      }
+    }
+  },
+  "absentProvenance": {
+    "music": {
+      "source-package-non-music-ambience-medium-confidence": 86,
+      "source-package-non-music-dry-high-confidence": 26
+    },
+    "wind": {
+      "dry-library-cross-class-absence": 26
+    },
+    "rain": {
+      "dry-library-cross-class-absence": 26
+    },
+    "speech": {
+      "dry-library-cross-class-absence": 13
+    },
+    "mechanical": {
+      "dry-library-no-mechanical-stem": 19
+    },
+    "water": {
+      "dry-library-cross-class-absence": 20
+    }
+  },
+  "verdicts": {
+    "ced-mini-int8": {
+      "axes": {
+        "wind": "FAIL-LIGHTWEIGHT-SCREEN",
+        "rain": "PASS-LIGHTWEIGHT-SCREEN",
+        "water": "FAIL-LIGHTWEIGHT-SCREEN",
+        "speech": "FAIL-LIGHTWEIGHT-SCREEN",
+        "music": "FAIL-LIGHTWEIGHT-SCREEN",
+        "other": "INSUFFICIENT",
+        "mechanical": "UNSUPPORTED-NO-MODEL-HEAD"
+      },
+      "music": {
+        "status": "FAIL-LIGHTWEIGHT-SCREEN",
+        "gate": {
+          "precision": 0.8,
+          "recall": 0.8
+        },
+        "precision": 0.7666666666666667,
+        "recall": 0.8679245283018868,
+        "heldOutPrecision": 0.5714285714285714,
+        "heldOutRecall": 0.6666666666666666,
+        "rowSupportWarning": null,
+        "note": "pooled owner gate plus held-out confirmation; inserts and -30/-36 dB are descriptive only"
+      }
+    },
+    "ced-small-int8": {
+      "axes": {
+        "wind": "PASS-LIGHTWEIGHT-SCREEN",
+        "rain": "PASS-LIGHTWEIGHT-SCREEN",
+        "water": "FAIL-LIGHTWEIGHT-SCREEN",
+        "speech": "PASS-LIGHTWEIGHT-SCREEN",
+        "music": "FAIL-LIGHTWEIGHT-SCREEN",
+        "other": "INSUFFICIENT",
+        "mechanical": "UNSUPPORTED-NO-MODEL-HEAD"
+      },
+      "music": {
+        "status": "FAIL-LIGHTWEIGHT-SCREEN",
+        "gate": {
+          "precision": 0.8,
+          "recall": 0.8
+        },
+        "precision": 0.86,
+        "recall": 0.8113207547169812,
+        "heldOutPrecision": 0.7692307692307693,
+        "heldOutRecall": 0.5555555555555556,
+        "rowSupportWarning": null,
+        "note": "pooled owner gate plus held-out confirmation; inserts and -30/-36 dB are descriptive only"
+      }
+    },
+    "ced-tiny-int8": {
+      "axes": {
+        "wind": "PASS-LIGHTWEIGHT-SCREEN",
+        "rain": "PASS-LIGHTWEIGHT-SCREEN",
+        "water": "FAIL-LIGHTWEIGHT-SCREEN",
+        "speech": "FAIL-LIGHTWEIGHT-SCREEN",
+        "music": "FAIL-LIGHTWEIGHT-SCREEN",
+        "other": "INSUFFICIENT",
+        "mechanical": "UNSUPPORTED-NO-MODEL-HEAD"
+      },
+      "music": {
+        "status": "FAIL-LIGHTWEIGHT-SCREEN",
+        "gate": {
+          "precision": 0.8,
+          "recall": 0.8
+        },
+        "precision": 0.7666666666666667,
+        "recall": 0.8679245283018868,
+        "heldOutPrecision": 0.6,
+        "heldOutRecall": 0.6666666666666666,
+        "rowSupportWarning": null,
+        "note": "pooled owner gate plus held-out confirmation; inserts and -30/-36 dB are descriptive only"
+      }
+    },
+    "zipformer-small-int8": {
+      "axes": {
+        "wind": "FAIL-LIGHTWEIGHT-SCREEN",
+        "rain": "PASS-LIGHTWEIGHT-SCREEN",
+        "water": "PASS-LIGHTWEIGHT-SCREEN",
+        "speech": "FAIL-LIGHTWEIGHT-SCREEN",
+        "music": "FAIL-LIGHTWEIGHT-SCREEN",
+        "other": "INSUFFICIENT",
+        "mechanical": "UNSUPPORTED-NO-MODEL-HEAD"
+      },
+      "music": {
+        "status": "FAIL-LIGHTWEIGHT-SCREEN",
+        "gate": {
+          "precision": 0.8,
+          "recall": 0.8
+        },
+        "precision": 0.8163265306122449,
+        "recall": 0.7547169811320755,
+        "heldOutPrecision": 0.6111111111111112,
+        "heldOutRecall": 0.6111111111111112,
+        "rowSupportWarning": null,
+        "note": "pooled owner gate plus held-out confirmation; inserts and -30/-36 dB are descriptive only"
+      }
+    }
+  },
+  "pooledFitCounterfactual": {
+    "total": 20,
+    "changed": 13,
+    "detail": {
+      "ced-mini-int8": {
+        "wind": {
+          "published": 0.00006676,
+          "pooledFit": 0.00006676,
+          "changed": false
+        },
+        "rain": {
+          "published": 0.10445204,
+          "pooledFit": 0.00001115,
+          "changed": true
+        },
+        "water": {
+          "published": 0.07683757,
+          "pooledFit": 0.0000039,
+          "changed": true
+        },
+        "speech": {
+          "published": 0.49903402,
+          "pooledFit": 0.48728809,
+          "changed": true
+        },
+        "music": {
+          "published": 0.01752648,
+          "pooledFit": 0.04245695,
+          "changed": true
+        }
+      },
+      "ced-small-int8": {
+        "wind": {
+          "published": 0.00106007,
+          "pooledFit": 0.00106007,
+          "changed": false
+        },
+        "rain": {
+          "published": 0.07258546,
+          "pooledFit": 0.00043452,
+          "changed": true
+        },
+        "water": {
+          "published": 0.09227908,
+          "pooledFit": 0.00000525,
+          "changed": true
+        },
+        "speech": {
+          "published": 0.51120776,
+          "pooledFit": 0.51120776,
+          "changed": false
+        },
+        "music": {
+          "published": 0.02842003,
+          "pooledFit": 0.02842003,
+          "changed": false
+        }
+      },
+      "ced-tiny-int8": {
+        "wind": {
+          "published": 0.00100324,
+          "pooledFit": 0.00100324,
+          "changed": false
+        },
+        "rain": {
+          "published": 0.05759272,
+          "pooledFit": 0.00055215,
+          "changed": true
+        },
+        "water": {
+          "published": 0.07826015,
+          "pooledFit": 0.00001177,
+          "changed": true
+        },
+        "speech": {
+          "published": 0.5958541,
+          "pooledFit": 0.56083274,
+          "changed": true
+        },
+        "music": {
+          "published": 0.01633751,
+          "pooledFit": 0.02709213,
+          "changed": true
+        }
+      },
+      "zipformer-small-int8": {
+        "wind": {
+          "published": 0.00172576,
+          "pooledFit": 0.00172576,
+          "changed": false
+        },
+        "rain": {
+          "published": 0.00641343,
+          "pooledFit": 0.00168642,
+          "changed": true
+        },
+        "water": {
+          "published": 0.00018805,
+          "pooledFit": 0.0001474,
+          "changed": true
+        },
+        "speech": {
+          "published": 0.95254469,
+          "pooledFit": 0.86597455,
+          "changed": true
+        },
+        "music": {
+          "published": 0.01468268,
+          "pooledFit": 0.01468268,
+          "changed": false
+        }
+      }
+    }
+  },
+  "summary": {
+    "totalChecks": 187,
+    "failedChecks": 0,
+    "recompute228": {
+      "count": 228,
+      "failed": 0
+    },
+    "allPass": true
+  }
+}
