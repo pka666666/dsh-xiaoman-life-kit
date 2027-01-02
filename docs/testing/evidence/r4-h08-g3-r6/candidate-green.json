@@ -1,0 +1,62 @@
+{
+  "task": "R4-H08-G3-R6",
+  "implementationCommit": "1b592a65bef98a6927ea4545bde62ce527ab147f",
+  "environment": "Windows x64 / Node v22.23.2 / 真实隔离 SQLite（WAL）+ 固定旧版桥 cc635077 参考源（R3_C08_DIR）",
+  "n1NewProbes": {
+    "command": "node --test --test-concurrency=1 test/acceptance/r4-h08-g3-r6-rollback/rollback-window-revalidation.test.mjs",
+    "tests": 6,
+    "pass": 6,
+    "fail": 0,
+    "skipped": 0,
+    "cases": {
+      "R6-T1": "无闸门窗口后旧 prepare 资格失效（标记/绑定清除）、重复 authorize/reconcile 拒绝、旧版写入被拒、完整重新 prepare 后才可授权并关闭周期",
+      "R6-T2": "已授权+窗口标记：prepare 不得 noop，先撤销旧授权/恢复未授权闸门并在校验期间拒绝旧版写入，重新校验成功后仅可通过 authorize 恢复",
+      "R6-T3": "真实 SQLite 事务失败：窗口登记失效事务失败整体回滚并如实报告；重新 prepare 武装事务失败保留标记与未授权闸门；修复后重试成功",
+      "R6-T4": "强制结束真实子进程（SIGKILL）：窗口后重新 prepare 在闸门武装后暂停被杀，库保持武装未授权/旧版禁写，随后仅可合法授权",
+      "R6-T6": "遗留已授权+窗口标记态在重新 prepare 收紧事务失败时如实报告 failClosed=false/requiresManualStop=true，修复后重新校验并合法授权",
+      "R6-T5": "真实固定旧版 C08 桥：窗口恢复保护后旧版入队/发送被拒，未重新 prepare 前 authorize 拒绝；旧版尝试改写额度 meta 被重新校验检出并中止旧周期，未授权闸门保持武装；全新周期完整 prepare 后才合法授权"
+    }
+  },
+  "independentR5Probes": {
+    "command": "node --test --test-concurrency=1 test/acceptance/r4-vh08-g3-r5-independent-probes.test.mjs",
+    "tests": 9,
+    "pass": 9,
+    "fail": 0,
+    "skipped": 0,
+    "blockerClosed": "IND-R5-03 通过"
+  },
+  "r5CloseoutRegression": {
+    "command": "node --test --test-concurrency=1 test/acceptance/r4-h08-g3-r5-rollback/rollback-closeout.test.mjs",
+    "tests": 11,
+    "pass": 11,
+    "fail": 0,
+    "skipped": 0,
+    "assertionFix": "startPausedChild 改为实时 getter 暴露 exitCode/signal；无效的 notEqual(静态 null, 0) 断言改为 close 事件实证 signal === 'SIGKILL' 且 exitCode === null"
+  },
+  "r3r4RollbackRegression": {
+    "command": "node --test --test-concurrency=1 test/acceptance/r4-h08-g3-r3-rollback/*.test.mjs test/acceptance/r4-h08-g3-r4-rollback/*.test.mjs",
+    "tests": 27,
+    "pass": 27,
+    "fail": 0,
+    "skipped": 0
+  },
+  "privacyScan": {
+    "command": "node scripts/privacy-scan.mjs --json",
+    "ok": true,
+    "scannedFiles": 309,
+    "findings": 0
+  },
+  "localCheckAll": {
+    "command": "node scripts/check-all.mjs",
+    "gates": "语法（213 文件）、补丁覆盖、隐私扫描、设计锁定全部通过",
+    "offlineTests": {
+      "testFiles": 78,
+      "tests": 509,
+      "pass": 507,
+      "fail": 1,
+      "skipped": 1
+    },
+    "localEnvironmentFailure": "test/qq-arch-upgrade.test.mjs 的 QQ 群表情包符号链接用例在本机报 EBADF（本机环境无法创建符号链接）；与本任务改动无关，同一测试在 Windows CI 中通过",
+    "skippedCase": "R2P-D1（需要 R2P_BASELINE_DIR，与本任务无关）"
+  }
+}
