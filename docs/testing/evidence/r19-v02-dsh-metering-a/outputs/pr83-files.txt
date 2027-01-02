@@ -1,0 +1,9 @@
+A	docs/testing/R18_D02_DSH_METERING_A_20270102.md
+M	overlay/dsh-onebot-qq/lib/async-task-runner.js
+M	overlay/dsh-onebot-qq/lib/bridge.js
+A	overlay/dsh-onebot-qq/lib/native-metering-shadow.js
+M	patches/dsh-onebot-qq-final-sync.patch
+M	scripts/architecture-boundaries.mjs
+M	scripts/architecture-manifests/runtime-resources.json
+M	test/architecture-boundaries.test.mjs
+A	test/r18-d02-native-metering-shadow.test.mjs

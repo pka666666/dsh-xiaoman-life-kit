@@ -1,0 +1,14 @@
+{
+  "total_count": 1,
+  "check_runs": [
+    {
+      "name": "check-all (windows-latest)",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "b6a672894bb78751324780428972d141a0b14702",
+      "started_at": "2027-01-02T06:49:31Z",
+      "completed_at": "2027-01-02T06:50:23Z",
+      "html_url": "https://github.com/pka666666/dsh-xiaoman-life-kit/actions/runs/53262363675/job/164944073677"
+    }
+  ]
+}
