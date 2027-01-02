@@ -16,7 +16,7 @@
    **停止新动作（写锁检查）→ 创建快照 → 迁移旧状态并保留 held → 核对并结算全部已发起的在途动作 → 风险扫描 → SQLite 存储层闸门 → 授权交接 → 旧版运行与再升级核对**。
 2. 完成必要存储防御补齐（M2）：`failOutbox` 非 `uncertain` 路径补在途守卫（不再重置 `dispatched_at`、不把已发起行退回待发）；新增 `settleInflightForHandover()` 单一事务结算；`stats()` 显式暴露 `reopenedByOldCode` 与 `legacyInFlightQuarantined`。
 3. 新增 16 项真实 SQLite 探针（`test/acceptance/r4-h08-g3-r3-rollback/`）全部通过；R3-P 11 项探针在更新后的树上复跑 **11/11 pass**；本地 `check-all` **480 pass / 1 fail / 0 skip**（唯一失败为既有 Windows 本地符号链接 `EBADF` 用例，已在基线 `7a74276`/PR #57 等价树复现）；`verify-patch-coverage`、`verify-patch-apply --local-archives` 与 `XIAOMAN_AST_AUDIT=1` 通过。
-4. **Windows CI（GitHub Actions，`check-all (windows-latest)`）**：PR #73 实现提交 `16b2191a...` 的 CI run 53004470588 为 `completed / failure`：**481 tests / 477 pass / 1 fail / 3 skipped**；唯一失败是 PR #57 基线同样存在的 S11 跨午夜静默窗口用例在 UTC runner 上的时区依赖（基线 run 52926151693 同样失败），本 PR 新增的 14 项纯 SQLite 探针在 CI 全部通过，L1/L2 与 R2P-D1 因 CI 无固定 C08 参考源按设计 skip（详见 §4.4；未改 S11 夹具或 CI 遮掩）。
+4. **Windows CI（GitHub Actions，`check-all (windows-latest)`）**：PR #73 实现提交 `16b2191a...` 的 [实现提交 CI 运行](https://github.com/pka666666/dsh-xiaoman-life-kit/actions/runs/53004470588) 为 `completed / failure`：**481 tests / 477 pass / 1 fail / 3 skipped**；唯一失败是 PR #57 基线同样存在的 S11 跨午夜静默窗口用例在 UTC runner 上的时区依赖（基线 [基线 CI 运行](https://github.com/pka666666/dsh-xiaoman-life-kit/actions/runs/52926151693) 同样失败），本 PR 新增的 14 项纯 SQLite 探针在 CI 全部通过，L1/L2 与 R2P-D1 因 CI 无固定 C08 参考源按设计 skip（详见 §4.4；未改 S11 夹具或 CI 遮掩）。
 5. **技术限制（如实声明）**：从未迁移或建立闸门的旧数据库，直接启动旧程序无法由新版代码阻止（R3-L2 与 R3-P X5c 以 RED-by-design 探针证明该边界）；本工具只能在协议覆盖的库上 fail-closed，并事后检测旧版打开痕迹，无法追溯撤回旧版已发出的消息。
 6. **未自行决定**：主动分享新鲜期、确定拒绝后的重试策略；均留待所有者裁定（见 §6）。
 
@@ -137,7 +137,7 @@ node --test test/acceptance/r4-h08-g3-r3p/x1-v2-direct-rollback.test.mjs \
 
 ### 4.4 Windows CI（GitHub Actions）
 
-- **运行**：PR #73 实现提交 `16b2191a110caffb44fd5152ff53a134c562a35c` 的 workflow run [53004470588](https://github.com/pka666666/dsh-xiaoman-life-kit/actions/runs/53004470588)（`check-all (windows-latest)`，Node 24；未修改 CI 配置或既有 S11 夹具）。
+- **运行**：PR #73 实现提交 `16b2191a110caffb44fd5152ff53a134c562a35c` 的 workflow run [实现提交 CI 运行](https://github.com/pka666666/dsh-xiaoman-life-kit/actions/runs/53004470588)（`check-all (windows-latest)`，Node 24；未修改 CI 配置或既有 S11 夹具）。
 - **结果**：`completed / failure`，失败停在步骤 4「Syntax, patch coverage, privacy scan, offline tests」；离线测试 **481 tests / 477 pass / 1 fail / 3 skipped**。语法检查（207 个文件）、`verify-patch-coverage`、`privacy-scan`、设计基线锁定检查均通过。
 - **唯一失败（既有 S11 时区基线）**：`test/s07-s11-s14-missing-counterexamples.test.mjs:365`「S11 跨午夜静默窗口：窗口外 0 模型调用 0 发送；模型思考期间跨入静默时段也在发送前拦截」在 GitHub UTC runner 上断言 `expected 'quiet-hours', actual undefined`。PR #57 基线 head `b5c4040147339f973b13aafeda06c07a6130cffd` 的 CI run [52926151693](https://github.com/pka666666/dsh-xiaoman-life-kit/actions/runs/52926151693)（job 163857635087）同样失败于该用例（465 tests / 463 pass / 1 fail / 1 skip）；按任务要求未修改既有 S11 时区夹具、未改 CI 遮掩，如实记录。
 - **跳过 3 项**：`R2P-D1`（需 `R2P_BASELINE_DIR`）、`R3-L1`/`R3-L2`（需固定 C08 参考源 `R3_C08_DIR` 或 `ref/c08`，CI checkout 不可用）按设计 skip；本 PR 新增的 14 项纯 SQLite 探针（R3-T1～R3-T14）在 CI 实跑并全部通过。本地设固定参考源后 16/16 全部实跑通过（§4.1）。

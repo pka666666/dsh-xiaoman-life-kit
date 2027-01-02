@@ -363,40 +363,75 @@ test('S09 旁人闲聊回顾隔离（真实 BystanderTracker）：每群缓冲�
 // ───────────────────────────── S10 / S11 ─────────────────────────────
 
 test('S11 跨午夜静默窗口：窗口外 0 模型调用 0 发送；模型思考期间跨入静默时段也在发送前拦截', async t => {
-  const h1 = await createRecallHarness(t, {
+  // emotion-recall 按宿主本地小时（new Date(now()).getHours()）判定允许时段 start=22、end=7（左闭右开，跨午夜）。
+  // 夹具用本地日历构造时间戳而不改进程 TZ，使 UTC 与 Asia/Shanghai 等任意机器时区下本地小时均一致；
+  // 同时每次显式 setClock，不依赖 fixture.clock.day1 固定 +08:00 偏移换算出的本地小时。
+  const atLocal = (dayOffset, hour, minute = 0, second = 0, ms = 0) =>
+    new Date(2026, 11, 30 + dayOffset, hour, minute, second, ms).getTime()
+  const windowConfig = { emotionRecallStartHour: 22, emotionRecallEndHour: 7 }
+  const makeHarness = (extra = {}) => createRecallHarness(t, {
     fixture: recallFixture,
     decision: recallFixture.decisions.shareRainDay1,
-    configOverrides: { emotionRecallStartHour: 22, emotionRecallEndHour: 7 },
+    configOverrides: windowConfig,
+    ...extra,
   })
-  const quiet = await h1.recall.tick()
-  assert.equal(quiet.skipped, 'quiet-hours')
-  assert.equal(h1.calls.length, 0, '静默时段内连内部联想模型都不调用')
-  assert.equal(h1.sent.length, 0)
 
-  const d23 = new Date(Date.parse(recallFixture.clock.day1))
-  d23.setHours(23, 0, 0, 0)
-  h1.setClock(d23.getTime())
-  const inWindow = await h1.recall.tick()
-  assert.equal(inWindow.sent, true)
-  assert.equal(h1.sent.length, 1)
+  // 窗口外（含结束边界 07:00:00 起、开始边界 22:00:00 前 1ms）：0 模型调用、0 发送
+  const quietPoints = [
+    ['结束边界 07:00 整', atLocal(0, 7, 0, 0, 0), 7],
+    ['开始边界前 1ms（21:59:59.999）', atLocal(0, 21, 59, 59, 999), 21],
+    ['日间窗口外 12:00', atLocal(0, 12, 0), 12],
+  ]
+  for (const [label, ts, expectedHour] of quietPoints) {
+    assert.equal(new Date(ts).getHours(), expectedHour, `夹具本地小时自检：${label}`)
+    const h = await makeHarness()
+    h.setClock(ts)
+    const quiet = await h.recall.tick()
+    assert.equal(quiet.skipped, 'quiet-hours', label)
+    assert.equal(h.calls.length, 0, `${label}：静默时段内连内部联想模型都不调用`)
+    assert.equal(h.sent.length, 0, `${label}：静默时段内不得发送`)
+  }
 
-  const h2 = await createRecallHarness(t, {
-    fixture: recallFixture,
-    decision: recallFixture.decisions.shareRainDay1,
-    configOverrides: { emotionRecallStartHour: 22, emotionRecallEndHour: 7 },
-    onDecisionModel: api => {
-      const tNext = new Date(Date.parse(recallFixture.clock.day1))
-      tNext.setDate(tNext.getDate() + 1)
-      tNext.setHours(7, 5, 0, 0)
-      api.setClock(tNext.getTime())
-    },
+  // 窗口内与跨午夜边界（含开始边界 22:00:00 整、午夜前后、结束边界前 1ms）：正常分享一次
+  const insidePoints = [
+    ['开始边界 22:00 整', atLocal(0, 22, 0, 0, 0), 22],
+    ['午夜前 23:59:59.999', atLocal(0, 23, 59, 59, 999), 23],
+    ['次日午夜 00:00 整', atLocal(1, 0, 0, 0, 0), 0],
+    ['结束边界前 1ms（次日 06:59:59.999）', atLocal(1, 6, 59, 59, 999), 6],
+  ]
+  for (const [label, ts, expectedHour] of insidePoints) {
+    assert.equal(new Date(ts).getHours(), expectedHour, `夹具本地小时自检：${label}`)
+    const h = await makeHarness()
+    h.setClock(ts)
+    const inWindow = await h.recall.tick()
+    assert.equal(inWindow.sent, true, label)
+    assert.equal(h.sent.length, 1, label)
+    assert.deepEqual(h.calls, ['decision'], `${label}：窗口内正常进入决策模型`)
+  }
+
+  // 模型思考期间跨入静默时段：连精确结束边界 07:00:00 也在发送前拦截
+  const crossingCases = [
+    ['跨午夜后思考至次日 07:00:00 整', atLocal(0, 23, 59, 59, 999), atLocal(1, 7, 0, 0, 0)],
+    ['23:00 思考至次日 07:05', atLocal(0, 23, 0), atLocal(1, 7, 5, 0, 0)],
+    ['06:59:59.999 思考至 07:00:00 整', atLocal(0, 6, 59, 59, 999), atLocal(0, 7, 0, 0, 0)],
+  ]
+  for (const [label, fromTs, toTs] of crossingCases) {
+    const h = await makeHarness({ onDecisionModel: api => api.setClock(toTs) })
+    h.setClock(fromTs)
+    const crossed = await h.recall.tick()
+    assert.equal(crossed.skipped, 'authorization-changed', label)
+    assert.deepEqual(h.calls, ['decision'], `${label}：进入窗口时允许调用决策模型`)
+    assert.equal(h.sent.length, 0, `${label}：模型给出 share 但思考期间进入静默窗口时发送前必须取消`)
+  }
+
+  // 对照：模型思考期间跨过午夜但仍在允许窗口内（23:55 → 次日 00:10），不误拦截
+  const acrossMidnight = await makeHarness({
+    onDecisionModel: api => api.setClock(atLocal(1, 0, 10, 0, 0)),
   })
-  const d23b = new Date(Date.parse(recallFixture.clock.day1))
-  d23b.setHours(23, 0, 0, 0)
-  h2.setClock(d23b.getTime())
-  const crossed = await h2.recall.tick()
-  assert.equal(crossed.skipped, 'authorization-changed')
-  assert.equal(h2.sent.length, 0, '模型给出 share 但思考期间进入静默窗口时发送前必须取消')
+  acrossMidnight.setClock(atLocal(0, 23, 55, 0, 0))
+  const stillInside = await acrossMidnight.recall.tick()
+  assert.equal(stillInside.sent, true, '跨午夜但仍在 22:00–07:00 允许时段内应正常分享')
+  assert.equal(acrossMidnight.sent.length, 1)
 })
 
 test('S11 模型拼接不属于自己的 key 与 memory_id：有合法候选但错配仍被拒绝（dryRun 对照证明非无候选）', async t => {

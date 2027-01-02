@@ -1,0 +1,35 @@
+{
+  "ok": false,
+  "scannedFiles": 286,
+  "findingsCount": 3,
+  "findings": [
+    {
+      "rule": "numeric-qq-in-docs",
+      "file": "docs/testing/R4_H08_G3_R3_ROLLBACK_IMPLEMENTATION_20270101.md",
+      "line": 19,
+      "matchLength": 11,
+      "matchDigest": "fc366be31200",
+      "match": "[redacted-actions-run-id]",
+      "note": "仅脱敏记录；原始数字位于 Actions URL 路径或数字链接文本"
+    },
+    {
+      "rule": "numeric-qq-in-docs",
+      "file": "docs/testing/R4_H08_G3_R3_ROLLBACK_IMPLEMENTATION_20270101.md",
+      "line": 19,
+      "matchLength": 11,
+      "matchDigest": "2fa93e2441e1",
+      "match": "[redacted-actions-run-id]",
+      "note": "仅脱敏记录；原始数字位于 Actions URL 路径或数字链接文本"
+    },
+    {
+      "rule": "numeric-qq-in-docs",
+      "file": "docs/testing/R4_H08_G3_R3_ROLLBACK_IMPLEMENTATION_20270101.md",
+      "line": 140,
+      "matchLength": 11,
+      "matchDigest": "fc366be31200",
+      "match": "[redacted-actions-run-id]",
+      "note": "仅脱敏记录；原始数字位于 Actions URL 路径或数字链接文本"
+    }
+  ],
+  "errors": []
+}
