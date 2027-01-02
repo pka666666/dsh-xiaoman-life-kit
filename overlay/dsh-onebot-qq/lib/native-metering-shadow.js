@@ -286,6 +286,18 @@ function hashSessionRef(sessionId) {
     return crypto.createHash('sha256').update('xiaoman-native-shadow-v1\0' + text).digest('hex').slice(0, 12);
 }
 
+/** Domain-separated safe stream reference for diagnostics; raw chat/session ids never leave the shadow. */
+function hashStreamRef(streamKey) {
+    const text = typeof streamKey === 'string' && streamKey.length > 0 ? streamKey : 'unidentified';
+    return crypto.createHash('sha256').update('xiaoman-native-shadow-stream-v1\0' + text).digest('hex').slice(0, 12);
+}
+
+function observationIdentity(streamKey, scope) {
+    const session = sessionIdentity(scope?.session);
+    return [streamKey, String(scope?.account ?? ''), String(scope?.generation ?? ''),
+        session === null ? '' : session, String(scope?.role ?? ''), String(scope?.key ?? '')].join('\0');
+}
+
 function sanitizeHeader(header, sessionId) {
     const origin = typeof header?.origin === 'string' && ['subagent', 'side', 'rewind'].includes(header.origin) ? header.origin : null;
     const depth = isCount(header?.delegationDepth) ? header.delegationDepth : null;
@@ -1107,7 +1119,8 @@ export class NativeMeteringShadow {
     #maxChats;
     #maxRows;
     #active = new Map();
-    #latestSeq = new Map();
+    #observedSeq = new Map();
+    #maxGeneration = new Map();
     #rows = [];
     #aux = [];
     #rejectedEvents = 0;
@@ -1191,8 +1204,9 @@ export class NativeMeteringShadow {
         const subagent = header.origin === 'subagent' || (isCount(header.delegationDepth) && header.delegationDepth > 0);
         const category = resolveCategory(record.role, subagent);
         const parentSessionRef = parentSessionRefOf(record.scope);
+        const unknownReason = override.reason ?? (record.invalid === true ? 'invalid-event-sequence' : null);
         let row;
-        if (override.reason) {
+        if (unknownReason) {
             row = {
                 kind: 'native-turn-usage-unknown',
                 sessionRef: record.sessionRef,
@@ -1201,7 +1215,7 @@ export class NativeMeteringShadow {
                 coverage: TURN_COVERAGE,
                 status: 'unknown',
                 usage: null,
-                reason: override.reason,
+                reason: unknownReason,
                 outcome: override.outcome ?? 'unknown',
                 retries: countType(record.slice, 'llm/retry'),
                 attempts: attemptStats(record.slice),
@@ -1270,6 +1284,66 @@ export class NativeMeteringShadow {
         return { rows, aux, scopeRequired: false };
     }
 
+    #generationKey(streamKey, snapshotScope) {
+        return streamKey + '\0' + String(snapshotScope.account);
+    }
+
+    #isStaleGeneration(streamKey, snapshotScope) {
+        if (!isCount(snapshotScope?.generation) || typeof snapshotScope?.account !== 'string') return false;
+        const seen = this.#maxGeneration.get(this.#generationKey(streamKey, snapshotScope));
+        return isCount(seen) && snapshotScope.generation < seen;
+    }
+
+    #noteGeneration(streamKey, snapshotScope) {
+        if (!isCount(snapshotScope?.generation) || typeof snapshotScope?.account !== 'string') return;
+        const key = this.#generationKey(streamKey, snapshotScope);
+        const seen = this.#maxGeneration.get(key);
+        if (isCount(seen) && seen >= snapshotScope.generation) return;
+        if (seen === undefined && this.#maxGeneration.size >= 1024) {
+            const oldest = this.#maxGeneration.keys().next().value;
+            if (oldest !== undefined) this.#maxGeneration.delete(oldest);
+        }
+        this.#maxGeneration.set(key, snapshotScope.generation);
+    }
+
+    #admitObservedSequence(streamKey, snapshotScope, seq) {
+        const identity = observationIdentity(streamKey, snapshotScope);
+        let latest = this.#observedSeq.get(identity);
+        if (latest && !sameBinding(latest.scope, snapshotScope)) {
+            this.#observedSeq.delete(identity);
+            latest = undefined;
+        }
+        let sequenceGap = 0;
+        if (latest) {
+            if (seq <= latest.seq) return { stale: true, sequenceGap: 0, latest: latest.seq };
+            sequenceGap = seq - latest.seq - 1;
+            if (sequenceGap > 0) {
+                this.#sequenceGaps += sequenceGap;
+                this.#lastSequenceGap = {
+                    streamKey: hashStreamRef(streamKey),
+                    fromSeq: latest.seq,
+                    toSeq: seq,
+                    missing: sequenceGap,
+                };
+            }
+        } else if (this.#observedSeq.size >= 2048) {
+            const oldest = this.#observedSeq.keys().next().value;
+            if (oldest !== undefined) this.#observedSeq.delete(oldest);
+        }
+        this.#observedSeq.set(identity, { scope: snapshotScope, seq });
+        return { stale: false, sequenceGap, latest: latest ? latest.seq : null };
+    }
+
+    #forgetObservedSequence(streamKey) {
+        const prefix = streamKey + '\0';
+        for (const key of [...this.#observedSeq.keys()]) {
+            if (key.startsWith(prefix)) this.#observedSeq.delete(key);
+        }
+        for (const key of [...this.#maxGeneration.keys()]) {
+            if (key.startsWith(prefix)) this.#maxGeneration.delete(key);
+        }
+    }
+
     observe(chatId, scope, event) {
         if (!this.#enabled || !this.#derive) return { recorded: false, status: this.status };
         if (typeof chatId !== 'string' || !isObject(event) || typeof event.type !== 'string') return { recorded: false, status: this.status };
@@ -1279,12 +1353,31 @@ export class NativeMeteringShadow {
             const isCompaction = type === 'compaction/summary';
             const isAux = own(AUX_EVENT_TYPES, type);
             const relevant = TURN_EVENT_TYPES.has(type) || isCompaction || isAux;
-            if (!relevant) return { recorded: false, status: this.status };
             const snapshotScope = contextScope(scope);
             if (typeof snapshotScope.key === 'string' && snapshotScope.key.length > 0) streamKey = snapshotScope.key;
             const rowChat = typeof snapshotScope.chat === 'string' ? snapshotScope.chat : chatId;
             const valid = bindingValid(snapshotScope);
             let record = this.#active.get(streamKey);
+
+            if (!relevant) {
+                // Native sequence observation is separate from metering: a normal non-metering
+                // event advances the trusted stream boundary but never creates rows or usage.
+                if (!valid) return { recorded: false, status: this.status };
+                const observedSeq = isCount(event.seq) ? event.seq : null;
+                if (observedSeq === null) return { recorded: false, status: this.status };
+                if (this.#isStaleGeneration(streamKey, snapshotScope)) {
+                    this.#rejectedEvents += 1;
+                    return { recorded: false, status: 'stale-generation' };
+                }
+                const admitted = this.#admitObservedSequence(streamKey, snapshotScope, observedSeq);
+                if (admitted.stale) return { recorded: false, status: 'stale-sequence' };
+                this.#noteGeneration(streamKey, snapshotScope);
+                if (admitted.sequenceGap > 0) {
+                    if (record && sameBinding(record.scope, snapshotScope)) record.invalid = true;
+                    return { recorded: false, status: this.status, sequenceGap: admitted.sequenceGap };
+                }
+                return { recorded: false, status: this.status };
+            }
 
             if (record && !sameBinding(record.scope, snapshotScope)) {
                 const staleGeneration = record.scope?.account === snapshotScope.account
@@ -1318,25 +1411,19 @@ export class NativeMeteringShadow {
                 return { recorded: false, status: 'rejected-scope-or-sequence' };
             }
 
-            let sequenceGap = 0;
-            const latest = this.#latestSeq.get(streamKey);
-            if (latest) {
-                if (sameBinding(latest.scope, snapshotScope)) {
-                    if (seq <= latest.seq) return { recorded: false, status: 'stale-sequence' };
-                    sequenceGap = seq - latest.seq - 1;
-                    if (sequenceGap > 0) {
-                        this.#sequenceGaps += sequenceGap;
-                        this.#lastSequenceGap = { streamKey, fromSeq: latest.seq, toSeq: seq, missing: sequenceGap };
-                    }
-                } else if (latest.scope?.account === snapshotScope.account
-                    && isCount(latest.scope?.generation) && isCount(snapshotScope.generation)
-                    && snapshotScope.generation < latest.scope.generation) {
-                    this.#rejectedEvents += 1;
-                    return { recorded: false, status: 'stale-generation' };
-                }
+            if (this.#isStaleGeneration(streamKey, snapshotScope)) {
+                this.#rejectedEvents += 1;
+                return { recorded: false, status: 'stale-generation' };
             }
-            // Unified sequence admission for every classified event (turn, compaction, auxiliary).
-            this.#latestSeq.set(streamKey, { scope: snapshotScope, seq });
+            // Unified sequence admission for every classified event (turn, compaction, auxiliary);
+            // non-metering events share the same trusted stream boundary.
+            const admitted = this.#admitObservedSequence(streamKey, snapshotScope, seq);
+            if (admitted.stale) return { recorded: false, status: 'stale-sequence' };
+            this.#noteGeneration(streamKey, snapshotScope);
+            const sequenceGap = admitted.sequenceGap;
+            if (sequenceGap > 0 && record && sameBinding(record.scope, snapshotScope) && type !== 'turn/start') {
+                record.invalid = true;
+            }
             const withGap = result => sequenceGap > 0 ? { ...result, sequenceGap } : result;
 
             if (isCompaction || isAux) {
@@ -1415,7 +1502,7 @@ export class NativeMeteringShadow {
 
     forget(streamKey) {
         const record = this.#active.get(streamKey);
-        this.#latestSeq.delete(streamKey);
+        this.#forgetObservedSequence(streamKey);
         if (!record) return null;
         try {
             return cloneRow(this.#finish(streamKey, record, { reason: 'interrupted-turn' }));
@@ -1428,7 +1515,8 @@ export class NativeMeteringShadow {
     dispose() {
         for (const chatId of [...this.#active.keys()]) this.forget(chatId);
         this.#active.clear();
-        this.#latestSeq.clear();
+        this.#observedSeq.clear();
+        this.#maxGeneration.clear();
     }
 
     snapshot(scope) {

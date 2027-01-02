@@ -415,7 +415,7 @@
       "ownerModule": "dsh-onebot-qq/lib/native-metering-shadow.js",
       "kind": "cache",
       "registration": "default-off in-memory shadow; index.js creates it only under explicit isolated opt-in (XIAOMAN_NATIVE_METERING_SHADOW=1 plus rc.5 DSH_RUNTIME_ROOT via createNativeMeteringShadowAssembly) and injects deps.nativeMeteringShadow",
-      "release": "nativeMeteringShadow.dispose() in bridge.stop; per-task forget in async-task-runner _finalize; subagent stream forget on parent chat removal; bounded maxChats/maxRows and subagent metadata maps",
+      "release": "nativeMeteringShadow.dispose() in bridge.stop; per-task forget in async-task-runner _finalize; subagent stream forget on parent chat removal; bounded maxChats/maxRows, subagent metadata maps and observed-sequence/generation bounds cleared by forget/dispose",
       "status": "paired-static",
       "evidence": "native-metering-shadow.js; bridge.js stop; async-task-runner.js _finalize"
     },
