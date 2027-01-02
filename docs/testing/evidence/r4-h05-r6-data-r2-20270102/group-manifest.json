@@ -1,0 +1,1954 @@
+{
+ "schema": "h05-r6-data.group-manifest.v2",
+ "seed": "h05-r6-data-v2",
+ "baseRef": {
+  "commit": "dbfd282b531c76f2461cf20a946e9ee14f59c155",
+  "groups": 19
+ },
+ "groups": [
+  {
+   "sourceGroupId": "G-R01",
+   "assetClass": "rain",
+   "split": "calibration",
+   "sourceFiles": [
+    {
+     "anonFileRef": "G-R01",
+     "sha256": "cbfd7b7504bc4e53d6e56ac8d933ba56f97cc28f15a46800c74c2d8eccb3fa89",
+     "bytes": 226945,
+     "durationSec": 18.90358276643991,
+     "origin": "wikimedia-commons",
+     "sourceSha256": "cbfd7b7504bc4e53d6e56ac8d933ba56f97cc28f15a46800c74c2d8eccb3fa89"
+    }
+   ],
+   "derivation": {
+    "windowsPerGroup": 2,
+    "normalized": "mono 16kHz PCM16, window extract, no AGC/noise-reduction/loudness normalization"
+   }
+  },
+  {
+   "sourceGroupId": "G-R02",
+   "assetClass": "rain",
+   "split": "test",
+   "sourceFiles": [
+    {
+     "anonFileRef": "G-R02",
+     "sha256": "85be295e9936fbf003ae5dbc0e106b77e60854ea4b19bfb7b232420f291a737e",
+     "bytes": 1208332,
+     "durationSec": 81.65877551020408,
+     "origin": "wikimedia-commons",
+     "sourceSha256": "85be295e9936fbf003ae5dbc0e106b77e60854ea4b19bfb7b232420f291a737e"
+    }
+   ],
+   "derivation": {
+    "windowsPerGroup": 3,
+    "normalized": "mono 16kHz PCM16, window extract, no AGC/noise-reduction/loudness normalization"
+   }
+  },
+  {
+   "sourceGroupId": "G-R03",
+   "assetClass": "rain",
+   "split": "test",
+   "sourceFiles": [
+    {
+     "anonFileRef": "G-R03",
+     "sha256": "31efcbe952a3989a9276774e2d7be61a2dc98fdd785a94d1435fc19cda9a84d1",
+     "bytes": 585522,
+     "durationSec": 44.95673469387755,
+     "origin": "wikimedia-commons",
+     "sourceSha256": "31efcbe952a3989a9276774e2d7be61a2dc98fdd785a94d1435fc19cda9a84d1"
+    }
+   ],
+   "derivation": {
+    "windowsPerGroup": 3,
+    "normalized": "mono 16kHz PCM16, window extract, no AGC/noise-reduction/loudness normalization"
+   }
+  },
+  {
+   "sourceGroupId": "G-R04",
+   "assetClass": "rain",
+   "split": "calibration",
+   "sourceFiles": [
+    {
+     "anonFileRef": "G-R04",
+     "sha256": "b4e11d463d1bc4675937a3fd927f9171599bf1474e10c03afffd7e42162c9b40",
+     "bytes": 395253,
+     "durationSec": 29.98857142857143,
+     "origin": "wikimedia-commons",
+     "sourceSha256": "b4e11d463d1bc4675937a3fd927f9171599bf1474e10c03afffd7e42162c9b40"
+    }
+   ],
+   "derivation": {
+    "windowsPerGroup": 2,
+    "normalized": "mono 16kHz PCM16, window extract, no AGC/noise-reduction/loudness normalization"
+   }
+  },
+  {
+   "sourceGroupId": "G-R05",
+   "assetClass": "rain",
+   "split": "test",
+   "sourceFiles": [
+    {
+     "anonFileRef": "G-R05",
+     "sha256": "23694214e45be568e912d0eeff764f28c7669a12bd6c1d0c282094e39d8be3a9",
+     "bytes": 1979069,
+     "durationSec": 134.29551020408164,
+     "origin": "wikimedia-commons",
+     "sourceSha256": "23694214e45be568e912d0eeff764f28c7669a12bd6c1d0c282094e39d8be3a9"
+    }
+   ],
+   "derivation": {
+    "windowsPerGroup": 3,
+    "normalized": "mono 16kHz PCM16, window extract, no AGC/noise-reduction/loudness normalization"
+   }
+  },
+  {
+   "sourceGroupId": "G-R06",
+   "assetClass": "rain",
+   "split": "test",
+   "sourceFiles": [
+    {
+     "anonFileRef": "G-R06",
+     "sha256": "21f958d0842eee1dfa938dc62758eaca3415fe3f54caa15af16288d88d26e59d",
+     "bytes": 6050714,
+     "durationSec": null,
+     "origin": "wikimedia-commons",
+     "sourceSha256": "21f958d0842eee1dfa938dc62758eaca3415fe3f54caa15af16288d88d26e59d"
+    }
+   ],
+   "derivation": {
+    "windowsPerGroup": 2,
+    "normalized": "mono 16kHz PCM16, window extract, no AGC/noise-reduction/loudness normalization"
+   }
+  },
+  {
+   "sourceGroupId": "G-R07",
+   "assetClass": "rain",
+   "split": "calibration",
+   "sourceFiles": [
+    {
+     "anonFileRef": "G-R07",
+     "sha256": "e0233652d8173650149adcf3d6e5ddc01b73e8a93ce61b8d7809abfe582251a8",
+     "bytes": 647064,
+     "durationSec": 60.25578231292517,
+     "origin": "wikimedia-commons",
+     "sourceSha256": "e0233652d8173650149adcf3d6e5ddc01b73e8a93ce61b8d7809abfe582251a8"
+    }
+   ],
+   "derivation": {
+    "windowsPerGroup": 3,
+    "normalized": "mono 16kHz PCM16, window extract, no AGC/noise-reduction/loudness normalization"
+   }
+  },
+  {
+   "sourceGroupId": "G-R08",
+   "assetClass": "rain",
+   "split": "test",
+   "sourceFiles": [
+    {
+     "anonFileRef": "G-R08",
+     "sha256": "6c0374c7ad2751aa87d1ca83e0760fd0f1f96189e2baa7ad78e43ca8f4bea17c",
+     "bytes": 433322,
+     "durationSec": 50.20734693877551,
+     "origin": "wikimedia-commons",
+     "sourceSha256": "6c0374c7ad2751aa87d1ca83e0760fd0f1f96189e2baa7ad78e43ca8f4bea17c"
+    }
+   ],
+   "derivation": {
+    "windowsPerGroup": 3,
+    "normalized": "mono 16kHz PCM16, window extract, no AGC/noise-reduction/loudness normalization"
+   }
+  },
+  {
+   "sourceGroupId": "G-W01",
+   "assetClass": "water",
+   "split": "calibration",
+   "sourceFiles": [
+    {
+     "anonFileRef": "G-W01",
+     "sha256": "13b13adce781ab4cb86727e128ed3c8c873bac5cc4e30657edcd3dd9cd33da2b",
+     "bytes": 2650590,
+     "durationSec": null,
+     "origin": "wikimedia-commons",
+     "sourceSha256": "13b13adce781ab4cb86727e128ed3c8c873bac5cc4e30657edcd3dd9cd33da2b"
+    },
+    {
+     "anonFileRef": "G-W01",
+     "sha256": "c77e85b4248b456e4e05cfac82b43fd3a395ccfa24b85b3025f1d89e5f8ad903",
+     "bytes": 2650590,
+     "durationSec": null,
+     "origin": "wikimedia-commons",
+     "sourceSha256": "c77e85b4248b456e4e05cfac82b43fd3a395ccfa24b85b3025f1d89e5f8ad903"
+    }
+   ],
+   "derivation": {
+    "windowsPerGroup": 2,
+    "normalized": "mono 16kHz PCM16, window extract, no AGC/noise-reduction/loudness normalization"
+   }
+  },
+  {
+   "sourceGroupId": "G-W02",
+   "assetClass": "water",
+   "split": "test",
+   "sourceFiles": [
+    {
+     "anonFileRef": "G-W02",
+     "sha256": "e5f0a1c9102ff3760caf3c73bcfefd1da2ca38293b418ffa418733ccfafce5df",
+     "bytes": 48713,
+     "durationSec": null,
+     "origin": "wikimedia-commons",
+     "sourceSha256": "e5f0a1c9102ff3760caf3c73bcfefd1da2ca38293b418ffa418733ccfafce5df"
+    }
+   ],
+   "derivation": {
+    "windowsPerGroup": 1,
+    "normalized": "mono 16kHz PCM16, window extract, no AGC/noise-reduction/loudness normalization"
+   }
+  },
+  {
+   "sourceGroupId": "G-W03",
+   "assetClass": "water",
+   "split": "test",
+   "sourceFiles": [
+    {
+     "anonFileRef": "G-W03",
+     "sha256": "5c5d83d043e106e6ceedeb6d5ce8eb7e584c83087529f0a373998573b40284bb",
+     "bytes": 3933382,
+     "durationSec": null,
+     "origin": "wikimedia-commons",
+     "sourceSha256": "5c5d83d043e106e6ceedeb6d5ce8eb7e584c83087529f0a373998573b40284bb"
+    }
+   ],
+   "derivation": {
+    "windowsPerGroup": 2,
+    "normalized": "mono 16kHz PCM16, window extract, no AGC/noise-reduction/loudness normalization"
+   }
+  },
+  {
+   "sourceGroupId": "G-W04",
+   "assetClass": "water",
+   "split": "calibration",
+   "sourceFiles": [
+    {
+     "anonFileRef": "G-W04",
+     "sha256": "d87d2312c518055ae53e50460adc1d9431ee7dcf6606b3b77079f1f38ddd9d6f",
+     "bytes": 266036,
+     "durationSec": null,
+     "origin": "wikimedia-commons",
+     "sourceSha256": "d87d2312c518055ae53e50460adc1d9431ee7dcf6606b3b77079f1f38ddd9d6f"
+    }
+   ],
+   "derivation": {
+    "windowsPerGroup": 1,
+    "normalized": "mono 16kHz PCM16, window extract, no AGC/noise-reduction/loudness normalization"
+   }
+  },
+  {
+   "sourceGroupId": "G-S01",
+   "assetClass": "speech",
+   "split": "calibration",
+   "sourceFiles": [
+    {
+     "anonFileRef": "G-S01",
+     "sha256": "60e0e0ddfad4545b806d21b94d1f6f9550e6475f96c5aca99b7292f738d55bb6",
+     "bytes": 21780273,
+     "durationSec": 1064.7168027210885,
+     "origin": "wikimedia-commons",
+     "sourceSha256": "60e0e0ddfad4545b806d21b94d1f6f9550e6475f96c5aca99b7292f738d55bb6"
+    }
+   ],
+   "derivation": {
+    "windowsPerGroup": 3,
+    "normalized": "mono 16kHz PCM16, window extract, no AGC/noise-reduction/loudness normalization"
+   }
+  },
+  {
+   "sourceGroupId": "G-S06",
+   "assetClass": "speech",
+   "split": "test",
+   "sourceFiles": [
+    {
+     "anonFileRef": "G-S06",
+     "sha256": "438ee4c06130a0a86d52fee8ce6750a7b4038fca88f14aa6521a273f10a4122b",
+     "bytes": 2909222,
+     "durationSec": 132.57142857142858,
+     "origin": "wikimedia-commons",
+     "sourceSha256": "438ee4c06130a0a86d52fee8ce6750a7b4038fca88f14aa6521a273f10a4122b"
+    }
+   ],
+   "derivation": {
+    "windowsPerGroup": 3,
+    "normalized": "mono 16kHz PCM16, window extract, no AGC/noise-reduction/loudness normalization"
+   }
+  },
+  {
+   "sourceGroupId": "G-S07",
+   "assetClass": "speech",
+   "split": "test",
+   "sourceFiles": [
+    {
+     "anonFileRef": "G-S07",
+     "sha256": "3f92175777aeacc1bdf8ac726849d6de7194b20378648897cc9c4ebc9d3d8526",
+     "bytes": 34930465,
+     "durationSec": 3493.8689115646257,
+     "origin": "wikimedia-commons",
+     "sourceSha256": "3f92175777aeacc1bdf8ac726849d6de7194b20378648897cc9c4ebc9d3d8526"
+    }
+   ],
+   "derivation": {
+    "windowsPerGroup": 3,
+    "normalized": "mono 16kHz PCM16, window extract, no AGC/noise-reduction/loudness normalization"
+   }
+  },
+  {
+   "sourceGroupId": "G-M01",
+   "assetClass": "mechanical",
+   "split": "calibration",
+   "sourceFiles": [
+    {
+     "anonFileRef": "G-M01",
+     "sha256": "bac546ddd06be356facb3dd9c842635afad312412fe058e14d7e2fb07e4f34d0",
+     "bytes": 3710446,
+     "durationSec": null,
+     "origin": "wikimedia-commons",
+     "sourceSha256": "bac546ddd06be356facb3dd9c842635afad312412fe058e14d7e2fb07e4f34d0"
+    },
+    {
+     "anonFileRef": "G-M01",
+     "sha256": "bb9e9358e2b7041cab8f35d93e712727ddccc3490d075ef907b0923bbb0a1861",
+     "bytes": 4770248,
+     "durationSec": null,
+     "origin": "wikimedia-commons",
+     "sourceSha256": "bb9e9358e2b7041cab8f35d93e712727ddccc3490d075ef907b0923bbb0a1861"
+    }
+   ],
+   "derivation": {
+    "windowsPerGroup": 2,
+    "normalized": "mono 16kHz PCM16, window extract, no AGC/noise-reduction/loudness normalization"
+   }
+  },
+  {
+   "sourceGroupId": "G-MU01",
+   "assetClass": "music",
+   "split": "calibration",
+   "sourceFiles": [
+    {
+     "anonFileRef": "G-MU01",
+     "sha256": "eddbe4538107fdb8a2b9f00935a901c4c3beae012653c9fd871a6d7952941799",
+     "bytes": 3868017,
+     "durationSec": 199.41877551020409,
+     "origin": "wikimedia-commons",
+     "sourceSha256": "eddbe4538107fdb8a2b9f00935a901c4c3beae012653c9fd871a6d7952941799"
+    }
+   ],
+   "derivation": {
+    "windowsPerGroup": 3,
+    "normalized": "mono 16kHz PCM16, window extract, no AGC/noise-reduction/loudness normalization"
+   }
+  },
+  {
+   "sourceGroupId": "G-MU02",
+   "assetClass": "music",
+   "split": "test",
+   "sourceFiles": [
+    {
+     "anonFileRef": "G-MU02",
+     "sha256": "57430bfdc8852f4ae54f514218d816e71389a033ddc9066d923d834001e521f3",
+     "bytes": 27336709,
+     "durationSec": 572.7085714285714,
+     "origin": "wikimedia-commons",
+     "sourceSha256": "57430bfdc8852f4ae54f514218d816e71389a033ddc9066d923d834001e521f3"
+    }
+   ],
+   "derivation": {
+    "windowsPerGroup": 3,
+    "normalized": "mono 16kHz PCM16, window extract, no AGC/noise-reduction/loudness normalization"
+   }
+  },
+  {
+   "sourceGroupId": "G-MU03",
+   "assetClass": "music",
+   "split": "test",
+   "sourceFiles": [
+    {
+     "anonFileRef": "G-MU03",
+     "sha256": "e4fecc991f34ce0d347d6ec6bd856104eb0606af9114d3abc5840d98b1b795e5",
+     "bytes": 4355292,
+     "durationSec": 278.15183673469386,
+     "origin": "wikimedia-commons",
+     "sourceSha256": "e4fecc991f34ce0d347d6ec6bd856104eb0606af9114d3abc5840d98b1b795e5"
+    }
+   ],
+   "derivation": {
+    "windowsPerGroup": 3,
+    "normalized": "mono 16kHz PCM16, window extract, no AGC/noise-reduction/loudness normalization"
+   }
+  },
+  {
+   "sourceGroupId": "G-WD01",
+   "assetClass": "wind",
+   "split": "calibration",
+   "sourceFiles": [
+    {
+     "anonFileRef": "G-WD01",
+     "sha256": "ca24175b6ee7e180d64f393988d07c7d48e89714072cd1ffde6af768bbbab1df",
+     "bytes": 22791504,
+     "durationSec": 171,
+     "origin": "opengameart",
+     "sourceSha256": "ca24175b6ee7e180d64f393988d07c7d48e89714072cd1ffde6af768bbbab1df"
+    }
+   ],
+   "derivation": {
+    "windowsPerGroup": 3,
+    "normalized": "mono 16kHz PCM16, window extract, no AGC/noise-reduction/loudness normalization"
+   }
+  },
+  {
+   "sourceGroupId": "G-WD02",
+   "assetClass": "wind",
+   "split": "calibration",
+   "sourceFiles": [
+    {
+     "anonFileRef": "G-WD02",
+     "sha256": "46fb46bd4b4a89ae523a2f4de781e9a1552fc8febaa2b2b6f039990648240121",
+     "bytes": 570178,
+     "durationSec": 48.89,
+     "origin": "opengameart",
+     "sourceSha256": "46fb46bd4b4a89ae523a2f4de781e9a1552fc8febaa2b2b6f039990648240121"
+    }
+   ],
+   "derivation": {
+    "windowsPerGroup": 2,
+    "normalized": "mono 16kHz PCM16, window extract, no AGC/noise-reduction/loudness normalization"
+   }
+  },
+  {
+   "sourceGroupId": "G-WD03",
+   "assetClass": "wind",
+   "split": "test",
+   "sourceFiles": [
+    {
+     "anonFileRef": "G-WD03",
+     "sha256": "cdb03a1351271522f4cbd32754250335ea68c01620642445bb644886c0b6a892",
+     "bytes": 6336044,
+     "durationSec": 22,
+     "origin": "opengameart",
+     "sourceSha256": "cdb03a1351271522f4cbd32754250335ea68c01620642445bb644886c0b6a892",
+     "excerptByteRange": [
+      7200736,
+      13536735
+     ]
+    }
+   ],
+   "derivation": {
+    "windowsPerGroup": 2,
+    "normalized": "mono 16kHz PCM16, window extract, no AGC/noise-reduction/loudness normalization"
+   }
+  },
+  {
+   "sourceGroupId": "G-WD04",
+   "assetClass": "wind",
+   "split": "test",
+   "sourceFiles": [
+    {
+     "anonFileRef": "G-WD04",
+     "sha256": "a0004a9e558a00f7da94741a4ee1e6d5db0616c80faca03c4bca89b1fc2c0a4f",
+     "bytes": 2006400,
+     "durationSec": 50.1,
+     "origin": "opengameart",
+     "sourceSha256": "a0004a9e558a00f7da94741a4ee1e6d5db0616c80faca03c4bca89b1fc2c0a4f"
+    }
+   ],
+   "derivation": {
+    "windowsPerGroup": 2,
+    "normalized": "mono 16kHz PCM16, window extract, no AGC/noise-reduction/loudness normalization"
+   }
+  },
+  {
+   "sourceGroupId": "G-R09",
+   "assetClass": "rain",
+   "split": "test",
+   "sourceFiles": [
+    {
+     "anonFileRef": "G-R09",
+     "sha256": "8c72dfd9bcd7541402c8cf17eefbd1e67989c33bea50e9a6878cedf9e75312a5",
+     "bytes": 971520,
+     "durationSec": 24.24,
+     "origin": "opengameart",
+     "sourceSha256": "8c72dfd9bcd7541402c8cf17eefbd1e67989c33bea50e9a6878cedf9e75312a5"
+    }
+   ],
+   "derivation": {
+    "windowsPerGroup": 2,
+    "normalized": "mono 16kHz PCM16, window extract, no AGC/noise-reduction/loudness normalization"
+   }
+  },
+  {
+   "sourceGroupId": "G-R10",
+   "assetClass": "rain",
+   "split": "test",
+   "sourceFiles": [
+    {
+     "anonFileRef": "G-R10",
+     "sha256": "25afda19cc1aa494f153f0dfa48aeefab341976cfe24cca5024cfb2544ea9698",
+     "bytes": 2019840,
+     "durationSec": 50.44,
+     "origin": "opengameart",
+     "sourceSha256": "25afda19cc1aa494f153f0dfa48aeefab341976cfe24cca5024cfb2544ea9698"
+    }
+   ],
+   "derivation": {
+    "windowsPerGroup": 2,
+    "normalized": "mono 16kHz PCM16, window extract, no AGC/noise-reduction/loudness normalization"
+   }
+  },
+  {
+   "sourceGroupId": "G-R11",
+   "assetClass": "rain",
+   "split": "test",
+   "sourceFiles": [
+    {
+     "anonFileRef": "G-R11",
+     "sha256": "b99bcd09d9c4a2de76b57c2edb3b42e7202b536070911b1761784055095f8b19",
+     "bytes": 1565760,
+     "durationSec": 39.08,
+     "origin": "opengameart",
+     "sourceSha256": "b99bcd09d9c4a2de76b57c2edb3b42e7202b536070911b1761784055095f8b19"
+    }
+   ],
+   "derivation": {
+    "windowsPerGroup": 2,
+    "normalized": "mono 16kHz PCM16, window extract, no AGC/noise-reduction/loudness normalization"
+   }
+  },
+  {
+   "sourceGroupId": "G-R12",
+   "assetClass": "rain",
+   "split": "test",
+   "sourceFiles": [
+    {
+     "anonFileRef": "G-R12",
+     "sha256": "f4ffa35cc25786fa0ad1abf1782571ba6c1c1b7eaae6ca8a04ba41a7555de47c",
+     "bytes": 988980,
+     "durationSec": 24.62,
+     "origin": "opengameart",
+     "sourceSha256": "f4ffa35cc25786fa0ad1abf1782571ba6c1c1b7eaae6ca8a04ba41a7555de47c"
+    }
+   ],
+   "derivation": {
+    "windowsPerGroup": 2,
+    "normalized": "mono 16kHz PCM16, window extract, no AGC/noise-reduction/loudness normalization"
+   }
+  },
+  {
+   "sourceGroupId": "G-R14",
+   "assetClass": "rain",
+   "split": "calibration",
+   "sourceFiles": [
+    {
+     "anonFileRef": "G-R14",
+     "sha256": "6d4654260c2b699c08e5394185681a2a5df884d16bed874574ccfc2c23971c23",
+     "bytes": 9173907,
+     "durationSec": 656.53,
+     "origin": "opengameart",
+     "sourceSha256": "6d4654260c2b699c08e5394185681a2a5df884d16bed874574ccfc2c23971c23",
+     "archiveEntry": "AustralWaves_CC0_Ambience_Pack/01_Rainy_Morning_Wyoming.mp3"
+    }
+   ],
+   "derivation": {
+    "windowsPerGroup": 3,
+    "normalized": "mono 16kHz PCM16, window extract, no AGC/noise-reduction/loudness normalization"
+   }
+  },
+  {
+   "sourceGroupId": "G-R15",
+   "assetClass": "rain",
+   "split": "calibration",
+   "sourceFiles": [
+    {
+     "anonFileRef": "G-R15",
+     "sha256": "da5f63758a4d74e10ab9dd1b0bed62aa4c06fd960af6a7cdb83266354d75204f",
+     "bytes": 649507,
+     "durationSec": 27,
+     "origin": "opengameart",
+     "sourceSha256": "da5f63758a4d74e10ab9dd1b0bed62aa4c06fd960af6a7cdb83266354d75204f",
+     "archiveEntry": "1.mp3"
+    },
+    {
+     "anonFileRef": "G-R15",
+     "sha256": "5c67d3f347a990446e0027a1ceb990f0fbb4cf82f4cedca2b528c64a96ddab50",
+     "bytes": 625684,
+     "durationSec": 26,
+     "origin": "opengameart",
+     "sourceSha256": "5c67d3f347a990446e0027a1ceb990f0fbb4cf82f4cedca2b528c64a96ddab50",
+     "archiveEntry": "2.mp3"
+    },
+    {
+     "anonFileRef": "G-R15",
+     "sha256": "6ff0c10eefb6b6de94c5bf83fe934ca2382889734719741ecbf82fd05ed4f51d",
+     "bytes": 1081468,
+     "durationSec": 45,
+     "origin": "opengameart",
+     "sourceSha256": "6ff0c10eefb6b6de94c5bf83fe934ca2382889734719741ecbf82fd05ed4f51d",
+     "archiveEntry": "3.mp3"
+    },
+    {
+     "anonFileRef": "G-R15",
+     "sha256": "f78456c719c01350e85d588c3709f50fc20d176cc2ea356fa41e24c7f7fae38d",
+     "bytes": 901537,
+     "durationSec": 37.5,
+     "origin": "opengameart",
+     "sourceSha256": "f78456c719c01350e85d588c3709f50fc20d176cc2ea356fa41e24c7f7fae38d",
+     "archiveEntry": "4.mp3"
+    }
+   ],
+   "derivation": {
+    "windowsPerGroup": 3,
+    "normalized": "mono 16kHz PCM16, window extract, no AGC/noise-reduction/loudness normalization"
+   }
+  },
+  {
+   "sourceGroupId": "G-R16",
+   "assetClass": "rain",
+   "split": "test",
+   "sourceFiles": [
+    {
+     "anonFileRef": "G-R16",
+     "sha256": "216f57eebace492b1d56226c13a728582735de7282c5cca43059cd3c960f083e",
+     "bytes": 1482418,
+     "durationSec": 61.6,
+     "origin": "opengameart",
+     "sourceSha256": "216f57eebace492b1d56226c13a728582735de7282c5cca43059cd3c960f083e"
+    }
+   ],
+   "derivation": {
+    "windowsPerGroup": 3,
+    "normalized": "mono 16kHz PCM16, window extract, no AGC/noise-reduction/loudness normalization"
+   }
+  },
+  {
+   "sourceGroupId": "G-R17",
+   "assetClass": "rain",
+   "split": "calibration",
+   "sourceFiles": [
+    {
+     "anonFileRef": "G-R17",
+     "sha256": "9499fd1aefa3b5d8ba3764ea46d15c00ab449be7e19c029290a1f52228f1434c",
+     "bytes": 875624,
+     "durationSec": 44.37,
+     "origin": "opengameart",
+     "sourceSha256": "9499fd1aefa3b5d8ba3764ea46d15c00ab449be7e19c029290a1f52228f1434c"
+    }
+   ],
+   "derivation": {
+    "windowsPerGroup": 2,
+    "normalized": "mono 16kHz PCM16, window extract, no AGC/noise-reduction/loudness normalization"
+   }
+  },
+  {
+   "sourceGroupId": "G-R18",
+   "assetClass": "rain",
+   "split": "test",
+   "sourceFiles": [
+    {
+     "anonFileRef": "G-R18",
+     "sha256": "97b9405025e5ed7ed8a58d24dd7146d06e925519b1f718efda94bb85dcd1a61a",
+     "bytes": 1916852,
+     "durationSec": 10.87,
+     "origin": "opengameart",
+     "sourceSha256": "97b9405025e5ed7ed8a58d24dd7146d06e925519b1f718efda94bb85dcd1a61a"
+    }
+   ],
+   "derivation": {
+    "windowsPerGroup": 1,
+    "normalized": "mono 16kHz PCM16, window extract, no AGC/noise-reduction/loudness normalization"
+   }
+  },
+  {
+   "sourceGroupId": "G-W05",
+   "assetClass": "water",
+   "split": "test",
+   "sourceFiles": [
+    {
+     "anonFileRef": "G-W05",
+     "sha256": "5ee06c921eadc6035c35a98811ec44623f33954fdd95a2c75a4ecce9f27c2170",
+     "bytes": 4224044,
+     "durationSec": 22,
+     "origin": "opengameart",
+     "sourceSha256": "5ee06c921eadc6035c35a98811ec44623f33954fdd95a2c75a4ecce9f27c2170",
+     "excerptByteRange": [
+      4800736,
+      9024735
+     ]
+    }
+   ],
+   "derivation": {
+    "windowsPerGroup": 2,
+    "normalized": "mono 16kHz PCM16, window extract, no AGC/noise-reduction/loudness normalization"
+   }
+  },
+  {
+   "sourceGroupId": "G-W06",
+   "assetClass": "water",
+   "split": "calibration",
+   "sourceFiles": [
+    {
+     "anonFileRef": "G-W06",
+     "sha256": "c0b5256f20db94654493e4c32fdb3c25cffa6a8d41f6871969d0922147d28e65",
+     "bytes": 624142,
+     "durationSec": 31.9,
+     "origin": "opengameart",
+     "sourceSha256": "c0b5256f20db94654493e4c32fdb3c25cffa6a8d41f6871969d0922147d28e65",
+     "archiveEntry": "stream-waterfall/stream1.ogg"
+    },
+    {
+     "anonFileRef": "G-W06",
+     "sha256": "54def3252844f87149d32aa41d1b7f6b7949805428eaaf2799ca022fee3d22bc",
+     "bytes": 195995,
+     "durationSec": 10.26,
+     "origin": "opengameart",
+     "sourceSha256": "54def3252844f87149d32aa41d1b7f6b7949805428eaaf2799ca022fee3d22bc",
+     "archiveEntry": "stream-waterfall/stream2.ogg"
+    },
+    {
+     "anonFileRef": "G-W06",
+     "sha256": "1f77ac31798dc239367dea3719aad818a0d8ffd1be61c62a78491ffc910901dc",
+     "bytes": 220647,
+     "durationSec": 10.2,
+     "origin": "opengameart",
+     "sourceSha256": "1f77ac31798dc239367dea3719aad818a0d8ffd1be61c62a78491ffc910901dc",
+     "archiveEntry": "stream-waterfall/stream3.ogg"
+    },
+    {
+     "anonFileRef": "G-W06",
+     "sha256": "3dcb9021d0f99b479f23bc78368d9292cf8e123fef0fbae004c1c8ea19670258",
+     "bytes": 222292,
+     "durationSec": 10.16,
+     "origin": "opengameart",
+     "sourceSha256": "3dcb9021d0f99b479f23bc78368d9292cf8e123fef0fbae004c1c8ea19670258",
+     "archiveEntry": "stream-waterfall/stream4.ogg"
+    },
+    {
+     "anonFileRef": "G-W06",
+     "sha256": "8a661e5e9f41b554805636596ccfd3165193d7ce80e6a273ee98a1d336176396",
+     "bytes": 273340,
+     "durationSec": 11.54,
+     "origin": "opengameart",
+     "sourceSha256": "8a661e5e9f41b554805636596ccfd3165193d7ce80e6a273ee98a1d336176396",
+     "archiveEntry": "stream-waterfall/stream5.ogg"
+    },
+    {
+     "anonFileRef": "G-W06",
+     "sha256": "ba477e5c2908d7b80e2b129c3c94a20503f942db95f843679233ec43a3d8ede4",
+     "bytes": 308505,
+     "durationSec": 10.26,
+     "origin": "opengameart",
+     "sourceSha256": "ba477e5c2908d7b80e2b129c3c94a20503f942db95f843679233ec43a3d8ede4",
+     "archiveEntry": "stream-waterfall/stream6.ogg"
+    },
+    {
+     "anonFileRef": "G-W06",
+     "sha256": "889758683577d96176b54977f23398a8642ef953605648a9ee0af522941d2827",
+     "bytes": 325402,
+     "durationSec": 12.31,
+     "origin": "opengameart",
+     "sourceSha256": "889758683577d96176b54977f23398a8642ef953605648a9ee0af522941d2827",
+     "archiveEntry": "stream-waterfall/stream7.ogg"
+    },
+    {
+     "anonFileRef": "G-W06",
+     "sha256": "61fb6cc03fee67a52460da153495b838bc291f859f292a2776f9ca0e9a5cff2f",
+     "bytes": 331641,
+     "durationSec": 15.15,
+     "origin": "opengameart",
+     "sourceSha256": "61fb6cc03fee67a52460da153495b838bc291f859f292a2776f9ca0e9a5cff2f",
+     "archiveEntry": "stream-waterfall/loudstream.ogg"
+    }
+   ],
+   "derivation": {
+    "windowsPerGroup": 3,
+    "normalized": "mono 16kHz PCM16, window extract, no AGC/noise-reduction/loudness normalization"
+   }
+  },
+  {
+   "sourceGroupId": "G-W07",
+   "assetClass": "water",
+   "split": "calibration",
+   "sourceFiles": [
+    {
+     "anonFileRef": "G-W07",
+     "sha256": "f6c83c65380f3778d068329f7027b7970555d6441c505b9a111f945518030ded",
+     "bytes": 782682,
+     "durationSec": 42.11,
+     "origin": "opengameart",
+     "sourceSha256": "f6c83c65380f3778d068329f7027b7970555d6441c505b9a111f945518030ded",
+     "archiveEntry": "stream-waterfall/waterfall1.ogg"
+    },
+    {
+     "anonFileRef": "G-W07",
+     "sha256": "703c371e9bb73f3e4076ab030bb987ea042846bfe51947caa98b02d801320019",
+     "bytes": 695734,
+     "durationSec": 34.75,
+     "origin": "opengameart",
+     "sourceSha256": "703c371e9bb73f3e4076ab030bb987ea042846bfe51947caa98b02d801320019",
+     "archiveEntry": "stream-waterfall/waterfall2.ogg"
+    },
+    {
+     "anonFileRef": "G-W07",
+     "sha256": "64efca14d622c1a0b7c87a31abf15bd87791f9e207afb1c33502c351e71aa3c3",
+     "bytes": 815345,
+     "durationSec": 40.78,
+     "origin": "opengameart",
+     "sourceSha256": "64efca14d622c1a0b7c87a31abf15bd87791f9e207afb1c33502c351e71aa3c3",
+     "archiveEntry": "stream-waterfall/waterfall3.ogg"
+    }
+   ],
+   "derivation": {
+    "windowsPerGroup": 3,
+    "normalized": "mono 16kHz PCM16, window extract, no AGC/noise-reduction/loudness normalization"
+   }
+  },
+  {
+   "sourceGroupId": "G-W08",
+   "assetClass": "water",
+   "split": "test",
+   "sourceFiles": [
+    {
+     "anonFileRef": "G-W08",
+     "sha256": "afa3dc0ab34e4e90a52d8a4da85fd8627cc91eb5e5d737a58556e3ad61108e08",
+     "bytes": 1441920,
+     "durationSec": 36,
+     "origin": "opengameart",
+     "sourceSha256": "afa3dc0ab34e4e90a52d8a4da85fd8627cc91eb5e5d737a58556e3ad61108e08"
+    }
+   ],
+   "derivation": {
+    "windowsPerGroup": 2,
+    "normalized": "mono 16kHz PCM16, window extract, no AGC/noise-reduction/loudness normalization"
+   }
+  },
+  {
+   "sourceGroupId": "G-W09",
+   "assetClass": "water",
+   "split": "test",
+   "sourceFiles": [
+    {
+     "anonFileRef": "G-W09",
+     "sha256": "02dfa98a8f37893160549091e3267780840fcb805436cec88e5e56f911f36885",
+     "bytes": 1642560,
+     "durationSec": 41,
+     "origin": "opengameart",
+     "sourceSha256": "02dfa98a8f37893160549091e3267780840fcb805436cec88e5e56f911f36885"
+    }
+   ],
+   "derivation": {
+    "windowsPerGroup": 2,
+    "normalized": "mono 16kHz PCM16, window extract, no AGC/noise-reduction/loudness normalization"
+   }
+  },
+  {
+   "sourceGroupId": "G-W10",
+   "assetClass": "water",
+   "split": "test",
+   "sourceFiles": [
+    {
+     "anonFileRef": "G-W10",
+     "sha256": "382e6aeb17eafeca533e06ec9b2a0f583e2498d2b1d490bdbac6fc14699f8751",
+     "bytes": 1441920,
+     "durationSec": 36,
+     "origin": "opengameart",
+     "sourceSha256": "382e6aeb17eafeca533e06ec9b2a0f583e2498d2b1d490bdbac6fc14699f8751"
+    }
+   ],
+   "derivation": {
+    "windowsPerGroup": 2,
+    "normalized": "mono 16kHz PCM16, window extract, no AGC/noise-reduction/loudness normalization"
+   }
+  },
+  {
+   "sourceGroupId": "G-W11",
+   "assetClass": "water",
+   "split": "test",
+   "sourceFiles": [
+    {
+     "anonFileRef": "G-W11",
+     "sha256": "7133c30ea537636e91b7182a72c0cec66d0520b5e6d311f3b612e8bb9acb7fe4",
+     "bytes": 1282560,
+     "durationSec": 32,
+     "origin": "opengameart",
+     "sourceSha256": "7133c30ea537636e91b7182a72c0cec66d0520b5e6d311f3b612e8bb9acb7fe4"
+    }
+   ],
+   "derivation": {
+    "windowsPerGroup": 2,
+    "normalized": "mono 16kHz PCM16, window extract, no AGC/noise-reduction/loudness normalization"
+   }
+  },
+  {
+   "sourceGroupId": "G-W12",
+   "assetClass": "water",
+   "split": "test",
+   "sourceFiles": [
+    {
+     "anonFileRef": "G-W12",
+     "sha256": "791bb8129a55aa77de9a66607ab53b4515ffda281af4e74472fd2f22c5c18db2",
+     "bytes": 1122240,
+     "durationSec": 28,
+     "origin": "opengameart",
+     "sourceSha256": "791bb8129a55aa77de9a66607ab53b4515ffda281af4e74472fd2f22c5c18db2"
+    }
+   ],
+   "derivation": {
+    "windowsPerGroup": 2,
+    "normalized": "mono 16kHz PCM16, window extract, no AGC/noise-reduction/loudness normalization"
+   }
+  },
+  {
+   "sourceGroupId": "G-W14",
+   "assetClass": "water",
+   "split": "calibration",
+   "sourceFiles": [
+    {
+     "anonFileRef": "G-W14",
+     "sha256": "e35671a7cba52545701a1995c897f175c2010d697f128d64eb54402aa85a3ee7",
+     "bytes": 9343296,
+     "durationSec": 417.21,
+     "origin": "opengameart",
+     "sourceSha256": "e35671a7cba52545701a1995c897f175c2010d697f128d64eb54402aa85a3ee7",
+     "archiveEntry": "AustralWaves_CC0_Ambience_Pack/02_River_High_Flow.mp3"
+    }
+   ],
+   "derivation": {
+    "windowsPerGroup": 3,
+    "normalized": "mono 16kHz PCM16, window extract, no AGC/noise-reduction/loudness normalization"
+   }
+  },
+  {
+   "sourceGroupId": "G-W15",
+   "assetClass": "water",
+   "split": "calibration",
+   "sourceFiles": [
+    {
+     "anonFileRef": "G-W15",
+     "sha256": "16630c29d63e4fbf3bd533e8bc03a474831e53eff4c96a7e8f7c9a1dc051e4c9",
+     "bytes": 5278033,
+     "durationSec": 230.23,
+     "origin": "opengameart",
+     "sourceSha256": "16630c29d63e4fbf3bd533e8bc03a474831e53eff4c96a7e8f7c9a1dc051e4c9",
+     "archiveEntry": "AustralWaves_CC0_Ambience_Pack/06_Cavern_Waves_Pico.mp3"
+    }
+   ],
+   "derivation": {
+    "windowsPerGroup": 3,
+    "normalized": "mono 16kHz PCM16, window extract, no AGC/noise-reduction/loudness normalization"
+   }
+  },
+  {
+   "sourceGroupId": "G-W19",
+   "assetClass": "water",
+   "split": "calibration",
+   "sourceFiles": [
+    {
+     "anonFileRef": "G-W19",
+     "sha256": "fcfca178eca2eac536e8c2a4ed5cf8096e44c921acd587047b3d9f1d7845435c",
+     "bytes": 626248,
+     "durationSec": 4,
+     "origin": "opengameart",
+     "sourceSha256": "fcfca178eca2eac536e8c2a4ed5cf8096e44c921acd587047b3d9f1d7845435c"
+    },
+    {
+     "anonFileRef": "G-W19",
+     "sha256": "53b5c28c0edc36f049e77e65f2cf8a86135103328c44c1507c416e6469d18096",
+     "bytes": 404529,
+     "durationSec": 2.5,
+     "origin": "opengameart",
+     "sourceSha256": "53b5c28c0edc36f049e77e65f2cf8a86135103328c44c1507c416e6469d18096"
+    },
+    {
+     "anonFileRef": "G-W19",
+     "sha256": "fc795f95f352b354867d69a587daecb8815334e28e3b56a7798c5f3005349054",
+     "bytes": 367584,
+     "durationSec": 2.25,
+     "origin": "opengameart",
+     "sourceSha256": "fc795f95f352b354867d69a587daecb8815334e28e3b56a7798c5f3005349054"
+    },
+    {
+     "anonFileRef": "G-W19",
+     "sha256": "3c490e736365fdd617ce8405470d8878fc6146d9a8dba448d622addb01cfff3b",
+     "bytes": 591767,
+     "durationSec": 3.511,
+     "origin": "opengameart",
+     "sourceSha256": "3c490e736365fdd617ce8405470d8878fc6146d9a8dba448d622addb01cfff3b"
+    }
+   ],
+   "derivation": {
+    "windowsPerGroup": 1,
+    "normalized": "mono 16kHz PCM16, window extract, no AGC/noise-reduction/loudness normalization"
+   }
+  },
+  {
+   "sourceGroupId": "G-M08",
+   "assetClass": "mechanical",
+   "split": "calibration",
+   "sourceFiles": [
+    {
+     "anonFileRef": "G-M08",
+     "sha256": "1c7ce49677ade7ebc4c7f3bd58657a730b892713382d197ea96a2c0f4ead0c51",
+     "bytes": 558092,
+     "durationSec": 59.59,
+     "origin": "opengameart",
+     "sourceSha256": "1c7ce49677ade7ebc4c7f3bd58657a730b892713382d197ea96a2c0f4ead0c51"
+    }
+   ],
+   "derivation": {
+    "windowsPerGroup": 2,
+    "normalized": "mono 16kHz PCM16, window extract, no AGC/noise-reduction/loudness normalization"
+   }
+  },
+  {
+   "sourceGroupId": "G-M09",
+   "assetClass": "mechanical",
+   "split": "test",
+   "sourceFiles": [
+    {
+     "anonFileRef": "G-M09",
+     "sha256": "4790a623321eb4da8a9e33f3ea609fb4a5559db5de61375f61c060c5aa466fc3",
+     "bytes": 797010,
+     "durationSec": 9,
+     "origin": "opengameart",
+     "sourceSha256": "4790a623321eb4da8a9e33f3ea609fb4a5559db5de61375f61c060c5aa466fc3",
+     "archiveEntry": "Human Typing/human_vel-001.wav"
+    },
+    {
+     "anonFileRef": "G-M09",
+     "sha256": "03805ac4805262d7437ce0f7ae37efa22211948c256b15bfc17f3588611fe341",
+     "bytes": 730860,
+     "durationSec": 8.25,
+     "origin": "opengameart",
+     "sourceSha256": "03805ac4805262d7437ce0f7ae37efa22211948c256b15bfc17f3588611fe341",
+     "archiveEntry": "Human Typing/human_vel-002.wav"
+    },
+    {
+     "anonFileRef": "G-M09",
+     "sha256": "d6f6916439dde14a3e3c06ef12a924cdf82ad9bf2facb3a19708d4447bdc83cd",
+     "bytes": 532410,
+     "durationSec": 6,
+     "origin": "opengameart",
+     "sourceSha256": "d6f6916439dde14a3e3c06ef12a924cdf82ad9bf2facb3a19708d4447bdc83cd",
+     "archiveEntry": "Human Typing/human_vel-003.wav"
+    },
+    {
+     "anonFileRef": "G-M09",
+     "sha256": "1a322e04198305b03bac46765771519bfed8572495abef53cbaae19d63e16c3f",
+     "bytes": 554460,
+     "durationSec": 6.25,
+     "origin": "opengameart",
+     "sourceSha256": "1a322e04198305b03bac46765771519bfed8572495abef53cbaae19d63e16c3f",
+     "archiveEntry": "Human Typing/human_vel-004.wav"
+    }
+   ],
+   "derivation": {
+    "windowsPerGroup": 1,
+    "normalized": "mono 16kHz PCM16, window extract, no AGC/noise-reduction/loudness normalization"
+   }
+  },
+  {
+   "sourceGroupId": "G-M10",
+   "assetClass": "mechanical",
+   "split": "test",
+   "sourceFiles": [
+    {
+     "anonFileRef": "G-M10",
+     "sha256": "3ff127db63a944ce45f8012e9390af08a373244b848bc18fa285d55297623780",
+     "bytes": 901440,
+     "durationSec": 22.49,
+     "origin": "opengameart",
+     "sourceSha256": "3ff127db63a944ce45f8012e9390af08a373244b848bc18fa285d55297623780"
+    }
+   ],
+   "derivation": {
+    "windowsPerGroup": 2,
+    "normalized": "mono 16kHz PCM16, window extract, no AGC/noise-reduction/loudness normalization"
+   }
+  },
+  {
+   "sourceGroupId": "G-M11",
+   "assetClass": "mechanical",
+   "split": "test",
+   "sourceFiles": [
+    {
+     "anonFileRef": "G-M11",
+     "sha256": "c643c1a347819c283537bb54d7b9ee262c2f38369610ea59e051815d4c0bc7b5",
+     "bytes": 1226880,
+     "durationSec": 30.62,
+     "origin": "opengameart",
+     "sourceSha256": "c643c1a347819c283537bb54d7b9ee262c2f38369610ea59e051815d4c0bc7b5"
+    }
+   ],
+   "derivation": {
+    "windowsPerGroup": 2,
+    "normalized": "mono 16kHz PCM16, window extract, no AGC/noise-reduction/loudness normalization"
+   }
+  },
+  {
+   "sourceGroupId": "G-M12",
+   "assetClass": "mechanical",
+   "split": "calibration",
+   "sourceFiles": [
+    {
+     "anonFileRef": "G-M12",
+     "sha256": "7b1741fce14f0f8487ccaaab9126dbac2bde33a3b03db5ee457ffc45531210c9",
+     "bytes": 1897170,
+     "durationSec": 21.5,
+     "origin": "opengameart",
+     "sourceSha256": "7b1741fce14f0f8487ccaaab9126dbac2bde33a3b03db5ee457ffc45531210c9",
+     "archiveEntry": "ambient machinery 2/fan_noise.wav"
+    }
+   ],
+   "derivation": {
+    "windowsPerGroup": 2,
+    "normalized": "mono 16kHz PCM16, window extract, no AGC/noise-reduction/loudness normalization"
+   }
+  },
+  {
+   "sourceGroupId": "G-M13",
+   "assetClass": "mechanical",
+   "split": "test",
+   "sourceFiles": [
+    {
+     "anonFileRef": "G-M13",
+     "sha256": "34b5bce821b5cd712d9a56d9a9b73e99cdc12d9d5c9e9098172348c1ee0f838c",
+     "bytes": 2925114,
+     "durationSec": 33.16,
+     "origin": "opengameart",
+     "sourceSha256": "34b5bce821b5cd712d9a56d9a9b73e99cdc12d9d5c9e9098172348c1ee0f838c",
+     "archiveEntry": "ambient machinery 2/subwayTrain_B-line.wav"
+    }
+   ],
+   "derivation": {
+    "windowsPerGroup": 2,
+    "normalized": "mono 16kHz PCM16, window extract, no AGC/noise-reduction/loudness normalization"
+   }
+  },
+  {
+   "sourceGroupId": "G-M14",
+   "assetClass": "mechanical",
+   "split": "calibration",
+   "sourceFiles": [
+    {
+     "anonFileRef": "G-M14",
+     "sha256": "91a73d8693c757d33fd4abef60cb0fc0764b60ed2a7df6af8c05cef036de4334",
+     "bytes": 1228634,
+     "durationSec": 13.93,
+     "origin": "opengameart",
+     "sourceSha256": "91a73d8693c757d33fd4abef60cb0fc0764b60ed2a7df6af8c05cef036de4334",
+     "archiveEntry": "ambient machinery 2/hair-dryer.wav"
+    }
+   ],
+   "derivation": {
+    "windowsPerGroup": 1,
+    "normalized": "mono 16kHz PCM16, window extract, no AGC/noise-reduction/loudness normalization"
+   }
+  },
+  {
+   "sourceGroupId": "G-O01",
+   "assetClass": "other",
+   "split": "test",
+   "sourceFiles": [
+    {
+     "anonFileRef": "G-O01",
+     "sha256": "b9d7e9622454fe89d64f21f68bd467f4888995e4257ab03fc7c375773e7ec78d",
+     "bytes": 4224044,
+     "durationSec": 22,
+     "origin": "opengameart",
+     "sourceSha256": "b9d7e9622454fe89d64f21f68bd467f4888995e4257ab03fc7c375773e7ec78d",
+     "excerptByteRange": [
+      4800736,
+      9024735
+     ]
+    }
+   ],
+   "derivation": {
+    "windowsPerGroup": 2,
+    "normalized": "mono 16kHz PCM16, window extract, no AGC/noise-reduction/loudness normalization"
+   }
+  },
+  {
+   "sourceGroupId": "G-O02",
+   "assetClass": "other",
+   "split": "calibration",
+   "sourceFiles": [
+    {
+     "anonFileRef": "G-O02",
+     "sha256": "04790b9f19dc5d36d587227eaeb706cc30132ce38dc95c35ada160373ab8a6cb",
+     "bytes": 3944928,
+     "durationSec": 171.61,
+     "origin": "opengameart",
+     "sourceSha256": "04790b9f19dc5d36d587227eaeb706cc30132ce38dc95c35ada160373ab8a6cb",
+     "archiveEntry": "AustralWaves_CC0_Ambience_Pack/09_Night_River_Crickets_Frogs.mp3"
+    }
+   ],
+   "derivation": {
+    "windowsPerGroup": 3,
+    "normalized": "mono 16kHz PCM16, window extract, no AGC/noise-reduction/loudness normalization"
+   }
+  },
+  {
+   "sourceGroupId": "G-S08",
+   "assetClass": "speech",
+   "split": "calibration",
+   "sourceFiles": [
+    {
+     "anonFileRef": "G-S08",
+     "sha256": "05013da97856ccce8ef62b3408643f144ae6b88d581731675fd1a70b03288849",
+     "bytes": 104850,
+     "durationSec": 5.6,
+     "origin": "openslr-librispeech",
+     "sourceSha256": "05013da97856ccce8ef62b3408643f144ae6b88d581731675fd1a70b03288849"
+    },
+    {
+     "anonFileRef": "G-S08",
+     "sha256": "3d63f01a67b524514d7bee6b966b58d4b6f18f6cfa1f92c847353b824593ee8c",
+     "bytes": 94198,
+     "durationSec": 4.97,
+     "origin": "openslr-librispeech",
+     "sourceSha256": "3d63f01a67b524514d7bee6b966b58d4b6f18f6cfa1f92c847353b824593ee8c"
+    },
+    {
+     "anonFileRef": "G-S08",
+     "sha256": "d626ac1858e0a373bcd84d81a631ebe57ff7fea3fc83beae15bcc613d6e3c179",
+     "bytes": 74164,
+     "durationSec": 3.675,
+     "origin": "openslr-librispeech",
+     "sourceSha256": "d626ac1858e0a373bcd84d81a631ebe57ff7fea3fc83beae15bcc613d6e3c179"
+    },
+    {
+     "anonFileRef": "G-S08",
+     "sha256": "6a52810a9b4656d86ef50cda41415f6d242e43939e0c501b9a02c63b9a869461",
+     "bytes": 89053,
+     "durationSec": 4.545,
+     "origin": "openslr-librispeech",
+     "sourceSha256": "6a52810a9b4656d86ef50cda41415f6d242e43939e0c501b9a02c63b9a869461"
+    },
+    {
+     "anonFileRef": "G-S08",
+     "sha256": "c6bcb66167d4562cf90e876dead087625d1ac5058656bd053432266f54933044",
+     "bytes": 65073,
+     "durationSec": 3.37,
+     "origin": "openslr-librispeech",
+     "sourceSha256": "c6bcb66167d4562cf90e876dead087625d1ac5058656bd053432266f54933044"
+    }
+   ],
+   "derivation": {
+    "windowsPerGroup": 1,
+    "normalized": "mono 16kHz PCM16, window extract, no AGC/noise-reduction/loudness normalization"
+   }
+  },
+  {
+   "sourceGroupId": "G-S09",
+   "assetClass": "speech",
+   "split": "test",
+   "sourceFiles": [
+    {
+     "anonFileRef": "G-S09",
+     "sha256": "a2a09925af456d0b20c017cf57d217a18ccf4d6c95beed245acc54aa63c92c98",
+     "bytes": 13609,
+     "durationSec": 1.2965,
+     "origin": "opengameart",
+     "sourceSha256": "a2a09925af456d0b20c017cf57d217a18ccf4d6c95beed245acc54aa63c92c98",
+     "archiveEntry": "Female/congratulations.ogg"
+    },
+    {
+     "anonFileRef": "G-S09",
+     "sha256": "1b365bf8b42c2ab6d1ba9baae123964cdc18661025734628432f59ea1d4e7c1d",
+     "bytes": 8642,
+     "durationSec": 0.6260625,
+     "origin": "opengameart",
+     "sourceSha256": "1b365bf8b42c2ab6d1ba9baae123964cdc18661025734628432f59ea1d4e7c1d",
+     "archiveEntry": "Female/correct.ogg"
+    },
+    {
+     "anonFileRef": "G-S09",
+     "sha256": "0aad0d7abd1f12d52173da2267e2b4e671da3f33c0dbb78f0ba1c727dbcd9d86",
+     "bytes": 12026,
+     "durationSec": 1.137875,
+     "origin": "opengameart",
+     "sourceSha256": "0aad0d7abd1f12d52173da2267e2b4e671da3f33c0dbb78f0ba1c727dbcd9d86",
+     "archiveEntry": "Female/final_round.ogg"
+    },
+    {
+     "anonFileRef": "G-S09",
+     "sha256": "d9fe4a9817c5ebb740f0be3dc0ff63d9acaae064e4b11dd6d0aa3daa05c38e47",
+     "bytes": 13610,
+     "durationSec": 1.277125,
+     "origin": "opengameart",
+     "sourceSha256": "d9fe4a9817c5ebb740f0be3dc0ff63d9acaae064e4b11dd6d0aa3daa05c38e47",
+     "archiveEntry": "Female/game_over.ogg"
+    },
+    {
+     "anonFileRef": "G-S09",
+     "sha256": "1ba6aa2cb3710fd7c6e021622b4ef0428a0107c8f2db2e0dda8de8bcbdb56fd3",
+     "bytes": 8283,
+     "durationSec": 0.5969375,
+     "origin": "opengameart",
+     "sourceSha256": "1ba6aa2cb3710fd7c6e021622b4ef0428a0107c8f2db2e0dda8de8bcbdb56fd3",
+     "archiveEntry": "Female/go.ogg"
+    },
+    {
+     "anonFileRef": "G-S09",
+     "sha256": "afbbe16160541929d7565f4fd7c81b61b2c873aceb6478cc0ba2058c5aa80b41",
+     "bytes": 9445,
+     "durationSec": 0.7260625,
+     "origin": "opengameart",
+     "sourceSha256": "afbbe16160541929d7565f4fd7c81b61b2c873aceb6478cc0ba2058c5aa80b41",
+     "archiveEntry": "Female/hurry_up.ogg"
+    },
+    {
+     "anonFileRef": "G-S09",
+     "sha256": "cdaed06d374835a7e741883cbbe38188cad0e1c042644323c69c6f4697a63864",
+     "bytes": 10606,
+     "durationSec": 0.8883125,
+     "origin": "opengameart",
+     "sourceSha256": "cdaed06d374835a7e741883cbbe38188cad0e1c042644323c69c6f4697a63864",
+     "archiveEntry": "Female/its_a_tie.ogg"
+    },
+    {
+     "anonFileRef": "G-S09",
+     "sha256": "56481d2e7f433cf697e98dae5c512602c95540c939ab2209e0378f541a2cd7de",
+     "bytes": 8174,
+     "durationSec": 0.60275,
+     "origin": "opengameart",
+     "sourceSha256": "56481d2e7f433cf697e98dae5c512602c95540c939ab2209e0378f541a2cd7de",
+     "archiveEntry": "Female/level.ogg"
+    },
+    {
+     "anonFileRef": "G-S09",
+     "sha256": "fdeff2e096b1e5b9e9239f79488b2914db4e9e54d2fd703a3082430e729abede",
+     "bytes": 9796,
+     "durationSec": 0.784,
+     "origin": "opengameart",
+     "sourceSha256": "fdeff2e096b1e5b9e9239f79488b2914db4e9e54d2fd703a3082430e729abede",
+     "archiveEntry": "Female/level_up.ogg"
+    },
+    {
+     "anonFileRef": "G-S09",
+     "sha256": "c2483f31d58ec7ec2bf1271667f4beefc8767c58409a0335648f8ce0b4a46da7",
+     "bytes": 13752,
+     "durationSec": 1.3443125,
+     "origin": "opengameart",
+     "sourceSha256": "c2483f31d58ec7ec2bf1271667f4beefc8767c58409a0335648f8ce0b4a46da7",
+     "archiveEntry": "Female/mission_completed.ogg"
+    },
+    {
+     "anonFileRef": "G-S09",
+     "sha256": "459483accfda6db7984e3afc109d00dee0be1f7f768efcbf5903cef9944ea43b",
+     "bytes": 12610,
+     "durationSec": 1.2250625,
+     "origin": "opengameart",
+     "sourceSha256": "459483accfda6db7984e3afc109d00dee0be1f7f768efcbf5903cef9944ea43b",
+     "archiveEntry": "Female/mission_failed.ogg"
+    },
+    {
+     "anonFileRef": "G-S09",
+     "sha256": "92fdd7dd91489d531512c4fc65820317017eff34282ee09f35bb7349ef7b50ac",
+     "bytes": 12155,
+     "durationSec": 1.135625,
+     "origin": "opengameart",
+     "sourceSha256": "92fdd7dd91489d531512c4fc65820317017eff34282ee09f35bb7349ef7b50ac",
+     "archiveEntry": "Female/new_highscore.ogg"
+    },
+    {
+     "anonFileRef": "G-S09",
+     "sha256": "68f8443926d5cffce18661e123ad2119b61396ba655c31b1518cd36027fae1b4",
+     "bytes": 13915,
+     "durationSec": 1.2513125,
+     "origin": "opengameart",
+     "sourceSha256": "68f8443926d5cffce18661e123ad2119b61396ba655c31b1518cd36027fae1b4",
+     "archiveEntry": "Female/objective_achieved.ogg"
+    },
+    {
+     "anonFileRef": "G-S09",
+     "sha256": "badaeb219467b3ffadcd6a8a20761e81613820c16432813a38468488a14c4fe3",
+     "bytes": 9356,
+     "durationSec": 0.760625,
+     "origin": "opengameart",
+     "sourceSha256": "badaeb219467b3ffadcd6a8a20761e81613820c16432813a38468488a14c4fe3",
+     "archiveEntry": "Female/power_up.ogg"
+    },
+    {
+     "anonFileRef": "G-S09",
+     "sha256": "4a49258fab1f84b00d0060e1535218b22a3b4bba61ef4d989b82e4cab15d69b3",
+     "bytes": 7313,
+     "durationSec": 0.49375,
+     "origin": "opengameart",
+     "sourceSha256": "4a49258fab1f84b00d0060e1535218b22a3b4bba61ef4d989b82e4cab15d69b3",
+     "archiveEntry": "Female/ready.ogg"
+    },
+    {
+     "anonFileRef": "G-S09",
+     "sha256": "03a61b0df57363f1e6ded55f065bdd963f6b0aae884aad8cb36ae011a6917279",
+     "bytes": 8652,
+     "durationSec": 0.656625,
+     "origin": "opengameart",
+     "sourceSha256": "03a61b0df57363f1e6ded55f065bdd963f6b0aae884aad8cb36ae011a6917279",
+     "archiveEntry": "Female/round.ogg"
+    },
+    {
+     "anonFileRef": "G-S09",
+     "sha256": "70480d6bc7b48ddd14b3c9a3d1f9ec3b4dca13fce3596cff4229ed60f2f3d98e",
+     "bytes": 7876,
+     "durationSec": 0.5346875,
+     "origin": "opengameart",
+     "sourceSha256": "70480d6bc7b48ddd14b3c9a3d1f9ec3b4dca13fce3596cff4229ed60f2f3d98e",
+     "archiveEntry": "Female/set.ogg"
+    },
+    {
+     "anonFileRef": "G-S09",
+     "sha256": "db3e3a87712591f4ea4fe0ac9d9ef0dddd760a34bd419dda24eea021b33ee149",
+     "bytes": 12749,
+     "durationSec": 1.2521875,
+     "origin": "opengameart",
+     "sourceSha256": "db3e3a87712591f4ea4fe0ac9d9ef0dddd760a34bd419dda24eea021b33ee149",
+     "archiveEntry": "Female/time_over.ogg"
+    },
+    {
+     "anonFileRef": "G-S09",
+     "sha256": "0871612a0cb9ac839db974e5c674dcf246156a3dd6106d23e6437533d1575b36",
+     "bytes": 12277,
+     "durationSec": 1.1944375,
+     "origin": "opengameart",
+     "sourceSha256": "0871612a0cb9ac839db974e5c674dcf246156a3dd6106d23e6437533d1575b36",
+     "archiveEntry": "Female/you_lose.ogg"
+    },
+    {
+     "anonFileRef": "G-S09",
+     "sha256": "18907e24f8cbd0751831eed8d2dd1c2501ed587da6a7451404edf0876aa56150",
+     "bytes": 10736,
+     "durationSec": 0.9395625,
+     "origin": "opengameart",
+     "sourceSha256": "18907e24f8cbd0751831eed8d2dd1c2501ed587da6a7451404edf0876aa56150",
+     "archiveEntry": "Female/you_win.ogg"
+    }
+   ],
+   "derivation": {
+    "windowsPerGroup": 1,
+    "normalized": "mono 16kHz PCM16, window extract, no AGC/noise-reduction/loudness normalization"
+   }
+  },
+  {
+   "sourceGroupId": "G-S10",
+   "assetClass": "speech",
+   "split": "calibration",
+   "sourceFiles": [
+    {
+     "anonFileRef": "G-S10",
+     "sha256": "9e8421f498ec6434a7c3d5101e29960e13301154076b927180a25fb6d6578e26",
+     "bytes": 13055,
+     "durationSec": 1.5341875,
+     "origin": "opengameart",
+     "sourceSha256": "9e8421f498ec6434a7c3d5101e29960e13301154076b927180a25fb6d6578e26",
+     "archiveEntry": "Male/congratulations.ogg"
+    },
+    {
+     "anonFileRef": "G-S10",
+     "sha256": "83666cb88864e7eed60d231d006a4c115a6760cd38367a6636cc8517b20b6f46",
+     "bytes": 7676,
+     "durationSec": 0.65725,
+     "origin": "opengameart",
+     "sourceSha256": "83666cb88864e7eed60d231d006a4c115a6760cd38367a6636cc8517b20b6f46",
+     "archiveEntry": "Male/correct.ogg"
+    },
+    {
+     "anonFileRef": "G-S10",
+     "sha256": "0b0841531f750dd6dcfb40a52eddbe51d0097f4a976a523e559c11a1d48aad6d",
+     "bytes": 9952,
+     "durationSec": 1.078625,
+     "origin": "opengameart",
+     "sourceSha256": "0b0841531f750dd6dcfb40a52eddbe51d0097f4a976a523e559c11a1d48aad6d",
+     "archiveEntry": "Male/final_round.ogg"
+    },
+    {
+     "anonFileRef": "G-S10",
+     "sha256": "cfa5557052e6ee604fe53925ef79edc2901f7c8288f51a7429b1cabab4da311d",
+     "bytes": 11850,
+     "durationSec": 1.3783125,
+     "origin": "opengameart",
+     "sourceSha256": "cfa5557052e6ee604fe53925ef79edc2901f7c8288f51a7429b1cabab4da311d",
+     "archiveEntry": "Male/game_over.ogg"
+    },
+    {
+     "anonFileRef": "G-S10",
+     "sha256": "35c7b85d74935a2718e067ba26cdddbb114ccea23fa7253ad2586a9065f1bec1",
+     "bytes": 7537,
+     "durationSec": 0.6509375,
+     "origin": "opengameart",
+     "sourceSha256": "35c7b85d74935a2718e067ba26cdddbb114ccea23fa7253ad2586a9065f1bec1",
+     "archiveEntry": "Male/go.ogg"
+    },
+    {
+     "anonFileRef": "G-S10",
+     "sha256": "f5b03e3c048fa951ab41be56b4441e3714c44e98e3f33327a065692c1e8c9411",
+     "bytes": 7779,
+     "durationSec": 0.6763125,
+     "origin": "opengameart",
+     "sourceSha256": "f5b03e3c048fa951ab41be56b4441e3714c44e98e3f33327a065692c1e8c9411",
+     "archiveEntry": "Male/hurry_up.ogg"
+    },
+    {
+     "anonFileRef": "G-S10",
+     "sha256": "50f77ed116d64f01ce96f0da085f6018333f08b4ec91e7acd6ac5721c22e6685",
+     "bytes": 10072,
+     "durationSec": 1.0495625,
+     "origin": "opengameart",
+     "sourceSha256": "50f77ed116d64f01ce96f0da085f6018333f08b4ec91e7acd6ac5721c22e6685",
+     "archiveEntry": "Male/its_a_tie.ogg"
+    },
+    {
+     "anonFileRef": "G-S10",
+     "sha256": "5525dadb547b1a7028399195073357321fe61e6e49dc8c8cccc53a7e00afe99e",
+     "bytes": 7821,
+     "durationSec": 0.7435625,
+     "origin": "opengameart",
+     "sourceSha256": "5525dadb547b1a7028399195073357321fe61e6e49dc8c8cccc53a7e00afe99e",
+     "archiveEntry": "Male/level.ogg"
+    },
+    {
+     "anonFileRef": "G-S10",
+     "sha256": "a8f24cc9397f943d5c16244bac4f79338355f620a66b7c41088c0c46017779eb",
+     "bytes": 8599,
+     "durationSec": 0.811125,
+     "origin": "opengameart",
+     "sourceSha256": "a8f24cc9397f943d5c16244bac4f79338355f620a66b7c41088c0c46017779eb",
+     "archiveEntry": "Male/level_up.ogg"
+    },
+    {
+     "anonFileRef": "G-S10",
+     "sha256": "e6afa79a7e648291280d57454d7d09091c5a5af8b5865c9087bac233c567adb0",
+     "bytes": 11493,
+     "durationSec": 1.262625,
+     "origin": "opengameart",
+     "sourceSha256": "e6afa79a7e648291280d57454d7d09091c5a5af8b5865c9087bac233c567adb0",
+     "archiveEntry": "Male/mission_completed.ogg"
+    },
+    {
+     "anonFileRef": "G-S10",
+     "sha256": "294f2ae0df520a5e669bd2c4b5e070c457a05a2593bf60aa56a6f9d793a8f105",
+     "bytes": 10178,
+     "durationSec": 1.1071875,
+     "origin": "opengameart",
+     "sourceSha256": "294f2ae0df520a5e669bd2c4b5e070c457a05a2593bf60aa56a6f9d793a8f105",
+     "archiveEntry": "Male/mission_failed.ogg"
+    },
+    {
+     "anonFileRef": "G-S10",
+     "sha256": "ec6af44ac1ed9af043ce3b460ebf31fcf0f7ee88d296d21c94794439f1ef2080",
+     "bytes": 10900,
+     "durationSec": 1.2319375,
+     "origin": "opengameart",
+     "sourceSha256": "ec6af44ac1ed9af043ce3b460ebf31fcf0f7ee88d296d21c94794439f1ef2080",
+     "archiveEntry": "Male/new_highscore.ogg"
+    },
+    {
+     "anonFileRef": "G-S10",
+     "sha256": "4c3f12a825d6f656c54aff93af25e9d6b63287a47821865a20c7ca638776a9c4",
+     "bytes": 12594,
+     "durationSec": 1.424625,
+     "origin": "opengameart",
+     "sourceSha256": "4c3f12a825d6f656c54aff93af25e9d6b63287a47821865a20c7ca638776a9c4",
+     "archiveEntry": "Male/objective_achieved.ogg"
+    },
+    {
+     "anonFileRef": "G-S10",
+     "sha256": "49ae4c253ec3ee63c26015959031eee8dd771c1c1ae4913a05ebf7d8fc2ac2e0",
+     "bytes": 8472,
+     "durationSec": 0.7973125,
+     "origin": "opengameart",
+     "sourceSha256": "49ae4c253ec3ee63c26015959031eee8dd771c1c1ae4913a05ebf7d8fc2ac2e0",
+     "archiveEntry": "Male/power_up.ogg"
+    },
+    {
+     "anonFileRef": "G-S10",
+     "sha256": "64e189a22bcf6768a46d34bdade886e7698502d1e2864a9407c29638199c5f1c",
+     "bytes": 7644,
+     "durationSec": 0.687625,
+     "origin": "opengameart",
+     "sourceSha256": "64e189a22bcf6768a46d34bdade886e7698502d1e2864a9407c29638199c5f1c",
+     "archiveEntry": "Male/ready.ogg"
+    },
+    {
+     "anonFileRef": "G-S10",
+     "sha256": "8af1256ac2ab1a917e71a60c7593ef6b2b59b789a2d021de5df6e1e86d060e5c",
+     "bytes": 7918,
+     "durationSec": 0.7400625,
+     "origin": "opengameart",
+     "sourceSha256": "8af1256ac2ab1a917e71a60c7593ef6b2b59b789a2d021de5df6e1e86d060e5c",
+     "archiveEntry": "Male/round.ogg"
+    },
+    {
+     "anonFileRef": "G-S10",
+     "sha256": "bf1995b0ea70de3c8c1c3a64e52abc9d841f13f614e93b6a79406ad94752baca",
+     "bytes": 7085,
+     "durationSec": 0.5423125,
+     "origin": "opengameart",
+     "sourceSha256": "bf1995b0ea70de3c8c1c3a64e52abc9d841f13f614e93b6a79406ad94752baca",
+     "archiveEntry": "Male/set.ogg"
+    },
+    {
+     "anonFileRef": "G-S10",
+     "sha256": "4dec7ee8c5d797fd5ef80ce43445ecca13457ce14a9802b3452826d771850b6f",
+     "bytes": 9289,
+     "durationSec": 0.9523125,
+     "origin": "opengameart",
+     "sourceSha256": "4dec7ee8c5d797fd5ef80ce43445ecca13457ce14a9802b3452826d771850b6f",
+     "archiveEntry": "Male/time_over.ogg"
+    },
+    {
+     "anonFileRef": "G-S10",
+     "sha256": "6544b106f384eea4dd4c3e885b708c0b2781311381db317527d47118ed15a0c0",
+     "bytes": 11538,
+     "durationSec": 1.3690625,
+     "origin": "opengameart",
+     "sourceSha256": "6544b106f384eea4dd4c3e885b708c0b2781311381db317527d47118ed15a0c0",
+     "archiveEntry": "Male/you_lose.ogg"
+    },
+    {
+     "anonFileRef": "G-S10",
+     "sha256": "21ee1909734144ee0ad29fbdf8eda5c06fd360862f46ab89234d2d23af3fdead",
+     "bytes": 9533,
+     "durationSec": 1.00775,
+     "origin": "opengameart",
+     "sourceSha256": "21ee1909734144ee0ad29fbdf8eda5c06fd360862f46ab89234d2d23af3fdead",
+     "archiveEntry": "Male/you_win.ogg"
+    }
+   ],
+   "derivation": {
+    "windowsPerGroup": 1,
+    "normalized": "mono 16kHz PCM16, window extract, no AGC/noise-reduction/loudness normalization"
+   }
+  },
+  {
+   "sourceGroupId": "G-S11",
+   "assetClass": "speech",
+   "split": "test",
+   "sourceFiles": [
+    {
+     "anonFileRef": "G-S11",
+     "sha256": "500cf041bbd73ed7088d7c9ec0f5015e24e8aded7772bdd10f3be5bf9ac97dcd",
+     "bytes": 113178,
+     "durationSec": 0.6406875,
+     "origin": "opengameart",
+     "sourceSha256": "500cf041bbd73ed7088d7c9ec0f5015e24e8aded7772bdd10f3be5bf9ac97dcd",
+     "archiveEntry": "RPG Voice Starter Pack/Type 1/aqua.wav"
+    },
+    {
+     "anonFileRef": "G-S11",
+     "sha256": "38e077d2d80c90145e8bac00570de801c16740bb1491c99de97bfe4383b5f77f",
+     "bytes": 64574,
+     "durationSec": 0.365125,
+     "origin": "opengameart",
+     "sourceSha256": "38e077d2d80c90145e8bac00570de801c16740bb1491c99de97bfe4383b5f77f",
+     "archiveEntry": "RPG Voice Starter Pack/Type 1/attack1.wav"
+    },
+    {
+     "anonFileRef": "G-S11",
+     "sha256": "69a216663bf891596edc19adf7f9c69fe08610c310a5634123beeeac5f9f24fa",
+     "bytes": 71866,
+     "durationSec": 0.4065,
+     "origin": "opengameart",
+     "sourceSha256": "69a216663bf891596edc19adf7f9c69fe08610c310a5634123beeeac5f9f24fa",
+     "archiveEntry": "RPG Voice Starter Pack/Type 1/attack2.wav"
+    },
+    {
+     "anonFileRef": "G-S11",
+     "sha256": "4d1056bcebd93b8d7d2b849e94716d9275d4340d930cf7815339758bcca172c0",
+     "bytes": 71866,
+     "durationSec": 0.4065,
+     "origin": "opengameart",
+     "sourceSha256": "4d1056bcebd93b8d7d2b849e94716d9275d4340d930cf7815339758bcca172c0",
+     "archiveEntry": "RPG Voice Starter Pack/Type 1/attack3.wav"
+    },
+    {
+     "anonFileRef": "G-S11",
+     "sha256": "258bd9659eeda3ae26bae56e4c7c14ee69c05ae45ca196bfe52e2660bd6bd9ea",
+     "bytes": 137494,
+     "durationSec": 0.7785,
+     "origin": "opengameart",
+     "sourceSha256": "258bd9659eeda3ae26bae56e4c7c14ee69c05ae45ca196bfe52e2660bd6bd9ea",
+     "archiveEntry": "RPG Voice Starter Pack/Type 1/blizzard.wav"
+    },
+    {
+     "anonFileRef": "G-S11",
+     "sha256": "289c3130ade61bf18bb05edbe59d2f9d1e1a5a55809aa7a645169e9a6dec6fcd",
+     "bytes": 134814,
+     "durationSec": 0.7633125,
+     "origin": "opengameart",
+     "sourceSha256": "289c3130ade61bf18bb05edbe59d2f9d1e1a5a55809aa7a645169e9a6dec6fcd",
+     "archiveEntry": "RPG Voice Starter Pack/Type 1/bubbles.wav"
+    },
+    {
+     "anonFileRef": "G-S11",
+     "sha256": "6b3ed43e000d4f4269cffca301cce42036e2b23a2b93f7cd4351224446b3df5d",
+     "bytes": 98838,
+     "durationSec": 0.559375,
+     "origin": "opengameart",
+     "sourceSha256": "6b3ed43e000d4f4269cffca301cce42036e2b23a2b93f7cd4351224446b3df5d",
+     "archiveEntry": "RPG Voice Starter Pack/Type 1/burn.wav"
+    },
+    {
+     "anonFileRef": "G-S11",
+     "sha256": "b08ec27794f24a992e086af60a7dff3f5d1b463a89f671a50d42ab3ed3fe38b1",
+     "bytes": 205066,
+     "durationSec": 1.1615,
+     "origin": "opengameart",
+     "sourceSha256": "b08ec27794f24a992e086af60a7dff3f5d1b463a89f671a50d42ab3ed3fe38b1",
+     "archiveEntry": "RPG Voice Starter Pack/Type 1/corruption.wav"
+    },
+    {
+     "anonFileRef": "G-S11",
+     "sha256": "5a7a51e5619752009447ca18ea5fb8ebac928b17ddab701ff58f26fc3eb7c569",
+     "bytes": 100542,
+     "durationSec": 0.5690625,
+     "origin": "opengameart",
+     "sourceSha256": "5a7a51e5619752009447ca18ea5fb8ebac928b17ddab701ff58f26fc3eb7c569",
+     "archiveEntry": "RPG Voice Starter Pack/Type 1/cure.wav"
+    },
+    {
+     "anonFileRef": "G-S11",
+     "sha256": "ef47cd96053d949ff6de668655041fe37f86c8f4938731132ca2c1de3521cee3",
+     "bytes": 93738,
+     "durationSec": 0.5304375,
+     "origin": "opengameart",
+     "sourceSha256": "ef47cd96053d949ff6de668655041fe37f86c8f4938731132ca2c1de3521cee3",
+     "archiveEntry": "RPG Voice Starter Pack/Type 1/curse.wav"
+    },
+    {
+     "anonFileRef": "G-S11",
+     "sha256": "99e4569cc31f0d38f867152f71fb5392e313e1c29e4be97b02546969847d1174",
+     "bytes": 179730,
+     "durationSec": 1.0179375,
+     "origin": "opengameart",
+     "sourceSha256": "99e4569cc31f0d38f867152f71fb5392e313e1c29e4be97b02546969847d1174",
+     "archiveEntry": "RPG Voice Starter Pack/Type 1/cyclone.wav"
+    },
+    {
+     "anonFileRef": "G-S11",
+     "sha256": "b3e564ac29084630da9483747bc75baba8bd1fdf9bc9f594d67416ac147475d2",
+     "bytes": 50728,
+     "durationSec": 0.286625,
+     "origin": "opengameart",
+     "sourceSha256": "b3e564ac29084630da9483747bc75baba8bd1fdf9bc9f594d67416ac147475d2",
+     "archiveEntry": "RPG Voice Starter Pack/Type 1/damaged1.wav"
+    },
+    {
+     "anonFileRef": "G-S11",
+     "sha256": "8bea91683584bdf496062be02dc847630b5bf1a77d124c618a442484eb8edbd9",
+     "bytes": 67984,
+     "durationSec": 0.3844375,
+     "origin": "opengameart",
+     "sourceSha256": "8bea91683584bdf496062be02dc847630b5bf1a77d124c618a442484eb8edbd9",
+     "archiveEntry": "RPG Voice Starter Pack/Type 1/damaged2.wav"
+    },
+    {
+     "anonFileRef": "G-S11",
+     "sha256": "a51edde4798a5e472127a683981277723704db90079d2296f6451c594d2efd3b",
+     "bytes": 57044,
+     "durationSec": 0.3224375,
+     "origin": "opengameart",
+     "sourceSha256": "a51edde4798a5e472127a683981277723704db90079d2296f6451c594d2efd3b",
+     "archiveEntry": "RPG Voice Starter Pack/Type 1/damaged3.wav"
+    },
+    {
+     "anonFileRef": "G-S11",
+     "sha256": "a87d0b3020ccd014db175db0c21d5fe3f874d966cb3a3df139561b7fde9c4aab",
+     "bytes": 119016,
+     "durationSec": 0.67375,
+     "origin": "opengameart",
+     "sourceSha256": "a87d0b3020ccd014db175db0c21d5fe3f874d966cb3a3df139561b7fde9c4aab",
+     "archiveEntry": "RPG Voice Starter Pack/Type 1/fire.wav"
+    },
+    {
+     "anonFileRef": "G-S11",
+     "sha256": "4c71c24a75328d9cc791a5ac1a3aa442af26bb883721ff16269765f3354d0e73",
+     "bytes": 108324,
+     "durationSec": 0.613125,
+     "origin": "opengameart",
+     "sourceSha256": "4c71c24a75328d9cc791a5ac1a3aa442af26bb883721ff16269765f3354d0e73",
+     "archiveEntry": "RPG Voice Starter Pack/Type 1/freeze.wav"
+    },
+    {
+     "anonFileRef": "G-S11",
+     "sha256": "569974d43a9dc517193ab2ef6b448529987189d41003fd40db30b8464d2d9450",
+     "bytes": 106132,
+     "durationSec": 0.60075,
+     "origin": "opengameart",
+     "sourceSha256": "569974d43a9dc517193ab2ef6b448529987189d41003fd40db30b8464d2d9450",
+     "archiveEntry": "RPG Voice Starter Pack/Type 1/heal.wav"
+    },
+    {
+     "anonFileRef": "G-S11",
+     "sha256": "58d6e2549bb5686d8a26fc9c9c5b419246eb453a5efb3a747991875dd902eb97",
+     "bytes": 117806,
+     "durationSec": 0.666875,
+     "origin": "opengameart",
+     "sourceSha256": "58d6e2549bb5686d8a26fc9c9c5b419246eb453a5efb3a747991875dd902eb97",
+     "archiveEntry": "RPG Voice Starter Pack/Type 1/healed1.wav"
+    }
+   ],
+   "derivation": {
+    "windowsPerGroup": 1,
+    "normalized": "mono 16kHz PCM16, window extract, no AGC/noise-reduction/loudness normalization"
+   }
+  },
+  {
+   "sourceGroupId": "G-MU04",
+   "assetClass": "music",
+   "split": "calibration",
+   "sourceFiles": [
+    {
+     "anonFileRef": "G-MU04",
+     "sha256": "42349d7c615fe947866100a90289d61a1e64620e11f2d041b37166eaaa4e5840",
+     "bytes": 534852,
+     "durationSec": 49.56,
+     "origin": "opengameart",
+     "sourceSha256": "42349d7c615fe947866100a90289d61a1e64620e11f2d041b37166eaaa4e5840"
+    }
+   ],
+   "derivation": {
+    "windowsPerGroup": 2,
+    "normalized": "mono 16kHz PCM16, window extract, no AGC/noise-reduction/loudness normalization"
+   }
+  },
+  {
+   "sourceGroupId": "G-MU05",
+   "assetClass": "music",
+   "split": "calibration",
+   "sourceFiles": [
+    {
+     "anonFileRef": "G-MU05",
+     "sha256": "9b83b4c7e86ade6aeeffa71e2d928c3d84be30802c239151eaae7365f12d9151",
+     "bytes": 466283,
+     "durationSec": 42.91,
+     "origin": "opengameart",
+     "sourceSha256": "9b83b4c7e86ade6aeeffa71e2d928c3d84be30802c239151eaae7365f12d9151"
+    }
+   ],
+   "derivation": {
+    "windowsPerGroup": 2,
+    "normalized": "mono 16kHz PCM16, window extract, no AGC/noise-reduction/loudness normalization"
+   }
+  },
+  {
+   "sourceGroupId": "G-MU06",
+   "assetClass": "music",
+   "split": "calibration",
+   "sourceFiles": [
+    {
+     "anonFileRef": "G-MU06",
+     "sha256": "1697fa1b7ed6f3fe1eca4daa4f9d1a2eb3db8fe40a0f3c283529ab47e57b5b38",
+     "bytes": 6604773,
+     "durationSec": 164.95,
+     "origin": "opengameart",
+     "sourceSha256": "1697fa1b7ed6f3fe1eca4daa4f9d1a2eb3db8fe40a0f3c283529ab47e57b5b38"
+    }
+   ],
+   "derivation": {
+    "windowsPerGroup": 3,
+    "normalized": "mono 16kHz PCM16, window extract, no AGC/noise-reduction/loudness normalization"
+   }
+  },
+  {
+   "sourceGroupId": "G-MU07",
+   "assetClass": "music",
+   "split": "calibration",
+   "sourceFiles": [
+    {
+     "anonFileRef": "G-MU07",
+     "sha256": "18da6d6c4492d744f5ebde5bb128a636770df4197d2d4a0b5e8d65df6e27f57b",
+     "bytes": 1202848,
+     "durationSec": 206,
+     "origin": "opengameart",
+     "sourceSha256": "18da6d6c4492d744f5ebde5bb128a636770df4197d2d4a0b5e8d65df6e27f57b"
+    }
+   ],
+   "derivation": {
+    "windowsPerGroup": 3,
+    "normalized": "mono 16kHz PCM16, window extract, no AGC/noise-reduction/loudness normalization"
+   }
+  },
+  {
+   "sourceGroupId": "G-MU08",
+   "assetClass": "music",
+   "split": "calibration",
+   "sourceFiles": [
+    {
+     "anonFileRef": "G-MU08",
+     "sha256": "6280cf2a20c9d941ddb012656143c53044f32bed54c2a0d1411a3fdfbbbcad6d",
+     "bytes": 4910368,
+     "durationSec": 27.84,
+     "origin": "opengameart",
+     "sourceSha256": "6280cf2a20c9d941ddb012656143c53044f32bed54c2a0d1411a3fdfbbbcad6d"
+    }
+   ],
+   "derivation": {
+    "windowsPerGroup": 2,
+    "normalized": "mono 16kHz PCM16, window extract, no AGC/noise-reduction/loudness normalization"
+   }
+  },
+  {
+   "sourceGroupId": "G-MU09",
+   "assetClass": "music",
+   "split": "test",
+   "sourceFiles": [
+    {
+     "anonFileRef": "G-MU09",
+     "sha256": "0ee835fd279ac5fa15f9346744cbafc2ba800c1c0671b78ca9abe2b4353402f7",
+     "bytes": 1196325,
+     "durationSec": 59.61,
+     "origin": "opengameart",
+     "sourceSha256": "0ee835fd279ac5fa15f9346744cbafc2ba800c1c0671b78ca9abe2b4353402f7"
+    }
+   ],
+   "derivation": {
+    "windowsPerGroup": 2,
+    "normalized": "mono 16kHz PCM16, window extract, no AGC/noise-reduction/loudness normalization"
+   }
+  },
+  {
+   "sourceGroupId": "G-MU10",
+   "assetClass": "music",
+   "split": "test",
+   "sourceFiles": [
+    {
+     "anonFileRef": "G-MU10",
+     "sha256": "103a7032a49be7e8399c5cb771f7759eac9ac1a0d2bf227f41fff42ad8d78194",
+     "bytes": 3385581,
+     "durationSec": 84.64,
+     "origin": "opengameart",
+     "sourceSha256": "103a7032a49be7e8399c5cb771f7759eac9ac1a0d2bf227f41fff42ad8d78194"
+    }
+   ],
+   "derivation": {
+    "windowsPerGroup": 3,
+    "normalized": "mono 16kHz PCM16, window extract, no AGC/noise-reduction/loudness normalization"
+   }
+  },
+  {
+   "sourceGroupId": "G-MU11",
+   "assetClass": "music",
+   "split": "test",
+   "sourceFiles": [
+    {
+     "anonFileRef": "G-MU11",
+     "sha256": "5d361c0b2034112c51779ed31e1743718743d4ec9d710a08fc8347d334c7f7e2",
+     "bytes": 1846892,
+     "durationSec": 99,
+     "origin": "opengameart",
+     "sourceSha256": "5d361c0b2034112c51779ed31e1743718743d4ec9d710a08fc8347d334c7f7e2"
+    }
+   ],
+   "derivation": {
+    "windowsPerGroup": 2,
+    "normalized": "mono 16kHz PCM16, window extract, no AGC/noise-reduction/loudness normalization"
+   }
+  }
+ ]
+}

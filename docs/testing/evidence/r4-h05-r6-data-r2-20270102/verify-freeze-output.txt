@@ -1,0 +1,5 @@
+inputs: 227 truth: 227 groups: 64 bySplit: {"calibration":101,"test":126}
+groupsByClass: {"rain":{"calibration":6,"test":11},"water":{"calibration":7,"test":8},"speech":{"calibration":3,"test":4},"mechanical":{"calibration":4,"test":4},"music":{"calibration":6,"test":5},"wind":{"calibration":2,"test":2},"other":{"calibration":1,"test":1}}
+base: 101 inputs / 19 groups preserved byte-identical (missing=0, changed=0, groupMissing=0, groupChanged=0)
+info: base inputs already at full scale in v1 (unchanged, not re-derived): 25; duplicate hashes entirely within unchanged v1 base (known v1 defect, unchanged): 1; new-input issues: 0 clipping
+ALL CHECKS PASS

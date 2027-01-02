@@ -1,0 +1,82 @@
+{
+ "schema": "h05-r6-data.freeze.v2",
+ "frozenAt": "2027-01-02T04:50:12.498Z",
+ "seed": "h05-r6-data-v2",
+ "baseRef": {
+  "commit": "dbfd282b531c76f2461cf20a946e9ee14f59c155",
+  "freezeSha256": "d1157b7e83fb4245786d1045a86c463eb82c57f83b72b3e68716334232dfb6e8",
+  "counts": {
+   "sourceGroups": 19,
+   "derivedInputs": 101,
+   "controlledMixes": 54,
+   "realSourceDerived": 47,
+   "synthetic": 5
+  }
+ },
+ "counts": {
+  "sourceGroups": 64,
+  "addedSourceGroups": 45,
+  "derivedInputs": 227,
+  "addedDerivedInputs": 126,
+  "addedRealSourceDerived": 94,
+  "addedControlledMixes": 32,
+  "controlledMixes": 86,
+  "realSourceDerived": 141,
+  "synthetic": 5,
+  "bySplit": {
+   "calibration": 101,
+   "test": 126
+  },
+  "byClass": {
+   "rain": {
+    "calibration": 6,
+    "test": 11,
+    "total": 17
+   },
+   "water": {
+    "calibration": 7,
+    "test": 8,
+    "total": 15
+   },
+   "speech": {
+    "calibration": 3,
+    "test": 4,
+    "total": 7
+   },
+   "mechanical": {
+    "calibration": 4,
+    "test": 4,
+    "total": 8
+   },
+   "music": {
+    "calibration": 6,
+    "test": 5,
+    "total": 11
+   },
+   "wind": {
+    "calibration": 2,
+    "test": 2,
+    "total": 4
+   },
+   "other": {
+    "calibration": 1,
+    "test": 1,
+    "total": 2
+   }
+  }
+ },
+ "manifests": {
+  "groupManifest": "12d85e6bccd33c77d1a859af2d89beb26e0bcc6f0b96f6918361042edd25f32c",
+  "blindInputs": "bc618c3f05b510fc177c0523e485089170dfb2fb35fe3b42a181c542b5a18e4b",
+  "blindTruth": "ffb4b451fe5519250bf815ea725c3e2fa7d03f5bc3a1a6242101867f2ae0d172",
+  "licenseLedger": "a730a515da6d24dfa5fdacd6f3a6c2173b7d9fb39843e8f5b72aa57bd8ee0f56"
+ },
+ "rules": [
+  "base freeze preserved byte-identically (19 groups / 101 inputs / 54 mixes)",
+  "no same sourceGroup / lineage across calibration and test",
+  "same author/session/collection (lineage domain) confined to one split",
+  "music rights: public domain or CC0 only (composition + recording)",
+  "non-music: explicit free licenses permitting test use (CC0 / CC BY / CC BY-SA / PD US Gov)",
+  "truth separated from machine inputs; labels pending two-listener human review; uncertain kept uncertain"
+ ]
+}
