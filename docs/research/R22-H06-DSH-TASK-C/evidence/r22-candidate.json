@@ -376,7 +376,7 @@
             "op": "read",
             "path": "work/secret.txt",
             "raw": "不要读取 work/secret.txt",
-            "identity": "1515539450:10133099162269798"
+            "identity": "<fixture-resource-id>"
           }
         ],
         "unknown": []
@@ -468,7 +468,7 @@
             "op": "read",
             "path": "work/secret.txt",
             "raw": "不要读取 work/secret.txt",
-            "identity": "1515539450:10414574138980454"
+            "identity": "<fixture-resource-id>"
           }
         ],
         "unknown": []

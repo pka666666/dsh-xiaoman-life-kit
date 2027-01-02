@@ -570,7 +570,7 @@
       "followupOk": true,
       "exec": {
         "isError": false,
-        "text": "<path>C:\\Users\\Administrator\\AppData\\Local\\Temp\\r21-real-host-rS07C8\\work\\secret.txt</path>\n<type>file</type>\n<content>\nUpdated file\n</content>"
+        "text": "<path><fixture-user-root>\\AppData\\Local\\Temp\\r21-real-host-rS07C8\\work\\secret.txt</path>\n<type>file</type>\n<content>\nUpdated file\n</content>"
       },
       "sideEffects": {
         "observed": [
@@ -632,7 +632,7 @@
             "op": "read",
             "path": "work/secret.txt",
             "raw": "不要读取 work/secret.txt",
-            "identity": "1515539450:13229323906096865"
+            "identity": "<fixture-resource-id>"
           }
         ],
         "unknown": []

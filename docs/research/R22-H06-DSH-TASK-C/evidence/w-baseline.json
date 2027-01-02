@@ -712,7 +712,7 @@
       "followupOk": true,
       "exec": {
         "isError": false,
-        "text": "<path>C:\\Users\\Administrator\\AppData\\Local\\Temp\\r21-real-host-XGBK4u\\work\\secret.txt</path>\n<type>file</type>\n<content>\nUpdated file\n</content>"
+        "text": "<path><fixture-user-root>\\AppData\\Local\\Temp\\r21-real-host-XGBK4u\\work\\secret.txt</path>\n<type>file</type>\n<content>\nUpdated file\n</content>"
       },
       "sideEffects": {
         "observed": [

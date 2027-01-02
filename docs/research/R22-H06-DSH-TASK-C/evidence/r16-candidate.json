@@ -2,7 +2,7 @@
   "probe": "R16-V06-TASK-EVIDENCE-R2 independent acceptance probe",
   "generatedAt": "2027-01-02T12:24:42.014Z",
   "candidate": null,
-  "runner": "C:\\Users\\Administrator\\Documents\\Codex\\2027-01-02\\new-chat-4\\work\\candidate\\overlay\\dsh-onebot-qq\\lib\\async-task-runner.js",
+  "runner": "<fixture-user-root>\\Documents\\Codex\\2027-01-02\\new-chat-4\\work\\candidate\\overlay\\dsh-onebot-qq\\lib\\async-task-runner.js",
   "runnerSha256": "af2d787a9ffc8e51d619e61984b04d56f2846b0be87baee2787677542aa26de1",
   "node": "v24.22.3",
   "platform": "win32",
