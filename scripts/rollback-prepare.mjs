@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// 小满 · 主动分享安全回退准备工具（R4-H08-G3-R3 建立，R4-H08-G3-R4/R5 完善；独立运维脚本，不随发行包分发）
+// 小满 · 主动分享安全回退准备工具（R4-H08-G3-R3 建立，R4-H08-G3-R4/R5/R6 完善；独立运维脚本，不随发行包分发）
 //
 // 所有者批准的流程：
 //   停止新动作 → 创建快照 → 迁移旧状态并保留 held → 核对全部已发起的在途动作 → 风险扫描
@@ -63,6 +63,8 @@ export const ROLLBACK_GATE_TRIGGERS = Object.freeze({
 // 回退周期标识（写在本库 meta；先绑定周期再拍快照，快照内嵌同一周期标识用于校验）。
 export const ROLLBACK_CYCLE_KEY = 'outbox.rollbackCycle'
 // R5：prepare 校验标记（授权绑定活动周期与快照）、当前周期快照绑定、无闸门窗口标记。
+// R6：无闸门窗口一经登记就在同一事务清除 prepare 校验标记与快照绑定；标记未清除前 authorize 一律拒绝，
+// 已授权状态也不能让 prepare 返回 noop——必须完整重新校验成功并清除标记后才可重新授权。
 export const ROLLBACK_PREPARED_KEY = 'outbox.rollbackPrepared'
 export const ROLLBACK_SNAPSHOT_KEY = 'outbox.rollbackSnapshot'
 export const ROLLBACK_UNPROTECTED_KEY = 'outbox.rollbackUnprotectedWindow'
@@ -748,6 +750,31 @@ function abortRollbackCycle(file) {
 }
 
 /**
+ * R6：存在无闸门窗口标记时，重新 prepare 之前先在单一写事务内收紧：
+ * 保留窗口标记（直到完整重新校验成功才由 armRollbackGate(revalidated) 清除），
+ * 清除旧 prepare 校验标记/快照绑定使旧资格彻底失效，并恢复未授权闸门，保证重新校验期间
+ * 旧版对 outbox 的写入仍被 SQLite 触发器拒绝。任何失败整体回滚并如实抛出。
+ */
+function tightenStaleAuthorizationForPrepare(file, initialRisk) {
+  try {
+    withDb(file, { timeout: 5000 }, db => {
+      db.exec('BEGIN IMMEDIATE')
+      try {
+        metaPut(db, ROLLBACK_UNPROTECTED_KEY, '1')
+        metaDelete(db, [ROLLBACK_PREPARED_KEY, ROLLBACK_SNAPSHOT_KEY])
+        metaPut(db, ROLLBACK_GATE_KEYS.authorized, '0')
+        armGateOn(db)
+        db.exec('COMMIT')
+      } catch (error) { try { db.exec('ROLLBACK') } catch { /* ignore */ } throw error }
+    })
+  } catch (error) {
+    if (error instanceof RollbackError) throw error
+    const stillProtected = Boolean(initialRisk?.gateArmed && initialRisk?.rollbackAuthorized === false && initialRisk?.gateTriggers?.present && initialRisk?.gateTriggers?.valid)
+    throw new RollbackError('gate', '无闸门窗口后重新校验前收紧事务失败（已整体回滚，未进入快照/迁移，不交接执行权；' + (stillProtected ? '库仍为武装未授权，旧版写入仍被拒绝' : '旧授权状态未能撤销，必须立即实际停止全部旧版并人工处理') + '）: ' + (error?.message || String(error)), { requiresFreshPrepare: true, failClosed: stillProtected, requiresManualStop: !stillProtected })
+  }
+}
+
+/**
  * 回退准备：停写探测（只证明瞬时写锁）→ 绑定/复用回退周期 → 快照（同周期复用，新周期新拍）
  * → 停写窗口检查（快照前/迁移前版本痕迹/结算后/装闸门后检测协议外写入）→ v3 迁移（保留 held）→ 在途结算
  * （已发起→unknown；未发起→安全退避）→ 风险扫描（不通过则中止）→ 武装 SQLite 闸门（未授权）并写入校验标记。
@@ -760,9 +787,11 @@ export function prepareRollback(file, { backupDir, backupFile, now = () => Date.
   const t = nowMs(now)
   let initialRisk
   try { initialRisk = riskScan(file) } catch (error) { if (error instanceof RollbackError) throw error; throw new RollbackError('input', error?.message || String(error)) }
-  if (initialRisk.rollbackAuthorized) {
+  if (initialRisk.rollbackAuthorized && !initialRisk.unprotectedWindow) {
     return { ok: true, action: 'noop-already-authorized', file, alreadyAuthorized: true, snapshot: null, settlement: null, migration: null, risk: initialRisk, stopWrite: null, cycle: null }
   }
+  // R6：已授权但遗留无闸门窗口标记时不得 noop 绕过重新校验：先撤销旧授权并恢复未授权闸门保护。
+  if (initialRisk.unprotectedWindow) tightenStaleAuthorizationForPrepare(file, initialRisk)
   const preStopState = readLogicalStateFile(file)
   const stopCheck = checkWriteStop(file, { timeout })
   const snapshot = snapshotDatabase(file, backupFile || defaultSnapshotPath(file, backupDir), { budget })
@@ -883,7 +912,7 @@ export function authorizeRollback(file) {
       db.exec('BEGIN IMMEDIATE')
       try {
         const risk = riskScanOn(db)
-        if (risk.rollbackAuthorized) {
+        if (risk.rollbackAuthorized && !risk.unprotectedWindow) {
           result = { ok: true, action: 'already-authorized', file, alreadyAuthorized: true, risk }
           db.exec('COMMIT')
           return
@@ -895,6 +924,8 @@ export function authorizeRollback(file) {
         const cycle = metaValueOn(db, ROLLBACK_CYCLE_KEY) ?? null
         const marker = preparedMarkerOn(db)
         const bindingBlockers = []
+        // R6：无闸门窗口标记是硬阻断；旧 prepare 资格已失效，必须先完整重新 prepare 清除标记。
+        if (risk.unprotectedWindow) bindingBlockers.push('unprotected-window')
         if (!cycle) bindingBlockers.push('no-active-rollback-cycle')
         if (!marker || marker.invalid === true) bindingBlockers.push('prepare-verification-missing')
         else if (marker.cycle !== cycle) bindingBlockers.push('prepare-verification-cycle-mismatch')
@@ -1070,7 +1101,7 @@ const continuitySummary = c => ({
   seenByOutcome: c.seenByOutcome, quota: c.quota, journals: c.journals,
 })
 
-const UNPROTECTED_WINDOW_NOTE = '本回退周期内曾出现“周期仍活动但闸门不存在”的窗口（独立解除闸门或旧版核对工具崩溃留下），该窗口内的旧版写入无法被事后证明；须重新执行 prepare 校验后才能关闭周期，期间不得启动旧版。'
+const UNPROTECTED_WINDOW_NOTE = '本回退周期内曾出现“周期仍活动但闸门不存在”的窗口（独立解除闸门或旧版核对工具崩溃留下），该窗口内的旧版写入无法被事后证明；旧 prepare 校验资格已失效，须重新执行完整 prepare 校验并清除标记后才能重新授权或关闭周期，期间不得启动旧版。'
 
 /**
  * 旧版停用后的再升级核对（R5：全程不产生已提交的无闸门状态）：
@@ -1121,6 +1152,9 @@ export function reconcileRollback(file, { now = () => Date.now(), warn = () => {
       try {
         if (unprotectedAtEntry) {
           metaPut(db, ROLLBACK_UNPROTECTED_KEY, '1')
+          // R6：同一事务内使旧 prepare 校验资格失效（清除校验标记与快照绑定），
+          // 避免无闸门窗口之后仍保留可被 authorize 复用的绑定。
+          metaDelete(db, [ROLLBACK_PREPARED_KEY, ROLLBACK_SNAPSHOT_KEY])
           armGateOn(db)
         } else if (metaValueOn(db, ROLLBACK_GATE_KEYS.authorized) === '1') {
           db.prepare('UPDATE meta SET value = ? WHERE key = ?').run('0', ROLLBACK_GATE_KEYS.authorized)
@@ -1154,7 +1188,7 @@ export function reconcileRollback(file, { now = () => Date.now(), warn = () => {
       ok: false,
       action: 'unprotected-window',
       file,
-      unprotectedWindow: { detected: true, persistedFlag: riskFinal?.unprotectedWindow === true, gateReArmed: armed, requiresFreshPrepare: true },
+      unprotectedWindow: { detected: true, persistedFlag: riskFinal?.unprotectedWindow === true, preparedInvalidated: true, gateReArmed: armed, requiresFreshPrepare: true },
       gate: { wasArmed: before.gate.armed, wasAuthorized: before.gate.authorized, droppedTriggers: [], removedKeys: [], committed: false, restored: armed },
       gateRestored: armed,
       gateRestoreError: armed ? null : '无闸门窗口已登记但闸门恢复未成功，库仍无闸门保护',

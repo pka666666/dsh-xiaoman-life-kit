@@ -64,13 +64,18 @@ function startPausedChild(file, { action = 'reconcile', stage, backupDir, env = 
   const childEnv = { ...process.env, R5_ACTION: action, R5_DB: file, R5_BACKUP: backupDir || '', R5_PAUSE_STAGE: stage || '', ...env }
   delete childEnv.NODE_TEST_CONTEXT
   const child = spawn(process.execPath, [workerPath], { env: childEnv, stdio: ['ignore', 'pipe', 'pipe'] })
-  const state = { child, out: '', errOut: '', paused: false, exitCode: null }
+  const state = { child, out: '', errOut: '', paused: false, exitCode: null, signal: null }
   child.stdout.on('data', chunk => { state.out += chunk; if (state.out.includes('PAUSED ')) state.paused = true })
   child.stderr.on('data', chunk => { state.errOut += chunk })
-  const exited = new Promise(resolve => { child.on('close', code => { state.exitCode = code; resolve(state) }) })
+  const exited = new Promise(resolve => { child.on('close', (code, signal) => { state.exitCode = code; state.signal = signal; resolve(state) }) })
   return {
-    ...state,
+    child,
     get exited() { return exited },
+    get out() { return state.out },
+    get errOut() { return state.errOut },
+    get paused() { return state.paused },
+    get exitCode() { return state.exitCode },
+    get signal() { return state.signal },
     waitPaused: async () => {
       for (let i = 0; i < 400 && !state.paused; i++) await new Promise(resolve => setTimeout(resolve, 25))
       assert.equal(state.paused, true, '子进程未到达暂停阶段: ' + state.out + state.errOut)
@@ -115,7 +120,10 @@ test('R5-T1 B1 强制结束进程（解除闸门未提交后 / 迁移未提交�
         assert.throws(() => rawOutboxWrite(ctx.file), /locked/i, stage + ': 核对期间其他连接写入被写锁拒绝')
         assert.equal(child.exitCode, null, stage + ': 子进程仍在核对事务内')
       } finally { await child.kill() }
-      assert.notEqual(child.exitCode, 0, stage + ': 子进程被强制结束')
+      // R6：旧断言读取的是 startPausedChild 返回值里恒为 null 的静态副本，恒真而无效；
+      // 现以 close 事件实时回调字段实证子进程确实被 SIGKILL 强制结束（无正常退出码）。
+      assert.equal(child.signal, 'SIGKILL', stage + ': 子进程被 SIGKILL 强制结束')
+      assert.equal(child.exitCode, null, stage + ': 被信号终止不产生正常退出码')
       assertProtectedAfterKill(ctx)
       assert.equal(row(ctx.file, 'p1').state, 'pending', stage + ': 未运行旧版，普通分享保持待发')
       // 重新核对：全部通过，解除闸门与关闭周期在同一事务提交
