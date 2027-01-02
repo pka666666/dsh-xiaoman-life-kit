@@ -328,7 +328,7 @@ index ce63126..ecc510b 100644
                  sendOptions.expectedAccountId = task.accountId;
              const ids = await this.sendToChat(chatId, this._notificationText(task), sendOptions);
 diff --git a/lib/bridge.js b/lib/bridge.js
-index 7a353c5..be4012a 100644
+index 7a353c5..ed38431 100644
 --- a/lib/bridge.js
 +++ b/lib/bridge.js
 @@ -7,7 +7,7 @@
@@ -348,7 +348,7 @@ index 7a353c5..be4012a 100644
  /** T2 (P1): the queue notice sent to a chat when a message arrives while its
   * task is running under the default 'queue' policy — at most ONE per running
   * turn (the flag resets at turn/end) so a burst of queued messages never
-@@ -172,14 +173,27 @@ export class ChatBridge {
+@@ -172,14 +173,31 @@ export class ChatBridge {
      pluginVersion;
      pluginCommit;
      stopping = false;
@@ -367,6 +367,10 @@ index 7a353c5..be4012a 100644
      asyncTasks;
 +    /** R18-D02 Phase A: injected default-off native metering shadow (never own values). */
 +    nativeMeteringShadow = null;
++    /** R20-D02: bounded parent/child metadata for unmapped subagent sessions; hashed rows only. */
++    _sessionParents = new Map();
++    _subagentAgents = new Map();
++    _subagentStreamsByChat = new Map();
      recovery;
      streamEventOff;
      constructor(deps) {
@@ -376,18 +380,19 @@ index 7a353c5..be4012a 100644
          // T4 (PR port 提示词文件/上下文尾巴)：两个新域对象（都不碰网络行为）。
          this.prompts = new PromptLoader({ log: (level, message) => deps.log(level, message) });
          this.tails = new ChatTails({ mediaDir: deps.config.mediaDir, log: (level, message) => deps.log(level, message) });
-@@ -207,6 +221,10 @@ export class ChatBridge {
+@@ -207,6 +225,11 @@ export class ChatBridge {
              log: (level, message) => deps.log(level, message),
              isStopping: () => this.stopping,
              onChatRemoved: chat => {
 +                this.foregroundUsage?.forget(chat.chatId);
 +                try { this.resolvedNativeMeteringShadow()?.forget(chat.chatId); } catch { /* shadow-only */ }
++                try { this._forgetSubagentShadowStreams(chat.chatId); } catch { /* shadow-only */ }
 +                if (chat.chatId.startsWith('private:')) this._qqIngressFence?.forget(chat.chatId.slice(8));
 +                this._disposeOwnerAgreementTool(chat.agent?.ctx);
                  this.stopTyping(chat);
                  // W1/T5: forget the chat's injected round (and its trace mapping).
                  this.deps.config.inject?.clearChat(chat.chatId);
-@@ -393,6 +411,15 @@ export class ChatBridge {
+@@ -393,6 +416,15 @@ export class ChatBridge {
                  maxResultChars: cfg.asyncTasksMaxResultChars,
              },
              getAdminUsers: () => this.deps.policy?.adminUsers ?? [],
@@ -403,7 +408,7 @@ index 7a353c5..be4012a 100644
              launchAgent: task => this.launchTaskAgent(task),
              canNotify: () => this.deps.connection.connected === true,
              getAccountId: () => String(this.deps.connection?.selfId ?? this.deps.config?.botQQ ?? '').trim(),
-@@ -410,6 +437,31 @@ export class ChatBridge {
+@@ -410,6 +442,31 @@ export class ChatBridge {
              },
          });
      }
@@ -435,7 +440,7 @@ index 7a353c5..be4012a 100644
      /** Start listening: wire connection handlers and the session event feed. */
      start() {
          const { connection, ctx: sessionEvents } = this.deps;
-@@ -424,6 +476,7 @@ export class ChatBridge {
+@@ -424,6 +481,7 @@ export class ChatBridge {
          this.sessionFlushOff = sessionEvents.on('session/flush', (session) => {
              void this.onSessionFlush(session);
          });
@@ -443,7 +448,7 @@ index 7a353c5..be4012a 100644
          // 宿主提供的瞬态模型可见文本增量（不是持久会话事件）。处理器内部完全兜底，
          // 订阅不存在也不影响原有 assistant/message 最终回复路径。
          if (typeof sessionEvents.on === 'function')
-@@ -632,7 +685,7 @@ export class ChatBridge {
+@@ -632,7 +690,7 @@ export class ChatBridge {
                  if (disposed || !checkAuthority() || task.status !== 'running' || task.cancelRequested || !text || text.length > 500)
                      return false;
                  await Promise.resolve(agent.followup(createUserMessage({
@@ -452,18 +457,21 @@ index 7a353c5..be4012a 100644
                      source: { kind: 'plugin:dsh-onebot' },
                  })));
                  return true;
-@@ -685,6 +738,10 @@ export class ChatBridge {
+@@ -685,6 +743,13 @@ export class ChatBridge {
      /** Stop everything: dispose agents, save mapping, cancel timers. */
      async stop() {
          this.stopping = true;
 +        this.foregroundUsage?.dispose();
 +        try { this.resolvedNativeMeteringShadow()?.dispose(); } catch { /* shadow-only */ }
++        if (this._sessionParents instanceof Map) this._sessionParents.clear();
++        if (this._subagentAgents instanceof Map) this._subagentAgents.clear();
++        if (this._subagentStreamsByChat instanceof Map) this._subagentStreamsByChat.clear();
 +        this._qqIngressFence?.clear();
 +        this._disposeAllOwnerAgreementTools();
          if (this.sessionEventOff !== undefined) {
              this.sessionEventOff();
              this.sessionEventOff = undefined;
-@@ -702,6 +759,9 @@ export class ChatBridge {
+@@ -702,6 +767,9 @@ export class ChatBridge {
          this.inboundQueue?.stop();
          await this.streamReply?.stop();
          await this.asyncTasks?.stop();
@@ -473,7 +481,7 @@ index 7a353c5..be4012a 100644
          await this.registry.stop();
          // T3 (P2): disarm the deferred silent-wait timers（pending 条目已落盘，
          // 重启后 loadPersisted 恢复跟踪续投）。
-@@ -886,15 +946,21 @@ export class ChatBridge {
+@@ -886,15 +954,21 @@ export class ChatBridge {
       */
      async handleInbound(event, opts = {}) {
          // 小满：主人发来显式纠正/撤回口令（不对/等等/别回/我说错了…）时，取消正在生成的回合并吞掉这条口令。
@@ -500,7 +508,7 @@ index 7a353c5..be4012a 100644
              }
              try {
                  if (this._maybeCancelByCorrection(event))
-@@ -915,7 +981,7 @@ export class ChatBridge {
+@@ -915,7 +989,7 @@ export class ChatBridge {
          if (opts.injected !== true && !currentInjectRound()) {
              markOwnerTransportEvent(event, {
                  ownerId: this.deps.policy?.adminUsers?.map(String).includes(String(event.user_id)) ? String(event.user_id) : '', botId: this.deps.connection?.selfId,
@@ -509,7 +517,7 @@ index 7a353c5..be4012a 100644
              });
          }
          if (this.inboundQueue !== undefined)
-@@ -1024,6 +1090,9 @@ export class ChatBridge {
+@@ -1024,6 +1098,9 @@ export class ChatBridge {
          const final = this.prefixTurn(chatId, text);
          const fallback = this.chats.get(chatId)?.lastNickname ?? '';
          const chat = await this.ensureChat(chatId, nickname ?? fallback);
@@ -519,7 +527,7 @@ index 7a353c5..be4012a 100644
          if (nickname !== undefined && nickname !== '')
              chat.lastNickname = nickname;
          // 是否需要先回一句由主模型根据上下文自行决定：它若决定先说一声，
-@@ -1082,15 +1151,23 @@ export class ChatBridge {
+@@ -1082,15 +1159,23 @@ export class ChatBridge {
                  generation: this.deps.connection?.accountGeneration,
              }) : null;
          if (source && tracker) {
@@ -548,7 +556,7 @@ index 7a353c5..be4012a 100644
          }
          try { chat.agent.followup(hostMessage); }
          catch (error) { tracker?.clear(); throw error; }
-@@ -1764,6 +1841,7 @@ export class ChatBridge {
+@@ -1764,6 +1849,7 @@ export class ChatBridge {
              dshHome: bridge.deps.dshHome,
              // W1/T5: the healthcheck command renders/packs through the bridge.
              healthReport: () => bridge.buildHealthReport(),
@@ -556,10 +564,95 @@ index 7a353c5..be4012a 100644
              // T4 (P3): export takes an optional trigger reference (file-name stamp).
              exportDiagnostics: triggerRef => bridge.exportDiagnosticsPackage(triggerRef),
              // T4 (P3): command-plane failures (/retry) mint an MF- reference through
-@@ -1985,6 +2063,31 @@ export class ChatBridge {
+@@ -1985,6 +2071,116 @@ export class ChatBridge {
              log: (level, message) => this.deps.log(level, message),
          };
      }
++    /** Track trusted session header parent metadata in memory (bounded; never emitted). */
++    _rememberSessionParent(session) {
++        if (!(this._sessionParents instanceof Map)) this._sessionParents = new Map();
++        const id = session && typeof session.id === 'string' ? session.id : null;
++        const header = session && typeof session.header === 'object' && session.header !== null ? session.header : null;
++        if (!id || !header) return;
++        const parent = typeof header.parentSession === 'string' && header.parentSession.length > 0 ? header.parentSession : null;
++        if (parent === null) return;
++        if (!this._sessionParents.has(id) && this._sessionParents.size >= 512) {
++            const oldest = this._sessionParents.keys().next().value;
++            if (oldest !== undefined) this._sessionParents.delete(oldest);
++        }
++        this._sessionParents.set(id, parent);
++    }
++    _isSubagentSession(session) {
++        const header = session && typeof session.header === 'object' && session.header !== null ? session.header : null;
++        if (!header) return false;
++        return header.origin === 'subagent'
++            || (Number.isSafeInteger(header.delegationDepth) && header.delegationDepth > 0);
++    }
++    _parentChatIdForSubagent(session) {
++        const header = session && typeof session.header === 'object' && session.header !== null ? session.header : null;
++        let id = header && typeof header.parentSession === 'string' && header.parentSession.length > 0 ? header.parentSession : null;
++        const seen = new Set();
++        for (let depth = 0; depth < 16 && typeof id === 'string' && id.length > 0 && !seen.has(id); depth += 1) {
++            seen.add(id);
++            const mapped = this.bySession.get(id);
++            if (typeof mapped === 'string') return mapped;
++            id = this._sessionParents instanceof Map ? (this._sessionParents.get(id) ?? null) : null;
++        }
++        return null;
++    }
++    _forgetSubagentShadowStreams(chatId) {
++        const shadow = this.resolvedNativeMeteringShadow();
++        const streams = this._subagentStreamsByChat instanceof Map ? this._subagentStreamsByChat.get(chatId) : undefined;
++        if (!streams) return;
++        for (const key of streams) {
++            try { shadow?.forget?.(key); } catch { /* shadow-only */ }
++            this._subagentAgents.delete(key);
++        }
++        this._subagentStreamsByChat.delete(chatId);
++    }
++    /** R20-D02: route unmapped subagent sessions to their own shadow stream; never into a parent chat stream. */
++    _observeUnmappedSubagentShadow(session, event) {
++        const shadow = this.resolvedNativeMeteringShadow();
++        if (!shadow || typeof shadow.observe !== 'function') return false;
++        if (!session || typeof session.id !== 'string' || session.id.length === 0) return false;
++        if (!this._isSubagentSession(session)) return false;
++        if (!(this._subagentAgents instanceof Map)) this._subagentAgents = new Map();
++        if (!(this._subagentStreamsByChat instanceof Map)) this._subagentStreamsByChat = new Map();
++        const streamKey = 'subagent:' + session.id;
++        const parentChatId = this._parentChatIdForSubagent(session);
++        let agent = this._subagentAgents.get(streamKey);
++        if (!agent) {
++            if (this._subagentAgents.size >= 256) {
++                const oldest = this._subagentAgents.keys().next().value;
++                if (oldest !== undefined) this._subagentAgents.delete(oldest);
++            }
++            agent = { subagent: true };
++            this._subagentAgents.set(streamKey, agent);
++        }
++        if (parentChatId !== null) {
++            let set = this._subagentStreamsByChat.get(parentChatId);
++            if (!set) {
++                if (this._subagentStreamsByChat.size >= 256) {
++                    const oldest = this._subagentStreamsByChat.keys().next().value;
++                    if (oldest !== undefined) this._subagentStreamsByChat.delete(oldest);
++                }
++                set = new Set();
++                this._subagentStreamsByChat.set(parentChatId, set);
++            }
++            set.add(streamKey);
++        }
++        shadow.observe(streamKey, {
++            account: String(this.deps.connection?.selfId ?? ''),
++            generation: this.deps.connection?.accountGeneration,
++            connected: this.deps.connection?.connected === true,
++            session,
++            agent,
++            role: 'subagent',
++            key: streamKey,
++            ...(parentChatId !== null ? { chat: parentChatId } : {}),
++        }, event);
++        return true;
++    }
 +    /** Resolve the injected shadow without creating one or touching config. */
 +    resolvedNativeMeteringShadow() {
 +        return this.nativeMeteringShadow ?? this.deps?.nativeMeteringShadow ?? null;
@@ -588,7 +681,22 @@ index 7a353c5..be4012a 100644
      /** /healthcheck: render the health summary. */
      async buildHealthReport() {
          return healthReport(this.healthDeps());
-@@ -2024,10 +2127,32 @@ export class ChatBridge {
+@@ -2014,8 +2210,14 @@ export class ChatBridge {
+             return;
+         // 独立后台任务会话不在 chat 映射里；先交给 /task 执行器收集结果。
+         this.asyncTasks?.onSessionEvent(session.id, event);
++        try { this._rememberSessionParent(session); } catch { /* shadow-only metadata */ }
+         const chatId = this.bySession.get(session.id);
+         if (chatId === undefined) {
++            // R20-D02: subagent sessions are independent host sessions and are
++            // never present in the QQ bySession map. Feed their own shadow stream
++            // from trusted session header metadata before the chat-map early exit;
++            // they are classified as `subagent` and never added to a parent chat.
++            try { this._observeUnmappedSubagentShadow(session, event); } catch { /* shadow-only */ }
+             // pipeline-hooks.md #20: non-QQ sessions (web/host) ride this same bus;
+             // keep the early exit visible at debug without emitting any trace.
+             this.deps.log('debug', 'session 事件早退：无 chat 映射（session=' + session.id + ' type=' + String(event.type) + '）');
+@@ -2024,10 +2226,32 @@ export class ChatBridge {
          const chat = this.chats.get(chatId);
          if (chat === undefined || chat.sessionId !== session.id)
              return;
@@ -621,7 +729,7 @@ index 7a353c5..be4012a 100644
              // T2-B2: a user-question-reply user message (this bridge's settled
              // answer, or a Web-side answer) means the outstanding batch is settled —
              // drop it so later plain text stops being intercepted as answers.
-@@ -2041,6 +2166,9 @@ export class ChatBridge {
+@@ -2041,6 +2265,9 @@ export class ChatBridge {
              // 本机补丁：把本轮绑定到之前签发的首泡票据，并清理上一轮的中间态。
              this.streamReply?.onTurnStart(chatId, session.id, event);
              this._lifeActivateTurn(chatId);
@@ -631,7 +739,7 @@ index 7a353c5..be4012a 100644
              // B8: a new turn begins — prune the previous turn's recalled-id
              // residue (see InterimTracker.onTurnStart for the safety analysis).
              this.interim.onTurnStart(chat);
-@@ -2282,10 +2410,19 @@ export class ChatBridge {
+@@ -2282,10 +2509,19 @@ export class ChatBridge {
              (this._agreementTurnTrackers ??= new WeakMap()).set(agentCtx, tracker);
              agentCtx.on('agent/inbox/inserted', payload => { tracker.inserted(payload); });
              agentCtx.on('agent/inbox/claimed', payload => { tracker.claim(payload); });
@@ -654,7 +762,7 @@ index 7a353c5..be4012a 100644
          }
  
          // T03 P0: guard the complete DSH execution pipeline for this QQ Agent,
-@@ -2341,6 +2478,88 @@ export class ChatBridge {
+@@ -2341,6 +2577,88 @@ export class ChatBridge {
          }
          catch { return null; }
      }
@@ -743,7 +851,7 @@ index 7a353c5..be4012a 100644
      _maybeCancelByCorrection(event) {
          return applyExplicitCorrectionCancel({
              event,
-@@ -2353,25 +2572,50 @@ export class ChatBridge {
+@@ -2353,25 +2671,50 @@ export class ChatBridge {
              log: (level, message) => this.deps.log(level, message),
          });
      }
@@ -1010,7 +1118,7 @@ index 0000000..a4bc4e2
 +    }
 +}
 diff --git a/lib/index.js b/lib/index.js
-index bce3247..5d1f0cc 100644
+index bce3247..b32db78 100644
 --- a/lib/index.js
 +++ b/lib/index.js
 @@ -12,7 +12,7 @@ import { createPokeHandler } from './poke.js';
@@ -1022,7 +1130,78 @@ index bce3247..5d1f0cc 100644
  import { resolveLifeOwnerId, redactIdentityConfig } from './xiaoman-qq-authority.js';
  // R1 部署加固：peer 依赖解析失败/关键模块缺失时必须显眼报错并 fail-loud，
  // 不能静默不挂载。静态 import 会在本模块任何代码运行之前就以晦涩的
-@@ -810,26 +810,49 @@ export function apply(ctx, config) {
+@@ -36,6 +36,12 @@ let configureNapcatApi;
+ let DEFAULT_NAPCAT_API_ALLOW;
+ let resolveUserQuestions;
+ let releaseStaleOnebotFibers;
++let NativeMeteringShadow;
++let loadNativeTokenMeterClient;
++let PROJECTION_KEY;
++let createNativeMeteringShadowAssemblyImpl;
++let isNativeMeteringShadowRequestedImpl;
++let resolveNativeMeteringRuntimeRootImpl;
+ try {
+     ;
+     ({ default: z } = await import('@deepseek-ai/schemastery'));
+@@ -51,6 +57,9 @@ try {
+     ({ configureNapcatApi, DEFAULT_NAPCAT_API_ALLOW } = await import('./napcat-api.js'));
+     ({ resolveUserQuestions } = await import('./ask-tool.js'));
+     ({ releaseStaleOnebotFibers } = await import('./reload-doctor.js'));
++    // R20-D02: default-off native metering assembly; loads @deepseek-ai/dsh-token-meter/client
++    // only when an isolated environment explicitly opts in via env/helper options.
++    ({ NativeMeteringShadow, loadNativeTokenMeterClient, PROJECTION_KEY, createNativeMeteringShadowAssembly: createNativeMeteringShadowAssemblyImpl, isNativeMeteringShadowRequested: isNativeMeteringShadowRequestedImpl, resolveNativeMeteringRuntimeRoot: resolveNativeMeteringRuntimeRootImpl } = await import('./native-metering-shadow.js'));
+ }
+ catch (error) {
+     console.error('[dsh-onebot] 挂载失败：peer 依赖解析失败或关键模块缺失 —— 部署副本必须带完整 node_modules 链接集（scripts/link-host.sh 产物），只复制 lib/ 不够。原始错误：' + (error instanceof Error ? error.message : String(error)));
+@@ -439,6 +448,29 @@ export function logMetaEvent(selfId, event, minLevel = 'info') {
+         return;
+     console.log('[dsh-onebot] meta event; bot QQ: ' + selfId + '; ' + metaType);
+ }
++/** Explicit isolated opt-in only: no production config key and default off. */
++export function isNativeMeteringShadowRequested(env = process.env) {
++    return typeof isNativeMeteringShadowRequestedImpl === 'function'
++        ? isNativeMeteringShadowRequestedImpl(env)
++        : false;
++}
++export function resolveNativeMeteringRuntimeRoot(env = process.env) {
++    return typeof resolveNativeMeteringRuntimeRootImpl === 'function'
++        ? resolveNativeMeteringRuntimeRootImpl(env)
++        : null;
++}
++/**
++ * Build the real DSH rc.5 native metering shadow for isolated host verification.
++ * Default returns null. Enable only with { enabled: true } or the explicit
++ * isolated environment flag XIAOMAN_NATIVE_METERING_SHADOW=1 plus
++ * DSH_RUNTIME_ROOT pointing at an installed 0.3.0-rc.5 runtime. Uses the public
++ * @deepseek-ai/dsh-token-meter/client export and ctx.sessionProjections read.
++ */
++export function createNativeMeteringShadowAssembly(ctx, options = {}) {
++    return typeof createNativeMeteringShadowAssemblyImpl === 'function'
++        ? createNativeMeteringShadowAssemblyImpl(ctx, options)
++        : null;
++}
+ /** Mount the plugin. */
+ export function apply(ctx, config) {
+     // D4a: honor the deprecated config names before any consumer reads them.
+@@ -613,6 +645,8 @@ export function apply(ctx, config) {
+         outboundDefenseEnabled: config.outboundDefenseEnabled,
+         asideOnlySilentEnabled: config.asideOnlySilentEnabled,
+     };
++    // R20-D02: explicit isolated assembly only; default env absent leaves this null.
++    const nativeMeteringShadow = createNativeMeteringShadowAssembly(ctx, { log });
+     // 是否需要先回一句、让不让对方等，由主模型结合当前消息自行决定；
+     // 插件不再用独立轻量模型评估处理时长，也不按固定条件补发任务回执。
+     const bridge = new ChatBridge({
+@@ -758,6 +792,8 @@ export function apply(ctx, config) {
+             inject: injectChannel,
+         },
+         policy,
++        // R20-D02: default-off shadow instance; null unless isolated env opted in.
++        nativeMeteringShadow,
+         // W1/T5 health: the config snapshot is redacted at the source — secrets
+         // (token/password/apikey…) never leave this closure in the clear.
+         configSnapshot: () => redactIdentityConfig(config),
+@@ -810,26 +846,49 @@ export function apply(ctx, config) {
          // QQ 平台说明与 qq_* 工具现按会话 agent 注入（见 ChatBridge.installChannelScope）
          // 小满 life 自主分享出口：只允许发往已配置的管理员（主人）QQ 私聊，不接受群聊或任意用户目标。
          const lifeOwnerQQ = policy.lifeOwnerQQ;
@@ -1081,10 +1260,10 @@ index bce3247..5d1f0cc 100644
              await bridge.stop();
 diff --git a/lib/native-metering-shadow.js b/lib/native-metering-shadow.js
 new file mode 100644
-index 0000000..a019e8a
+index 0000000..13dbeec
 --- /dev/null
 +++ b/lib/native-metering-shadow.js
-@@ -0,0 +1,1279 @@
+@@ -0,0 +1,1523 @@
 +// R18-D02 Phase A: isolated, read-only DSH native metering shadow adapter.
 +//
 +// Reuses DSH rc.5 public surfaces only:
@@ -1383,9 +1562,18 @@ index 0000000..a019e8a
 +        origin,
 +        delegationDepth: depth,
 +        hasParent: typeof header?.parentSession === 'string' && header.parentSession.length > 0,
++        parentSessionRef: typeof header?.parentSession === 'string' && header.parentSession.length > 0
++            ? hashSessionRef(header.parentSession) : null,
 +        agentPreset: preset,
 +        subagent: origin === 'subagent' || (depth !== null && depth > 0),
 +    };
++}
++
++function parentSessionRefOf(scope) {
++    const header = isObject(scope?.session?.header) ? scope.session.header : null;
++    const parent = header && typeof header.parentSession === 'string' && header.parentSession.length > 0
++        ? header.parentSession : null;
++    return parent === null ? null : hashSessionRef(parent);
 +}
 +
 +function resolveCategory(role, subagent) {
@@ -1438,7 +1626,7 @@ index 0000000..a019e8a
 + * Build one turn row from a sanitized turn slice. Native deriveTurnTokenUsage is
 + * the only source of provable usage; projection deltas are never substituted.
 + */
-+function evaluateTurnRow({ slice, turn, sessionRef, category, closed, interrupted = false, outcome = 'unknown', deriveTurnTokenUsage }) {
++function evaluateTurnRow({ slice, turn, sessionRef, category, closed, interrupted = false, outcome = 'unknown', deriveTurnTokenUsage, parentSessionRef = null }) {
 +    const stats = attemptStats(slice);
 +    const retries = countType(slice, 'llm/retry');
 +    const row = {
@@ -1453,6 +1641,7 @@ index 0000000..a019e8a
 +        outcome,
 +        retries,
 +        attempts: stats,
++        ...(parentSessionRef ? { parentSessionRef } : {}),
 +        ...COST_FIELDS,
 +    };
 +    if (closed) {
@@ -1513,7 +1702,7 @@ index 0000000..a019e8a
 +    return usage;
 +}
 +
-+function compactionRow(event, index, sessionRef, category) {
++function compactionRow(event, index, sessionRef, category, parentSessionRef = null) {
 +    const route = normalizeRoute({ provider: event?.data?.provider, model: event?.data?.model });
 +    const usage = normalizeCompactionUsage(event?.data?.usage);
 +    if (usage !== null) {
@@ -1526,6 +1715,7 @@ index 0000000..a019e8a
 +            status: 'provable',
 +            usage,
 +            reason: null,
++            ...(parentSessionRef ? { parentSessionRef } : {}),
 +            ...(route ? { routes: [route] } : {}),
 +            ...COST_FIELDS,
 +        };
@@ -1540,6 +1730,7 @@ index 0000000..a019e8a
 +        status: 'unknown',
 +        usage: null,
 +        reason: hasUsage ? 'compaction-usage-invalid' : 'compaction-usage-missing',
++        ...(parentSessionRef ? { parentSessionRef } : {}),
 +        ...(route ? { routes: [route] } : {}),
 +        ...COST_FIELDS,
 +    };
@@ -1630,8 +1821,9 @@ index 0000000..a019e8a
 +    }
 +    const session = sanitizeHeader(header, sessionId);
 +    const category = resolveCategory(role, session.subagent);
-+    const sanitized = events.map(sanitizeEvent).filter(Boolean);
++    const sanitized = [];
 +    const turns = [];
++    const turnRanges = [];
 +    const compaction = [];
 +    let titleLlmRequests = 0;
 +    let webSearchLlmRequests = 0;
@@ -1639,7 +1831,8 @@ index 0000000..a019e8a
 +    const unattributed = { assistantEvents: 0, withUsage: 0, withoutUsage: 0 };
 +    let open = null;
 +
-+    const closeTurn = (slice, turn, { closed, interrupted = false, outcome = 'unknown' }) => {
++    const closeTurn = (slice, turn, { closed, interrupted = false, outcome = 'unknown', startIndex = -1, endIndex = -1 }) => {
++        turnRanges.push({ startIndex, endIndex });
 +        turns.push(evaluateTurnRow({
 +            slice,
 +            turn,
@@ -1649,12 +1842,16 @@ index 0000000..a019e8a
 +            interrupted,
 +            outcome,
 +            deriveTurnTokenUsage,
++            parentSessionRef: session.parentSessionRef,
 +        }));
 +    };
 +
-+    for (const event of sanitized) {
++    for (let index = 0; index < events.length; index += 1) {
++        const event = sanitizeEvent(events[index]);
++        if (!event) continue;
++        sanitized.push(event);
 +        if (event.type === 'compaction/summary') {
-+            const row = compactionRow(event, compaction.length + 1, session.sessionRef, category);
++            const row = compactionRow(event, compaction.length + 1, session.sessionRef, category, session.parentSessionRef);
 +            if (row.status === 'unknown') compactionUnknown += 1;
 +            compaction.push(row);
 +            continue;
@@ -1665,15 +1862,20 @@ index 0000000..a019e8a
 +            continue;
 +        }
 +        if (event.type === 'turn/start') {
-+            if (open) closeTurn(open.slice, open.turn, { closed: false, interrupted: true });
-+            open = { turn: event.data?.turn, slice: [event] };
++            if (open) closeTurn(open.slice, open.turn, {
++                closed: false, interrupted: true, startIndex: open.startIndex, endIndex: open.endIndex,
++            });
++            open = { turn: event.data?.turn, slice: [event], startIndex: index, endIndex: index };
 +            continue;
 +        }
 +        if (event.type === 'turn/end') {
 +            if (open) {
 +                open.slice.push(event);
++                open.endIndex = index;
 +                const outcome = normalizeOutcome(event.data?.reason?.kind);
-+                closeTurn(open.slice, open.turn, { closed: true, outcome });
++                closeTurn(open.slice, open.turn, {
++                    closed: true, outcome, startIndex: open.startIndex, endIndex: open.endIndex,
++                });
 +                open = null;
 +            }
 +            continue;
@@ -1687,17 +1889,23 @@ index 0000000..a019e8a
 +            continue;
 +        }
 +        open.slice.push(event);
++        open.endIndex = index;
 +    }
-+    if (open) closeTurn(open.slice, open.turn, { closed: false });
++    if (open) closeTurn(open.slice, open.turn, {
++        closed: false, startIndex: open.startIndex, endIndex: open.endIndex,
++    });
 +
 +    const projection = projectionSnapshot === undefined
 +        ? defaultProjectionRecord({ sessionRef: session.sessionRef, category, source: projectionSource, reason: 'projection-unavailable' })
 +        : projectionRowFromSnapshot(projectionSnapshot, { sessionRef: session.sessionRef, category, source: projectionSource, projectionKey });
 +
-+    // Inherited prefix marker helps consumers avoid double-attributing fork seeds;
-+    // native projection/turn folds still cover the complete log.
++    // Inherited prefix marker is derived from raw event intervals: a turn belongs
++    // to the inherited fork seed only when its whole [start,end] range is inside
++    // the first inheritedEventCount raw events. A partially copied turn is never
++    // reported as inherited. Native projection/turn folds still cover the log.
 +    const inheritedTurns = isCount(inheritedEventCount) && inheritedEventCount > 0
-+        ? Math.min(turns.length, inheritedEventCount) : 0;
++        ? turnRanges.filter(range => range.startIndex >= 0 && range.endIndex >= range.startIndex
++            && range.endIndex < inheritedEventCount).length: 0;
 +
 +    return {
 +        kind: 'native-session-analysis',
@@ -1769,22 +1977,33 @@ index 0000000..a019e8a
 +/** Build a task-session view: provable turn subtotal + explicit completeness; never projection as task usage. */
 +export function buildTaskSessionUsage(analysis, { category = 'background-task' } = {}) {
 +    const summary = summarizeTurnRows(analysis?.turns ?? []);
-+    const complete = analysis?.status === 'ok'
++    const status = typeof analysis?.status === 'string' ? analysis.status : 'unknown';
++    const empty = status === 'ok' && summary.samples === 0;
++    const complete = status === 'ok'
++        && summary.samples > 0
 +        && summary.unknownTurns === 0
 +        && summary.provableTurns === summary.samples
 +        && analysis?.tornTail !== true;
++    const completenessReason = complete ? null
++        : status !== 'ok' ? (typeof analysis?.reason === 'string' ? analysis.reason : 'analysis-unavailable')
++            : analysis?.tornTail === true ? 'torn-tail'
++                : summary.samples === 0 ? 'no-turns'
++                    : summary.unknownTurns > 0 ? 'unknown-turns-present'
++                        : 'incomplete';
 +    return {
 +        kind: 'task-session-usage',
 +        schema: NATIVE_SHADOW_SCHEMA,
 +        category: analysis?.category === 'subagent' ? 'subagent' : category,
 +        sessionRef: analysis?.session?.sessionRef ?? null,
 +        complete,
++        empty,
++        completenessReason,
 +        provableTurns: summary.provableTurns,
 +        unknownTurns: summary.unknownTurns,
 +        unknownReasons: summary.unknownReasons,
 +        provableSubtotal: summary.provableSubtotal,
 +        sessionCumulativeSeparate: analysis?.sessionProjection ?? null,
-+        note: 'provableSubtotal covers complete provable turns only; sessionCumulativeSeparate is never task usage',
++        note: 'complete requires at least one provable turn and no unknown/torn turns; empty events are never complete and usage remains null, not zero; provableSubtotal covers complete provable turns only; sessionCumulativeSeparate is never task usage',
 +        cost: null,
 +        costStatus: 'price-not-provided-by-dsh',
 +    };
@@ -1830,6 +2049,79 @@ index 0000000..a019e8a
 +        version: manifest.version,
 +        deriveTurnTokenUsage: client.deriveTurnTokenUsage,
 +    });
++}
++
++const NATIVE_METERING_SHADOW_ENV = 'XIAOMAN_NATIVE_METERING_SHADOW';
++/** Explicit isolated opt-in only: no production config key and default off. */
++export function isNativeMeteringShadowRequested(env = process.env) {
++    return env?.[NATIVE_METERING_SHADOW_ENV] === '1'
++        || env?.XIAOMAN_DSH_NATIVE_METERING_SHADOW === '1'
++        || env?.DSH_NATIVE_METERING_SHADOW === '1';
++}
++
++export function resolveNativeMeteringRuntimeRoot(env = process.env) {
++    const root = env?.DSH_RUNTIME_ROOT ?? env?.XIAOMAN_DSH_RUNTIME_ROOT ?? '';
++    return typeof root === 'string' && root.trim() !== '' ? root.trim() : null;
++}
++
++/**
++ * Build the real DSH rc.5 native metering shadow for isolated host verification.
++ * Default returns null. Enable only with { enabled: true } or the explicit
++ * isolated environment flag XIAOMAN_NATIVE_METERING_SHADOW=1 plus
++ * DSH_RUNTIME_ROOT pointing at an installed 0.3.0-rc.5 runtime. Uses the public
++ * @deepseek-ai/dsh-token-meter/client export and ctx.sessionProjections read.
++ */
++export function createNativeMeteringShadowAssembly(ctx, { env = process.env, enabled, runtimeRoot, log = () => {} } = {}) {
++    const requested = enabled === true || (enabled !== false && isNativeMeteringShadowRequested(env));
++    if (!requested) return null;
++    const root = typeof runtimeRoot === 'string' && runtimeRoot.trim() !== '' ? runtimeRoot.trim() : resolveNativeMeteringRuntimeRoot(env);
++    if (root === null) {
++        log('warn', 'native metering shadow requested but DSH_RUNTIME_ROOT is missing; staying disabled');
++        return null;
++    }
++    try {
++        const client = loadNativeTokenMeterClient({ runtimeRoot: root });
++        const resolveProjections = source => {
++            if (!source || typeof source !== 'object') return null;
++            const candidates = [source];
++            try {
++                const parent = source.ctx;
++                if (parent && typeof parent === 'object' && parent !== source) candidates.push(parent);
++            } catch { /* scoped context .ctx needs inject; get() below still works */ }
++            for (const candidate of candidates) {
++                try {
++                    if (typeof candidate.get === 'function') {
++                        const viaGet = candidate.get('sessionProjections');
++                        if (viaGet && typeof viaGet.getProjections === 'function') return viaGet;
++                    }
++                } catch { /* scoped ctx property reads require inject; ctx.get remains available */ }
++                try {
++                    const direct = candidate.sessionProjections;
++                    if (direct && typeof direct.getProjections === 'function') return direct;
++                } catch { /* projection lookup is best effort */ }
++            }
++            return null;
++        };
++        const readProjection = ({ agent, session } = {}) => {
++            if (!session || typeof session !== 'object') return null;
++            const service = resolveProjections(agent) ?? resolveProjections(ctx);
++            if (!service) return null;
++            try {
++                const snapshot = service.getProjections(session, [PROJECTION_KEY]);
++                return snapshot && typeof snapshot === 'object' ? snapshot : null;
++            } catch { return null; }
++        };
++        const shadow = new NativeMeteringShadow({
++            enabled: true,
++            deriveTurnTokenUsage: client.deriveTurnTokenUsage,
++            readProjection,
++        });
++        log('info', 'native metering shadow enabled (isolated explicit opt-in, rc.5 client ' + client.version + ')');
++        return shadow;
++    } catch {
++        log('warn', 'native metering shadow unavailable: rc.5 client/projection assembly failed; staying disabled');
++        return null;
++    }
 +}
 +
 +/** Life host-model-call remains the existing producer-observed single source; never copied into sessions. */
@@ -1889,7 +2181,15 @@ index 0000000..a019e8a
 +        } catch {
 +            projectionSnapshot = null;
 +        } finally {
-+            try { observation?.dispose?.(); } catch { /* observation cleanup is best effort */ }
++            // DSH rc.5 SessionObservation implements only [Symbol.dispose] (no .dispose method).
++            // Release exactly once through the real disposable protocol; keep .dispose fallback for older doubles.
++            try {
++                if (observation !== null && observation !== undefined) {
++                    const symbolDispose = observation[Symbol.dispose];
++                    if (typeof symbolDispose === 'function') symbolDispose.call(observation);
++                    else if (typeof observation.dispose === 'function') observation.dispose();
++                }
++            } catch { /* observation cleanup is best effort */ }
 +        }
 +    } else {
 +        projectionSnapshot = null;
@@ -2078,6 +2378,8 @@ index 0000000..a019e8a
 +    #aux = [];
 +    #rejectedEvents = 0;
 +    #droppedRows = 0;
++    #sequenceGaps = 0;
++    #lastSequenceGap = null;
 +
 +    constructor({
 +        enabled = false,
@@ -2109,6 +2411,8 @@ index 0000000..a019e8a
 +            retainedAuxiliary: this.#aux.length,
 +            rejectedEvents: this.#rejectedEvents,
 +            droppedRows: this.#droppedRows,
++            sequenceGaps: this.#sequenceGaps,
++            lastSequenceGap: this.#lastSequenceGap === null ? null : { ...this.#lastSequenceGap },
 +        };
 +    }
 +
@@ -2125,11 +2429,12 @@ index 0000000..a019e8a
 +        }
 +    }
 +
-+    #pushAux(chatId, scope, type) {
++    #pushAux(chatId, scope, type, category = 'other') {
 +        this.#aux.push({
 +            chat: typeof scope.chat === 'string' ? scope.chat : chatId,
 +            account: scope.account,
 +            generation: scope.generation,
++            category,
 +            type,
 +        });
 +        if (this.#aux.length > 2048) this.#aux.shift();
@@ -2151,6 +2456,7 @@ index 0000000..a019e8a
 +        const header = isObject(record.scope.session?.header) ? record.scope.session.header : {};
 +        const subagent = header.origin === 'subagent' || (isCount(header.delegationDepth) && header.delegationDepth > 0);
 +        const category = resolveCategory(record.role, subagent);
++        const parentSessionRef = parentSessionRefOf(record.scope);
 +        let row;
 +        if (override.reason) {
 +            row = {
@@ -2165,6 +2471,7 @@ index 0000000..a019e8a
 +                outcome: override.outcome ?? 'unknown',
 +                retries: countType(record.slice, 'llm/retry'),
 +                attempts: attemptStats(record.slice),
++                ...(parentSessionRef ? { parentSessionRef } : {}),
 +                ...COST_FIELDS,
 +            };
 +        } else {
@@ -2177,11 +2484,56 @@ index 0000000..a019e8a
 +                interrupted: override.interrupted === true,
 +                outcome: override.outcome ?? 'unknown',
 +                deriveTurnTokenUsage: this.#derive,
++                parentSessionRef,
 +            });
 +        }
 +        this.#pushRow(chatId, record.scope, row);
 +        if (override.captureProjection === true) this.#captureProjection(chatId, record, category);
 +        return row;
++    }
++
++    #resolveFilter(scope) {
++        if (scope === undefined || scope === null) {
++            const keys = new Set();
++            let sample = null;
++            for (const entry of this.#rows) {
++                if (sample === null) sample = entry;
++                keys.add(String(entry.account) + '\0' + String(entry.generation));
++            }
++            for (const entry of this.#aux) {
++                if (sample === null) sample = entry;
++                keys.add(String(entry.account) + '\0' + String(entry.generation));
++            }
++            if (keys.size === 0) return { match: () => false, scopeRequired: false };
++            if (keys.size > 1) return null;
++            const account = sample.account;
++            const generation = sample.generation;
++            return {
++                scopeRequired: false,
++                match: entry => entry.account === account && entry.generation === generation,
++            };
++        }
++        if (!isObject(scope)
++            || typeof scope.account !== 'string' || scope.account.length === 0
++            || !Number.isSafeInteger(scope.generation) || scope.generation <= 0) {
++            return null;
++        }
++        const wantsChat = typeof scope.chat === 'string';
++        return {
++            scopeRequired: false,
++            match: entry => entry.account === scope.account
++                && entry.generation === scope.generation
++                && (!wantsChat || entry.chat === scope.chat),
++        };
++    }
++
++    #filtered(scope, { includeAux = false } = {}) {
++        const filter = this.#resolveFilter(scope);
++        if (filter === null) return { rows: [], aux: [], scopeRequired: true };
++        const rows = this.#rows.filter(filter.match).map(entry => cloneRow(entry.row));
++        if (!includeAux) return { rows, aux: [], scopeRequired: false };
++        const aux = this.#aux.filter(filter.match).map(entry => ({ ...entry }));
++        return { rows, aux, scopeRequired: false };
 +    }
 +
 +    observe(chatId, scope, event) {
@@ -2190,7 +2542,9 @@ index 0000000..a019e8a
 +        let streamKey = chatId;
 +        try {
 +            const type = event.type;
-+            const relevant = TURN_EVENT_TYPES.has(type) || type === 'compaction/summary' || own(AUX_EVENT_TYPES, type);
++            const isCompaction = type === 'compaction/summary';
++            const isAux = own(AUX_EVENT_TYPES, type);
++            const relevant = TURN_EVENT_TYPES.has(type) || isCompaction || isAux;
 +            if (!relevant) return { recorded: false, status: this.status };
 +            const snapshotScope = contextScope(scope);
 +            if (typeof snapshotScope.key === 'string' && snapshotScope.key.length > 0) streamKey = snapshotScope.key;
@@ -2199,38 +2553,76 @@ index 0000000..a019e8a
 +            let record = this.#active.get(streamKey);
 +
 +            if (record && !sameBinding(record.scope, snapshotScope)) {
++                const staleGeneration = record.scope?.account === snapshotScope.account
++                    && isCount(record.scope?.generation) && isCount(snapshotScope.generation)
++                    && snapshotScope.generation < record.scope.generation;
++                if (staleGeneration) {
++                    this.#rejectedEvents += 1;
++                    return { recorded: false, status: 'stale-generation' };
++                }
 +                this.#finish(streamKey, record, { reason: 'scope-changed' });
 +                record = this.#active.get(streamKey);
 +                if (type !== 'turn/start') return { recorded: true, status: 'scope-changed' };
 +            }
 +
-+            if (valid && (type === 'compaction/summary' || own(AUX_EVENT_TYPES, type))) {
-+                if (type === 'compaction/summary') {
-+                    const sanitized = sanitizeEvent(event);
-+                    const header = isObject(scope.session?.header) ? scope.session.header : {};
-+                    const session = sanitizeHeader(header, sessionIdentity(scope.session));
-+                    const category = resolveCategory(scope.role, session.subagent);
-+                    const sequence = this.#rows.filter(entry =>
-+                        entry.chat === rowChat && (entry.row.kind === 'native-compaction-usage' || entry.row.kind === 'native-compaction-usage-unknown')).length + 1;
-+                    this.#pushRow(streamKey, snapshotScope, compactionRow(sanitized, sequence, session.sessionRef, category));
-+                } else {
-+                    this.#pushAux(streamKey, snapshotScope, AUX_EVENT_TYPES[type]);
-+                }
-+                return { recorded: true, status: 'auxiliary' };
++            if (!valid) {
++                this.#rejectedEvents += 1;
++                return { recorded: false, status: 'rejected-scope-or-sequence' };
 +            }
 +
 +            const seq = isCount(event.seq) ? event.seq : null;
-+            if (seq !== null) {
-+                const latest = this.#latestSeq.get(streamKey);
-+                if (latest && sameBinding(latest.scope, snapshotScope) && seq <= latest.seq) {
-+                    return { recorded: false, status: 'stale-sequence' };
++            if (seq === null) {
++                if (record && type !== 'turn/start' && !isCompaction && !isAux) {
++                    record.invalid = true;
++                    if (type === 'turn/end') {
++                        this.#finish(streamKey, record, { reason: 'invalid-event-sequence' });
++                        return { recorded: true, status: 'unknown' };
++                    }
++                    return { recorded: true, status: 'invalid-sequence' };
 +                }
-+                if (valid) this.#latestSeq.set(streamKey, { scope: snapshotScope, seq });
++                this.#rejectedEvents += 1;
++                return { recorded: false, status: 'rejected-scope-or-sequence' };
++            }
++
++            let sequenceGap = 0;
++            const latest = this.#latestSeq.get(streamKey);
++            if (latest) {
++                if (sameBinding(latest.scope, snapshotScope)) {
++                    if (seq <= latest.seq) return { recorded: false, status: 'stale-sequence' };
++                    sequenceGap = seq - latest.seq - 1;
++                    if (sequenceGap > 0) {
++                        this.#sequenceGaps += sequenceGap;
++                        this.#lastSequenceGap = { streamKey, fromSeq: latest.seq, toSeq: seq, missing: sequenceGap };
++                    }
++                } else if (latest.scope?.account === snapshotScope.account
++                    && isCount(latest.scope?.generation) && isCount(snapshotScope.generation)
++                    && snapshotScope.generation < latest.scope.generation) {
++                    this.#rejectedEvents += 1;
++                    return { recorded: false, status: 'stale-generation' };
++                }
++            }
++            // Unified sequence admission for every classified event (turn, compaction, auxiliary).
++            this.#latestSeq.set(streamKey, { scope: snapshotScope, seq });
++            const withGap = result => sequenceGap > 0 ? { ...result, sequenceGap } : result;
++
++            if (isCompaction || isAux) {
++                const header = isObject(scope.session?.header) ? scope.session.header : {};
++                const session = sanitizeHeader(header, sessionIdentity(scope.session));
++                const category = resolveCategory(scope.role, session.subagent);
++                if (isCompaction) {
++                    const sanitized = sanitizeEvent(event);
++                    const sequence = this.#rows.filter(entry =>
++                        entry.chat === rowChat && (entry.row.kind === 'native-compaction-usage' || entry.row.kind === 'native-compaction-usage-unknown')).length + 1;
++                    this.#pushRow(streamKey, snapshotScope, compactionRow(sanitized, sequence, session.sessionRef, category, session.parentSessionRef));
++                } else {
++                    this.#pushAux(streamKey, snapshotScope, AUX_EVENT_TYPES[type], category);
++                }
++                return withGap({ recorded: true, status: 'auxiliary' });
 +            }
 +
 +            if (type === 'turn/start') {
 +                if (record) this.#finish(streamKey, record, { reason: 'interrupted-turn' });
-+                if (!valid || seq === null || !isCount(event.data?.turn) || event.data.turn <= 0) {
++                if (!isCount(event.data?.turn) || event.data.turn <= 0) {
 +                    this.#rejectedEvents += 1;
 +                    return { recorded: false, status: 'rejected-scope-or-sequence' };
 +                }
@@ -2240,6 +2632,10 @@ index 0000000..a019e8a
 +                    return { recorded: false, status: 'active-capacity' };
 +                }
 +                const sanitized = sanitizeEvent(event);
++                if (!sanitized) {
++                    this.#rejectedEvents += 1;
++                    return { recorded: false, status: 'rejected-scope-or-sequence' };
++                }
 +                const sessionRef = hashSessionRef(sessionIdentity(scope.session));
 +                this.#active.set(streamKey, {
 +                    scope: snapshotScope,
@@ -2251,11 +2647,11 @@ index 0000000..a019e8a
 +                    startedAt: this.#now(),
 +                    sessionRef,
 +                });
-+                return { recorded: true, status: 'turn-started' };
++                return withGap({ recorded: true, status: 'turn-started' });
 +            }
 +
 +            if (!record) return { recorded: false, status: 'no-active-turn' };
-+            if (seq === null || seq <= record.lastSeq) {
++            if (seq <= record.lastSeq) {
 +                record.invalid = true;
 +                if (type === 'turn/end') {
 +                    this.#finish(streamKey, record, { reason: 'invalid-event-sequence' });
@@ -2273,9 +2669,9 @@ index 0000000..a019e8a
 +                    outcome,
 +                    captureProjection: valid,
 +                });
-+                return { recorded: true, status: row.status, row: cloneRow(row) };
++                return withGap({ recorded: true, status: row.status, row: cloneRow(row) });
 +            }
-+            return { recorded: true, status: 'buffered' };
++            return withGap({ recorded: true, status: 'buffered' });
 +        } catch {
 +            this.#active.delete(streamKey);
 +            this.#rejectedEvents += 1;
@@ -2301,18 +2697,6 @@ index 0000000..a019e8a
 +        this.#latestSeq.clear();
 +    }
 +
-+    #filtered(scope, { includeAux = false } = {}) {
-+        const wantsChat = typeof scope?.chat === 'string';
-+        const match = entry => (!scope || (
-+            entry.account === scope.account
-+            && entry.generation === scope.generation
-+            && (!wantsChat || entry.chat === scope.chat)
-+        ));
-+        const rows = this.#rows.filter(match).map(entry => cloneRow(entry.row));
-+        if (!includeAux) return { rows, aux: [] };
-+        return { rows, aux: this.#aux.filter(match).map(entry => ({ ...entry })) };
-+    }
-+
 +    snapshot(scope) {
 +        if (!this.#enabled) return [];
 +        return this.#filtered(scope).rows;
@@ -2327,26 +2711,61 @@ index 0000000..a019e8a
 +            costStatus: 'price-not-provided-by-dsh',
 +        };
 +        if (!this.#enabled) return { ...base, samples: 0 };
-+        const { rows, aux } = this.#filtered(scope, { includeAux: true });
++        const emptyTurnSummary = summarizeTurnRows([]);
++        const emptyByCategory = () => Object.fromEntries(CATEGORIES.map(category => [category, summarizeTurnRows([])]));
++        const { rows, aux, scopeRequired } = this.#filtered(scope, { includeAux: true });
++        if (scopeRequired) {
++            return {
++                ...base,
++                scopeRequired: true,
++                scopeError: 'scope-required',
++                samples: 0,
++                turns: emptyTurnSummary,
++                byCategory: emptyByCategory(),
++                subagent: emptyTurnSummary,
++                subagentCompaction: { ...emptyTurnSummary, unknownBilling: 0 },
++                subagentSessionProjections: [],
++                sessionProjections: [],
++                compaction: { ...emptyTurnSummary, unknownBilling: 0 },
++                auxiliary: { titleLlmRequests: 0, webSearchLlmRequests: 0, unknownBilling: 0 },
++                subagentAuxiliary: { titleLlmRequests: 0, webSearchLlmRequests: 0, unknownBilling: 0 },
++                neverMerged: 'scope account+generation is required when multiple account/generation partitions exist; rows are never cross-summed',
++            };
++        }
 +        const turnRows = rows.filter(row => row.kind === 'native-turn-usage' || row.kind === 'native-turn-usage-unknown');
 +        const compactionRows = rows.filter(row => row.kind.startsWith('native-compaction'));
 +        const projectionRows = rows.filter(row => row.kind.startsWith('native-session-projection'));
++        const subagentTurnRows = turnRows.filter(row => row.category === 'subagent');
++        const parentTurnRows = turnRows.filter(row => row.category !== 'subagent');
++        const subagentCompactionRows = compactionRows.filter(row => row.category === 'subagent');
++        const parentCompactionRows = compactionRows.filter(row => row.category !== 'subagent');
++        const subagentProjectionRows = projectionRows.filter(row => row.category === 'subagent');
++        const parentProjectionRows = projectionRows.filter(row => row.category !== 'subagent');
 +        const byCategory = {};
 +        for (const category of CATEGORIES) {
 +            byCategory[category] = summarizeTurnRows(turnRows.filter(row => row.category === category));
 +        }
 +        const auxCounts = { titleLlmRequests: 0, webSearchLlmRequests: 0 };
++        const subagentAuxCounts = { titleLlmRequests: 0, webSearchLlmRequests: 0 };
 +        for (const entry of aux) {
-+            if (entry.type === 'titleLlmRequests') auxCounts.titleLlmRequests += 1;
-+            else if (entry.type === 'webSearchLlmRequests') auxCounts.webSearchLlmRequests += 1;
++            const target = entry.category === 'subagent' ? subagentAuxCounts : auxCounts;
++            if (entry.type === 'titleLlmRequests') target.titleLlmRequests += 1;
++            else if (entry.type === 'webSearchLlmRequests') target.webSearchLlmRequests += 1;
 +        }
-+        const compactionSummary = summarizeTurnRows(compactionRows);
++        const compactionSummary = summarizeTurnRows(parentCompactionRows);
++        const subagentCompactionSummary = summarizeTurnRows(subagentCompactionRows);
 +        return {
 +            ...base,
-+            samples: turnRows.length,
-+            turns: summarizeTurnRows(turnRows),
++            samples: parentTurnRows.length,
++            turns: summarizeTurnRows(parentTurnRows),
 +            byCategory,
-+            sessionProjections: projectionRows,
++            subagent: summarizeTurnRows(subagentTurnRows),
++            subagentCompaction: {
++                ...subagentCompactionSummary,
++                unknownBilling: subagentCompactionSummary.unknownTurns,
++            },
++            subagentSessionProjections: subagentProjectionRows,
++            sessionProjections: parentProjectionRows,
 +            compaction: {
 +                ...compactionSummary,
 +                unknownBilling: compactionSummary.unknownTurns,
@@ -2355,7 +2774,11 @@ index 0000000..a019e8a
 +                ...auxCounts,
 +                unknownBilling: auxCounts.titleLlmRequests + auxCounts.webSearchLlmRequests + compactionSummary.unknownTurns,
 +            },
-+            neverMerged: 'turn rows, session cumulative projection, compaction, auxiliary requests and Life host journal are kept separate',
++            subagentAuxiliary: {
++                ...subagentAuxCounts,
++                unknownBilling: subagentAuxCounts.titleLlmRequests + subagentAuxCounts.webSearchLlmRequests + subagentCompactionSummary.unknownTurns,
++            },
++            neverMerged: 'turn rows, session cumulative projection, compaction, auxiliary requests, subagent streams and Life host journal are kept separate',
 +        };
 +    }
 +}
