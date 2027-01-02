@@ -356,7 +356,7 @@ test('R3-T5 闸门建立失败不交接（事务回滚不留半套闸门/标志�
   } finally { cleanup(d) }
 })
 
-test('R3-T6 中途崩溃停点不交接：只在闸门武装后才可授权；武装未授权期间旧版写入仍被拒绝；解除闸门幂等', () => {
+test('R3-T6 中途崩溃停点不交接：只在闸门武装后才可授权；武装未授权期间旧版写入仍被拒绝；解除闸门幂等；周期活动时独立解除按无闸门窗口处理', () => {
   const d = dir()
   try {
     const file = path.join(d, 'qq-bridge.sqlite')
@@ -415,18 +415,48 @@ test('R3-T6 中途崩溃停点不交接：只在闸门武装后才可授权；�
     assert.equal(afterRelease.gateArmed, false)
     assert.equal(afterRelease.gateTriggers.present, false)
     assert.equal(afterRelease.gateTriggers.valid, false)
-    // 再升级核对（未运行旧版）：闸门已解除，核对仍执行连续性检查且幂等；oldCodeDetected=false
-    const rec = reconcileRollback(file, { now: () => T0 + 40_000 })
+    // R5：回退周期仍活动时独立解除闸门 = 无闸门窗口。reconcile 不再把这种库当作可核对：
+    // 登记无闸门窗口标记、恢复未授权闸门、拒绝关闭周期（窗口内的旧版写入无法事后证明）。
+    const recWindow = reconcileRollback(file, { now: () => T0 + 40_000 })
+    assert.equal(recWindow.ok, false)
+    assert.equal(recWindow.action, 'unprotected-window')
+    assert.ok(recWindow.issues.some(issue => issue.name === 'unprotected-window-detected'), JSON.stringify(recWindow.issues))
+    assert.equal(recWindow.cycleClosed, false)
+    assert.equal(recWindow.gateRestored, true)
+    assert.equal(recWindow.safeStop.failClosed, true)
+    assert.equal(recWindow.safeStop.requiresFreshPrepare, true)
+    const riskAfterWindow = riskScan(file)
+    assert.equal(riskAfterWindow.gateArmed, true, '无闸门窗口后恢复武装')
+    assert.equal(riskAfterWindow.rollbackAuthorized, false, '恢复的闸门未授权')
+    assert.equal(riskAfterWindow.gateTriggers.valid, true)
+    assert.equal(riskAfterWindow.unprotectedWindow, true, '无闸门窗口标记已持久化')
+    // 标记未清除前重复 reconcile 同样拒绝，不得把未经验证的窗口当作已核对
+    const recStill = reconcileRollback(file, { now: () => T0 + 40_500 })
+    assert.equal(recStill.ok, false)
+    assert.ok(recStill.issues.some(issue => issue.name === 'unprotected-window-detected'))
+    assert.equal(recStill.cycleClosed, false)
+    // 重新 prepare：同一活动周期在默认快照路径重新拍当前状态并重新校验窗口（未运行旧版，状态一致）→ 清除标记；授权后核对通过
+    const rePrep = prepareRollback(file, { backupDir, now: () => T0 + 41_000 })
+    assert.equal(rePrep.ok, true)
+    assert.equal(rePrep.snapshot.reused, false, '默认快照路径尚无快照：按当前状态新拍（独立路径的旧快照原样保留）')
+    assert.equal(rePrep.snapshot.path, path.join(backupDir, 'qq-bridge.sqlite.rollback-snapshot.sqlite'))
+    assert.equal(rePrep.cycle.id, recWindow.issues[0].detail.cycle, '仍属于同一回退周期')
+    assert.ok(fs.existsSync(path.join(backupDir, 'snap.sqlite')), '独立调用产生的旧快照未被删除')
+    assert.equal(riskScan(file).unprotectedWindow, false, '重新校验通过后清除无闸门窗口标记')
+    assert.equal(authorizeRollback(file).action, 'authorized')
+    const rec = reconcileRollback(file, { now: () => T0 + 42_000 })
     assert.equal(rec.ok, true, JSON.stringify(rec.issues))
+    assert.equal(rec.action, 'reconciled')
     assert.equal(rec.oldCodeDetected, false)
     assert.equal(rec.checks.gateReleased, true)
     assert.equal(rec.checks.heldPreserved, true)
     assert.equal(rec.checks.unknownPreserved, true)
     assert.equal(rec.checks.quotaContinuous, true)
     assert.equal(rec.checks.noSilentOutboxLoss, true)
-    assert.equal(rec.gate.droppedTriggers.length, 0, '闸门已在独立调用中解除')
+    assert.equal(rec.gate.droppedTriggers.length, 3, '恢复的未授权闸门在核对事务内解除并随核对通过一起提交')
+    assert.equal(rec.gate.committed, true)
     assert.equal(rec.after.userVersion, 3)
-    const recAgain = reconcileRollback(file, { now: () => T0 + 41_000 })
+    const recAgain = reconcileRollback(file, { now: () => T0 + 43_000 })
     assert.equal(recAgain.ok, true)
     assert.equal(recAgain.action, 'already-reconciled')
   } finally { cleanup(d) }

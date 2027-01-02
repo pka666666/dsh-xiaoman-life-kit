@@ -287,7 +287,7 @@ test('R4-T4 停写窗口（快照后新写入）：prepare 拒绝且不装闸门
   } finally { cleanup(d) }
 })
 
-test('R4-T5 停写窗口（旧版窗口内外发）：seen/额度/出队变化被识别，拒绝装闸门，不伪造交接', () => {
+test('R4-T5 停写窗口（旧版窗口内外发并覆盖版本痕迹）：迁移前版本痕迹检查即中止，拒绝装闸门，不伪造交接', () => {
   const d = dir()
   try {
     const file = path.join(d, 'qq-bridge.sqlite')
@@ -321,25 +321,31 @@ test('R4-T5 停写窗口（旧版窗口内外发）：seen/额度/出队变化�
       },
     }))
     markPhase(err, 'stop-write')
-    assert.equal(err.details.stage, 'after-settlement')
-    assert.deepEqual(err.details.differences.outbox.removedIds, ['p-window'])
-    assert.deepEqual(err.details.differences.seen.addedIds, ['p-window'])
-    assert.ok(err.details.differences.quotaChanged.includes('lastSentAt'))
-    assert.ok(err.details.differences.quotaChanged.includes('dayCount'))
+    // R5：旧版在同一窗口写回 user_version=1。迁移前的版本痕迹检查先于结算后比对发现并中止，
+    // 痕迹不再被随后的 v3 迁移恢复所掩盖（旧断言为 after-settlement 阶段才中止）。
+    assert.equal(err.details.stage, 'before-migration')
+    assert.deepEqual(err.details.differences.controlChanged, ['userVersion'])
+    assert.equal(err.details.differences.control.live.userVersion, 1)
+    assert.equal(err.details.differences.control.snapshot.userVersion, QQ_STORE_SCHEMA_VERSION)
     assert.equal(err.details.cycleAborted, true)
     const risk = riskScan(file)
     assert.equal(risk.gateArmed, false)
     assert.equal(risk.rollbackAuthorized, false)
-    assert.equal(risk.userVersion, QQ_STORE_SCHEMA_VERSION, '迁移把旧版覆盖的版本恢复为 v3')
+    assert.equal(risk.userVersion, 1, '中止发生在迁移之前，旧版覆盖的版本痕迹保持可见，不被迁移恢复掩盖')
     assert.equal(rawMeta(file, CYCLE_KEY), undefined)
     assert.deepEqual(rawIds(snapPath), ['p-window'], '原快照保留窗口前状态')
-    assert.ok(firstWarns.some(message => message.includes('旧版代码打开过')), '窗口内旧版痕迹在迁移告警中可见')
-    const prep = prepareRollback(file, { backupDir, now: () => T0 + 2 * MIN })
+    assert.deepEqual(firstWarns, [], '未进入迁移，不产生迁移告警')
+    // 新周期：快照记录的是当前（已被旧版覆盖的）版本，迁移前不再有新的覆盖 → 允许继续，由迁移恢复 v3
+    const secondWarns = []
+    const prep = prepareRollback(file, { backupDir, now: () => T0 + 2 * MIN, warn: message => secondWarns.push(String(message)) })
     assert.equal(prep.ok, true)
     assert.equal(prep.snapshot.reused, false)
+    assert.equal(prep.snapshot.userVersion, 1, '新周期快照如实记录迁移前的旧版版本痕迹')
     assert.deepEqual(rawIds(prep.snapshot.path), [], '新周期快照对应当前库状态（行已发出）')
     assert.equal(raw(prep.snapshot.path, db => db.prepare("SELECT COUNT(*) AS n FROM outbox_seen WHERE id = 'p-window'").get().n), 1)
     assert.equal(prep.risk.quarantinedUnknown, 0)
+    assert.equal(prep.risk.userVersion, QQ_STORE_SCHEMA_VERSION, '新周期迁移把旧版覆盖的版本恢复为 v3')
+    assert.ok(secondWarns.some(message => message.includes('旧版代码打开过')), '迁移告警中可见旧版代码打开痕迹')
     assert.equal(rawMeta(file, 'outbox.dayCount'), '1', '额度变化保留（不伪造也不丢失）')
     assert.equal(rawMeta(file, 'outbox.lastSentAt'), String(T0 + 50))
     assert.equal(authorizeRollback(file).action, 'authorized')
