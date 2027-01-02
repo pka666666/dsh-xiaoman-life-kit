@@ -1,0 +1,27 @@
+{
+  "task": "R4-H08-G3-R5",
+  "implementationCommit": "3c325b8d03e11c6cffaa6b6fbbff8803f3e87fa6",
+  "workflow": "CI",
+  "event": "pull_request",
+  "pullRequest": "https://github.com/pka666666/dsh-xiaoman-life-kit/pull/86",
+  "runUrl": "https://github.com/pka666666/dsh-xiaoman-life-kit/actions/runs/53266394224",
+  "runConclusion": "success",
+  "job": {
+    "name": "check-all (windows-latest)",
+    "conclusion": "success",
+    "startedAt": "2027-01-02T07:29:55Z",
+    "completedAt": "2027-01-02T07:31:07Z",
+    "steps": [
+      { "name": "Set up job", "conclusion": "success" },
+      { "name": "Checkout", "conclusion": "success" },
+      { "name": "Setup Node.js 24", "conclusion": "success" },
+      { "name": "Syntax, patch coverage, privacy scan, offline tests", "conclusion": "success" },
+      { "name": "Apply pinned upstream patches and compare to overlay", "conclusion": "success" },
+      { "name": "Install isolated AST audit parser", "conclusion": "success" },
+      { "name": "Verify real AST extraction", "conclusion": "success" },
+      { "name": "Audit patched release dependency graph with AST", "conclusion": "success" },
+      { "name": "Preserve dependency inventory evidence", "conclusion": "success" }
+    ]
+  },
+  "note": "Windows CI 绑定实现提交 3c325b8d03e11c6cffaa6b6fbbff8803f3e87fa6；其后的报告/证据提交仅文档与脱敏 JSON，不改变产品代码与测试。"
+}

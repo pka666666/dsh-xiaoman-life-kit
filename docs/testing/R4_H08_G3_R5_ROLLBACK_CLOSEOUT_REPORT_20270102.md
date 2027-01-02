@@ -1,10 +1,10 @@
 # R4-H08-G3-R5 回退协议收尾：修复报告与验证证据
 
 **任务编号**：R4-H08-G3-R5｜回退协议收尾
-**开发分支**：`codex/r4-h08-g3-r5-rollback-20270102`（独立 Draft PR，base `codex/r4-h08-g3-r4-rollback-20270102`，即 PR #81 head 分支）
+**开发分支**：`codex/r4-h08-g3-r5-rollback-20270102`（独立 Draft PR #86，base `codex/r4-h08-g3-r4-rollback-20270102`，即 PR #81 head 分支）
 **固定基线**：PR #81 head `32d4b02c81aa16b8ec99c9c21ff08af7e8bd60f9`
 **独立退回报告**：`310f2e68b9ec0617fec50da51ca092bdbbdac5e0`（R4-VH08-G3-R4 独立验收，裁定不通过）
-**实现提交**：本报告所在提交之前的一次提交（完整 SHA 通过远端回读确认并写入交付回执）
+**实现提交**：`3c325b8d03e11c6cffaa6b6fbbff8803f3e87fa6`（产品代码、测试、报告与本目录证据）
 **范围**：仅修改回退准备工具 `scripts/rollback-prepare.mjs`、适配既有 R3/R4 探针中有意变更的两处断言，并新增 R5 探针；**未操作生产数据、未真实外发、未修改 management/status、未改动 `overlay/`、`patches/`、`scripts/privacy-scan.mjs`、`.github/workflows/ci.yml`、未合并、未部署、未重复评论/请求 reviewer/发送邮件**。
 
 ## 0. 固定输入与复用
@@ -30,7 +30,7 @@
 | **B4** 快照归档无界增长 | 归档预算（默认最多 7 份、合计 1 GiB，CLI 可调）；超出即拒绝新周期（`phase:'snapshot-budget'`），不绑定新周期、**不删除任何历史备份** | R5-T7 |
 | **B5** 旧版覆盖版本痕迹未检测 | prepare 在快照后、迁移前比较当前控制字段与快照记录，发现低于快照的 `user_version`/`schemaFloor` 即在 `before-migration` 阶段中止，痕迹不被迁移掩盖 | R5-T8、R4-T5（更新） |
 
-验证结果：基线 RED（新 11 项探针行为级 **1 pass / 10 fail**，仅 R5-T9 回归保护通过）；候选 GREEN（新探针 **11/11**、R3/R4 回退套件 **27/27**、UTC 时区 S11 通过、隐私扫描 **0 findings**、`check-all` 全部门禁通过且离线测试 **502 pass / 0 fail / 1 skipped**、补丁比对与 AST 审计通过）；Windows CI 见 §3。
+验证结果：基线 RED（新 11 项探针行为级 **1 pass / 10 fail**，仅 R5-T9 回归保护通过）；候选 GREEN（新探针 **11/11**、R3/R4 回退套件 **27/27**、UTC 时区 S11 通过、隐私扫描 **0 findings**、`check-all` 全部门禁通过且离线测试 **502 pass / 0 fail / 1 skipped**、补丁比对与 AST 审计通过）；Windows CI（实现提交 `3c325b8d`，Windows `check-all (windows-latest)`）全部步骤 success，见 §3。
 
 ## 2. 修复内容
 
@@ -90,7 +90,7 @@
 | `candidate-green.json` | 候选上的新探针、R3/R4 回退套件、UTC 时区 S11、隐私扫描 | R5 **11/11**；R3+R4 **27/27**；S11 UTC **pass**；隐私扫描 **0 findings** |
 | `candidate-check-all.json` | 本地 `node scripts/check-all.mjs` | 语法（211 文件）、补丁覆盖、隐私扫描、设计锁定全部通过；离线测试 **502 pass / 0 fail / 1 skipped**（跳过项为既有 R2P-D1，需 `R2P_BASELINE_DIR`，与本任务无关） |
 | `candidate-ci-steps.json` | 本地复现 CI 其余步骤 | 补丁比对、AST 解析器安装与抽取校验、AST 依赖图审计全部通过 |
-| `ci-windows.json` | Windows CI（`check-all (windows-latest)`，Node 24） | 见该文件（实现提交推送后回读填写） |
+| `ci-windows.json` | Windows CI（`check-all (windows-latest)`，Node 24） | **success**：语法/补丁覆盖/隐私扫描/离线测试、补丁应用对照 overlay、AST 抽取校验与 AST 依赖图审计全部步骤成功；[Windows CI 运行](https://github.com/pka666666/dsh-xiaoman-life-kit/actions/runs/53266394224) |
 | `candidate-privacy-scan.json` | 候选隐私扫描原始输出 | `ok:true`、297 个文件、0 findings |
 
 **关于基线 RED 的说明**：B1 的 fail-open 已由独立退回报告检出并裁定；本探针在基线上的 RED 表现为“基线没有可被中断验证的未提交保护窗口与对应字段”（子进程无法在核对事务内暂停，reconcile 直接完成），并非在本探针中再次复现 fail-open。R5-T9 在基线上通过属预期（它保护的是与基线一致的 v3 重开语义）。
