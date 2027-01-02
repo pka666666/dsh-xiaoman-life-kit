@@ -1,0 +1,33 @@
+{
+  "task": "R4-H08-G3-R5",
+  "command": "node scripts/check-all.mjs",
+  "environment": "Windows x64 / Node v22.23.4",
+  "gates": {
+    "syntax": {
+      "pass": true,
+      "files": 211
+    },
+    "patchCoverage": {
+      "pass": true,
+      "patchFiles": 89,
+      "keptUpstream": 1
+    },
+    "privacyScan": {
+      "pass": true,
+      "scannedTextFiles": 295,
+      "findings": 0
+    },
+    "designLock": {
+      "pass": true
+    }
+  },
+  "offlineTests": {
+    "testFiles": 77,
+    "tests": 503,
+    "pass": 502,
+    "fail": 0,
+    "skipped": 1,
+    "skippedCase": "R2P-D1（需要 R2P_BASELINE_DIR，与本任务无关，基线同样跳过）"
+  },
+  "conclusion": "全部门禁通过。"
+}

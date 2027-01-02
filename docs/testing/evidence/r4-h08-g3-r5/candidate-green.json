@@ -1,0 +1,34 @@
+{
+  "task": "R4-H08-G3-R5",
+  "environment": "Windows x64 / Node v22.23.4 / 真实隔离 SQLite（WAL）+ 固定旧版桥 cc635077 参考源（R3_C08_DIR）",
+  "newProbes": {
+    "command": "node --test --test-concurrency=1 test/acceptance/r4-h08-g3-r5-rollback/rollback-closeout.test.mjs",
+    "tests": 11,
+    "pass": 11,
+    "fail": 0,
+    "skipped": 0
+  },
+  "rollbackRegression": {
+    "command": "node --test --test-concurrency=1 test/acceptance/r4-h08-g3-r3-rollback/*.test.mjs test/acceptance/r4-h08-g3-r4-rollback/*.test.mjs",
+    "tests": 27,
+    "pass": 27,
+    "fail": 0,
+    "skipped": 0,
+    "intendedChanges": [
+      "R3-T6 尾段：手动解除闸门后 reconcile 返回 ok:false / action:unprotected-window，闸门恢复武装未授权并登记标记；重新 prepare 并授权后 reconcile 通过（droppedTriggers 3、committed true）",
+      "R4-T5：旧版 user_version=1 在 before-migration 阶段被检出（differences.controlChanged=[userVersion]），中止发生在迁移前、痕迹保持可见；新周期快照 uv=1 并由迁移恢复为 3"
+    ]
+  },
+  "s11Utc": {
+    "command": "TZ=UTC node --test --test-name-pattern=\"S11 跨午夜静默窗口\" test/s07-s11-s14-missing-counterexamples.test.mjs",
+    "tests": 1,
+    "pass": 1,
+    "fail": 0
+  },
+  "privacyScan": {
+    "command": "node scripts/privacy-scan.mjs --json",
+    "ok": true,
+    "scannedFiles": 297,
+    "findings": 0
+  }
+}

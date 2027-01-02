@@ -1,0 +1,66 @@
+{
+  "task": "R4-H08-G3-R5",
+  "baselineCommit": "32d4b02c81aa16b8ec99c9c21ff08af7e8bd60f9",
+  "environment": "Windows x64 / Node v22.23.4 / 真实隔离 SQLite（WAL）+ 固定旧版桥 cc635077 参考源",
+  "command": "node --test --test-concurrency=1 test/acceptance/r4-h08-g3-r5-rollback/rollback-closeout.test.mjs",
+  "note": "新探针直接在基线上运行时于模块加载阶段失败（基线不提供 ROLLBACK_PREPARED_KEY / ROLLBACK_SNAPSHOT_KEY / ROLLBACK_UNPROTECTED_KEY / ROLLBACK_SNAPSHOT_BUDGET 导出）。为取得逐项行为结果，另在隔离副本中把这四个纯常量替换为相同字面量（不改任何行为）后重跑；该副本仅用于取证，不入库。",
+  "rawLoadFailure": {
+    "tests": 1,
+    "pass": 0,
+    "fail": 1,
+    "error": "SyntaxError: does not provide an export named 'ROLLBACK_PREPARED_KEY'"
+  },
+  "behavioralRun": {
+    "tests": 11,
+    "pass": 1,
+    "fail": 10,
+    "skipped": 0,
+    "results": {
+      "R5-T1": {
+        "pass": false,
+        "reason": "基线无阶段钩子，子进程无法在核对事务内暂停；reconcile 直接完成并返回 reconciled，不存在受保护的未提交窗口"
+      },
+      "R5-T2": {
+        "pass": false,
+        "reason": "基线 reconcile 无“收紧事务”阶段，无法在解除闸门前暂停"
+      },
+      "R5-T3": {
+        "pass": false,
+        "reason": "基线无法在旧版运行后的核对事务内暂停"
+      },
+      "R5-T4": {
+        "pass": false,
+        "reason": "基线无 unprotectedWindow 标记与收紧阶段"
+      },
+      "R5-T5": {
+        "pass": false,
+        "reason": "基线不返回 safeStop.failClosed / requiresManualStop 等字段（actual undefined）"
+      },
+      "R5-T6": {
+        "pass": false,
+        "reason": "expected function to throw：基线对已中止周期/标记不符/快照失效/状态漂移仍放行授权"
+      },
+      "R5-T7": {
+        "pass": false,
+        "reason": "expected function to throw：基线对超出归档预算的新周期仍继续"
+      },
+      "R5-T8": {
+        "pass": false,
+        "reason": "expected function to throw：基线对快照后仅覆盖 user_version 的旧版痕迹不中止（随后被迁移掩盖）"
+      },
+      "R5-T9": {
+        "pass": true,
+        "reason": "回归保护：核对事务内 v3 重开与真实 openQqDurableStore 打开等价（基线行为一致）"
+      },
+      "R5-T10": {
+        "pass": false,
+        "reason": "真实 C08 桥：基线无法在核对事务内暂停后强制结束"
+      },
+      "R5-T11": {
+        "pass": false,
+        "reason": "基线 prepare 成功但不写 prepare 校验标记（MARKER 为空），授权无法绑定 prepare 状态"
+      }
+    },
+    "honestNote": "B1 的 fail-open 本身由独立退回报告 310f2e68 检出并裁定；此处 RED 表示基线缺少可被中断验证的未提交保护窗口与对应字段，而非在本探针中再次复现 fail-open。"
+  }
+}
