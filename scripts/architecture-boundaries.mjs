@@ -76,6 +76,7 @@ export const classified = Object.freeze({
  'dsh-onebot-qq/lib/t2i/index.js':'channel',
  'dsh-onebot-qq/lib/t2i/measure.js':'channel',
  'dsh-onebot-qq/lib/t2i/parser.js':'channel',
+ 'dsh-onebot-qq/lib/task-goal-shadow.js':'behavior-application',
  'dsh-onebot-qq/lib/task-profile.js':'behavior-application',
  'dsh-onebot-qq/lib/task-workspace.js':'infra',
  'dsh-onebot-qq/lib/trace.js':'observability',

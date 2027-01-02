@@ -106,6 +106,7 @@
 - 既有 task 相关测试（`async-task-admin`、`async-task-runner-followup`、`qq-task-outcome`、`qq-task-followup-boundaries`、`qq-task-interrupted-effects`、`qq-task-late-handle`、`qq-task-runtime-context`、`acceptance-ab-task-lifecycle`）：**40/40 PASS**。
 - Linux `node scripts/check-all.mjs`：语法检查、补丁覆盖检查、隐私扫描（343 个文本文件，0 命中）、设计基线锁定全部通过；离线测试 **494/496 PASS**，仅 2 个已知 Windows 路径测试在 Linux 基线失败：`test/memory-backup.test.mjs:185`（期望 `D:\data\logs`，Linux 下生成相对 `.`）、`test/plugin-memory-backup.test.mjs:39`（Linux 将 Windows 风格绝对路径判为相对路径）；与本轮改动无关，Windows CI 应全部通过。
 - `node scripts/verify-patch-apply.mjs`：**PASS**（dsh-dafeiyu-life@2.8.7 57 文件、dsh-onebot-qq@0.12.1 37 文件逐字节 LF 一致；内置 1/1 测试 PASS）。
+- `XIAOMAN_AST_AUDIT=1 node scripts/verify-patch-apply.mjs`：**PASS**（新增模块已登记为 `behavior-application`，AST 依赖图/架构门禁通过）。
 - `node scripts/verify-patch-coverage.mjs`：通过（qq 37 个补丁文件覆盖新增模块与接线）。
 
 ### 3.5 正常任务误拒与取消/撤权/未知副作用
