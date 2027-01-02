@@ -1,0 +1,171 @@
+{
+  "task": "R4-H08-G3-R4",
+  "baseline": "6069ccd55caf042d623d50267e29c4d1f8ed6df4",
+  "independentAcceptanceReport": "7e15e1b6617f9050e6f759f6d29b804ddbfbef9c",
+  "pr47S11Fix": "28baedc29dfd3abae94647c1df53ab135b702717",
+  "approvedScheme": "7a742768ba28e635a7aca99e9b0467d1d28ba043",
+  "environment": "Windows x64 / Node v22.23.2 / 隔离临时目录真实 SQLite (l0)",
+  "commands": [
+    "node --test --test-reporter=spec test/acceptance/r4-h08-g3-r4-rollback/rollback-lifecycle.test.mjs",
+    "node --test --test-reporter=spec test/acceptance/r4-h08-g3-r3-rollback/tool-protocol.test.mjs",
+    "node scripts/privacy-scan.mjs --json"
+  ],
+  "r4Tests": {
+    "tests": 11,
+    "pass": 1,
+    "fail": 10,
+    "skipped": 0,
+    "cases": [
+      {
+        "id": "R4-T1",
+        "name": "R4-T1 快照按回退周期绑定：同周期重试复用原快照；reconcile 后新周期新拍当前状态并归档旧快照",
+        "status": "fail",
+        "reason": "AssertionError [ERR_ASSERTION]: 拍快照时绑定回退周期"
+      },
+      {
+        "id": "R4-T2",
+        "name": "R4-T2 同周期崩溃中断重试保留原始快照（快照后崩溃/结算后/闸门武装未授权重跑）",
+        "status": "pass",
+        "reason": null
+      },
+      {
+        "id": "R4-T3",
+        "name": "R4-T3 停写探测语义：checkWriteStop 显式声明只证明瞬时写锁；空闲连接存在时 prepare 不冒充旧进程已停止",
+        "status": "fail",
+        "reason": "AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:"
+      },
+      {
+        "id": "R4-T4",
+        "name": "R4-T4 停写窗口（快照后新写入）：prepare 拒绝且不装闸门，中止本周期；停写恢复后新周期按当前状态成功",
+        "status": "fail",
+        "reason": "AssertionError [ERR_ASSERTION]: expected function to throw"
+      },
+      {
+        "id": "R4-T5",
+        "name": "R4-T5 停写窗口（旧版窗口内外发）：seen/额度/出队变化被识别，拒绝装闸门，不伪造交接",
+        "status": "fail",
+        "reason": "AssertionError [ERR_ASSERTION]: expected function to throw"
+      },
+      {
+        "id": "R4-T6",
+        "name": "R4-T6 停写窗口（停写探测与快照之间）：通过 meta 触发器注入写入 → 快照前指纹比对发现并中止",
+        "status": "fail",
+        "reason": "AssertionError [ERR_ASSERTION]: expected function to throw"
+      },
+      {
+        "id": "R4-T7",
+        "name": "R4-T7 再升级重开失败安全停留：自动恢复未授权闸门（fail-closed）、保留周期与原快照；修复后可完成 reconcile",
+        "status": "fail",
+        "reason": "AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:"
+      },
+      {
+        "id": "R4-T8",
+        "name": "R4-T8 再升级核对不一致安全停留：ok=false 时重新武装未授权闸门并保留周期/快照；复核通过后关闭周期",
+        "status": "fail",
+        "reason": "AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:"
+      },
+      {
+        "id": "R4-T9",
+        "name": "R4-T9 多周期完整生命周期：v2→v3→旧版→再升级→周期二→周期三，held/unknown/在途语义保持且每周期独立快照",
+        "status": "fail",
+        "reason": "AssertionError [ERR_ASSERTION]: 周期二必须新拍当前状态"
+      },
+      {
+        "id": "R4-T11",
+        "name": "R4-T11 停写窗口（闸门武装后）：meta 触发器在装闸门时改动额度 → 装闸门后状态比对发现并中止周期（闸门保持武装未授权），修复后新周期成功",
+        "status": "fail",
+        "reason": "AssertionError [ERR_ASSERTION]: expected function to throw"
+      },
+      {
+        "id": "R4-T10",
+        "name": "R4-T10 真实并发与重复执行：并发 prepare/authorize/reconcile 收敛；跨周期重复执行状态正确",
+        "status": "fail",
+        "reason": "AssertionError [ERR_ASSERTION]: 恰好一个发布新快照、另一个复用"
+      }
+    ]
+  },
+  "r3ToolTests": {
+    "tests": 10,
+    "pass": 10,
+    "fail": 0,
+    "skipped": 0,
+    "cases": [
+      {
+        "id": "R3-T1",
+        "status": "pass"
+      },
+      {
+        "id": "R3-T2",
+        "status": "pass"
+      },
+      {
+        "id": "R3-T3",
+        "status": "pass"
+      },
+      {
+        "id": "R3-T4",
+        "status": "pass"
+      },
+      {
+        "id": "R3-T5",
+        "status": "pass"
+      },
+      {
+        "id": "R3-T6",
+        "status": "pass"
+      },
+      {
+        "id": "R3-T7",
+        "status": "pass"
+      },
+      {
+        "id": "R3-T8",
+        "status": "pass"
+      },
+      {
+        "id": "R3-T9",
+        "status": "pass"
+      },
+      {
+        "id": "R3-T10",
+        "status": "pass"
+      }
+    ]
+  },
+  "privacyScan": {
+    "ok": false,
+    "scannedFiles": 286,
+    "findingsCount": 3,
+    "findings": [
+      {
+        "rule": "numeric-qq-in-docs",
+        "file": "docs/testing/R4_H08_G3_R3_ROLLBACK_IMPLEMENTATION_20270101.md",
+        "line": 19,
+        "matchLength": 11,
+        "matchDigest": "fc366be31200",
+        "match": "[redacted-actions-run-id]",
+        "note": "仅脱敏记录；原始数字位于 Actions URL 路径或数字链接文本"
+      },
+      {
+        "rule": "numeric-qq-in-docs",
+        "file": "docs/testing/R4_H08_G3_R3_ROLLBACK_IMPLEMENTATION_20270101.md",
+        "line": 19,
+        "matchLength": 11,
+        "matchDigest": "2fa93e2441e1",
+        "match": "[redacted-actions-run-id]",
+        "note": "仅脱敏记录；原始数字位于 Actions URL 路径或数字链接文本"
+      },
+      {
+        "rule": "numeric-qq-in-docs",
+        "file": "docs/testing/R4_H08_G3_R3_ROLLBACK_IMPLEMENTATION_20270101.md",
+        "line": 140,
+        "matchLength": 11,
+        "matchDigest": "fc366be31200",
+        "match": "[redacted-actions-run-id]",
+        "note": "仅脱敏记录；原始数字位于 Actions URL 路径或数字链接文本"
+      }
+    ],
+    "errors": []
+  },
+  "conclusion": "基线 RED：新探针 1 pass / 10 fail（T2 为既有同周期复用回归保护，基线已通过）；既有 R3 工具探针 10/10 通过；隐私扫描 3 处 numeric-qq-in-docs 失败。"
+}

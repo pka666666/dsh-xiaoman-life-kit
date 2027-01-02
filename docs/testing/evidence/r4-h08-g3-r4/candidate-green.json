@@ -1,0 +1,138 @@
+{
+  "task": "R4-H08-G3-R4",
+  "implementationCommit": "93c369c2c1a85b617d0f32182d85e5e85800ca8e",
+  "environment": "Windows x64 / Node v22.23.2 / 隔离临时目录真实 SQLite (l0)",
+  "commands": [
+    "node --test --test-reporter=spec test/acceptance/r4-h08-g3-r4-rollback/rollback-lifecycle.test.mjs test/acceptance/r4-h08-g3-r3-rollback/tool-protocol.test.mjs",
+    "TZ=UTC node --test --test-name-pattern=\"S11 跨午夜静默窗口\" test/s07-s11-s14-missing-counterexamples.test.mjs",
+    "node scripts/privacy-scan.mjs --json"
+  ],
+  "r4Tests": {
+    "total": 11,
+    "pass": 11,
+    "fail": 0,
+    "cases": [
+      {
+        "id": "R4-T1",
+        "status": "pass"
+      },
+      {
+        "id": "R4-T2",
+        "status": "pass"
+      },
+      {
+        "id": "R4-T3",
+        "status": "pass"
+      },
+      {
+        "id": "R4-T4",
+        "status": "pass"
+      },
+      {
+        "id": "R4-T5",
+        "status": "pass"
+      },
+      {
+        "id": "R4-T6",
+        "status": "pass"
+      },
+      {
+        "id": "R4-T7",
+        "status": "pass"
+      },
+      {
+        "id": "R4-T8",
+        "status": "pass"
+      },
+      {
+        "id": "R4-T9",
+        "status": "pass"
+      },
+      {
+        "id": "R4-T11",
+        "status": "pass"
+      },
+      {
+        "id": "R4-T10",
+        "status": "pass"
+      }
+    ]
+  },
+  "r3ToolTests": {
+    "total": 10,
+    "pass": 10,
+    "fail": 0,
+    "cases": [
+      {
+        "id": "R3-T1",
+        "status": "pass"
+      },
+      {
+        "id": "R3-T2",
+        "status": "pass"
+      },
+      {
+        "id": "R3-T3",
+        "status": "pass"
+      },
+      {
+        "id": "R3-T4",
+        "status": "pass"
+      },
+      {
+        "id": "R3-T5",
+        "status": "pass"
+      },
+      {
+        "id": "R3-T6",
+        "status": "pass"
+      },
+      {
+        "id": "R3-T7",
+        "status": "pass"
+      },
+      {
+        "id": "R3-T8",
+        "status": "pass"
+      },
+      {
+        "id": "R3-T9",
+        "status": "pass"
+      },
+      {
+        "id": "R3-T10",
+        "status": "pass"
+      }
+    ]
+  },
+  "s11Utc": {
+    "pass": true,
+    "fail": false,
+    "note": "仅适配已独立验收 #47 的测试夹具本地时间 hunk，不改产品与 CI 门禁"
+  },
+  "privacyScan": {
+    "ok": true,
+    "scannedFiles": 286,
+    "findings": [],
+    "errors": []
+  },
+  "checkAll": {
+    "command": "node scripts/check-all.mjs",
+    "environment": "Windows x64 / Node v22.23.2（本机缺少符号链接权限，已知本地 EBADF 用例；Windows CI 另行记录）",
+    "gates": {
+      "syntax": true,
+      "patchCoverage": true,
+      "privacyScan": true,
+      "designLock": true
+    },
+    "offlineTests": {
+      "tests": 492,
+      "pass": 488,
+      "fail": 1,
+      "skipped": 3
+    },
+    "localOnlyFailure": "QQ 群表情包图库：拒绝指向图库外的符号链接，保留正常图片（Windows 本地 symlink EBADF，与 R3 基线同一本地环境限制）",
+    "conclusion": "本地门禁 1–3 与设计锁定通过；离线测试仅余已知本地 EBADF 用例失败（488 pass / 1 fail / 3 skipped），待 Windows CI 验证。"
+  },
+  "conclusion": "候选 GREEN：新增 R4 探针 11/11、R3 工具探针 10/10；UTC 时区下 S11 夹具通过；隐私扫描 0 findings。"
+}

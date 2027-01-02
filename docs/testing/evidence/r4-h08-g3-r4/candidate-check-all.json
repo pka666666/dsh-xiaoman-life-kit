@@ -1,0 +1,18 @@
+{
+  "command": "node scripts/check-all.mjs",
+  "environment": "Windows x64 / Node v22.23.2（本机缺少符号链接权限，已知本地 EBADF 用例；Windows CI 另行记录）",
+  "gates": {
+    "syntax": true,
+    "patchCoverage": true,
+    "privacyScan": true,
+    "designLock": true
+  },
+  "offlineTests": {
+    "tests": 492,
+    "pass": 488,
+    "fail": 1,
+    "skipped": 3
+  },
+  "localOnlyFailure": "QQ 群表情包图库：拒绝指向图库外的符号链接，保留正常图片（Windows 本地 symlink EBADF，与 R3 基线同一本地环境限制）",
+  "conclusion": "本地门禁 1–3 与设计锁定通过；离线测试仅余已知本地 EBADF 用例失败（488 pass / 1 fail / 3 skipped），待 Windows CI 验证。"
+}
