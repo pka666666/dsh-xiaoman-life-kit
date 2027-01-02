@@ -143,7 +143,7 @@ function assistantVisibleText(message) {
 function realDelay(ms) { return new Promise(resolve => { const t = setTimeout(resolve, ms); t.unref?.(); }); }
 
 export class AsyncTaskRunner {
-    constructor({ sendToChat, log, stateFile = '', settings = {}, adminUsers = [], getAdminUsers = () => adminUsers, getAccountId, now = () => Date.now(), newId, launchAgent, canNotify, transitionRuntimeContext, validateEventContext } = {}) {
+    constructor({ sendToChat, log, stateFile = '', settings = {}, adminUsers = [], getAdminUsers = () => adminUsers, getAccountId, now = () => Date.now(), newId, launchAgent, canNotify, transitionRuntimeContext, validateEventContext, nativeMeteringShadow = null, getShadowBinding = null } = {}) {
         this.sendToChat = sendToChat;
         this.log = log ?? (() => {});
         this.stateFile = stateFile;
@@ -156,6 +156,9 @@ export class AsyncTaskRunner {
         this.canNotify = canNotify;
         this.transitionRuntimeContext = transitionRuntimeContext;
         this.validateEventContext = validateEventContext;
+        // R18-D02 Phase A: optional read-only shadow; never gates or edits task fields.
+        this.nativeMeteringShadow = nativeMeteringShadow;
+        this.getShadowBinding = getShadowBinding;
         this.tasks = new Map();
         this.bySession = new Map();
         this.active = new Map();
@@ -891,6 +894,28 @@ export class AsyncTaskRunner {
             await dispose();
         }
     }
+    /** Feed the injected shadow only; all failures are swallowed and never affect the task. */
+    _observeNativeShadow(task, sessionId, event) {
+        const shadow = this.nativeMeteringShadow;
+        if (!shadow || typeof shadow.observe !== 'function') return;
+        try {
+            const binding = typeof this.getShadowBinding === 'function' ? this.getShadowBinding() : null;
+            const handle = this.active.get(task.id)?.handle;
+            if (!binding || !handle) return;
+            const agent = handle.agent && typeof handle.agent === 'object' ? handle.agent : handle;
+            const session = agent?.session && typeof agent.session === 'object' ? agent.session : { id: String(sessionId) };
+            shadow.observe('task:' + task.id, {
+                account: String(binding.account ?? ''),
+                generation: binding.generation,
+                connected: binding.connected === true,
+                session,
+                agent,
+                role: 'background-task',
+                chat: task.chatId,
+                key: 'task:' + task.id,
+            }, event);
+        } catch { /* shadow-only */ }
+    }
     /** Called by bridge's existing host 'session/event' subscription for task sessions. */
     onSessionEvent(sessionId, event) {
         const id = this.bySession.get(String(sessionId));
@@ -914,6 +939,7 @@ export class AsyncTaskRunner {
             if (task._lastEventSeq !== undefined && event.seq <= task._lastEventSeq) return;
             task._lastEventSeq = event.seq;
         }
+        this._observeNativeShadow(task, String(sessionId), event);
         const data = event?.data ?? {};
         if (event?.type === 'turn/start') {
             task.turnsStarted = (task.turnsStarted || 0) + 1;
@@ -945,6 +971,7 @@ export class AsyncTaskRunner {
         if (['completed', 'failed', 'cancelled'].includes(status)) this._transitionContext(task, status);
         task.finishedAt = this.now();
         task.updatedAt = task.finishedAt;
+        try { this.nativeMeteringShadow?.forget?.('task:' + task.id); } catch { /* shadow-only */ }
         if (result !== undefined) task.result = truncate(result, Math.max(this.cfg.maxResultChars * 2, 8000));
         if (error !== undefined) task.error = truncate(error, 2000);
         delete task.cancelRequested;

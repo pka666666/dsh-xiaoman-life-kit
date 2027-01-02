@@ -214,7 +214,7 @@ test('T01 manifest inventories pass structural validation and report coverage st
  assert.deepEqual(result.stats,{
   classified:Object.keys(classified).length,
   mixed:18,states:53,multiWriterStates:33,configSources:15,duplicateConfigSources:12,
-  resources:45,unresolvedResources:5,legacyPaths:14,dynamicLoads:4,cycleBoundaries:2,
+  resources:46,unresolvedResources:5,legacyPaths:14,dynamicLoads:4,cycleBoundaries:2,
  })
  const dynamic=manifests.legacy.dynamicLoads.map(({from,kind,operand})=>({from,kind,operand}))
  assert.deepEqual(validateArchitectureManifests({classified,legacyCycles,manifests,dynamic}).errors,[])
