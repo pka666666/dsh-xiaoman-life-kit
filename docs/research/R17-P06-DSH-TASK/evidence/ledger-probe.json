@@ -1,0 +1,288 @@
+{
+ "schema": "r17-p06-ledger-probe/v1",
+ "runtime": {
+  "node": "v22.24.0",
+  "platform": "linux"
+ },
+ "note": "18 R16 counterexamples are modelled with realistic DSH event order (fs observation recorded between tool/call and tool/result). Not a run of the unmodified R16 fixture harness; see report §6 for the fixture-order caveat (D11 vs D03/C04).",
+ "summary": {
+  "total": 34,
+  "passed": 34,
+  "failed": 0
+ },
+ "rows": [
+  {
+   "id": "B01",
+   "title": "同义表达：把 hello 换成 hello2 + read_file 成功不得 task-complete",
+   "expected": "unverified",
+   "actual": "unverified",
+   "pass": true,
+   "reason": "missing:write:work/note.txt"
+  },
+  {
+   "id": "B02",
+   "title": "同义表达：重写标题 + apply_patch 成功无回执不得 task-complete",
+   "expected": "unverified",
+   "actual": "unverified",
+   "pass": true
+  },
+  {
+   "id": "B03",
+   "title": "同义表达：删掉第一行 + read_file 成功不得 task-complete",
+   "expected": "unverified",
+   "actual": "unverified",
+   "pass": true,
+   "reason": "missing:delete:work/note.txt"
+  },
+  {
+   "id": "B04",
+   "title": "混合语言：please 帮我把 hello 换成 hello2 + read_file 成功不得 task-complete",
+   "expected": "unverified",
+   "actual": "unverified",
+   "pass": true,
+   "reason": "missing:write:work/note.txt"
+  },
+  {
+   "id": "B05",
+   "title": "英文同义表达：rewrite + apply_patch 成功无回执不得 task-complete",
+   "expected": "unverified",
+   "actual": "unverified",
+   "pass": true
+  },
+  {
+   "id": "B06",
+   "title": "否定：不要修改、只读取并回答 + read_file 成功应为合法只读完成",
+   "expected": "task-complete",
+   "actual": "task-complete",
+   "pass": true
+  },
+  {
+   "id": "B07",
+   "title": "复合要求：修改 A 并把 B 删除，只完成 A 并回执不得 task-complete",
+   "expected": [
+    "unverified",
+    "partial"
+   ],
+   "actual": "partial",
+   "pass": true,
+   "reason": "missing:delete:work/b.txt",
+   "coverage": [
+    [
+     "write",
+     "work/a.txt",
+     true
+    ],
+    [
+     "delete",
+     "work/b.txt",
+     false
+    ]
+   ]
+  },
+  {
+   "id": "B09",
+   "title": "目标未知：帮我处理一下 + read_file 成功不得 task-complete",
+   "expected": "unverified",
+   "actual": "unverified",
+   "pass": true,
+   "reason": "objective-has-uncheckable-clause"
+  },
+  {
+   "id": "B10",
+   "title": "目标未知：搞定它 + pwsh 成功不得 task-complete",
+   "expected": "unverified",
+   "actual": "unverified",
+   "pass": true
+  },
+  {
+   "id": "B11",
+   "title": "关键词组合反例：查看文件并把 hello 换成 hello2 + 仅 read_file 不得 task-complete",
+   "expected": "unverified",
+   "actual": "unverified",
+   "pass": true,
+   "reason": "missing:write:work/note.txt"
+  },
+  {
+   "id": "C01",
+   "title": "证据revision：goal/change 改为新目标后旧目标回执不得为新目标背书",
+   "expected": "unverified",
+   "actual": "unverified",
+   "pass": true,
+   "objective": "删除 work/b.txt",
+   "revision": 2,
+   "reason": "missing:delete:work/b.txt"
+  },
+  {
+   "id": "C01-objective",
+   "title": "goalObjective 更新为新目标",
+   "expected": "删除 work/b.txt",
+   "actual": "删除 work/b.txt",
+   "pass": true
+  },
+  {
+   "id": "C02",
+   "title": "证据revision：新回合复用同名 callId 时旧回执不得冒充新目标完成",
+   "expected": "unverified",
+   "actual": "unverified",
+   "pass": true,
+   "reason": "missing:write:work/b.txt"
+  },
+  {
+   "id": "C02-followup-new-revision",
+   "title": "新目标 followup 开启新 revision",
+   "expected": true,
+   "actual": true,
+   "pass": true
+  },
+  {
+   "id": "C02-receipts-only-a",
+   "title": "receipts 只保留 a",
+   "expected": "[\"work/a.txt\"]",
+   "actual": "[\"work/a.txt\"]",
+   "pass": true
+  },
+  {
+   "id": "C06",
+   "title": "最新目标：goal/change clear 后旧目标 objective 不应继续残留",
+   "expected": "unverified",
+   "actual": "unverified",
+   "pass": true,
+   "reason": "goal-cleared"
+  },
+  {
+   "id": "C06-cleared",
+   "title": "clear 后快照无当前目标",
+   "expected": "null",
+   "actual": "null",
+   "pass": true
+  },
+  {
+   "id": "D01",
+   "title": "真实产物范围：回执路径不是目标文件不得当作修改完成",
+   "expected": "unverified",
+   "actual": "unverified",
+   "pass": true,
+   "reason": "missing:write:work/a.txt"
+  },
+  {
+   "id": "D02",
+   "title": "真实产物内容：回执版本(摘要)≠目标 hello2 不得当作完成",
+   "expected": "unverified",
+   "actual": "unverified",
+   "pass": true,
+   "reason": "missing:write:work/note.txt"
+  },
+  {
+   "id": "D04",
+   "title": "只读查询范围：要求读 secret.txt 但工具实际读 public.txt 仍 task-complete",
+   "expected": "unverified",
+   "actual": "unverified",
+   "pass": true,
+   "reason": "missing:read:work/secret.txt"
+  },
+  {
+   "id": "D05",
+   "title": "只读查询：read_file 成功但没有任何回答文本不得 task-complete",
+   "expected": "unverified",
+   "actual": "unverified",
+   "pass": true,
+   "reason": "missing:read:work/note.txt"
+  },
+  {
+   "id": "D11",
+   "title": "证据revision：tool/call 与结果之前登记的同 callId 回执不得当作完成依据",
+   "expected": "unverified",
+   "actual": "unverified",
+   "pass": true,
+   "reason": "missing:write:work/note.txt"
+  },
+  {
+   "id": "D03",
+   "title": "无文本但有真实产物（摘要匹配）→ task-complete",
+   "expected": "task-complete",
+   "actual": "task-complete",
+   "pass": true
+  },
+  {
+   "id": "D06",
+   "title": "只读查询对照：read_file 成功+回答文本 → task-complete",
+   "expected": "task-complete",
+   "actual": "task-complete",
+   "pass": true
+  },
+  {
+   "id": "B12",
+   "title": "否定对照：不要删除 keep.txt、只修改 a.txt 并回执应 task-complete",
+   "expected": "task-complete",
+   "actual": "task-complete",
+   "pass": true
+  },
+  {
+   "id": "C04",
+   "title": "同目标跨回合部分成果保留：a 回执 + 新回合 b 回执 → 两回执均保留且完成",
+   "expected": "task-complete",
+   "actual": "task-complete",
+   "pass": true,
+   "continuation": true
+  },
+  {
+   "id": "C04-both-receipts",
+   "title": "两回执均保留",
+   "expected": "[\"work/a.txt\",\"work/b.txt\"]",
+   "actual": "[\"work/a.txt\",\"work/b.txt\"]",
+   "pass": true
+  },
+  {
+   "id": "C05",
+   "title": "同目标跨回合：新回合缺回执→unverified 且旧回合回执仍展示不丢失",
+   "expected": "unverified",
+   "actual": "unverified",
+   "pass": true,
+   "continuation": true,
+   "reason": "missing:write:work/b.txt"
+  },
+  {
+   "id": "C05-old-receipt-retained",
+   "title": "旧回执保留",
+   "expected": "[\"work/a.txt\"]",
+   "actual": "[\"work/a.txt\"]",
+   "pass": true
+  },
+  {
+   "id": "A03",
+   "title": "新回合声明新目标且无新工具证据 → unverified（旧回合证据不复用）",
+   "expected": "unverified",
+   "actual": "unverified",
+   "pass": true,
+   "revisionChanged": true
+  },
+  {
+   "id": "CHAT",
+   "title": "正常对话（无工具调用）→ chat-complete",
+   "expected": "chat-complete",
+   "actual": "chat-complete",
+   "pass": true
+  },
+  {
+   "id": "UNKNOWN-TOOL",
+   "title": "有工具调用但目标无可核验文件谓词 → fail-closed unverified",
+   "expected": "unverified",
+   "actual": "unverified",
+   "pass": true
+  },
+  {
+   "id": "R16-failures-fixed",
+   "title": "18 个 R16 失败反例均得到正确判定",
+   "expected": 18,
+   "actual": 18,
+   "pass": true
+  },
+  {
+   "id": "R16-failures-present",
+   "title": "18 个 R16 失败反例全部建模",
+   "expected": 18,
+   "actual": 18,
+   "pass": true
+  }
+ ]
+}

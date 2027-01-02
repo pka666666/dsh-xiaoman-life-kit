@@ -1,0 +1,238 @@
+{
+ "schema": "r17-p06-native-contract/v1",
+ "runtime": {
+  "node": "v22.24.0",
+  "platform": "linux",
+  "dshPackage": "0.3.0-rc.5",
+  "packages": {
+   "dsh": "0.3.0-rc.5",
+   "cordis": "4.2.1",
+   "dsh-session": "0.3.0-rc.5",
+   "dsh-session-store": "0.3.0-rc.5",
+   "dsh-tools": "0.3.0-rc.5",
+   "dsh-goal": "0.3.0-rc.5",
+   "dsh-jobs-local": "0.3.0-rc.5",
+   "dsh-tool-todo": "0.3.0-rc.5",
+   "dsh-user-questions": "0.3.0-rc.5",
+   "dsh-tool-ask-user": "0.3.0-rc.5",
+   "dsh-skill": "0.3.0-rc.5",
+   "dsh-skill-filesystem": "0.3.0-rc.5",
+   "dsh-tool-skill": "0.3.0-rc.5",
+   "dsh-plan-mode": "0.3.0-rc.5",
+   "dsh-session-query": "0.3.0-rc.5",
+   "dsh-session-projection": "0.3.0-rc.5",
+   "dsh-agent": "0.3.0-rc.5",
+   "dsh-agent-loop": "0.3.0-rc.5"
+  }
+ },
+ "checks": [
+  {
+   "name": "session events accepted by rc.5 Session",
+   "ok": true
+  },
+  {
+   "name": "live session/event feed delivers every appended event in order",
+   "ok": true
+  },
+  {
+   "name": "event sequence is zero-based and contiguous",
+   "ok": true
+  },
+  {
+   "name": "tool/call event data keys",
+   "ok": true,
+   "fact": [
+    "arguments",
+    "callId",
+    "name",
+    "step",
+    "turn"
+   ]
+  },
+  {
+   "name": "tool/result event data keys",
+   "ok": true,
+   "fact": [
+    "message",
+    "step",
+    "turn"
+   ]
+  },
+  {
+   "name": "goal/change create decodes with rc.5 strict decoder",
+   "ok": true
+  },
+  {
+   "name": "foldGoal after create->edit->clear",
+   "ok": true,
+   "fact": {
+    "current": null,
+    "lastRef": {
+     "id": "goal-contract-1",
+     "revision": 3
+    },
+    "roundsStarted": 0
+   }
+  },
+  {
+   "name": "foldGoal uses revisioned tombstone (no stale objective)",
+   "ok": true
+  },
+  {
+   "name": "goal fold rejects illegal transition after clear (revision continuity)",
+   "ok": true
+  },
+  {
+   "name": "tools.execute success isError",
+   "ok": true
+  },
+  {
+   "name": "tools.execute success canonical value",
+   "ok": true
+  },
+  {
+   "name": "tool executed once",
+   "ok": true
+  },
+  {
+   "name": "tools.execute thrown-error result",
+   "ok": true,
+   "fact": {
+    "isError": true,
+    "text": "Error: boom:x",
+    "keys": [
+     "content",
+     "error",
+     "isError"
+    ]
+   }
+  },
+  {
+   "name": "tools.execute thrown error becomes isError result (turn continues)",
+   "ok": true
+  },
+  {
+   "name": "tools.guard denial result",
+   "ok": true,
+   "fact": {
+    "isError": true,
+    "text": "Error: r17-probe-denied"
+   }
+  },
+  {
+   "name": "tools.guard denial does not execute body",
+   "ok": true
+  },
+  {
+   "name": "tools.guard denial result isError",
+   "ok": true
+  },
+  {
+   "name": "tools.execute pre-aborted result",
+   "ok": true,
+   "fact": {
+    "isError": true,
+    "text": "Error: tool call aborted before dispatch"
+   }
+  },
+  {
+   "name": "pre-aborted dispatch is rejected before running tool",
+   "ok": true
+  },
+  {
+   "name": "tools.execute mid-run abort result",
+   "ok": true,
+   "fact": {
+    "isError": true,
+    "text": "Error: aborted-by-signal"
+   }
+  },
+  {
+   "name": "mid-run abort yields isError result",
+   "ok": true
+  },
+  {
+   "name": "exported abort codes",
+   "ok": true,
+   "fact": {
+    "TOOL_ABORTED": "ABORTED",
+    "TOOL_ABORTED_BEFORE_DISPATCH": "ABORTED_BEFORE_DISPATCH"
+   }
+  },
+  {
+   "name": "todo_write definition",
+   "ok": true,
+   "fact": {
+    "present": true,
+    "name": "todo_write",
+    "descriptionHead": "Record and update a task list to plan multi-step work and show progress; skip it for trivial single-step tasks. Add one "
+   }
+  },
+  {
+   "name": "todo_write standalone result (no agent)",
+   "ok": true,
+   "fact": {
+    "isError": true,
+    "textHead": "Error: todo_write requires an owning agent session"
+   }
+  },
+  {
+   "name": "todo_write requires an owning agent session (session-scoped state)",
+   "ok": true
+  },
+  {
+   "name": "ctx.skills.list synthetic",
+   "ok": true,
+   "fact": [
+    {
+     "name": "r17-synthetic-skill",
+     "provider": "filesystem"
+    }
+   ]
+  },
+  {
+   "name": "skill discovered by real filesystem provider",
+   "ok": true
+  },
+  {
+   "name": "skill body loaded on demand",
+   "ok": true
+  },
+  {
+   "name": "unknown skill lookup returns undefined",
+   "ok": true
+  },
+  {
+   "name": "rc.5 real session events + goal/change drive ledger to task-complete",
+   "ok": true
+  },
+  {
+   "name": "tool/result message carries toolCallId that ledger binds to tool/call",
+   "ok": true
+  },
+  {
+   "name": "rc.5 goal edit (new revision) invalidates earlier evidence",
+   "ok": true
+  },
+  {
+   "name": "ledger goal ref after real goal edit",
+   "ok": true,
+   "fact": {
+    "source": "goal-change",
+    "goalId": "goal-contract-1",
+    "revision": 2,
+    "objective": "修改 work/other.txt 并写入 hello2",
+    "phase": "active"
+   }
+  },
+  {
+   "name": "rc.5 goal clear tombstone makes ledger unverified (goal-cleared)",
+   "ok": true
+  }
+ ],
+ "summary": {
+  "total": 34,
+  "passed": 34,
+  "failed": 0
+ }
+}
