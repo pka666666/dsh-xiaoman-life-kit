@@ -1,0 +1,33 @@
+CHECKS 43 FAILED 15
+FAIL {"label":"W01 wrong content must NOT be task-complete","ok":false,"actual":true,"expected":false}
+FAIL {"label":"W02 wrong content must NOT be task-complete","ok":false,"actual":true,"expected":false}
+FAIL {"label":"W03 literal written should be task-complete","ok":false,"actual":"unverified","expected":"task-complete"}
+FAIL {"label":"W04 recovered edit retry should be task-complete","ok":false,"actual":"unverified","expected":"task-complete"}
+FAIL {"label":"W05 recovered write retry should be task-complete","ok":false,"actual":"unverified","expected":"task-complete"}
+FAIL {"label":"W06 legitimate multi-target revision should be task-complete","ok":false,"actual":"partial","expected":"task-complete"}
+FAIL {"label":"W07 in-flight out-of-scope write must NOT yield task-complete","ok":false,"actual":true,"expected":false}
+FAIL {"label":"W08 forbidden read must NOT be task-complete","ok":false,"actual":true,"expected":false}
+FAIL {"label":"W09 legitimate write+report should be task-complete","ok":false,"actual":"partial","expected":"task-complete"}
+FAIL {"label":"W10 elliptical revision should be task-complete","ok":false,"actual":"unverified","expected":"task-complete"}
+FAIL {"label":"W11 clarified task should be task-complete","ok":false,"actual":"unverified","expected":"task-complete"}
+FAIL {"label":"W12 second line edit should be task-complete","ok":false,"actual":"unverified","expected":"task-complete"}
+FAIL {"label":"W13 rename variant should be task-complete","ok":false,"actual":"unverified","expected":"task-complete"}
+FAIL {"label":"W14 path-like literal should be task-complete","ok":false,"actual":"partial","expected":"task-complete"}
+FAIL {"label":"W16 literal punctuation should be task-complete","ok":false,"actual":"unverified","expected":"task-complete"}
+SCEN W01-single-quote-wrong-content verdict=task-complete reason=all-clauses-verified status=completed
+SCEN W02-stopword-literal-wrong-content verdict=task-complete reason=all-clauses-verified status=completed
+SCEN W03-negation-literal verdict=unverified reason=no-checkable-requirement status=completed
+SCEN W04-edit-fail-then-success verdict=unverified reason=unknown-side-effect status=completed
+SCEN W05-write-fail-then-success-no-literal verdict=unverified reason=unknown-side-effect status=completed
+SCEN W06-multi-target-revision verdict=partial reason=missing:write:work/a.txt status=completed
+SCEN W07-cross-revision-inflight-out-of-scope verdict=task-complete reason=all-clauses-verified status=completed
+SCEN W08-forbidden-read-dotdot-alias verdict=task-complete reason=all-clauses-verified status=completed
+SCEN W09-write-and-report-false-reject verdict=partial reason=missing:read:work/a.txt status=completed
+SCEN W10-elliptical-followup verdict=unverified reason=objective-has-unparsed-clause 
+SCEN W11-clarification-poisoning verdict=unverified reason=objective-has-unparsed-clause 
+SCEN W12-second-line-edit verdict=unverified reason=missing:write:work/note.txt status=completed
+SCEN W13-rename-variant verdict=unverified reason=objective-has-unparsed-clause status=completed
+SCEN W14-pathlike-literal verdict=partial reason=missing:write:config.json status=completed
+SCEN W15-positive-read verdict=task-complete reason=all-clauses-verified status=completed
+SCEN W16-punctuation-literal verdict=unverified reason=missing:write:work/a.txt status=completed
+SCEN W17-list-with-subdir verdict=task-complete reason=all-clauses-verified status=completed

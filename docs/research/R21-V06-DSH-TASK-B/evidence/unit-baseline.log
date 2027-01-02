@@ -1,0 +1,82 @@
+TAP version 13
+# Subtest: R18 shadow is default off and does not alter task outcomes or persistence shape
+ok 1 - R18 shadow is default off and does not alter task outcomes or persistence shape
+  ---
+  duration_ms: 28.2548
+  type: 'test'
+  ...
+# Subtest: R18 parser records every clause: no silent drop, negation, path inheritance and continuation
+ok 2 - R18 parser records every clause: no silent drop, negation, path inheritance and continuation
+  ---
+  duration_ms: 3.9778
+  type: 'test'
+  ...
+# Subtest: R18 user goal stays authoritative when model goal narrows or expands
+ok 3 - R18 user goal stays authoritative when model goal narrows or expands
+  ---
+  duration_ms: 45.4383
+  type: 'test'
+  ...
+# Subtest: R18 model goal update cannot widen permissions: out-of-scope mutation fails closed
+ok 4 - R18 model goal update cannot widen permissions: out-of-scope mutation fails closed
+  ---
+  duration_ms: 45.9594
+  type: 'test'
+  ...
+# Subtest: R18 final file content and stat version are verified at finalize
+ok 5 - R18 final file content and stat version are verified at finalize
+  ---
+  duration_ms: 31.8489
+  type: 'test'
+  ...
+# Subtest: R18 wrong final artifact content blocks completion even with a valid observation
+ok 6 - R18 wrong final artifact content blocks completion even with a valid observation
+  ---
+  duration_ms: 30.2392
+  type: 'test'
+  ...
+# Subtest: R18 evidence binding: early receipt, actor/session mismatch, duplicate callId, tool errors and forged text
+ok 7 - R18 evidence binding: early receipt, actor/session mismatch, duplicate callId, tool errors and forged text
+  ---
+  duration_ms: 1.0671
+  type: 'test'
+  ...
+# Subtest: R18 legitimate read-only with answer, chat, no-text real artifact, partial and complex unknown stay distinct
+ok 8 - R18 legitimate read-only with answer, chat, no-text real artifact, partial and complex unknown stay distinct
+  ---
+  duration_ms: 206.5061
+  type: 'test'
+  ...
+# Subtest: R18 forbidden deletion, unknown tool side effects and cancellation/authority revocation never report completion
+ok 9 - R18 forbidden deletion, unknown tool side effects and cancellation/authority revocation never report completion
+  ---
+  duration_ms: 151.6021
+  type: 'test'
+  ...
+# Subtest: R18 authority revocation cancels a task with completed-looking evidence
+ok 10 - R18 authority revocation cancels a task with completed-looking evidence
+  ---
+  duration_ms: 30.0229
+  type: 'test'
+  ...
+# Subtest: R18 jobs events are bound to owner/session/toolCall and fail closed when unsettled/failed/unbound
+ok 11 - R18 jobs events are bound to owner/session/toolCall and fail closed when unsettled/failed/unbound
+  ---
+  duration_ms: 0.9046
+  type: 'test'
+  ...
+# Subtest: R18 restored legacy tasks are never verified, and normal legitimate tasks have low false rejection
+ok 12 - R18 restored legacy tasks are never verified, and normal legitimate tasks have low false rejection
+  ---
+  duration_ms: 231.7174
+  type: 'test'
+  ...
+1..12
+# tests 12
+# suites 0
+# pass 12
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 874.551

@@ -1,0 +1,100 @@
+TAP version 13
+# Subtest: R18 shadow is default off and does not alter task outcomes or persistence shape
+ok 1 - R18 shadow is default off and does not alter task outcomes or persistence shape
+  ---
+  duration_ms: 39.5307
+  type: 'test'
+  ...
+# Subtest: R18 parser records every clause: no silent drop, negation, path inheritance and continuation
+ok 2 - R18 parser records every clause: no silent drop, negation, path inheritance and continuation
+  ---
+  duration_ms: 4.2638
+  type: 'test'
+  ...
+# Subtest: R18 user goal stays authoritative when model goal narrows or expands
+ok 3 - R18 user goal stays authoritative when model goal narrows or expands
+  ---
+  duration_ms: 45.0935
+  type: 'test'
+  ...
+# Subtest: R18 model goal update cannot widen permissions: out-of-scope mutation fails closed
+ok 4 - R18 model goal update cannot widen permissions: out-of-scope mutation fails closed
+  ---
+  duration_ms: 47.568
+  type: 'test'
+  ...
+# Subtest: R20 final artifact alone cannot prove a requested in-place replacement
+ok 5 - R20 final artifact alone cannot prove a requested in-place replacement
+  ---
+  duration_ms: 29.994
+  type: 'test'
+  ...
+# Subtest: R18 wrong final artifact content blocks completion even with a valid observation
+ok 6 - R18 wrong final artifact content blocks completion even with a valid observation
+  ---
+  duration_ms: 31.6537
+  type: 'test'
+  ...
+# Subtest: R18 evidence binding: early receipt, actor/session mismatch, duplicate callId, tool errors and forged text
+ok 7 - R18 evidence binding: early receipt, actor/session mismatch, duplicate callId, tool errors and forged text
+  ---
+  duration_ms: 1.3126
+  type: 'test'
+  ...
+# Subtest: R20 read without native observation/result, chat, no-text real artifact, partial and complex unknown stay distinct
+ok 8 - R20 read without native observation/result, chat, no-text real artifact, partial and complex unknown stay distinct
+  ---
+  duration_ms: 222.8991
+  type: 'test'
+  ...
+# Subtest: R18 forbidden deletion, unknown tool side effects and cancellation/authority revocation never report completion
+ok 9 - R18 forbidden deletion, unknown tool side effects and cancellation/authority revocation never report completion
+  ---
+  duration_ms: 150.1892
+  type: 'test'
+  ...
+# Subtest: R18 authority revocation cancels a task with completed-looking evidence
+ok 10 - R18 authority revocation cancels a task with completed-looking evidence
+  ---
+  duration_ms: 42.8764
+  type: 'test'
+  ...
+# Subtest: R18 jobs events are bound to owner/session/toolCall and fail closed when unsettled/failed/unbound
+ok 11 - R18 jobs events are bound to owner/session/toolCall and fail closed when unsettled/failed/unbound
+  ---
+  duration_ms: 0.9218
+  type: 'test'
+  ...
+# Subtest: R18 restored legacy tasks are never verified, and normal legitimate tasks have low false rejection
+ok 12 - R18 restored legacy tasks are never verified, and normal legitimate tasks have low false rejection
+  ---
+  duration_ms: 229.7369
+  type: 'test'
+  ...
+# Subtest: R20 native read needs bound resource, host receipt, complete result and subsequent answer
+ok 13 - R20 native read needs bound resource, host receipt, complete result and subsequent answer
+  ---
+  duration_ms: 6.2898
+  type: 'test'
+  ...
+# Subtest: R20 owner followup appends distinct resources and revises conflicting resource without deleting other obligations
+ok 14 - R20 owner followup appends distinct resources and revises conflicting resource without deleting other obligations
+  ---
+  duration_ms: 2.4646
+  type: 'test'
+  ...
+# Subtest: R20 unqualified disjoint followup is not authority to discard the old task
+ok 15 - R20 unqualified disjoint followup is not authority to discard the old task
+  ---
+  duration_ms: 0.1949
+  type: 'test'
+  ...
+1..15
+# tests 15
+# suites 0
+# pass 15
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 913.7424
