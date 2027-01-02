@@ -1,0 +1,153 @@
+(node:3801) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+✖ IND-R6-01 旧 prepare 资格失效：窗口登记同事务清除标记/绑定；重复 authorize/reconcile 拒绝；即使旧标记被篡改保留也被硬阻断；重新校验后可合法授权 (38.456582ms)
+✖ IND-R6-02 事务原子性：窗口登记失效事务失败整体回滚；冲突闸门失败回滚；遗留已授权收紧失败如实报告；重新 prepare 武装失败保留窗口标记 (27.936034ms)
+✖ IND-R6-03 异常退出（真实子进程 SIGKILL）：窗口收紧后重新校验中途、窗口登记提交后、武装提交后均保持可恢复的安全状态 (99.681118ms)
+✖ IND-R6-04 窗口内旧版真实写入后的重新校验：必须检出漂移并中止旧周期，不得把窗口写入洗成合法状态；新周期按当前状态重新校验后可合法授权 (30.397403ms)
+✖ IND-R6-05 重新校验后的合法授权（真实固定旧版 C08 桥）：窗口期间旧版入队/发送被拒；重新 prepare 成功后显式授权，旧版恰发 1 条合法普通分享 (179.697187ms)
+✖ IND-R6-06 遗留“已授权 + 无闸门窗口标记”状态：authorize 不再返回 already-authorized；prepare 必须立即收紧（迁移前旧版写入被拒）并完整重新校验后才可重新授权 (26.277285ms)
+ℹ tests 6
+ℹ suites 0
+ℹ pass 0
+ℹ fail 6
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 530.93467
+
+✖ failing tests:
+
+test at test/acceptance/r4-vh08-g3-r6-independent-probes.test.mjs:134:1
+✖ IND-R6-01 旧 prepare 资格失效：窗口登记同事务清除标记/绑定；重复 authorize/reconcile 拒绝；即使旧标记被篡改保留也被硬阻断；重新校验后可合法授权 (38.456582ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  + actual - expected
+  
+  + undefined
+  - true
+  
+      at TestContext.<anonymous> (file://<baseline>/test/acceptance/r4-vh08-g3-r6-independent-probes.test.mjs:139:12)
+      at Test.runInAsyncScope (node:async_hooks:214:14)
+      at Test.run (node:internal/test_runner/test:1047:25)
+      at Test.start (node:internal/test_runner/test:944:17)
+      at startSubtestAfterBootstrap (node:internal/test_runner/harness:296:17) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: true,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test/acceptance/r4-vh08-g3-r6-independent-probes.test.mjs:225:1
+✖ IND-R6-02 事务原子性：窗口登记失效事务失败整体回滚；冲突闸门失败回滚；遗留已授权收紧失败如实报告；重新 prepare 武装失败保留窗口标记 (27.936034ms)
+  AssertionError [ERR_ASSERTION]: expected function to throw
+      at captureThrow (file://<baseline>/test/acceptance/r4-vh08-g3-r6-independent-probes.test.mjs:46:10)
+      at TestContext.<anonymous> (file://<baseline>/test/acceptance/r4-vh08-g3-r6-independent-probes.test.mjs:233:17)
+      at Test.runInAsyncScope (node:async_hooks:214:14)
+      at Test.run (node:internal/test_runner/test:1047:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+      at Test.postRun (node:internal/test_runner/test:1173:19)
+      at Test.run (node:internal/test_runner/test:1101:12)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: undefined,
+    operator: 'fail',
+    diff: 'simple'
+  }
+
+test at test/acceptance/r4-vh08-g3-r6-independent-probes.test.mjs:351:1
+✖ IND-R6-03 异常退出（真实子进程 SIGKILL）：窗口收紧后重新校验中途、窗口登记提交后、武装提交后均保持可恢复的安全状态 (99.681118ms)
+  AssertionError [ERR_ASSERTION]: 校验标记尚未写入
+  + actual - expected
+  
+  + {
+  +   cycle: 'rc-myebkepp-485dc516',
+  +   invalid: false,
+  +   snapshotBound: true,
+  +   snapshotSha256: '2dff8dbbd883274bcc76bc85a8a90ee431addf6325eeb001c266dd8cd96b2989'
+  + }
+  - null
+  
+      at TestContext.<anonymous> (file://<baseline>/test/acceptance/r4-vh08-g3-r6-independent-probes.test.mjs:366:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+      at async Test.run (node:internal/test_runner/test:1054:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:744:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { cycle: 'rc-myebkepp-485dc516', snapshotBound: true, snapshotSha256: '2dff8dbbd883274bcc76bc85a8a90ee431addf6325eeb001c266dd8cd96b2989', invalid: false },
+    expected: null,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test/acceptance/r4-vh08-g3-r6-independent-probes.test.mjs:437:1
+✖ IND-R6-04 窗口内旧版真实写入后的重新校验：必须检出漂移并中止旧周期，不得把窗口写入洗成合法状态；新周期按当前状态重新校验后可合法授权 (30.397403ms)
+  AssertionError [ERR_ASSERTION]: 窗口写入后 reconcile 恢复保护: 旧 prepare 校验资格已失效
+  + actual - expected
+  
+  + {
+  +   cycle: 'rc-myebkese-2b7f4820',
+  +   invalid: false,
+  +   snapshotBound: true,
+  +   snapshotSha256: '22dd9adee98010334f13d6b2eff07997b904cfd14eb83971613e13210a4b693e'
+  + }
+  - null
+  
+      at assertProtectedWindowState (file://<baseline>/test/acceptance/r4-vh08-g3-r6-independent-probes.test.mjs:90:10)
+      at TestContext.<anonymous> (file://<baseline>/test/acceptance/r4-vh08-g3-r6-independent-probes.test.mjs:448:5)
+      at Test.runInAsyncScope (node:async_hooks:214:14)
+      at Test.run (node:internal/test_runner/test:1047:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+      at Test.postRun (node:internal/test_runner/test:1173:19)
+      at Test.run (node:internal/test_runner/test:1101:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:744:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { cycle: 'rc-myebkese-2b7f4820', snapshotBound: true, snapshotSha256: '22dd9adee98010334f13d6b2eff07997b904cfd14eb83971613e13210a4b693e', invalid: false },
+    expected: null,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test/acceptance/r4-vh08-g3-r6-independent-probes.test.mjs:499:1
+✖ IND-R6-05 重新校验后的合法授权（真实固定旧版 C08 桥）：窗口期间旧版入队/发送被拒；重新 prepare 成功后显式授权，旧版恰发 1 条合法普通分享 (179.697187ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  + actual - expected
+  
+  + undefined
+  - true
+  
+      at TestContext.<anonymous> (file://<baseline>/test/acceptance/r4-vh08-g3-r6-independent-probes.test.mjs:525:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+      at async Test.run (node:internal/test_runner/test:1054:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:744:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: true,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test/acceptance/r4-vh08-g3-r6-independent-probes.test.mjs:580:1
+✖ IND-R6-06 遗留“已授权 + 无闸门窗口标记”状态：authorize 不再返回 already-authorized；prepare 必须立即收紧（迁移前旧版写入被拒）并完整重新校验后才可重新授权 (26.277285ms)
+  AssertionError [ERR_ASSERTION]: expected function to throw
+      at captureThrow (file://<baseline>/test/acceptance/r4-vh08-g3-r6-independent-probes.test.mjs:46:10)
+      at TestContext.<anonymous> (file://<baseline>/test/acceptance/r4-vh08-g3-r6-independent-probes.test.mjs:589:17)
+      at Test.runInAsyncScope (node:async_hooks:214:14)
+      at Test.run (node:internal/test_runner/test:1047:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+      at Test.postRun (node:internal/test_runner/test:1173:19)
+      at Test.run (node:internal/test_runner/test:1101:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:744:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: undefined,
+    operator: 'fail',
+    diff: 'simple'
+  }

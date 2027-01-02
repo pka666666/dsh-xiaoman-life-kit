@@ -1,0 +1,9 @@
+{
+  "task": "R4-VH08-G3-R6",
+  "platform": "linux x64",
+  "node": "v22.24.0",
+  "sqlite": "node:sqlite (experimental)",
+  "c08ReferenceCommit": "cc63507703268756d1e9bd59f92fba08698e53ba",
+  "network": "仅 GitHub API/远端仓库只读核验与证据分支推送；探针离线",
+  "production": "未执行真实生产回退，未接触生产数据"
+}

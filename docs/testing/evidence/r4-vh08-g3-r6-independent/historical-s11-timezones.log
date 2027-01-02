@@ -1,0 +1,75 @@
+=== TZ=UTC0 ===
+(node:4076) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:4076) MaxListenersExceededWarning: Possible EventEmitter memory leak detected. 11 exit listeners added to [process]. MaxListeners is 10. Use emitter.setMaxListeners() to increase limit
+✔ S07 相似两件事：删除其中一条并重新加载存储后，另一条仍可召回且已删事实不复活 (26.451951ms)
+✔ S07 明确原话 / 整理摘要 / 反思猜测：来源标记、证据指针与取代链可区分，不靠私聊全文 (12.115448ms)
+✔ S07 疑问/占位派生句拒绝入库；rememberOwnerDmFact 拒绝过期会话、非自主模式、非原话与越权字段 (6.093212ms)
+✔ S09 跨进程重开 SQLite：第 21 轮前线索物理消失，含“记住暗号”诱导的群消息也不写长期记忆/反思 episode (321.26464ms)
+✔ S09 连发与话题回溯边界（真实 GroupTopicBuffer/formatTopicBlock）：排除召唤句、空档截断、防伪造边界 (12.924656ms)
+✔ S09 旁人闲聊回顾隔离（真实 BystanderTracker）：每群缓冲独立、消费后清空不复读、昵称不能伪造行与标签 (8.181588ms)
+✔ S11 跨午夜静默窗口：窗口外 0 模型调用 0 发送；模型思考期间跨入静默时段也在发送前拦截 (89.725757ms)
+✔ S11 模型拼接不属于自己的 key 与 memory_id：有合法候选但错配仍被拒绝（dryRun 对照证明非无候选） (15.728529ms)
+✔ S11 用户未回复不纠缠、不改写情绪也不拉黑兴趣：同一 pair 不重推，新相关经历仍可自然分享 (9.237725ms)
+✔ S10 不外发不等于兴趣消失：无授权渠道或无核验关联时内部 note 只留在本地 lastInsight，绝不外推 (30.917051ms)
+✔ S14 B站私信续聊闸（真实 parseDmContinuationReply / normalizeDmContinuation）：拒绝圈人、技术回执与超长失控文本 (5.489854ms)
+✔ S14 等待回答时不连续追问轰炸（真实 ownerDmAwaitsAnswer / ownerDmLimitBackToBackQuestions） (5.662866ms)
+✔ S14 严肃/报错或拒绝过的表达不强塞：无可用表情时零提示；白名单外标记剥离且不改写正文（持久化拒收闭环仍为缺口） (32.931805ms)
+ℹ tests 13
+ℹ suites 0
+ℹ pass 13
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 710.95199
+=== TZ=GMT+8 ===
+(node:4092) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:4092) MaxListenersExceededWarning: Possible EventEmitter memory leak detected. 11 exit listeners added to [process]. MaxListeners is 10. Use emitter.setMaxListeners() to increase limit
+✔ S07 相似两件事：删除其中一条并重新加载存储后，另一条仍可召回且已删事实不复活 (22.752032ms)
+✔ S07 明确原话 / 整理摘要 / 反思猜测：来源标记、证据指针与取代链可区分，不靠私聊全文 (11.428716ms)
+✔ S07 疑问/占位派生句拒绝入库；rememberOwnerDmFact 拒绝过期会话、非自主模式、非原话与越权字段 (5.815594ms)
+✔ S09 跨进程重开 SQLite：第 21 轮前线索物理消失，含“记住暗号”诱导的群消息也不写长期记忆/反思 episode (293.217114ms)
+✔ S09 连发与话题回溯边界（真实 GroupTopicBuffer/formatTopicBlock）：排除召唤句、空档截断、防伪造边界 (12.865934ms)
+✔ S09 旁人闲聊回顾隔离（真实 BystanderTracker）：每群缓冲独立、消费后清空不复读、昵称不能伪造行与标签 (7.883286ms)
+✔ S11 跨午夜静默窗口：窗口外 0 模型调用 0 发送；模型思考期间跨入静默时段也在发送前拦截 (85.722669ms)
+✔ S11 模型拼接不属于自己的 key 与 memory_id：有合法候选但错配仍被拒绝（dryRun 对照证明非无候选） (31.674048ms)
+✔ S11 用户未回复不纠缠、不改写情绪也不拉黑兴趣：同一 pair 不重推，新相关经历仍可自然分享 (9.952273ms)
+✔ S10 不外发不等于兴趣消失：无授权渠道或无核验关联时内部 note 只留在本地 lastInsight，绝不外推 (30.304263ms)
+✔ S14 B站私信续聊闸（真实 parseDmContinuationReply / normalizeDmContinuation）：拒绝圈人、技术回执与超长失控文本 (5.279072ms)
+✔ S14 等待回答时不连续追问轰炸（真实 ownerDmAwaitsAnswer / ownerDmLimitBackToBackQuestions） (4.943242ms)
+✔ S14 严肃/报错或拒绝过的表达不强塞：无可用表情时零提示；白名单外标记剥离且不改写正文（持久化拒收闭环仍为缺口） (33.617748ms)
+ℹ tests 13
+ℹ suites 0
+ℹ pass 13
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 652.484682
+=== TZ=GMT+14 ===
+(node:4108) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:4108) MaxListenersExceededWarning: Possible EventEmitter memory leak detected. 11 exit listeners added to [process]. MaxListeners is 10. Use emitter.setMaxListeners() to increase limit
+✔ S07 相似两件事：删除其中一条并重新加载存储后，另一条仍可召回且已删事实不复活 (26.421698ms)
+✔ S07 明确原话 / 整理摘要 / 反思猜测：来源标记、证据指针与取代链可区分，不靠私聊全文 (11.944964ms)
+✔ S07 疑问/占位派生句拒绝入库；rememberOwnerDmFact 拒绝过期会话、非自主模式、非原话与越权字段 (6.360139ms)
+✔ S09 跨进程重开 SQLite：第 21 轮前线索物理消失，含“记住暗号”诱导的群消息也不写长期记忆/反思 episode (301.981643ms)
+✔ S09 连发与话题回溯边界（真实 GroupTopicBuffer/formatTopicBlock）：排除召唤句、空档截断、防伪造边界 (11.982467ms)
+✔ S09 旁人闲聊回顾隔离（真实 BystanderTracker）：每群缓冲独立、消费后清空不复读、昵称不能伪造行与标签 (9.558226ms)
+✔ S11 跨午夜静默窗口：窗口外 0 模型调用 0 发送；模型思考期间跨入静默时段也在发送前拦截 (91.348827ms)
+✔ S11 模型拼接不属于自己的 key 与 memory_id：有合法候选但错配仍被拒绝（dryRun 对照证明非无候选） (16.130091ms)
+✔ S11 用户未回复不纠缠、不改写情绪也不拉黑兴趣：同一 pair 不重推，新相关经历仍可自然分享 (10.429651ms)
+✔ S10 不外发不等于兴趣消失：无授权渠道或无核验关联时内部 note 只留在本地 lastInsight，绝不外推 (25.800883ms)
+✔ S14 B站私信续聊闸（真实 parseDmContinuationReply / normalizeDmContinuation）：拒绝圈人、技术回执与超长失控文本 (5.678086ms)
+✔ S14 等待回答时不连续追问轰炸（真实 ownerDmAwaitsAnswer / ownerDmLimitBackToBackQuestions） (4.636281ms)
+✔ S14 严肃/报错或拒绝过的表达不强塞：无可用表情时零提示；白名单外标记剥离且不改写正文（持久化拒收闭环仍为缺口） (31.444291ms)
+ℹ tests 13
+ℹ suites 0
+ℹ pass 13
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 658.206028

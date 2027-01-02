@@ -1,0 +1,16 @@
+(node:3676) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ IND-R6-01 旧 prepare 资格失效：窗口登记同事务清除标记/绑定；重复 authorize/reconcile 拒绝；即使旧标记被篡改保留也被硬阻断；重新校验后可合法授权 (133.078942ms)
+✔ IND-R6-02 事务原子性：窗口登记失效事务失败整体回滚；冲突闸门失败回滚；遗留已授权收紧失败如实报告；重新 prepare 武装失败保留窗口标记 (191.718494ms)
+✔ IND-R6-03 异常退出（真实子进程 SIGKILL）：窗口收紧后重新校验中途、窗口登记提交后、武装提交后均保持可恢复的安全状态 (394.262643ms)
+✔ IND-R6-04 窗口内旧版真实写入后的重新校验：必须检出漂移并中止旧周期，不得把窗口写入洗成合法状态；新周期按当前状态重新校验后可合法授权 (74.093907ms)
+✔ IND-R6-05 重新校验后的合法授权（真实固定旧版 C08 桥）：窗口期间旧版入队/发送被拒；重新 prepare 成功后显式授权，旧版恰发 1 条合法普通分享 (186.236187ms)
+✔ IND-R6-06 遗留“已授权 + 无闸门窗口标记”状态：authorize 不再返回 already-authorized；prepare 必须立即收紧（迁移前旧版写入被拒）并完整重新校验后才可重新授权 (55.842077ms)
+ℹ tests 6
+ℹ suites 0
+ℹ pass 6
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1153.749341

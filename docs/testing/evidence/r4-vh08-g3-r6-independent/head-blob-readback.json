@@ -1,0 +1,66 @@
+{
+  "head": "8c88a3fa37af5a4075bd8141db3e2e28c47f45f1",
+  "allMatch": true,
+  "files": [
+    {
+      "file": "scripts/rollback-prepare.mjs",
+      "gitBlobSha": "b225916334ddd65cf47dd7f85f9eadaefdd5156a",
+      "bytes": 80893,
+      "match": true
+    },
+    {
+      "file": "test/acceptance/r4-h08-g3-r5-rollback/rollback-closeout.test.mjs",
+      "gitBlobSha": "7047ab9b4ca25eb44dbe3fc2735dc8ecd2831bec",
+      "bytes": 36047,
+      "match": true
+    },
+    {
+      "file": "test/acceptance/r4-h08-g3-r6-rollback/rollback-window-revalidation.test.mjs",
+      "gitBlobSha": "559152916c335269a0cff3c66ca3557adae8e814",
+      "bytes": 26553,
+      "match": true
+    },
+    {
+      "file": "test/acceptance/r4-h08-g3-r6-rollback/rollback-window-worker.mjs",
+      "gitBlobSha": "3084ec91e439a3f754175453bd46dee8fa26add3",
+      "bytes": 1242,
+      "match": true
+    },
+    {
+      "file": "docs/testing/R4_H08_G3_R6_ROLLBACK_WINDOW_REVALIDATION_REPORT_20270102.md",
+      "gitBlobSha": "18ed2d5047bb639f934490530905c2aa06509623",
+      "bytes": 13044,
+      "match": true
+    },
+    {
+      "file": "docs/testing/evidence/r4-h08-g3-r6/baseline-red.json",
+      "gitBlobSha": "1f8bebcab7c4891480a9b48b5c4484713b5f14da",
+      "bytes": 1676,
+      "match": true
+    },
+    {
+      "file": "docs/testing/evidence/r4-h08-g3-r6/candidate-check-all.json",
+      "gitBlobSha": "5368ac1f1e10a6ec1785f0b0bc275f650087e16f",
+      "bytes": 1122,
+      "match": true
+    },
+    {
+      "file": "docs/testing/evidence/r4-h08-g3-r6/candidate-green.json",
+      "gitBlobSha": "ecbf30f72a0a1fab6bce6b9a8dbeba243344339d",
+      "bytes": 3342,
+      "match": true
+    },
+    {
+      "file": "docs/testing/evidence/r4-h08-g3-r6/candidate-privacy-scan.json",
+      "gitBlobSha": "a6c4d18791560a34b043362bd7494aaf3e4d9219",
+      "bytes": 74,
+      "match": true
+    },
+    {
+      "file": "docs/testing/evidence/r4-h08-g3-r6/ci-windows.json",
+      "gitBlobSha": "02d70a281366c1c00cd08d00a9b60d1adc168e32",
+      "bytes": 1600,
+      "match": true
+    }
+  ]
+}

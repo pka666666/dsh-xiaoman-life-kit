@@ -1,0 +1,19 @@
+(node:3713) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ IND-R5-01 B1 强制结束真实子进程（解除未提交/重开未提交/核对完成未提交/收紧后）：库始终回滚为武装未授权 (538.820972ms)
+✔ IND-R5-02 B1 真实固定旧版 C08 桥：核对事务强杀后旧版入队/发送仍被闸门拒绝，重跑核对完成隔离 (3222.465971ms)
+✔ IND-R5-03 [阻断] 无闸门窗口后未重新 prepare 时 authorize 必须拒绝并不得放行旧版写入 (29.967188ms)
+✔ IND-R5-04 B2 授权绑定/过期/重复：周期、校验标记、快照与状态漂移均拒绝；完成或中止后旧授权不可复用；重复授权幂等 (101.1817ms)
+✔ IND-R5-05 B3 收紧失败与核对失败如实报告并保持保护；无闸门窗口恢复未授权闸门并拒绝关闭 (110.98662ms)
+✔ IND-R5-06 B4 快照归档预算（默认 7 份 / 1 GiB）：超限拒绝新周期、不绑定新周期、不删除历史备份；提高预算后可继续 (283.856328ms)
+✔ IND-R5-07 B5 迁移前版本/结构痕迹：快照后纯 user_version 或 schemaFloor 变化即中止且不被迁移掩盖；快照前旧痕迹允许迁移并告警 (112.676488ms)
+✔ IND-R5-08 准备阶段失败与强杀恢复：武装前事务失败不授权、修复后复用快照并成功；武装后强杀保持武装未授权且可授权 (179.223824ms)
+✔ IND-R5-09 工具/运维边界：checkWriteStop 不证明旧进程停止；空闲真实旧版桥存在时 prepare→authorize→reconcile 可完成，核对后未停止旧桥仍能写入并发送 (107.258558ms)
+ℹ tests 9
+ℹ suites 0
+ℹ pass 9
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 4789.877186
